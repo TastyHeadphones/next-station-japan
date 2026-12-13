@@ -1,0 +1,270 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using Unity.Cinemachine;
+using TMPro;
+using static Shiosai.Geometry;
+
+namespace Shiosai
+{
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board }
+
+    public sealed partial class Journey : MonoBehaviour
+    {
+        public Page Page { get; private set; }
+        public Passenger Rider { get; private set; }
+        public Words Text { get; private set; }
+        public double Clock { get; private set; }
+        public Line.State Train => Line.At(Clock);
+        public int Weather, Season, Hour, Coat;
+        public float VolumeLevel = .65f, Look = 1;
+        public bool ThirdPerson, Playing;
+        public Vector3 Position => Rider.World(Train);
+        public float TimeOfDay => (Atmosphere.Start[Hour] + (float)(Clock/360.0)) % 24;
+        public Camera View { get; private set; }
+        public Transform Car => carriage.Body;
+        public int Wait => Mathf.CeilToInt(Line.NextTrain(Clock,Rider.Station,out _));
+
+        readonly Station[] stations = new Station[3];
+        Carriage carriage;
+        CinemachineCamera rig;
+        Atmosphere sky;
+        float step, waveUntil, noticeUntil;
+        string notice;
+        bool moving, hidden;
+        Page back;
+        static Keyboard Keys => Keyboard.current;
+        static bool Press(Key key) => Keys!=null && Keys[key].wasPressedThisFrame;
+        static bool Down(Key key) => Keys!=null && Keys[key].isPressed;
+        bool online;
+        string steamLanguage;
+
+        void Awake()
+        {
+            Application.targetFrameRate=60;
+            Application.runInBackground=true;
+            QualitySettings.vSyncCount=0;
+            InitNetwork();
+            Text=new Words(steamLanguage);
+            Weather=PlayerPrefs.GetInt("Weather");
+            Season=PlayerPrefs.GetInt("Season");
+            Hour=PlayerPrefs.GetInt("Hour");
+            Coat=PlayerPrefs.GetInt("Coat");
+            Look=PlayerPrefs.GetFloat("Look",1f);
+            VolumeLevel=PlayerPrefs.GetFloat("Sound",.64f);
+            View=Camera.main;
+            var brain=View.gameObject.AddComponent<CinemachineBrain>();
+            brain.UpdateMethod=CinemachineBrain.UpdateMethods.LateUpdate;
+            rig=Root("Passenger camera",transform).gameObject.AddComponent<CinemachineCamera>();
+            rig.Lens.NearClipPlane=.043f;
+            rig.Lens.FarClipPlane=400;
+            Surface=new Material(Resources.Load<Shader>("Railway"));
+            Pane=new Material(Resources.Load<Shader>("Pane"));
+            Signs=TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("Shiosai800"));
+            TMP_Settings.defaultFontAsset=Signs;
+            sky=new Atmosphere(View,FindAnyObjectByType<Light>(),FindAnyObjectByType<Volume>());
+            new Landscape(transform);
+            for(int i=0;i<3;i++) stations[i]=new Station(transform,i);
+            carriage=new Carriage(transform);
+            Rider=NewRider();
+            Clock=5;
+            PrepareHud();
+            InitLife();
+            Show(Page.Title);
+            UpdateView();
+            StartNetwork();
+        }
+
+        Passenger NewRider() => new() {
+            Stamps=PlayerPrefs.GetInt("Stamps",0)&7, Journeys=PlayerPrefs.GetInt("Journeys",0)
+        };
+
+        public void Begin()
+        {
+            Rider=NewRider();
+            Clock=3;
+            Playing=true;
+            ThirdPerson=false; hidden=false;
+            noticeUntil=0;
+            Show(Page.Ride);
+        }
+
+        public void Home()
+        {
+            StopNetwork();
+            Playing=false;
+            Clock=5;
+            Rider=NewRider();
+            Show(Page.Title);
+        }
+
+        public void Show(Page next)
+        {
+            if(next==Page.Board)back=Page;
+            if(next==Page.Pause || next==Page.Chat)hidden=false;
+            if(next==Page.Options || next==Page.Together) back=Playing?Page.Pause:Page.Title;
+            Page=next;
+            bool look=next==Page.Ride;
+            Cursor.lockState=look?CursorLockMode.Locked:CursorLockMode.None;
+            Cursor.visible=!look;
+            GUIFocusReset();
+        }
+
+        void Back()
+        {
+            switch(Page)
+            {
+                case Page.Chat: case Page.Pause: Show(Page.Ride); break;
+                case Page.Ride: Show(Page.Pause); break;
+                case Page.Board: Show(back); break;
+                case Page.Options: case Page.Together: Save(); Show(back); break;
+                case Page.Languages: Show(Page.Options); break;
+            }
+        }
+
+        public void Say(string key,float seconds=3)
+        {
+            notice=key;
+            noticeUntil=Time.unscaledTime+seconds;
+        }
+
+        public void SkipWait()
+        {
+            if(!online && !Rider.Riding && Rider.Inside && Wait>0)
+                Clock+=Line.NextTrain(Clock,Rider.Station,out _)+2.5;
+        }
+
+        public Action Interact()
+        {
+            var result=Rider.Use(Train);
+            if(result!=Action.None) Feedback(result);
+            return result;
+        }
+
+        void Feedback(Action result)
+        {
+            PlayEffect(result);
+            if(result==Action.Buy) Say("pass");
+            if(result==Action.Stamp) Say(Rider.Stamps==7?"collection":"stamps");
+            if(result==Action.Leave && Rider.Station!=Rider.Origin) Say("complete",4.5f);
+            if(result==Action.Leave || result==Action.Stamp) Save();
+        }
+
+        void Save()
+        {
+            PlayerPrefs.SetInt("Weather",Weather);
+            PlayerPrefs.SetInt("Hour",Hour);
+            PlayerPrefs.SetInt("Season",Season);
+            PlayerPrefs.SetInt("Coat",Coat);
+            PlayerPrefs.SetFloat("Look",Look);
+            PlayerPrefs.SetFloat("Sound",VolumeLevel);
+            PlayerPrefs.SetInt("Stamps",Rider.Stamps);
+            PlayerPrefs.SetInt("Journeys",Rider.Journeys);
+            PlayerPrefs.Save();
+            SaveCloud();
+        }
+
+        void Update()
+        {
+            float dt=Time.deltaTime;
+            var pad=Gamepad.current;
+            if(Playing && (online || Page==Page.Ride)) Clock+=dt;
+            moving=false;
+            if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();
+            else if(Page==Page.Board && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
+            else if(Page==Page.Title && (Press(Key.Enter)||pad?.buttonSouth.wasPressedThisFrame==true)) Begin();
+            else if(Page==Page.Ride)
+            {
+                if(Press(Key.M) || pad?.selectButton.wasPressedThisFrame==true) { Show(Page.Board);return; }
+                if(online && Press(Key.T)) { Show(Page.Chat); return; }
+                if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true) ThirdPerson=!ThirdPerson;
+                if(Press(Key.H)) hidden=!hidden;
+                if(Press(Key.G) || pad?.leftShoulder.wasPressedThisFrame==true) waveUntil=Time.time+2.5f;
+                if(Press(Key.F) || pad?.buttonWest.wasPressedThisFrame==true) SkipWait();
+                Vector2 mouse=Mouse.current?.delta.ReadValue() ?? Vector2.zero;
+                var turn=Vector2.ClampMagnitude(mouse,230)*.106f + (pad?.rightStick.ReadValue()??Vector2.zero)*dt*147;
+                turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*103;
+                turn.y+=((Down(Key.UpArrow)?1:0)-(Down(Key.DownArrow)?1:0))*dt*85;
+                Rider.Yaw+=turn.x*Look;
+                Rider.Pitch=Mathf.Clamp(Rider.Pitch-turn.y*Look,-71,73);
+                bool use=Press(Key.E) || pad?.buttonSouth.wasPressedThisFrame==true;
+                if(use) Interact();
+                Vector2 v=new((Down(Key.D)?1:0)-(Down(Key.A)?1:0),(Down(Key.W)?1:0)-(Down(Key.S)?1:0));
+                v=Vector2.ClampMagnitude(v+(pad?.leftStick.ReadValue()??Vector2.zero),1);
+                if(v.sqrMagnitude>.02f && !use && Rider.Seat<0)
+                {
+                    float d=Mathf.Min(dt,.08f)*(Down(Key.LeftShift)?4.6f:2.67f);
+                    bool before=Rider.Riding;
+                    Vector3 old=Rider.Feet;
+                    Rider.Walk(v,d,Train);
+                    if(before!=Rider.Riding) Feedback(Rider.Riding?Action.Board:Action.Leave);
+                    moving=(old-Rider.Feet).sqrMagnitude>.000001f;
+                    if(moving) step+=d*4.15f;
+                }
+            }
+            TickNetwork();
+            UpdateView();
+        }
+
+        void UpdateView()
+        {
+            var state=Train;
+            if(!Playing) state = new Line.State(2,5);
+            carriage.Update(state,Text);
+            for(int i=0;i<stations.Length;i++) stations[i].OpenGate(Playing && Rider.Ticket && Rider.Station==i);
+            if(!Playing)
+            {
+                rig.Lens.FieldOfView=48;
+                rig.transform.SetPositionAndRotation(new(-4.94f,1.55f,Line.Stops[2]-16.85f),
+                    Quaternion.Euler(-.8f,16.4f+Mathf.Sin(Time.time*.125f)*.66f,0));
+            }
+            else
+            {
+                rig.Lens.FieldOfView=ThirdPerson?66:68;
+                float sway=Rider.Riding?state.Speed*.00066f:0;
+                Vector3 eye=Position+Rider.Eye + new Vector3(Mathf.Sin(Time.time*1.8f)*sway,
+                    moving?Mathf.Sin(step*2)*.024f:Mathf.Sin(Time.time*1.7f)*.004f,0);
+                var q=Quaternion.Euler(Rider.Pitch,Rider.Yaw,sway*18*Mathf.Sin(Time.time*1.33f));
+                if(ThirdPerson)
+                {
+                    var offset=q*new Vector3(.24f,.454f,Rider.Riding?-1.27f:-2.43f);
+                    eye+=offset;
+                    eye.y=Mathf.Clamp(eye.y,Rider.Seat<0?1.03f:.71f,Rider.Riding?2.18f:2.89f);
+                    if(Rider.Riding)
+                    {
+                        eye.x=Mathf.Clamp(eye.x,-1.168f,1.168f);
+                        eye.z=Mathf.Clamp(eye.z,state.Z-8.398f,state.Z+8.398f);
+                    }
+                    else eye.x=Mathf.Min(eye.x,-1.727f);
+                    q=Quaternion.LookRotation(Position+Vector3.up*(Rider.Eye.y-.25f)-eye);
+                }
+                rig.transform.SetPositionAndRotation(eye,q);
+            }
+            sky.Set(rig.transform.position,state.Z,TimeOfDay,Weather,Season,Clock);
+            UpdateLife();
+        }
+
+        void OnDestroy()
+        {
+            Cursor.lockState=CursorLockMode.None;
+            Cursor.visible=true;
+            EndNetwork();
+            Text?.Dispose();
+            if(Signs) { TMP_Settings.defaultFontAsset=null; Destroy(Signs); }
+            if(shade)Destroy(shade);
+            if(Surface) Destroy(Surface);
+            if(Pane) Destroy(Pane);
+        }
+
+        partial void InitLife();
+        partial void UpdateLife();
+        partial void PlayEffect(Action action);
+        partial void InitNetwork();
+        partial void StartNetwork();
+        partial void TickNetwork();
+        partial void StopNetwork();
+        partial void EndNetwork();
+        partial void SaveCloud();
+    }
+}

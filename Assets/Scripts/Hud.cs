@@ -1,0 +1,290 @@
+using System;
+using UnityEngine;
+using static Shiosai.Geometry;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        Font body, display;
+        GUIStyle type;
+        Texture2D shade;
+        const int Mint=0x83f2d2, Paper=0xfffdf5, Navy=0x0b2232, Fog=0xcbdadc;
+        float width,height,scale;
+        bool resetFocus;
+        readonly string[] verbs = {"","buy","enter","exit","board","leave","sit","stand","stamp"};
+        string L(string key) => Text[key];
+        string NameAt(int index) => Text.Station(index);
+        string ServiceName(int trip) => L(Line.Services[(int)Line.Legs[trip].Kind]);
+        static string Seconds(float delta) => TimeSpan.FromSeconds(Mathf.Ceil(delta)).ToString(@"mm\:ss");
+        string LocalTime => TimeSpan.FromHours(TimeOfDay).ToString(@"hh\:mm");
+        void PrepareHud()
+        {
+            body=Resources.Load<Font>("Shiosai550");
+            display=Resources.Load<Font>("Shiosai800");
+            shade=new Texture2D(128,1,TextureFormat.RGBA32,false,false);
+            shade.wrapMode=TextureWrapMode.Clamp;
+            for(int i=0;i<128;i++) shade.SetPixel(i,0,new Color(.012f,.041f,.065f,1-Mathf.SmoothStep(0,1,i/127f)));
+            shade.Apply();
+        }
+
+        void GUIFocusReset() => resetFocus=true;
+        Rect R(float x,float y,float w,float h)=>new(x*scale,y*scale,w*scale,h*scale);
+        void Box(float x,float y,float w,float h,int colour,float alpha=1,float radius=0)
+        {
+            if(Event.current.type!=EventType.Repaint) return;
+            var c=((Color)Paint(colour)).linear;
+            c.a=alpha;
+            GUI.DrawTexture(R(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius*scale);
+        }
+
+        void Write(string text,float x,float y,float w,float h,float size,int colour=Paper,
+                   bool bold=false,TextAnchor align=TextAnchor.MiddleLeft)
+        {
+            if(Event.current.type!=EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            type.font=bold?display:body;
+            type.fontSize=Mathf.RoundToInt(size*scale);
+            type.normal.textColor=Paint(colour);
+            type.alignment=align;
+            float span=type.CalcSize(new GUIContent(text)).x;
+            if(span>w*scale) type.fontSize=Mathf.Max(8,(int)(type.fontSize*w*scale/span));
+            GUI.Label(R(x,y,w,h),text,type);
+        }
+        void Center(string text,float x,float y,float w,float h,float size,int c=Paper,bool bold=true) =>
+            Write(text,x,y,w,h,size,c,bold,TextAnchor.MiddleCenter);
+        void Right(string text,float x,float y,float w,float h,float size,int c=Paper,bool bold=true) =>
+            Write(text,x,y,w,h,size,c,bold,TextAnchor.MiddleRight);
+
+        bool Button(string text,float x,float y,float w,float h,bool primary=false,string suffix="›")
+        {
+            Rect rect=R(x,y,w,h);
+            bool hover=rect.Contains(Event.current.mousePosition);
+            Box(x,y,w,h,primary?(hover?Paper:Mint):(hover?0x274754:Navy),primary?1:.92f,13);
+            int c=primary?Navy:Paper;
+            Write(text,x+21,y,w-(suffix==""?42:64),h,h<48?16:21,c,true);
+            if(suffix!="") Right(suffix,x+w-47,y-1,27,h,26,c);
+            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+        }
+
+        void OnGUI()
+        {
+            if(!body) return;
+            type??=new GUIStyle{padding=new RectOffset(),richText=false,clipping=TextClipping.Overflow};
+            scale=Mathf.Min(Screen.width/1330f,Screen.height/820f);
+            width=Screen.width/scale;
+            height=Screen.height/scale;
+            if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
+            if(Page==Page.Title) Title();
+            else if(Page==Page.Ride || Page==Page.Chat)
+            {
+                if(!hidden) RideHud();
+                NetworkHud();
+            }
+            else Menu();
+        }
+
+        void Logo(float x,float y)
+        {
+            Box(x,y,50,50,Mint,1,13);
+            Box(x+9,y+8,32,29,Navy,1,7);
+            Box(x+13,y+13,24,11,Mint,1,3);
+            for(int k=0;k<2;k++)
+            {
+                Box(x+14+k*17,y+28,5,5,Mint,1,3);
+                Box(x+13+k*18,y+35,6,7,Navy,1,2);
+            }
+            Write("NAGI   RAILWAY",x+65,y+1,237,25,18,Paper,true);
+            Write("凪 海 電 鉄    /    潮 彩 線",x+66,y+26,240,21,13,Mint,true);
+        }
+
+        void Title()
+        {
+            GUI.DrawTexture(R(0,0,width*.67f,height),shade);
+            float x=width*.064f, y=height*.225f;
+            Logo(x,53);
+            Write("Next Station",x-5,y-33,590,117,88,Paper,true);
+            Write("Japan",x-5,y+48,380,125,106,Paper,true);
+            Box(x+318,y+93,39,39,0xff704e,1,20);
+            float top=y+210;
+            if(Button(L("start"),x,top,338,64,true,"→")) Begin();
+            if(Button(L("social"),x,top+76,338,57)) Show(Page.Together);
+            if(Button(L("settings"),x,top+144,338,57)) Show(Page.Options);
+            if(Button(L("quit"),x,top+212,338,53,false,""))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying=false;
+#else
+                Application.Quit();
+#endif
+            }
+            if(GUI.Button(R(x,height-87,237,48),GUIContent.none,GUIStyle.none))
+            {
+                Show(Page.Options); Show(Page.Languages);
+            }
+            Write("◎   "+Words.Names[Text.Current]+"   ›",x,height-85,246,46,18,Paper,true);
+            float a=width-506, b=height-140;
+            Box(a,b,448,97,Navy,.89f,16);
+            Box(a+24,b+22,49,49,Teal,1,13);
+            Center("S",a+24,b+22,49,49,28);
+            Write(L("route"),a+93,b+12,220,36,21,Paper,true);
+            Right(LocalTime,a+316,b+12,106,36,19,Mint);
+            for(int i=0;i<3;i++)
+            {
+                float left=a+95+i*117;
+                if(i<2) Box(left+1,b+50,118,3,Mint);
+                Box(left-2,b+47,9,9,Paper,1,5);
+                Write(NameAt(i),left-2,b+57,102,28,15,Fog);
+            }
+            if(noticeUntil>Time.unscaledTime) Banner(L(notice));
+        }
+
+        void Menu()
+        {
+            Box(0,0,width,height,Navy,.58f);
+            float x=width/2-280,y=height/2-350;
+            Box(x,y,560,700,0x102c3a,.986f,23);
+            string key=Page switch { Page.Pause=>"menu",Page.Options=>"settings",Page.Languages=>"language",Page.Board=>"timetable",_=>"social" };
+            Write(L(key),x+35,y+24,465,62,37,Paper,true);
+            x+=34;y+=98;
+            if(Page==Page.Board) Departures(x,y);
+            if(Page==Page.Pause)
+            {
+                if(Button(L("resume"),x,y,492,59,true)) Show(Page.Ride);
+                if(Button(L("settings"),x,y+71,492,57)) Show(Page.Options);
+                if(Button(L("social"),x,y+140,492,57)) Show(Page.Together);
+                Write(L("stamps"),x,y+232,391,44,22,Mint,true);
+                if(Button(L("timetable"),x+285,y+224,207,49)) Show(Page.Board);
+                for(int i=0;i<3;i++)
+                {
+                    float a=x+82+164*i;
+                    bool done=(Rider.Stamps&(1<<i))!=0;
+                    Box(a-47,y+292,94,94,done?Coral:0x345361,1,47);
+                    Center(Line.Kanji[i],a-44,y+304,88,38,24);
+                    Center("S0"+(i+1),a-45,y+337,90,32,16);
+                    Center(NameAt(i),a-74,y+388,148,47,17);
+                }
+                Write(L("stampInfo"),x,y+434,481,35,16,Fog);
+                Write(L("complete")+"    "+Rider.Journeys,x,y+468,455,37,17,Mint);
+                if(Button(L("home"),x,y+519,492,53)) Home();
+            }
+            if(Page==Page.Options)
+            {
+                if(Row("language",Words.Names[Text.Current],x,y)) Show(Page.Languages);
+                if(Row("time",L(Atmosphere.Hours[Hour]),x,y+64,!online))Hour=(Hour+1)%4;
+                if(Row("weather",L(Atmosphere.Skies[Weather]),x,y+128,!online))Weather=(Weather+1)%4;
+                if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!online))Season=(Season+1)%4;
+                if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
+                if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
+                if(Row("coat","",x,y+384)) Coat=(Coat+1)%6;
+                Box(x+407,y+395,34,34,Palette[Coat],1,17);
+            }
+            if(Page==Page.Languages)
+                for(int i=0;i<10;i++)
+                    if(Button(Words.Names[i],x+(i%2)*251,y+(i/2)*92,241,77,Text.Current==i,""))
+                    { Text.Choose(i); Save(); Show(Page.Options); }
+            if(Page==Page.Together) LobbyHud(x,y);
+            if(Page!=Page.Pause && Button(L("back"),x,y+519,492,53,false,"‹")) Back();
+        }
+
+        bool Row(string key,string value,float x,float y,bool enabled=true)
+        {
+            bool pressed=Button(L(key),x,y,492,54,false,enabled?"›":"");
+            Right(value,x+235,y,206,54,18,enabled?Mint:Fog);
+            return enabled && pressed;
+        }
+
+        void RideHud()
+        {
+            var state=Train;
+            bool here=state.Station==Rider.Station;
+            bool train=Rider.Riding;
+            float wait=Line.NextTrain(Clock,Rider.Station,out int trip);
+            bool waiting=!train && wait>0;
+            int place=train?(state.Stopped?state.Station:state.Trip.To):Rider.Station;
+            float seconds=waiting?wait:state.Remaining;
+            Box(29,28,374,106,Navy,.935f,16);
+            Box(46,45,69,69,Station.Colours[place],1,14);
+            Center("S0"+(place+1),46,45,69,69,24);
+            Write(train&&!state.Stopped?L("next"):L("route"),132,39,243,32,16,Mint,true);
+            Write(NameAt(place),131,63,243,55,32,Paper,true);
+            Box(width-276,28,247,106,Navy,.935f,16);
+            Write(LocalTime,width-255,37,107,47,27,Paper,true);
+            Right(ServiceName(waiting?trip:state.Index),width-153,39,103,43,17,Mint);
+            Write(L(waiting||!state.Stopped?"arr":"dep"),width-255,80,138,35,16,Fog);
+            Right(Seconds(seconds),width-120,77,70,40,19);
+            if(train) {
+                Box(29,148,165,42,Navy,.86f,10);
+                Center(Mathf.RoundToInt(state.Speed*3.6f)+" km/h",29,148,165,42,18);
+            }
+            if(!train && Rider.Ticket)
+            {
+                Box(29,148,210,42,Mint,.95f,10);
+                Center("✓   "+L("pass"),38,148,192,42,17,Navy);
+            }
+            float bottom=height-81;
+            if(Rider.Prompt(state)==Action.None && (!train || Rider.Seat<0))
+            {
+                string hint=L(!Rider.Ticket?"find":!Rider.Inside?"gate":!train?"platform":"relax");
+                if(waiting && Rider.Inside) hint=(online?"":"[ F ]    ")+L("wait");
+                Box(29,bottom,417,53,Navy,.91f,12);
+                Box(43,bottom+17,5,19,Mint,1,3);
+                Write(hint,63,bottom,366,53,18,Paper,true);
+            }
+            Box(width-733,bottom,704,53,Navy,.91f,12);
+            Center("WASD   "+L("move")+"      TAB   "+L("camera")+"      M   "+L("timetable")+"      H   HUD      ESC   "+L("menu"),width-716,bottom,670,53,16,Paper);
+            if(Rider.Inside && !train && !Rider.Stamped && Vector3.Distance(Rider.Feet,Passenger.Stand)>1.92f)
+            {
+                var p=View.WorldToViewportPoint(Passenger.Stand+Vector3.forward*Line.Stops[Rider.Station]+Vector3.up*2);
+                if(p.z>0 && p.z<18 && p.y<.78f && p.y>.25f)
+                {
+                    Box(p.x*width-19,(1-p.y)*height-19,38,38,Coral,.95f,19);
+                    Center("印",p.x*width-18,(1-p.y)*height-19,36,38,21);
+                }
+            }
+            if(!train)
+            {
+                var aim=!Rider.Ticket ? Passenger.Machine+Vector3.up*1.84f :
+                    !Rider.Inside ? new Vector3(-9.5f,1.95f,0) : new Vector3(-1.91f,1.66f,Line.NearestDoor(Rider.Feet.z));
+                if(Rider.Prompt(state)==Action.None) Beacon(aim+Vector3.forward*Line.Stops[Rider.Station]);
+            }
+            Center("•",width*.5f-15,height*.5f-15,30,30,18);
+            Action verb=Rider.Prompt(state);
+            if(verb!=Action.None)
+            {
+                string msg=L(verbs[(int)verb])+(verb==Action.Buy?"   ¥420":"");
+                float left=width*.5f-171;
+                Box(left,height-181,342,63,Navy,.956f,16);
+                Box(left+12,height-170,42,41,Mint,1,9);
+                Center("E",left+12,height-170,42,41,22,Navy);
+                Center(msg,left+61,height-181,267,63,20);
+            }
+            if(noticeUntil>Time.unscaledTime)
+                Banner(L(notice)+(notice=="pass"?"   ¥420   ·   ¥"+Rider.Credits:""));
+            else if(train||here)
+            {
+                if(state.Stopped && state.Remaining<5.25f) Banner(L("closing"));
+                else if(!state.Stopped && state.Remaining<8) Banner(string.Format(L("arrival"),NameAt(state.Trip.To)));
+                else if(!state.Stopped && state.Time<state.Trip.Dwell+6) Banner(string.Format(L("depart"),NameAt(state.Trip.To)));
+            }
+        }
+
+
+        void Beacon(Vector3 point)
+        {
+            Vector3 p=View.WorldToViewportPoint(point);
+            if(p.z<0) p.x=p.x>.5f?-.1f:1.1f;
+            float a=Mathf.Clamp(width*p.x,52,width-52),b=Mathf.Clamp(height*(1-p.y),216,height-219);
+            Box(a-28,b-24,56,48,Navy,.89f,19);
+            Center(p.x<.015f?"←":p.x>.985f?"→":Mathf.CeilToInt(Vector3.Distance(point,Position))+" m",a-25,b-24,50,48,17,Mint);
+        }
+
+        void Banner(string text)
+        {
+            Box(width*.5f-245,49,490,56,Navy,.94f,14);
+            Center(text,width*.5f-228,49,456,56,18);
+        }
+        partial void LobbyHud(float x,float y);
+        partial void NetworkHud();
+        static readonly int[] Palette={0x3e8394,0x953f36,0xe5a94e,0x535a7a,0x476654,0xdfd1c1};
+    }
+}

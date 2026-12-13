@@ -1,0 +1,6 @@
+{
+  "name": "Shiosai.Edit",
+  "references": ["Shiosai", "Unity.Localization", "Mirror"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

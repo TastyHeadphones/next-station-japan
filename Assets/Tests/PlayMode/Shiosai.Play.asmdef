@@ -1,0 +1,5 @@
+{
+  "name": "Shiosai.Play",
+  "references": ["Shiosai", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

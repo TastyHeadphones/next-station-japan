@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "com.shiosai.mirror": "file:mirror-96.11.6.tgz",
+    "com.unity.cinemachine": "6.7.0",
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.localization": "2.0.0",
+    "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.test-framework": "1.9.0",
+    "com.unity.ugui": "2.7.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.localizationruntime": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0",
+    "com.mirror.steamworks.net": "https://github.com/Chykary/FizzySteamworks.git?path=/com.mirror.steamworks.net#FizzySteamworks-6.0.1",
+    "com.unity.pipeline": "1.1.0"
+  }
+}

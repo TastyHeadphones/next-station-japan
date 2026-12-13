@@ -1,0 +1,81 @@
+key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko
+start|Start journey|开始旅程|Начать поездку|Iniciar viaje|Iniciar viagem|Reise starten|Partir en voyage|旅を始める|Rozpocznij podróż|여행 시작
+social|Travel together|结伴旅行|Ехать вместе|Viajar en grupo|Viajar em grupo|Zusammen reisen|Voyager ensemble|みんなで乗る|Wspólna podróż|함께 여행하기
+settings|Settings|设置|Настройки|Ajustes|Configurações|Einstellungen|Réglages|設定|Ustawienia|설정
+language|Language|语言|Язык|Idioma|Idioma|Sprache|Langue|言語|Język|언어
+back|Back|返回|Назад|Volver|Voltar|Zurück|Retour|戻る|Wstecz|뒤로
+quit|Quit|退出游戏|Выйти|Salir|Sair|Beenden|Quitter|ゲームを終了|Wyjdź|게임 종료
+resume|Continue|继续|Продолжить|Continuar|Continuar|Weiter|Continuer|続ける|Kontynuuj|계속
+home|Main menu|主菜单|Главное меню|Menú principal|Menu principal|Hauptmenü|Menu principal|タイトルへ|Menu główne|메인 메뉴
+route|Shiosai Line|潮彩线|Линия Сиосай|Línea Shiosai|Linha Shiosai|Shiosai-Linie|Ligne Shiosai|潮彩線|Linia Shiosai|시오사이선
+s0|Asanagi|朝凪|Асанаги|Asanagi|Asanagi|Asanagi|Asanagi|朝凪|Asanagi|아사나기
+s1|Kawamori|川森|Кавамори|Kawamori|Kawamori|Kawamori|Kawamori|川森|Kawamori|가와모리
+s2|Akanehama|茜滨|Аканэхама|Akanehama|Akanehama|Akanehama|Akanehama|茜浜|Akanehama|아카네하마
+weather|Weather|天气|Погода|Tiempo|Clima|Wetter|Météo|天気|Pogoda|날씨
+clear|Clear|晴天|Ясно|Despejado|Céu limpo|Klar|Ciel dégagé|晴れ|Słonecznie|맑음
+rain|Rain|雨天|Дождь|Lluvia|Chuva|Regen|Pluie|雨|Deszcz|비
+snow|Snow|雪天|Снег|Nieve|Neve|Schnee|Neige|雪|Śnieg|눈
+change|Changing|动态|Переменная|Variable|Variável|Wechselhaft|Variable|変化あり|Zmienna|변화
+season|Season|季节|Время года|Estación|Estação|Jahreszeit|Saison|季節|Pora roku|계절
+spring|Spring|春季|Весна|Primavera|Primavera|Frühling|Printemps|春|Wiosna|봄
+summer|Summer|夏季|Лето|Verano|Verão|Sommer|Été|夏|Lato|여름
+autumn|Autumn|秋季|Осень|Otoño|Outono|Herbst|Automne|秋|Jesień|가을
+winter|Winter|冬季|Зима|Invierno|Inverno|Winter|Hiver|冬|Zima|겨울
+time|Time of day|时段|Время суток|Hora del día|Horário|Tageszeit|Heure|時間帯|Pora dnia|시간대
+sunset|Golden hour|黄昏|Закат|Atardecer|Pôr do sol|Abendsonne|Crépuscule|夕暮れ|Zachód słońca|노을
+day|Daytime|白天|День|Día|Dia|Tag|Journée|昼|Dzień|낮
+night|Night|夜晚|Ночь|Noche|Noite|Nacht|Nuit|夜|Noc|밤
+dawn|Dawn|清晨|Рассвет|Amanecer|Amanhecer|Morgen|Aube|朝|Świt|새벽
+volume|Sound|音量|Звук|Sonido|Som|Ton|Son|音量|Dźwięk|소리
+look|Look sensitivity|视角灵敏度|Чувствительность|Sensibilidad|Sensibilidade|Empfindlichkeit|Sensibilité|視点感度|Czułość|시점 감도
+coat|Jacket|外套|Куртка|Chaqueta|Casaco|Jacke|Veste|上着|Kurtka|재킷
+local|Local|普通|Обычный|Local|Parador|Nahverkehr|Omnibus|普通|Osobowy|보통
+rapid|Rapid|快速|Скорый|Rápido|Rápido|Schnellzug|Rapide|快速|Pospieszny|쾌속
+express|Express|急行|Экспресс|Exprés|Expresso|Express|Express|急行|Ekspres|급행
+buy|Buy day pass|购买一日券|Купить билет на день|Comprar pase diario|Comprar passe diário|Tageskarte kaufen|Acheter un pass jour|一日券を買う|Kup bilet dzienny|일일권 구매
+enter|Scan pass|刷票进站|Приложить билет|Validar el pase|Validar passe|Karte scannen|Valider le pass|改札を通る|Zeskanuj bilet|승차권 태그
+exit|Exit station|出站|Выйти со станции|Salir de la estación|Sair da estação|Bahnhof verlassen|Sortir de la gare|改札を出る|Wyjdź ze stacji|역 나가기
+board|Board train|上车|Сесть в поезд|Subir al tren|Embarcar|Einsteigen|Monter|乗車する|Wsiądź|승차
+leave|Get off|下车|Выйти из поезда|Bajar del tren|Desembarcar|Aussteigen|Descendre|降りる|Wysiądź|하차
+sit|Take a seat|就座|Сесть|Sentarse|Sentar|Hinsetzen|S’asseoir|座る|Usiądź|앉기
+stand|Stand up|起身|Встать|Levantarse|Levantar|Aufstehen|Se lever|立つ|Wstań|일어나기
+stamp|Collect stamp|收集车站印章|Получить штамп|Conseguir sello|Coletar carimbo|Stempel sammeln|Prendre le tampon|スタンプを押す|Zbierz pieczątkę|도장 찍기
+pass|Day pass|一日券|Билет на день|Pase diario|Passe diário|Tageskarte|Pass jour|一日券|Bilet dzienny|일일권
+stamps|Station stamps|车站印章|Штампы станций|Sellos de estación|Carimbos das estações|Bahnhofsstempel|Tampons de gare|駅スタンプ|Pieczątki|역 도장
+complete|Journey complete|旅程完成|Поездка завершена|Viaje completado|Viagem concluída|Reise beendet|Trajet terminé|旅の思い出|Podróż ukończona|여행 완료
+collection|All three stamps collected|已集齐三枚印章|Собраны все три штампа|Ya tienes los tres sellos|Três carimbos coletados|Alle drei Stempel gesammelt|Les trois tampons réunis|全駅スタンプ達成|Zebrano trzy pieczątki|도장 3개 모두 수집
+find|Visit the ticket machine|前往自动售票机|Подойдите к автомату|Ve a la máquina de billetes|Vá até a máquina de bilhetes|Zum Fahrkartenautomaten|Allez au distributeur|券売機へ向かおう|Podejdź do automatu|발매기로 가세요
+gate|Go through the ticket gate|通过检票口|Пройдите через турникет|Pasa el torno|Passe pela catraca|Zur Fahrkartensperre|Passez le portillon|改札口を通ろう|Przejdź przez bramkę|개찰구를 통과하세요
+platform|Board at platform 1|在1号站台上车|Садитесь на платформе 1|Sube en el andén 1|Embarque na plataforma 1|Am Gleis 1 einsteigen|Montez à quai 1|1番のりばから乗車|Wsiądź na peronie 1|1번 승강장에서 타세요
+relax|Find a seat or enjoy the view|找个座位或欣赏风景|Садитесь или любуйтесь видом|Siéntate o disfruta del paisaje|Sente ou aprecie a paisagem|Sitzplatz suchen oder Aussicht genießen|Prenez place ou profitez du paysage|座って景色を楽しもう|Usiądź lub podziwiaj widoki|자리에 앉거나 경치를 즐기세요
+next|Next stop|下一站|Следующая станция|Próxima parada|Próxima parada|Nächster Halt|Prochain arrêt|次は|Następna stacja|다음 역
+dep|Departs in|发车倒计时|До отправления|Salida en|Partida em|Abfahrt in|Départ dans|発車まで|Odjazd za|출발까지
+arr|Arrives in|到达倒计时|До прибытия|Llegada en|Chegada em|Ankunft in|Arrivée dans|到着まで|Przyjazd za|도착까지
+wait|Wait for next train|等下一班车|Ждать следующий поезд|Esperar al siguiente tren|Aguardar o próximo trem|Auf den nächsten Zug warten|Attendre le prochain train|次の電車を待つ|Poczekaj na następny pociąg|다음 열차 기다리기
+closing|Doors closing. Please stand clear.|车门即将关闭，请注意安全。|Осторожно, двери закрываются.|Atención al cierre de puertas.|Cuidado, as portas vão fechar.|Vorsicht an den Türen.|Attention à la fermeture des portes.|ドアが閉まります。ご注意ください。|Uwaga, drzwi się zamykają.|출입문이 닫힙니다. 물러서 주세요.
+arrival|Arriving at {0}. Mind the gap.|即将到达{0}，请注意站台间隙。|Прибываем на станцию {0}. Осторожно при выходе.|Llegamos a {0}. Cuidado con el hueco.|Chegando a {0}. Cuidado com o vão.|Wir erreichen {0}. Bitte auf den Spalt achten.|Arrivée à {0}. Attention à la marche.|まもなく{0}です。足もとにご注意ください。|Dojeżdżamy do stacji {0}. Uwaga na odstęp.|곧 {0}역입니다. 발 빠짐에 주의하세요.
+depart|Next stop, {0}. Thank you for riding.|下一站是{0}。感谢乘坐。|Следующая станция — {0}. Спасибо за поездку.|Próxima parada, {0}. Gracias por viajar.|Próxima parada, {0}. Boa viagem.|Nächster Halt {0}. Vielen Dank für Ihre Fahrt.|Prochain arrêt, {0}. Bon voyage.|ご乗車ありがとうございます。次は{0}です。|Następna stacja to {0}. Dziękujemy za podróż.|다음 역은 {0}입니다. 이용해 주셔서 감사합니다.
+move|Move|移动|Идти|Moverse|Mover|Gehen|Marcher|移動|Ruch|이동
+camera|Camera|视角|Камера|Cámara|Câmera|Kamera|Caméra|視点|Kamera|카메라
+menu|Menu|菜单|Меню|Menú|Menu|Menü|Menu|メニュー|Menu|메뉴
+wave|Wave|挥手|Помахать|Saludar|Acenar|Winken|Saluer|手を振る|Pomachaj|손 흔들기
+public|Host public ride|创建公开房间|Открытая поездка|Crear viaje público|Criar viagem pública|Öffentliche Fahrt|Voyage public|公開ルームを作成|Utwórz publiczną grę|공개 방 만들기
+private|Host private ride|创建私人房间|Закрытая поездка|Crear viaje privado|Criar viagem privada|Private Fahrt|Voyage privé|招待制ルームを作成|Utwórz prywatną grę|비공개 방 만들기
+browse|Find public ride|寻找公开房间|Найти поездку|Buscar viaje público|Buscar viagem pública|Öffentliche Fahrt suchen|Trouver un voyage|公開ルームを検索|Znajdź publiczną grę|공개 방 찾기
+invite|Invite friends|邀请好友|Пригласить друзей|Invitar amigos|Convidar amigos|Freunde einladen|Inviter des amis|友達を招待|Zaproś znajomych|친구 초대
+offline|Steam unavailable. Offline play is ready.|Steam未连接，可离线游戏。|Steam недоступен. Можно играть офлайн.|Steam no disponible. Puedes jugar sin conexión.|Steam indisponível. Jogue offline.|Steam nicht verfügbar. Offline spielen ist möglich.|Steam indisponible. Le jeu hors ligne est prêt.|Steam未接続。オフラインで遊べます。|Brak Steam. Gra offline jest dostępna.|Steam에 연결되지 않았습니다. 오프라인 플레이가 가능합니다.
+connecting|Connecting…|正在连接…|Подключение…|Conectando…|Conectando…|Verbinden…|Connexion…|接続中…|Łączenie…|연결 중…
+empty|No open rides found|未找到公开房间|Нет доступных поездок|No hay viajes disponibles|Nenhuma viagem aberta|Keine offenen Fahrten|Aucun voyage disponible|公開ルームがありません|Brak dostępnych gier|공개 방이 없습니다
+lost|Connection ended|连接断开|Соединение прервано|Conexión finalizada|Conexão encerrada|Verbindung beendet|Connexion terminée|接続が切れました|Połączenie zakończone|연결 종료
+chat|Chat|聊天|Чат|Chat|Bate-papo|Chat|Discussion|チャット|Czat|채팅
+talk|Hold to talk|按住说话|Зажмите для речи|Mantén para hablar|Segure para falar|Halten zum Sprechen|Maintenir pour parler|長押しで話す|Przytrzymaj i mów|길게 눌러 말하기
+mute|Mute|静音|Заглушить|Silenciar|Silenciar|Stumm|Muet|ミュート|Wycisz|음소거
+unmute|Unmute|取消静音|Включить звук|Activar sonido|Ativar som|Ton an|Réactiver|解除|Włącz dźwięk|음소거 해제
+block|Block|屏蔽|Блок|Bloquear|Bloquear|Sperren|Bloquer|ブロック|Blokuj|차단
+unblock|Unblock|取消屏蔽|Разблокировать|Desbloquear|Desbloquear|Freigeben|Débloquer|解除|Odblokuj|차단 해제
+kick|Remove|移出|Удалить|Expulsar|Remover|Entfernen|Exclure|退出させる|Usuń|내보내기
+retry|Reconnect|重新连接|Повторить|Reconectar|Reconectar|Neu verbinden|Reconnexion|再接続|Połącz ponownie|다시 연결
+timetable|Timetable|时刻表|Расписание|Horarios|Horários|Fahrplan|Horaires|時刻表|Rozkład jazdy|시간표
+boardInfo|Select a departure to wait at the platform.|选择车次可直接跳到上车时间。|Выберите поезд, чтобы дождаться его на платформе.|Elige una salida para esperar en el andén.|Escolha um trem para esperar na plataforma.|Wähle eine Fahrt, um die Wartezeit zu überspringen.|Choisissez un départ pour avancer le temps à quai.|列車を選ぶと乗車時刻まで時間が進みます。|Wybierz pociąg, aby przewinąć czas na peronie.|열차를 선택하면 탑승 시간까지 건너뜁니다.
+stampInfo|Find the red stamp desk on platform 1.|在1号站台寻找红色印章台。|Найдите красную стойку на платформе 1.|Busca el sello rojo en el andén 1.|Ache o carimbo vermelho na plataforma 1.|Finde den roten Stempeltisch an Gleis 1.|Cherchez le tampon rouge sur le quai 1.|1番のりばの赤いスタンプ台を探そう。|Znajdź czerwony stempel na peronie 1.|1번 승강장에서 빨간 도장대를 찾으세요.
+aboard|On board|乘车中|В поезде|A bordo|A bordo|An Bord|À bord|乗車中|W pociągu|탑승 중

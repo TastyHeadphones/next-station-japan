@@ -1,0 +1,10 @@
+{
+    "name": "Shiosai",
+    "rootNamespace": "Shiosai",
+    "references": [
+        "Unity.InputSystem", "Unity.Cinemachine", "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Localization", "Mirror", "Mirror.Transports", "FizzySteamworks",
+        "com.rlabrecque.steamworks.net"
+    ]
+}
