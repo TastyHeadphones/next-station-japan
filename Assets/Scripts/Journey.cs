@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -53,6 +53,7 @@ namespace Shiosai
             Coat=PlayerPrefs.GetInt("Coat");
             Look=PlayerPrefs.GetFloat("Look",1f);
             VolumeLevel=PlayerPrefs.GetFloat("Sound",.64f);
+            AudioListener.volume=VolumeLevel;
             View=Camera.main;
             var brain=View.gameObject.AddComponent<CinemachineBrain>();
             brain.UpdateMethod=CinemachineBrain.UpdateMethods.LateUpdate;
@@ -64,13 +65,15 @@ namespace Shiosai
             Signs=TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("Shiosai800"));
             TMP_Settings.defaultFontAsset=Signs;
             sky=new Atmosphere(View,FindAnyObjectByType<Light>(),FindAnyObjectByType<Volume>());
-            new Landscape(transform);
-            for(int i=0;i<3;i++) stations[i]=new Station(transform,i);
-            carriage=new Carriage(transform);
+            original=Root("Shiosai",transform);
+            new Landscape(original);
+            for(int i=0;i<3;i++) stations[i]=new Station(original,i);
+            carriage=new Carriage(original);
             Rider=NewRider();
             Clock=5;
             PrepareHud();
             InitLife();
+            SetupCity();
             Show(Page.Title);
             UpdateView();
             StartNetwork();
@@ -82,6 +85,10 @@ namespace Shiosai
 
         public void Begin()
         {
+            InTokyo=false;
+            if(visitor!=null)visitor.Body.gameObject.SetActive(false);
+            city.SetVisible(false);original.gameObject.SetActive(true);
+            sound.Attach(Car);
             Rider=NewRider();
             Clock=3;
             Playing=true;
@@ -96,6 +103,7 @@ namespace Shiosai
             Playing=false;
             Clock=5;
             Rider=NewRider();
+            SetTitle();
             Show(Page.Title);
         }
 
@@ -118,6 +126,8 @@ namespace Shiosai
                 case Page.Chat: case Page.Pause: Show(Page.Ride); break;
                 case Page.Ride: Show(Page.Pause); break;
                 case Page.Board: Show(back); break;
+                case Page.Atlas: Show(prior); break;
+                case Page.Other: Show(Page.Title); break;
                 case Page.Options: case Page.Together: Save(); Show(back); break;
                 case Page.Languages: Show(Page.Options); break;
             }
@@ -173,7 +183,11 @@ namespace Shiosai
             moving=false;
             if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();
             else if(Page==Page.Board && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
-            else if(Page==Page.Title && (Press(Key.Enter)||pad?.buttonSouth.wasPressedThisFrame==true)) Begin();
+            else if(Overview && Press(Key.M))Back();
+            else if(Page==Page.Title && Press(Key.M))OpenAtlas();
+            else if((Page==Page.Title || Overview) && (Press(Key.Enter)||pad?.buttonSouth.wasPressedThisFrame==true))
+                Visit(selected.Code,selected.Stops[start].Name,sign);
+            else if(Page==Page.Ride && InTokyo)CityInput(pad,dt);
             else if(Page==Page.Ride)
             {
                 if(Press(Key.M) || pad?.selectButton.wasPressedThisFrame==true) { Show(Page.Board);return; }
@@ -209,6 +223,7 @@ namespace Shiosai
 
         void UpdateView()
         {
+            if(CityVisible){CityView();return;}
             var state=Train;
             if(!Playing) state = new Line.State(2,5);
             carriage.Update(state,Text);
@@ -249,6 +264,7 @@ namespace Shiosai
         {
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
+            city?.Dispose();
             EndNetwork();
             Text?.Dispose();
             if(Signs) { TMP_Settings.defaultFontAsset=null; Destroy(Signs); }

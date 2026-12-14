@@ -41,15 +41,15 @@ namespace Shiosai
                 high=Lerp(high,Noise(),.36f);
                 return high*.47f+Noise()*.056f;
             }));
-            motor=Source(car,true,-.17f);
+            motor=Source(parent,true,-.17f);
             Loop(motor,Clip("Inverter",2,t=>.23f*Sin(t*2*PI*74)+.082f*Sin(t*2*PI*151)+.038f*Sin(t*2*PI*302)));
-            rails=Source(car,true,-.44f);
+            rails=Source(parent,true,-.44f);
             Loop(rails,Clip("Wheelsets",4,t=>{
                 low=Lerp(low,Noise(),.12f);
                 float joint=Exp(-34*(t%.72f))+Exp(-34*((t+.14f)%.72f));
                 return low*(.66f+joint)+joint*Sin(2*PI*88*t)*.29f;
             }));
-            pa=Source(car,true,2.12f);
+            pa=Source(parent,true,2.12f);
             shoes=Source(parent,false);
             ding=Melody("Receipt",.12f,660,990);
             gate=Melody("Gate",.085f,1046,1397);
@@ -92,12 +92,44 @@ namespace Shiosai
             });
         }
 
+        public void Attach(Transform car)
+        {
+            motor.transform.position=car.position-Vector3.up*.17f;
+            rails.transform.position=motor.transform.position;
+            pa.transform.position=car.position+Vector3.up*2.12f;
+        }
+
+        TokyoTrip lastTrip;
+        public void City(TokyoTrip trip,bool tunnel,int weather,bool moving,float step,bool active)
+        {
+            float speed=trip.Speed/23;
+            air.volume=tunnel?.012f:.11f;
+            rain.volume=weather==1?.15f:0;
+            var p=Vector3.forward*(trip.TrainZ+trip.Line.Centre(trip.Line.Car(trip.Feet.z)));
+            motor.transform.position=rails.transform.position=p-Vector3.up*.27f;
+            pa.transform.position=p+Vector3.up*2.19f;
+            motor.volume=active?.074f+speed*.32f:0;
+            rails.volume=active?speed*(tunnel?.8f:.56f):0;
+            motor.pitch=.28f+1.59f*speed;
+            rails.pitch=.16f+1.11f*speed;
+            if(!active)return;
+            int beat=FloorToInt(step/PI);
+            if(moving && beat!=footIndex)shoes.PlayOneShot(foot,.44f);
+            footIndex=beat;
+            if(lastTrip!=trip||lastTime>trip.Time)lastTime=0;
+            if(lastTime<trip.Dwell-4 && trip.Time>=trip.Dwell-4)pa.PlayOneShot(door);
+            if(lastTime<trip.Dwell && trip.Moving && trip.Riding)pa.PlayOneShot(announcement,.55f);
+            lastTime=trip.Time;lastTrip=trip;
+        }
+
         public void Effect(Action action) =>
             shoes.PlayOneShot(action==Action.Enter||action==Action.Exit?gate:action==Action.Buy||action==Action.Stamp?ding:foot,.63f);
 
         public void Tick(Line.State s,int weather,bool moving,float step,bool inside,bool playing,float level)
         {
             AudioListener.volume=level;
+            motor.transform.position=rails.transform.position=Vector3.forward*s.Z-Vector3.up*.17f;
+            pa.transform.position=Vector3.forward*s.Z+Vector3.up*2.12f;
             float speed=s.Speed/22;
             air.volume=inside ? .138f:.32f;
             rain.volume=weather==1?(inside ? .258f:.6f):0;

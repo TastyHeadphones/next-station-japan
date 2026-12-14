@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp:
     processes = []
     def launch(name,flags):
         log = Path(temp)/(name+'.log')
-        proc = subprocess.Popen([str(exe),'-batchmode','-nographics','-logFile',str(log),*flags],
+        proc = subprocess.Popen([str(exe),'-batchmode','-noaudio','-nographics','-logFile',str(log),*flags],
                                 stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
         processes.append(proc)
         return log

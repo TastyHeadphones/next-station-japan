@@ -1,9 +1,14 @@
 # Asset and dependency inventory
 
-The Shiosai Line is fictional. The game contains no operator logos, train scans, licensed songs, live timetables or recordings from a real railway.
+Tokyo 1980 uses real station and line names, fictional operators and original trains. Shiosai is entirely fictional. The game contains no operator logos, train scans, licensed songs, live timetables or recordings from a real railway.
 
 | Asset | Source and production | License or tracking |
 | --- | --- | --- |
+| Tokyo station centres and approximate interstation lengths | [MLIT N02 Railway Data, 2024](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html) processed by [tokyo_network.py](Tools/tokyo_network.py) with period stop lists and romanizations | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep [the attribution and change notice](Licenses/Tokyo1980.txt) |
+| Tile, concrete, terrazzo, metal, cloth and brick | Fifteen diffuse, normal and ARM maps in [Showa](Assets/Resources/Showa) from six Poly Haven texture sets listed in [Tokyo1980.txt](Licenses/Tokyo1980.txt) | [Poly Haven CC0](https://polyhaven.com/en/license) |
+| Tokyo trains, signage, interiors, station clocks, scenery, passenger clothing and station layouts | Procedural geometry in [Tokyo](Assets/Scripts/Tokyo) and the shared commuter rig | Project work. [Historical references and reconstruction limits](Docs/Tokyo1980.md) |
+| Posters.png, Street.png and Trees.png | OpenAI ImageGen outputs created for the project. Fictional Japanese advertisements, period-inspired facade details and tree cutouts | Generated project artwork. Review incidental typography and imagery before release |
+| Tokyo and Shiosai screenshots | Unity Play Mode renders in [Docs](Docs) | Captures of the game including the assets listed here |
 | Nagi Railway emblem, Tide 728, livery, cabin and station signs | Project artwork in `Hud.cs`, `Carriage.cs`, `Station.cs` and `Landmarks.cs` | Original project work |
 | Stations, urban blocks, river bridge, coastline, passengers and clothing | Deterministic meshes built by `Geometry.cs`, `Landscape.cs` and `Commuter.cs` | Original project work |
 | Sky, water, glass, weather and lighting | Project shaders under `Assets/Resources` using Unity URP libraries | Original shader code with Unity engine includes |
@@ -21,7 +26,7 @@ The project build commands copy the notices to a sibling `Licenses` folder. Keep
 
 ## Font rebuild
 
-Use Python with fonttools 4.69.1. Download the variable TTFs from the four linked Google Fonts directories, retaining the accompanying OFL notices. Rename the inputs to the names below, then run `python3 Tools/fonts.py /path/to/input-directory` from the project root. The generator reads the C# files and table, preserves Cyrillic and extended Latin ranges, and prints any missing characters. Re-run the glyph test after changing copy.
+Use Python with fonttools 4.69.1. Download the variable TTFs from the four linked Google Fonts directories, retaining the accompanying OFL notices. Rename the inputs to the names below, then run `python3 Tools/fonts.py /path/to/input-directory` from the project root. The generator reads the C# files, passenger table and Tokyo route data, preserves Cyrillic and extended Latin ranges, and prints any missing characters. Re-run the glyph test after changing copy.
 
 | File | Source SHA-256 |
 | --- | --- |

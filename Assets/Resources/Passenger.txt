@@ -79,3 +79,14 @@ timetable|Timetable|时刻表|Расписание|Horarios|Horários|Fahrplan|H
 boardInfo|Select a departure to wait at the platform.|选择车次可直接跳到上车时间。|Выберите поезд, чтобы дождаться его на платформе.|Elige una salida para esperar en el andén.|Escolha um trem para esperar na plataforma.|Wähle eine Fahrt, um die Wartezeit zu überspringen.|Choisissez un départ pour avancer le temps à quai.|列車を選ぶと乗車時刻まで時間が進みます。|Wybierz pociąg, aby przewinąć czas na peronie.|열차를 선택하면 탑승 시간까지 건너뜁니다.
 stampInfo|Find the red stamp desk on platform 1.|在1号站台寻找红色印章台。|Найдите красную стойку на платформе 1.|Busca el sello rojo en el andén 1.|Ache o carimbo vermelho na plataforma 1.|Finde den roten Stempeltisch an Gleis 1.|Cherchez le tampon rouge sur le quai 1.|1番のりばの赤いスタンプ台を探そう。|Znajdź czerwony stempel na peronie 1.|1번 승강장에서 빨간 도장대를 찾으세요.
 aboard|On board|乘车中|В поезде|A bordo|A bordo|An Bord|À bord|乗車中|W pociągu|탑승 중
+atlas|Lines & stations|线路与车站|Линии и станции|Líneas y estaciones|Linhas e estações|Linien und Bahnhöfe|Lignes et stations|路線・駅を選ぶ|Linie i stacje|노선 및 역
+lines|Lines|线路|Линии|Líneas|Linhas|Linien|Lignes|路線|Linie|노선
+place|Station|车站|Станция|Estación|Estação|Bahnhof|Station|駅|Stacja|역
+direction|Direction|方向|Направление|Dirección|Sentido|Richtung|Direction|方面|Kierunek|방면
+reverse|Change direction|换方向|Сменить направление|Cambiar dirección|Mudar sentido|Richtung wechseln|Changer de sens|反対方面へ|Zmień kierunek|방향 바꾸기
+switch|Transfer|换乘|Пересадка|Transbordo|Baldeação|Umsteigen|Correspondance|乗り換え|Przesiadka|환승
+subway|Subway|地铁|Метро|Metro|Metrô|U-Bahn|Métro|地下鉄|Metro|지하철
+railway|Railway|铁路|Железная дорога|Ferrocarril|Ferrovia|Eisenbahn|Train|鉄道|Kolej|철도
+advance|Advance time|快进|Ускорить время|Avanzar el tiempo|Avançar o tempo|Zeit vorspulen|Avancer le temps|時間を進める|Przewiń czas|시간 넘기기
+other|Other journeys|其他旅程|Другие поездки|Otros viajes|Outras viagens|Weitere Fahrten|Autres voyages|ほかの旅|Inne podróże|다른 여행
+window|Look around|环顾|Осмотреться|Mirar alrededor|Olhar ao redor|Umsehen|Regarder autour|見回す|Rozejrzyj się|둘러보기

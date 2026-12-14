@@ -75,67 +75,16 @@ namespace Shiosai
             height=Screen.height/scale;
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
             if(Page==Page.Title) Title();
+            else if(Page==Page.Atlas) Atlas();
+            else if(Page==Page.Other) Other();
+            else if(InTokyo && Page==Page.Ride){if(!hidden)CityHud();}
+            else if(InTokyo && Page==Page.Pause)CityPause();
             else if(Page==Page.Ride || Page==Page.Chat)
             {
                 if(!hidden) RideHud();
                 NetworkHud();
             }
             else Menu();
-        }
-
-        void Logo(float x,float y)
-        {
-            Box(x,y,50,50,Mint,1,13);
-            Box(x+9,y+8,32,29,Navy,1,7);
-            Box(x+13,y+13,24,11,Mint,1,3);
-            for(int k=0;k<2;k++)
-            {
-                Box(x+14+k*17,y+28,5,5,Mint,1,3);
-                Box(x+13+k*18,y+35,6,7,Navy,1,2);
-            }
-            Write("NAGI   RAILWAY",x+65,y+1,237,25,18,Paper,true);
-            Write("凪 海 電 鉄    /    潮 彩 線",x+66,y+26,240,21,13,Mint,true);
-        }
-
-        void Title()
-        {
-            GUI.DrawTexture(R(0,0,width*.67f,height),shade);
-            float x=width*.064f, y=height*.225f;
-            Logo(x,53);
-            Write("Next Station",x-5,y-33,590,117,88,Paper,true);
-            Write("Japan",x-5,y+48,380,125,106,Paper,true);
-            Box(x+318,y+93,39,39,0xff704e,1,20);
-            float top=y+210;
-            if(Button(L("start"),x,top,338,64,true,"→")) Begin();
-            if(Button(L("social"),x,top+76,338,57)) Show(Page.Together);
-            if(Button(L("settings"),x,top+144,338,57)) Show(Page.Options);
-            if(Button(L("quit"),x,top+212,338,53,false,""))
-            {
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying=false;
-#else
-                Application.Quit();
-#endif
-            }
-            if(GUI.Button(R(x,height-87,237,48),GUIContent.none,GUIStyle.none))
-            {
-                Show(Page.Options); Show(Page.Languages);
-            }
-            Write("◎   "+Words.Names[Text.Current]+"   ›",x,height-85,246,46,18,Paper,true);
-            float a=width-506, b=height-140;
-            Box(a,b,448,97,Navy,.89f,16);
-            Box(a+24,b+22,49,49,Teal,1,13);
-            Center("S",a+24,b+22,49,49,28);
-            Write(L("route"),a+93,b+12,220,36,21,Paper,true);
-            Right(LocalTime,a+316,b+12,106,36,19,Mint);
-            for(int i=0;i<3;i++)
-            {
-                float left=a+95+i*117;
-                if(i<2) Box(left+1,b+50,118,3,Mint);
-                Box(left-2,b+47,9,9,Paper,1,5);
-                Write(NameAt(i),left-2,b+57,102,28,15,Fog);
-            }
-            if(noticeUntil>Time.unscaledTime) Banner(L(notice));
         }
 
         void Menu()

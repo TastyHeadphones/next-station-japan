@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Shiosai
+{
+    // Material indices are baked into the alpha byte of each face. The car and
+    // station can each draw hundreds of fittings with a single shared material.
+    sealed class ShowaMesh : Geometry
+    {
+        public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
+            Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
+            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35;
+        public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
+        public ShowaMesh(Material skin,Material windows=null)
+        {
+            material=skin;glazing=windows;
+            uv=new List<Vector2>();
+        }
+
+        public void Tube(float x,float y,float z,float length,float radius,int col,int finish=Bright,int sides=14)
+            => Rod(new(x,y,z-length/2),new(x,y,z+length/2),radius,col,finish,sides);
+
+        // A quarter-cylinder fillet along the car. The curve stays three-dimensional
+        // at the silhouette, where a normal map alone would leave a hard corner.
+        public void Fillet(float x,float y,float z,float rx,float ry,float d,float start,float end,
+            int col,int finish,int divisions=10)
+        {
+            Vector3 Edge(float angle)=>new(x+rx*Mathf.Cos(angle*Mathf.Deg2Rad),y+ry*Mathf.Sin(angle*Mathf.Deg2Rad),z-d*.5f);
+            var a=Edge(start); var forward=Vector3.forward*d;
+            for(int j=1;j<=divisions;j++)
+            {
+                var b=Edge(Mathf.Lerp(start,end,(float)j/divisions));
+                Face(a,b,b+forward,a+forward,col,finish);a=b;
+            }
+        }
+
+        // Extruded rounded frame on the front or rear of a car. The curved edge
+        // is made of strips so the enamel and the rubber seal catch separate light.
+        public void Panel(float x,float y,float z,float w,float h,float depth,float radius,int colour,int finish)
+        {
+            var front=new Vector3(x,y,z-depth*.5f);
+            var back=front+Vector3.forward*depth;
+            Vector3 Point(int j)
+            {
+                int c=j/7;
+                float angle=(c*90+(j%7)*15)*Mathf.Deg2Rad;
+                return new Vector3((c==0||c==3?1:-1)*(w*.5f-radius)+radius*Mathf.Cos(angle),
+                    (c<2?1:-1)*(h*.5f-radius)+radius*Mathf.Sin(angle),0);
+            }
+            var a=Point(27);
+            for(int j=0;j<28;j++)
+            {
+                var b=Point(j);
+                Face(front,front+b,front+a,front,colour,finish);
+                Face(back,back+a,back+b,back,colour,finish);
+                Face(front+a,front+b,back+b,back+a,colour,finish);
+                a=b;
+            }
+        }
+
+        public void Hoop(Vector3 c,float radius,float tube,int colour,int finish,bool alongX=true)
+        {
+            Vector3 P(float a)=>c+Vector3.up*(Mathf.Cos(a)*radius)+(alongX?Vector3.right:Vector3.forward)*(Mathf.Sin(a)*radius);
+            for(int k=0;k<16;k++) Rod(P(k*Mathf.PI/8),P((k+1)*Mathf.PI/8),tube,colour,finish,6);
+        }
+    }
+}

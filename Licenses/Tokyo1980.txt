@@ -1,0 +1,36 @@
+Next Station Japan  •  Tokyo 1980
+
+Railway geography
+
+出典　国土交通省「国土数値情報（鉄道データ）令和6年」を加工して作成。
+駅位置を平面座標に変換し、路線を選択して駅間距離を推計。
+駅名・停車駅等は1980年10月を想定して編集したもので、当時の実測図ではありません。
+https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html
+
+Contains modified 2024 National Land Numerical Information, Railway Data
+(N02), Ministry of Land, Infrastructure, Transport and Tourism, Japan.
+Licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Changes include selecting lines, projecting and rounding station centres,
+estimating track distances, editing stops and names for October 1980, and
+adding romanizations, service patterns and interpretive platform data.
+No endorsement by the ministry or any railway operator is implied.
+
+Surface textures
+
+These six texture sets from Poly Haven are available under CC0 1.0.
+https://polyhaven.com/en/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Terrazzo Tiles          https://polyhaven.com/a/terrazzo_tiles
+Long White Tiles        https://polyhaven.com/a/long_white_tiles
+Concrete Wall 004       https://polyhaven.com/a/concrete_wall_004
+Metal Plate             https://polyhaven.com/a/metal_plate
+Denim Fabric            https://polyhaven.com/a/denim_fabric
+Brick Wall 001          https://polyhaven.com/a/brick_wall_001
+
+The project uses selected 1k diffuse, OpenGL normal and packed ARM maps.
+The fictional advertising, building facades and tree textures were
+generated with OpenAI ImageGen for this project. The advertisements are
+imagined period artwork. No archival photographs or diagrams are bundled.

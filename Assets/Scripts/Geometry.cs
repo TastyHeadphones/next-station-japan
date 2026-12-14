@@ -7,12 +7,14 @@ namespace Shiosai
 {
     // Bake small architectural details into a single mesh per moving part or city block.
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-    public sealed partial class Geometry
+    public partial class Geometry
     {
         public const int Lamp = 1, Window = 2, Metal = 3, Leaf = 4, Water = 5, Stone = 6, Fabric = 7, Cabin = 8;
         public const int Ink = 0x1b303a, White = 0xf7f3e7, Teal = 0x007c83, Coral = 0xf06942,
                          Dark = 0x233d4e, Chrome = 0xb5c0bd, Glass = 0x446579, Yellow = 0xffbd32;
         readonly List<Vector3> positions = new();
+        protected List<Vector2> uv;
+        protected Material material, glazing;
         readonly List<Vector3> normals = new();
         readonly List<Color32> colours = new();
         readonly List<int> triangles = new();
@@ -54,12 +56,13 @@ namespace Shiosai
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
             mesh.SetColors(colours);
+            if(uv!=null){ mesh.SetUVs(0,uv); uv.Clear(); }
             mesh.SetTriangles(triangles,0);
             mesh.UploadMeshData(true);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             t.gameObject.AddComponent<GeneratedMesh>();
             var r = t.gameObject.AddComponent<MeshRenderer>();
-            r.sharedMaterial = glass ? Pane : Surface;
+            r.sharedMaterial = glass ? glazing ?? Pane : material ?? Surface;
             r.lightProbeUsage = LightProbeUsage.Off;
             if (glass) r.shadowCastingMode = ShadowCastingMode.Off;
             positions.Clear(); normals.Clear(); colours.Clear(); triangles.Clear();
@@ -71,6 +74,11 @@ namespace Shiosai
             int i = positions.Count;
             var n = Vector3.Cross(b-a,c-a).normalized;
             var color = Paint(col,finish);
+            if(uv!=null)
+            {
+                uv.Add(Vector2.zero); uv.Add(Vector2.up);
+                uv.Add(Vector2.one); uv.Add(Vector2.right);
+            }
             positions.Add(a); positions.Add(b); positions.Add(c); positions.Add(d);
             for(int j=0;j<4;j++) { normals.Add(n); colours.Add(color); }
             triangles.Add(i); triangles.Add(i+1); triangles.Add(i+2);

@@ -10,7 +10,7 @@ from fontTools.fontBuilder import FontBuilder
 
 sources = ['Manrope', 'NotoSansJP', 'NotoSansSC', 'NotoSansKR']
 fonts = [TTFont(Path(sys.argv[1]) / (name+'.ttf')) for name in sources]
-text = ''.join(file.read_text() for ext in ('*.cs', 'Passenger.txt') for file in Path('Assets').rglob(ext))
+text = ''.join(file.read_text() for ext in ('*.cs', 'Passenger.txt', 'Tokyo1980.txt') for file in Path('Assets').rglob(ext))
 text += '。次は乗車券精算改札口きっぷうりば出口入口案内普通快速急行茜浜朝凪川森潮彩線なぎ電鉄海電車指定席自由席優先席各駅停車番のりばゆき足もとにご注意くださいこまち花旅水風夕陽温泉祭夏港空山茶花店中街中央南北東西通商店和食海岸珈琲喫茶工房公園駅前発着時分雪雨春秋冬晴海辺号車沿線路図方面行新緑サイダーミルクレモンソーダカフェ毎日波光鉄道乗換降車終点見本運賃窓側閉扉お知らせ印記念一日券大人小児切符韓国語简体中文日本語한국어←↑↓→●◆■○▲▼◎★☆・ー〜「」『』￥¥　：／（）×＋…─—–•✓›‹'
 points = set(range(32,127)) | set(range(160,592)) | set(range(1024,1328)) | set(map(ord,text))
 for weight in (550,800):

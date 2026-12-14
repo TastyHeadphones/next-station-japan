@@ -1,0 +1,89 @@
+# Tokyo in October 1980
+
+The playable network uses the names of real lines and stations. The three fictional operators are 東都鉄道 for the national routes, 帝京地下鉄 for the seven former Eidan lines and 京央市電 for the three municipal lines. The historically appropriate national operator was JNR. [JR East dates its formation to 1987](https://www.jreast.co.jp/company/about/history/1980/).
+
+![A red commuter train at Tokyo in Unity Play Mode](Tokyo1980.png)
+
+## Take a short trip
+
+Start at 東京 on the Marunouchi Line toward 池袋. Walk into a doorway or use **E**. Face along the car and walk several paces to reach a seat. **F** brings departure forward. Press it again while moving to approach 大手町. Stand and step off once the doors open. Climb the stairs and press **E** at the top, or press **M** from the platform. Choose Tōzai, Chiyoda or Mita in the transfer list. Pick a direction and choose **Start journey**.
+
+For a longer ride use the Chūō Rapid heading west from 御茶ノ水. Watch the cutting and the bridge from a window. The Yamanote runs continuously around its circuit. A train at the end of an open line reverses direction. **R** selects the other direction while standing on the platform at an intermediate station.
+
+![Line and stop selector with the connections from Tokyo](Atlas1980.png)
+
+## Coverage
+
+The table contains **531 selectable calls and 396 distinct Japanese name strings across 29 patterns**. The repeated closing Tokyo row of the Yamanote only supplies the last leg. The name count includes both 市ケ谷 and [市ヶ谷 on the Shinjuku Line](https://www.kotsu.metro.tokyo.jp/subway/stations/ichigaya.html). Several interchanges include a street walk or crossing gates. The interface lets the player change between the respective labels.
+
+| Subway service | Playable endpoints |
+| --- | --- |
+| Marunouchi and branch | 池袋 – 荻窪 and 中野坂上 – 方南町 |
+| Ginza | 浅草 – 渋谷 |
+| Hibiya | 北千住 – 中目黒 |
+| Tōzai | 中野 – 西船橋 |
+| Chiyoda and branch | 綾瀬 – 代々木上原 and 綾瀬 – 北綾瀬 |
+| Yūrakuchō | 池袋 – 新富町 |
+| Hanzōmon | 渋谷 – 永田町 |
+| Asakusa | 西馬込 – 押上 |
+| Mita | 三田 – 西高島平 |
+| Shinjuku | 新宿 – 東大島 |
+
+The month makes a difference. The municipal [line chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) dates the Shinjuku to Iwamotochō opening to March 16, 1980 and the change from 江戸橋 to 日本橋 to 1989. The [Metro archive chronology](https://metroarchive.jp/year.html/) and [Yūrakuchō archive](https://metroarchive.jp/content/yurakucho.html/) cover the extension to 新富町. [Tōkyū's history of the Hanzōmon Line](https://www.tokyu.co.jp/history/chapter04_2_4/) records the early extension to Nagatachō. The Hanzōmon Line does not serve Ōtemachi in this snapshot. Modern station codes are internal identifiers and stay off the period signs.
+
+| National railway pattern | Playable section |
+| --- | --- |
+| Yamanote | 東京 – 池袋 – 新宿 – 品川 – 東京 |
+| Chūō Rapid | 東京 – 高尾 |
+| Chūō–Sōbu Local | 三鷹 – 千葉 |
+| Keihin–Tōhoku and Negishi | 大宮 – 大船 |
+| Akabane | 池袋 – 赤羽 |
+| Yokosuka and Sōbu Rapid | 千葉 – 東京 – 久里浜 |
+| Tōkaidō | 東京 – 熱海 |
+| Jōban Rapid and Local | 上野 – 取手 and 綾瀬 – 我孫子 |
+| Nambu | 川崎 – 立川 |
+| Musashino | 府中本町 – 西船橋 |
+| Yokohama | 東神奈川 – 八王子 |
+| Ōme | 立川 – 奥多摩 |
+| Itsukaichi | 拝島 – 武蔵五日市 |
+| Tōhoku Main | 上野 – 小山 |
+| Hachikō | 八王子 – 高麗川 |
+| Takasaki | 上野 – 高崎 |
+
+This is a selection of metropolitan services. Long-distance operations, the Shinkansen, freight lines, private suburban networks, through services beyond the listed sections and individual variants of the 1980 timetable remain outside the model. The southern Hachikō section uses a short train without pantographs. [JR East's line history](https://www.jreast.co.jp/press/2024/hachioji/20240920_hc03.pdf#page=4) places electrification in 1996.
+
+## Platform reconstructions
+
+[TokyoLayout.cs](../Assets/Scripts/Tokyo/TokyoLayout.cs) defines seven individual subway platform layouts. Each has its own widths, stair positions, column spacing across the platform, sign numbers and kiosk location. The two upper landings are walkable. The ticket controls, adjustment window and shop are scenery. Tokyo journeys begin inside the gates.
+
+| Place | Specific details | References |
+| --- | --- | --- |
+| 東京 | Marunouchi island with paired tiled posts, north and south stairs, cream and burgundy finishes and transfers to the surface and underground national services | [Current station guide](https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html), [Marunouchi construction archive](https://metroarchive.jp/ebook_marunouchi_ge/), [area history](https://tokyo-omy.jp/pdf/MARUNOUCHI_The_First_Hundred_Years_jp.pdf#page=65) |
+| 新宿 | Separate Marunouchi and Shinjuku islands, different train lengths and stair positions, east and west directions, gate banks, columns and advertising recesses | [Metro station guide](https://www.tokyometro.jp/station/shinjuku/index.html), [Shinjuku Line platform description](https://ekitabi.sakura.ne.jp/koei/tshinjuku/shinjuku.htm) |
+| 大手町 | Four separate platforms for Marunouchi, Tōzai, Chiyoda and Mita. Round columns, route-specific numbers, exit directions and connecting line lists | [Archive](https://metroarchive.jp/otemachi/), [present-day guide](https://www.tokyometro.jp/station/otemachi/yardmap/index_print.html), [later Tōzai improvements](https://www.tokyometro.jp/safety/customer/service/pdf/tozai_line_panph_2013.pdf#page=4) |
+
+![Tōzai Line at Ōtemachi, with the clock, pillars and newsstand](Otemachi1980.png)
+
+![Shinjuku on the Marunouchi Line](Shinjuku1980.png)
+
+The historical material and contemporary diagrams establish useful landmarks. The present-day guides include later construction. Exact 1980 survey dimensions, platform numbers over time, stair and passage locations, tile colours, advertisements and finishes have not been verified against a complete set of period plans. Some directions are simplified. Transfers load the selected platform through the route selector. Continuous corridors between all platforms and complete street exits are still missing. Other stations share modular side or island designs. Platform types and daylight transitions outside the hubs need further checking.
+
+## Train and scenery
+
+The multi-car meshes use different lengths, door counts and liveries. The round lamp, divided windscreens, cream band, roll signs and saloon fixtures take cues from period rolling stock. The original bodies, markings and interiors are shared across several routes. See the [Marunouchi car history](https://www.tokyometro.jp/news/images_h/metroNews20180326_40.pdf) and [construction background](https://metroarchive.jp/content/kikakuten_202312/08). Advertisements, trees and facade textures are new illustrations generated for the project. No archive photographs or station diagrams are embedded.
+
+![Car interior with moquette benches, window sashes and hand straps](Marunouchi1980.png)
+
+The renderer uses three-dimensional station meshes, normal-mapped surfaces, a reflected platform view, transparent sliding doors, a day and weather cycle, and local scenery blocks. The [engineering history of the Marunouchi Line](https://www.jcca.or.jp/kaishi/278/278_toku2.pdf) and [Ochanomizu period photographs](https://heidibahn2.blog.fc2.com/blog-entry-170.html) informed the cuttings, bridge and riverbank. The station diagram uses geographic coordinates. The playable track runs along a straight local axis, with recycled city blocks, tunnel segments, foliage and rural sections. Curves, gradients, individual buildings, scenery changes and platform approaches are interpretive. Clock timing uses a simulated speed profile and dwell times of 31 or 43 seconds. This is a playable historical study, with simplified commuters and scenery that still need visual refinement.
+
+![The Chūō Rapid at Ochanomizu](Chuo1980.png)
+
+## Regenerate the route data
+
+The game runs entirely from [Tokyo1980.txt](../Assets/Resources/Tokyo1980.txt). Building the game does not require a download. The optional Python generator takes the [MLIT 2024 Railway Data N02](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep [the attribution and data modifications](../Licenses/Tokyo1980.txt) with any redistribution.
+
+1. Obtain [N02-24_GML.zip](https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-24/N02-24_GML.zip) and verify its SHA-256 against `504eefd4411cd0fd3ad9a50f35da2f5da07949d5144ded7630df0972f8deaac7`.
+2. Run `python3 Tools/tokyo_network.py /path/to/N02-24_GML.zip` from the repository root using Python 3.9 or newer.
+3. Inspect the text diff. Rebuild both font subsets if a new character is introduced, then run the Tokyo tests. [Asset inventory](../ASSETS.md) has the font inputs.
+
+[The generator](../Tools/tokyo_network.py) uses curated station sequences and romanizations. It projects modern station centroids to approximate local metres and searches a graph of modern track segments. Seven discontinuous or implausible paths use the straight-line distance multiplied by 1.075. The generator prints these estimates. The coordinates and lengths approximate the historical route. They cannot establish a precise 1980 alignment or verify all stop patterns. A row beginning with `@` defines a service. Each stop row gives the Japanese label, romanization, east and north coordinates, a platform flag and metres from the previous call. The first flag is U for underground or D for daylight. The second is I for island or S for side.

@@ -1,0 +1,162 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static Shiosai.Geometry;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        public TokyoNetwork Network1980 {get;private set;}
+        public TokyoTrip Trip {get;private set;}
+        public bool InTokyo {get;private set;}
+        TokyoWorld city;
+        Transform original;
+        Commuter visitor;
+        int visitorCoat=-1;
+        bool CityVisible => InTokyo || !Playing;
+        bool Overview => Page==Page.Atlas;
+        TokyoLine selected;
+        int start,sign=-1;
+        Page prior;
+        float routeScroll,stopScroll;
+
+        void SetupCity()
+        {
+            Network1980=new TokyoNetwork();
+            city=new TokyoWorld(transform,View);
+            SetTitle();
+        }
+
+        void SetTitle()
+        {
+            InTokyo=false;
+            original.gameObject.SetActive(false);
+            city.SetVisible(true);
+            selected=Network1980.Line("M");
+            start=selected.Index("東京");sign=-1;
+            Trip=new TokyoTrip(selected,start,sign);
+            hidden=false;
+            if(visitor!=null)visitor.Body.gameObject.SetActive(false);
+        }
+
+        public void Visit(string route,string stop,int direction=1)
+        {
+            if(online)return;
+            var line=Network1980.Line(route);
+            int index=line?.Index(stop)??-1;
+            if(index<0)return;
+            selected=line;start=index;sign=direction>=0?1:-1;
+            Trip=new TokyoTrip(line,index,sign);
+            sign=Trip.Direction;
+            InTokyo=Playing=true;ThirdPerson=hidden=false;
+            original.gameObject.SetActive(false);
+            city.SetVisible(true);
+            Clock=0;noticeUntil=0;
+            Show(Page.Ride);
+            CityView();
+        }
+
+        void OpenAtlas()
+        {
+            prior=Page;
+            if(InTokyo){selected=Trip.Line;start=Trip.Index;sign=Trip.Direction;}
+            routeScroll=Mathf.Clamp((Network1980.Lines.IndexOf(selected)-3)*47,0,1000);
+            stopScroll=Mathf.Max(0,(start-4)*43);
+            Show(Page.Atlas);
+        }
+
+        void CityInput(Gamepad pad,float dt)
+        {
+            if(Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true){OpenAtlas();return;}
+            if(Press(Key.H))hidden=!hidden;
+            if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true)ThirdPerson=!ThirdPerson;
+            if(Press(Key.G)||pad?.leftShoulder.wasPressedThisFrame==true)waveUntil=Time.time+2.5f;
+            if(Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true)Trip.Skip();
+            if(Press(Key.R))Trip.Reverse();
+            Vector2 mouse=Mouse.current?.delta.ReadValue()??Vector2.zero;
+            var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
+            turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*102;
+            turn.y+=((Down(Key.UpArrow)?1:0)-(Down(Key.DownArrow)?1:0))*dt*85;
+            Trip.Yaw+=turn.x*Look;
+            Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
+            bool aboard=Trip.Riding;
+            if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
+            {
+                if(Trip.AtStairs){OpenAtlas();return;}
+                Trip.Use();
+            }
+            else
+            {
+                Vector2 v=new((Down(Key.D)?1:0)-(Down(Key.A)?1:0),(Down(Key.W)?1:0)-(Down(Key.S)?1:0));
+                v=Vector2.ClampMagnitude(v+(pad?.leftStick.ReadValue()??Vector2.zero),1);
+                if(v.sqrMagnitude>.02f&&!Trip.Seated)
+                {
+                    float d=Mathf.Min(dt,.08f)*(Down(Key.LeftShift)?4.87f:2.63f);
+                    Vector3 old=Trip.Feet;
+                    Trip.Walk(v,d);
+                    moving=(old-Trip.Feet).sqrMagnitude>.000001f;
+                    if(moving)step+=d*4.15f;
+                }
+            }
+            if(aboard&&!Trip.Riding&&Trip.Journeys>0)
+            {
+                Rider.Journeys++;Trip.Journeys=0;
+                Save();Say("complete");
+            }
+            Trip.Advance(dt);
+        }
+
+        void CityView()
+        {
+            city.Update(Trip,TimeOfDay);
+            bool title=!InTokyo;
+            if(title)
+            {
+                rig.Lens.FieldOfView=61;
+                rig.transform.SetPositionAndRotation(new(-4.26f,1.44f,-57.51f),Quaternion.Euler(.5f,22+.59f*Mathf.Sin(Time.time*.133f),0));
+            }
+            else
+            {
+                rig.Lens.FieldOfView=ThirdPerson?64:66;
+                float sway=Trip.Riding?Trip.Speed*.00059f:0;
+                Vector3 target=Trip.Feet+Vector3.up*(Trip.Seated?1.198f:1.609f);
+                Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2):0,0);
+                var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
+                if(ThirdPerson)
+                {
+                    eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
+                    eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
+                    if(Trip.Riding)
+                    {
+                        eye.x=Mathf.Clamp(eye.x,-1.171f,1.171f);
+                        float limit=Trip.Line.Cars*Trip.Line.CarLength*.5f-.61f;
+                        eye.z=Mathf.Clamp(eye.z,-limit,limit);
+                    }
+                    else
+                    {
+                        eye.x=Trip.Side*Mathf.Clamp(Trip.Side*eye.x,1.75f,Trip.Width+1.5f);
+                        eye.z=Mathf.Clamp(eye.z,-Trip.Half+.22f,Trip.Half-.22f);
+                    }
+                    q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
+                    if(visitorCoat!=Coat)
+                    {
+                        if(visitor!=null)Destroy(visitor.Body.gameObject);
+                        visitor=new Commuter(transform,Palette[Coat],0);
+                        visitorCoat=Coat;
+                    }
+                    visitor.Pose(Trip.Feet,Trip.Yaw,Trip.Seated,moving,Time.time<waveUntil);
+                }
+                if(visitor!=null)visitor.Body.gameObject.SetActive(ThirdPerson&&(target-eye).sqrMagnitude>.16f);
+                rig.transform.SetPositionAndRotation(eye,q);
+            }
+            sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock);
+            AudioListener.volume=VolumeLevel;
+            sound.City(Trip,city.BelowGround,sky.Weather,moving,step,!title&&Page==Page.Ride);
+        }
+
+        void LateUpdate()
+        {
+            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&Trip.Feet.y<.2f);
+        }
+    }
+}

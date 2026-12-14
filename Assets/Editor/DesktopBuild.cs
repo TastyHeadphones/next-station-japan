@@ -26,7 +26,7 @@ namespace Shiosai.Editor
                 var info=new AppInfo();
                 LocalizationSettings.Metadata.AddMetadata(info);
             }
-            string output=Path.Combine("Builds",platform);
+            string output=Path.Combine(System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??"Builds",platform);
             Directory.CreateDirectory(output);
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
@@ -38,6 +38,7 @@ namespace Shiosai.Editor
             Directory.CreateDirectory(notices);
             foreach(string path in Directory.GetFiles("Licenses"))
                 if(!Path.GetFileName(path).StartsWith(".")) File.Copy(path, Path.Combine(notices,Path.GetFileName(path)),true);
+            File.Copy("Docs/First-journey.txt",Path.Combine(output,"First-journey.txt"),true);
             Debug.Log($"Shiosai {platform} build complete ({report.summary.totalErrors} errors, {report.summary.totalWarnings} warnings).");
         }
     }

@@ -1,0 +1,252 @@
+using UnityEngine;
+using static Shiosai.Geometry;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        const int Charcoal=0x161d20, Linen=0xf7eed9, Rust=0xb33326, Dim=0x8a8c84, Brass=0xf3bf62;
+        string Call(TokyoStop s) => Text.Current==7||Text.Current==1?s.Name:s.Roman;
+        string Route(TokyoLine l)=>Text.Current==7||Text.Current==1?l.Name:l.Roman;
+        string Towards(TokyoLine l,int station,int direction)
+        {
+            if(l.Circular)return l.Direction(station,direction)+"  "+Call(l.Stops[l.Neighbour(station,direction)]);
+            return Call(l.Stops[direction>0?l.Count-1:0]);
+        }
+
+        bool TicketButton(string label,float x,float y,float w,float h,bool primary=false,string end="›")
+        {
+            Rect area=R(x,y,w,h);
+            bool hover=area.Contains(Event.current.mousePosition);
+            Box(x,y,w,h,primary?(hover?0xda4e36:Rust):(hover?0x343e41:Charcoal),primary?1:.91f,4);
+            Write(label,x+20,y,w-63,h,20,Linen,true);
+            Right(end,x+w-42,y,26,h,23,primary?Linen:Brass);
+            return GUI.Button(area,GUIContent.none,GUIStyle.none);
+        }
+
+        void Title()
+        {
+            GUI.DrawTexture(R(0,0,width*.632f,height),shade);
+            float x=width*.057f, y=height*.213f;
+            Box(x,55,37,37,Rust,1,19);
+            Write("東 京     /     昭 和 五 十 五 年",x+54,49,288,44,19,Linen,true);
+            Write("Next Station",x-5,y-28,574,103,81,Linen,true);
+            Write("Japan",x-4,y+45,368,116,100,Linen,true);
+            Write("T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
+            float top=y+226;
+            if(TicketButton(L("start"),x,top,338,61,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
+            if(TicketButton(L("atlas"),x,top+71,338,56))OpenAtlas();
+            if(TicketButton(L("settings"),x,top+137,338,56))Show(Page.Options);
+            if(TicketButton(L("other"),x,top+203,338,53))Show(Page.Other);
+            if(GUI.Button(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
+            {Show(Page.Options);Show(Page.Languages);}
+            Write("◎   "+Words.Names[Text.Current]+"    ›",x,height-83,197,48,18,Linen,true);
+            if(GUI.Button(R(x+207,height-82,131,47),GUIContent.none,GUIStyle.none))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying=false;
+#else
+                Application.Quit();
+#endif
+            }
+            Right(L("quit"),x+207,height-83,131,48,18,Linen);
+            float a=width-418,b=height-129;
+            Box(a,b,358,79,Linen,.96f,4);
+            Box(a+16,b+17,6,45,selected.Colour);
+            Write(selected.Stops[start].Name+"   "+selected.Stops[start].Roman,a+35,b+7,300,36,24,Charcoal,true);
+            Write(Route(selected)+"    →    "+Towards(selected,start,sign),a+35,b+40,303,31,16,Charcoal);
+            if(GUI.Button(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
+        }
+
+        void Other()
+        {
+            Box(0,0,width,height,Charcoal,.67f);
+            float x=(width-468)/2,y=(height-361)/2;
+            Box(x-31,y-33,530,420,Charcoal,.97f,7);
+            Write(L("route"),x,y,480,54,34,Linen,true);
+            Write("凪 海 電 鉄   /   潮 彩 線",x,y+53,420,31,16,Brass);
+            if(TicketButton(L("start"),x,y+111,468,60,true))Begin();
+            if(TicketButton(L("social"),x,y+188,468,60))Show(Page.Together);
+            if(TicketButton("‹   "+L("back"),x,y+276,468,57,false,""))Back();
+        }
+
+        void CityPause()
+        {
+            Box(0,0,width,height,Charcoal,.53f);
+            float x=(width-453)/2,y=(height-432)/2;
+            Box(x-31,y-33,515,490,Charcoal,.96f,7);
+            Write(Trip.Stop.Name+"   "+Trip.Stop.Roman,x,y,453,51,31,Linen,true);
+            Write(Route(Trip.Line)+"    →    "+Towards(Trip.Line,Trip.Index,Trip.Direction),x,y+51,441,33,18,Brass);
+            if(TicketButton(L("resume"),x,y+106,453,60,true))Show(Page.Ride);
+            if(TicketButton(L("atlas"),x,y+173,453,60))OpenAtlas();
+            if(TicketButton(L("settings"),x,y+240,453,60))Show(Page.Options);
+            if(TicketButton(L("home"),x,y+307,453,60))Home();
+            Write(L("complete")+"     "+Rider.Journeys,x,y+383,452,43,17,Fog);
+        }
+
+        void CityHud()
+        {
+            var t=Trip;
+            var l=t.Line;
+            var stop=t.Moving&&t.Riding?t.Next:t.Stop;
+            Box(26,26,352,94,Charcoal,.88f,5);
+            Box(26,26,7,94,l.Colour);
+            Write(Route(l)+"    →    "+Towards(l,t.Index,t.Direction),47,36,314,30,16,Brass,true);
+            Write(stop.Name+"   "+stop.Roman,46,62,317,45,25,Linen,true);
+            Box(width-237,26,211,94,Charcoal,.88f,5);
+            Write(LocalTime,width-219,34,102,39,23,Linen,true);
+            Right(Mathf.RoundToInt(t.Speed*3.6f)+" km/h",width-131,34,88,39,16,Fog);
+            Write(L(t.Moving?"arr":"dep"),width-219,73,115,32,16,Linen);
+            Right(Seconds(t.Remaining),width-119,73,75,32,17,Brass);
+            float bottom=height-72;
+            Box(26,bottom,572,46,Charcoal,.83f,4);
+            Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
+            bool reverse=!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
+            string right="F   "+L("advance")+(reverse?"       R   "+L("reverse"):"");
+            Box(width-445,bottom,419,46,Charcoal,.83f,4);
+            Center(right,width-433,bottom,395,46,16,Linen,false);
+            Center("•",width/2-13,height/2-15,26,31,15);
+            var act=t.Prompt;
+            string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;
+            if(prompt!=null)
+            {
+                float x=width*.5f-144,y=height-158;
+                Box(x,y,288,56,Charcoal,.93f,4);
+                Box(x+9,y+9,38,38,Linen,1,3);
+                Center("E",x+9,y+9,38,38,19,Charcoal);
+                Center(prompt,x+50,y,229,56,19,Linen);
+            }
+            if(noticeUntil>Time.unscaledTime)Banner(L(notice));
+            else if(!t.Moving && t.Remaining<5)Banner(L("closing"));
+            else if(t.Riding && t.Moving && t.Remaining<9)Banner(string.Format(L("arrival"),Call(t.Next)));
+            else if(t.Riding && t.Moving && t.Time<t.Dwell+7)Banner(string.Format(L("depart"),Call(t.Next)));
+        }
+
+        void SelectLine(TokyoLine l)
+        {
+            string station=selected.Stops[start].Name;
+            int found=l.Connection(station);
+            selected=l;
+            start=Mathf.Max(0,found);
+            sign=start==l.Count-1?-1:1;
+            stopScroll=Mathf.Max(0,(start-4)*43);
+            int row=Network1980.Lines.IndexOf(l);
+            if(row<routeScroll/47||row>routeScroll/47+9)routeScroll=Mathf.Max(0,row-3)*47;
+        }
+
+        // A geographic stop diagram, independent of the railway's period maps.
+        void Diagram(float x,float y,float w,float h)
+        {
+            Vector2 lo=selected.Stops[0].Location,hi=lo;
+            foreach(var stop in selected.Stops)
+            {
+                lo=Vector2.Min(lo,stop.Location);
+                hi=Vector2.Max(hi,stop.Location);
+            }
+            float zoom=Mathf.Min((w-48)/Mathf.Max(1,hi.x-lo.x),(h-44)/Mathf.Max(1,hi.y-lo.y));
+            Vector2 Point(int i)
+            {
+                Vector2 p=(selected.Stops[i].Location-(hi+lo)*.5f)*zoom;
+                return new Vector2(x+w*.5f+p.x,y+h*.5f-p.y);
+            }
+            Box(x,y,w,h,0xe9e2d0,1,3);
+            for(int i=1;i<selected.Stops.Count;i++)
+            {
+                Vector2 a=Point(i-1),d=Point(i)-a;
+                var saved=GUI.matrix;
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,a*scale);
+                Box(a.x,a.y-2,d.magnitude,4,selected.Colour);
+                GUI.matrix=saved;
+            }
+            for(int i=0;i<selected.Count;i++)
+            {
+                var p=Point(i);
+                float r=i==start?8:3.9f;
+                Box(p.x-r,p.y-r,r*2,r*2,Charcoal,1,r);
+                Box(p.x-r+2,p.y-r+2,r*2-4,r*2-4,i==start?Rust:Linen,1,r);
+                if(GUI.Button(R(p.x-r-2,p.y-r-2,r*2+4,r*2+4),GUIContent.none,GUIStyle.none))
+                {start=i;stopScroll=Mathf.Max(0,(i-4)*43);}
+            }
+        }
+
+        int ListStart(float x,float y,float w,int count,int page,float gap,ref float scroll)
+        {
+            var e=Event.current;
+            if(e.type==EventType.ScrollWheel && R(x,y,w,page*gap).Contains(e.mousePosition))
+            {scroll+=Mathf.Sign(e.delta.y)*gap*2;e.Use();}
+            if(count>page)
+            {
+                if(TicketButton("↑",x,y+page*gap+7,w*.5f-3,39,false,""))scroll-=page*gap;
+                if(TicketButton("↓",x+w*.5f+3,y+page*gap+7,w*.5f-3,39,false,""))scroll+=page*gap;
+                Right((Mathf.RoundToInt(Mathf.Clamp(scroll/gap,0,count-page))+1)+" / "+count,x+40,y+page*gap+7,w*.5f-57,39,15,Fog);
+            }
+            scroll=Mathf.Clamp(scroll,0,Mathf.Max(0,count-page)*gap);
+            return Mathf.RoundToInt(scroll/gap);
+        }
+
+        void Atlas()
+        {
+            float left=(width-1222)/2,top=(height-732)/2;
+            Box(0,0,width,height,0x0c1215,.77f);
+            Box(left,top,1222,732,Charcoal,.983f,8);
+            float x=left+32,y=top+103;
+            Box(x,top+28,30,30,Rust,1,15);
+            Write("東京    1980     /     "+L("atlas"),x+48,top+17,804,50,28,Linen,true);
+            if(TicketButton("‹   "+L("back"),left+1029,top+19,160,44,false,""))Back();
+            Box(x,top+77,1158,1,Dim,.43f);
+            Write(L("lines"),x,y,338,30,17,Brass,true);
+            Write(L("place"),x+362,y,330,30,17,Brass,true);
+            Right(selected.Operator,left+766,top+29,234,30,17,Brass);
+            y+=41;
+            int row=ListStart(x,y,333,Network1980.Lines.Count,11,47,ref routeScroll);
+            for(int i=row;i<Mathf.Min(row+11,Network1980.Lines.Count);i++)
+            {
+                var l=Network1980.Lines[i];
+                float a=y+(i-row)*47;
+                Rect area=R(x,a,333,44);
+                bool over=area.Contains(Event.current.mousePosition),on=l==selected;
+                Box(x,a,333,44,on?Linen:over?0x41474b:0x242d30,1,3);
+                Box(x+9,a+8,6,28,l.Colour);
+                Write(Route(l),x+25,a,215,44,18,on?Charcoal:Linen,on);
+                Right(L(l.National?"railway":"subway"),x+242,a,79,44,13,on?Charcoal:Fog);
+                if(GUI.Button(area,GUIContent.none,GUIStyle.none))SelectLine(l);
+            }
+            float sx=x+362;
+            row=ListStart(sx,y,344,selected.Count,12,43,ref stopScroll);
+            for(int i=row;i<Mathf.Min(row+12,selected.Count);i++)
+            {
+                var station=selected.Stops[i];
+                float a=y+(i-row)*43;
+                Rect area=R(sx,a,344,41);
+                bool on=start==i;
+                Box(sx,a,344,41,on?Linen:area.Contains(Event.current.mousePosition)?0x41474b:0x242d30,1,3);
+                Box(sx+10,a+15,11,11,selected.Colour,1,6);
+                Write(station.Name,sx+32,a,131,41,18,on?Charcoal:Linen,on);
+                Right(station.Roman,sx+164,a,166,41,16,on?Charcoal:Fog);
+                if(GUI.Button(area,GUIContent.none,GUIStyle.none))start=i;
+            }
+            float a0=x+736,b0=top+100;
+            Diagram(a0,b0,422,213);
+            var stop=selected.Stops[start];
+            if(selected.Neighbour(start,sign)<0)sign=-sign;
+            Write(stop.Name+"   "+stop.Roman,a0,b0+219,422,47,25,Linen,true);
+            if(TicketButton("→  "+Towards(selected,start,sign),a0,b0+269,422,48,false,
+                selected.Neighbour(start,-sign)<0?"":"↔")&&selected.Neighbour(start,-sign)>=0)sign=-sign;
+            var transfers=Network1980.Transfers[stop.Name];
+            Write(L("switch"),a0,b0+323,402,37,16,Brass,true);
+            int slot=0;
+            foreach(var l in transfers)
+            {
+                if(l==selected)continue;
+                float a=a0+(slot%2)*215,b=b0+364+(slot/2)*48;
+                Box(a,b,207,43,0x343e41,1,3); Box(a,b,5,43,l.Colour);
+                var link=l.Stops[l.Connection(stop.Name)];
+                Write(Route(l)+(link.Name==stop.Name?"":"  ·  "+Call(link)),a+15,b,181,43,16,Linen);
+                if(GUI.Button(R(a,b,207,43),GUIContent.none,GUIStyle.none)){SelectLine(l);break;}
+                slot++;
+            }
+            if(slot==0)Write("—",a0,b0+361,180,41,21,Dim);
+            if(TicketButton(L("start"),a0,top+647,422,59,true,"→"))Visit(selected.Code,stop.Name,sign);
+        }
+    }
+}

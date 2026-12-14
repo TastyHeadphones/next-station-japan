@@ -12,7 +12,7 @@ namespace Shiosai
         readonly float scale;
         float stride;
 
-        public Commuter(Transform parent,int colour,int style)
+        public Commuter(Transform parent,int colour,int style,Material period=null)
         {
             this.style=style;
             Body=Root("Passenger",parent);
@@ -22,13 +22,25 @@ namespace Shiosai
             int skin=style%3==1?0xc88765:0xedba94;
             int hair=style%3==0?0x52382f:0x262329;
             int trousers=style%2==0?0x2d3545:0x43454a;
-            var g=new Geometry();
+            Geometry g=period?new ShowaMesh(period):new Geometry();
             g.Rod(new(0,0,0),new(0,.49f,0),.175f,colour,Fabric,10,.213f);
             g.Oval(0,.473f,0,.235f,.089f,.158f,colour,Fabric);
             g.Rod(new(0,.46f,0),new(0,.621f,0),.076f,skin,Cabin);
             g.Rod(new(0,.463f,0),new(0,.553f,0),.173f,White,Fabric,10,.102f);
             g.Box(0,.24f,.193f,.016f,.428f,.019f,Ink);
-            if(style%2==0)
+            if(period)
+            {
+                int tie=style%3==0?0x733127:0x303b51;
+                g.Box(0,.391f,.205f,.09f,.198f,.024f,0xe8e0cd,Fabric);
+                g.Box(0,.362f,.225f,.042f,.242f,.016f,tie,Fabric);
+                g.Box(0,.479f,.219f,.048f,.043f,.043f,tie,Fabric,roll:45);
+                for(int k=-1;k<=1;k+=2)
+                    g.Box(k*.061f,.357f,.217f,.057f,.298f,.027f,colour,Fabric,roll:-k*17);
+                for(int k=0;k<3;k++)g.Oval(0,.056f+k*.078f,.188f,.012f,.012f,.011f,0x191913);
+                if(style%3==1)
+                    g.Rod(new(0,-.106f,0),new(0,.21f,0),.222f,colour,Fabric,16,.182f);
+            }
+            else if(style%2==0)
             {
                 g.Box(0,.248f,-.208f,.314f,.454f,.173f,0x41414a,Fabric);
                 g.Box(0,.194f,-.31f,.26f,.211f,.051f,0x755444,Fabric);
@@ -48,13 +60,26 @@ namespace Shiosai
             }
             g.Oval(0,-.021f,.15f,.015f,.021f,.016f,skin,Cabin);
             g.Box(0,-.073f,.137f,.051f,.006f,.01f,0x975646);
+            if(period&&style%3==0)
+            {
+                for(int k=-1;k<=1;k+=2)
+                    ((ShowaMesh)g).Hoop(new(k*.054f,.009f,.151f),.036f,.004f,0x322418,Metal);
+                g.Box(0,.01f,.152f,.041f,.008f,.011f,Ink);
+            }
             head=g.Bake("Head",torso,new(0,.678f,0));
+            if(period)head.localScale=new Vector3(.805f,.884f,.862f);
             for(int i=0;i<2;i++)
             {
                 int s=i*2-1;
                 g.Oval(0,0,0,.087f,.082f,.091f,colour,Fabric);
                 g.Rod(Vector3.zero,new(s*.037f,-.485f,.046f),.086f,colour,Fabric,9,.057f);
                 g.Oval(s*.037f,-.53f,.058f,.054f,.085f,.047f,skin,Cabin);
+                if(period&&i==1&&style%2==0)
+                {
+                    g.Box(.04f,-.593f,.044f,.031f,.125f,.134f,0x32251e,Fabric);
+                    g.Box(.04f,-.743f,.044f,.128f,.263f,.389f,0x38271e,Fabric);
+                    g.Box(.04f,-.67f,.044f,.139f,.013f,.413f,0x885b36,Metal);
+                }
                 arms[i]=g.Bake("Sleeve",torso,new(s*.197f,.433f,0));
                 g.Rod(Vector3.zero,new(0,-.415f,0),.096f,trousers,Fabric,9,.079f);
                 legs[i]=g.Bake("Thigh",hips,new(s*.089f,0,0));
@@ -97,7 +122,7 @@ namespace Shiosai
 
         partial void InitLife()
         {
-            for(int i=0;i<locals.Length;i++) locals[i]=new Commuter(transform,Palette[(i+3)%6],i);
+            for(int i=0;i<locals.Length;i++) locals[i]=new Commuter(original,Palette[(i+3)%6],i);
             sound=new Soundscape(transform,Car);
         }
 
@@ -108,7 +133,7 @@ namespace Shiosai
             {
                 if(myself!=null) Destroy(myself.Body.gameObject);
                 jacket=Coat;
-                myself=new Commuter(transform,Palette[Coat],0);
+                myself=new Commuter(original,Palette[Coat],0);
             }
             bool visible=Playing && ThirdPerson && (rig.transform.position-Position-Rider.Eye).sqrMagnitude>.25f;
             myself.Body.gameObject.SetActive(visible);

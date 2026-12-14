@@ -1,0 +1,213 @@
+using UnityEngine;
+
+namespace Shiosai
+{
+    // The world advances past the occupied train. Coordinates therefore remain
+    // precise even on the long main line and on repeated Yamanote circuits.
+    public sealed class TokyoTrip
+    {
+        public readonly TokyoLine Line;
+        public int Index {get;private set;}
+        public int Direction {get;private set;}
+        public TokyoStop Stop => Line.Stops[Index];
+        public int Target => Line.Neighbour(Index,Direction);
+        public TokyoStop Next => Line.Stops[Target];
+        public float Distance => Line.Metres(Index,Target);
+        public float Time {get;private set;}
+        public float Travel {get;private set;}
+        public float Speed {get;private set;}
+        public float TrainZ {get;private set;}
+        public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?43:31;
+        public int PlatformDirection {get;private set;}
+        public int Side => PlatformDirection*(Stop.SidePlatforms?-1:1);
+        public TokyoLayout Layout => TokyoLayout.At(Line,Stop);
+        public float Width => Layout.Width;
+        public float Mid => 1.62f+Width*.5f;
+        public float Half => Line.HalfLength;
+        public float DoorOpen => Mathf.SmoothStep(0,1,Mathf.Min(Time-.7f,Dwell-1.2f-Time)/1.6f);
+        public bool Boarding => DoorOpen>.97f && TrainZ==0;
+        public bool Moving => Time>=Dwell;
+        public bool Riding, Seated;
+        public int Journeys;
+        public Vector3 Feet;
+        public float Yaw,Pitch;
+        public float Peak => Mathf.Min(Line.National?24.5f:17.5f,Mathf.Sqrt(Distance*.675f));
+        float Ramp => Peak/.68f;
+        public float Run => Distance/Peak+Ramp;
+        public float Remaining => Moving?(Riding?Run:Wait)-Time+Dwell:Dwell-Time;
+        const float Wait=83;
+        public float FromZ => -Direction*Travel;
+        public float ToZ => Direction*(Distance-Travel);
+        public float Stair => Layout.Flight(Feet.z);
+        public float Edge => Mathf.Abs(Feet.x)-1.62f;
+        public float DoorGap => Mathf.Abs(Feet.z-Line.DoorNear(Feet.z));
+        public bool AtStairs => !Riding && Mathf.Abs(Feet.y-4)<.1f;
+
+        public TokyoTrip(TokyoLine line,int index,int direction)
+        {
+            Line=line;Index=index;Direction=direction;
+            if(Target<0)Direction=-Direction;
+            Arrive();
+        }
+
+        public void Arrive()
+        {
+            PlatformDirection=Direction;
+            Time=5;Travel=TrainZ=Speed=0;
+            Feet=new Vector3(Side*3.98f,0,Line.DoorNear(-Direction*5.4f)-Direction*.91f);
+            Yaw=Side>0?-60:60;
+            if(Direction<0)Yaw=180-Yaw;
+            Pitch=2;
+        }
+
+        public void Reverse()
+        {
+            if(Riding||Line.Neighbour(Index,-Direction)<0)return;
+            Direction=-Direction; Arrive();
+        }
+
+        public void Skip()
+        {
+            if(!Riding){ Time=3;TrainZ=Speed=0;return; }
+            if(!Moving)Time=Dwell-.1f;
+            else if(Remaining>8)Time=Dwell+Run-8;
+            else Time=Dwell+Run;
+        }
+
+        // Integrate a half-cosine velocity curve analytically, including braking.
+        public float Path(float t)
+        {
+            if(t<=0)return 0;
+            if(t>=Run)return Distance;
+            if(t>Run-Ramp)return Distance-Path(Run-t);
+            if(t>=Ramp)return Peak*(t-Ramp*.5f);
+            return Peak*.5f*(t-Ramp/Mathf.PI*Mathf.Sin(Mathf.PI*t/Ramp));
+        }
+
+        public bool Advance(float dt)
+        {
+            Time+=dt;
+            if(!Moving)return false;
+            float t=Time-Dwell;
+            if(!Riding)
+            {
+                if(t>=Wait){Time=Speed=TrainZ=0;return false;}
+                float part=Mathf.Min(t,Wait-t);
+                Speed=Mathf.Min(17,part*.95f);
+                TrainZ=Direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
+                return false;
+            }
+            if(t>=Run)
+            {
+                PlatformDirection=Direction;
+                Index=Target;
+                if(Target<0)Direction=-Direction;
+                Time=Travel=TrainZ=Speed=0;
+                Journeys++;
+                return true;
+            }
+            Travel=Path(t);
+            Speed=Peak*.5f*(1-Mathf.Cos(Mathf.PI*Mathf.Clamp01(Mathf.Min(t,Run-t)/Ramp)));
+            return false;
+        }
+
+        float SeatSide=>Mathf.Sign(Feet.x+.32f*Mathf.Sin(Yaw*Mathf.Deg2Rad));
+
+        public Action Prompt
+        {
+            get
+            {
+                if(!Riding)
+                    return Boarding && Edge<2.6f && DoorGap<1.38f && Feet.y<.1f?Action.Board:Action.None;
+                if(Seated)return Action.Stand;
+                if(Boarding && DoorGap<1.22f && Feet.x*Side>-.66f)return Action.Leave;
+                float local=Mathf.Abs(Feet.z-Line.Centre(Line.Car(Feet.z)));
+                return DoorGap>1.12f && local<Line.CarLength*.5f-2.3f &&
+                    !TokyoPassengers.Occupied(Line,Feet.z,SeatSide)?Action.Sit:Action.None;
+            }
+        }
+
+        public Action Use()
+        {
+            Action a=Prompt;
+            switch(a)
+            {
+                case Action.Board:
+                    Feet=new Vector3(.28f*Side,0,Line.DoorNear(Feet.z));
+                    Riding=true;Yaw=Line.Centre(Line.Car(Feet.z))>=Feet.z?0:180; Pitch=2;break;
+                case Action.Leave:
+                    Feet=new Vector3(2.77f*Side,0,Line.DoorNear(Feet.z));
+                    Riding=false;Yaw=Side*90;Pitch=0;break;
+                case Action.Sit:
+                    float s=SeatSide;
+                    Feet.x=.988f*s; Seated=true;Yaw=-s*90;Pitch=1;break;
+                case Action.Stand:Seated=false;Feet.x=0;break;
+            }
+            return a;
+        }
+
+        public void Walk(Vector2 input,float amount)
+        {
+            if(Seated)return;
+            var p=Feet+Quaternion.Euler(0,Yaw,0)*new Vector3(input.x,0,input.y)*amount;
+            if(Riding)
+            {
+                if(p.x*Side>1.15f && Prompt==Action.Leave){Use();return;}
+                p.z=Mathf.Clamp(p.z,-Line.Cars*Line.CarLength*.5f+1.62f,Line.Cars*Line.CarLength*.5f-1.62f);
+                float local=Mathf.Abs(p.z-Line.Centre(Line.Car(p.z)));
+                float width=local>Line.CarLength*.5f-.9f?.36f:Mathf.Abs(p.z-Line.DoorNear(p.z))<.74f?1.11f:.59f;
+                p.x=Mathf.Clamp(p.x,-width,width);
+            }
+            else
+            {
+                if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
+                p.x=Side*Mathf.Clamp(p.x*Side,1.94f,1.62f+Width-.33f);
+                p.z=Mathf.Clamp(p.z,-Half+.73f,Half-.73f);
+                var layout=Layout;
+                float x=p.x*Side-Mid, oldX=Feet.x*Side-Mid;
+                float depth=Mathf.Abs(p.z)-layout.Flight(p.z);
+                float prev=Mathf.Abs(Feet.z)-layout.Flight(Feet.z);
+                void Avoid(float dx,float z,float rx,float rz)
+                {
+                    if(Mathf.Abs(x-dx)>=rx || Mathf.Abs(p.z-z)>=rz)return;
+                    if(Mathf.Abs(oldX-dx)>=rx){p.x=Feet.x;x=oldX;}
+                    else {p.z=Feet.z;depth=prev;}
+                }
+
+                // The stair enclosure separates three walkable surfaces. Enter from
+                // a landing only, never sideways through a rail or under the risers.
+                float sign=Mathf.Sign(p.z);
+                if(Feet.y>0 || (prev<=0 && depth>0 && Mathf.Abs(x)<=1.08f))
+                {
+                    if(depth<9.06f && Mathf.Abs(x)>1.08f)
+                    {
+                        if(prev>=9.06f){depth=prev;p.z=Feet.z;}
+                        else {x=oldX;p.x=Feet.x;}
+                    }
+                    p.y=Mathf.Clamp01(depth/8)*4;
+                    if(p.y>=4)
+                    {
+                        for(int i=-2;i<=2;i++)Avoid(1.175f*i,sign*(layout.Flight(p.z)+12),.37f,.77f);
+                        // The ticket window and the area behind its counter.
+                        if(layout.Kiosk!=0)Avoid(layout.Width*.5f-1.1f,sign*(layout.Flight(p.z)+14.6f),1.33f,3.59f);
+                    }
+                }
+                else
+                {
+                    Avoid(0,sign*(layout.Flight(p.z)+4.55f),1.72f,4.55f);
+                    if(depth<-1)
+                    {
+                        float post=Mathf.Round(p.z/5.4f)*5.4f;
+                        if(Mathf.Abs(post)<layout.Flight(post)-1)
+                        {
+                            Avoid(-layout.Posts,post,.68f,.66f);
+                            if(layout.Posts>0)Avoid(layout.Posts,post,.68f,.66f);
+                        }
+                        if(layout.Kiosk!=0)Avoid(0,layout.Kiosk,1.09f,2.06f);
+                    }
+                }
+            }
+            Feet=p;
+        }
+    }
+}

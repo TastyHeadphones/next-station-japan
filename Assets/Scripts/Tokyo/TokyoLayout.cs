@@ -1,0 +1,37 @@
+namespace Shiosai
+{
+    // Each platform has its own cross-section and two separate stair locations.
+    // Dimensions are scene design estimates, in metres, not surveyed measurements.
+    public readonly struct TokyoLayout
+    {
+        public readonly float Width, North, South, Posts, Kiosk;
+        public readonly int Forward, Reverse;
+
+        TokyoLayout(float width,float north,float south,float posts,float kiosk,int forward=0,int reverse=0)
+        {
+            Width=width;North=north;South=south;Posts=posts;Kiosk=kiosk;
+            Forward=forward;Reverse=reverse;
+        }
+
+        public float Flight(float z) => z<0?North:South;
+        public static TokyoLayout At(TokyoLine line,TokyoStop stop)
+        {
+            if(!line.National)
+            {
+                switch((stop.Name,line.Code))
+                {
+                    case ("東京","M"): return new(10.2f,34,29,1.51f,13.5f,1,2);
+                    case ("新宿","M"): return new(9.6f,25,36,0,-13.5f,1,2);
+                    case ("新宿","S"): return new(11.2f,42,27,1.78f,13.5f,5,4);
+                    case ("大手町","M"): return new(9.45f,36,29,1.32f,-13.5f,1,2);
+                    case ("大手町","T"): return new(11.6f,51,43,1.85f,13.5f,3,4);
+                    case ("大手町","C"): return new(10.7f,61,50,0,13.5f,5,6);
+                    case ("大手町","I"): return new(9.8f,30,42,0,-13.5f,2,1);
+                }
+            }
+            float flight=line.HalfLength*.56f;
+            bool hub=stop.Name is "新宿" or "東京";
+            return new(stop.SidePlatforms?6.5f:line.Width,flight,flight,hub?1.52f:0,hub?13.5f:0);
+        }
+    }
+}

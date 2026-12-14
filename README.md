@@ -1,14 +1,29 @@
 # Next Station: Japan
 
-Ride Nagi Railway’s fictional **Shiosai Line** from the shopping streets of Asanagi to the harbour at Akanehama. This Unity 6 LTS vertical slice runs offline, with optional player-hosted Steam sessions. You play a passenger. The timetable controls the train.
+Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 東京. The new Tokyo network runs offline. The original fictional Shiosai Line is available under **Other journeys** for solo and multiplayer travel.
+
+![A Marunouchi Line train at Tokyo Station](Docs/Tokyo1980.png)
+
+## Your first trip in Tokyo
+
+Extract the whole package and keep the player, data and Licenses folder together. Open **Next Station Japan.app** on Apple silicon or **Next Station Japan.exe** on Windows x64. See [Editor setup](#editor-setup) to use the Unity project.
+
+1. Press **Enter** or choose **Start journey**. Your first train departs for Ikebukuro from inside the gates. Use **E** at the open door.
+2. Walk down the aisle with **W** and use **E** beside a seat. Use the mouse or arrow keys to look out the window. **F** advances to departure, then to the final approach to the next stop.
+3. At 大手町 Ōtemachi press **E** to stand. Walk back to an open door and press **E** to leave. Climb either staircase and use **E** to open the transfer selector.
+4. Select a line, station and direction, then choose **Start journey**. **M** opens this selector anywhere. On the platform **R** changes direction where available. Try the Chūō Rapid from 御茶ノ水 toward 四ツ谷 or either direction of the Yamanote loop.
+
+[Tokyo 1980 route and research notes](Docs/Tokyo1980.md) give the 29 service patterns, data source, reconstruction limits, screenshots and regeneration steps. Seven subway platforms at Tokyo, Shinjuku and Ōtemachi have individual layouts. The other stations use shared designs. The operators, advertisements and rolling stock are fictional. The signs use real place names. Distances, finishes, scenery and schedules are estimates.
+
+![A Tōzai commuter train at Ōtemachi](Docs/Otemachi1980.png)
+
+## Shiosai Line
+
+Choose **Other journeys** to ride Nagi Railway’s Shiosai Line from the shopping streets of Asanagi to the harbour at Akanehama. This route includes the ticket and stamp journey and player-hosted Steam sessions.
 
 ![A Tide 728 waiting at Akanehama with the lighthouse behind it](Docs/Akanehama.png)
 
-## Take your first ride
-
-Open **Next Station Japan.app** on Apple silicon or **Next Station Japan.exe** on Windows x64. Extract the entire build folder first. The executable needs its neighbouring files. For the Unity project, follow [Editor setup](#editor-setup).
-
-1. Choose **Start journey** or press **Enter**. You start at Asanagi with ¥2,000. Press **E** at the ticket machine to buy a ¥420 day pass.
+1. Choose **Start journey** from **Other journeys**. You start at Asanagi with ¥2,000. Press **E** at the ticket machine to buy a ¥420 day pass.
 2. Walk ahead with **W**. Press **E** at the ticket gate to scan your pass. Follow the marker to the platform.
 3. Approach an open door and press **E** or walk through it. Walk a few steps down the aisle and press **E** beside a free seat. You can also stand by a window.
 4. Take the Local one stop to Kawamori or stay aboard to Akanehama. Press **E** to stand, return to one of the three platform-side doors and get off when the doors open.
@@ -35,8 +50,9 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Walk faster | Left Shift | — |
 | Switch between first and third person | Tab | Y |
 | Hide or show the ride display | H | — |
-| Timetable and route | M | Select |
-| Skip a wait in solo play | F | X |
+| Tokyo line selector or Shiosai timetable | M | Select |
+| Reverse direction at a Tokyo station | R | — |
+| Advance a Tokyo ride or skip a wait in solo play | F | X |
 | Wave | G | Left bumper |
 | Menu and back | Esc | Start or B |
 | Send text to the session | T, type, Enter | — |
@@ -76,9 +92,9 @@ Versions are pinned in [manifest.json](Packages/manifest.json) and [packages-loc
 
 With the editor open, use `unity status` to locate this project. The local integration was exercised with Unity CLI 1.3.0. An MCP client can launch `unity mcp --project-path "/absolute/path/to/next-station-japan"` over standard I/O. For Codex the local configuration command is `unity mcp --project-path "$PWD" configure codex --local`. Keep the machine-specific config out of version control.
 
-MCP was used to set up and save the scene, enter Play Mode, inspect the hierarchy, exercise controls, capture the game camera, and inspect console results. The screenshots above come from the game camera with the overlay excluded.
+MCP was used to set up and save the scene, enter Play Mode, inspect the hierarchy, exercise controls, capture the game camera, and inspect console results. The Tokyo screenshots come from the Unity Game view in Play Mode. The world views have the HUD hidden.
 
-## Test multiplayer
+## Test multiplayer on Shiosai
 
 ### Local host and guest without Steam
 
@@ -96,7 +112,7 @@ Move both players, wave and send a chat message. Validate tickets separately, bo
 ### Steam peer-to-peer test
 
 1. Use two computers with separate Steam accounts entitled to the same test application. Launch matching builds through Steam. For development outside Steam, place the authorized numeric App ID in an untracked `steam_appid.txt` in each process’s working directory. Steamworks.NET can create a sample 480 file in the editor root. Exclude it from shipping builds. See [Steam API initialization](https://partner.steamgames.com/doc/sdk/api#initialization_and_shutdown) and the [FizzySteamworks setup guide](https://github.com/Chykary/FizzySteamworks).
-2. On the first computer set the environment, then choose **Travel together → Host private ride**. Open **Esc → Travel together → Invite friends**. Accept on the second computer. The game also handles Steam’s `+connect_lobby` argument. Repeat with **Host public ride** and **Find public ride**. Results are filtered to `shiosai-journey-v1` lobbies with space.
+2. On the first computer set the environment, then choose **Other journeys → Travel together → Host private ride**. Open **Esc → Travel together → Invite friends**. Accept on the second computer. The game also handles Steam’s `+connect_lobby` argument. Repeat with **Host public ride** and **Find public ride**. Results are filtered to `shiosai-journey-v1` lobbies with space.
 3. Check that the train, doors, time and weather agree across players. Repeat the seating, text and moderation tests. On machines set up for audio testing, verify push-to-talk within and beyond 12 m, voice muting, and stopping capture on focus loss. Verify the relay path using Steam networking diagnostics on separate networks.
 4. Disconnect a guest, then try closing the host. The client retries after three and six seconds using the current lobby owner. A promoted owner can host using its last synchronized clock. The roster and seat claims are rebuilt as clients join. Migration is best effort. Use **Reconnect** if the lobby survives but the automatic attempts fail.
 5. With Steam Cloud configured for the application and enabled for both the account and game, collect a stamp and complete a trip. Exit and sign in with the same account on a second machine. Verify the passport merges station bits and keeps the highest journey count. The eight-byte Remote Storage file is `shiosai-passport-v1.bin`. Cloud writes are disabled for the sample App ID 480.
@@ -112,26 +128,26 @@ UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
 mkdir -p Builds/Verification
 for suite in EditMode PlayMode
 do
-  "$UNITY" -batchmode -projectPath "$PWD" -runTests \
+  "$UNITY" -batchmode -noaudio -nsj-offline -projectPath "$PWD" -runTests \
     -testPlatform "$suite" -testFilter Shiosai \
     -testResults "$PWD/Builds/Verification/$suite.xml" \
     -logFile "$PWD/Builds/Verification/$suite.log" || exit 1
 done
 ```
 
-The eleven Edit Mode cases cover route continuity, door timing, missed trains, service order, tickets, stamps, seating, language priority, chat filtering and glyph coverage. Two Play Mode tests load the actual scene. They check the camera, timetable, pause and environment options, then ride through all three stations and exit the last gate. Tests advance the simulation clock for longer travel segments.
+The 16 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, platform stairs, door timing and font coverage. Three Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
 ```sh
 mkdir -p Builds
-"$UNITY" -batchmode -quit -projectPath "$PWD" -buildTarget StandaloneOSX \
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" -buildTarget StandaloneOSX \
   -executeMethod Shiosai.Editor.DesktopBuild.Mac -logFile "$PWD/Builds/mac.log"
-"$UNITY" -batchmode -quit -projectPath "$PWD" -buildTarget StandaloneWindows64 \
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" -buildTarget StandaloneWindows64 \
   -executeMethod Shiosai.Editor.DesktopBuild.Windows -logFile "$PWD/Builds/windows.log"
 ```
 
-Outputs go to `Builds/macOS` and `Builds/Windows`. Preserve the sibling **Licenses** folder, player data and native plugins. Exclude Unity’s `*_BackUpThisFolder_ButDontShipItWithYourGame` directories, logs, editor preferences and development App ID files. The Builds directory is ignored by Git.
+Outputs go to `Builds/macOS` and `Builds/Windows`. Set `NSJ_BUILD_ROOT` to a different parent folder to keep builds separate. For example, use `export NSJ_BUILD_ROOT="$PWD/Builds/Tokyo1980"` before the commands above. Pass the corresponding player path to `Tools/check_local.py --exe`. Preserve the sibling **Licenses** folder, player data and native plugins. Exclude Unity’s `*_BackUpThisFolder_ButDontShipItWithYourGame` directories, logs, editor preferences and development App ID files. The Builds directory is ignored by Git.
 
 ## Localization, art and code
 
@@ -149,7 +165,9 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 | Change | Start with |
 | --- | --- |
-| Stops, services, departure times and seating | [Line](Assets/Scripts/Line.cs), [Departures](Assets/Scripts/Departures.cs), [Passenger](Assets/Scripts/Passenger.cs) |
+| Tokyo routes, geography and station names | [Network generator](Tools/tokyo_network.py), [Network loader](Assets/Scripts/Tokyo/TokyoNetwork.cs), [Simulation](Assets/Scripts/Tokyo/TokyoTrip.cs) |
+| Tokyo geometry, crowds and interface | [Tokyo runtime](Assets/Scripts/Tokyo), [Materials](Assets/Resources/Showa) |
+| Shiosai stops, services, departure times and seating | [Line](Assets/Scripts/Line.cs), [Departures](Assets/Scripts/Departures.cs), [Passenger](Assets/Scripts/Passenger.cs) |
 | Scene assembly, cameras and controls | [Journey](Assets/Scripts/Journey.cs), [Hud](Assets/Scripts/Hud.cs) |
 | Buildings, route and rolling stock | [Geometry](Assets/Scripts/Geometry.cs), [Station](Assets/Scripts/Station.cs), [Landmarks](Assets/Scripts/Landmarks.cs), [Landscape](Assets/Scripts/Landscape.cs), [Carriage](Assets/Scripts/Carriage.cs) |
 | People, sky and audio | [Commuter](Assets/Scripts/Commuter.cs), [Atmosphere](Assets/Scripts/Atmosphere.cs), [Soundscape](Assets/Scripts/Soundscape.cs) |
@@ -157,8 +175,8 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 ## Verification and release scope
 
-Version 0.1.0 is a playable vertical slice. All 13 automated tests passed in Unity 6000.7.0f1. A manual Play Mode ride reached Kawamori and disembarked. The Apple silicon player passed the two-process avatar check. Windows x64 built without warnings but has not been run on Windows. The Mac build is ad hoc signed and has not been notarized. Unity emitted one warning about localizing Apple application metadata without an Xcode project. The game loads its ten language tables independently.
+Version 0.2.0 passed 16 Edit Mode and 3 Play Mode tests in Unity 6000.7.0f1. In Play Mode a passenger rode from Tokyo to Ōtemachi and disembarked. All 29 patterns loaded and allowed boarding at their first station with a clear console. The Mac player passed the two-process Shiosai avatar test over loopback. The Mac app is ad hoc signed and has not been notarized. Unity Localization reports a warning for Apple application metadata when building directly without an Xcode project. The in-game language tables load independently. The Windows player needs a run on Windows.
 
 Before commercial distribution, test real Steam matchmaking, invitations, relay, Cloud, voice, migration and a full 16-person session. Review host validation of client movement, accessibility, unrestricted chat glyphs and all translations with native speakers. Test Windows, Steam Deck controls and performance on target machines. Distribution also needs platform signing, a publishing App ID and a final rights review.
 
-The current scope is one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. Transfers use successive services on the same line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.
+Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. Tokyo transfers load another platform from the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.

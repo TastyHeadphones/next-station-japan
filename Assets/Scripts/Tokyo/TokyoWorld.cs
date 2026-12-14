@@ -1,0 +1,139 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using static Shiosai.Geometry;
+
+namespace Shiosai
+{
+    sealed class TokyoWorld
+    {
+        readonly Transform root;
+        readonly Material skin,windows,trees;
+        readonly Camera view,mirror;
+        readonly RenderTexture reflection;
+        TokyoPlatform platform,next;
+        ShowaTrain train;
+        TokyoScenery scenery;
+        readonly TokyoPassengers passengers;
+        Transform lineRoot;
+        TokyoLine line;
+        int station=-1,dir,platformDirection;
+        public Transform Body => train.Body;
+        public bool BelowGround {get;private set;}
+
+        public TokyoWorld(Transform parent,Camera view)
+        {
+            this.view=view;
+            root=Root("東京 • 昭和55年",parent);
+            skin=new Material(Resources.Load<Shader>("Showa/Materials"));
+            trees=new Material(Resources.Load<Shader>("Showa/Foliage"));
+            trees.SetTexture("_Trees",Resources.Load<Texture2D>("Showa/Trees"));
+            windows=new Material(Resources.Load<Shader>("Showa/Glazing"));
+            void Set(string key,string file)=>skin.SetTexture("_"+key,Resources.Load<Texture2D>("Showa/"+file));
+            void Maps(string key,string file,bool arm)
+            {
+                Set(key,file+"_Diffuse");
+                Set(key+"N",file+"_nor_gl");
+                if(arm)Set(key+"A",file+"_arm");
+            }
+            Maps("Floor","terrazzo_tiles",true);
+            Maps("Tile","long_white_tiles",true);
+            Maps("Concrete","concrete_wall_004",false);
+            Maps("Steel","metal_plate",true);
+            Maps("Cloth","denim_fabric",false);
+            Maps("Brick","brick_wall_001",false);
+            Set("Posters","Posters");Set("Street","Street");
+            passengers=new TokyoPassengers(root,skin);
+            reflection=new RenderTexture(640,360,24,RenderTextureFormat.DefaultHDR)
+            {
+                useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear,
+                name="Platform reflection"
+            };
+            mirror=Root("Polished stone",root).gameObject.AddComponent<Camera>();
+            mirror.enabled=false;
+            mirror.GetUniversalAdditionalCameraData().renderShadows=false;
+            mirror.GetUniversalAdditionalCameraData().requiresColorOption=CameraOverrideOption.Off;
+            mirror.GetUniversalAdditionalCameraData().requiresDepthOption=CameraOverrideOption.Off;
+            skin.SetTexture("_Reflected",reflection);
+        }
+
+        public void SetVisible(bool value)
+        {
+            root.gameObject.SetActive(value);
+            if(!value)Shader.SetGlobalFloat("_ReflectOn",0);
+        }
+
+        public void Dispose()
+        {
+            if(mirror)mirror.targetTexture=null;
+            reflection.Release(); Object.Destroy(reflection);
+            Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
+        }
+
+        public void Update(TokyoTrip trip,float hour)
+        {
+            if(line!=trip.Line)
+            {
+                if(lineRoot){lineRoot.gameObject.SetActive(false);Object.Destroy(lineRoot.gameObject);}
+                line=trip.Line;
+                lineRoot=Root(line.Name,root);
+                train=new ShowaTrain(lineRoot,skin,windows,line);
+                scenery=new TokyoScenery(lineRoot,skin,trees,line);
+                station=-1;
+                platform=next=null;
+            }
+            if(station!=trip.Index || dir!=trip.Direction || platformDirection!=trip.PlatformDirection)
+            {
+                bool adjacent=station>=0 && dir==trip.PlatformDirection && line.Neighbour(station,dir)==trip.Index;
+                if(platform!=null)Retire(platform);
+                if(next!=null&&!adjacent)Retire(next);
+                station=trip.Index;dir=trip.Direction;platformDirection=trip.PlatformDirection;
+                platform=adjacent?next:new TokyoPlatform(lineRoot,skin,line,station,platformDirection);
+                next=new TokyoPlatform(lineRoot,skin,line,trip.Target,dir);
+            }
+            platform.Body.localPosition=Vector3.forward*trip.FromZ;
+            next.Body.localPosition=Vector3.forward*trip.ToZ;
+            platform.Body.gameObject.SetActive(Mathf.Abs(trip.FromZ)<400);
+            next.Body.gameObject.SetActive(Mathf.Abs(trip.ToZ)<400);
+            platform.TimeAt(hour);
+            next.TimeAt(hour);
+            train.Move(trip);
+            passengers.Place(trip,hour);
+            scenery.Move(trip);
+            BelowGround=TokyoScenery.Underground(trip,trip.Travel);
+            Shader.SetGlobalVector("_StationDetail",new Vector4(platform.Detail.x,platform.Detail.y,next.Detail.x,next.Detail.y));
+            Shader.SetGlobalVector("_Station0",platform.Light);
+            Shader.SetGlobalVector("_Station1",next.Light);
+            Shader.SetGlobalVector("_Showa",new Vector4(trip.TrainZ,line.Cars*line.CarLength*.5f,BelowGround?1:0,line.CarLength));
+        }
+
+        static void Retire(TokyoPlatform old)
+        {
+            old.Body.gameObject.SetActive(false);Object.Destroy(old.Body.gameObject);
+        }
+
+        // A reflected view clips all geometry below the platform plane. It is
+        // enabled only near a boarding area, and has no audio listener.
+        public void Reflect(bool active)
+        {
+            Shader.SetGlobalFloat("_ReflectOn",0);
+            if(!active || !root.gameObject.activeSelf || view.transform.position.y<.1f)return;
+            mirror.CopyFrom(view);
+            mirror.enabled=false;mirror.targetTexture=reflection;
+            mirror.allowMSAA=false;
+            mirror.farClipPlane=105;
+            mirror.aspect=view.aspect;
+            Vector3 pos=view.transform.position;
+            pos.y=-pos.y;
+            mirror.transform.SetPositionAndRotation(pos,view.transform.rotation);
+            Matrix4x4 matrix=view.worldToCameraMatrix*Matrix4x4.Scale(new(1,-1,1));
+            mirror.worldToCameraMatrix=matrix;
+            Vector3 n=matrix.MultiplyVector(Vector3.up).normalized;
+            Vector3 p=matrix.MultiplyPoint(new(0,.045f,0));
+            mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new(n.x,n.y,n.z,-Vector3.Dot(p,n)));
+            bool saved=GL.invertCulling;
+            try { GL.invertCulling=!saved;mirror.Render(); }
+            finally { GL.invertCulling=saved; }
+            Shader.SetGlobalFloat("_ReflectOn",1);
+        }
+    }
+}
