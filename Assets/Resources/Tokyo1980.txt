@@ -6,7 +6,7 @@
 本郷三丁目|Hongō-sanchōme|-440|2741|US|872
 御茶ノ水|Ochanomizu|-54|2045|US|862
 淡路町|Awajichō|222|1428|US|749
-大手町|Ōtemachi|109|541|UI|898
+大手町|Ōtemachi|109|541|US|898
 東京|Tokyo|-18|-7|UI|563
 銀座|Ginza|-106|-972|UI|1069
 霞ケ関|Kasumigaseki|-1115|-862|UI|1081

@@ -11,10 +11,11 @@ namespace Shiosai
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
         TokyoPlatform platform,next;
-        ShowaTrain train;
+        ShowaTrain train,opposite;
+        OtemachiStructure complex;
         TokyoScenery scenery;
         readonly TokyoPassengers passengers;
-        Transform lineRoot;
+        Transform lineRoot,tunnels;
         TokyoLine line;
         int station=-1,dir,platformDirection;
         public Transform Body => train.Body;
@@ -64,6 +65,7 @@ namespace Shiosai
 
         public void Dispose()
         {
+            complex?.Dispose();
             if(mirror)mirror.targetTexture=null;
             reflection.Release(); Object.Destroy(reflection);
             Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
@@ -77,7 +79,9 @@ namespace Shiosai
                 line=trip.Line;
                 lineRoot=Root(line.Name,root);
                 train=new ShowaTrain(lineRoot,skin,windows,line);
-                scenery=new TokyoScenery(lineRoot,skin,trees,line);
+                opposite=null;
+                tunnels=Root("Alignment",lineRoot);
+                scenery=new TokyoScenery(tunnels,skin,trees,line);
                 station=-1;
                 platform=next=null;
             }
@@ -97,8 +101,30 @@ namespace Shiosai
             platform.TimeAt(hour);
             next.TimeAt(hour);
             train.Move(trip);
+            bool atTracks=!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24;
+            train.Body.gameObject.SetActive(atTracks);
+            bool here=trip.Hub!=null;
+            float distance=here?trip.FromZ:trip.ToZ;
+            bool visible=(here || trip.Next.Name=="大手町") && Mathf.Abs(distance)<395;
+            if(visible)
+            {
+                complex??=new OtemachiStructure(root,skin,line.Network);
+                complex.Place(line.Code,here?platformDirection:dir,distance,hour);
+            }
+            if(complex!=null)complex.Body.gameObject.SetActive(visible);
+            bool showOpposite=here && Mathf.Abs(distance)<150 && !trip.Moving;
+            if(here && !trip.Riding)showOpposite=true;
+            if(showOpposite)
+            {
+                opposite??=new ShowaTrain(lineRoot,skin,windows,line);
+                opposite.Move(trip,true);
+            }
+            if(opposite!=null)opposite.Body.gameObject.SetActive(showOpposite && atTracks);
             passengers.Place(trip,hour);
-            scenery.Move(trip);
+            // Beyond the platform, an adjacent line's concourse can cross
+            // the infinite straight bore used between the active pair of stops.
+            tunnels.gameObject.SetActive(!trip.InPassage);
+            if(!trip.InPassage)scenery.Move(trip);
             BelowGround=TokyoScenery.Underground(trip,trip.Travel);
             Shader.SetGlobalVector("_StationDetail",new Vector4(platform.Detail.x,platform.Detail.y,next.Detail.x,next.Detail.y));
             Shader.SetGlobalVector("_Station0",platform.Light);
@@ -113,22 +139,23 @@ namespace Shiosai
 
         // A reflected view clips all geometry below the platform plane. It is
         // enabled only near a boarding area, and has no audio listener.
-        public void Reflect(bool active)
+        public void Reflect(bool active,float floor)
         {
             Shader.SetGlobalFloat("_ReflectOn",0);
-            if(!active || !root.gameObject.activeSelf || view.transform.position.y<.1f)return;
+            if(!active || !root.gameObject.activeSelf || view.transform.position.y<floor+.1f)return;
             mirror.CopyFrom(view);
             mirror.enabled=false;mirror.targetTexture=reflection;
             mirror.allowMSAA=false;
             mirror.farClipPlane=105;
             mirror.aspect=view.aspect;
             Vector3 pos=view.transform.position;
-            pos.y=-pos.y;
+            pos.y=2*floor-pos.y;
+            Shader.SetGlobalFloat("_ReflectY",floor);
             mirror.transform.SetPositionAndRotation(pos,view.transform.rotation);
-            Matrix4x4 matrix=view.worldToCameraMatrix*Matrix4x4.Scale(new(1,-1,1));
+            Matrix4x4 matrix=view.worldToCameraMatrix*Matrix4x4.Translate(new(0,floor*2,0))*Matrix4x4.Scale(new(1,-1,1));
             mirror.worldToCameraMatrix=matrix;
             Vector3 n=matrix.MultiplyVector(Vector3.up).normalized;
-            Vector3 p=matrix.MultiplyPoint(new(0,.045f,0));
+            Vector3 p=matrix.MultiplyPoint(new(0,floor+.045f,0));
             mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new(n.x,n.y,n.z,-Vector3.Dot(p,n)));
             bool saved=GL.invertCulling;
             try { GL.invertCulling=!saved;mirror.Render(); }

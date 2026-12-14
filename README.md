@@ -1,19 +1,19 @@
 # Next Station: Japan
 
-Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 東京. The new Tokyo network runs offline. The original fictional Shiosai Line is available under **Other journeys** for solo and multiplayer travel.
+Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. The Tokyo network runs offline. The original fictional Shiosai Line is available under **Other journeys** for solo and multiplayer travel.
 
-![A Marunouchi Line train at Tokyo Station](Docs/Tokyo1980.png)
+![The central stairs and up escalator at Ōtemachi](Docs/OtemachiChiyoda.png)
 
 ## Your first trip in Tokyo
 
 Extract the whole package and keep the player, data and Licenses folder together. Open **Next Station Japan.app** on Apple silicon or **Next Station Japan.exe** on Windows x64. See [Editor setup](#editor-setup) to use the Unity project.
 
-1. Press **Enter** or choose **Start journey**. Your first train departs for Ikebukuro from inside the gates. Use **E** at the open door.
-2. Walk down the aisle with **W** and use **E** beside a seat. Use the mouse or arrow keys to look out the window. **F** advances to departure, then to the final approach to the next stop.
-3. At 大手町 Ōtemachi press **E** to stand. Walk back to an open door and press **E** to leave. Climb either staircase and use **E** to open the transfer selector.
-4. Select a line, station and direction, then choose **Start journey**. **M** opens this selector anywhere. On the platform **R** changes direction where available. Try the Chūō Rapid from 御茶ノ水 toward 四ツ谷 or either direction of the Yamanote loop.
+1. Press **Enter** or choose **Start journey**. On the Marunouchi platform hold **W** to reach the stairs at the Tokyo end. Walk through the ticket boxes and turn right.
+2. Follow the coloured rings to 東西線 Tōzai, 千代田線 Chiyoda or 三田線 Mita. Use the bilingual signs and wall maps to find your way. **H** hides the interface. The [Ōtemachi walking guide](Docs/Otemachi.md) describes the different paths, period references and estimated dimensions.
+3. Walk across an island or take either end bridge on Marunouchi to change direction. Board through an open doorway or use **E**, walk down the aisle and press **E** beside a seat. **F** advances to departure and then to the next approach.
+4. **M** opens the optional line selector. Try the Chūō Rapid from 御茶ノ水 toward 四ツ谷 or either direction of the Yamanote loop.
 
-[Tokyo 1980 route and research notes](Docs/Tokyo1980.md) give the 29 service patterns, data source, reconstruction limits, screenshots and regeneration steps. Seven subway platforms at Tokyo, Shinjuku and Ōtemachi have individual layouts. The other stations use shared designs. The operators, advertisements and rolling stock are fictional. The signs use real place names. Distances, finishes, scenery and schedules are estimates.
+[Tokyo 1980 route and research notes](Docs/Tokyo1980.md) give the 29 service patterns, data source, reconstruction limits, screenshots and regeneration steps. Seven subway stops at Tokyo, Shinjuku and Ōtemachi have individual layouts. The other stations use shared designs. The operators, advertisements and rolling stock are fictional. The signs use real place names. Distances, finishes, scenery and schedules are estimates.
 
 ![A Tōzai commuter train at Ōtemachi](Docs/Otemachi1980.png)
 
@@ -51,7 +51,7 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Switch between first and third person | Tab | Y |
 | Hide or show the ride display | H | — |
 | Tokyo line selector or Shiosai timetable | M | Select |
-| Reverse direction at a Tokyo station | R | — |
+| Reverse direction at other Tokyo stations | R | — |
 | Advance a Tokyo ride or skip a wait in solo play | F | X |
 | Wave | G | Left bumper |
 | Menu and back | Esc | Start or B |
@@ -135,7 +135,7 @@ do
 done
 ```
 
-The 16 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, platform stairs, door timing and font coverage. Three Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Long rides use simulated time.
+The 25 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Three Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -175,8 +175,8 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 ## Verification and release scope
 
-Version 0.2.0 passed 16 Edit Mode and 3 Play Mode tests in Unity 6000.7.0f1. In Play Mode a passenger rode from Tokyo to Ōtemachi and disembarked. All 29 patterns loaded and allowed boarding at their first station with a clear console. The Mac player passed the two-process Shiosai avatar test over loopback. The Mac app is ad hoc signed and has not been notarized. Unity Localization reports a warning for Apple application metadata when building directly without an Xcode project. The in-game language tables load independently. The Windows player needs a run on Windows.
+Version 0.3.0 passed 25 Edit Mode and 3 Play Mode tests in Unity 6000.7.0f1. In the scene test a passenger rode from Tokyo to Ōtemachi, disembarked and walked to the Tōzai platform. A separate HUD-free walk visited the four lines and returned to the opposite Marunouchi platform. Both desktop builds completed. The Apple silicon player started in offline batch mode with audio disabled. The Mac app is ad hoc signed and has not been notarized. Unity Localization reports a warning for Apple application metadata when building directly without an Xcode project. The in-game language tables load independently. The Windows player needs a run on Windows.
 
 Before commercial distribution, test real Steam matchmaking, invitations, relay, Cloud, voice, migration and a full 16-person session. Review host validation of client movement, accessibility, unrestricted chat glyphs and all translations with native speakers. Test Windows, Steam Deck controls and performance on target machines. Distribution also needs platform signing, a publishing App ID and a final rights review.
 
-Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. Tokyo transfers load another platform from the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.
+Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. All four Ōtemachi lines connect on foot. Tokyo transfers elsewhere use the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.

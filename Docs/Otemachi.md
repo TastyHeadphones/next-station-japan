@@ -1,0 +1,48 @@
+# 大手町  Ōtemachi on foot
+
+**October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The closest measured record used here is a September 1977 passage survey. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
+
+![The central Chiyoda stairs and escalator with directions to the other three lines](OtemachiChiyoda.png)
+
+## Walk the interchange
+
+Choose **Start journey**. From the red Marunouchi train, hold **W** to walk toward the Tokyo end, up the stairs and between the ticket boxes. Turn right into the passage. The signs use open coloured circles, Japanese line names and English labels. Look for the red 現在地 marker on the wall diagrams. **H** hides the interface. **Shift** lets you walk faster.
+
+| To reach | Route in the game |
+| --- | --- |
+| 東西線 Tōzai | From the south Marunouchi hall, follow the light blue rings. Turn left into the former bank passage. At its far end, turn left, step to either side of the centre handrail and go down the divided stairs. Turn left at the foot and right through the ticket boxes. The platform is one more flight down at B3. |
+| 千代田線 Chiyoda | From Marunouchi, continue past the bank turn toward 大手町ビル. Follow the passage round its two bends, then turn left for the north stairs. From Tōzai, climb the divided stairs, turn slightly right and follow the broad passage straight to the green and blue signs. Turn right for the central Chiyoda stairs. |
+| 三田線 Mita | At that same green and blue sign, turn left for the blue rings. Turn right at the cross passage, then left at the Mita gates. The island is at B2. |
+| 丸ノ内線 Marunouchi | Take the green and blue junction back toward Tōzai. Turn left before the divided stairs and right at the end of the bank passage. The two stairways in the ticket hall lead to 池袋 Ikebukuro and 荻窪 Ogikubo. Either end bridge lets you change sides. |
+
+Walk up to a train door and press **E** or step across the threshold when it is open. Cross any of the three island platforms to take the opposite service. **F** calls the next train if you have just missed one. No transfer menu is required at Ōtemachi. At other interchanges the line selector is still available with **M**.
+
+![The Tokyo end of the Marunouchi platform](OtemachiMarunouchi.png)
+
+## What the historical record supports
+
+| Location | Evidence applied to the model |
+| --- | --- |
+| Former Fuji Bank junction | Araki, Sugimoto and Tsutiya published their [study of sign recognition](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_article/-char/en) in 1982. [Figure 10, p. 85 and section 3-2, p. 86](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_pdf/-char/ja#page=7) document a 55 m section with a plan and 17 views from September 1977. The model follows the side branch, offset, central handrail, intermediate landing and concentration of signs near decisions. Individual photo locations and steps are approximate. |
+| Marunouchi | The [Marunouchi construction history, lower volume](https://metroarchive.jp/ebook_marunouchi_ge/) pp. 211, 214–215 and 221, especially photos 15 and 16, informed the two facing platforms, 4.8 m structural height, exposed beams, brown column finishes, wall seats, steel sign frames, ticket windows and Tokyo-end announcement booth. |
+| Chiyoda and connecting passages | The [Chiyoda construction history](https://metroarchive.jp/ebook_chiyodasen/) pp. 559 and 679–680, figure 79 and photo 12, describes a 210 m island 7.4–10 m wide, stairs at the ends and centre, and escalators. The model uses a constant 9.34 m width, derived from the reported area of 1,961.8 m². It uses the documented 5 m Ōtemachi Building passage, 8.2 m link toward Tōzai and roughly 5.6 m north–south concourse. The location and upward direction of the single working escalator are design choices. |
+| Tōzai | The [Tōzai construction history](https://metroarchive.jp/ebook_tozaisen/index_h5.html) pp. 563–564 and 575–576 records a B3 island, B2 circulation, the former bank connection, lacquered tubular columns, aluminium ceiling treatments and granite steps. The game represents the interchange portion of the longer promenade. The [station photo archive](https://metroarchive.jp/otemachi/) includes records from the Tōzai and Chiyoda openings. |
+| Mita | The [municipal chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) and the Chiyoda history establish the service and connection. The [current municipal station diagram](https://www.kotsu.metro.tokyo.jp/subway/stations/otemachi.html) provides a later cross-check on the island and levels. Its length, stairs, colours, ticket lanes and fixtures in this model have the least period evidence. |
+| Signs | The [1972 pictures and later design history](https://www.ecomo.or.jp/barrierfree/benkyo/result/pdf/20150528_001.pdf#page=1), the 1973 work described in the Chiyoda history and [Tokyo Metro’s account of sign design](https://www.tokyometro.jp/corporate/newsletter/metroNews20150317_54.pdf#page=1) informed the hanging clock, coloured rings and arrow panels. The bilingual wording and wall diagrams are original navigation aids for this game. |
+| Limits of the network | The [station development diagrams](https://www.jttri.or.jp/docs/0526_shiryo-2.pdf#page=39) distinguish the four earlier lines from the later Hanzōmon extension and redevelopments. The model excludes the fifth line, modern station codes and platform doors. |
+
+![Reconstructed junction near the bank passage, looking toward Tōzai](OtemachiPassage.png)
+
+## Where the model makes estimates
+
+The north–south and east–west axes are straightened. Relative platform positions use the [modern railway alignment data](../Licenses/Tokyo1980.txt) as a starting point. Exact tunnel alignments, walks between measured sections, vertical separations, individual stair positions, platform numbering, surface wear and 1980 advertisements remain estimates. All platforms use a 5.28 m difference between adjacent levels for the walking model. The operators, trains and advertising are fictional. The reference photos and original drawings are not packaged as artwork.
+
+The through routes, stairs and gates are walkable. Street exits, adjacent building interiors and the rest of the walk to Tokyo Station are outside the model. Ticket offices are scenery and the transfer gates are open. The train on the active line follows a simulated service interval. Walking into another line selects its service. The time of day and the passenger's view carry across the change. The people use the game's stylized rig.
+
+![Mita island looking toward the south](OtemachiMita.png)
+
+## Implementation and checks
+
+[OtemachiPlan.cs](../Assets/Scripts/Tokyo/OtemachiPlan.cs) defines the station in metres. [OtemachiWalk.cs](../Assets/Scripts/Tokyo/OtemachiWalk.cs) uses those bounds for movement. [OtemachiStructure.cs](../Assets/Scripts/Tokyo/OtemachiStructure.cs) and [OtemachiConcourse.cs](../Assets/Scripts/Tokyo/OtemachiConcourse.cs) create the platforms, openings, stairs, signs and halls.
+
+[Edit Mode checks](../Assets/Tests/EditMode/OtemachiTests.cs) walk the circuit, cross the north bridge, ride the escalator and board both sides of each island. The [scene test](../Assets/Tests/PlayMode/TokyoJourneyTests.cs) starts on a train trip from Tokyo, walks through the bank passage and descends to Tōzai while keeping the same journey and passenger view.

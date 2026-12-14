@@ -38,7 +38,31 @@ namespace Shiosai.Tests
             t.Yaw=180;
             for(int i=0;i<19;i++)t.Walk(Vector2.up,.1f);
             Assert.That(t.Use(),Is.EqualTo(Action.Leave));
-            j.Visit("T",t.Stop.Name,1);
+            // Use the south bridge, bank passage and divided stair without
+            // changing the selected journey or leaving the passenger camera.
+            void Walk(float x,float z)
+            {
+                Vector3 delta=new Vector3(x,0,z)-t.Hub.Position;
+                delta.y=0;
+                t.Yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg-t.Hub.Bearing;
+                t.Walk(Vector2.up,delta.magnitude);
+                Assert.That(t.Hub.Position.x,Is.EqualTo(x).Within(.02f));
+                Assert.That(t.Hub.Position.z,Is.EqualTo(z).Within(.02f));
+                Assert.That(j.Page,Is.EqualTo(Page.Ride));
+            }
+            Walk(205.88f,t.Hub.Position.z);
+            Walk(205.88f,183);
+            yield return null;
+            Walk(172,183);
+            Walk(172,-2.6f);
+            yield return null;
+            Walk(201,-2.6f);
+            Walk(201,.61f);
+            yield return null;
+            Walk(223,.61f);
+            Assert.That(t.Hub.OnPlatform);
+            Assert.That(j.Trip,Is.SameAs(t));
+            Assert.That(t.Line.Code,Is.EqualTo("T"));
             yield return null;
             Assert.That(j.Trip.Next.Name,Is.EqualTo("日本橋"));
             j.Visit("S","新宿");

@@ -6,7 +6,9 @@ namespace Shiosai
     // precise even on the long main line and on repeated Yamanote circuits.
     public sealed class TokyoTrip
     {
-        public readonly TokyoLine Line;
+        public TokyoLine Line {get;private set;}
+        public OtemachiWalk Hub {get;private set;}
+        public bool InPassage => Hub!=null && !Hub.OnPlatform;
         public int Index {get;private set;}
         public int Direction {get;private set;}
         public TokyoStop Stop => Line.Stops[Index];
@@ -23,8 +25,9 @@ namespace Shiosai
         public TokyoLayout Layout => TokyoLayout.At(Line,Stop);
         public float Width => Layout.Width;
         public float Mid => 1.62f+Width*.5f;
-        public float Half => Line.HalfLength;
-        public float DoorOpen => Mathf.SmoothStep(0,1,Mathf.Min(Time-.7f,Dwell-1.2f-Time)/1.6f);
+        public float Half => LengthAt(Stop);
+        public float LengthAt(TokyoStop stop) => stop.Name=="大手町"?OtemachiPlan.Find(Line.Code,Direction).Half:Line.HalfLength;
+        public float DoorOpen => DoorsAt(Time);
         public bool Boarding => DoorOpen>.97f && TrainZ==0;
         public bool Moving => Time>=Dwell;
         public bool Riding, Seated;
@@ -41,7 +44,7 @@ namespace Shiosai
         public float Stair => Layout.Flight(Feet.z);
         public float Edge => Mathf.Abs(Feet.x)-1.62f;
         public float DoorGap => Mathf.Abs(Feet.z-Line.DoorNear(Feet.z));
-        public bool AtStairs => !Riding && Mathf.Abs(Feet.y-4)<.1f;
+        public bool AtStairs => Hub==null && !Riding && Mathf.Abs(Feet.y-4)<.1f;
 
         public TokyoTrip(TokyoLine line,int index,int direction)
         {
@@ -53,17 +56,46 @@ namespace Shiosai
         public void Arrive()
         {
             PlatformDirection=Direction;
+            Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
             Time=5;Travel=TrainZ=Speed=0;
             Feet=new Vector3(Side*3.98f,0,Line.DoorNear(-Direction*5.4f)-Direction*.91f);
             Yaw=Side>0?-60:60;
             if(Direction<0)Yaw=180-Yaw;
+            if(Hub!=null && Line.Code=="M")Yaw=-Direction*(Direction>0?1.45f:1.68f);
             Pitch=2;
         }
 
         public void Reverse()
         {
-            if(Riding||Line.Neighbour(Index,-Direction)<0)return;
+            if(Riding||Hub!=null||Line.Neighbour(Index,-Direction)<0)return;
             Direction=-Direction; Arrive();
+        }
+
+        internal void JoinPlatform(string code,int direction)
+        {
+            Line=Line.Network.Line(code);
+            Index=Line.Index("大手町");
+            Direction=PlatformDirection=direction;
+            Time=5;
+            Travel=TrainZ=Speed=0;
+        }
+
+        // Opposing trains run half a service interval apart. Crossing an island
+        // changes the active track, preserving the visible phase of both trains.
+        internal float OppositeTime => Mathf.Repeat(Time+(Wait+Dwell)*.5f,Wait+Dwell);
+        internal float DoorsAt(float time) => Mathf.SmoothStep(0,1,Mathf.Min(time-.7f,Dwell-1.2f-time)/1.6f);
+        internal float OffsetAt(float time,int direction)
+        {
+            float t=Mathf.Max(0,time-Dwell);
+            float part=Mathf.Min(t,Wait-t);
+            return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
+        }
+        internal void ChangeEdge()
+        {
+            Direction=PlatformDirection=-Direction;
+            Time=OppositeTime;
+            TrainZ=OffsetAt(Time,Direction);
+            Speed=0;
         }
 
         public void Skip()
@@ -86,6 +118,7 @@ namespace Shiosai
 
         public bool Advance(float dt)
         {
+            if(!Riding)Hub?.Carry(dt);
             Time+=dt;
             if(!Moving)return false;
             float t=Time-Dwell;
@@ -94,13 +127,14 @@ namespace Shiosai
                 if(t>=Wait){Time=Speed=TrainZ=0;return false;}
                 float part=Mathf.Min(t,Wait-t);
                 Speed=Mathf.Min(17,part*.95f);
-                TrainZ=Direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
+                TrainZ=OffsetAt(Time,Direction);
                 return false;
             }
             if(t>=Run)
             {
                 PlatformDirection=Direction;
                 Index=Target;
+                Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
                 if(Target<0)Direction=-Direction;
                 Time=Travel=TrainZ=Speed=0;
                 Journeys++;
@@ -117,6 +151,7 @@ namespace Shiosai
         {
             get
             {
+                if(InPassage)return Action.None;
                 if(!Riding)
                     return Boarding && Edge<2.6f && DoorGap<1.38f && Feet.y<.1f?Action.Board:Action.None;
                 if(Seated)return Action.Stand;
@@ -161,6 +196,7 @@ namespace Shiosai
             else
             {
                 if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
+                if(Hub!=null){Hub.Move(p-Feet);return;}
                 p.x=Side*Mathf.Clamp(p.x*Side,1.94f,1.62f+Width-.33f);
                 p.z=Mathf.Clamp(p.z,-Half+.73f,Half-.73f);
                 var layout=Layout;

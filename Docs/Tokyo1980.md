@@ -6,9 +6,9 @@ The playable network uses the names of real lines and stations. The three fictio
 
 ## Take a short trip
 
-Start at 東京 on the Marunouchi Line toward 池袋. Walk into a doorway or use **E**. Face along the car and walk several paces to reach a seat. **F** brings departure forward. Press it again while moving to approach 大手町. Stand and step off once the doors open. Climb the stairs and press **E** at the top, or press **M** from the platform. Choose Tōzai, Chiyoda or Mita in the transfer list. Pick a direction and choose **Start journey**.
+Start at 大手町 on the Marunouchi Line. With the train to your right, walk forward up the south stairs and turn right beyond the ticket boxes. Follow the coloured rings to the [other three lines on foot](Otemachi.md). To take a short train trip, board the red train toward 荻窪 for 東京. Walk into a doorway or use **E**. Walk down the car to reach a seat. Press **F** to bring departure forward and again for the final approach. Stand and step off once the doors open.
 
-For a longer ride use the Chūō Rapid heading west from 御茶ノ水. Watch the cutting and the bridge from a window. The Yamanote runs continuously around its circuit. A train at the end of an open line reverses direction. **R** selects the other direction while standing on the platform at an intermediate station.
+For a longer ride use the Chūō Rapid heading west from 御茶ノ水. Watch the cutting and the bridge from a window. The Yamanote runs continuously around its circuit. A train at the end of an open line reverses direction. At Ōtemachi, cross the island or use the end bridges to change direction. **R** selects the other direction at other intermediate stations.
 
 ![Line and stop selector with the connections from Tokyo](Atlas1980.png)
 
@@ -60,13 +60,13 @@ This is a selection of metropolitan services. Long-distance operations, the Shin
 | --- | --- | --- |
 | 東京 | Marunouchi island with paired tiled posts, north and south stairs, cream and burgundy finishes and transfers to the surface and underground national services | [Current station guide](https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html), [Marunouchi construction archive](https://metroarchive.jp/ebook_marunouchi_ge/), [area history](https://tokyo-omy.jp/pdf/MARUNOUCHI_The_First_Hundred_Years_jp.pdf#page=65) |
 | 新宿 | Separate Marunouchi and Shinjuku islands, different train lengths and stair positions, east and west directions, gate banks, columns and advertising recesses | [Metro station guide](https://www.tokyometro.jp/station/shinjuku/index.html), [Shinjuku Line platform description](https://ekitabi.sakura.ne.jp/koei/tshinjuku/shinjuku.htm) |
-| 大手町 | Four separate platforms for Marunouchi, Tōzai, Chiyoda and Mita. Round columns, route-specific numbers, exit directions and connecting line lists | [Archive](https://metroarchive.jp/otemachi/), [present-day guide](https://www.tokyometro.jp/station/otemachi/yardmap/index_print.html), [later Tōzai improvements](https://www.tokyometro.jp/safety/customer/service/pdf/tozai_line_panph_2013.pdf#page=4) |
+| 大手町 | Two facing Marunouchi platforms and three islands for Tōzai, Chiyoda and Mita. [Walking routes and historical sources](Otemachi.md) | [Archive](https://metroarchive.jp/otemachi/), [present-day guide](https://www.tokyometro.jp/station/otemachi/yardmap/index_print.html), [later Tōzai improvements](https://www.tokyometro.jp/safety/customer/service/pdf/tozai_line_panph_2013.pdf#page=4) |
 
-![Tōzai Line at Ōtemachi, with the clock, pillars and newsstand](Otemachi1980.png)
+![Tōzai Line at Ōtemachi with the island platform and steel columns](Otemachi1980.png)
 
 ![Shinjuku on the Marunouchi Line](Shinjuku1980.png)
 
-The historical material and contemporary diagrams establish useful landmarks. The present-day guides include later construction. Exact 1980 survey dimensions, platform numbers over time, stair and passage locations, tile colours, advertisements and finishes have not been verified against a complete set of period plans. Some directions are simplified. Transfers load the selected platform through the route selector. Continuous corridors between all platforms and complete street exits are still missing. Other stations share modular side or island designs. Platform types and daylight transitions outside the hubs need further checking.
+The historical material and contemporary diagrams establish useful landmarks. The present-day guides include later construction. Exact 1980 survey dimensions, platform numbers over time, stair and passage locations, tile colours, advertisements and finishes have not been verified against a complete set of period plans. Some directions are simplified. At Ōtemachi there are continuous walking routes between the four lines. Transfers elsewhere use the line selector. Complete street exits remain outside the reconstruction. Other stations share modular side or island designs. Platform types and daylight transitions outside the hubs need further checking.
 
 ## Train and scenery
 

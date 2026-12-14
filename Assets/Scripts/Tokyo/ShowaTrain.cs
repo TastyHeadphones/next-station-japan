@@ -264,12 +264,16 @@ namespace Shiosai
             g.Bake("Cab • route blinds",Body);
         }
 
-        public void Move(TokyoTrip trip)
+        public void Move(TokyoTrip trip,bool opposite=false)
         {
-            Body.localPosition=Vector3.forward*trip.TrainZ;
-            if(direction!=trip.Direction)
+            int service=opposite?-trip.Direction:trip.Direction;
+            float time=opposite?trip.OppositeTime:trip.Time;
+            float z=opposite?trip.OffsetAt(time,service):trip.TrainZ;
+            float x=opposite?(trip.Stop.SidePlatforms?trip.Direction*3.92f:trip.Side*trip.Mid*2):0;
+            Body.localPosition=new(x,0,z);
+            if(direction!=service)
             {
-                direction=trip.Direction;
+                direction=service;
                 foreach(var text in destination)
                 {
                     text.text=line.Direction(trip.Index,direction);
@@ -279,7 +283,7 @@ namespace Shiosai
             for(int i=0;i<leaves.Count;i++)
             {
                 int side=(i%4<2?-1:1);
-                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*(trip.Side==side?trip.DoorOpen:0));
+                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*((opposite?-trip.Side:trip.Side)==side?trip.DoorsAt(time):0));
             }
         }
     }

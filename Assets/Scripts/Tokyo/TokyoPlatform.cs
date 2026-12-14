@@ -17,7 +17,7 @@ namespace Shiosai
         readonly int hand, index;
         readonly float width, mid, half;
         readonly TokyoLayout layout;
-        readonly bool tokyo,shinjuku,otemachi,covered;
+        readonly bool tokyo,shinjuku,covered;
         readonly int trim,paint;
         public Vector2 Detail => new(layout.Posts,layout.Kiosk==0?1000:layout.Kiosk);
         public Vector4 Light => new(Body.localPosition.z,half,mid*hand,covered?1:0);
@@ -30,11 +30,12 @@ namespace Shiosai
             layout=TokyoLayout.At(line,stop);
             width=layout.Width;
             mid=1.62f+width*.5f;
-            half=line.HalfLength;
+            half=stop.Name=="大手町"?OtemachiPlan.Find(line.Code,direction).Half:line.HalfLength;
             covered=!stop.Daylight;
-            tokyo=stop.Name=="東京";shinjuku=stop.Name=="新宿";otemachi=stop.Name=="大手町";
-            trim=tokyo?0x81422f:shinjuku?0x29655e:otemachi?0x36546a:line.Colour;
-            paint=tokyo?0xf4e7ca:shinjuku?0xd9e6df:otemachi?0xc8d7df:0xede5d5;
+            tokyo=stop.Name=="東京";shinjuku=stop.Name=="新宿";
+            if(stop.Name=="大手町")return;
+            trim=tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
+            paint=tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
             gSkin=skin;g=new ShowaMesh(skin);
             Deck();
             if(covered) Vault();else Awning();
@@ -199,22 +200,12 @@ namespace Shiosai
                 for(int k=-1;k<=(p==0?-1:1);k+=2)
                 {
                     float x=mid+p*k;
-                    float r=shinjuku?.48f:otemachi?.285f:.344f;
-                    if(covered && otemachi)
-                    {
-                        g.Rod(new(x,0,z),new(x,3.26f,z),r,paint,Porcelain,24);
-                        for(int j=0;j<3;j++)g.Rod(new(x,2.24f+.1f*j,z),new(x,2.316f+.1f*j,z),r+.009f,trim,Enamel,24);
-                        g.Rod(new(x,0,z),new(x,.22f,z),r+.028f,Nickel,Steel,24);
-                        g.Rod(new(x,3.01f,z),new(x,3.36f,z),r,paint,Plaster,24,r+.31f);
-                    }
-                    else
-                    {
-                        g.Box(x,1.78f,z,r*2,3.56f,.79f,paint,covered?Porcelain:Steel);
-                        g.Box(x,.138f,z,r*2+.048f,.276f,.834f,0x555451,Steel);
-                        g.Box(x,2.544f,z,r*2+.031f,shinjuku?.37f:.128f,.822f,trim,Enamel);
-                        g.Box(x,3.166f,z,r*2+.313f,.3f,1.134f,paint,Plaster);
-                        for(int q=-1;q<=1;q+=2)g.Box(x+q*r,1.446f,z-.391f,.025f,2.862f,.032f,Aluminium,Bright);
-                    }
+                    float r=shinjuku?.48f:.344f;
+                    g.Box(x,1.78f,z,r*2,3.56f,.79f,paint,covered?Porcelain:Steel);
+                    g.Box(x,.138f,z,r*2+.048f,.276f,.834f,0x555451,Steel);
+                    g.Box(x,2.544f,z,r*2+.031f,shinjuku?.37f:.128f,.822f,trim,Enamel);
+                    g.Box(x,3.166f,z,r*2+.313f,.3f,1.134f,paint,Plaster);
+                    for(int q=-1;q<=1;q+=2)g.Box(x+q*r,1.446f,z-.391f,.025f,2.862f,.032f,Aluminium,Bright);
                     if((i&1)==0)
                     {
                         float face=x+k*(r+.032f);
@@ -291,11 +282,6 @@ namespace Shiosai
             bool a=s>0;
             if(tokyo)return a?"丸の内南口   South":"丸の内北口   North";
             if(shinjuku)return a?"西口   West":"東口   East";
-            if(otemachi)return line.Code switch {
-                "T"=>a?"日本橋方面   Nihombashi":"丸の内方面   Marunouchi",
-                "C" or "I"=>a==(line.Code=="C")?"丸の内方面   Marunouchi":"大手町方面   Ōtemachi",
-                _=>a?"大手町二丁目   Ōtemachi":"鎌倉橋方面   Kamakurabashi"
-            };
             return "出口   Exit";
         }
         void Wayfinding(int s)

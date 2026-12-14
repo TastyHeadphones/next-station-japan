@@ -1,20 +1,33 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.2.0
+Next Station Japan   /   Tokyo, October 1980   /   0.3.0
 
-Extract the entire folder. Keep Licenses and all player files together.
-Start Next Station Japan. Choose Settings to set sound and language.
+Extract the complete folder. Keep Licenses and all player files together.
+Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
 
-Press Enter to begin at 東京 Tokyo on a Marunouchi Line train platform.
-Press E to board. Walk up the aisle using W. Press E by a seat to sit.
-F advances to departure, then to the approach to the next stop.
-At 大手町 Ōtemachi stand with E and return to an open door to step off.
-Climb the stairs and press E to choose another line, or press M anywhere.
-Select your line, station and direction, then choose Start journey.
-Try the Chūō Rapid from 御茶ノ水 Ochanomizu toward 四ツ谷 Yotsuya.
+A walk between four lines
+
+On the red Marunouchi platform, the train is on your right. Walk forward
+with W. Both the stairs and the gaps between the old ticket boxes are
+open. Turn right in the ticket hall and follow the coloured circles.
+
+  東西線     Tōzai        Turn left at the bank passage, then left again.
+                         Go down the divided stairs and through the gates.
+  千代田線   Chiyoda      Continue past the bank turn and follow the signs
+                         through the Ōtemachi Building passage.
+  三田線     Mita         From Tōzai, go back up the divided stairs, take
+                         the long passage straight ahead, then turn left
+                         at the Chiyoda and Mita sign. Follow the blue rings.
+
+Follow 乗換 for transfers. Look for the wall diagrams if you lose your way.
+For the opposite service, cross an island or take either end bridge on
+Marunouchi. Walk to an open door or press E, then use E by a seat to sit.
 
 WASD moves. Shift walks faster. Use the mouse or arrow keys to turn.
-R changes direction on the platform where possible. Tab toggles the
-camera. H hides the display. Esc opens the menu or goes back.
+Tab toggles the camera. H hides the display. Esc pauses or goes back.
+F advances to the next train, departure or approach. M opens the optional
+line selector. At other stations R changes direction where possible.
 
-Tokyo is an offline historical interpretation with fictional operators,
-approximate layouts, representative scenery and simulated timings.
-The original Shiosai route and multiplayer are under Other journeys.
+The four lines connect on foot within this Ōtemachi reconstruction.
+It draws on period records including a 1977 passage survey. The exact
+1980 layout, distances, fittings and schedules are partly estimated.
+The operators, advertisements and trains are fictional. Tokyo runs
+offline. The original Shiosai route and multiplayer are under Other journeys.

@@ -33,7 +33,7 @@ namespace Shiosai
             original.gameObject.SetActive(false);
             city.SetVisible(true);
             selected=Network1980.Line("M");
-            start=selected.Index("東京");sign=-1;
+            start=selected.Index("大手町");sign=1;
             Trip=new TokyoTrip(selected,start,sign);
             hidden=false;
             if(visitor!=null)visitor.Body.gameObject.SetActive(false);
@@ -113,7 +113,7 @@ namespace Shiosai
             if(title)
             {
                 rig.Lens.FieldOfView=61;
-                rig.transform.SetPositionAndRotation(new(-4.26f,1.44f,-57.51f),Quaternion.Euler(.5f,22+.59f*Mathf.Sin(Time.time*.133f),0));
+                rig.transform.SetPositionAndRotation(new(-4.28f,1.48f,-31.25f),Quaternion.Euler(.5f,22+.59f*Mathf.Sin(Time.time*.133f),0));
             }
             else
             {
@@ -132,6 +132,7 @@ namespace Shiosai
                         float limit=Trip.Line.Cars*Trip.Line.CarLength*.5f-.61f;
                         eye.z=Mathf.Clamp(eye.z,-limit,limit);
                     }
+                    else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
                     else
                     {
                         eye.x=Trip.Side*Mathf.Clamp(Trip.Side*eye.x,1.75f,Trip.Width+1.5f);
@@ -156,7 +157,7 @@ namespace Shiosai
 
         void LateUpdate()
         {
-            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&Trip.Feet.y<.2f);
+            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
         }
     }
 }

@@ -1,0 +1,316 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static Shiosai.Geometry;
+using static Shiosai.ShowaMesh;
+using static Shiosai.OtemachiPlan;
+
+namespace Shiosai
+{
+    internal sealed partial class OtemachiStructure
+    {
+        void Stair(Flight f)
+        {
+            var parent=Root("階段",Body,f.Bottom);
+            parent.localRotation=Quaternion.LookRotation(f.Forward);
+            float w=f.Width*.5f;
+            float stoneWidth=f.Escalator?w+Flight.Divider:w*2;
+            float centre=stoneWidth/2-w;
+            if(f.Escalator)
+            {
+                // A continuous upward belt alongside the central Chiyoda flight.
+                float angle=-Mathf.Atan2(Rise,Run)*Mathf.Rad2Deg;
+                float extent=Mathf.Sqrt(Rise*Rise+Run*Run);
+                const float mid=1.8f;
+                g.Box(mid,Rise/2-.194f,Run/2,1.49f,.32f,extent,Black,Steel,pitch:angle);
+                for(int k=-1;k<=1;k+=2)
+                {
+                    float x=mid+.67f*k;
+                    g.Box(x,Rise/2+.33f,Run/2,.169f,1.061f,extent,Nickel,Steel,pitch:angle);
+                    g.Box(x,Rise/2+.899f,Run/2,.176f,.079f,extent+.11f,0x2c2925,Grip,pitch:angle);
+                    g.Rod(new(x,0,.01f),new(x,.87f,.01f),.074f,Black,Grip);
+                    g.Rod(new(x,Rise,Run),new(x,Rise+.88f,Run),.074f,Black,Grip);
+                }
+                var step=new ShowaMesh(finish);
+                step.Box(0,-.086f,0,1.168f,.181f,.32f,0x575853,Steel);
+                for(int k=-32;k<=32;k++)
+                    step.Box(k*.0175f,.011f,0,.008f,.016f,.315f,0x9c9d92,Steel);
+                step.Box(0,.01f,-.141f,1.147f,.019f,.02f,0xc4983a,Enamel);
+                var first=step.Bake("エスカレーター",parent);
+                beltSteps.Add(first);
+                for(int i=1;i<35;i++)beltSteps.Add(Object.Instantiate(first,parent));
+            }
+            const float rise=Rise/32, tread=Span/16;
+            for(int i=0;i<32;i++)
+            {
+                float d=i*tread+(i>=16?Run-2*Span:0);
+                float height=rise*(i+1);
+                g.Box(centre,(height-.09f)*.5f,d+tread*.5f,stoneWidth,height+.09f,tread,0xb8b3a9,Terrazzo);
+                g.Box(centre,height-.016f,d+.023f,stoneWidth,.035f,.056f,Nickel,Steel);
+                g.Box(centre,height+.003f,d+.045f,stoneWidth,.009f,.023f,0x474743,Grip);
+            }
+            g.Box(centre,Rise*.25f,Run*.5f,stoneWidth,Rise*.5f,Run-2*Span,0xc3bcad,Terrazzo);
+            void Rail(float x,float y,float z,float height,float length)
+            {
+                Vector3 a=new(x,y+.88f,z), b=a+new Vector3(0,height,length);
+                g.Rod(a,b,.044f,0x775032,Timber,14);
+                g.Rod(a-Vector3.up*.063f,b-Vector3.up*.063f,.029f,Aluminium,Bright,12);
+                for(int i=0;i<=length;i++)
+                {
+                    Vector3 point=Vector3.Lerp(a,b,i/length);
+                    g.Rod(point-Vector3.up*.91f,point,.027f,Nickel,Bright,10);
+                }
+            }
+            for(int s=-1;s<=1;s++)
+            {
+                if(s==0&&!f.Shared)continue;
+                float x=f.Escalator&&s==1?Flight.Divider-.122f:(w-.134f)*s;
+                Rail(x,0,0,Rise/2,Span);
+                Rail(x,Rise/2,Span,0,Run-2*Span);
+                Rail(x,Rise/2,Run-Span,Rise/2,Span);
+                if(s==0)continue;
+                // The side walls below the opening meet a tiled parapet above.
+                float height=Rise+(f.Shared?Ceiling:1.083f);
+                g.Box(s*w,height*.5f,Run/2,.125f,height,Run,0xd8d5bb,Porcelain);
+                g.Box(s*w,height,Run/2,.163f,.064f,Run,Nickel,Bright);
+                if(f.Shared)
+                    g.Box(s*(w-.071f),Rise*.5f+1.53f,Run/2,.026f,.156f,12.38f,0x906647,Enamel,pitch:-25.24f);
+                else
+                {
+                    g.Box(s*(w+.067f),Rise+.29f,Run/2,.022f,.094f,Run,0x706251,Enamel);
+                    g.Box(s*(w-.207f),Rise+.795f,Run*.5f,.142f,.077f,Run,Nickel,Steel);
+                }
+            }
+            if(f.Shared)
+            {
+                g.Box(0,Rise*.5f+Ceiling+.074f,Run*.5f,f.Width+.22f,.18f,12.51f,Pearl,Soffit,pitch:-25.24f);
+                for(int k=0;k<4;k++)
+                {
+                    float z=(k+.5f)*Run/4;
+                    LampPair(0,z*Rise/Run+Ceiling-.226f,z,2.31f,true);
+                }
+            }
+            else
+            {
+                g.Box(0,Rise+.511f,0,f.Width,1.022f,.127f,0xc5beac,Porcelain);
+                g.Box(0,Rise+1.054f,0,f.Width+.12f,.102f,.16f,Nickel,Bright);
+                float h=f.Platform.Height;
+                g.Box(0,(Rise+h)*.5f,0,f.Width,Rise-h,.166f,0xcdc2a3,Plaster);
+                g.Box(0,h*.5f,Run,f.Width,h,.088f,0xd6d0bb,Porcelain);
+                Advert(new(0,1.62f,Run+.051f),180,(int)f.Bottom.x,1.79f,1.27f);
+                for(int j=0;j<3;j++)LampPair(0,Rise+Ceiling-.11f,1.97f+3.6f*j,1.97f,true);
+                // Indicate the platform at the head of each downward flight.
+                var d=f.Platform;
+                string dest=d.Direction==1?"荻窪方面":"池袋方面";
+                string other=d.Pair && f.Forward.z>0?"反対側   Opposite side":"↑  乗換   Transfer";
+                Sign(parent,new(0,Rise,Run+.53f),180,d.Code,"↓",
+                     d.Pair?dest:null,d.Pair?(d.Direction==1?"Ogikubo":"Ikebukuro"):null,reverse:other);
+            }
+            g.Bake("御影石",parent);
+        }
+
+        // Partition a union of rooms along wall ends and stair wells. Adjacent
+        // rectangles have no internal wall. Flight mouths are the only portals.
+        void Concourse(int level)
+        {
+            var parent=Root("B"+level+"F • 連絡通路",Body,new(0,Floor(level),0));
+            var shade=level==1?new OtemachiShadows(-34,-231,264,536,4):
+                                   new OtemachiShadows(191,-13,175,25,6);
+            var xs=new SortedSet<float>();
+            var zs=new SortedSet<float>();
+            foreach(Rect r in Halls[level])
+            {
+                xs.Add(r.xMin);xs.Add(r.xMax);
+                zs.Add(r.yMin);zs.Add(r.yMax);
+            }
+            foreach(var f in Flights)
+            {
+                if(!f.Shared && f.Upper!=level)continue;
+                for(int s=-1;s<=1;s+=2)
+                {
+                    if(!f.Shared && s==1)
+                    {
+                        Vector3 c=(f.Bottom+f.Top)*.5f;
+                        shade.Contact(c.x,c.z,level==1?f.Width/2:Run/2,level==1?Run/2:f.Width/2);
+                    }
+                    Vector3 a=f.Bottom+f.Right*(s*f.Width*.5f);
+                    Vector3 b=f.Top+f.Right*(s*f.Width*.5f);
+                    xs.Add(a.x);xs.Add(b.x);zs.Add(a.z);zs.Add(b.z);
+                }
+            }
+            var x=new List<float>(xs);
+            var z=new List<float>(zs);
+            void Wall(Vector3 p,float length,int yaw)
+            {
+                var n=Quaternion.Euler(0,yaw,0)*Vector3.forward;
+                if(InHall(level,p+n*.014f))return;
+                if(Mathf.Abs(Link.Across(p))<Link.Width*.5f &&
+                    Mathf.Abs(Link.Distance(p)-(level==1?Run:0))<.016f)return;
+                shade.Contact(p.x,p.z,Mathf.Abs(n.x)>.5f?.05f:length/2,Mathf.Abs(n.z)>.5f?.05f:length/2,.91f);
+                void Strip(float y,float h,float offset,float w,int colour,int type)
+                {
+                    var v=p+n*offset;
+                    g.Box(v.x,y,v.z,length,h,w,colour,type,yaw:yaw);
+                }
+                Strip(Ceiling*.5f,Ceiling+.056f,.074f,.15f,level==1?0xe2d7bf:0xcbd8d4,Porcelain);
+                Strip(.104f,.208f,0,.067f,0x625449,Steel);
+                Strip(.228f,.029f,-.031f,.019f,Nickel,Bright);
+                Strip(2.223f,.119f,-.01f,.021f,level==1?0x8c6848:0x407a84,Enamel);
+                Strip(2.322f,.026f,-.018f,.014f,Nickel,Bright);
+                Strip(3.032f,.149f,-.037f,.082f,0x72675c,Steel);
+                int count=(int)(length/6.8f);
+                for(int j=0;j<count;j++)
+                {
+                    var m=p+Vector3.Cross(Vector3.up,n)*((j+.5f-count*.5f)*length/count);
+                    Advert(m+Vector3.up*1.341f,yaw,j+(int)(m.x+m.z),1.156f,1.472f);
+                    float shift=j%2==0?1.35f:-1.35f;
+                    Advert(m+Vector3.up*1.341f+Vector3.Cross(Vector3.up,n)*shift,yaw,j+2,1.156f,1.472f);
+                }
+            }
+            for(int i=1;i<x.Count;i++)
+            for(int j=1;j<z.Count;j++)
+            {
+                float w=x[i]-x[i-1],d=z[j]-z[j-1];
+                if(w<.001f||d<.001f)continue;
+                Vector3 p=new(x[i]-w/2,0,z[j]-d/2);
+                if(!InHall(level,p))continue;
+                bool hole=false;
+                foreach(var f in Flights)if(f.Upper==level&&!f.Shared&&f.Inside(p)){hole=true;break;}
+                if(!hole)g.Box(p.x,-.093f,p.z,w,.186f,d,0xc1b7a3,Terrazzo);
+                g.Box(p.x,Ceiling+.083f,p.z,w,.166f,d,0xd9dacb,Soffit);
+                Wall(new(x[i],0,p.z),d,90);
+                Wall(new(x[i-1],0,p.z),d,-90);
+                Wall(new(p.x,0,z[j]),w,0);
+                Wall(new(p.x,0,z[j-1]),w,180);
+            }
+            foreach(Vector3 gate in Gates)
+            {
+                if(Mathf.Abs(gate.y-Floor(level))>.02f)continue;
+                float yaw=level==1?0:90;
+                shade.Contact(gate.x,gate.z,level==1?.13f:.48f,level==1?.48f:.13f,.87f);
+                g.Box(gate.x,.548f,gate.z,.257f,1.096f,.895f,0x766348,Porcelain,yaw:yaw);
+                g.Box(gate.x,.068f,gate.z,.293f,.136f,.938f,0x544538,Steel,yaw:yaw);
+                g.Box(gate.x,1.073f,gate.z,.298f,.085f,.974f,Aluminium,Bright,yaw:yaw);
+                g.Box(gate.x,1.119f,gate.z,.236f,.026f,.618f,0x54453a,Timber,yaw:yaw);
+                g.Box(gate.x,1.164f,gate.z,.177f,.111f,.187f,0x343332,Enamel,yaw:yaw);
+            }
+            // Pairs of tubes set in pressed metal ceiling panels with service grilles.
+            void Row(float x0,float z0,int n,bool east=false,float spacing=4)
+            {
+                for(int i=0;i<n;i++)
+                {
+                    float x=x0+(east?spacing*i:0),z=z0+(east?0:spacing*i);
+                    LampPair(x,Ceiling-.084f,z,2.286f,east);
+                    if(i%3!=1)continue;
+                    float y=Ceiling-.021f;
+                    x+=east?1.917f:0;z+=east?0:1.917f;
+                    g.Box(x,y,z,.52f,.052f,.47f,0x4d4b44,Steel);
+                    for(int s=-5;s<=5;s++)g.Box(x+s*.043f,y-.033f,z,.019f,.025f,.436f,Nickel,Bright);
+                }
+            }
+            if(level==1)
+            {
+                foreach(var c in HallColumns)
+                {
+                    g.Rod(new(c.x,0,c.z),new(c.x,Ceiling,c.z),.36f,Mocha,Porcelain,32);
+                    g.Rod(new(c.x,0,c.z),new(c.x,.179f,c.z),.381f,0x5a5041,Steel,32);
+                    g.Rod(new(c.x,2.96f,c.z),new(c.x,Ceiling,c.z),.36f,0xd9c7a6,Plaster,32,.576f);
+                    shade.Contact(c.x,c.z,.32f,.32f);
+                }
+                TicketOffice(parent,shade);
+                Map(parent,212,176.12f,180,"M");
+                Map(parent,172,-7.88f,180,"B");
+                Map(parent,-2.68f,0,-90,"C");
+                Map(parent,-30.68f,-67,-90,"I");
+                Map(parent,212,299.88f,0,"M");
+                Row(0,-101,52);
+                Row(-28,-224,41);
+                Row(-24,-67,6,true);
+                Row(4,96,7,true);
+                Row(30,97,22);
+                Row(31,183,42,true);
+                Row(172,6,44);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Row(4,s*1.89f,41,true);
+                    Row(166,s*1.83f,5,true);
+                    Row(170,-6.1f,4,true);
+                    for(int j=0;j<5;j++)Row(201+j*5.5f,238+s*46-12,7);
+                }
+                Clock(parent,new(175.75f,2.532f,-.06f),90,Ceiling);
+                UpperSigns(parent);
+            }
+            else
+            {
+                for(int s=-1;s<=1;s+=2)Row(207,s*2.12f,39,true);
+                Row(198,-5.81f,2,true);
+                Row(198,-1.34f,2,true);
+                Map(parent,201,3.97f,0,"T");
+                Sign(parent,new(201,0,-4),90,"T","←",reverse:"乗換   Transfer");
+                Sign(parent,new(204,0,0),-90,"MCI","←←←",reverse:"↑    東西線    Tōzai");
+                Sign(parent,new(199,0,-4),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
+                Sign(parent,new(241,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
+                Sign(parent,new(289,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
+                Sign(parent,new(329,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
+                Sign(parent,new(331,0,0),90,"T","↑",reverse:"大手町");
+                Sign(parent,new(356,0,0),90,"MCI","↓↓↓",reverse:"乗換   Transfer");
+            }
+            shadows.Add(shade.Apply(g.Bake("改札口 • 地下道",parent)));
+        }
+
+        void UpperSigns(Transform p)
+        {
+            void Board(float x,float z,int yaw,string codes,string arrows) =>
+                Sign(p,new(x,0,z),yaw,codes,arrows,reverse:codes.Length>1?"大手町     Ōtemachi":"大手町");
+            // East, west, south and north are 90, -90, 180 and 0 degrees.
+            Board(212,184,-90,"TCI","↑↑↑");
+            Board(213,184,90,"M","↑");
+            Board(205.27f,186,180,"TCI","→→→");
+            Board(218.73f,186,180,"TCI","→→→");
+            Board(196,183,90,"M","↑");
+            Board(177,183,-90,"TCI","←↑↑");
+            Board(167,183,90,"MT","↑→");
+            Board(172,178,0,"MCI","→←←");
+            Board(172,126,0,"M","↑");
+            Board(172,126,180,"TCI","↑↑↑");
+            Board(172,64,0,"M","↑");
+            Board(172,64,180,"TCI","↑↑↑");
+            Board(172,8,180,"TCI","←→→");
+            Board(165,0,90,"TM","↑←");
+            Board(178,-4,90,"T","↓");
+            Board(178,-4,-90,"MCI","→↑↑");
+            Board(161,0,-90,"CI","↑↑");
+            for(int x=44;x<160;x+=47)
+            {
+                Board(x,0,90,"TM","↑↑");
+                Board(x,0,-90,"CI","↑↑");
+            }
+            Board(7,0,-90,"CI","→←");
+            Board(0,4,180,"TMI","←←↑");
+            Board(0,-5,0,"CTM","↑→→");
+            Board(0,-62,180,"IC","→↑");
+            Board(0,-72,0,"ITM","←↑↑");
+            Board(-5,-67,90,"CTM","←←←");
+            Board(-23,-67,-90,"I","←");
+            Board(-28,-69,0,"CTM","→→→");
+            Board(-28,-117,0,"CTM","↑↑↑");
+            Board(-28,-179,0,"CTM","↑↑↑");
+            Board(-28,-215,0,"CTM","↑↑↑");
+            Board(0,-96,0,"ITM","↑↑↑");
+            Board(0,91,0,"M","→");
+            Board(0,99,180,"CTI","↑↑↑");
+            Board(0,44,180,"CTI","↑↑↑");
+            Board(0,65,0,"M","↑");
+            Board(6,96,-90,"CTI","←←←");
+            Board(24,96,90,"M","←");
+            Board(30,102,180,"CTI","→→→");
+            Board(30,177,0,"M","→");
+            Board(36,183,-90,"CI","←←");
+            Board(78,183,90,"M","↑");
+            Board(100,183,-90,"CI","↑↑");
+            Sign(p,new(142,0,183),-90,"","↑","大手町ビル","Ōtemachi Bldg.");
+            Sign(p,new(172,0,17),0,"","↑","連絡通路","Passage");
+            // Both directions are reachable on foot via the north bridge.
+            Sign(p,new(212,0,291),180,"","→","池袋     荻窪","←",reverse:"←   池袋   荻窪   →");
+        }
+    }
+}

@@ -262,10 +262,11 @@ namespace Shiosai
                 for(int id=0;id<2;id++)
                 {
                     float c=id*trip.Distance;
-                    if(Mathf.Abs(d-c)<trip.Half+Length/2)
+                    float half=trip.LengthAt(id==0?trip.Stop:trip.Next);
+                    if(Mathf.Abs(d-c)<half+Length/2)
                     {
-                        if(d<c)b=Mathf.Min(b,c-trip.Half);
-                        else a=Mathf.Max(a,c+trip.Half);
+                        if(d<c)b=Mathf.Min(b,c-half);
+                        else a=Mathf.Max(a,c+half);
                     }
                 }
                 bores[j].gameObject.SetActive(tunnel&&b>a);

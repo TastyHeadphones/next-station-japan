@@ -19,6 +19,9 @@ Shader "Showa/Station and rolling stock"
     _SteelA("Steel ARM",2D)="white"{}
     _Posters("Advertising",2D)="white"{}
     _Street("Facade",2D)="white"{}
+    [HideInInspector] _ContactMap("Local occlusion",2D)="white"{}
+    [HideInInspector] _ContactRect("Local bounds",Vector)=(0,0,0,0)
+    [HideInInspector] _Interchange("Station interiors",Float)=0
     [HideInInspector] _Cull("Cull",Float)=2
     [HideInInspector] _BaseMap("Base",2D)="white"{}
     [HideInInspector] _BaseColor("Colour",Color)=(1,1,1,1)
@@ -45,10 +48,11 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_FloorA); TEXTURE2D(_TileA); TEXTURE2D(_SteelA);
         TEXTURE2D(_Posters); TEXTURE2D(_Street);
         SAMPLER(sampler_Floor);
+        TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
-        float _Day,_Wet,_Snow,_ReflectOn;
+        float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY;
         struct V
         {
             float4 clip:SV_POSITION;
@@ -56,6 +60,7 @@ Shader "Showa/Station and rolling stock"
             float3 relative:TEXCOORD1;
             float2 uv:TEXCOORD2;
             half3 n:TEXCOORD3;
+            half3 localN:TEXCOORD4;
             half4 c:COLOR;
         };
         V Vert(float4 p:POSITION,float3 n:NORMAL,float4 c:COLOR,float2 uv:TEXCOORD0)
@@ -65,6 +70,7 @@ Shader "Showa/Station and rolling stock"
             o.relative=p.xyz*float3(length(GetObjectToWorldMatrix()._m00_m10_m20),1,1);
             o.clip=TransformWorldToHClip(o.p);
             o.n=TransformObjectToWorldNormal(n);
+            o.localN=n;
             o.c=half4(SRGBToLinear(c.rgb),c.a*255);
             o.uv=float2(GetOddNegativeScale()<0?1-uv.x:uv.x,uv.y);
             return o;
@@ -77,8 +83,9 @@ Shader "Showa/Station and rolling stock"
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
-            float3 u=abs(n.x)>.65?float3(0,0,1):float3(1,0,0);
-            float3 w=abs(n.y)>.65?float3(0,0,1):float3(0,1,0);
+            float3 axis=_Interchange>0?i.localN:n;
+            float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
+            float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
             float3 tangent=float3(0,0,1);
             float gloss=.06,roughness=.55;
@@ -152,7 +159,8 @@ Shader "Showa/Station and rolling stock"
             else if(f==35) c*=.68+.36*stains.r+.15*sin(uv.y*330+9*stains.g);
             if(f==7)c*=.64+dot(MAP(_Cloth,uv*2.8),float3(1.4,1.9,.74));
             if(f==4)c*=_Foliage.rgb;
-            n=normalize(n+u*tangent.x+w*tangent.y);
+            float3 perturb=u*tangent.x+w*tangent.y;
+            n=normalize(n+(_Interchange>0?TransformObjectToWorldDir(perturb,false):perturb));
             float3 r=reflect(-v,n);
             float rim=pow(1-saturate(dot(n,v)),3);
             float4 st=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_Station0:_Station1;
@@ -205,7 +213,36 @@ Shader "Showa/Station and rolling stock"
             float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
             specular+=pow(saturate(dot(r,sun.direction)),85)*(1-under)*2;
             colour+=bright*(colourTemp*specular+env*(.12+rim*.31)*(1-under))*ao;
-            if(f==10 && n.y>.65 && _ReflectOn>0 && p.y<.03)
+            // Every wing rotates when the passenger changes train axes. Keep the
+            // ceramic UVs, lamp pools and ambient fill fixed to each local room.
+            if(_Interchange>0)
+            {
+                float3 q=i.relative;
+                float3 d=TransformWorldToObjectDir(r,false);
+                float pulse=.5+.5*cos(q.z*1.57)*cos(q.x*1.57);
+                float age=.5+.5*sin(q.z*.53+q.x*.186);
+                float intensity=lerp(.46,.86,pulse)*(.84+.23*age);
+                float vLight=lerp(.57,1.13,smoothstep(-.8,1.15,q.y));
+                float3 white=lerp(float3(.88,1.035,1.02),float3(1.13,1.017,.829),age);
+                float fall=.64+.36*saturate(q.y*1.8+max(n.y,0));
+                float occlusion=fall*ambientOcclusion;
+                if(f==10 || f==11 || f==31 || f==29)
+                    occlusion*=.82+.21*saturate(1.41*abs(q.y-3.12)+max(n.y,0));
+                if(f==10 || f==12 || f==13)
+                {
+                    float2 contactUV=(q.xz-_ContactRect.xy)*_ContactRect.zw;
+                    float shade=SAMPLE_TEXTURE2D(_ContactMap,sampler_ContactMap,contactUV).r;
+                    occlusion*=lerp(shade,1,saturate(q.y*1.6))*(.91+.12*grit);
+                }
+                float3 light=white*intensity*(1+.19*n.y)*vLight;
+                float3 intercept=q+d*max(0,3.12-q.y)/max(.035,d.y);
+                float2 grid=abs(frac((intercept.xz+2)*.25)-.5)*4;
+                float stripe=bands(min(grid.x,grid.y),9)*saturate(3.5-2.3*max(grid.x,grid.y));
+                float polish=(.045+stripe*lerp(.24,.68,1-abs(n.y)))*saturate(d.y*6)+.083*rim;
+                if(f==10)polish*=.42;
+                colour=(c*light+white*polish*bright)*occlusion;
+            }
+            if(f==10 && n.y>.65 && _ReflectOn>0 && abs(p.y-_ReflectY)<.04)
             {
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                 rc+=float2(tangent.x,tangent.y)*.02+(grit-.36)*.006;

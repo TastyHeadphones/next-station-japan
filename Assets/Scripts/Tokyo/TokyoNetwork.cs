@@ -23,6 +23,7 @@ namespace Shiosai
 
     public sealed class TokyoLine
     {
+        internal TokyoNetwork Network;
         public readonly string Code, Name, Roman;
         public readonly int Colour;
         public readonly List<TokyoStop> Stops=new();
@@ -107,7 +108,7 @@ namespace Shiosai
                 var fields=row.Trim().Split('|');
                 if(fields[0][0]=='@')
                 {
-                    line=new TokyoLine(fields);
+                    line=new TokyoLine(fields){Network=this};
                     Lines.Add(line);
                     continue;
                 }

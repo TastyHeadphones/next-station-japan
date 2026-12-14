@@ -89,6 +89,13 @@ namespace Shiosai
             var t=Trip;
             var l=t.Line;
             var stop=t.Moving&&t.Riding?t.Next:t.Stop;
+            if(t.InPassage)
+            {
+                Box(26,26,352,76,Charcoal,.88f,5);
+                Write("B"+t.Hub.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
+                Write(stop.Name+"   "+stop.Roman,46,56,312,39,23,Linen,true);
+                return;
+            }
             Box(26,26,352,94,Charcoal,.88f,5);
             Box(26,26,7,94,l.Colour);
             Write(Route(l)+"    →    "+Towards(l,t.Index,t.Direction),47,36,314,30,16,Brass,true);
@@ -101,7 +108,7 @@ namespace Shiosai
             float bottom=height-72;
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
-            bool reverse=!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
+            bool reverse=t.Hub==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
             string right="F   "+L("advance")+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);

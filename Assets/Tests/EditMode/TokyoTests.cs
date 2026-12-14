@@ -94,9 +94,16 @@ namespace Shiosai.Tests
                 var t=new TokyoTrip(l,l.Index(station),-1);
                 t.Feet=new(t.Mid*t.Side,0,s*(t.Layout.Flight(s)-.78f));
                 t.Yaw=s>0?0:180;
-                for(int k=0;k<108;k++)t.Walk(Vector2.up,.1f);
-                Assert.That(t.AtStairs,Is.True,station+l.Name);
-                for(int k=0;k<108;k++)t.Walk(Vector2.down,.1f);
+                int steps=t.Hub!=null?130:108;
+                for(int k=0;k<steps;k++)t.Walk(Vector2.up,.1f);
+                if(t.Hub==null)Assert.That(t.AtStairs,Is.True,station+l.Name);
+                else
+                {
+                    Assert.That(t.InPassage && !t.Hub.OnStairs,Is.True,l.Name);
+                    Assert.That(t.Hub.Level,Is.EqualTo(l.Code=="T"?2:1));
+                    Assert.That(t.AtStairs,Is.False,"Ōtemachi must never open the atlas on E");
+                }
+                for(int k=0;k<steps;k++)t.Walk(Vector2.down,.1f);
                 Assert.That(t.Feet.y,Is.Zero,station+l.Name);
             }
         }

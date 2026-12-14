@@ -1,0 +1,362 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static Shiosai.Geometry;
+using static Shiosai.ShowaMesh;
+using static Shiosai.OtemachiPlan;
+
+namespace Shiosai
+{
+    internal sealed partial class OtemachiStructure
+    {
+        public readonly Transform Body;
+        readonly TokyoNetwork network;
+        readonly Material finish;
+        readonly ShowaMesh g;
+        readonly List<Texture2D> shadows=new();
+        readonly List<Transform> beltSteps=new();
+        readonly List<(Commuter body,Vector3 start,Vector3 end)> crowd=new();
+        readonly List<(Transform hour,Transform minute)> clocks=new();
+        const int Mocha=0xad8568, Pearl=0xe7e2cf, Charcoal=0x292823;
+
+        public OtemachiStructure(Transform root,Material skin,TokyoNetwork network)
+        {
+            Body=Root("大手町 • 昭和55年",root);
+            this.network=network;
+            finish=new Material(skin);
+            finish.SetFloat("_Interchange",1);
+            g=new(finish);
+            foreach(var d in Decks)Platform(d);
+            foreach(var f in Flights)Stair(f);
+            Concourse(1);
+            Concourse(2);
+            // Commuters walk the long, uninterrupted sections of corridor.
+            void People(Vector3 a,Vector3 b,int count)
+            {
+                int[] coats={0x66594d,0x37464a,0x30333d,0x795048};
+                for(int i=0;i<count;i++)
+                {
+                    int n=crowd.Count;
+                    var person=new Commuter(Body,coats[n%coats.Length],n+3,finish);
+                    Vector3 lane=Vector3.Cross(Vector3.up,(b-a).normalized)*((i%3-1)*1.32f+.33f);
+                    crowd.Add((person,a+lane,b+lane));
+                }
+            }
+            People(new(5,Rise,0),new(166,Rise,0),6);
+            People(new(172,Rise,6),new(172,Rise,181),5);
+            People(new(34,Rise,183),new(167,Rise,183),4);
+            People(new(0,Rise,-62),new(0,Rise,-5),2);
+            People(new(225,0,0),new(319,0,0),3);
+        }
+
+        public void Dispose()
+        {
+            foreach(var shadow in shadows)Object.Destroy(shadow);
+            Object.Destroy(finish);
+        }
+
+        public void Place(string code,int sign,float distance,float hour)
+        {
+            Deck deck=Find(code,sign);
+            int side=deck.Pair?-sign:sign;
+            Body.localRotation=Quaternion.Euler(0,-deck.Yaw,0);
+            Body.localPosition=new Vector3(side*deck.Mid,0,distance)-Body.localRotation*deck.Origin;
+            for(int i=0;i<beltSteps.Count;i++)
+            {
+                float s=Mathf.Repeat(i*.32f+Time.time*.48f,Run);
+                beltSteps[i].localPosition=new(1.8f,s*Rise/Run,s);
+            }
+            for(int i=0;i<crowd.Count;i++)
+            {
+                var (body,start,end)=crowd[i];
+                float phase=Mathf.Repeat(Time.time*(1.21f+i%3*.09f)/Vector3.Distance(start,end)+i*.38197f,2);
+                var position=Vector3.Lerp(start,end,Mathf.PingPong(phase,1));
+                float angle=Quaternion.LookRotation(end-start).eulerAngles.y+(phase>1?180:0);
+                body.Pose(Body.TransformPoint(position),angle-deck.Yaw,false,true);
+            }
+            foreach(var clock in clocks)
+            {
+                clock.hour.localRotation=Quaternion.Euler(0,0,-hour*30);
+                clock.minute.localRotation=Quaternion.Euler(0,0,-hour*360);
+            }
+        }
+
+        // Black arrow panels and coloured open circles follow the early system
+        // pictured in photograph 12 in the Chiyoda construction history.
+        void Sign(Transform parent,Vector3 origin,float yaw,string routes,string arrows,
+                  string extra=null,string translation=null,float ceiling=Ceiling,string reverse=null)
+        {
+            var mount=Root("乗換",parent,origin);
+            mount.localRotation=Quaternion.Euler(0,yaw,0);
+            var box=new ShowaMesh(finish);
+            int count=routes.Length;
+            float pitch=count>=3?1.42f:1.61f;
+            float width=count==0?3.1f:pitch*count;
+            if(count==1 && reverse!=null)width=2.06f;
+            const float y=2.48f;
+            for(int s=-1;s<=1;s+=2)
+                box.Box(s*width*.38f,(ceiling+y)/2,0,.043f,ceiling-y,.042f,Nickel,Steel);
+            box.Box(0,y,0,width+.07f,.56f,.135f,0x504f48,Enamel);
+            box.Box(0,y,-.068f,width,.507f,.028f,0xfff9e6,Backlit);
+            for(int i=0;i<count;i++)
+            {
+                var line=network.Line(routes[i].ToString());
+                float x=(i-(count-1)*.5f)*pitch;
+                box.Box(x-pitch*.5f+.163f,y,-.083f,.326f,.503f,.012f,Black);
+                Label(mount,arrows[i].ToString(),x-pitch*.5f+.163f,y+.005f,-.099f,.284f,White);
+                float dot=x-pitch*.5f+.497f;
+                box.Tube(dot,y,-.087f,.013f,.134f,line.Colour,Enamel,32);
+                box.Tube(dot,y,-.095f,.009f,.082f,White,Backlit,28);
+                Label(mount,extra??line.Name,x+.303f,y+.076f,-.095f,
+                      extra==null?(line.Name.Length==4?.183f:.206f):Mathf.Min(.17f,.92f/extra.Length),Black);
+                Label(mount,translation??line.Roman,x+.303f,y-.129f,-.095f,translation==null?.121f:Mathf.Min(.121f,1.51f/translation.Length),Charcoal);
+            }
+            if(count==0)
+            {
+                box.Box(0,y,-.091f,width,.498f,.018f,0xffcc4c,Backlit);
+                Label(mount,arrows+"   "+extra+"    "+translation,0,y,-.111f,.202f,Black);
+            }
+            box.Bake("行先",mount);
+            if(reverse!=null)
+            {
+                var back=Root("案内",mount,new(0,0,.072f));
+                back.localRotation=Quaternion.Euler(0,180,0);
+                box.Box(0,y,0,width-.028f,.498f,.024f,reverse.Contains("Transfer")?0xffd363:0xecead9,Backlit);
+                Label(back,reverse,0,y,-.024f,.183f,Black);
+                box.Bake("案内",back);
+            }
+        }
+
+        void Clock(Transform parent,Vector3 p,float yaw,float ceiling)
+        {
+            var mount=Root("時計",parent,p);
+            mount.localRotation=Quaternion.Euler(0,yaw,0);
+            var clock=new ShowaMesh(finish);
+            clock.Box(0,(ceiling-p.y)*.5f,0,.054f,ceiling-p.y,.046f,Nickel,Steel);
+            clock.Panel(0,0,0,.692f,.7f,.29f,.056f,0x302e2a,Enamel);
+            clock.Panel(0,0,-.151f,.655f,.66f,.02f,.035f,Aluminium,Bright);
+            clock.Panel(0,0,-.169f,.616f,.618f,.02f,.022f,0xfff1c9,Backlit);
+            for(int k=0;k<60;k++)
+            {
+                float a=k*Mathf.PI/30;
+                clock.Box(.269f*Mathf.Sin(a),.269f*Mathf.Cos(a),-.185f,
+                    k%5==0?.023f:.006f,k%5==0?.061f:.021f,.008f,Black,roll:-k*6);
+            }
+            clock.Tube(0,0,-.202f,.06f,.023f,Black);
+            clock.Bake("文字盤",mount);
+            clock.Box(0,.079f,0,.029f,.191f,.007f,Black);
+            Transform hour=clock.Bake("時",mount,new(0,0,-.199f));
+            clock.Box(0,.109f,0,.017f,.267f,.006f,Black);
+            clocks.Add((hour,clock.Bake("分",mount,new(0,0,-.21f))));
+        }
+
+        void LampPair(float x,float y,float z,float length,bool east=false)
+        {
+            float a=east?90:0;
+            g.Box(x,y,z,.334f,.112f,length+.09f,0x999991,Steel,yaw:a);
+            g.Box(x,y-.056f,z,.297f,.022f,length,White,Enamel,yaw:a);
+            for(int s=-1;s<=1;s+=2)
+            {
+                var mid=new Vector3(x,y-.089f,z)+(east?Vector3.forward:Vector3.right)*(.076f*s);
+                var span=(east?Vector3.right:Vector3.forward)*(length*.5f-.041f);
+                g.Rod(mid-span,mid+span,.032f,0xf5ffe9,Lamp,8);
+            }
+        }
+
+        void Advert(Vector3 p,float yaw,int picture,float w=1.22f,float h=1.66f)
+        {
+            Vector3 v=Quaternion.Euler(0,yaw,0)*Vector3.back;
+            void Layer(float d,float inset,int col,int type)
+            {
+                Vector3 a=p+v*d;
+                g.Box(a.x,a.y,a.z,w-inset,h-inset,.033f,col,type,yaw:yaw);
+            }
+            Layer(.017f,0,0x484941,Steel);
+            Layer(.04f,.026f,Nickel,Bright);
+            Layer(.059f,.078f,0xfffee8,Poster+(picture&3));
+        }
+
+        void Bench(float x,float z,int sign)
+        {
+            for(int j=-3;j<=3;j++)
+            {
+                g.Box(x+j*.076f,.443f,z,.068f,.055f,3.02f,0x995532+(j+3)*0x050301,Timber);
+                g.Box(x-sign*(.247f+.011f*j),.746f+j*.072f,z,.041f,.065f,3.02f,0xa86337,Timber,roll:sign*8);
+            }
+            for(int s=-1;s<=1;s+=2)
+            {
+                g.Box(x,.218f,z+s*1.179f,.432f,.416f,.092f,0x3b3a35,Steel);
+                g.Box(x-sign*.281f,.612f,z+s*1.179f,.055f,.716f,.065f,0x3b3a35,Steel,roll:sign*8);
+                g.Box(x,.635f,z+s*1.466f,.53f,.059f,.062f,0x613923,Timber);
+                g.Box(x+sign*.175f,.483f,z+s*1.466f,.043f,.283f,.045f,0x454541,Steel);
+            }
+        }
+
+        // A recessed wall board faces its track. Each side reads in travel order.
+        void StationBoard(Transform parent,TokyoLine line,float x,float z,int hand)
+        {
+            var board=Root("大手町",parent,new(x,1.723f,z));
+            board.localRotation=Quaternion.Euler(0,90*hand,0);
+            var mesh=new ShowaMesh(finish);
+            mesh.Box(0,0,0,3.32f,1.009f,.108f,0x484742,Steel);
+            mesh.Box(0,0,-.062f,3.266f,.955f,.033f,Aluminium,Bright);
+            mesh.Box(0,0,-.081f,3.202f,.892f,.017f,0xfff9e1,Backlit);
+            mesh.Box(0,-.248f,-.098f,3.202f,.069f,.018f,line.Colour,Enamel);
+            Label(board,"大 手 町",0,.202f,-.113f,.348f,Black);
+            Label(board,"おおてまち     Ōtemachi",0,-.078f,-.113f,.147f,Black);
+            int index=line.Index("大手町");
+            for(int s=-1;s<=1;s+=2)
+            {
+                string next=line.Stops[index-hand*s].Name;
+                Label(board,s<0?"← "+next:next+" →",s*1.069f,-.353f,-.117f,.122f,Black);
+            }
+            mesh.Bake("駅名標",board);
+        }
+
+        void Platform(Deck d)
+        {
+            var line=network.Line(d.Code);
+            var parent=Root(line.Name,Body,d.Origin);
+            parent.localRotation=Quaternion.Euler(0,d.Yaw,0);
+            float w=d.Width/2,h=d.Height,l=d.Half;
+            var shade=new OtemachiShadows(-w-1,-l-1,d.Width+2,l*2+2,12);
+            shade.Contact(0,l,d.Width,.22f);
+            shade.Contact(0,-l,d.Width,.22f);
+            int trim=d.Code switch {"C"=>0x628a78,"I"=>0x6e8893,"M"=>0x805137,_=>0x47838b};
+            int wall=d.Code switch {"C"=>0xcadbce,"I"=>0xbac6bf,"M"=>0xcea889,_=>0xc7d5d5};
+            int sign=d.Direction;
+            g.Box(0,-.62f,0,d.Width,1.16f,l*2,0x79716a,Cement);
+            g.Box(0,-.032f,0,d.Width,.064f,l*2,d.Pair?0xbda997:0xbab7aa,Terrazzo);
+            // Leave genuine openings in the slab above each flight.
+            float last=-l;
+            float core=d.Stairs[0].Width*.5f;
+            foreach(var f in d.Stairs)
+            {
+                float z=d.Local(f.Bottom).z,end=d.Local(f.Top).z;
+                float start=Mathf.Min(z,end);
+                g.Box(0,h+.1f,(start+last)/2,core*2,.2f,start-last,Pearl,d.Pair?Plaster:Soffit);
+                last=start+Run;
+                int up=end>z?1:-1;
+                string routes=d.Code switch {"M"=>"TCI","C"=>"TMI","T"=>"MCI",_=>"CTM"};
+                shade.Contact(0,(z+end)*.5f,core,Run*.5f);
+                if(d.Pair && up<0)
+                    Sign(parent,new(0,0,z+.88f),180,"","↑","反対側","Opposite side",h,"丸ノ内線    Marunouchi");
+                else Sign(parent,new(0,0,z-up*.88f),up>0?0:180,routes,"↑↑↑",ceiling:h,reverse:line.Name+"     "+line.Roman);
+            }
+            g.Box(0,h+.1f,(l+last)/2,core*2,.2f,l-last,Pearl,d.Pair?Plaster:Soffit);
+
+            for(int s=-1;s<=1;s+=2)
+            {
+                bool behind=d.Pair && sign!=s;
+                shade.Contact(s*w,0,.033f,l,behind?.86f:.47f);
+                float outer=behind?w:d.Pair?w+3.58f:w+3.78f;
+                g.Box(s*(core+outer)*.5f,h+.104f,0,outer-core,.208f,l*2,Pearl,d.Pair?Plaster:Soffit);
+                if(!behind)
+                {
+                    g.Box(s*(w-.19f),.004f,0,.38f,.015f,l*2,0x9f998b,Cement);
+                    g.Box(s*(w-.43f),.009f,0,.108f,.015f,l*2,0xf5e7bd,Enamel);
+                    g.Box(s*(w-.03f),.016f,0,.052f,.031f,l*2,Aluminium,Steel);
+                    for(float z=-l+.3f;z<l;z+=.6f)
+                        g.Box(s*(w-.186f),.013f,z,.36f,.007f,.012f,0x4f4c48,Steel);
+                    // The active track is supplied by TokyoScenery.
+                    float track=s*d.Mid;
+                    g.Box(track,-1.232f,0,3.32f,.21f,l*2,0x514e49,Cement);
+                    for(float z=-l+.3f;z<l;z+=.6f)g.Box(track,-1.082f,z,2.32f,.146f,.212f,0x514134,Timber);
+                    for(int k=-1;k<=1;k+=2)
+                    {
+                        float rail=track+k*(d.Pair?.715f:.534f);
+                        g.Box(rail,-.938f,0,.059f,.124f,l*2,0x73503a,Steel);
+                        g.Box(rail,-.882f,0,.084f,.043f,l*2,Nickel,Bright);
+                    }
+                    for(int k=0;k<5;k++)g.Tube(s*(outer-.134f),-.64f+k*.118f,0,l*2,.049f,0x43382f,Steel,8);
+                }
+                if(!d.Pair||behind)
+                {
+                    g.Box(s*(outer+.08f),(h-1.3f)*.5f,0,.16f,h+1.3f,l*2,wall,Porcelain);
+                    g.Box(s*(outer-.021f),.144f,0,.047f,.288f,l*2,0x634d3d,Steel);
+                    g.Box(s*(outer-.026f),2.748f,0,.056f,.17f,l*2,trim,Enamel);
+                    g.Box(s*(outer-.035f),2.866f,0,.039f,.032f,l*2,Nickel,Bright);
+                    for(int i=-(int)((l-4)/14);i<=(l-4)/14;i++)
+                    {
+                        float z=i*14;
+                        StationBoard(parent,line,s*(outer-.076f),z,s);
+                        for(int k=-1;k<=1;k+=2)
+                            Advert(new(s*outer,1.55f,z+3.6f*k),s*90,i+2*s+k,1.97f,1.37f);
+                    }
+                }
+                float lampX=s*(w-(d.Pair?.94f:1.31f));
+                float fixture=d.Pair?3.82f:h-.09f;
+                g.Box(lampX,fixture+.04f,0,.369f,.129f,l*2,Nickel,Steel);
+                if(d.Pair)g.Box(lampX,4.42f,0,.56f,.76f,l*2,0xddd3bf,Plaster);
+                for(float z=-l+1.35f;z<l;z+=2.7f)
+                {
+                    LampPair(lampX,fixture-.06f,z,2.51f);
+                    if(!behind)
+                    {
+                        g.Box(s*(w+.343f),h-.103f,z,.44f,.226f,.612f,0x464844,Steel);
+                        for(int k=-3;k<=3;k++)g.Box(s*(w+.343f),h-.226f,z+k*.072f,.418f,.029f,.018f,Aluminium,Steel);
+                    }
+                }
+                g.Box(0,h*.5f,s*(l-.02f),d.Width,h,.22f,wall,Porcelain);
+                // A short dark throat on the off-side track hides the end of the
+                // model. Keep the active bore open for the passenger train.
+                float trackSide=d.Pair?sign:s;
+                if(!d.Pair || s==sign)
+                {
+                    for(int end=-1;end<=1;end+=2)
+                    {
+                        g.Box(trackSide*d.Mid,3.65f,end*(l+7),3.6f,.31f,14,0x242527,Cement);
+                        g.Box(trackSide*(w+3.37f),1.21f,end*(l+7),.32f,5.1f,14,0x332f2b,Cement);
+                    }
+                }
+                g.Box(0,1.1f,s*(l-.155f),1.34f,2.2f,.16f,0x535c58,Steel);
+                g.Box(0,1.63f,s*(l-.245f),.729f,.298f,.045f,White,Backlit);
+                Label(parent,"関係者以外",0,1.63f,s*(l-.28f),.126f,Black,s<0?180:0);
+            }
+            int ordinal=0;
+            foreach(float z in d.Posts)
+            {
+                float x=d.PostX,r=d.Pair?.354f:.336f;
+                shade.Contact(x,z,r*.89f,r*.89f,.91f);
+                g.Rod(new(x,0,z),new(x,h,z),r,d.Pair?Mocha:wall,d.Pair?Porcelain:Enamel,32);
+                g.Rod(new(x,0,z),new(x,.176f,z),r+.012f,0x65584f,Steel,32);
+                for(int k=0;k<2;k++)
+                    g.Rod(new(x,2.211f+k*.151f,z),new(x,2.294f+k*.151f,z),r+.006f,trim,Enamel,32);
+                if(d.Pair)g.Box(x,4.39f,z,1.08f,.817f,1.09f,0xe4d7bb,Plaster);
+                if(ordinal++%2==0)
+                {
+                    int face=d.Pair?-sign:1;
+                    g.Box(x+face*r,1.525f,z,.063f,1.236f,.289f,0xf0eace,Backlit);
+                    Label(parent,"大\n手\n町",x+face*(r+.041f),1.563f,z,.216f,Black,-90*face);
+                    g.Box(x+face*(r+.034f),1.048f,z,.021f,.052f,.28f,line.Colour,Enamel);
+                }
+            }
+            foreach(float z in d.Benches)
+            {
+                Bench(d.BenchX,z,sign);
+                shade.Contact(d.BenchX,z,.27f,1.49f,.75f);
+            }
+            Clock(parent,new(d.Pair?-sign*.66f:1.55f,2.56f,8.21f),0,h);
+            Clock(parent,new(d.Pair?-sign*.66f:-1.55f,2.56f,-14.72f),180,h);
+            for(int s=-1;s<=1;s+=2)
+            {
+                if(d.Pair && s!=sign)continue;
+                int direction=d.Pair?sign:-s;
+                int num=direction>0?TokyoLayout.At(line,line.Stops[line.Index("大手町")]).Forward:
+                                     TokyoLayout.At(line,line.Stops[line.Index("大手町")]).Reverse;
+                string dest=line.Direction(0,direction);
+                for(int k=-1;k<=1;k+=2)
+                {
+                    float z=k*(d.Pair?20.2f:32.51f);
+                    Sign(parent,new(s*(w-.97f),0,z),k<0?180:0,d.Code,num.ToString(),dest+"方面",
+                        line.Stops[direction>0?line.Count-1:0].Roman,h,"大手町   Ōtemachi");
+                }
+            }
+            if(d.Pair)
+            {
+                Sign(parent,new(-sign*.88f,0,13.3f),0,"TCI","↑↑↑",ceiling:h);
+                Sign(parent,new(-sign*.88f,0,-23.7f),0,"TCI","↑↑↑",ceiling:h,reverse:"反対側    Opposite platform     ↑");
+            }
+            shadows.Add(shade.Apply(g.Bake("ホーム",parent)));
+        }
+    }
+}

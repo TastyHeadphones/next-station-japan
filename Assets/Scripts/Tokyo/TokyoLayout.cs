@@ -23,10 +23,10 @@ namespace Shiosai
                     case ("東京","M"): return new(10.2f,34,29,1.51f,13.5f,1,2);
                     case ("新宿","M"): return new(9.6f,25,36,0,-13.5f,1,2);
                     case ("新宿","S"): return new(11.2f,42,27,1.78f,13.5f,5,4);
-                    case ("大手町","M"): return new(9.45f,36,29,1.32f,-13.5f,1,2);
-                    case ("大手町","T"): return new(11.6f,51,43,1.85f,13.5f,3,4);
-                    case ("大手町","C"): return new(10.7f,61,50,0,13.5f,5,6);
-                    case ("大手町","I"): return new(9.8f,30,42,0,-13.5f,2,1);
+                    case ("大手町","M"): return new(6.3f,36,36,1.49f,0,1,2);
+                    case ("大手町","T"): return new(10.4f,36,76,0,0,3,4);
+                    case ("大手町","C"): return new(9.34f,77,77,0,0,5,6);
+                    case ("大手町","I"): return new(9.5f,57,57,0,0,2,1);
                 }
             }
             float flight=line.HalfLength*.56f;

@@ -38,6 +38,7 @@ namespace Shiosai
         {
             for(int i=0;i<Regulars;i++)
             {
+                people[i].Body.gameObject.SetActive(!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
                 var seat=Seat(t.Line,i);
                 seat.z+=t.TrainZ;
                 people[i].Pose(seat,seat.x>0?-90:90,true,false);
@@ -52,17 +53,19 @@ namespace Shiosai
                 for(int k=0;k<9;k++)
                 {
                     var person=people[Regulars+j*9+k];
-                    bool visible=Mathf.Abs(z)<t.Half+115 && (layout.Kiosk!=0 || k<5);
+                    float half=t.LengthAt(stop);
+                    bool visible=Mathf.Abs(z)<half+115 && (layout.Kiosk!=0 || k<5);
                     person.Body.gameObject.SetActive(visible);
                     if(!visible)continue;
                     bool walking=k%3==0;
-                    float span=t.Half-6;
+                    float span=half-6;
                     float phase=hour*360*(1+.042f*k)+17.2f*k+index*3.76f;
                     float d=walking?Mathf.PingPong(phase,2*span)-span:
                         Mathf.Clamp(t.Line.DoorNear((k/9f-.49f)*2*span)+(k%2==0?1.31f:-1.41f),-span,span);
                     bool outbound=Mathf.Repeat(phase,4*span)<2*span;
                     bool far=k>=5 && !stop.SidePlatforms;
                     float edge=walking?3.82f:2.716f+.23f*Mathf.Cos(index+k);
+                    if(stop.Name=="大手町" && walking)edge=stop.SidePlatforms?2.53f:3.19f;
                     if(far)edge=3.24f+layout.Width-edge;
                     float yaw=walking?(outbound?0:180):(far?90:-90)*hand+Mathf.Cos(k+index)*17;
                     person.Pose(new(hand*edge,0,z+d),yaw,false,walking);

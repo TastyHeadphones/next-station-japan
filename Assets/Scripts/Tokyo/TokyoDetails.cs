@@ -10,10 +10,6 @@ namespace Shiosai
 
         string Connections()
         {
-            if(otemachi)return line.Code switch {
-                "C"=>"丸ノ内線  東西線  三田線", "T"=>"丸ノ内線  千代田線  三田線",
-                "I"=>"丸ノ内線  東西線  千代田線", _=>"東西線  千代田線  三田線"
-            };
             if(shinjuku)return line.Code switch {
                 "S"=>"丸ノ内線  中央線  山手線", "M"=>"新宿線  中央線  山手線",
                 _=>"丸ノ内線  新宿線"
@@ -94,7 +90,7 @@ namespace Shiosai
                 }
                 float end=z+s*1.757f;
                 g.Box(mid,1.556f,end,1.564f,1.196f,.085f,0x534d3d,Steel);
-                g.Box(mid,1.568f,end+s*.051f,1.498f,1.12f,.041f,White,Poster+(shinjuku?0:otemachi?1:2));
+                g.Box(mid,1.568f,end+s*.051f,1.498f,1.12f,.041f,White,Poster+(shinjuku?0:2));
                 Letter("売  店",mid,2.365f,z+s*1.893f,.234f,Cream,s>0?180:0);
             }
         }
