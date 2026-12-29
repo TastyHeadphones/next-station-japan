@@ -117,7 +117,7 @@ namespace Shiosai
 
         void CityView()
         {
-            city.Update(Trip,TimeOfDay,Clock);
+            city.Update(Trip,TimeOfDay,InTokyo?Clock:Time.timeAsDouble,Video.CrowdLimit);
             bool title=!InTokyo;
             if(title)
             {

@@ -27,6 +27,7 @@ namespace Shiosai
         TokyoPlatform platform,next;
         ShowaTrain train,opposite;
         OtemachiStructure complex;
+        OtemachiCrowd crowd;
         KandaScene river;
         public bool WaterVisible {get;private set;}
         public float WaterLevel=>river?.Surface??0;
@@ -96,7 +97,7 @@ namespace Shiosai
             Object.Destroy(coach); Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
         }
 
-        public void Update(TokyoTrip trip,float hour,double clock)
+        public void Update(TokyoTrip trip,float hour,double clock,int crowdLimit)
         {
             if(line!=trip.Line)
             {
@@ -137,7 +138,7 @@ namespace Shiosai
                 }
                 var walk=trip.West;
                 west.Body.SetLocalPositionAndRotation(walk.Track(Vector3.zero),Quaternion.Euler(0,-walk.Bearing,0));
-                plaza.Tick(walk.Position,hour);
+                plaza.Tick(walk.Position,hour,crowdLimit);
             }
             if(west!=null)west.Body.gameObject.SetActive(inWest);
             bool atTracks=trip.West?.Hall!=true && (!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24);
@@ -148,10 +149,11 @@ namespace Shiosai
             if(visible)
             {
                 complex??=new OtemachiStructure(root,skin,line.Network);
-                complex.Place(line.Code,here?platformDirection:dir,distance,hour);
+                complex.Place(line.Code,here?platformDirection:dir,distance,hour,clock);
+                crowd??=new OtemachiCrowd(root,skin);
             }
             if(complex!=null)complex.Body.gameObject.SetActive(visible);
-            bool showOpposite=here && Mathf.Abs(distance)<150 && !trip.Moving;
+            bool showOpposite=trip.OtemachiInView || here && Mathf.Abs(distance)<150 && !trip.Moving;
             if(here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;
             if(showOpposite)
             {
@@ -159,7 +161,8 @@ namespace Shiosai
                 opposite.Move(trip,true);
             }
             if(opposite!=null)opposite.Body.gameObject.SetActive(showOpposite && atTracks);
-            passengers.Place(trip,hour);
+            crowd?.Place(trip,clock,crowdLimit,visible?complex.Body:null,showOpposite && atTracks && visible);
+            passengers.Place(trip,hour,crowdLimit);
             // Beyond the platform, an adjacent line's concourse can cross
             // the infinite straight bore used between the active pair of stops.
             tunnels.gameObject.SetActive(!trip.InPassage);

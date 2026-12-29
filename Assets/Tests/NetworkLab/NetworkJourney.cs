@@ -10,9 +10,10 @@ namespace Shiosai.NetworkLab
 {
     // Standalone lab build only. Files synchronize test steps, never gameplay.
     // Every pose, filter, seat and message still uses the normal Mirror transport.
-    public sealed class NetworkJourney : MonoBehaviour
+    public sealed partial class NetworkJourney : MonoBehaviour
     {
         string root,role;
+        bool platformViews;
         Journey game;
         RideSession session;
         TokyoTrip Trip=>game.Trip;
@@ -29,13 +30,22 @@ namespace Shiosai.NetworkLab
         {
             string root=Arg("-nsj-lab"),role=Arg("-nsj-role");
             var args=Environment.GetCommandLineArgs();
+            bool Has(string key)=>Array.IndexOf(args,key)>=0;
             if(!Application.isBatchMode || !Directory.Exists(root) || !Array.TrueForAll(
-               new[]{"-noaudio","-nsj-tokyo","-nsj-offline","-nographics"},s=>Array.IndexOf(args,s)>=0))return;
+               new[]{"-noaudio","-nsj-tokyo","-nsj-offline"},Has))return;
+            bool views=Has("-nsj-platform-views");
+            if(views)
+            {
+                if(!Has("-nsj-platform") || Has("-nographics") || role=="late" ||
+                    Has("-nsj-tickets") || Has("-nsj-river") || Has("-nsj-west"))return;
+            }
+            else if(!Has("-nographics"))return;
             if(role=="host"?Array.IndexOf(args,"-nsj-host")<0:
                (role!="late" && role!="guest") || Arg("-nsj-client")!="127.0.0.1")return;
             var lab=new GameObject("Local journey rehearsal").AddComponent<NetworkJourney>();
             lab.root=root;
             lab.role=role;
+            lab.platformViews=views;
         }
 
         string Filename(string name)=>Path.Combine(root,name);
@@ -72,12 +82,15 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>game=FindAnyObjectByType<Journey>(),"scene");
             yield return Until(()=>game.Online && game.InTokyo && game.Trip.Shared,"group");
             session=FindAnyObjectByType<RideSession>();
-            Check(session!=null && !NetworkVoice(),"silent startup");
+            Check(session!=null && game.Silent && !NetworkVoice(),"silent startup");
+            if(platformViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
+                "platform views require a rendering device");
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-platform")>=0)yield return Platform();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)
             {
                 int originalStyle=game.Style,originalCoat=game.Coat;

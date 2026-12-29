@@ -21,6 +21,8 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 
 ![The Tokyo end of the Marunouchi platform](OtemachiMarunouchi.png)
 
+[Station crowds](StationCrowds.md) adds people to the ticket lanes, stairs, bridges and platforms. Follow the signs when transferring. Some commuters are heading the other way.
+
 ## What the historical record supports
 
 | Location | Evidence applied to the model |

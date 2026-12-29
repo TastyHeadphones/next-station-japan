@@ -13,6 +13,9 @@ namespace Shiosai
         public bool bloom;
         // Zero is the existing camera profile, including graphics saves from 0.4.0.
         public int angleStep,motionReduction,exposureStep,film,grain;
+        // Older saves omit crowd. Zero keeps normal foot traffic at the station.
+        public int crowd;
+        public int CrowdLimit=>crowd switch {-2=>0,-1=>12,1=>36,_=>24};
         public int FieldOfView=>66+angleStep*4;
         public float Motion=>1-motionReduction*.5f;
         public float Exposure=>exposureStep*.1f;
@@ -37,6 +40,7 @@ namespace Shiosai
             result.exposureStep=exposureStep;
             result.film=film;
             result.grain=grain;
+            result.crowd=crowd;
             return result;
         }
 
@@ -45,7 +49,7 @@ namespace Shiosai
             aa is >=0 and <=4 && shadow is >=0 and <=3 && reflections is >=0 and <=3 &&
             frameRate>=0 && frameRate<Rates.Length && angleStep is >=-4 and <=5 &&
             motionReduction is >=0 and <=2 && exposureStep is >=-8 and <=8 &&
-            film is >=0 and <=3 && grain is >=0 and <=2;
+            film is >=0 and <=3 && grain is >=0 and <=2 && crowd is >=-2 and <=1;
 
         public static VideoSettings Decode(string data)
         {

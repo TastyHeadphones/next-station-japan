@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
-import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = 'jp.shiosai.windowtrial'
@@ -72,7 +72,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
     parser.add_argument('--report', type=Path, help='New text file for verified observations')
+    parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
     args = parser.parse_args()
+    if args.menus and args.menus.exists():
+        parser.error('Choose a new menu capture folder')
     if sys.platform != 'darwin':
         parser.error('Run in a Mac desktop session')
     if args.report and args.report.exists():
@@ -85,10 +88,22 @@ def main():
         work = Path(folder)
         configure(work)
         app = build(work, unity)
+        options = []
+        if args.menus:
+            (work / 'Menus').mkdir()
+            options = ['-nsj-menus', str(work / 'Menus')]
         records = check(app, work / 'window.log', ['-screen-fullscreen', '0', '-screen-width', '1280',
-                        '-screen-height', '720'], 'PASS-Confirm')
+                        '-screen-height', '720', *options], 'PASS-Confirm')
         restart = ['-nsj-restart'] + (['-nsj-70'] if 'fov=70 ' in records[-1] else [])
+        if 'crowd=12 ' in records[-1]:
+            restart.append('-nsj-light')
         records += check(app, work / 'restart.log', restart, 'PASS-Restart')
+        if args.menus:
+            for i in range(10):
+                with (work / 'Menus' / f'{i}.png').open('rb') as image:
+                    if image.read(8) != b'\x89PNG\r\n\x1a\n':
+                        raise RuntimeError('Invalid menu capture')
+            shutil.copytree(work / 'Menus', args.menus)
         if args.report:
             with args.report.open('x', encoding='utf-8') as report:
                 report.write('Mac window test in a temporary offline player with sound disabled.\n')

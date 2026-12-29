@@ -1,4 +1,4 @@
-# Next Station Japan 0.4.8 · Publisher checklist
+# Next Station Japan 0.4.9 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,7 +6,9 @@
 
 | Item | Location relative to the repository |
 | --- | --- |
-| Current builds, cabin comparisons and ten interface languages | `Builds/CarriageTest/Review.html` |
+| Current builds, crowd comparisons, paired multiplayer views and ten languages | `Builds/InterchangeTest/Review.html` |
+| Silent 31-second tour of all four Ōtemachi lines | `Builds/InterchangeTest/Otemachi.mp4` |
+| 0.4.8 cabin comparisons | `Builds/CarriageTest/Review.html` |
 | Silent 25-second capture of a ride, a printed map, seating and the rain | `Builds/CarriageTest/Saloon.mp4` |
 | 0.4.7 room test, localized messages and downloads | `Builds/GroupTest47/Review.html` |
 | Live Steam evidence to collect | [Scorecard](../Tools/SteamReadiness.html) and [instructions](SteamReadiness.md) |
@@ -16,9 +18,9 @@
 | 22-second silent gameplay edit with the passenger editor and carriage | `Builds/PassengerTest/Passengers.mp4` |
 | 0.4.5 brief and independent reviews | `Builds/PassengerTest/Reviews/` |
 | 0.4.4 silent gameplay edit of ticket 09 | `Builds/WestTest/Shinjuku.mp4` |
-| Four-line offline demo, plus Shiosai | `Builds/CarriageDemo/Packages/` |
-| Full game for QA, including the local multiplayer transport | `Builds/CarriageTest/Packages/` |
-| Unity reports and local network results | `Builds/CarriageTest/Verification/` |
+| Four-line offline demo, plus Shiosai | `Builds/InterchangeDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/InterchangeTest/Packages/` |
+| Unity reports and local network results | `Builds/InterchangeTest/Verification/` |
 | 0.4.1 Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
 | Templates for consented observations, prices and wishlist scenarios | [Offline study](../Tools/Playtest.html), [observer guide](Playtest.md) and [study protocol](Commercial.md#run-the-ōtemachi-demo-study) |
 | Offline subscription rehearsal | [Archive Club](../Tools/ArchiveClub.html) |
@@ -34,8 +36,9 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed 300 Edit Mode and 15 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
-- The [carriage test](Carriages.md) used a virtual keyboard in Play Mode. Holding Z restored a seated passenger’s eye position at 21°, releasing it restored the aisle camera, and pausing cleared the zoom. The ticket, seat and saved field of view were preserved. The menu gallery uses a simulated desktop. A [separate Mac player](../Tools/check_mac_window.py) resized from 1280 × 720 to 960 × 540 and restored the initial size on both timeout and cancellation. It kept 1024 × 576 and the chosen field of view through restart. Check borderless mode, scaling, focus loss, switching monitors and Windows behaviour on target hardware.
+- Unity 6000.7.0f1 passed 329 Edit Mode and 19 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
+- The [carriage test](Carriages.md) used a virtual keyboard in Play Mode. Holding Z restored a seated passenger’s eye position at 21°, releasing it restored the aisle camera, and pausing cleared the zoom. The ticket, seat and saved field of view were preserved. The ten menu captures came from a [native Mac test player](../Tools/check_mac_window.py). The player resized from 1280 × 720 to 960 × 540 and restored the initial size on both timeout and cancellation. It kept 1024 × 576, Busy foot traffic and a 70° field of view through restart. Check borderless mode, scaling, focus loss, switching monitors and Windows behaviour on target hardware.
+- The [station tests](StationCrowds.md) cover the four crowd levels, pedestrian routes and both directions of all four Ōtemachi lines. Two local players recorded ten views of a single departure from opposite sides. The moving train can be obscured by the second train. Check recognition of friends with people playing on separate machines.
 - All twelve ticket paths passed collision-aware movement tests. The scene test used an isolated save for Nihombashi → Ōtemachi → Tokyo. It checked that the route remained unstamped on the train and was stamped after alighting. Check the walking arrow against station signs with first-time players. Its distance is an estimate.
 - Two local passengers met one metre apart in the Shinjuku taxi passage, met again at the second gate and stayed on different levels as the host reached B5. Each process checked the other passenger’s changed face and jacket at the taxi passage and the second gate. A separate two-process test used the local group transport. The guest opened a preview at Ōtemachi, chose to start at Nihombashi and retained the route after the host withdrew. It did not exercise a Steam invitation.
 - Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, borderless transitions and target frame rates require hardware testing.
@@ -47,7 +50,7 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 - **Settings → My passenger** offers all 36 combinations in both editions. Play Mode covered cancel, save and reload during a ticket, retaining the camera and ticket, and mesh reuse across 16 passengers. Review the faces in motion and at normal playing distance. These are stylized models.
 - The 0.4.6 gallery includes Ōchanomizu renders from one paused viewpoint. The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes on Windows.
 - The base game, offline demo and Playtest used separate synthetic IDs in isolated directories. The packaging tool checked the source fingerprint and fresh test reports before creating a Windows preview for each edition. No SteamCMD calls, uploads, publisher account changes or real billing occurred. These test builds are excluded from the playable packages.
-- Twenty-five packaging tests, eleven capacity tool tests and the revenue, study, readiness and entitlement suites passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
+- Twenty-nine packaging tests, eleven capacity tool tests and the revenue, study, readiness and entitlement suites passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
 

@@ -67,6 +67,8 @@ Press Tab during a ride to see your passenger.
 Open Settings → Graphics to see the four quality presets. Select Apply
 to keep your changes or Cancel to restore the previous view. Display mode
 changes revert after 15 seconds unless you confirm.
+Station crowds adjusts background foot traffic. Try Busy at Ōtemachi
+or Light for a quieter walk. Seated commuters remain in the car.
 
 Camera settings let you adjust the field of view and exposure. Set camera
 sway to 50% or Off for a steadier ride. Try a colour profile and film

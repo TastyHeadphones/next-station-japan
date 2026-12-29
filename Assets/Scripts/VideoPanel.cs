@@ -9,6 +9,7 @@ namespace Shiosai
         static readonly string[] Edges={"off","FXAA","MSAA 2×","MSAA 4×","MSAA 4× + SMAA"};
         static readonly string[] FilmLooks={"filmNatural","filmDay","filmLamp","filmMono"};
         static readonly string[] GrainLevels={"off","grainFine","grainCoarse"};
+        static readonly string[] CrowdLevels={"off","crowdLight","crowdNormal","crowdBusy"};
         bool FullPreview=>Page==Page.Graphics && displayDeadline<=0 &&
             (Down(Key.Space) || Gamepad.current?.rightTrigger.isPressed==true);
         bool requestedBorderless,displayFailed;
@@ -133,20 +134,28 @@ namespace Shiosai
             return option;
         }
 
-        void SizePanel()
+        void CrowdAndWindowPanel()
         {
-            float x=width*.962f-544,y=height*.5f-150;
-            Box(x-32,y,576,80,Charcoal,.975f,8);
-            Box(x-32,y,7,80,Rust,1,4);
+            // Anchor the last row above the camera panel. Editor and headless
+            // players still have the crowd control without a window-size row.
+            bool window=CanChangeDisplay;
+            float rows=window?136:80;
+            float x=width*.962f-544,y=height*.5f-70-rows;
+            Box(x-32,y,576,rows,Charcoal,.975f,8);
+            Box(x-32,y,7,rows,Rust,1,4);
+            int density=preview.crowd+2;
+            preview.crowd=VideoRow("stationCrowds",L(CrowdLevels[density]),x,y+15,density,CrowdLevels.Length,false)-2;
+            if(!window)return;
+            float row=y+71;
             var size=requestedBorderless?desktop:sizes[selectedSize];
             string value=size.x+" × "+size.y;
             if(requestedBorderless || sizes.Length==1)
             {
-                Box(x,y+15,512,49,0x263235,.95f,4);
-                Write(L("windowSize"),x+16,y+15,213,49,18,Fog);
-                Center(value,x+286,y+15,164,49,17,Fog);
+                Box(x,row,512,49,0x263235,.95f,4);
+                Write(L("windowSize"),x+16,row,213,49,18,Fog);
+                Center(value,x+286,row,164,49,17,Fog);
             }
-            else selectedSize=VideoRow("windowSize",value,x,y+15,selectedSize,sizes.Length);
+            else selectedSize=VideoRow("windowSize",value,x,row,selectedSize,sizes.Length);
             if(!displayFailed)return;
             Box(x-32,y-95,576,83,Charcoal,.975f,8);
             Explanation(L("displayFailed"),x,y-86,512,65,Brass);
@@ -221,17 +230,15 @@ namespace Shiosai
             preview.frameRate=VideoRow("frameLimit",cap==0?"VSync":cap<0?L("unlimited"):cap+" FPS",
                 x,b+336,preview.frameRate,VideoSettings.Rates.Length);
             if(CanChangeDisplay)
-            {
                 requestedBorderless=VideoRow("displayMode",L(requestedBorderless?"fullscreen":"windowed"),
                     x,b+392,requestedBorderless?1:0,2)==1;
-                SizePanel();
-            }
             else
             {
                 Box(x,b+392,512,49,0x263235,.95f,4);
                 Write(L("displayMode"),x+16,b+392,213,49,18,Fog);
                 Center("Unity Editor",x+286,b+392,164,49,16,Fog);
             }
+            CrowdAndWindowPanel();
             CameraPanel();
             Box(x,y+656,512,2,0x37454b);
             if(TicketButton(L("cancel"),x,y+676,145,51,false,"")){Show(Page.Options);return;}

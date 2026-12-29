@@ -14,7 +14,6 @@ namespace Shiosai
         readonly ShowaMesh g;
         readonly List<Texture2D> shadows=new();
         readonly List<Transform> beltSteps=new();
-        readonly List<(Commuter body,Vector3 start,Vector3 end)> crowd=new();
         readonly List<(Transform hour,Transform minute)> clocks=new();
         const int Mocha=0xad8568, Pearl=0xe7e2cf, Charcoal=0x292823;
 
@@ -29,25 +28,6 @@ namespace Shiosai
             foreach(var f in Flights)Stair(f);
             Concourse(1);
             Concourse(2);
-            // Commuters walk the long, uninterrupted sections of corridor.
-            void People(Vector3 a,Vector3 b,int count)
-            {
-                int[] coats={0x66594d,0x37464a,0x30333d,0x795048};
-                for(int i=0;i<count;i++)
-                {
-                    int n=crowd.Count;
-                    var person=new Commuter(Body,coats[n%coats.Length],n+3);
-                    float offset=(i%3-1)*1.32f+.33f;
-                    if(a.y==Floor(2) && i%3==1)offset=.69f;
-                    Vector3 lane=Vector3.Cross(Vector3.up,(b-a).normalized)*offset;
-                    crowd.Add((person,a+lane,b+lane));
-                }
-            }
-            People(new(5,Rise,0),new(166,Rise,0),6);
-            People(new(172,Rise,6),new(172,Rise,181),5);
-            People(new(34,Rise,183),new(167,Rise,183),4);
-            People(new(0,Rise,-62),new(0,Rise,-5),2);
-            People(new(225,0,0),new(319,0,0),3);
         }
 
         public void Dispose()
@@ -56,7 +36,7 @@ namespace Shiosai
             Object.Destroy(finish);
         }
 
-        public void Place(string code,int sign,float distance,float hour)
+        public void Place(string code,int sign,float distance,float hour,double clock)
         {
             Deck deck=Find(code,sign);
             int side=deck.Pair?-sign:sign;
@@ -64,22 +44,13 @@ namespace Shiosai
             Body.localPosition=new Vector3(side*deck.Mid,0,distance)-Body.localRotation*deck.Origin;
             for(int i=0;i<beltSteps.Count;i++)
             {
-                float s=Mathf.Repeat(i*.32f+Time.time*.48f,Run);
+                float s=Mathf.Repeat(i*.32f+(float)(clock*.48%Run),Run);
                 beltSteps[i].localPosition=new(1.8f,s*Rise/Run,s);
             }
-            for(int i=0;i<crowd.Count;i++)
+            foreach(var face in clocks)
             {
-                var (body,start,end)=crowd[i];
-                float phase=Mathf.Repeat(Time.time*(1.21f+i%3*.09f)/Vector3.Distance(start,end)+i*.38197f,2);
-                var position=Vector3.Lerp(start,end,Mathf.PingPong(phase,1));
-                if(start.y==Floor(2))position.y=HallHeight(2,position);
-                float angle=Quaternion.LookRotation(end-start).eulerAngles.y+(phase>1?180:0);
-                body.Pose(Body.TransformPoint(position),angle-deck.Yaw,false,true);
-            }
-            foreach(var clock in clocks)
-            {
-                clock.hour.localRotation=Quaternion.Euler(0,0,-hour*30);
-                clock.minute.localRotation=Quaternion.Euler(0,0,-hour*360);
+                face.hour.localRotation=Quaternion.Euler(0,0,-hour*30);
+                face.minute.localRotation=Quaternion.Euler(0,0,-hour*360);
             }
         }
 

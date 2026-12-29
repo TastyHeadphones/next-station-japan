@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.4.8
+Next Station Japan   /   Steam Playtest   /   0.4.9
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -34,3 +34,10 @@ Test with people you trust. Do not share personal details in chat.
 If you report a problem, include the version above, your platform, line,
 station, direction and what you expected. Please leave out account IDs,
 names, private conversations, voice recordings, keys and login details.
+
+At Ōtemachi, try facing one another from the two red platforms. Wait
+for an unobstructed view between trains. One person can board while
+the other watches from across the tracks. Look for the same jacket
+through a door or window. Compare what you see during departure.
+Changing Station crowds in Graphics affects background commuters
+only. Keep voice off unless everyone has agreed to test it.

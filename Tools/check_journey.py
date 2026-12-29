@@ -1,11 +1,75 @@
 """Exercise shared journeys in the separate LabMac or LabWindows player."""
 import argparse
+import hashlib
 import json
+import math
 from pathlib import Path
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
+
+
+PLATFORM_PHASES = ("waiting", "boarded", "along", "moving", "clear")
+VIEW_HEADINGS = {"waiting": (96, -84), "boarded": (98, -82), "along": (102, -78), "moving": (144, -36)}
+
+
+def verify_png(path):
+    """Require a complete, decodable RGB24 frame without image-library dependencies."""
+    if path.is_symlink() or not path.is_file() or not 100 < path.stat().st_size < 5_000_000:
+        raise RuntimeError(f"Missing or invalid capture {path.name}")
+    data = path.read_bytes()
+    header = struct.pack(">IIBBBBB", 1280, 720, 8, 2, 0, 0, 0)
+    if not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + header):
+        raise RuntimeError(f"Expected a 1280×720 RGB capture in {path.name}")
+    pos = 8
+    packed = bytearray()
+    while pos + 12 <= len(data):
+        length, kind = struct.unpack_from(">I4s", data, pos)
+        end = pos + 8 + length
+        if end + 4 > len(data) or zlib.crc32(data[pos+4:end]) != struct.unpack_from(">I", data, end)[0]:
+            raise RuntimeError(f"Corrupt PNG chunk in {path.name}")
+        if kind == b"IDAT":
+            packed.extend(data[pos+8:end])
+        if kind == b"IEND":
+            if length or end + 4 != len(data):
+                raise RuntimeError(f"Invalid PNG end in {path.name}")
+            break
+        pos = end + 4
+    else:
+        raise RuntimeError(f"Incomplete PNG {path.name}")
+    stride = 1 + 1280 * 3
+    inflater = zlib.decompressobj()
+    try:
+        pixels = inflater.decompress(packed, stride*720+1)
+    except zlib.error as error:
+        raise RuntimeError(f"Corrupt PNG pixels in {path.name}") from error
+    if not inflater.eof or inflater.unused_data or len(pixels) != stride*720 or max(pixels[::stride]) > 4:
+        raise RuntimeError(f"Invalid PNG scanlines in {path.name}")
+    return hashlib.sha256(data).hexdigest()
+
+
+def save_views(root, destination):
+    source = root / "views"
+    expected = {f"{phase}-{role}.png" for phase in PLATFORM_PHASES for role in ("host", "guest")}
+    if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
+        raise RuntimeError("Expected five complete pairs of platform views")
+    digests = {name: verify_png(source / name) for name in sorted(expected)}
+    if len(set(digests.values())) != len(expected):
+        raise RuntimeError("Duplicate platform view, check camera rendering")
+    destination.mkdir(parents=True, exist_ok=False)
+    try:
+        for name, digest in digests.items():
+            shutil.copyfile(source / name, destination / name)
+            if verify_png(destination / name) != digest:
+                raise RuntimeError(f"Capture changed during copy: {name}")
+    except Exception:
+        shutil.rmtree(destination)
+        raise
+    return digests
 
 
 def verify_river(steps):
@@ -30,8 +94,70 @@ def verify_river(steps):
                 raise RuntimeError(f"Unexpected {key}: {observed!r}, expected {expected}")
 
 
-def rehearse(exe, root, case, port=27831):
-    original = case in ("journey", "tickets", "west", "river")
+def verify_platform(steps, views=False):
+    # Check each frame independently from the scene transforms recorded by
+    # the lab. Sample times differ slightly between the two real processes.
+    service = None
+    for observer in ("host", "guest"):
+        host = observer == "host"
+        previous = 0
+        for phase in PLATFORM_PHASES:
+            key = f"{observer}.platform.{phase}"
+            if views and steps.get(key + ".framed", {}).get("value") != "ok":
+                raise RuntimeError(f"No synchronized camera check for {key}")
+            evidence = steps.get(key, {}).get("value", "")
+            try:
+                mode, *pairs = evidence.split()
+                fields = dict(pair.split("=") for pair in pairs)
+                values = {name: float(value) for name, value in fields.items()}
+                sequence = int(fields["seq"])
+                if (len(fields) != len(pairs) or not all(math.isfinite(v) for v in values.values())
+                        or not previous < sequence <= 0xffffffff):
+                    raise ValueError("invalid sequence or numbers")
+                previous = sequence
+                t = values["t"]
+                if phase == "clear":
+                    if mode != "hidden" or not 66 <= t <= 70:
+                        raise ValueError("avatar did not retire")
+                    continue
+                if service is None:
+                    service = values["service"]
+                riding = not host and phase != "waiting"
+                advanced = phase in ("along", "moving")
+                shifted = phase == "moving"
+                if (mode != ("rider" if riding else "walker") or values["service"] != service
+                        or not (50 <= t <= 53 if shifted else 3 <= t <= 40)):
+                    raise ValueError("wrong peer mode, train or time")
+                # The +1 train is stationary in the host's frame. Its track
+                # is 3.92 m left of the guest's, at a different service phase.
+                train = values["trainZ"]
+                station = values["stationZ"]
+                travel = train - station
+                if not (7 <= travel <= 21 if shifted else abs(travel) < .01):
+                    raise ValueError("unexpected departure distance")
+                local_z = -7 if host and advanced else -5 if advanced else -3
+                yaw = (-70 if advanced else -90) if host else (60 if advanced else 90)
+                if views:
+                    local_z = (-7 if advanced else -4) if host else (-5.62 if advanced else -3)
+                    yaw = VIEW_HEADINGS[phase][1 if host else 0]
+                expected = {
+                    "trainX": 0 if host else -3.92,
+                    "x": 6.42 if host else -4.2 if riding else -6.42,
+                    "z": (train if riding else station) + local_z,
+                    "yaw": yaw,
+                }
+                expected["trainZ" if host else "stationZ"] = 0
+                for field, value in expected.items():
+                    if abs(values[field] - value) > .015:
+                        raise ValueError(f"expected {field}={value:.3f}")
+            except (KeyError, ValueError) as error:
+                raise RuntimeError(f"Unexpected {key}: {evidence!r} ({error})") from error
+
+
+def rehearse(exe, root, case, port=27831, *, views=False):
+    if views and case != "platform":
+        raise ValueError("Rendered views are exclusive to --case platform")
+    original = case in ("journey", "tickets", "west", "river", "platform")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
@@ -42,14 +168,15 @@ def rehearse(exe, root, case, port=27831):
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
-        if case in ("tickets", "west", "river"):
+        if case in ("tickets", "west", "river", "platform"):
             flags.append(f"-nsj-{case}")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
         if crash:
             flags.append("-nsj-abrupt")
+        graphics = "-nsj-platform-views" if views else "-nographics"
         processes[role] = subprocess.Popen([
-            str(exe), "-batchmode", "-noaudio", "-nographics", "-nsj-offline", *flags,
+            str(exe), "-batchmode", "-noaudio", graphics, "-nsj-offline", *flags,
             "-nsj-lab" if original else "-nsj-handoff", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
             "-nsj-lab-port", str(port), *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
@@ -68,7 +195,7 @@ def rehearse(exe, root, case, port=27831):
             for role, proc in processes.items():
                 check(role, proc)
             for mark in sorted(root.iterdir()):
-                if mark.name in steps or mark.suffix in (".log", ".tmp"):
+                if not mark.is_file() or mark.name in steps or mark.suffix in (".log", ".tmp"):
                     continue
                 elapsed = round(time.monotonic() - started, 2)
                 steps[mark.name] = dict(seconds=elapsed, value=mark.read_text())
@@ -96,6 +223,8 @@ def rehearse(exe, root, case, port=27831):
                                 raise RuntimeError(f"Missing or unexpected {key}, expected {expected}")
                 if done and case == "river":
                     verify_river(steps)
+                if done and case == "platform":
+                    verify_platform(steps, views)
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -138,22 +267,36 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--captures", type=Path, metavar="NEW_DIR",
+                        help="Save ten silent player-camera renders, only with --case platform")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "platform", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Lab port must be between 1024 and 65535")
+    if args.captures:
+        if args.case != "platform":
+            parser.error("--captures requires --case platform")
+        if args.captures.exists() or args.captures.is_symlink():
+            parser.error("--captures must name a new directory")
+        if args.report and args.captures.resolve() in (args.report.resolve(), *args.report.resolve().parents):
+            parser.error("--report must be outside the capture directory")
     exe = args.exe.resolve(strict=True)
     data = exe.parents[1] / "Resources/Data" if sys.platform == "darwin" else exe.with_name(exe.stem + "_Data")
     if not (data / "Managed/Shiosai.NetworkLab.dll").is_file():
         sys.exit("This test requires the dedicated LabMac or LabWindows build.")
     with tempfile.TemporaryDirectory() as temp:
-        result = rehearse(exe, Path(temp), args.case, args.port)
+        root = Path(temp)
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures))
+        report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
+                  "port": args.port, "steps": result}
+        if args.captures:
+            report["captureSha256"] = save_views(root, args.captures)
+            print("Verified ten 1280×720 platform views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps({"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
-                                          "port": args.port, "steps": result}, indent=2, ensure_ascii=False) + "\n")
+        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(f"Passed {args.case}")
 
 

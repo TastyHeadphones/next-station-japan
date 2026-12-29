@@ -113,6 +113,19 @@ namespace Shiosai
                 var up=vertices[Mathf.Max(i-1,0),j]-vertices[Mathf.Min(i+1,rings.Length-1),j];
                 normals[i,j]=Vector3.Cross(side,up).normalized;
             }
+            // Moving sleeves expose their end rings when the shoulder swings.
+            // Close each section with a fan using the same cloth normals at the rim.
+            int last=rings.Length-1;
+            var top=rings[0].Vertex(0,0);
+            var bottom=rings[last].Vertex(0,0);
+            for(int j=0;j<n;j++)
+            {
+                int k=(j+1)%n;
+                g.SoftFace(top,vertices[0,j],vertices[0,k],top,Vector3.up,
+                    normals[0,j],normals[0,k],Vector3.up,colour,material);
+                g.SoftFace(bottom,vertices[last,k],vertices[last,j],bottom,Vector3.down,
+                    normals[last,k],normals[last,j],Vector3.down,colour,material);
+            }
             for(int i=1;i<rings.Length;i++)
             for(int j=0;j<n;j++)
             {

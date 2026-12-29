@@ -76,11 +76,73 @@ namespace Shiosai
             a.riding && b.riding && a.seat>=0 && b.seat>=0 && SameTrain(a,b)
             && Mathf.Sign(a.feet.x)==Mathf.Sign(b.feet.x) && Mathf.Abs(a.feet.z-b.feet.z)<.54f;
 
+        // Common frame and voice eligibility. Sight across the tracks is
+        // resolved separately, against the viewer's actual rendered services.
         public static bool Visible(TokyoNetwork n,Pose a,Pose b)
         {
             if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b) || River(n,a) && River(n,b)))return true;
             if(a.route!=b.route || a.stop!=b.stop || a.direction!=b.direction)return false;
             return !a.riding && !b.riding || SameTrain(a,b);
+        }
+
+        public static bool TryProject(TokyoTrip viewer,Pose peer,out Vector3 position,out float yaw)
+        {
+            position=peer.feet;
+            yaw=peer.yaw;
+            var line=viewer.Line;
+            var n=line.Network;
+            var local=Describe(viewer);
+            if(viewer.Shared && local.route==peer.route && (local.riding || peer.riding) &&
+                (viewer.Hub!=null || viewer.Riding && viewer.Next.Name=="大手町") &&
+                !(local.riding && peer.riding && SameTrain(local,peer)))
+            {
+                int station=viewer.OtemachiIndex;
+                bool inbound=peer.riding && peer.stop<line.Count &&
+                    line.Neighbour(peer.stop,peer.direction)==station;
+                if(peer.stop==station || inbound)
+                {
+                    if(!viewer.OtemachiInView)return false;
+                    if(peer.riding)
+                    {
+                        if(!Valid(n,peer,viewer.SyncSeconds))return false;
+                        // Incoming packets still identify the run by its previous
+                        // stop. Compare both legs at the same scheduled arrival.
+                        double stamp=peer.arrival;
+                        if(inbound)stamp+=line.Timetable.Duration(peer.stop,peer.direction);
+                        var origin=viewer.OtemachiTrain(peer.direction,out double arrival,out _);
+                        if(Math.Abs(stamp-arrival)>.05 || !viewer.OverlapsOtemachi(origin.z-viewer.OtemachiZ))
+                            return false;
+                        position+=origin;
+                    }
+                    else
+                    {
+                        // Walkers already report absolute station metres. This
+                        // also works before the rider has switched stop indices.
+                        var deck=OtemachiPlan.Find(line.Code,viewer.Direction);
+                        position=deck.Local(peer.feet);
+                        position.x+=deck.Mid*(deck.Pair?-1:1)*viewer.Direction;
+                        position.z+=viewer.OtemachiZ;
+                        yaw-=deck.Yaw;
+                    }
+                    return true;
+                }
+            }
+            if(!Visible(n,local,peer))return false;
+            if(peer.riding)
+            {
+                if(line.Code=="JB" && KandaScene.InRange(viewer))
+                    yaw+=KandaScene.CarPoint(viewer,ref position,position.z).eulerAngles.y;
+                else position.z+=viewer.TrainZ;
+            }
+            else
+            {
+                if(viewer.Hub!=null)position=viewer.Hub.Track(position);
+                else if(viewer.Kanda!=null)position=viewer.Kanda.Local(position);
+                else if(viewer.West!=null)position=viewer.West.Track(position);
+                yaw-=viewer.Transfer?.Bearing??0;
+                position.z+=viewer.FromZ;
+            }
+            return true;
         }
 
         public static bool Nearby(TokyoNetwork n,Pose a,Pose b,double now)
@@ -149,33 +211,7 @@ namespace Shiosai
                 if(p.riding)position.z+=Train.Z;
                 return p.route==0;
             }
-            if(!TokyoPresence.Visible(Network1980,TokyoPresence.Describe(Trip),p))return false;
-            if(p.riding)
-            {
-                if(Trip.Line.Code=="JB" && KandaScene.InRange(Trip))
-                    yaw+=KandaScene.CarPoint(Trip,ref position,position.z).eulerAngles.y;
-                else position.z+=Trip.TrainZ;
-            }
-            else
-            {
-                if(Trip.Hub!=null)
-                {
-                    position=Trip.Hub.Track(position);
-                    yaw-=Trip.Hub.Bearing;
-                }
-                else if(Trip.Kanda!=null)
-                {
-                    position=Trip.Kanda.Local(position);
-                    yaw-=Trip.Kanda.Bearing;
-                }
-                else if(Trip.West!=null)
-                {
-                    position=Trip.West.Track(position);
-                    yaw-=Trip.West.Bearing;
-                }
-                position.z+=Trip.FromZ;
-            }
-            return true;
+            return TokyoPresence.TryProject(Trip,p,out position,out yaw);
         }
 
         internal void RejectSeat(Pose rejected)

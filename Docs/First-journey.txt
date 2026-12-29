@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.8
+Next Station Japan   /   Tokyo, October 1980   /   0.4.9
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -111,6 +111,8 @@ Settings → Graphics previews four presets. Arrows fine-tune render scale,
 anti-aliasing, surface detail, shadows, floor reflections, bloom and frame
 rate. Apply keeps your preferences. Cancel restores the previous view.
 Confirm changes to windowed or borderless display within 15 seconds.
+Station crowds adjusts background foot traffic. Try Busy at Ōtemachi
+or Light for a quieter walk. Seated commuters remain in the car.
 
 In Travel together → Chat & privacy you can switch off text, opt in to
 voice, or undo a game block. The host relays messages. Your Steam identity

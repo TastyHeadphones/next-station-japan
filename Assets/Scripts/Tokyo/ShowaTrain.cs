@@ -495,6 +495,13 @@ namespace Shiosai
         public void Move(TokyoTrip trip,bool opposite=false)
         {
             int service=opposite?-trip.Direction:trip.Direction;
+            if(opposite && trip.OtemachiInView)
+            {
+                Body.localPosition=trip.OtemachiTrain(service,out _,out float phase);
+                int side=trip.Line.Stops[trip.OtemachiIndex].SidePlatforms?-service:service;
+                Operate(trip,service,phase,side,TokyoTrip.HubDwell);
+                return;
+            }
             float time=opposite?trip.OppositeTime:trip.Time;
             float z=opposite?trip.OffsetAt(time,service):trip.TrainZ;
             float x=opposite?(trip.Stop.SidePlatforms?trip.Direction*3.92f:trip.Side*trip.Mid*2):0;
@@ -510,7 +517,7 @@ namespace Shiosai
             Operate(trip,service,time,opposite?-trip.Side:trip.Side);
         }
 
-        void Operate(TokyoTrip trip,int service,float time,int edge)
+        void Operate(TokyoTrip trip,int service,float time,int edge,float? dwell=null)
         {
             if(direction!=service)
             {
@@ -522,10 +529,11 @@ namespace Shiosai
                     text.fontSize=Mathf.Min(1.87f,7.35f/text.text.Length);
                 }
             }
+            float opening=TokyoTrip.DoorsAt(time,dwell??trip.Dwell);
             for(int i=0;i<leaves.Count;i++)
             {
                 int side=(i%4<2?-1:1);
-                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*(edge==side?trip.DoorsAt(time):0));
+                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*(edge==side?opening:0));
             }
         }
     }

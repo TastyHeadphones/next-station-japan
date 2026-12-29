@@ -25,7 +25,8 @@ namespace Shiosai
         public float Travel {get;private set;}
         public float Speed {get;private set;}
         public float TrainZ {get;private set;}
-        public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?43:31;
+        internal const float HubDwell=43;
+        public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?HubDwell:31;
         public int PlatformDirection {get;private set;}
         public int Side => SideAt(Stop,PlatformDirection);
         public int SideAt(TokyoStop s,int sign)=>KandaWalk.Available(Line,s)?
@@ -46,7 +47,8 @@ namespace Shiosai
         public int Journeys;
         public Vector3 Feet;
         public float Yaw,Pitch;
-        public float Peak => Mathf.Min(Line.National?24.5f:17.5f,Mathf.Sqrt(Distance*.675f));
+        float PeakAt(float distance)=>Mathf.Min(Line.National?24.5f:17.5f,Mathf.Sqrt(distance*.675f));
+        public float Peak => PeakAt(Distance);
         float Ramp => Peak/.68f;
         public float Run => Distance/Peak+Ramp;
         public float Remaining => Moving?(Riding?Run:Wait)-Time+Dwell:Dwell-Time;
@@ -107,13 +109,53 @@ namespace Shiosai
         // changes the active track, preserving the visible phase of both trains.
         internal float OppositeTime => Shared && Transfer!=null?
             Line.Timetable.Phase(Index,-Direction,lastSync):Mathf.Repeat(Time+(Wait+Dwell)*.5f,Wait+Dwell);
-        internal float DoorsAt(float time) => Mathf.SmoothStep(0,1,Mathf.Min(time-.7f,Dwell-1.2f-time)/1.6f);
+        internal static float DoorsAt(float time,float dwell) => Mathf.SmoothStep(0,1,Mathf.Min(time-.7f,dwell-1.2f-time)/1.6f);
+        internal float DoorsAt(float time) => DoorsAt(time,Dwell);
         internal float OffsetAt(float time,int direction)
         {
+            if(Shared && Hub!=null)return OtemachiOffset(Index,direction,time,out _);
             float t=Mathf.Max(0,time-Dwell);
             float part=Mathf.Min(t,Wait-t);
             return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
         }
+
+        // A boarded passenger still names the preceding stop during approach.
+        // Train and avatar rendering use the same frame on either side of arrival.
+        internal int OtemachiIndex=>Hub!=null?Index:Target;
+        internal float OtemachiZ=>Hub!=null?FromZ:ToZ;
+        internal bool OverlapsOtemachi(float offset)=>
+            Mathf.Abs(offset)<=OtemachiPlan.Find(Line.Code,Direction).Half+Line.Cars*Line.CarLength*.5f;
+        public bool OtemachiInView=>Shared && (Hub!=null || Riding && Next.Name=="大手町") &&
+            (!InPassage || Mathf.Abs(Feet.z)<Half+24) && OverlapsOtemachi(OtemachiZ);
+
+        // The braking curve is the time reverse of acceleration. Use the
+        // incoming leg's length for braking and the outgoing one on departure.
+        float OtemachiOffset(int station,int direction,float phase,out bool incoming)
+        {
+            float interval=(float)Line.Timetable.Interval;
+            incoming=phase>(interval+HubDwell)*.5f;
+            int step=incoming?-direction:direction;
+            float elapsed=incoming?interval-phase:phase-HubDwell;
+            float distance=Line.Metres(station,Line.Neighbour(station,step));
+            return step*DistanceAt(elapsed,distance);
+        }
+
+        internal Vector3 OtemachiTrain(int direction,out double arrival,out float phase)
+        {
+            int station=OtemachiIndex;
+            arrival=Line.Timetable.Arrival(station,direction,lastSync);
+            phase=(float)(lastSync-arrival);
+            float offset=OtemachiOffset(station,direction,phase,out bool incoming);
+            if(incoming)arrival+=Line.Timetable.Interval;
+            // The train carrying the viewer is the origin, even if its
+            // floating-point position rounds across a timetable boundary.
+            if(Riding && direction==Direction)return Vector3.zero;
+            var deck=OtemachiPlan.Find(Line.Code,Direction);
+            var other=OtemachiPlan.Find(Line.Code,direction);
+            float x=deck.Local(other.Origin).x+deck.Mid*(deck.Pair?-1:1)*(Direction-direction);
+            return new Vector3(x,0,OtemachiZ+offset);
+        }
+
         internal void KandaEdge(string code,int sign)
         {
             float time=Kanda.TimeFor(code,sign);
@@ -196,13 +238,15 @@ namespace Shiosai
         }
 
         // Integrate a half-cosine velocity curve analytically, including braking.
-        public float Path(float t)
+        public float Path(float t)=>DistanceAt(t,Distance);
+        float DistanceAt(float t,float distance)
         {
             if(t<=0)return 0;
-            if(t>=Run)return Distance;
-            if(t>Run-Ramp)return Distance-Path(Run-t);
-            if(t>=Ramp)return Peak*(t-Ramp*.5f);
-            return Peak*.5f*(t-Ramp/Mathf.PI*Mathf.Sin(Mathf.PI*t/Ramp));
+            float peak=PeakAt(distance),ramp=peak/.68f,run=distance/peak+ramp;
+            if(t>=run)return distance;
+            if(t>run-ramp)return distance-DistanceAt(run-t,distance);
+            if(t>=ramp)return peak*(t-ramp*.5f);
+            return peak*.5f*(t-ramp/Mathf.PI*Mathf.Sin(Mathf.PI*t/ramp));
         }
 
         public bool Advance(float dt)

@@ -76,7 +76,7 @@ namespace Shiosai
             return false;
         }
 
-        public void Place(TokyoTrip t,float hour)
+        public void Place(TokyoTrip t,float hour,int crowdLimit)
         {
             var line=t.Line;
             bool atTracks=t.West?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
@@ -113,7 +113,8 @@ namespace Shiosai
                 {
                     var person=people[Regulars+j*9+k];
                     float half=t.LengthAt(stop);
-                    bool visible=atTracks && Mathf.Abs(z)<half+115 && (layout.Kiosk!=0 || k<5);
+                    bool visible=atTracks && stop.Name!="大手町" && Mathf.Abs(z)<half+115 &&
+                        k<crowdLimit/4 && (layout.Kiosk!=0 || k<5);
                     person.Body.gameObject.SetActive(visible);
                     if(!visible)continue;
                     bool walking=k%3==0;
@@ -124,7 +125,6 @@ namespace Shiosai
                     bool outbound=Mathf.Repeat(phase,4*span)<2*span;
                     bool far=k>=5 && !stop.SidePlatforms;
                     float edge=walking?3.82f:2.716f+.23f*Mathf.Cos(index+k);
-                    if(stop.Name=="大手町" && walking)edge=stop.SidePlatforms?2.53f:3.19f;
                     if(far)edge=3.24f+layout.Width-edge;
                     float yaw=walking?(outbound?0:180):(far?90:-90)*hand+Mathf.Cos(k+index)*17;
                     person.Pose(new(hand*edge,0,z+d),yaw,false,walking);

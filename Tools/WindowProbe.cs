@@ -28,7 +28,7 @@ namespace Shiosai
             void Report(string step)
             {
                 Debug.Log($"[WindowTest] {Time.realtimeSinceStartup:F2} s {step} {Screen.width}x{Screen.height} "+
-                          $"{Screen.fullScreenMode} menu={Page} fov={Video.FieldOfView} frame={Time.frameCount} "+
+                          $"{Screen.fullScreenMode} menu={Page} fov={Video.FieldOfView} crowd={Video.CrowdLimit} frame={Time.frameCount} "+
                           $"ready={trial?.Ready} pending={trial?.Pending} restoring={trial?.Restoring} failed={displayFailed}");
             }
             void Fail(string step){Report("FAIL "+step);Application.Quit(1);}
@@ -48,7 +48,8 @@ namespace Shiosai
             if(restart)
             {
                 int expected=Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-70")>=0?70:74;
-                if(!PlayerPrefs.HasKey(VideoKey) || savedVideo.FieldOfView!=expected ||
+                int people=Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-light")>=0?12:36;
+                if(Video.CrowdLimit!=people || !PlayerPrefs.HasKey(VideoKey) || savedVideo.FieldOfView!=expected ||
                    before.Size!=confirmed || Video.FieldOfView!=expected)
                 {
                     Fail("restart");
@@ -62,6 +63,33 @@ namespace Shiosai
             {
                 Fail("window sizes unavailable");
                 yield break;
+            }
+            var args=Environment.GetCommandLineArgs();
+            var menus=Array.IndexOf(args,"-nsj-menus");
+            if(menus>=0)
+            {
+                int previous=Text.Current;
+                preview=VideoSettings.Preset(2);
+                preview.crowd=1;
+                ApplyVideo(preview);
+                for(int i=0;i<Words.Codes.Length;i++)
+                {
+                    Text.Choose(i);
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    if(!frame || frame.width!=original.x || frame.height!=original.y)
+                    {
+                        Fail("menu resolution");
+                        yield break;
+                    }
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(args[menus+1],i+".png"),frame.EncodeToPNG());
+                    Destroy(frame);
+                }
+                Text.Choose(previous);
+                preview=savedVideo;
+                ApplyVideo(preview);
+                Report("Menus");
             }
             var started=Time.realtimeSinceStartupAsDouble;
             selectedSize=Array.IndexOf(sizes,trialSize);
@@ -102,13 +130,15 @@ namespace Shiosai
             selectedSize=Array.IndexOf(sizes,confirmed);
             // Alternate saved values so a second run cannot pass on stale preferences.
             preview.angleStep=Video.angleStep==2?1:2;
+            preview.crowd=Video.crowd==1?-1:1;
+            int targetCrowd=preview.CrowdLimit;
             int targetFov=preview.FieldOfView;
             ChangeDisplay();
             yield return new WaitForSecondsRealtime(1.4f);
             if(!trial.Keep(Time.realtimeSinceStartupAsDouble)){Fail("confirm");yield break;}
             SaveVideo();
             yield return new WaitForSecondsRealtime(1f);
-            if(Page!=Page.Options || ReadDisplay().Size!=confirmed || Video.FieldOfView!=targetFov)
+            if(Page!=Page.Options || ReadDisplay().Size!=confirmed || Video.FieldOfView!=targetFov || Video.CrowdLimit!=targetCrowd)
             {
                 Fail("save");
                 yield break;

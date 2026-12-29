@@ -299,6 +299,7 @@ namespace Shiosai
                     if(moving) step+=d*4.15f;
                 }
             }
+            if(!Playing && !InTokyo)Trip.Advance(dt);
             if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
             if(InTokyo)ObserveTicket();
             TickNetwork();

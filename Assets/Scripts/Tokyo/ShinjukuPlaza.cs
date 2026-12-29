@@ -288,7 +288,7 @@ namespace Shiosai
             Label(flight,"↑   西口    West",0,-15.56f,-39.9f,.23f,White,0);
         }
 
-        public void Tick(Vector3 site,float hour)
+        public void Tick(Vector3 site,float hour,int crowdLimit)
         {
             voidRoot.gameObject.SetActive(site.z is >-305 and <-55);
             flight.gameObject.SetActive(site.z< -344);
@@ -305,7 +305,7 @@ namespace Shiosai
                 float lane=i%4,phase=Mathf.Repeat(hour*360*(1.05f+i%3*.139f)+i*53,726);
                 float z=-7-Mathf.PingPong(phase,363);
                 var p=new Vector3(-119+(lane-1.5f)*1.24f,0,z);
-                bool near=(site-p).sqrMagnitude<92*92;
+                bool near=i%3<crowdLimit/12 && (site-p).sqrMagnitude<92*92;
                 var person=passengers[i];
                 person.Body.gameObject.SetActive(near);
                 if(near)person.Pose(hall.TransformPoint(p),hall.eulerAngles.y+(phase<363?180:0),false,true);
