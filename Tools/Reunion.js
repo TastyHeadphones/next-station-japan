@@ -2,7 +2,7 @@
 // The same rules run locally in the browser and under node --test.
 // No player identity, free text, calendar times or persistent browser state.
 (function () {
-  const version='nsj-reunion/1',unknown='unknown',interval=126;
+  const version='nsj-reunion/2',legacy='nsj-reunion/1',unknown='unknown',interval=126;
   const routes={
     '02':{start:'Tokyo',via:'Ōtemachi',end:'Hibiya',first:'M',second:'C',stops:2},
     '11':{start:'Suidōbashi',via:'Ochanomizu',end:'Kanda',first:'JB',second:'JC',stops:1}
@@ -20,7 +20,18 @@
     wait:'Leader left early',doors:'Onward doors closed',network:'Connection or device',time:'Time limit',quit:'Left early'};
   const labels={planned:'Reserved',open:'Live',done:'Closed',lost:'Interrupted',missed:'No start',withdrawn:'Withdrawn'};
   const binary={unknown:'Unseen',yes:'Yes',no:'No'};
-  const fields={...Object.fromEntries(Object.keys(checks).map(k=>[k,binary])),unaided:assistance,barrier:barriers,intent};
+  const roles=['host','guest'];
+  const views={Reason:'Main reason to buy',Marker:'Companion location',Timing:'Boarding time'};
+  const skipped={unsure:'Unsure',declined:'Prefer not to say'};
+  const trust={unknown:'Not recorded',yes:'Reliable',no:'Unreliable',unseen:'Did not see',...skipped};
+  const reason={unknown:'Not recorded',yes:'Shared trips',no:'Other reason',none:'No reason',...skipped};
+  const personal={};
+  for(const role of roles){
+    personal[role+'Permission']={unknown:'Not asked',allowed:'Agreed',removed:'Deleted'};
+    for(const v of Object.keys(views))personal[role+v]=v==='Reason'?reason:trust;
+  }
+  const original={...Object.fromEntries(Object.keys(checks).map(k=>[k,binary])),unaided:assistance,barrier:barriers,intent};
+  const fields={...original,...personal};
   const observed=r=>['open','done','lost'].includes(r.status);
   const has=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
   const enforce=(ok,message='Unsupported or inconsistent reunion file. Use an original worksheet export.')=>{
@@ -55,18 +66,19 @@
     if(Object.keys(checks).some(k=>r[k]!==unknown && r[k]!=='yes'))return 'failed';
     return Object.keys(checks).every(k=>r[k]==='yes')?'passed':unknown;
   }
-  function validate(d){
+  function validate(d,old=false){
     shape(d,['version','compare','price','holds','rows']);
     shape(d.holds,critical);
-    enforce(d.version===version && typeof d.compare==='boolean' && [0,999,1299].includes(d.price)
+    enforce(d.version===(old?legacy:version) && typeof d.compare==='boolean' && [0,999,1299].includes(d.price)
       && critical.every(k=>typeof d.holds[k]==='boolean'));
+    const schema=old?original:fields;
     const expected=slots(d.compare);
     enforce(Array.isArray(d.rows) && d.rows.length===2*expected.length);
     let reserved=false,open=false,remaining;
     d.rows.forEach((r,i)=>{
       if(i%expected.length===0)remaining=expected.slice();
       const base=['arm','route','late','status'];
-      shape(r,observed(r||{})?[...base,...Object.keys(fields),'after','elapsed']:base);
+      shape(r,observed(r||{})?[...base,...Object.keys(schema),'after','elapsed']:base);
       const j=remaining.findIndex(s=>s.route===r.route && s.arm===r.arm && s.late===r.late);
       enforce(j>=0 && typeof r.status==='string' && has(labels,r.status));
       remaining.splice(j,1);
@@ -74,7 +86,9 @@
       enforce(!reserved && !open);
       if(r.status==='open'){enforce(!blocked(d));open=true;}
       if(!observed(r))return;
-      for(const k of Object.keys(fields))enforce(typeof r[k]==='string' && has(fields[k],r[k]));
+      for(const k of Object.keys(schema))enforce(typeof r[k]==='string' && has(schema[k],r[k]));
+      if(!old)for(const role of roles)enforce(r[role+'Permission']==='allowed' ||
+        Object.keys(views).every(v=>r[role+v]===unknown),'Ask this passenger for permission first.');
       for(const k of critical)if(r[k]==='no')enforce(d.holds[k] && r.status==='done');
       enforce(d.price || r.intent===unknown);
       if(r.status==='done')enforce(result(r)!==unknown);
@@ -104,6 +118,17 @@
     if(action==='withdraw'){
       enforce(observed(r));
       d.rows[i]=closed('withdrawn');
+    }else if(action==='allow'||action==='remove'){
+      enforce(observed(r)&&roles.includes(key));
+      const permission=key+'Permission';
+      if(action==='allow'){
+        enforce(r.status==='open' && r[permission]===unknown && value===true);
+        r[permission]='allowed';
+      }else{
+        enforce(r[permission]==='allowed');
+        r[permission]='removed';
+        for(const v of Object.keys(views))r[key+v]=unknown;
+      }
     }else if(action==='start'||action==='miss'){
       enforce(!blocked(d) && i===first(d) && r.status==='planned');
       if(action==='miss')d.rows[i]=closed('missed');
@@ -121,7 +146,8 @@
     }else{
       enforce(r.status==='open' && !blocked(d));
       if(action==='set'){
-        enforce(['elapsed','after'].includes(key)||has(fields,key));
+        enforce(typeof key==='string' && !key.endsWith('Permission') &&
+          (['elapsed','after'].includes(key)||has(fields,key)));
         enforce(!critical.includes(key) || value!=='no','Record and confirm a safety stop.');
         r[key]=value;
         if(key==='met' && value!=='yes')r.after=r.elapsed=null;
@@ -132,6 +158,21 @@
       else enforce(false);
     }
     return validate(d);
+  }
+  function opinions(rows){
+    const out={people:2*rows.length,pairs:rows.length};
+    for(const v of Object.keys(views)){
+      const counts=Object.fromEntries(Object.keys(v==='Reason'?reason:trust).map(k=>[k,0]));
+      let eitherNo=0,bothYes=0;
+      for(const row of rows){
+        const answers=roles.map(role=>['done','lost'].includes(row.status)?row[role+v]:unknown);
+        for(const a of answers)counts[a]++;
+        if(answers.includes('no')||answers.includes('none'))eitherNo++;
+        if(answers.every(a=>a==='yes'))bothYes++;
+      }
+      out[v]={counts,eitherNo,bothYes,unresolved:rows.length-eitherNo-bothYes};
+    }
+    return out;
   }
   function tally(rows){
     const count=f=>rows.filter(f).length;
@@ -147,7 +188,7 @@
     const totalBy=(keys,f)=>Object.fromEntries(Object.keys(keys).map(k=>[k,count(r=>f(k,r))]));
     const yes=totalBy(checks,(k,r)=>r.status==='done'&&r[k]==='yes');
     const no=totalBy(checks,(k,r)=>r.status==='done'&&![unknown,'yes'].includes(r[k]));
-    return {n:rows.length,assigned,passed,failed,unknown:rows.length-passed-failed,
+    return {n:rows.length,assigned,passed,failed,unknown:rows.length-passed-failed,opinions:opinions(rows),
       finished:count(r=>!['planned','open'].includes(r.status)),states:totalBy(labels,(k,r)=>r.status===k),
       yes,no,elapsed:times('elapsed'),after:times('after'),
       timely:measured.filter(r=>r.unaided==='yes' && r.after!==null && r.after<=interval).length,
@@ -172,6 +213,12 @@
     enforce(typeof s==='string' && s.length<=32768);
     let parsed;
     try{parsed=JSON.parse(s);}catch{throw new Error('Unreadable JSON. Current observations are unchanged.');}
+    if(parsed?.version===legacy){
+      validate(parsed,true);
+      parsed.version=version;
+      for(const r of parsed.rows)if(observed(r))
+        for(const k of Object.keys(personal))r[k]=unknown;
+    }
     return validate(parsed);
   }
   function replace(current,input){
@@ -184,11 +231,14 @@
         enforce(current.price===input.price && current.compare===input.compare && next.arm===r.arm &&
           next.late===r.late && next.route===r.route,'Different study plan. Open a fresh tab for another study.');
         if(r.status==='withdrawn')enforce(next.status==='withdrawn','Restoring would revive withdrawn answers.');
+        for(const role of roles)if(r[role+'Permission']==='removed')
+          enforce(next.status==='withdrawn'||next[role+'Permission']==='removed','Restoring would revive deleted passenger answers.');
         if(r.status!=='planned')enforce(next.status!=='planned','Restoring would reopen a reserved assignment.');
         if(!['open','planned'].includes(r.status)){
-          // A late safety report may change only the corresponding check.
+          // Closed observations can gain a safety hold or lose private answers.
           const late=observed(r) && next.status==='done' && critical.some(k=>next[k]==='no'&&r[k]!=='no');
           enforce(next.status==='withdrawn'||Object.keys(r).every(k=>r[k]===next[k] ||
+            roles.some(role=>k.startsWith(role) && r[role+'Permission']==='allowed' && next[role+'Permission']==='removed') ||
             late && (k==='status'||critical.includes(k)&&next[k]==='no' ||
             k==='paired'&&r.paired==='no'&&next.off==='no'&&next.paired===unknown)),
           'Restoring would change closed observations.');
@@ -197,7 +247,7 @@
     }
     return input;
   }
-  const api={routes,checks,critical,barriers,labels,fields,observed,blocked,first,plan,validate,change,interval,
+  const api={routes,checks,critical,barriers,labels,fields,roles,views,observed,blocked,first,plan,validate,change,interval,
     result,tally,summary,dump,load,replace};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else mount(api);
@@ -227,6 +277,23 @@ function mount(m){
   function table(headers,rows){
     return '<table><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  }
+  function opinionReport(o){
+    const marker=o.Marker.counts,time=o.Timing.counts,reason=o.Reason.counts;
+    return '<section class="opinions"><h3>Private responses · '+o.people+' people</h3>'+
+      '<p class="tiny">Each column includes both places per planned pair. Closed and interrupted sessions contribute answers. Other places stay unrecorded.</p>'+
+      table(['Reliability','Marker','Time'],[
+        ['Reliable',marker.yes,time.yes],['Unreliable',marker.no,time.no],
+        ['Unsure',marker.unsure,time.unsure],['Did not see',marker.unseen,time.unseen],
+        ['Prefer not to say',marker.declined,time.declined],['Unrecorded',marker.unknown,time.unknown]])+
+      '<p><b>Main reason to buy</b> · '+reason.yes+' / '+o.people+' shared trips · '+reason.no+
+      ' another reason · '+reason.none+' no reason · '+reason.unsure+' unsure · '+
+      reason.declined+' prefer not to say · '+reason.unknown+' unrecorded.</p>'+
+      table(['Of '+o.pairs+' pairs','Yes','Unknown'],[
+        ['Either distrusts marker',o.Marker.eitherNo,o.Marker.unresolved],
+        ['Either distrusts timing',o.Timing.eitherNo,o.Timing.unresolved],
+        ['Both chose shared trips',o.Reason.bothYes,o.Reason.unresolved]])+
+      '<p class="tiny">Unknown means the available answers cannot decide the pair result. The rest are definite no. These opinions do not affect the ride score or establish sales.</p></section>';
   }
   function report(){
     const s=m.summary(data),a=s.all,done=s.ready;
@@ -270,9 +337,10 @@ function mount(m){
       html+='<h3 class="rule">'+(arm==='pooled'?'Both HUDs':title(arm))+' · '+g.passed+' / '+g.n+' passed</h3>'+
         table(['Group','Pass','Apart','Walk','Fast'],groups)+
         '<p class="tiny">Median seconds apart and from delayed alighting to reunion. Counts in brackets. Fast counts unaided reunions within '+m.interval+' s of alighting. Only timed reunions after a confirmed split in closed evaluations. Compare routes separately.</p>';
+      html+=opinionReport(g.opinions);
       if(data.price){
         const b=g.intent;
-        html+='<p><b>Intent at '+quote()+' each</b> · '+b.two+' both · '+b.one+' one · '+b.zero+' neither · '+b.unknown+' unknown.</p>'+
+        html+='<p class="rule"><b>Intent at '+quote()+' each</b> · '+b.two+' both · '+b.one+' one · '+b.zero+' neither · '+b.unknown+' unknown.</p>'+
           '<p class="tiny">Joint yes could range from '+b.two+' to '+(b.two+b.unknown)+' of '+g.n+
           ' if missing answers were known. Hypothetical only.</p>';
       }
@@ -285,13 +353,14 @@ function mount(m){
       '</b></div><div><span></span>'+t.via+'<b>Transfer</b></div><div><span></span>'+t.end+
       '<b>'+t.second+' · '+t.stops+(t.stops===1?' stop':' stops')+'</b></div></div>';
   }
-  function field(r,k,label,hint){
+  function field(r,k,label,hint,role=''){
     const id='value-'+k,open=r.status==='open';
     const options=m.fields[k];
     let control;
     if(!open)control='<b>'+(options?options[r[k]]:r[k]===null?'Unseen':r[k]+' seconds')+'</b>';
     else{
-      const attrs=' id="'+id+'" data-field="'+k+'" aria-describedby="hint-'+k+'"';
+      const attrs=' id="'+id+'" data-field="'+k+'" aria-describedby="hint-'+k+'"'+
+        (role?' aria-label="'+role+' · '+label+'"':'');
       control=options?'<select'+attrs+'>'+Object.entries(options).map(([v,name])=>'<option value="'+v+'" '+
         (r[k]===v?'selected':'')+'>'+name+'</option>').join('')+'</select>':
         '<input type="number" min="0" max="1200" step="1" inputmode="numeric" placeholder="Seconds" value="'+
@@ -299,6 +368,31 @@ function mount(m){
     }
     return '<div class="check"><div><label '+(open?'for="'+id+'"':'')+' class="'+(m.critical.includes(k)?'danger':'')+'">'+label+
       '</label>'+(open?'<p id="hint-'+k+'">'+hint+'</p>':'')+'</div>'+control+'</div>';
+  }
+  function privateQuestions(r){
+    const live=r.status==='open';
+    const ask={
+      Reason:'“What, if anything, would be your main reason to buy this game?” Do not suggest answers.',
+      Marker:'“How reliable was the marker showing your friend’s location?”',
+      Timing:'“How reliable was the countdown for boarding your friend’s train?”'
+    };
+    let html='<section class="interview"><h3>Private follow-up · optional</h3>'+
+      '<p class="tiny">Ask each person alone before discussing the ride or price. Keep the screen private. Record only their answer, even if it differs from yours.</p>';
+    for(const role of m.roles){
+      const who=role==='host'?'Host':'Guest',permission=r[role+'Permission'];
+      const allowed=permission==='allowed';
+      html+='<details name="interviews" id="survey-'+role+'"><summary>'+who+'<span>'+
+        (allowed?'Private answers':permission==='removed'?'Deleted':'No responses')+'</span></summary>';
+      if(allowed){
+        for(const v of Object.keys(m.views))html+=field(r,role+v,m.views[v],ask[v],who);
+        html+='<button class="danger" data-action="remove" data-role="'+role+'">Delete '+role+' answers</button>';
+      }else if(live && permission==='unknown'){
+        html+='<p>Ask permission to record three optional answers. They can skip any question or ask for deletion.</p>'+
+          '<button data-action="allow" data-role="'+role+'">'+who+' agreed · record privately</button>';
+      }else html+='<p>'+(permission==='removed'?'Answers deleted. Replace saved copies.':'No answers recorded.')+'</p>';
+      html+='</details>';
+    }
+    return html+'</section>';
   }
   function timing(r){
     const open=r.status==='open';
@@ -325,7 +419,7 @@ function mount(m){
     if(r.status==='planned'){
       if(m.blocked(data))html='<p>Study stopped. No new assignments.</p>';
       else if(next!==index)html='<p>Use the next assignment in order. Finish pair '+num(next)+' first.</p>'+action('next','Go to pair '+num(next));
-      else html='<p>Reserve the next pair before seeing their route or role. Keep this screen private. Explain the observation, optional question, deletion date and right to withdraw.</p>'+
+      else html='<p>Reserve the next pair before seeing their route or role. Keep this screen private. Explain the observation, optional questions, deletion date and right to withdraw.</p>'+
         '<label class="give"><input type="checkbox" id="permission">Both people independently agreed to anonymous observation. In-game pairing is voluntary.</label>'+
         '<nav>'+action('start','Reveal assignment','primary',true)+action('miss','No start')+'</nav>'+
         '<p class="tiny">Record a decline or absence as No start. Never substitute another pair.</p>';
@@ -343,6 +437,7 @@ function mount(m){
         if(k==='met')html+=timing(r);
       }
       html+=field(r,'barrier','First barrier','Record the first difficulty even if the pair recovered.');
+      html+=privateQuestions(r);
       if(data.price)html+=field(r,'intent','Optional · '+quote()+' each','Ask privately after play, including failures. “If both of you needed a copy, would you buy your own at '+quote()+'?” Record only if both consent and answer.');
       html+='<nav class="rule">';
       if(open)html+=action('finish','Finish pair','primary',m.result(r)==='unknown')+action('lost','Interrupted','',m.result(r)!=='unknown');
@@ -436,6 +531,18 @@ function mount(m){
       withdraw:'Delete all responses for this pair? Any safety hold remains. Delete earlier exports separately.'};
     if(confirmations[act]&&!confirm(confirmations[act]))return;
     try{
+      if(act==='allow'||act==='remove'){
+        const role=b.dataset.role;
+        if(act==='remove'&&!confirm('Permanently remove the three private answers for the '+role+
+          '? The price response and study checks remain. Use Withdraw & delete for a full withdrawal.'))return;
+        data=m.change(data,index,act,role,true);
+        draw();
+        const panel=by('survey-'+role);
+        panel.open=true;
+        (by('value-'+role+'Reason')||panel.querySelector('summary')).focus({preventScroll:true});
+        message(act==='remove'?'Private answers deleted. Dispose of previous exports.':'');
+        return;
+      }
       if(m.critical.includes(act)){safety(act);return;}
       if(act==='next'){chosen(m.first(data));return;}
       if(act==='clock'){

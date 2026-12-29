@@ -70,7 +70,7 @@ The north–south and east–west axes are straightened. Relative platform posit
 
 The model shifts the crossing east of the straightened Marunouchi axis to clear the west Tōzai stairwell. Each short flight has six 160 mm risers and 320 mm treads. The 0.96 m drop, 11.2 m between slopes, low ceiling, handrails, trim and lighting are reconstruction estimates. The two Mercury sculptures described in the later account are omitted.
 
-The through routes, stairs and gates are walkable. Street exits, adjacent building interiors and the rest of the walk to Tokyo Station are outside the model. Ticket offices are scenery and the transfer gates are open. The train on the active line follows a simulated service interval. Walking into another line selects its service. The time of day and the passenger's view carry across the change. The people use the game's stylized rig.
+The through routes, stairs and gates are walkable. Street exits, adjacent building interiors and the rest of the walk to Tokyo Station are outside the model. Window 3 issues the optional paper fare for Tokyo. The other ticket windows are scenery and the transfer gates remain open. The train on the active line follows a simulated service interval. Walking into another line selects its service. The time of day and the passenger's view carry across the change. The people use the game's stylized rig.
 
 ![Mita island looking toward the south](OtemachiMita.png)
 

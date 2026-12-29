@@ -21,6 +21,20 @@ Each configuration has four pairs per ticket. The host misses the first train tw
 | 02 | M from Tokyo to Ōtemachi | Walk to C and ride via Nijūbashimae to Hibiya |
 | 11 | JB from Suidōbashi to Ochanomizu | Cross the island to JC for Kanda |
 
+## Optional private follow-up
+
+The 0.6.1 screenshot reviews raised questions about trust in the location marker and countdown, and whether shared travel motivates a purchase. A screenshot cannot answer either question. Run this follow-up before closing the slot, including after unsuccessful attempts when possible. Stop immediately on any safety failure.
+
+Keep the screen private. Interview the friends separately before either hears the other's answers. Ask each for permission to record three optional responses. Open **Host** or **Guest** under **Private follow-up** and confirm that person's agreement. Without permission, leave their section empty. Skip the price question until both interviews are over.
+
+1. Ask “What, if anything, would be your main reason to buy this game?” Give no examples. Choose **Shared trips** only if the passenger independently names riding with another person as the main reason. Distinguish another reason, no reason and uncertainty.
+2. Ask how reliable the marker felt for locating the other passenger. Then ask separately about the countdown for boarding the other passenger's train. Record each person's perception even if it differs from what you saw.
+3. Use **Unsure** for uncertainty, **Did not see** for an unseen cue and **Prefer not to say** for an explicit skip. Leave unanswered or unasked items **Not recorded**. Never save verbatim answers.
+
+The dashboard counts **16 planned people per configuration**. Completed and interrupted sessions contribute responses. Other places, including withdrawals and legacy records with no answers, remain unrecorded. The comparison shows pooled totals until all slots close. Responses within a pair may be correlated.
+
+The pair table counts each of eight planned pairs per configuration once. One explicit report of unreliability suffices for a concern. Both must report reliability to rule it out. Both must name shared travel for a joint yes, while one definite alternative or no reason rules it out. All other combinations stay unknown. Review uncertainty and unseen cues alongside concerns. These measures are descriptive and separate from the usability score, price question and paid demand. The reviewers' larger proposed studies use different samples and endpoints.
+
 ## Interpret the pilot
 
 A pass requires all eight checks including unaided recovery, both stamps and safe revocation. Use all eight allocated pairs per configuration. No starts, interruptions and withdrawals stay unknown and never increase successes. The first-barrier tally includes interrupted observations. Timing medians include only timed, confirmed splits and reunions from finished evaluations, including assisted ones. **Fast** counts unaided reunions within 126 seconds of delayed alighting, roughly one [model service interval](../Assets/Scripts/Tokyo/RailClock.cs). This is descriptive. Compare each route separately because the walks differ substantially.
@@ -32,6 +46,8 @@ The optional price question uses one hypothetical price per person across the wh
 ## Protect the observations
 
 Export after each session and before closing. The running stopwatch is excluded. **Restore** replaces this tab after validation and confirmation. **Withdraw & delete** removes both responses and keeps any anonymous safety hold. The same tab rejects older files that would reverse a withdrawal or hold. A new tab cannot know past decisions. Delete superseded backups and keep authorized copies private outside version control. No names, chat logs, timestamps, IDs or recordings are needed.
+
+**Delete host answers** or **Delete guest answers** removes only that person's three private answers. The combined price answer and shared observations remain. For withdrawal of overall permission use **Withdraw & delete**. A validated version 1 backup opens with every private question unrecorded and no permission inferred. New exports use version 2. Do not use the new questions midway through an existing comparison without documenting the change and separating the results.
 
 Run the synthetic checks from the repository root. The optional browser check uses a temporary profile and a muted headless browser.
 

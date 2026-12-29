@@ -144,7 +144,9 @@ namespace Shiosai
             }
             Box(26,26,352,94,Charcoal,.88f,5);
             Box(26,26,7,94,l.Colour);
-            Write(Route(l)+"    →    "+Towards(l,t.Index,t.Direction),47,36,314,30,16,Brass,true);
+            string heading=t.Moving && t.Riding?L("next")+"   /   "+Route(l):
+                Route(l)+"    →    "+Towards(l,t.Index,t.Direction);
+            Write(heading,47,36,314,30,16,Brass,true);
             Write(stop.Name+"   "+stop.Roman,46,62,317,45,25,Linen,true);
             Box(width-237,26,211,94,Charcoal,.88f,5);
             Write(LocalTime,width-219,34,102,39,23,Linen,true);

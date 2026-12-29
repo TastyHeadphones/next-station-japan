@@ -88,7 +88,7 @@ namespace Shiosai
             int yaw=face<0?0:180;
             float plate=x+face*hand*.817f, text=x-face*hand*.218f;
             g.Box(plate,2.61f,z+face*.103f,.409f,.435f,.016f,0x242a2b,Enamel);
-            Letter((direction>0?layout.Forward:layout.Reverse).ToString(),plate,2.609f,z+face*.123f,.332f,Cream,yaw);
+            Letter(InterchangeTrack.Number(line,index,direction).ToString(),plate,2.609f,z+face*.123f,.332f,Cream,yaw);
             Letter(direction>0?"新宿・荻窪方面":"大手町・池袋方面",text,2.679f,z+face*.109f,.178f,Black,yaw);
             Letter(direction>0?"Shinjuku   Ogikubo":"Otemachi   Ikebukuro",text,2.475f,z+face*.109f,.107f,Black,yaw);
         }

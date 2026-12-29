@@ -56,3 +56,19 @@ On the station side, look for the dome and bell tower of ニコライ堂, Nikola
 The scene uses one model of the valley for all three lines. The two 208 × 9.6 m islands, 4 m footbridge rises, canopy bays, signs, clocks and stair positions are gameplay estimates. No complete October 1980 station survey or dated photographic inventory was available. Track gradients, river width, bridge approaches, fittings, paint, street plots and sight lines vary from the historical site. The model straightens the subway crossing and lengthens the Sōbu approach. Passing train timings are simulated.
 
 The season setting changes foliage colours while the rail network stays in October 1980. Weather and light are player choices. Shop fronts, adverts, vehicles and stamp illustrations are original interpretations. The buildings are exterior scenery. No reference photographs are bundled as game textures.
+
+## Compare the river platform
+
+![Track 4 in the native player, looking across toward the yellow train](TrackFour.jpg)
+
+The 0.6.2 platform has a folded edge and fasteners on the overhead signs, service cables and warning plates under the trackside railing, and a parapet, drainage pipes and streaks on the opposite embankment. These are details of the interpretation. The locations and finishes of the fittings remain estimates. The skyline, foliage and people still use simplified geometry.
+
+The same [station coordinates](../Assets/Scripts/Tokyo/KandaRail.cs) position the buildings, train and passengers, including through the curved approach. Both islands reuse the existing commuter pool. In Settings → Graphics, Off shows no background commuters on these platforms. Light, Normal and Busy show up to 3, 6 and 9 people per island. This does not hide other players or remove seated riders.
+
+To repeat the comparison on a Mac, use a fresh directory on each revision with the same [capture tool](../Tools/check_riverside.py) and [temporary probe](../Tools/RiversideProbe.cs).
+
+```sh
+python3 -B Tools/check_riverside.py --captures /tmp/nsj-river-views
+```
+
+The camera shows track 4 with and without commuters, the far bank, dusk, a rainy night and track 1. Each 1920 × 1080 view uses the native player, Ultra, a stationary first-person camera and a paused simulation. No audio or HUD is present. The local `Builds/TrackTest/Review.html` compares both revisions. The reports under `Before` and `After` record the settings, coordinates and image hashes. Compare matching camera records before interpreting the pictures. Neither the report nor the screenshot measures sustained frame rate.

@@ -37,6 +37,10 @@ The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing ro
 
 ### If one of you misses the train
 
+![The rapid is 50 seconds away and Ren’s local is still 1 minute 48 seconds away](ConnectionClock.jpg)
+
+**Read the two clocks separately.** On this trip the top clock shows **00:50** until the rapid arrives on track 4. The green clock shows **01:48** until Ren’s local arrives across the island. Let this rapid go. Wait for Ren to step off, cross the island and reach the rapid platform. Then board the same train. The station clock in the top corner advances faster than real time. Both countdowns use elapsed seconds.
+
 On the same transfer ticket, each of you gets directions under your companion’s name. The clock follows the trains, including while you read a menu. Neither passenger can hold the doors.
 
 | On ticket 11 | First passenger | Second passenger |
@@ -45,6 +49,8 @@ On the same transfer ticket, each of you gets directions under your companion’
 | After the train leaves | Ride one stop to 御茶ノ水 Ochanomizu. Get off and cross the island. | Take the following local in the same direction. Ride one stop. |
 | On track 4 | Wait by the orange signs for the rapid toward Tokyo. Let a train go by if necessary. | Leave the local and walk across to the rapid. Follow the station signs and your companion’s marker. |
 | On the rapid | Check **On the same train** and get off at 神田 Kanda. | Check the same message and get off at Kanda. Open **K** on each machine to see the stamps. |
+
+The large number on the meeting card matches the platform sign. Its destination is the next stop on the connecting train. On ticket 11 that’s Kanda, while the train itself is bound for Tokyo. The green countdown requires a fresh reading from a friend who has actually boarded. It stops at the transfer station and makes no prediction about walking time. If a partner leaves the ride, changes tickets or stops sharing, follow your own ticket and the signs.
 
 If you miss the rapid too, continue to the destination independently. Use the station signs if you lose the marker. A companion can always go elsewhere or stop sharing. There is no automatic boarding, teleporter or shared reward.
 
@@ -100,7 +106,7 @@ python3 -B Tools/check_reunion_test.py
 
 The [trial](../Tools/PairTripProbe.cs) starts with a declined invitation and checks blocking, a changed offer and a new agreement. The guest then deliberately misses the first local. The pair ride separately, walk to the rapid platform at different times and board together. No station selection, position reset or clock skip is used after the shared start. The [report checker](../Tools/check_journey.py) compares service times, event order, both stamps and both journal reloads. The [negative tests](../Tools/check_reunion_test.py) include invalid times, reversed events and a mismatched rapid.
 
-In the local 0.6.1 run the two local services were 126.547 seconds apart. Their common rapid had a timetable timestamp of 1272.277 seconds. Both people earned one new ticket 11 stamp. See `Builds/MeetTest/Verification/Reunion.json` and `Builds/MeetTest/Review.html`. The 54 images cover 18 paired views plus nine additional translations each of the offer and the wait. The images follow each person’s progress. They do not establish simultaneous rendering or performance over the internet.
+In the local 0.6.2 run the two local services were 126.547 seconds apart. Their common rapid had a timetable timestamp of 1272.277 seconds. Both people earned one new ticket 11 stamp. See `Builds/TrackTest/Verification/Reunion.json` and `Builds/TrackTest/Review.html`. The 63 images cover 18 paired views plus nine additional languages for the offer and for each player during the wait. The leading player’s countdown fell from 109 to 102 seconds during those captures. The test compares it with the arrival calculated from the following local’s actual departure record and confirms it clears on reunion. The images follow each person’s progress. They do not establish simultaneous rendering or performance over the internet.
 
 For separate people on separate machines use the [observation worksheet](Reunion.md). Do not count automated trials as customers or human participants.
 

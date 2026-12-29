@@ -166,7 +166,7 @@ namespace Shiosai
             string en=NewLine?(direction>0?"Higashi-ojima":"Hatsudai"):
                 direction>0?"Ogikubo":"Tokyo    Ikebukuro";
             g.Box(number,2.607f,z+face*.109f,.387f,.413f,.021f,NewLine?Slate:trim,Enamel);
-            Letter((direction>0?layout.Forward:layout.Reverse).ToString(),number,2.603f,z+face*.13f,.323f,Cream,yaw);
+            Letter(InterchangeTrack.Number(line,index,direction).ToString(),number,2.603f,z+face*.13f,.323f,Cream,yaw);
             Letter(ja,text,2.681f,z+face*.12f,.159f,Black,yaw);
             Letter(en,text,2.473f,z+face*.12f,.116f,Black,yaw);
         }
@@ -253,7 +253,7 @@ namespace Shiosai
                 for(int k=-1;k<=1;k+=2)
                 {
                     float x=mid+k*.582f;
-                    int number=k*hand<0?layout.Forward:layout.Reverse;
+                    int number=InterchangeTrack.Number(line,index,-k*hand);
                     g.Box(x,2.64f,z+side*.112f,1.117f,.746f,.036f,0x59656a,Steel);
                     g.Box(x,2.75f,z+side*.139f,1.069f,.477f,.033f,0x12171b,Enamel);
                     g.Box(x,2.387f,z+side*.139f,1.069f,.178f,.033f,yellow,Backlit);

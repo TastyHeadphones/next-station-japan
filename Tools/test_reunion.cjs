@@ -140,3 +140,82 @@ test('known failures cannot be hidden as interrupted and late safety reports can
   const tampered=clone(held);tampered.rows[0].intent='two';
   assert.throws(()=>m.replace(closed,tampered));
 });
+const permit=(d,role)=>m.change(d,m.first(d),'allow',role,true);
+test('answers require individual permission and never affect a ride or price decision',()=>{
+  let d=all(fixture(false,0));
+  assert.throws(()=>set(d,'hostReason','yes'));
+  assert.throws(()=>set(d,'hostPermission','allowed'));
+  assert.throws(()=>m.change(d,0,'allow','host','true'));
+  d=permit(d,'host');
+  assert.throws(()=>set(d,'guestReason','yes'));
+  assert.throws(()=>set(d,'hostReason','unseen'));
+  assert.throws(()=>set(d,'hostTiming','none'));
+  for(const value of [['yes'],null,'free text','constructor'])assert.throws(()=>set(d,'hostMarker',value));
+  d=set(set(set(d,'hostMarker','no'),'hostTiming','declined'),'hostReason','yes');
+  assert.equal(m.summary(d).all.opinions.Marker.counts.unknown,16);
+  const saved=finish(restore(d)),s=m.summary(saved).all;
+  assert.equal(s.passed,1);
+  assert.deepEqual(s.intent,{two:0,one:0,zero:0,unknown:8});
+  assert.equal(s.opinions.Marker.eitherNo,1);
+  assert.equal(s.opinions.Marker.unresolved,7);
+  assert.equal(s.opinions.Reason.unresolved,8);
+  assert.equal(s.opinions.Timing.counts.declined,1);
+  const changed=clone(saved);changed.rows[0].hostPermission='unknown';
+  assert.throws(()=>m.load(JSON.stringify(changed)));
+});
+test('private answers use person and pair denominators, including interruptions, disagreements and missing responses',()=>{
+  let d=fixture(false,1299);
+  for(const values of [
+    ['yes','yes','yes','yes','yes','yes'],
+    ['no','unknown','unsure','declined','unseen','no'],
+    ['none','yes','no','no','declined','unsure']
+  ]){
+    d=permit(permit(all(d),'host'),'guest');
+    let i=0;
+    for(const field of ['Reason','Marker','Timing'])for(const role of m.roles)d=set(d,role+field,values[i++]);
+    d=finish(d);
+  }
+  d=m.change(set(permit(start(d),'guest'),'guestMarker','no'),3,'lost');
+  d=m.change(d,4,'miss');
+  const o=m.summary(restore(d)).all.opinions;
+  assert.equal(o.people,16);assert.equal(o.pairs,8);
+  assert.deepEqual(o.Marker,{counts:{unknown:9,yes:2,no:3,unseen:0,unsure:1,declined:1},eitherNo:2,bothYes:1,unresolved:5});
+  assert.deepEqual(o.Timing,{counts:{unknown:10,yes:2,no:1,unseen:1,unsure:1,declined:1},eitherNo:1,bothYes:1,unresolved:6});
+  assert.deepEqual(o.Reason,{counts:{unknown:11,yes:3,no:1,none:1,unsure:0,declined:0},eitherNo:2,bothYes:1,unresolved:5});
+});
+test('private deletions remove one role only and cannot revive on restore or mutate closed records',()=>{
+  let d=permit(permit(all(fixture()),'host'),'guest');
+  d=finish(set(set(set(d,'hostReason','yes'),'guestMarker','no'),'intent','one'));
+  const removed=m.change(d,0,'remove','host');
+  assert.equal(removed.rows[0].guestMarker,'no');
+  assert.equal(removed.rows[0].hostReason,'unknown');
+  assert.equal(removed.rows[0].intent,'one');
+  assert.deepEqual(m.replace(d,restore(removed)),removed);
+  assert.throws(()=>m.replace(removed,d));
+  const forged=clone(removed);forged.rows[0].guestMarker='yes';
+  assert.throws(()=>m.replace(d,forged));
+  const erased=m.change(removed,0,'withdraw');
+  assert.equal(m.summary(erased).all.opinions.Marker.counts.unknown,16);
+  assert.deepEqual(m.replace(removed,restore(erased)),erased);
+  assert.throws(()=>m.replace(erased,removed));
+});
+test('strictly restore old plans and active, interrupted, withdrawn or held rows with no inferred answers',()=>{
+  const v1=d=>{
+    const old=clone(d);old.version='nsj-reunion/1';
+    for(const r of old.rows)for(const k of Object.keys(r))if(/^(host|guest)/.test(k))delete r[k];
+    return old;
+  };
+  let d=finish(set(all(fixture(true)),'intent','two'));
+  d=m.change(start(d),1,'lost');
+  d=m.change(start(d),2,'withdraw');
+  d=start(d);
+  for(const v of [fixture(),d,m.change(d,3,'hold','off')]){
+    const old=v1(v),parsed=m.load(JSON.stringify(old));
+    assert.deepEqual(parsed,v);
+    assert.equal(m.summary(parsed).all.opinions.Reason.counts.unknown,v.rows.length*2);
+  }
+  const old=v1(d);
+  old.rows[0].hostMarker='yes';assert.throws(()=>m.load(JSON.stringify(old)));
+  delete old.rows[0].hostMarker;old.rows[0].email='forbidden';assert.throws(()=>m.load(JSON.stringify(old)));
+  const incomplete=clone(d);delete incomplete.rows[1].hostReason;assert.throws(()=>m.load(JSON.stringify(incomplete)));
+});

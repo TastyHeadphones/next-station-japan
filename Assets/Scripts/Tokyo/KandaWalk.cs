@@ -26,6 +26,32 @@ namespace Shiosai
             =>new(Axis(code)*(p.x-Rail(code,sign)),p.y,Axis(code)*p.z);
         public Vector3 Local(Vector3 p)=>Track(trip.Line.Code,trip.Direction,p);
 
+        // Physical island and slot are independent of the passenger's current
+        // line. Leave the column row and both boarding lanes clear.
+        public static Vector3 PassengerSite(int island,int slot,float hour,out float yaw,out bool walking)
+        {
+            walking=slot is 2 or 5;
+            if(walking)
+            {
+                // A full day contains a whole number of 216 m round trips.
+                float phase=Mathf.Repeat(hour*(slot==2?360:432)+island*43+slot*17,216);
+                yaw=phase<108?0:180;
+                return new(island*(KandaWalk.Island+(slot==2?1.31f:-1.52f)),0,Mathf.PingPong(phase,108)-54);
+            }
+            (float offset,float z,float glance)=slot switch
+            {
+                0=>(3.32f,-5.51f,11f),
+                1=>(-3.53f,-9.96f,-6f),
+                3=>(-3.12f,14.77f,15f),
+                4=>(3.47f,19.46f,-18f),
+                6=>(3.14f,-25.24f,-9f),
+                7=>(-3.59f,34.39f,-13f),
+                _=>(-3.22f,-39.63f,8f)
+            };
+            yaw=island*Mathf.Sign(offset)*90+glance*island;
+            return new(island*(KandaWalk.Island+offset),0,island*z);
+        }
+
         static bool Clear(Vector3 p)
         {
             float x=Mathf.Abs(p.x),z=Mathf.Abs(p.z),dx=Mathf.Abs(x-Island);

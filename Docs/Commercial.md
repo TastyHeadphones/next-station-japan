@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.1 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.2 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,16 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Track 4 in 0.6.2
+
+The earlier review left two questions about the transfer. Could a passenger find the platform, and could they tell which train would arrive first? agy and Claude each reviewed six new full-size frames separately. Both identified the station, track 4, the next stop and the two countdowns. Both picked [the daylight platform](TrackFour.jpg) over the view across the river. These observations concern the screenshots alone. No real participants, transactions or network tests over Steam were involved. The local brief, review files and six images are under `Builds/TrackTest/Reviews/`.
+
+- **What could still go wrong** — Aki’s rapid arrives before Ren’s local. Despite the wait instruction the earlier passenger might board and leave alone. Track whether both friends take the same rapid without coaching. Keep marker reliability and timing reliability separate on the [observer sheet](Reunion.md).
+- **What to show** — agy preferred more varied surfaces, lighting and platform life. Claude wanted the moment the pair meets as a rapid arrives. Show the platform, the wait, the shared ride and the stamp. The waiting screen alone leaves the outcome open.
+- **What to measure** — Both reviewers suggested at least 80% unaided success for a larger test. The eight-pair pilot still requires seven successes. agy suggested separately testing at least 100 solo users and 25 pairs. Claude proposed comparing upgrade clicks at two prices. Keep offers explicitly hypothetical, with no unavailable checkout or automatic charge. Clicks and stated intent cannot establish realized revenue.
+
+Neither review supplied a case for recurring fees. Keep the network expansion a single purchase hypothesis. Test the value of travel with friends without requiring either pilot participant to pay.
 
 ### Missed connections in 0.6.1
 

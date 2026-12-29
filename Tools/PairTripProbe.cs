@@ -18,6 +18,14 @@ namespace Shiosai.NetworkLab
 
         bool MissDeparture=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-missed")>=0;
 
+        IEnumerator TrackFour(string phase)
+        {
+            yield return Until(()=>game.ConnectionTrack==4,"track 4 at "+phase,3);
+            int track=game.ConnectionTrack;
+            Check(game.CurrentTicket.Ticket.Ordinal==11 && track==4,"ticket 11 track at "+phase);
+            Mark(role+".track."+phase,track.ToString(Invariant));
+        }
+
         IEnumerator SeparateLocals()
         {
             bool host=role=="host";
@@ -34,6 +42,7 @@ namespace Shiosai.NetworkLab
                 yield return CompanionView(phase,Page.Ride);
                 Check(game.Connection==expected && game.TicketRiders(11)==2 && game.CompanionStatus==CompanionState.Paired,
                     "separate local cues "+phase);
+                if(phase=="missed")yield return TrackFour(phase);
                 Mark(role+".split."+phase,expected.ToString());
                 yield return Until(()=>Marked(other+".split."+phase),phase+" on both players",10);
             }
@@ -50,6 +59,7 @@ namespace Shiosai.NetworkLab
             Check(System.Math.Abs(Trip.RunStart-following)<.05,"consecutive local services");
             Mark(role+".split.departure",Trip.RunStart.ToString("F3",Invariant));
             Mark(role+".split.interval",Trip.Line.Timetable.Interval.ToString("F3",Invariant));
+            yield return TrackFour("aboard");
             yield return CompanionView("aboard",Page.Ride);
             Mark(role+".pair.aboard","ticket="+game.CurrentTicket.Ticket.Ordinal+
                 " partner="+game.CompanionTicket+" page="+game.Page);
@@ -88,6 +98,10 @@ namespace Shiosai.NetworkLab
                 {
                     yield return Until(()=>game.Connection is DepartureCue.WaitDoors or DepartureCue.Board,
                         "reunited on platform",6);
+                    yield return TrackFour(phase);
+                    int remaining=game.CompanionArrival;
+                    Check(remaining==-1,"arrival cleared after reunion");
+                    Mark(role+".split.arrival",remaining.ToString(Invariant));
                     Mark(role+".split.rejoined",game.Connection.ToString());
                 }
                 yield return CompanionView(phase,Page.Ride);
@@ -115,6 +129,24 @@ namespace Shiosai.NetworkLab
                 yield return null;
             }
 
+            int ArrivalSample(string phase)
+            {
+                var peer=((IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game))[id];
+                var pose=(Pose)peer.GetType().GetField("Pose").GetValue(peer);
+                var route=ticket.Ticket;
+                Check(pose.riding && pose.stop==route.Origin && pose.direction==route.FirstDirection &&
+                    TokyoPresence.Line(game.Network1980,pose)==route.First && route.FirstStops==1,
+                    "late passenger aboard the local");
+                double duration=route.First.Timetable.Duration(route.Origin,route.FirstDirection);
+                double now=game.RailTime;
+                int seconds=game.CompanionArrival;
+                Check(seconds>0 && System.Math.Abs(pose.arrival+duration-now-seconds)<=1.05,
+                    "remaining time to Ochanomizu "+phase);
+                Mark(role+".eta."+phase,string.Format(Invariant,"{0} {1:F3} {2:F3} {3:F3}",
+                    seconds,pose.arrival,duration,now));
+                return seconds;
+            }
+
             IEnumerator Waiting()
             {
                 var cue=host?DepartureCue.WaitHere:DepartureCue.Regroup;
@@ -122,18 +154,47 @@ namespace Shiosai.NetworkLab
                     "meeting point while one passenger waits",154);
                 Check(!game.CompanionVisible && Trip.Riding!=host && game.TicketRiders(11)==2,
                     "no cross-station marker or position shortcut");
+                // Let the real guest boarding pose reach the host before either
+                // player starts cycling the localized waiting views.
+                int initial=0;
                 if(host)
                 {
-                    for(int i=1;i<Words.Codes.Length;i++)
-                    {
-                        typeof(Words).GetProperty("Current").SetValue(game.Text,i);
-                        yield return CompanionView("wait-"+Words.Codes[i],Page.Ride);
-                    }
-                    typeof(Words).GetProperty("Current").SetValue(game.Text,0);
+                    yield return Until(()=>game.CompanionArrival>0,"following local ETA",12);
+                    initial=ArrivalSample("first");
+                    Check(initial>30,"initial ETA to the hub");
                 }
-                yield return CompanionView("waiting",Page.Ride);
+                else yield return Until(()=>Marked("host.eta.first"),"leader sees guest aboard",35);
+                yield return TrackFour("waiting");
+                yield return Until(()=>Marked(other+".track.waiting"),"both ready for waiting views",24);
+                int original=game.Text.Current;
+                Check(Words.Codes[original]==(host?"en":"ja"),"waiting language");
+                var language=typeof(Words).GetProperty("Current");
+                try
+                {
+                    // Both defaults first, then all other languages. The train
+                    // and the independent clocks keep running throughout.
+                    for(int n=0;n<Words.Codes.Length;n++)
+                    {
+                        int index=host?n:n==0?original:n==original?0:n;
+                        language.SetValue(game.Text,index);
+                        yield return CompanionView(n==0?"waiting":"wait-"+Words.Codes[index],Page.Ride);
+                        Check(game.Text.Current==index && game.Connection==cue && game.ConnectionTrack==4 &&
+                            !game.CompanionVisible && Trip.Riding!=host && game.TicketRiders(11)==2,
+                            "waiting for reunion "+Words.Codes[index]);
+                        string step=".waitview."+n.ToString(Invariant);
+                        Mark(role+step,Words.Codes[index]);
+                        yield return Until(()=>Marked(other+step),"waiting views "+step,18);
+                    }
+                }
+                finally {language.SetValue(game.Text,original);}
+                Mark(role+".split.language",Words.Codes[game.Text.Current]);
+                if(host)
+                {
+                    yield return Until(()=>game.CompanionArrival<initial && game.CompanionArrival>0,"ETA ticks",5);
+                    Check(ArrivalSample("last")<initial,"countdown during localized views");
+                }
                 Mark(role+".split.waiting",cue.ToString());
-                yield return Until(()=>Marked(other+".split.waiting"),"other side of the meeting point",26);
+                yield return Until(()=>Marked(other+".split.waiting"),"other side of the meeting point",50);
             }
             if(MissDeparture && !host)yield return Waiting();
             yield return ExitAt("御茶ノ水",TransferPhase.LeaveFirst);
@@ -143,6 +204,7 @@ namespace Shiosai.NetworkLab
                 yield return Until(()=>game.Connection==DepartureCue.Change,"walk to other platform",6);
                 Check(ticket.Phase==TransferPhase.Walk && Trip.Line.Code=="JB" && journal.TicketCount==0 &&
                     game.TicketRiders(11)==2 && Trip.Stop.Name=="御茶ノ水","independent first arrival");
+                yield return TrackFour("local");
                 yield return CompanionView("local",Page.Ride);
                 Mark(role+".finish.local","JB 御茶ノ水 Walk stamps=0");
             }
@@ -164,6 +226,12 @@ namespace Shiosai.NetworkLab
                 Mark("rapid.open");
             }
             else yield return Until(()=>Marked("rapid.open") && Trip.Boarding,"rapid platform",150);
+            if(MissDeparture)
+            {
+                yield return TrackFour("boarding");
+                yield return Until(()=>Marked(other+".track.boarding") && game.ConnectionTrack==4,
+                    "both ready on track 4",5);
+            }
             Check(Trip.Use()==Action.Board,"rapid boarding");
             Trip.Yaw=host?180:0;
             yield return Until(()=>{

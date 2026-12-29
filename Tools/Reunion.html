@@ -65,6 +65,15 @@ table{width:100%;border-collapse:collapse;margin:11px 0;font-size:13px;text-alig
 td,th{border-bottom:1px solid var(--line);padding:8px 4px}td:first-child,th:first-child{text-align:left;padding-left:0}th{color:var(--dim)}
 td:nth-child(2){color:var(--green);font-weight:700}
 summary{font-weight:650}#feedback{font-weight:650;color:var(--green)}#feedback.error{color:var(--orange)}
+.interview,.opinions{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.interview details{border:1px solid var(--line);padding:0 12px 10px;border-radius:7px;margin-top:9px;background:#f2f6ef}
+.interview summary{padding:12px 0 0;min-height:34px}
+.interview summary span{float:right;font-size:13px;font-weight:550;color:var(--dim)}
+.interview button{margin-top:12px}
+.interview .check{grid-template-columns:minmax(0,1fr) 192px}
+.opinions td:nth-child(2){color:inherit;font-weight:500}
+.opinions table:last-of-type th{letter-spacing:0}
+@media(max-width:950px){.interview .check{grid-template-columns:1fr}}
 footer{margin-top:16px}
 @media(max-width:880px){.wrap{padding-inline:15px}.grid{grid-template-columns:1fr}.stations div{font-size:16px}}
 @media(max-width:710px){#slots{grid-template-columns:repeat(4,minmax(0,1fr))}#progress div{padding:0 6px;text-align:center}#progress dt{font-size:12px}dd{font-size:23px}article,aside{padding:15px}
@@ -88,7 +97,8 @@ footer{margin-top:16px}
 <label>Study design<select id="design"><option value="pilot">8 pairs · Guide only</option><option value="compare">16 pairs · Guide vs standard HUD</option></select></label>
 <p>Each group has four pairs per route. Each role misses the train twice per route. Compare only if two otherwise equivalent configurations are available.</p>
 <label>Optional private price question<select id="price"><option value="0">No price question</option><option value="999">$9.99 per person</option><option value="1299">$12.99 per person</option></select></label>
-<p>One hypothetical US price for every pair. The Playtest is free. Ask each person separately and retain only the combined response.</p>
+<p>One hypothetical US price for every pair. The Playtest is free. Retain only the combined price response.</p>
+<p>With separate permission, ask each friend privately about their main reason to buy and how reliable the marker and countdown felt. These questions are optional at any price.</p>
 <label class="give"><input type="checkbox" id="agree">I will reserve assignments in order, include failed starts and honor withdrawals. I have read the protocol.</label>
 <button id="lock" class="primary" disabled>Lock plan &amp; save JSON</button>
 <p class="tiny">The local file includes the randomized order. Keep the original private. Do not reshuffle after recruiting.</p>

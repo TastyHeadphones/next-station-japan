@@ -388,8 +388,7 @@ namespace Shiosai
             {
                 if(d.Pair && s!=sign)continue;
                 int direction=d.Pair?sign:-s;
-                int num=direction>0?TokyoLayout.At(line,line.Stops[line.Index("大手町")]).Forward:
-                                     TokyoLayout.At(line,line.Stops[line.Index("大手町")]).Reverse;
+                int num=InterchangeTrack.Number(line,line.Index("大手町"),direction);
                 string dest=line.Direction(0,direction);
                 for(int k=-1;k<=1;k+=2)
                 {

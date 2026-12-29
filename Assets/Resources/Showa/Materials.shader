@@ -513,6 +513,25 @@ Shader "Showa/Station and rolling stock"
                     float chip=hash(floor(masonry));
                     float mortar=joints(masonry,float2(.013,.021));
                     albedo*=lerp(.62+chip*.49,.37,mortar);
+                    if(_ShowaDetail>=1 && q.x < -53 && q.x > -55.2)
+                    {
+                        // Dirt follows the joints and capillary marks stay
+                        // anchored to the quay across the JB / JC frame swap.
+                        float2 wash=MAP(_Concrete,q.zy*float2(.079,.013)).rg;
+                        float streak=smoothstep(.39,.63,wash.r*.74+grit*.26);
+                        float pipe=abs(frac(q.z/32.4+.5)-.5)*32.4;
+                        float runoff=bands(pipe,1.23)*(1-smoothstep(-5.0,-3.1,q.y));
+                        float lime=smoothstep(.32,.61,wash.g)*(1-smoothstep(3.8,7.5,q.y));
+                        float growth=saturate(streak*.49+lime*.31+runoff*.74);
+                        albedo*=lerp(float3(1.17,1.13,1.04),float3(.32,.48,.34),growth);
+                        albedo*=1-.6*bands(q.y-7.06,2.8)-.3*bands(pipe,3.8);
+                        if(_ShowaDetail>=2)
+                        {
+                            float2 flow=MAP(_Concrete,q.zy*float2(.31,.059)).rg;
+                            albedo*=.74+flow.r*.48;
+                            albedo*=1-.51*bands(q.y-6.04,2.2)*flow.g;
+                        }
+                    }
                     float wetEdge=1-smoothstep(-10.2,-8.4,q.y+grit*.72);
                     albedo*=lerp(float3(1,1,1),float3(.18,.29,.19),wetEdge);
                 }

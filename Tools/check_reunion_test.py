@@ -1,5 +1,9 @@
 """Offline regression tests for the ticket 11 missed-departure report."""
+import struct
+import tempfile
 import unittest
+import zlib
+from pathlib import Path
 
 if __package__:
     from . import check_journey as journey
@@ -24,8 +28,10 @@ def observations():
         (222.83, "guest.split.departure", "1093.385"),
         (222.83, "guest.split.interval", "126.547"),
         (223.21, "guest.pair.aboard", "ticket=11 partner=11 page=Ride"),
-        (223.59, "guest.split.waiting", "Regroup"),
-        (226.79, "host.split.waiting", "WaitHere"),
+        (223.35, "host.eta.first", "109 1093.385 111.152 1096.000"),
+        (231.35, "host.eta.last", "101 1093.385 111.152 1104.000"),
+        (231.45, "guest.split.waiting", "Regroup"),
+        (231.55, "host.split.waiting", "WaitHere"),
         (334.43, "guest.finish.local", "JB 御茶ノ水 Walk stamps=0"),
         (338.91, "host.split.rejoined", "WaitDoors"),
         (339.04, "guest.split.rejoined", "WaitDoors"),
@@ -41,7 +47,18 @@ def observations():
         (518.22, "host.journal", "11 x 1"),
         (518.35, "guest.journal", "11 x 1"),
     )
-    return {key: {"seconds": t, "value": text} for t, key, text in rows}
+    steps = {key: {"seconds": t, "value": text} for t, key, text in rows}
+    for role, codes in (("host", "en zh-Hans ru es-ES pt-BR de fr ja pl ko"),
+                        ("guest", "ja zh-Hans ru es-ES pt-BR de fr en pl ko")):
+        for key, time in (("missed", 128.97), ("aboard", 129.30 if role=="host" else 222.95),
+                          ("local", 207.55 if role=="host" else 334.21), ("waiting", 223.52),
+                          ("crossing", 338.86), ("boarding", 402.02)):
+            steps[f"{role}.track.{key}"] = dict(seconds=time, value="4")
+        steps[f"{role}.split.arrival"] = dict(seconds=338.88, value="-1")
+        steps[f"{role}.split.language"] = dict(seconds=231.23, value=codes.split()[0])
+        for n, code in enumerate(codes.split()):
+            steps[f"{role}.waitview.{n}"] = dict(seconds=round(224+n*.8,2), value=code)
+    return steps
 
 
 def companion_report():
@@ -79,6 +96,59 @@ def companion_report():
 
 
 class ReunionReports(unittest.TestCase):
+    def test_track_language_and_cleared_arrival(self):
+        for key in observations():
+            if any(part in key for part in (".track.", ".waitview.", ".split.language", ".split.arrival")):
+                steps = observations()
+                steps[key]["value"] = "3"
+                with self.subTest(key=key), self.assertRaises(RuntimeError):
+                    journey.verify_reunion(steps)
+
+    def test_remaining_seconds_follow_guest_service_and_count_down(self):
+        for value in ("", "108", "nan 1093.385 111 1096", "9 966.838 111.152 1068.9",
+                      "109 1093.385 111.152 nan", "109 1093.385 111.152 1103.000",
+                      "109 1093.385 111.152 1096.000", "101 1093.385 119.152 1112.000"):
+            steps = observations()
+            steps["host.eta.last"]["value"] = value
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                journey.verify_reunion(steps)
+        steps = observations()
+        steps["host.eta.first"]["value"] = "30 1093.385 111.152 1175.000"
+        steps["host.eta.last"]["value"] = "22 1093.385 111.152 1183.000"
+        with self.assertRaises(RuntimeError):
+            journey.verify_reunion(steps)
+
+    def test_missed_capture_inventory_and_distinct_hashes(self):
+        def chunk(kind, payload):
+            return struct.pack(">I",len(payload))+kind+payload+struct.pack(">I",zlib.crc32(kind+payload))
+        def png(i):
+            raw = (b"\0"+bytes((i,10,20))*640)*360
+            return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",640,360,8,2,0,0,0))
+                    +chunk(b"IDAT",zlib.compress(raw,1))+chunk(b"IEND",b""))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            views = root/"views"
+            views.mkdir()
+            phases = (*journey.COMPANION_VIEWS, *journey.FINISH_VIEWS, "open", "missed", "waiting")
+            names = {f"{phase}-{role}.png" for phase in phases for role in ("host","guest")}
+            for code in "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split():
+                if code != "en":
+                    names.update((f"ticket-{code}-host.png", f"wait-{code}-host.png"))
+                if code != "ja":
+                    names.add(f"wait-{code}-guest.png")
+            for i, name in enumerate(sorted(names)):
+                (views/name).write_bytes(png(i))
+            hashes = journey.save_views(root, root/"out", "companion", missed=True)
+            self.assertEqual(len(set(hashes.values())),63)
+            self.assertEqual(set(hashes),names)
+            guest = views/"wait-en-guest.png"
+            guest.write_bytes((views/"waiting-guest.png").read_bytes())
+            with self.assertRaisesRegex(RuntimeError,"Duplicate"):
+                journey.save_views(root,root/"bad","companion",missed=True)
+            guest.unlink()
+            with self.assertRaisesRegex(RuntimeError,"63"):
+                journey.save_views(root,root/"bad","companion",missed=True)
+
     def test_consecutive_locals_one_rapid_and_individual_journals(self):
         journey.verify_companion(companion_report(), missed=True)
 

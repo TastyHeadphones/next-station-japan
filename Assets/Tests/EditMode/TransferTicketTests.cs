@@ -228,6 +228,69 @@ namespace Shiosai.Tests
             Assert.That(journal.Stamp(run),Is.False);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(11)]
+        [TestCase(12)]
+        public void CountdownBelongsOnlyToTheArrivingTrain(int ordinal)
+        {
+            Start(ordinal);
+            ToHub();
+            if(ordinal<=8)ToSecond(ticket.SecondDirection);
+            else Walk((ordinal==11?-1:1)*11.9f,trip.Kanda.Position.z);
+            var first=ticket.First;
+            var late=new TokyoTrip(first,ticket.Origin,ticket.FirstDirection);
+            var clock=first.Timetable;
+            int sign=ticket.FirstDirection;
+            double origin=clock.Offset(ticket.Origin,sign)+12*clock.Interval;
+            double end=origin;
+            for(int i=ticket.Origin;i!=ticket.FirstHub;i+=sign)
+                end+=clock.Duration(i,sign);
+            Pose Packet()
+            {
+                var p=TokyoPresence.Describe(late);
+                p.ticket=(byte)ordinal;
+                return p;
+            }
+            void At(double now)
+            {
+                trip.SyncTo(now);
+                late.SyncTo(now);
+                Observe();
+            }
+            int Estimate(Pose p)=>CompanionDeparture.ArrivalSeconds(trip,run,p);
+            At(origin+4);
+            Assert.That(Estimate(Packet()),Is.EqualTo(-1),"still on the first platform");
+            Assert.That(late.Use(),Is.EqualTo(Action.Board));
+            Assert.That(Estimate(Packet()),Is.EqualTo((int)System.Math.Ceiling(end-origin-4)));
+            var wrong=Packet();
+            wrong.ticket=0;
+            Assert.That(Estimate(wrong),Is.EqualTo(-1));
+            var invalid=Packet();
+            invalid.arrival+=1;
+            Assert.That(Estimate(invalid),Is.EqualTo(-1));
+            double stop=origin;
+            for(int i=ticket.Origin;i!=ticket.FirstHub;i+=sign)
+            {
+                stop+=clock.Duration(i,sign);
+                At(stop-.31);
+                var old=Packet();
+                Assert.That(Estimate(old),Is.EqualTo((int)System.Math.Ceiling(end-stop+.31)));
+                At(stop+.31);
+                int expected=i+sign==ticket.FirstHub?-1:(int)System.Math.Ceiling(end-stop-.31);
+                Assert.That(Estimate(Packet()),Is.EqualTo(expected));
+                Assert.That(Estimate(old),Is.EqualTo(expected),"across a delayed position update");
+            }
+            Assert.That(Estimate(Packet()),Is.EqualTo(-1),"no estimate for walking time");
+            Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
+        }
+
         [Test]
         public void MeetingPointChangesOnlyWhenTheRapidDoorsClose()
         {

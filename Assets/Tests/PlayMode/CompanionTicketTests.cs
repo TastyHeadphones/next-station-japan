@@ -87,6 +87,8 @@ namespace Shiosai.Tests
                     Assert.That(game.CurrentTicket.Phase,Is.EqualTo(TransferPhase.BoardFirst));
                     Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(t.Ordinal));
                     Assert.That(game.TicketRiders(t.Ordinal),Is.EqualTo(2));
+                    Assert.That(game.ConnectionTrack,Is.EqualTo(
+                        InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection)),t.Id);
                     var me=TokyoPresence.Describe(game.Trip);
                     Assert.That(Journey.AtTicketStart(t,me),Is.True,t.Id);
                     Assert.That(TokyoPresence.Valid(game.Network1980,me,game.RailTime),Is.True,t.Id);
@@ -167,8 +169,12 @@ namespace Shiosai.Tests
                 Field("railEpoch").SetValue(game,t.First.Timetable.Offset(t.Origin,t.FirstDirection)+5-game.Clock);
                 Publish(11);
                 Assert.That(game.OpenCompanions() && game.ViewCompanionTicket(11) && game.StartTogether());
-                void Visible(bool expected)=>Assert.That(game.Connection,
-                    Is.EqualTo(expected?DepartureCue.Board:DepartureCue.None));
+                void Visible(bool expected)
+                {
+                    Assert.That(game.Connection,Is.EqualTo(expected?DepartureCue.Board:DepartureCue.None));
+                    Assert.That(game.ConnectionTrack,Is.EqualTo(expected?4:0));
+                    Assert.That(game.CompanionArrival,Is.EqualTo(-1));
+                }
                 Visible(true);
                 rider.GetType().GetField("SeenAt").SetValue(rider,Time.unscaledTime-1.6f);
                 Visible(false);

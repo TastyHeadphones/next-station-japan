@@ -25,6 +25,8 @@ PLATFORM_PHASES = ("waiting", "boarded", "along", "moving", "clear")
 COMPANION_VIEWS = ("roster", "invitation", "paired", "hud", "walking", "expired", "offer",
                    "confirm", "platform", "doors", "aboard")
 TICKET_LANGUAGES = ("zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
+WAIT_LANGUAGES = {"host": ("en", *TICKET_LANGUAGES),
+                  "guest": ("ja", *("en" if code == "ja" else code for code in TICKET_LANGUAGES))}
 COMPANION_ID = "jp.shiosai.companiontrial"
 VIEW_HEADINGS = {"waiting": (96, -84), "boarded": (98, -82), "along": (102, -78), "moving": (144, -36)}
 
@@ -74,8 +76,12 @@ FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 def save_views(root, destination, case="platform", complete=False, missed=False):
     source = root / "views"
     companion = case == "companion"
+    if missed:
+        if not companion:
+            raise ValueError("Missed departure views require the companion case")
+        complete = True
     phases = COMPANION_VIEWS if companion else PLATFORM_PHASES
-    if complete or missed:
+    if complete:
         phases = phases + FINISH_VIEWS
     if missed:
         phases += ("open", "missed", "waiting")
@@ -83,7 +89,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
     if companion:
         expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
     if missed:
-        expected.update(f"wait-{code}-host.png" for code in TICKET_LANGUAGES)
+        for role, codes in WAIT_LANGUAGES.items():
+            expected.update(f"wait-{code}-{role}.png" for code in codes[1:])
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
@@ -317,13 +324,28 @@ def verify_reunion(steps):
             raise RuntimeError(f"Wrong onward platform for {role}")
         # The leader waits after leaving the local. The other passenger
         # reports the meeting point from inside the following local.
-        middle = ("finish.local", "split.waiting")
-        if role == "guest":
-            middle = middle[::-1]
-        phases = ("pair.doors", "split.open", "split.missed", "split.departure",
-                  "split.interval", "pair.aboard", *middle, "split.rejoined", "finish.crossing")
-        ordered(*(f"{role}.{phase}" for phase in phases), "rapid.open", f"{role}.split.rapid",
+        for phase in ("missed", "aboard", "local", "waiting", "crossing", "boarding"):
+            if event(f"{role}.track.{phase}")["value"] != "4":
+                raise RuntimeError(f"Wrong track for {role} at {phase}")
+        languages = WAIT_LANGUAGES[role]
+        views = tuple(f"waitview.{n}" for n in range(len(languages)))
+        if (tuple(event(f"{role}.{name}")["value"] for name in views) != languages or
+                value(role, "language") != languages[0]):
+            raise RuntimeError(f"Wrong waiting languages for {role}")
+        if value(role, "arrival") != "-1":
+            raise RuntimeError(f"Stale arrival after crossing for {role}")
+        local = ("track.local", "finish.local")
+        waiting = ("track.waiting", *views, "split.language", "split.waiting")
+        middle = local + waiting if role == "host" else waiting + local
+        phases = ("pair.doors", "split.open", "track.missed", "split.missed", "split.departure",
+                  "split.interval", "track.aboard", "pair.aboard", *middle,
+                  "track.crossing", "split.arrival", "split.rejoined", "finish.crossing")
+        ordered(*(f"{role}.{phase}" for phase in phases), "rapid.open", f"{role}.track.boarding", f"{role}.split.rapid",
                 f"{role}.finish.rapid", f"{role}.finish.stamp", f"{role}.journal")
+        other = "guest" if role == "host" else "host"
+        ordered(f"{role}.track.waiting", f"{other}.waitview.0")
+        for i in range(len(views)-1):
+            ordered(f"{role}.waitview.{i}", f"{other}.waitview.{i+1}")
 
     ordered("host.split.open", "guest.split.missed", "host.split.departure")
     ordered("guest.split.open", "host.split.missed", "guest.split.departure")
@@ -339,6 +361,24 @@ def verify_reunion(steps):
     first, following = number("host", "departure"), number("guest", "departure")
     if following <= first or abs(following - first - interval) > .01:
         raise RuntimeError("Did not take consecutive trains")
+    ordered("guest.split.departure", "host.eta.first", "host.track.waiting", "host.split.language",
+            "host.eta.last", "host.split.waiting")
+    samples = []
+    for phase in ("first", "last"):
+        try:
+            raw, service, duration, now = event("host.eta." + phase)["value"].split()
+            remaining = int(raw)
+            service, duration, now = map(float, (service, duration, now))
+        except ValueError as error:
+            raise RuntimeError("Invalid companion arrival sample") from error
+        if (not all(map(math.isfinite, (service, duration, now))) or abs(service-following) > .01
+                or not 0 < remaining <= duration or not service <= now < service+duration
+                or abs(service+duration-now-remaining) > 1.06):
+            raise RuntimeError("Arrival estimate does not match the following local")
+        samples.append((remaining, duration, now))
+    start, end = samples
+    if not (start[0] > 30 and start[0] > end[0] and start[1] == end[1] and start[2] < end[2]):
+        raise RuntimeError("Expected a real countdown to the late passenger's arrival")
     rapid = (number("host", "rapid"), number("guest", "rapid"))
     if min(rapid) <= following:
         raise RuntimeError("Onward service must follow both local trains")

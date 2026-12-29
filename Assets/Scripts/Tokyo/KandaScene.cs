@@ -53,14 +53,6 @@ namespace Shiosai
             return camera is >North and <South;
         }
 
-        static void Frame(TokyoTrip t,out Vector3 origin,out Quaternion rotation)
-        {
-            float pivot=t.Riding?t.Feet.z:0;
-            float d=pivot-StationZ(t);
-            rotation=Quaternion.Euler(0,-Yaw(t.Line.Code,d),0);
-            origin=Vector3.forward*pivot-rotation*Site(t.Line.Code,t.Direction,d);
-        }
-
         // Project passengers from car-local coordinates before the render pass.
         // The network tick runs before scene transforms are updated.
         internal static Quaternion CarPoint(TokyoTrip t,ref Vector3 point,float at)

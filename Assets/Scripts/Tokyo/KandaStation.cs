@@ -49,7 +49,7 @@ namespace Shiosai
                     Clock(g,skin,platform,x,t*21,clocks,(s>0?4:0)+(t>0?2:0));
                     for(int k=-1;k<=1;k++)
                     {
-                        int track=(s>0?1:3)+(t<0?1:0);
+                        int track=KandaWalk.Number(s==t?"JC":"JB",t);
                         Name(g,platform,x+1.87f*t,t,36*k+3,track);
                         Direction(g,platform,x+2.21f*t,36*k-9,track);
                     }
@@ -188,7 +188,19 @@ namespace Shiosai
             string route=rapid?"中央線  快速":"中央・総武線";
             string end=track switch {1=>"四ツ谷   Yotsuya",2=>"水道橋   Suidōbashi",
                 3=>"秋葉原   Akihabara",_=>"神田   Kanda"};
+            // Folded sheet frame with an overhanging rain lip, seam,
+            // enamel inset and a fastener through each corner.
             g.Box(x,2.692f,z,2.32f,.851f,.184f,Frame,Steel);
+            g.Box(x,3.123f,z,2.374f,.041f,.327f,0x63716b,Steel);
+            g.Box(x,2.253f,z,2.328f,.049f,.233f,0x313a37,Steel);
+            for(int endCap=-1;endCap<=1;endCap+=2)
+            {
+                float edge=x+1.14f*endCap;
+                g.Box(edge,2.692f,z,.042f,.839f,.245f,Nickel,Steel);
+                g.Box(x+.832f*endCap,3.17f,z,.132f,.079f,.13f,Frame,Steel);
+                for(int j=-1;j<=1;j+=2)
+                    g.Tube(x+1.078f*endCap,2.692f+.343f*j,z,.248f,.017f,0x8c8170,Steel,6);
+            }
             for(int s=-1;s<=1;s+=2)
             {
                 int yaw=s<0?0:180;

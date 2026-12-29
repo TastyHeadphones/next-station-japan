@@ -259,3 +259,6 @@ pairNext|Take the next train|乘下一班车|Садитесь на следую�
 pairMeet|Meet your companion at|会合地点|Место встречи|Punto de encuentro|Ponto de encontro|Treffpunkt|Point de rencontre|待ち合わせ場所|Miejsce spotkania|만날 곳
 pairHold|Wait here for your companion|在此等候同伴|Дождитесь спутника здесь|Espera aquí a tu acompañante|Espere sua dupla aqui|Hier auf Begleitung warten|Attendez votre ami ici|ここで同行者を待つ|Zaczekaj tu na drugą osobę|여기서 동행을 기다리세요
 pairSignal|Waiting for an update|正在等待更新|Ждём обновления|Esperando datos|Aguardando atualização|Warte auf Aktualisierung|En attente de nouvelles|更新待ち|Czekanie na aktualizację|정보 갱신 대기 중
+changeTrack|Track {0}|{0}号站台|Путь {0}|Vía {0}|Via {0}|Gleis {0}|Voie {0}|{0}番線|Tor {0}|{0}번 승강장
+trainDue|Companion’s train arrives in|同伴列车到站还需|До прибытия спутника|Su tren llega en|O trem da sua dupla chega em|Zug der Begleitung in|Train du partenaire dans|同行者の電車が到着するまで|Przyjazd pociągu towarzysza za|동행 열차 도착까지
+routeCount|Passengers on this route|同路线乘客|Пассажиров на маршруте|Viajeros en esta ruta|Passageiros nesta rota|Auf dieser Route unterwegs|Voyageurs sur ce trajet|同じ経路の乗客|Pasażerowie na tej trasie|같은 경로의 승객

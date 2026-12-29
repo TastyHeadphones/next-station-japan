@@ -429,7 +429,7 @@ namespace Shiosai
                         MarunouchiDestination(x,d,k);
                         continue;
                     }
-                    int platform=hand>0?layout.Forward:layout.Reverse;
+                    int platform=InterchangeTrack.Number(line,index,hand);
                     float shift=platform>0?-k*hand*.226f:0;
                     if(platform>0)
                     {

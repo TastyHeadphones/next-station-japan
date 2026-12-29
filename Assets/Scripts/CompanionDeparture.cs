@@ -63,6 +63,23 @@ namespace Shiosai
             return otherAboard?JoinTrain:Board;
         }
 
+        // This is the other train's arrival at the change, not the time
+        // needed to alight or walk. Keep the timestamp of the actual run
+        // even when a later train is already boarding at the origin.
+        public static int ArrivalSeconds(TokyoTrip trip,TransferRun run,Pose peer)
+        {
+            if(Read(trip,run,peer)!=WaitHere)return -1;
+            var route=run.Ticket;
+            if(Locate(route,peer,trip.SyncSeconds)!=Where.FirstTrain || peer.stop==route.FirstHub)
+                return -1;
+            double arrival=peer.arrival;
+            int sign=route.FirstDirection;
+            for(int i=peer.stop;i!=route.FirstHub;i+=sign)
+                arrival+=route.First.Timetable.Duration(i,sign);
+            double remaining=arrival-trip.SyncSeconds;
+            return remaining>0?(int)Math.Ceiling(remaining):-1;
+        }
+
         public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer)
         {
             if(trip==null || !trip.Shared || run==null || run.WrongWay ||
@@ -107,23 +124,74 @@ namespace Shiosai
 
     public sealed partial class Journey
     {
-        // Never infer or display a connection from a previous companion.
-        public DepartureCue Connection
+        // The boarding cue, platform and countdown share one consent
+        // boundary. Nothing persists after a ticket or pairing ends.
+        bool ConnectionPeer(out Pose pose)
         {
-            get
+            var p=Partner;
+            pose=default;
+            if(!InTokyo || !TicketActive || companion.State!=CompanionState.Paired ||
+               !CompanionAllowed(p) || !CompanionFresh(p) || Time.unscaledTime-p.SeenAt>=1.5f)
+                return false;
+            pose=p.Pose;
+            return true;
+        }
+
+        public DepartureCue Connection=>ConnectionPeer(out var pose)?
+            CompanionDeparture.Read(Trip,CurrentTicket,pose):None;
+        public int CompanionArrival=>ConnectionPeer(out var pose)?
+            CompanionDeparture.ArrivalSeconds(Trip,CurrentTicket,pose):-1;
+
+        static int OnwardTrack(TransferTicket t)=>
+            InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection);
+
+        public int ConnectionTrack=>Connection is None or FinishApart ||
+            CurrentTicket.Phase is TransferPhase.RideSecond or TransferPhase.LeaveSecond?
+            0:OnwardTrack(CurrentTicket.Ticket);
+
+        string TrackText(int track)=>string.Format(L("changeTrack"),track);
+
+        // Match the colour, number and first stop on the platform signs.
+        // The countdown here belongs only to the arriving companion.
+        void MeetingBoard(TransferTicket t,float x,float y)
+        {
+            var line=t.Second;
+            int track=OnwardTrack(t);
+            int arrival=CompanionArrival;
+            string station=Call(line.Stops[t.SecondHub]);
+            string next=Call(line.Stops[t.SecondHub+t.SecondDirection]);
+            float h=arrival<0?106:144;
+            Box(x,y,321,h,Charcoal,.95f,5);
+            Box(x,y+8,4,h-16,line.Colour);
+            Write(L("pairMeet"),x+14,y+3,294,29,16,Mint,true);
+            y+=29;
+            float left=x+14;
+            if(track>0)
             {
-                var p=Partner;
-                if(!InTokyo || !TicketActive || companion.State!=CompanionState.Paired ||
-                   !CompanionAllowed(p) || !CompanionFresh(p) || Time.unscaledTime-p.SeenAt>=1.5f)
-                    return None;
-                return CompanionDeparture.Read(Trip,CurrentTicket,p.Pose);
+                Box(left,y+10,52,56,Linen,1,3);
+                Box(left,y+10,52,6,line.Colour);
+                Center(track.ToString(),left,y+15,52,50,31,Charcoal,true);
+                left+=64;
             }
+            float w=x+309-left;
+            Write(station,left,y+5,w,34,19,Linen,true);
+            Write(Route(line)+"   →   "+next,left,y+37,w,30,16,Brass);
+            if(arrival<0)return;
+            Box(x+14,y+74,293,1,0x63706b);
+            Write(L("trainDue"),x+14,y+77,224,33,16,Mint);
+            Right(Seconds(arrival),x+242,y+77,65,33,18,Mint,true);
         }
 
         void DepartureBoard(DepartureCue cue,float x,float y)
         {
             var run=CurrentTicket;
             var t=run.Ticket;
+            bool meeting=cue is Regroup or Change or WaitHere;
+            if(meeting)
+            {
+                MeetingBoard(t,x,y);
+                return;
+            }
             bool finish=cue==FinishApart || run.Phase is TransferPhase.RideSecond or TransferPhase.LeaveSecond ||
                 cue==NextService && run.Phase==TransferPhase.BoardSecond;
             bool second=run.Phase is TransferPhase.Walk or TransferPhase.BoardSecond || finish;
@@ -138,21 +206,31 @@ namespace Shiosai
             };
             string act=L(key);
             if(cue is Board or JoinTrain)act=(UnityEngine.InputSystem.Gamepad.current==null?"E":"A")+"    "+act;
-            string via=Route(t.Second)+"   →   "+Towards(t.Second,t.SecondHub,t.SecondDirection);
             string detail=cue switch
             {
                 Together=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
                 NextService=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
-                WaitHere or Change or Regroup=>station+"    /    "+via,
                 FinishApart or GetOff=>station,
                 _=>Route(line)+"   →   "+Towards(line,Trip.Index,Trip.Direction)
             };
-            if(cue==Regroup && !finish || cue==Change)line=t.Second;
             int ink=cue is Together or Board or JoinTrain or WaitDoors?Mint:Brass;
             Box(x,y,321,75,Charcoal,.95f,5);
             Box(x,y+8,4,59,line.Colour);
             Write(act,x+14,y+4,timetable?222:294,34,18,ink,true);
             Write(detail,x+14,y+37,294,29,16,Linen);
+            if(cue==NextService && !second)
+            {
+                // The train to catch and the later meeting point use
+                // different tracks. Label the change explicitly.
+                int track=OnwardTrack(t);
+                if(track>0)
+                {
+                    Box(x,y+79,321,41,Charcoal,.95f,4);
+                    Box(x,y+85,4,29,t.Second.Colour);
+                    Write(L("switch")+"    "+TrackText(track),x+14,y+82,180,35,16,Brass,true);
+                    Right(Call(t.Second.Stops[t.SecondHub]),x+200,y+82,108,35,16,Linen);
+                }
+            }
             if(!timetable)return;
             // After the doors shut, count down to the next service even
             // during the final seconds before this one starts moving.

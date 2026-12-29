@@ -37,11 +37,83 @@ namespace Shiosai
         public static float Yaw(string code,float distance)=>
             code=="M"?90:code=="JC"?180:-Turn(distance)*Mathf.Rad2Deg;
 
+        public static void Frame(TokyoTrip t,out Vector3 origin,out Quaternion rotation)
+        {
+            float pivot=t.Riding?t.Feet.z:0;
+            float d=pivot-StationZ(t);
+            rotation=Quaternion.Euler(0,-Yaw(t.Line.Code,d),0);
+            origin=Vector3.forward*pivot-rotation*Site(t.Line.Code,t.Direction,d);
+        }
+
         static void Beam(ShowaMesh g,Vector3 a,Vector3 b,float w,float h,int colour,int finish=Steel)
         {
             var d=b-a; var c=(a+b)*.5f;
             float pitch=-Mathf.Asin(d.y/d.magnitude)*Mathf.Rad2Deg;
             g.Box(c.x,c.y,c.z,w,h,d.magnitude+.009f,colour,finish,pitch,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg);
+        }
+
+        // Cast coping, a safety railing and drain outlets on the far bank.
+        // Stop short of the eastern abutment. The subway crosses at z=173.
+        static void Quay(ShowaMesh g,Transform parent)
+        {
+            const float face=-53.86f;
+            const int paint=0x485650;
+            for(int bay=-12;bay<=12;bay++)
+            {
+                float z=bay*10.8f;
+                if(Mathf.Abs(z)>99)continue;
+                // Ochre stone coping above a darker drip course.
+                g.Box(face,7.18f,z,.27f,.17f,10.8f,0x53524b,Cement);
+                g.Box(face+.08f,7.31f,z,.37f,.16f,10.8f,0xb1a080,Cement);
+                g.Tube(face-.36f,8.81f,z,10.81f,.059f,paint,Steel,7);
+                g.Tube(face-.36f,8.16f,z,10.81f,.033f,paint,Steel,6);
+                for(int j=0;j<4;j++)
+                {
+                    float along=z-5.4f+j*2.7f;
+                    g.Box(face-.36f,8.21f,along,.093f,1.19f,.093f,paint,Steel);
+                    g.Box(face-.36f,7.78f,along,.28f,.26f,.28f,0x938c7c,Cement);
+                }
+                if(bay%3!=0)continue;
+                // A pair of straps holds a cast iron downpipe clear of the
+                // masonry. A flared rim and a dark aperture terminate it.
+                float x=face+.13f;
+                g.Rod(new(x,-4.4f,z),new(x,7.38f,z),.14f,0x424843,Steel,9);
+                for(int i=0;i<5;i++)
+                {
+                    float y=6.4f-i*2.48f;
+                    g.Box(face,y,z,.39f,.141f,.54f,0x62564a,Steel);
+                    g.Rod(new(x,y-.09f,z),new(x,y+.09f,z),.184f,0x67503f,Steel);
+                }
+                g.Rod(new(x,-4.33f,z),new(x+.61f,-4.98f,z),.15f,0x3e4843,Steel);
+                g.Rod(new(x+.48f,-4.84f,z),new(x+.65f,-5.02f,z),.185f,0x88684e,Steel);
+                g.Rod(new(x+.64f,-5.01f,z),new(x+.66f,-5.03f,z),.138f,Black);
+            }
+            g.Bake("Quay • parapet and storm drains",parent);
+
+            // Carry the cables below the top of the railway fence, out
+            // of the walking envelope and clear of the rapid track.
+            for(int bay=-8;bay<8;bay++)
+            {
+                float z=bay*12+6;
+                g.Tube(-17.44f,-.76f,z,12,.069f,0x423c34,Steel,7);
+                g.Tube(-17.44f,-.92f,z,12,.046f,0x292f31,Steel,7);
+                for(int j=-2;j<2;j++)
+                {
+                    float along=z+j*3;
+                    g.Box(-17.42f,-1.297f,along,.412f,.284f,.419f,0x958c79,Cement);
+                    g.Box(-17.42f,-1.138f,along,.302f,.048f,.302f,0x634633,Steel);
+                    g.Box(-17.42f,.281f,along,.113f,.045f,.131f,0x9b8e79,Steel);
+                    g.Box(-17.362f,-.831f,along,.105f,.381f,.112f,0x8c7561,Steel);
+                    if(j==0)
+                    {
+                        g.Box(-17.351f,-.108f,along,.069f,.401f,.65f,0xd7c79f,Enamel);
+                        for(int stripe=-1;stripe<=1;stripe++)
+                            g.Box(-17.308f,-.108f,along+stripe*.194f,.019f,.389f,.101f,
+                                0x363731,Steel,pitch:23);
+                    }
+                }
+            }
+            g.Bake("Track 4 • line cables and guardrail",parent);
         }
 
         internal static void Build(Transform root,Material skin,Material foliage)
@@ -125,6 +197,7 @@ namespace Shiosai
                 g.Box(x,MetroY+.92f,MetroZ,.92f,4.89f,.3f,0x858579,Steel);
             }
             g.Bake("Stone walls and portal heads",root);
+            Quay(g,root);
             MetroBridge(g,root);
             for(int z=-450;z<414;z+=72)
             {

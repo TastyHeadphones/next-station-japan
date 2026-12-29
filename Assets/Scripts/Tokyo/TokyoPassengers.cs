@@ -78,6 +78,22 @@ namespace Shiosai
             return false;
         }
 
+        void KandaPlatforms(TokyoTrip t,float hour,int crowdLimit)
+        {
+            KandaRail.Frame(t,out var origin,out var rotation);
+            float bearing=rotation.eulerAngles.y;
+            for(int i=0;i<18;i++)
+            {
+                int slot=i%9;
+                var person=people[Regulars+i];
+                bool visible=slot<crowdLimit/4;
+                if(person.Body.gameObject.activeSelf!=visible)person.Body.gameObject.SetActive(visible);
+                if(!visible)continue;
+                var site=KandaWalk.PassengerSite(i<9?1:-1,slot,hour,out float yaw,out bool walking);
+                person.Pose(origin+rotation*site,yaw+bearing,false,walking);
+            }
+        }
+
         public void Place(TokyoTrip t,float hour,int crowdLimit)
         {
             var line=t.Line;
@@ -105,6 +121,14 @@ namespace Shiosai
                     person.ReadPaper(count>2 && i==(1-(car&1)));
                     person.Pose(seat,yaw,true,false);
                 }
+            }
+            // Neither neighbouring station is visible here. Keep the same
+            // two groups through arrival, transfer and departure.
+            if(atTracks && (KandaWalk.Available(line,t.Stop) || KandaWalk.Available(line,t.Next)) &&
+                Mathf.Abs(KandaRail.StationZ(t))<t.Half+115)
+            {
+                KandaPlatforms(t,hour,crowdLimit);
+                return;
             }
             for(int j=0;j<2;j++)
             {

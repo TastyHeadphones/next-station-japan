@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.6.1
+Next Station Japan   /   Steam Playtest   /   0.6.2
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -142,3 +142,8 @@ take the next departure and meet on the platform for the second train.
 The first passenger should wait there. Look for both names on the same
 platform and board the onward service together. Each of you must get
 off at the last stop to earn your own stamp. No one needs to start over.
+
+Ticket 11 changes at Ochanomizu. Cross the island to track 4 for Kanda.
+The number beside the station name matches the large number overhead.
+While you wait, the green countdown shows when your companion’s local
+will reach the station. Allow time to walk across before boarding.

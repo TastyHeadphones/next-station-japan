@@ -211,6 +211,17 @@ namespace Shiosai
                 target="";
                 detail=Route(l)+"   →   "+Towards(l,0,run.NextDirection);
             }
+            // A printed track is useful in solo play too. A line can
+            // serve two sides of an island, and not every stop is signed.
+            if(!run.WrongWay && run.Phase is Walk or BoardSecond)
+            {
+                int number=OnwardTrack(t);
+                if(number>0)
+                {
+                    if(walkNow)target=TrackText(number)+"   /   "+target;
+                    else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
+                }
+            }
             float x=width*.5f-245;
             Box(x,26,490,94,Charcoal,.89f,5);
             Box(x+12,38,67,70,Linen,1,3);
@@ -223,7 +234,7 @@ namespace Shiosai
             if(riders>1)
             {
                 Box(x+102,121,286,30,Charcoal,.9f,4);
-                Center(L("ticketRiders")+"   "+riders,x+109,121,272,30,16,Linen);
+                Center(L("routeCount")+"   "+riders,x+109,121,272,30,16,Linen);
             }
         }
     }
