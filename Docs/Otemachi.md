@@ -82,6 +82,17 @@ These are 0.5.1 frame intervals in milliseconds. The native Metal test player ra
 
 The interval budget at 60 FPS is 16.67 ms. At Ultra, two platform intervals exceeded 33.33 ms. Other builds ran concurrently. These times include scheduling delays. They do not measure visible presentation or sustained play. Recheck in the foreground, on the intended hardware, at multiple resolutions and during real group rides. The archive in `Builds/LightingTest/Verification/Frames.json` has all the raw intervals.
 
+The 0.5.3 run repeated the same two 1280 × 720 views and 120 intervals per preset. Values again show median and 95th percentile in milliseconds. See `Builds/PassengerMapTest/Verification/Frames.json`.
+
+| Preset | Marunouchi platform | Chiyoda passage |
+| --- | ---: | ---: |
+| Low | 1.82 / 3.03 | 1.07 / 2.40 |
+| Balanced | 4.35 / 6.33 | 2.12 / 3.42 |
+| High | 5.24 / 7.21 | 2.55 / 4.18 |
+| Ultra | 7.01 / 9.06 | 4.57 / 6.43 |
+
+The recorded intervals were shorter than in the earlier run. Other processes, including Unity builds, ran concurrently. Differences in system load and the short measurement windows prevent attributing the change to a graphics optimization. Use a visible, extended ride on each target machine before setting minimum requirements.
+
 ## Implementation and checks
 
 [OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.

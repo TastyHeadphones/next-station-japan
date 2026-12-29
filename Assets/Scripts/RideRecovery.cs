@@ -39,6 +39,8 @@ namespace Shiosai
             {Fail("unavailable");return;}
             if(joinedOnce && InLobby && (!Compatible(lobby,out bool tokyo) || tokyo!=TokyoLobby))
             {Fail("incompatible");return;}
+            // Recheck before opening any socket, including after host migration.
+            if(!RequireSteamRelay()){Fail("unavailable");return;}
             roomOwner=owner;
             bool showProgress=Page==Page.Together;
             // A guest's current solo ride survives an unsuccessful connection.

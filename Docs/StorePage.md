@@ -20,7 +20,7 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 >
 > Choose one of six passengers and pick a jacket colour. Turn your passenger to see the details, try a wave or see how they look seated by the window.
 >
-> Step through the open doors, walk down the aisle and take a seat. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
+> Step through the open doors, walk down the aisle and take a seat. Unfold a paper guide to read the stops on your line and three others. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
@@ -96,11 +96,11 @@ Complete the general, mature content and AI sections against the actual uploaded
 
 **Proposed AI disclosure** · Pre-generated content is present. No live generation was identified. Check the [asset inventory](../ASSETS.md), [interface translations](../Assets/Resources/Passenger.txt) and final marketing content for additional uses before filing.
 
-> We used generative AI during development to create fictional advertising posters, building façade details and tree cutouts, and to help write and translate interface text. These assets are included with the game. The game does not generate AI content while you play.
+> We used generative AI during development to create fictional advertising posters, building façade details, tree cutouts and skin textures for six fictional adult passengers, and to help write and translate interface text. These assets are included with the game. The game does not generate AI content while you play.
 
 **Proposed online interaction notice** · Use if Steam sessions ship. Confirm the exact scope of player data, logging, deletion, support and abuse reporting with the operator. Provide a reviewed privacy notice through the appropriate Steamworks fields.
 
-> Online rides are hosted by players. Public groups can include strangers. Your Steam ID, display name, in-game position and appearance are shared with the group. Session text is visible to other players. Nearby voice chat is off by default. If you enable it, hold the talk key to send voice through the host to nearby passengers. Other players' names and communications may contain material you find objectionable.
+> Online rides are hosted by players. Public groups can include strangers. Your Steam ID, display name, in-game position, seated reading pose and appearance are shared with the group. Session text is visible to other players. Nearby voice chat is off by default. If you enable it, hold the talk key to send voice through the host to nearby passengers. Other players' names and communications may contain material you find objectionable.
 
 Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through the host](../Assets/Scripts/RideSession.cs) and [local controls](../Assets/Scripts/Social.cs) before promising moderation or privacy protections. Blocks are saved locally. Proximity controls delivery and does not guarantee a private conversation.
 
@@ -134,6 +134,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The [0.5.3 passenger preview](Passengers.md) shows the folding guide in use. Try the carriage reader as an opening image. Keep the Tokyo arcade in full-game material. Check the lettering on shop signs, including the bookshop, during the artwork review. Describe the locations as a historical interpretation. Do not claim photorealism, exact period plans or unique interiors at every stop.
 
 The 0.5.2 [local review](Launch.md) includes two opening sequences to compare. Start one with the river through a subway window and the other with the [Tokyo Station shops](TokyoCentral.md). Keep the arcade, descent and national railway platforms on the full-game page. Only the Ōtemachi view and subway crossing from those five scenes are in the demo. The 71-second silent take shows the actual walking distance between platforms. Use it to judge pacing before cutting the trailer. No store assets have been submitted.
 

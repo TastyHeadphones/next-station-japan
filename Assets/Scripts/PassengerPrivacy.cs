@@ -90,7 +90,10 @@ namespace Shiosai
             {
                 voiceEnabled=!voiceEnabled;
                 if(!voiceEnabled)
+                {
+                    InterruptVoice();
                     foreach(var p in peers.Values){p.Voice?.Dispose();p.Voice=null;}
+                }
                 SendConsent();
             }
             if(Button(L("chat")+"    "+L(textEnabled?"on":"off"),x,y+63,492,53,false,""))

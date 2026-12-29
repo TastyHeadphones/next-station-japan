@@ -48,7 +48,7 @@ namespace Shiosai
         const float Tau=2*Mathf.PI;
         const int Half=14,Stride=Half*2+10;
         // Passenger.shader reads these finishes on the existing shared mesh.
-        const int Strand=40,Lid=41,EyeSurface=42;
+        const int Strand=40,FaceSkin=43;
 
         public static int Skin(int style)=>(style%6) switch
         {
@@ -59,11 +59,9 @@ namespace Shiosai
         {
             var head=new PassengerHead(g,style%6);
             head.Sculpt();
-            head.Mouth();
             for(int s=-1;s<=1;s+=2)
             {
                 head.Ear(s);
-                head.Eye(s);
             }
             head.Hair();
             if(head.style is 0 or 3)head.Frames(period);
@@ -112,13 +110,16 @@ namespace Shiosai
         // Chin to cranium. The front has denser samples at the nose and orbits.
         // Each section gives elevation, half-width, front, temple, rear and nose.
         static readonly (float y,float w,float front,float side,float back,float bridge)[] Sections={
-            (-103,15,80,68,51,0),(-99,28,89,57,25,0),(-92,41,94,39,6,0),
+            (-106,12,78,67,52,0),(-101,26,88,54,30,0),(-94,39,93,38,7,0),
             (-80,55,96,17,-14,0),(-70,61,94,8,-31,0),(-62,64,92,3,-43,0),
-            (-55,67,96,0,-55,0),(-46,69,98,-1,-65,0),(-39,71,99,-2,-72,0),
+            (-55,67,96,0,-55,0),(-52,68,97,0,-59,0),(-49,69,98,-1,-62,0),
+            (-46,69,98,-1,-65,0),(-43,70,99,-2,-68,0),(-39,71,99,-2,-72,0),
             (-33,73,97,-3,-77,0),(-27,75,95,-3,-82,2),(-23,76,94,-3,-85,10),
             (-20,76,94,-3,-87,20),(-15,77,94,-3,-90,26),(-9,78,94,-3,-93,23),
-            (0,79,94,-4,-97,17),(9,79,94,-4,-101,11),(18,79,93,-5,-103,8),
-            (26,79,94,-5,-105,6),(35,79,97,-5,-106,4),(47,79,96,-5,-105,1),
+            (0,79,94,-4,-97,17),(7,79,94,-4,-100,12),(10,79,94,-4,-101,11),
+            (12,79,93.7f,-4,-101,10),(15,79,93.3f,-5,-102,9),(18,79,93,-5,-103,8),
+            (21,79,93,-5,-104,7),(24,79,93.6f,-5,-105,6),(26,79,94,-5,-105,6),
+            (31,79,96,-5,-105,5),(35,79,97,-5,-106,4),(47,79,96,-5,-105,1),
             (63,77,92,-5,-103,0),(80,73,84,-6,-97,0),(94,64,72,-7,-88,0),
             (108,49,54,-8,-71,0),(119,29,32,-8,-49,0)
         };
@@ -150,6 +151,9 @@ namespace Shiosai
                         +wing*9+cheek*(style==3?3:5)+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
+                    float lips=Falloff(x/26);
+                    z+=lips*(3.4f*Falloff((y+52)/5)+2.7f*Falloff((y+46)/4));
+                    z+=Falloff((x-eyeX)/17)*Falloff((y-18)/8)*3.6f;
                     int c=Mix(skin,0x713b2e,.26f*u*u+.4f*socket+.24f*temple+.21f*hollow
                         +.33f*Falloff((y+26)/7)*Falloff(x/23)+fold*(style==3?.29f:.14f)
                         +.26f*Falloff((y+61)/8)*Falloff(x/21));
@@ -159,17 +163,17 @@ namespace Shiosai
                     c=Mix(c,0xffd9af,.15f*Falloff(x/9)*Falloff((y+5)/27));
                     c=Mix(c,0x603328,Mathf.Clamp01((-y-73)/37)*(.42f+.26f*u));
                     if(style is 0 or 2 or 5)c=Mix(c,0x544a47,.21f*Falloff((y+69)/39));
-                    Point(i<0?-x:x,y,z,c);
+                    FacePoint(i<0?-x:x,y,z,c);
                 }
                 for(int i=1;i<10;i++)
                 {
                     float a=i*Mathf.PI/10;
-                    Point(w*Mathf.Cos(a),y,Mathf.Lerp(row.side,row.back,Mathf.Sin(a)),Mix(skin,0x6e4033,.21f));
+                    FacePoint(w*Mathf.Cos(a),y,Mathf.Lerp(row.side,row.back,Mathf.Sin(a)),Mix(skin,0x6e4033,.21f));
                 }
                 if(r>0)Join(first+(r-1)*Stride,Stride);
             }
-            int bottom=Point(0,-103,64,Mix(skin,0x69352a,.3f));
-            int top=Point(0,125,-10,skin),last=first+(Sections.Length-1)*Stride;
+            int bottom=FacePoint(0,-103,64,Mix(skin,0x69352a,.3f));
+            int top=FacePoint(0,125,-10,skin),last=first+(Sections.Length-1)*Stride;
             for(int i=0;i<Stride;i++)
             {
                 int j=(i+1)%Stride;
@@ -178,145 +182,32 @@ namespace Shiosai
             }
         }
 
-        // Project the small features onto the same cheek and brow contours.
-        float Depth(float x,float y)
-        {
-            int r=0;
-            while(r<Sections.Length-2 && Sections[r+1].y<y)r++;
-            float t=Mathf.InverseLerp(Sections[r].y,Sections[r+1].y,y);
-            int a=first+r*Stride;
-            for(int i=a;i<a+2*Half;i++)
-            {
-                var p=Vector3.Lerp(g.PassengerLocal(i),g.PassengerLocal(i+Stride),t);
-                var q=Vector3.Lerp(g.PassengerLocal(i+1),g.PassengerLocal(i+Stride+1),t);
-                if(x<=q.x)return Mathf.Lerp(p.z,q.z,Mathf.InverseLerp(p.x,q.x,x));
-            }
-            return 0;
-        }
+        // Landmark coordinates are in a 512 px tile, measured down from
+        // its top left. Register the eyes, nose and lips independently to
+        // the curved head. The back of the skull uses the base skin colour.
+        static readonly (float l,float r,float eye,float noseX,float noseY,float lipX,float lipY)[] Map={
+            (154,366,137,264,282,265,381), (160,359,154,266,300,266,387),
+            (154,368,142,264,278,263,370), (159,365,148,267,303,265,399),
+            (159,364,153,266,305,266,390), (163,370,151,270,302,269,399)
+        };
 
-        // A column through a ribbon, from its lower edge to its upper edge.
-        void Strip(int column,int count)
+        int FacePoint(float x,float y,float z,int colour)
         {
-            if(column==0)return;
-            int b=g.PassengerStart-count;
-            for(int i=0;i<count-1;i++,b++)Quad(b-count,b,b+1,b+1-count);
-        }
-
-        void Spot(float x,float y,float z,float w,float h,int bottom,int top,int finish=0)
-        {
-            int centre=Point(x,y,z+.5f,Mix(bottom,top,.5f),finish);
-            float baseZ=Depth(x,y);
-            for(int i=0;i<10;i++)
-            {
-                float a=Tau*i/10,dy=Mathf.Sin(a),u=x+w*Mathf.Cos(a),v=y+h*dy;
-                float contour=Depth(u,finish==Cabin?v:y)-baseZ;
-                Point(u,v,z+contour,Mix(bottom,top,.5f+.5f*dy),finish);
-            }
-            for(int i=0;i<10;i++)g.PassengerTriangle(centre,centre+1+i,centre+1+(i+1)%10);
-        }
-
-        void Eye(int side)
-        {
-            float x0=eyeX*side,y0=18+side*(style%2==0?.34f:-.23f);
-            float h=style switch {1=>4.9f,2=>3.95f,3=>3.6f,4=>4.7f,_=>4.25f};
-            int lash=Mix(hair,0x231717,.68f),shade=Mix(skin,0x6e3428,.43f);
-            int ivory=Mix(0xc7c2b8,skin,.18f);
-            // Store the displacement to a closed lid per vertex. Outer lid
-            // edges stay fixed; both eyes of a profile blink together.
-            int firstEye=g.PassengerStart;
-            for(int i=0;i<=12;i++)
-            {
-                float t=i/6f-1,arch=1-t*t,x=x0+t*14.8f;
-                float y=y0+t*side*(style==3?-.95f:.84f);
-                float low=y-h*.76f*arch,high=y+h*arch;
-                float z=Depth(x,y)+1.4f+3.2f*arch;
-                Point(x,low-3.1f*arch-.2f,Depth(x,low-3)+1.2f,Mix(skin,shade,.65f),Lid);
-                Point(x,low-1.6f*arch,z-.5f,Mix(skin,0xffc0a3,.27f),Lid);
-                Point(x,low-.2f,z-.3f,shade,Lid);
-                Point(x,high+.3f,z-.3f,lash,Lid);
-                Point(x,high+.7f+arch*1.35f,z+.2f,lash,Lid);
-                Point(x,high+3.6f*arch+1,Depth(x,high+4)+1.6f,skin,Lid);
-                Point(x,high+4.5f*arch+1,Depth(x,high+5)+1.25f,shade,Lid);
-                Strip(i,7);
-            }
-            int white=g.PassengerStart;
-            for(int i=0;i<=12;i++)
-            {
-                float t=i/6f-1,arch=1-t*t,x=x0+t*14.8f;
-                float y=y0+t*side*(style==3?-.95f:.84f);
-                float z=Depth(x,y)+1.6f+3.2f*arch;
-                int c=Mix(shade,ivory,Mathf.Sqrt(arch));
-                Point(x,y-h*.76f*arch-.1f,z,c,EyeSurface);
-                Point(x,y+h*arch+.1f,z,Mix(c,shade,.39f),EyeSurface);
-                Strip(i,2);
-            }
-            float iris=Depth(x0,y0)+5.5f;
-            Spot(x0,y0+.45f,iris,5.95f,h*.91f,0x38231e,0x130f10,EyeSurface);
-            Spot(x0,y0+.24f,iris+.55f,5.05f,h*.77f,0x976043,0x241516,EyeSurface);
-            Spot(x0,y0+.6f,iris+1.2f,3.1f,h*.64f,0x1d1311,0x0f0b0a,EyeSurface);
-            Spot(x0-1.6f,y0+1.9f,Depth(x0-1.6f,y0)+7.6f,.94f,.8f,0xbfb4a8,0xfffbe6,EyeSurface);
-            for(int i=firstEye;i<g.PassengerStart;i++)
-            {
-                var p=g.PassengerLocal(i);
-                float t=(p.x-x0)/14.8f;
-                float shut=y0+t*side*(style==3?-.95f:.84f)-1.75f*(1-t*t);
-                float delta=shut-p.y;
-                if(i<white)delta=((i-firstEye)%7) switch
-                {
-                    2=>delta-.2f,3=>delta+.1f,4=>delta+1.2f,_=>0
-                };
-                g.PassengerUV(i,new(delta*.001f,style+1));
-            }
-            int brow=Mix(hair,0x37241c,style==3?.33f:.56f);
-            for(int i=0;i<=7;i++)
-            {
-                float t=i/3.5f-1,v=t*side,x=x0+21*t;
-                float y=33+5*Falloff((v-.17f)/1.17f)-(style==2?0:2)*v+(style is 1 or 4?2:0)+.62f*side;
-                float thick=(style is 2 or 5?6.9f:5.3f)*(.82f-.24f*v-.37f*v*v);
-                int c=Mix(brow,skin,.11f+.32f*Mathf.Pow(t,6));
-                Point(x,y-thick*.5f,Depth(x,y-thick*.5f)+1.2f,c,0);
-                Point(x,y+thick*.5f,Depth(x,y+thick*.5f)+1.2f,Mix(c,skin,.18f),0);
-                Strip(i,2);
-            }
-            // A soft crease under the eye, plus broken lines on older brows.
-            for(int line=0;line<(style==3?3:1);line++)
-            for(int i=0;i<=8;i++)
-            {
-                float t=i/4f-1,fade=1-t*t;
-                float x=line==0?x0+14*t:side*21+(line==1?21:17)*t;
-                float y=line==0?11-4*fade+2*t*side:49+line*8+1.2f*Mathf.Sin(x*.12f);
-                int c=Mix(skin,0x6a3e32,fade*(line==0?(style is 0 or 3?.48f:.32f):.25f));
-                Point(x,y-.84f,Depth(x,y-.84f)+1.1f,c);
-                Point(x,y+.55f,Depth(x,y+.55f)+1.1f,Mix(skin,shade,.34f));
-                Strip(i,2);
-            }
-        }
-
-        void Mouth()
-        {
-            int upper=Mix(skin,0x863e38,style is 1 or 4?.65f:.39f);
-            int lower=Mix(skin,0xba5750,style is 1 or 4?.58f:.36f);
-            float lift=style switch {1=>3.8f,2=>.75f,3=>.1f,4=>3.2f,5=>2,_=>1.6f};
-            for(int i=0;i<=14;i++)
-            {
-                float t=i/7f-1,x=t*(style==3?25:23)*width,shape=1-t*t;
-                float y=-46+lift*t*t+.7f*Falloff((Mathf.Abs(t)-.3f)/.32f)+t*(style%2==0?.92f:-.7f);
-                float top=y+shape*(4.25f+1.7f*Falloff((Mathf.Abs(t)-.25f)/.28f));
-                float z=Depth(x,y)+1;
-                Point(x,y-7.9f*shape-1.05f,Depth(x,y-7.9f*shape)+.7f,Mix(skin,0x6c3427,.28f));
-                Point(x,y-5.6f*shape-.9f,z+2*shape,lower);
-                Point(x,y-2.9f*shape-.72f,z+3*shape,Mix(lower,0xffcbad,.24f));
-                Point(x,y-.55f,z+2.7f*shape,Mix(lower,0x6c3027,.6f));
-                Point(x,y+.45f,z+2.85f*shape,Mix(upper,0x49221c,.6f));
-                Point(x,y+(top-y)*.55f+.6f,z+3.1f*shape,upper);
-                Point(x,top+.7f,Depth(x,top)+1,Mix(upper,skin,.18f));
-                Strip(i,7);
-            }
-            for(int s=-1;s<=1;s+=2)
-            {
-                float x=s*10.7f;
-                Spot(x,-21,Depth(x,-21)+1.6f,3.4f,1.55f,Mix(skin,0x5e2d22,.67f),0x53291b,Cabin);
-            }
+            var pin=Map[style];
+            float nose=Mathf.InverseLerp(18,-21,y);
+            float lip=Mathf.InverseLerp(-21,-49,y);
+            float centre=Mathf.Lerp(Mathf.Lerp((pin.l+pin.r)*.5f,pin.noseX,nose),pin.lipX,lip);
+            float span=(pin.r-pin.l)*.5f/eyeX;
+            // The jaw is narrower than the brow. Ease the projected
+            // width at its edge before reaching the silhouette in the tile.
+            float u=centre-x*span*(1-.16f*lip*Mathf.SmoothStep(0,1,(Mathf.Abs(x)-21)/32));
+            float v=y>18?pin.eye-(y-18)*3.16f:
+                y>=-21?Mathf.Lerp(pin.eye,pin.noseY,nose):
+                y>=-49?Mathf.Lerp(pin.noseY,pin.lipY,lip):pin.lipY+(-y-49)*(505-pin.lipY)/57;
+            int i=Point(x,y,z,colour,FaceSkin);
+            g.PassengerUV(i,new((512*(style%3)+Mathf.Clamp(u,18,494))/1536,
+                1-(512*(style/3)+Mathf.Clamp(v,12,500))/1024));
+            return i;
         }
 
         void Ear(int side)
@@ -358,13 +249,13 @@ namespace Shiosai
                     float front=style switch
                     {
                         0=>65+13*s+12*part-10*Falloff((s+.19f)/.54f),
-                        1=>55+3*Mathf.Sin(13*a)+4*s+3*Mathf.Sin(19*a),
+                        1=>61+2*Mathf.Sin(8*a)+7*s+6*part,
                         2=>76+7*s*s,3=>84-6*s+11*part+5*s*s,
-                        4=>67+14*Mathf.Sin(5*a)-9*s,_=>88-10*Falloff(s/.34f)
+                        4=>73+13*Mathf.Sin(5*a)-9*s,_=>88-10*Falloff(s/.34f)
                     };
-                    float nape=style switch {1=>-90,2=>-36,4=>-76,5=>-63,_=>-54};
+                    float nape=style switch {1=>-98,2=>-36,4=>-95,5=>-63,_=>-54};
                     nape+=11*s*s+(waves?7:3)*Mathf.Sin(8*a);
-                    float side=bob?-73:waves?-61+13*Mathf.Sin(9*a):29;
+                    float side=bob?-88:waves?-77+13*Mathf.Sin(9*a):29;
                     float burn=bob?-43:waves?-35:style==2?10:-7;
                     float root=c<0?Mathf.Lerp(side,nape,Mathf.SmoothStep(0,1,-c*1.45f)):
                         c<.28f?Mathf.Lerp(side,burn,Mathf.SmoothStep(0,1,c/.28f)):
@@ -378,6 +269,7 @@ namespace Shiosai
                     float rim=row==0?-10:row==1?-2:row==2?1.4f:3;
                     float q=a+sweep*t+.018f*Mathf.Sin(7*a+4*t);
                     if(waves)q+=.115f*Mathf.Sin(11*t+3*a);
+                    if(bob)q+=.22f*Mathf.Sin(t*3.14f)*Mathf.Max(0,c);
                     float x=Mathf.Sin(q)*radius*((82+thickness+rim+locks)*width);
                     float z=Mathf.Cos(q)*radius*(109+thickness+rim+locks);
                     if(Mathf.Cos(q)>0)z*=1+.23f*Mathf.Pow(Mathf.Sin(q),2);
@@ -412,14 +304,41 @@ namespace Shiosai
                 // Taper the outer locks along the part and at the nape. Their
                 // lengths and comb directions differ from the waves above.
                 float a=Tau*(i+.5f)/count;
-                float fall=(.57f+.24f*Mathf.Sin(i*2.73f)+.19f*Mathf.Cos(i*1.23f))*
-                    (style==2?4:bob||waves?12:8);
-                var edge=(g.PassengerLocal(start+count+i)+g.PassengerLocal(start+count+j))*.5f;
-                var tip=edge+new Vector3(-sweep*Mathf.Cos(a)-.16f*Mathf.Sin(a),-1,
-                    sweep*Mathf.Sin(a)-.16f*Mathf.Cos(a))*fall;
-                int k=g.PassengerPoint(tip,Mix(hair,0x171116,.27f),Strand);
-                g.PassengerUV(k,new(Mathf.Repeat(a+Mathf.PI,Tau),-.06f));
-                g.PassengerTriangle(k,start+count+j,start+count+i);
+                float spread=style==2?4:bob||waves?15:9;
+                Vector3 outwards=new(Mathf.Sin(a),0,Mathf.Cos(a));
+                Vector3 tangent=new(outwards.z,0,-outwards.x);
+                // Two overlapping locks. Bury the root in the main shell
+                // and let the tips fan out over the temple and sideburns.
+                for(int lockIndex=0;lockIndex<2;lockIndex++)
+                {
+                    float seed=i*2.73f+lockIndex*17.52f;
+                    float fall=(.54f+.29f*Mathf.Sin(seed)+.17f*Mathf.Cos(seed*2.31f))*spread;
+                    float strand=Mathf.Repeat(a+Mathf.PI,Tau);
+                    float overhang=.48f+.25f*Mathf.Cos(seed)+lockIndex*.475f;
+                    int cut=g.PassengerStart;
+                    for(int n=0;n<=4;n++)
+                    {
+                        int row=start+(5-n)*count;
+                        float t=n*.25f;
+                        var ridge=Vector3.LerpUnclamped(g.PassengerLocal(row+i),g.PassengerLocal(row+j),lockIndex*.42f+.29f);
+                        float drift=t*t;
+                        ridge+=outwards*(Mathf.Sin(Mathf.PI*t)*overhang*1.85f-.55f+drift)
+                           -Vector3.up*(drift*fall)
+                           +tangent*drift*(1.82f*Mathf.Cos(seed)-fall*(sweep*.69f+(bob?.4f:0)));
+                        float radius=(lockIndex==0?1.62f:.79f)*(1-.94f*drift);
+                        int tint=Mix(hair,style==3?0xf6f2e6:0xb58e6e,.062f+.062f*Mathf.Sin(seed*1.7f));
+                        for(int side=-1;side<=1;side+=2)
+                        {
+                            int k=g.PassengerPoint(ridge+side*tangent*radius,tint,Strand);
+                            g.PassengerUV(k,new(strand+side*radius*.011f,(4-n)*.091f));
+                        }
+                        if(n>0)
+                        {
+                            int k=cut+2*n;
+                            Quad(k,k+1,k-1,k-2);
+                        }
+                    }
+                }
             }
         }
 

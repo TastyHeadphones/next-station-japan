@@ -8,6 +8,7 @@ namespace Shiosai
     public sealed class Commuter
     {
         public readonly Transform Body;
+        internal bool Carrying;
         public Vector3 RightGrip=>wrists[1].TransformPoint(new Vector3(0,-.34f,0));
         readonly Transform hips,torso,head,contact;
         readonly Transform[] arms=new Transform[2],wrists=new Transform[2],legs=new Transform[2],calves=new Transform[2];
@@ -58,6 +59,38 @@ namespace Shiosai
                 shoes[i]=cloth[count-1];
             }
             Dress(colour,style%PassengerTailor.Styles);
+        }
+
+        Transform guide;
+        TokyoLine mapLine;
+        bool eyesOnly;
+        public Vector3 GuideCentre=>guide.position;
+        public void ReadMap(TokyoLine line,bool firstPerson=false)
+        {
+            if(firstPerson!=eyesOnly)
+            {
+                eyesOnly=firstPerson;
+                for(int i=0;i<count;i++)
+                    cloth[i].enabled=!eyesOnly || parts[i] is Part.LeftHand or Part.RightHand or Part.Sleeve;
+            }
+            if(mapLine==line)return;
+            mapLine=line;
+            if(line==null)
+            {
+                if(guide)guide.gameObject.SetActive(false);
+                return;
+            }
+            if(!guide)
+            {
+                guide=Root("Pocket guide",Body);
+                guide.gameObject.AddComponent<MeshFilter>().sharedMesh=Tailor.Guide;
+                guide.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Tailor.Cloth;
+            }
+            guide.gameObject.SetActive(true);
+            var paper=Tailor.Dye;
+            paper.SetVector("_Rows",PocketGuide.Cards(line));
+            paper.SetFloat("_Studio",0);
+            guide.GetComponent<MeshRenderer>().SetPropertyBlock(paper);
         }
 
         public void Dress(int jacket,int profile)
@@ -212,6 +245,8 @@ namespace Shiosai
             torso.localRotation=Quaternion.Euler((seated?8:stairs?7:1.75f+amount*2)+breath*.38f,turn,sway*48);
             head.localRotation=Quaternion.Euler((seated?8:stairs?6:-1)+1.1f*breath+rest*(seed%3==1?5:0),
                 look*(portrait?2:seated?9:11-amount*6)-turn*.86f,.68f*breath-sway*28);
+            if(mapLine!=null)
+                head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
@@ -223,6 +258,18 @@ namespace Shiosai
                     0,s*Mathf.Lerp(seated?3:5+rest*breath,103,raise));
                 wrists[i].localRotation=Quaternion.Euler(elbow,(seated?-s*19:0)*(1-raise),
                     Mathf.Lerp(seated?-s*14:-s*4,53+Mathf.Sin((float)(seconds*12%Tau))*16,raise));
+                if(mapLine!=null)
+                {
+                    arms[i].localRotation=Quaternion.Euler(-23+breath,0,9*s);
+                    wrists[i].localRotation=Quaternion.Euler(-91-breath*2,s,-3*s);
+                }
+                if(Carrying && i==1 && !seated && wave==0)
+                {
+                    // The weighted arm stays outside the passing thigh and
+                    // swings less than the free arm. Keep the handle upright.
+                    arms[i].localRotation=Quaternion.Euler(1+swing*7,0,9);
+                    wrists[i].localRotation=Quaternion.Euler(-9+swing*2,0,-6);
+                }
                 if(seated)
                 {
                     legs[i].localRotation=Quaternion.Euler(-86,0,0);
@@ -230,6 +277,12 @@ namespace Shiosai
                     if(anklesActive)Shoe(i,Quaternion.identity);
                 }
                 else Plant(i,i==0?left:right,height,sway,s*(stairs?0:8-amount*5));
+            }
+            if(mapLine!=null)
+            {
+                var leftGrip=wrists[0].TransformPoint(new Vector3(0,-.34f,0));
+                guide.rotation=torso.rotation*Quaternion.Euler(17+breath,0,0);
+                guide.position=(leftGrip+RightGrip)*.5f+(guide.up*.054f-guide.forward*.019f)*scale;
             }
             anklesActive=!seated;
         }

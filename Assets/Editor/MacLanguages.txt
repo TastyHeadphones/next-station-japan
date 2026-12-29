@@ -1,0 +1,10 @@
+en|Hold V to speak to nearby passengers in a Steam session. Voice chat is optional.
+zh-Hans|在 Steam 联机时，按住 V 键即可与附近的乘客交谈。语音聊天为可选功能。
+ru|Удерживайте V, чтобы говорить с пассажирами рядом в сеансе Steam. Голосовой чат можно отключить.
+es-ES|Mantén pulsada la tecla V para hablar con los pasajeros cercanos en una partida de Steam. El chat de voz es opcional.
+pt-BR|Segure V para falar com os passageiros próximos em uma sessão do Steam. O bate-papo por voz é opcional.
+de|Halte V gedrückt, um in einer Steam-Sitzung mit Fahrgästen in deiner Nähe zu sprechen. Der Sprachchat ist optional.
+fr|Maintenez la touche V pour parler aux voyageurs à proximité pendant une partie sur Steam. Le chat vocal est facultatif.
+ja|Steam での乗車中に V キーを押し続けると、近くの乗客と話せます。ボイスチャットの利用は任意です。
+pl|Przytrzymaj V, aby rozmawiać z pasażerami w pobliżu podczas sesji Steam. Czat głosowy jest opcjonalny.
+ko|Steam에서 함께 탑승할 때 V 키를 누르고 있으면 주변 승객과 대화할 수 있습니다. 음성 채팅은 선택 사항입니다.

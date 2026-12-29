@@ -23,7 +23,7 @@ namespace Shiosai
         readonly RideIntroductions introductions=new();
         readonly List<int> departedPeers=new();
         readonly Queue<string> lines=new();
-        readonly byte[] microphone=new byte[8192];
+        readonly RideVoiceCapture voiceCapture=new(new SteamVoiceInput());
         string draft="";
         bool recording,drain,focusChat;
         float nextPose,lastChat;
@@ -42,6 +42,8 @@ namespace Shiosai
                 feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
             };
             pose.walking=moving;pose.coat=(byte)Coat;pose.style=(byte)Style;pose.wave=waveUntil>Time.time;
+            pose.reading=InTokyo && pose.riding && pose.seat==1 && !pose.wave && ReadingMap;
+            if(pose.reading)pose.walking=false;
             if(InTokyo && TicketActive)pose.ticket=(byte)CurrentTicket.Ticket.Ordinal;
             pose.sequence=++poseSequence;
             return pose;
@@ -110,8 +112,8 @@ namespace Shiosai
             ResetCompanion();
             introductions.Clear();
             CloseManagement();
-            if(!Silent && recording && steam)SteamUser.StopVoiceRecording();
-            recording=false;draft="";focusChat=true;nextChat=lastChat=0;
+            InterruptVoice();
+            draft="";focusChat=true;nextChat=lastChat=0;
             voiceEnabled=false;
             if(Rider!=null)Rider.Occupied=_=>false;
             foreach(int id in new List<int>(peers.Keys))Forget(id);
@@ -140,6 +142,7 @@ namespace Shiosai
                 Vector3 position=default;
                 float yaw=0;
                 bool show=!p.Blocked && Time.unscaledTime-p.SeenAt<4 && Project(pose,out position,out yaw);
+                p.Model.ReadMap(show && pose.reading?TokyoPresence.Line(Network1980,pose):null);
                 p.Model.Body.gameObject.SetActive(show);
                 if(!show)
                 {
@@ -190,7 +193,7 @@ namespace Shiosai
                 !float.IsFinite(pose.feet.sqrMagnitude) || !float.IsFinite(pose.yaw) ||
                 p.Seen && !RideSession.Newer(pose.sequence,p.Pose.sequence))return;
             if(InTokyo && !TokyoPresence.Valid(Network1980,pose,RailTime))return;
-            if(!InTokyo && (pose.ticket!=0 || pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
+            if(!InTokyo && (pose.reading || pose.ticket!=0 || pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
             if(!p.Seen)
             {
                 p.Model=new Commuter(transform,Palette[pose.coat],pose.style);
@@ -218,29 +221,29 @@ namespace Shiosai
             lastChat=Time.unscaledTime+8;
         }
 
+        void InterruptVoice()
+        {
+            if(steam && !Silent)voiceCapture.Interrupt(ref recording,ref drain);
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if(!focused)InterruptVoice();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if(paused)InterruptVoice();
+        }
+
         void TickVoice()
         {
             if(Silent || !steam)return;
-            bool held=online && voiceEnabled && !overlayActive && Application.isFocused &&
-                Down(UnityEngine.InputSystem.Key.V) && Page==Page.Ride;
-            // Steam can return a tail after StopVoiceRecording. Drain it before
-            // a fresh capture so it cannot be sent in a later session.
-            if(drain && !recording)held=false;
-            if(held!=recording)
-            {
-                if(held) SteamUser.StartVoiceRecording();
-                else SteamUser.StopVoiceRecording();
-                recording=held;drain=true;
-            }
-            if(!drain)return;
-            var result=SteamUser.GetAvailableVoice(out uint available);
-            if(result==EVoiceResult.k_EVoiceResultNotRecording && !recording)drain=false;
-            if(result!=EVoiceResult.k_EVoiceResultOK || available==0)return;
-            if(SteamUser.GetVoice(true,microphone,(uint)microphone.Length,out uint count)!=EVoiceResult.k_EVoiceResultOK || count>4096)return;
-            if(!held || !recording || count==0)return;
-            byte[] packet=new byte[count];
-            Buffer.BlockCopy(microphone,0,packet,0,(int)count);
-            NetworkClient.Send(new VoiceFrame{bytes=packet},Channels.Unreliable);
+            bool allowed=online && NetworkClient.isConnected && voiceEnabled && !overlayActive &&
+                Application.isFocused && Page==Page.Ride;
+            var packet=voiceCapture.Tick(allowed,Down(UnityEngine.InputSystem.Key.V),
+                Press(UnityEngine.InputSystem.Key.V),ref recording,ref drain);
+            if(packet!=null)NetworkClient.Send(new VoiceFrame{bytes=packet},Channels.Unreliable);
         }
 
         public void Hear(VoiceFrame frame)

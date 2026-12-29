@@ -68,11 +68,11 @@ namespace Shiosai
         // for proximity, seat ownership, reconnect anchors or other decisions.
         public Pose Sample(Pose latest,double now)
         {
-            if(count==0 || latest.id!=last.id || latest.sequence!=last.sequence)return latest;
             if(latest.seat>=0)latest.walking=false;
-            if(!double.IsFinite(now) || now-received>=Stale)
+            if(count==0 || latest.id!=last.id || latest.sequence!=last.sequence ||
+                !double.IsFinite(now) || now-received>=Stale)
             {
-                latest.walking=latest.wave=false;
+                latest.walking=latest.wave=latest.reading=false;
                 return latest;
             }
             double target=now-Delay;

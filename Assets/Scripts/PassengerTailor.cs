@@ -13,6 +13,8 @@ namespace Shiosai
         readonly Mesh[,] patterns=new Mesh[Styles,7];
         public readonly Material Cloth;
         readonly Mesh shade;
+        Mesh guide;
+        public Mesh Guide=>guide??=PocketGuide.Fold();
         readonly Material shadow;
         public readonly MaterialPropertyBlock Dye=new();
 
@@ -24,6 +26,8 @@ namespace Shiosai
             shade=g.FinishMesh("Contact");
             Cloth=new Material(Resources.Load<Shader>("Showa/Passenger"));
             Cloth.SetTexture("_Weave",Resources.Load<Texture2D>("Showa/denim_fabric_Diffuse"));
+            Cloth.SetTexture("_Cards",Resources.Load<Texture2D>("Showa/CarriageMaps"));
+            Cloth.SetTexture("_Faces",Resources.Load<Texture2D>("Showa/Commuters"));
         }
 
         public Transform Contact(Transform parent)
@@ -43,6 +47,7 @@ namespace Shiosai
             if(Cloth)Object.Destroy(Cloth);
             if(shadow)Object.Destroy(shadow);
             if(shade)Object.Destroy(shade);
+            if(guide)Object.Destroy(guide);
         }
 
         public Mesh Get(int style,Part part)
@@ -55,174 +60,418 @@ namespace Shiosai
             {
                 case Part.Head:PassengerHead.Build(g,style,true);break;
                 case Part.Jacket:Jacket(g,style,skin);break;
-                case Part.Sleeve:
-                    Cut(g,White,Wool,new(.065f,.011f,.012f),new(.041f,.056f,.062f),new(0,.069f,.079f),
-                        new(-.074f,.064f,.073f),new(-.193f,.054f,.061f),new(-.214f,.059f,.062f),
-                        new(-.228f,.052f,.055f),new(-.246f,.055f,.061f),new(-.277f,.048f,.051f),
-                        new(-.302f,.026f,.026f));
-                    break;
+                case Part.Sleeve:Sleeve(g,style);break;
                 case Part.LeftHand:case Part.RightHand:
-                    Arm(g,part==Part.LeftHand?-1:1,skin);
+                    Arm(g,part==Part.LeftHand?-1:1,skin,style);
                     break;
-                case Part.Leg:
-                    Cut(g,trousers,Fabric,new(.082f,.014f,.022f),new(.044f,.074f,.104f),
-                        new(-.029f,.079f,.095f),new(-.158f,.089f,.103f),new(-.351f,.073f,.084f),
-                        new(-.388f,.075f,.088f),new(-.425f,.064f,.076f),new(-.444f,.045f,.058f),
-                        new(-.458f,.01f,.01f));
-                    break;
-                case Part.Shin:
-                    Cut(g,trousers,Fabric,new(.052f,.039f,.047f),new(.013f,.073f,.083f),
-                        new(-.042f,.07f,.079f),new(-.164f,.073f,.081f,-.011f),
-                        new(-.304f,.066f,.071f),new(-.334f,.075f,.078f,.006f),
-                        new(-.348f,.063f,.065f),new(-.366f,.073f,.083f,.005f),new(-.375f,.028f,.036f));
-                    Cut(g,0x282322,0,new(-.324f,.05f,.066f),new(-.369f,.06f,.091f,.014f),
-                        new(-.395f,.062f,.119f,.045f),new(-.404f,.063f,.142f,.068f),
-                        new(-.428f,.065f,.144f,.069f),new(-.439f,.065f,.144f,.069f));
-                    Cut(g,0x151414,0,new(-.435f,.068f,.147f,.069f),new(-.453f,.067f,.146f,.069f),
-                        new(-.454f,.007f,.012f,.069f));
-                    for(int i=0;i<4;i++)g.Box(0,-.37f-.007f*i,.089f+i*.016f,.064f,.005f,.006f,0x51453c);
-                    break;
+                case Part.Leg:Trousers(g,trousers,style);break;
+                case Part.Shin:Shin(g,trousers,style);break;
             }
             return patterns[style,(int)part]=g.FinishMesh(part+" • "+style);
         }
 
+        // Indexed surfaces in millimetres, using the same smooth normals as
+        // the face. Each piece is cut once, not rebuilt when the dye changes.
         readonly struct Section
         {
-            public readonly float h,w,d,z;
-            public Section(float height,float halfWidth,float depth,float centre=0)
-            {h=height;w=halfWidth;d=depth;z=centre;}
-            public Vector3 Vertex(float x,float y)=>new(x*w,h,z+y*d);
+            public readonly float h,w,d,z,x,slant;
+            public Section(float y,float width,float depth,float centre=0,float across=0,float tilt=0)
+            {h=y;w=width;d=depth;z=centre;x=across;slant=tilt;}
         }
 
-        // Elliptical sections let the jacket follow the shoulder and waist.
-        // Continuous normals across the seam preserve curved cloth highlights.
-        static void Cut(Geometry g,int colour,int material,params Section[] rings)
+        static int Shade(int c,float f)=>Mathf.Clamp(Mathf.RoundToInt((c>>16)*f),0,255)<<16 |
+            Mathf.Clamp(Mathf.RoundToInt(((c>>8)&255)*f),0,255)<<8 | Mathf.Clamp(Mathf.RoundToInt((c&255)*f),0,255);
+
+        static void Join(Geometry g,int a,int b,int c,int d)
         {
-            const int n=16;
-            var vertices=new Vector3[rings.Length,n];
-            var normals=new Vector3[rings.Length,n];
-            for(int j=0;j<n;j++)
-            {
-                float t=j*2*Mathf.PI/n;
-                for(int i=0;i<rings.Length;i++)vertices[i,j]=rings[i].Vertex(Mathf.Sin(t),Mathf.Cos(t));
-            }
+            g.PassengerTriangle(a,b,c);g.PassengerTriangle(a,c,d);
+        }
+
+        enum Form { Plain, Crease, Last, Palm }
+        static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
+        {
+            int first=g.PassengerStart;
             for(int i=0;i<rings.Length;i++)
-            for(int j=0;j<n;j++)
             {
-                var side=vertices[i,(j+1)%n]-vertices[i,(j+n-1)%n];
-                var up=vertices[Mathf.Max(i-1,0),j]-vertices[Mathf.Min(i+1,rings.Length-1),j];
-                normals[i,j]=Vector3.Cross(side,up).normalized;
+                var r=rings[i];
+                for(int j=0;j<n;j++)
+                {
+                    float a=j*2*Mathf.PI/n,x=Mathf.Sin(a),z=Mathf.Cos(a);
+                    float y=r.h+r.slant*(x*.8f-z*.6f);
+                    float dye=1;
+                    if(form==Form.Crease)
+                    {
+                        // A pressed ridge down the front and back of each leg.
+                        if(j==0 || j==n/2){z*=1.064f;dye=1.075f;}
+                        else if(Mathf.Abs(x)<.4f){z*=.955f;dye=.94f;}
+                    }
+                    if(form==Form.Last)
+                    {
+                        // The sole is broader at the ball than the heel.
+                        x*=.89f+.11f*z+.15f*z*z;
+                        if(z>.6f)x*=1.12f;
+                        z*=1.17f-.17f*z*z;
+                    }
+                    if(form==Form.Palm)
+                    {
+                        x*=1+.36f*z*z;
+                        dye=.88f+.1f*x*x;
+                    }
+                    if(r.slant!=0)dye*=1+.023f*Mathf.Sin(a*3+i);
+                    g.PassengerPoint(new(r.x+x*r.w,y,r.z+z*r.d),Shade(col,dye),finish);
+                }
+                if(i==0)continue;
+                int row=first+i*n;
+                for(int j=0;j<n;j++)
+                {
+                    int a=row+j,b=row+(j+1)%n;
+                    Join(g,a,b,b-n,a-n);
+                }
             }
-            // Moving sleeves expose their end rings when the shoulder swings.
-            // Close each section with a fan using the same cloth normals at the rim.
-            int last=rings.Length-1;
-            var top=rings[0].Vertex(0,0);
-            var bottom=rings[last].Vertex(0,0);
+            int last=first+(rings.Length-1)*n;
+            int Cap(Section r)=>g.PassengerPoint(new(r.x,r.h,r.z),col,finish);
+            int top=Cap(rings[0]),bottom=Cap(rings[rings.Length-1]);
             for(int j=0;j<n;j++)
             {
                 int k=(j+1)%n;
-                g.SoftFace(top,vertices[0,j],vertices[0,k],top,Vector3.up,
-                    normals[0,j],normals[0,k],Vector3.up,colour,material);
-                g.SoftFace(bottom,vertices[last,k],vertices[last,j],bottom,Vector3.down,
-                    normals[last,k],normals[last,j],Vector3.down,colour,material);
+                g.PassengerTriangle(top,first+j,first+k);
+                g.PassengerTriangle(bottom,last+k,last+j);
             }
-            for(int i=1;i<rings.Length;i++)
+            g.PassengerFinish(first);
+        }
+
+        // Rounded, low-profile buttons with a turned rim and recessed centre.
+        static void Button(Geometry g,Vector3 at,int s,float r,int col)
+        {
+            Vector3 right=s==0?Vector3.right:Vector3.back*s;
+            Vector3 normal=s==0?Vector3.forward:Vector3.right*s;
+            int start=g.PassengerStart;
+            const int n=10;
+            for(int i=0;i<4;i++)
             for(int j=0;j<n;j++)
             {
-                int k=(j+1)%n;
-                g.SoftFace(vertices[i,j],vertices[i,k],vertices[i-1,k],vertices[i-1,j],
-                    normals[i,j],normals[i,k],normals[i-1,k],normals[i-1,j],colour,material);
+                float a=j*2*Mathf.PI/n;
+                float z=i==0?-2:i==1?2:i==2?3:1.6f;
+                float d=i==0?.91f:i==1?1:i==2?.78f:.49f;
+                var p=at+normal*z+(right*Mathf.Cos(a)+Vector3.up*Mathf.Sin(a))*(r*d);
+                g.PassengerPoint(p,Shade(col,i==2?1.4f:i==3?.64f:1),0);
             }
+            for(int i=1;i<4;i++)
+            for(int j=0;j<n;j++)
+            {
+                int x=start+i*n+j,y=start+i*n+(j+1)%n;
+                Join(g,x-n,y-n,y,x);
+            }
+            int centre=g.PassengerPoint(at+normal*1.9f,0x867668,0);
+            for(int j=0;j<n;j++)g.PassengerTriangle(centre,start+3*n+j,start+3*n+(j+1)%n);
+            g.PassengerFinish(start);
+        }
+
+        static int Shirt(int style)=>style switch
+        {
+            0=>0xe3e9ed,1=>0xf0ddc1,2=>0xe9e4d7,3=>0xe8ebeb,4=>0xeee2d4,_=>0xc8d7e2
+        };
+
+        static void Sleeve(Geometry g,int style)
+        {
+            // A rounded sleeve head nests in the armhole. Pitch the folds in
+            // opposite directions where the elbow compresses the wool.
+            int f=style is 1 or 4?-4:style==2?3:0;
+            Cut(g,White,Wool,18,Form.Plain,
+                new(48,13,19),new(37,40,51),new(15,57+f,66),new(-17,67+f,74),
+                new(-58,65+f,72),new(-118,59+f,68,-2,0,-6),new(-157,57+f,63,-2,0,-14),
+                new(-172,59+f,65,-3,0,-11),new(-181,56+f,62,-4,0,-8),
+                new(-204,54+f,61,-4,0,4),new(-214,59+f,64,-2,0,7),
+                new(-222,58+f,63,-1,0,6),new(-230,52+f,56,0,0,5),
+                new(-242,56+f,61),new(-265,54+f,55),new(-284,45,45),new(-298,23,25));
+        }
+
+        static void Trousers(Geometry g,int dye,int style)
+        {
+            int f=style==2?4:style is 1 or 4?-5:0;
+            Cut(g,dye,Fabric,20,Form.Crease,
+                new(81,19,24),new(49,71,98),new(-23,79,94),new(-82,83+f,102,1,0,12),
+                new(-112,85+f,101,0,0,8),new(-136,81+f,98,2,0,4),
+                new(-211,81+f,99),new(-303,74+f,88),new(-348,72+f,83,0,0,-9),
+                new(-363,74+f,85,0,0,-9),new(-375,71+f,81,0,0,-6),
+                new(-389,75+f,86),new(-417,68+f,79,3),new(-445,45,57,4),new(-457,13,14));
+        }
+
+        static void Shin(Geometry g,int dye,int style)
+        {
+            int f=style==5?-6:style==3?5:0;
+            Cut(g,dye,Fabric,20,Form.Crease,
+                new(52,39,47),new(14,72,81),new(-17,72,79),new(-37,68,76,-3,0,6),
+                new(-61,70,77,-5),new(-155,73,81,-11),new(-266,66+f,71,-5),
+                new(-297,65+f,69,0,0,9),new(-318,72+f,76,6,0,16),
+                new(-326,70+f,72,6,0,14),new(-334,63+f,66,1,0,9),
+                new(-351,71+f,78,3,0,-2),new(-363,72+f,79,4),new(-368,70+f,77,4),
+                new(-369,58+f,65,4));
+            int hide=style switch {1=>0x58352b,2=>0x332d2a,3=>0x422623,4=>0x332826,_=>0x232329};
+            // The ankle shader rotates finish 0 rigidly about y=-364 mm.
+            // Match the heel and toe pivots in Commuter.Step.
+            Cut(g,hide,0,24,Form.Last,
+                new(-329,45,59),new(-356,51,74,6),new(-368,54,87,16),
+                new(-378,56,100,29),new(-389,57,124,51),
+                new(-398,58,137,64),new(-412,60,143,69),
+                new(-427,61,144,69),new(-435,62,144,69));
+            Cut(g,Shade(hide,1.28f),0,24,Form.Last,
+                new(-431,61,144,69),new(-433,64,146,69),new(-437,64,146,69));
+            Cut(g,0x191718,0,24,Form.Last,
+                new(-436,63,146,69),new(-440,64,146,69),new(-451,63,146,69),
+                new(-454,62,146,69),new(-454,54,134,69));
+            // Punched cap seam, laced Oxford or a stitched saddle on loafers.
+            bool loafer=style is 1 or 4;
+            for(int i=-5;i<=5;i++)
+            {
+                float x=i*8;
+                float h=-386-13*x*x/1600;
+                g.Box(x*.001f,h*.001f,.154f,.0084f,.002f,.003f,Shade(hide,.56f),roll:-x*.82f);
+            }
+            if(loafer)
+            {
+                g.Box(0,-.374f,.112f,.074f,.008f,.026f,Shade(hide,1.18f),pitch:21);
+                g.Box(0,-.369f,.114f,.028f,.003f,.006f,0x937557,pitch:21);
+            }
+            else for(int i=0;i<4;i++)
+            {
+                float z=.094f+.014f*i,h=-.363f-.006f*i;
+                for(int s=-1;s<=1;s+=2)
+                    g.Rod(new(-.025f,h+.002f*s,z-.006f*s),new(.025f,h-.002f*s,z+.006f*s),
+                        .0019f,Shade(hide,1.66f),0,5);
+            }
+        }
+
+        // A point on either edge of a folded pattern, measured across the
+        // front of the coat. The lift is the thickness above the base cloth.
+        readonly struct Pleat
+        {
+            public readonly float h,l,r,lift,lean;
+            public Pleat(float y,float left,float right,float z,float slope=0)
+            {h=y;l=left;r=right;lift=z;lean=slope;}
         }
 
         static void Jacket(Geometry g,int style,int skin)
         {
-            bool scarf=style==1||style==4;
-            Cut(g,White,Wool,new(.526f,.075f,.079f),new(.499f,.163f,.104f),
-                new(.472f,.209f,.113f),new(.445f,.223f,.118f),
-                new(.348f,.191f,.139f,.009f),new(.271f,.182f,.133f,.009f),
-                new(.152f,scarf?.151f:.17f,.119f),new(.129f,.174f,.129f),new(.116f,.17f,.127f),
-                new(.081f,.18f,.135f),new(-.056f,.2f,.158f),new(-.078f,.202f,.156f),
-                new(-.082f,.011f,.011f));
-            g.Rod(new(0,.455f,0),new(0,.649f,.018f),.061f,skin,Cabin,16,.048f);
-            g.Rod(new(0,.431f,0),new(0,.546f,0),.103f,0xf3ede2,Fabric,18,.079f);
-            // Collar, shirt front, folded lapels and pressed seams.
-            int accent=style switch {1=>0x98452b,2=>0x735f37,3=>0x632736,4=>0x20454d,_=>0x253958};
-            // Cut all layers to the same curved chest. The white shirt must
-            // stay beneath both lapels even viewed at a grazing angle.
-            Vector3 At(float x,float y,float z,float extra=0)
-                =>new(x,y,z-.74f*x*x/.31f+extra);
-            void Band(float left,float right,float y,float z,float upperLeft,float upperRight,
-                float top,float back,int col,int finish,float lift)
+            bool scarf=style is 1 or 4;
+            int waist=scarf?156:style==2?183:171;
+            Section[] coat={
+                new(526,75,79),new(511,126,96),new(498,166,105),new(477,209,114),
+                new(455,226,119),new(419,218,125,3),new(378,204,135,7),
+                new(349,196,139,9),new(313,189,139,9),new(269,182,134,8),
+                new(210,waist+4,124,4),new(165,waist,120,1),
+                new(143,waist+3,123,0,0,6),new(131,waist+6,126,1,0,8),
+                new(117,waist+2,123,2,0,5),new(96,waist+7,130,1),
+                new(37,191,144),new(-33,199,155),new(-65,202,157),
+                new(-76,201,156),new(-79,194,151),new(-80,35,31)
+            };
+            Cut(g,White,Wool,26,Form.Plain,coat);
+            Cut(g,skin,Cabin,18,Form.Plain,new(629,48,48,19),new(580,50,52,10),
+                new(539,55,57,5),new(508,63,64),new(474,67,69));
+
+            int shirt=Shirt(style);
+            int accent=style switch
             {
-                const int slices=6;
-                Vector3 Row(float u)=>At(Mathf.Lerp(left,right,u),y,z,lift);
-                Vector3 Upper(float u)=>At(Mathf.Lerp(upperLeft,upperRight,u),top,back,lift);
-                for(int i=0;i<slices;i++)
+                0=>0x263b58,1=>0x9c452c,2=>0x7b5c33,3=>0x652836,4=>0x19545b,_=>0x334566
+            };
+            int trim=style switch
+            {
+                0=>0xc7a880,1=>0xf0b975,2=>0xd0be97,3=>0xe3bc96,4=>0xc8d7b4,_=>0x8794ad
+            };
+            Cut(g,shirt,Fabric,24,Form.Plain,new(546,63,64,3),new(542,72,76,4),
+                new(525,79,84,6),new(510,88,94,7),new(490,92,99,8));
+
+            float Front(float x,float y)
+            {
+                int j=1;
+                while(j<coat.Length-1 && coat[j].h>y)j++;
+                var a=coat[j-1];var b=coat[j];
+                float t=Mathf.InverseLerp(a.h,b.h,y);
+                float r=x/Mathf.Lerp(a.w,b.w,t);
+                return Mathf.Lerp(a.z,b.z,t)+Mathf.Lerp(a.d,b.d,t)*Mathf.Sqrt(Mathf.Max(.13f,1-r*r));
+            }
+
+            // Loft each panel around the chest, rolling the edge under and
+            // shading the stitching. Every row shares normals with the next.
+            void Panel(int side,int colour,int finish,int across,float roll,params Pleat[] rows)
+            {
+                int first=g.PassengerStart;
+                for(int i=0;i<rows.Length;i++)
+                for(int k=0;k<=across;k++)
                 {
-                    float t=i/(float)slices,q=(i+1)/(float)slices;
-                    Vector3 N(Vector3 a)=>new Vector3(a.x*4.7f,(back-z)/(y-top),1).normalized;
-                    var a=Row(t);var b=Row(q);var c=Upper(q);var d=Upper(t);
-                    g.SoftFace(a,b,c,d,N(a),N(b),N(c),N(d),col,finish);
+                    float u=side<0?1-k/(float)across:k/(float)across;
+                    var row=rows[i];
+                    float x=side*Mathf.Lerp(row.l,row.r,u),y=row.h+row.lean*(u-.5f);
+                    float z=Front(x,y)+row.lift+roll*4*u*(1-u);
+                    int c=Shade(colour,k==0||k==across?.83f:k==across-1?1.04f:1);
+                    int p=g.PassengerPoint(new(x,y,z),c,finish);
+                    if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
+                // Turn the long edges back under the raised cloth. Use a
+                // separate row of normals for the narrow shadow at the fold.
+                if(roll>=5 && rows.Length>2)
+                for(int edge=0;edge<=across;edge+=across)
+                for(int i=0;i<rows.Length;i++)
+                {
+                    var p=g.PassengerLocal(first+i*(across+1)+edge);
+                    int a=g.PassengerPoint(p,Shade(colour,.76f),finish);
+                    g.PassengerPoint(p-Vector3.forward*Mathf.Min(rows[i].lift,7),Shade(colour,.59f),finish);
+                    if(i==0)continue;
+                    if(edge==0)Join(g,a-2,a-1,a+1,a);
+                    else Join(g,a,a+1,a-1,a-2);
+                }
+                g.PassengerFinish(first);
             }
-            void Row(float y,float z,float w,float tie,float top,float depth,float neck,float knot)
-            {
-                Band(-w,w,y,z,-neck,neck,top,depth,0xf2ead9,Fabric,0);
-                Band(-tie,tie,y,z,-knot,knot,top,depth,accent,Fabric,.004f);
-            }
-            Row(.17f,.142f,.006f,.005f,.3f,.161f,.057f,scarf?.042f:.027f);
-            Row(.3f,.161f,.057f,scarf?.042f:.027f,.4f,.159f,.088f,scarf?.04f:.021f);
-            Row(.4f,.159f,.088f,scarf?.04f:.021f,.471f,.135f,.081f,.017f);
-            Row(.471f,.135f,.081f,.017f,.515f,.111f,.055f,.028f);
+
+            Panel(1,shirt,Fabric,16,1,new(525,-46,46,8),new(507,-69,69,5),new(481,-81,81,5),
+                new(451,-86,86,5),new(419,-88,88,5),new(378,-81,81,5),new(349,-74,74,5),
+                new(313,-61,61,5),new(269,-45,45,5),new(210,-22,22,5),new(165,-4,4,5));
+
             for(int s=-1;s<=1;s+=2)
             {
-                void Fold(float x1,float x2,float y,float z,float x3,float x4,float top,float depth,int col,int finish=Wool)
-                {
-                    if(s==1) Band(x1,x2,y,z,x3,x4,top,depth,col,finish,.008f);
-                    else Band(-x2,-x1,y,z,-x4,-x3,top,depth,col,finish,.008f);
-                }
-                Fold(0,.011f,.164f,.137f,.049f,.099f,.3f,.16f,0xe4e3e4);
-                Fold(.049f,.099f,.3f,.16f,.078f,.15f,.4f,.157f,0xe4e3e4);
-                Fold(.078f,.15f,.4f,.157f,.09f,.101f,.433f,.15f,0xe4e3e4);
-                Fold(.074f,.085f,.39f,.163f,.073f,.136f,.456f,.147f,White);
-                Fold(.073f,.136f,.456f,.147f,.061f,.083f,.505f,.108f,White);
-                Fold(.053f,.054f,.412f,.161f,.016f,.085f,.486f,.135f,0xfdf7e9,Fabric);
-                Fold(.016f,.085f,.486f,.135f,.035f,.065f,.53f,.087f,0xfdf7e9,Fabric);
-                g.Box(s*.11f,.082f,.111f,.101f,.017f,.012f,0xc6c2be,Wool,yaw:s*29,roll:s*6);
-                g.Box(s*.11f,.088f,.112f,.098f,.005f,.012f,White,Wool,yaw:s*29,roll:s*6);
+                int point=style switch {2=>159,3=>149,4=>129,5=>123,_=>141};
+                // Separate top collar and notched revers.
+                Panel(s,0xe9e6e1,Wool,10,7,new(439,85,111,10,1),new(428,80,point,10,6),
+                    new(409,76,point-6,11),new(373,65,point-18,11),new(349,57,point-27,11),
+                    new(315,46,point-39,10),new(269,31,79,9),new(216,11,47,8),
+                    new(174,0,19,7),new(157,0,6,6));
+                Panel(s,White,Wool,8,6,new(512,65,78,2),new(494,72,101,5),
+                    new(461,76,129,9),new(445,77,134,12,-7),new(434,79,108,12,9),new(415,79,81,12));
+                // Shirt collar points have a raised roll and a shadowed underside.
+                Panel(s,Shade(shirt,1.05f),Fabric,8,6,new(526,27,54,5,3),
+                    new(513,15,68,11,2),new(490,18,78,17),new(465,29,76,18),
+                    new(436,43,66,17),new(409,55,58,16));
+                // Angled lower flaps and welt. The underside is darkened.
+                Panel(s,0xbab8b6,Wool,10,1,new(89,57,156,4,12),new(50,58,155,4,12));
+                Panel(s,White,Wool,10,3,new(90,57,156,7,12),new(77,57,156,7,12),
+                    new(59,57,156,7,12),new(55,63,150,6,12));
+                Panel(s,0xdad8d5,Wool,10,1,new(93,55,158,8,12),new(88,55,158,8,12));
             }
-            for(int i=0;i<3;i++)g.Oval(.006f,.152f-.091f*i,.134f+i*.006f,.009f,.01f,.005f,Buttons);
+
             if(scarf)
             {
-                g.Oval(0,.51f,.049f,.103f,.044f,.079f,accent,Fabric,14);
-                g.Box(-.018f,.449f,.165f,.066f,.101f,.014f,accent,Fabric,pitch:-12,roll:-22);
+                // Folded foulard. The tails overlap and finish at uneven points.
+                Cut(g,accent,Fabric,26,Form.Plain,new(541,69,79,9),new(534,85,93,9,0,3),
+                    new(519,94,105,10,0,5),new(508,96,109,12,0,4),new(495,91,107,12),new(488,80,95,10));
+                int fall=style==1?1:-1;
+                Panel(fall,Shade(accent,.79f),Fabric,9,8,new(482,-22,20,19),new(447,-6,41,16),
+                    new(400,4,50,15),new(348,15,42,12,-22));
+                Panel(fall,accent,Fabric,10,10,new(497,-20,23,20),new(464,-42,18,27),
+                    new(433,-55,12,33),new(392,-58,2,27),new(361,-50,-10,20,19),
+                    new(353,-48,-13,18,19));
+                Panel(fall,trim,Fabric,10,10,new(377,-54,-4,26,14),new(372,-53,-6,25,14));
+                Cut(g,accent,Fabric,16,Form.Plain,new(514,19,13,135),new(498,35,21,146),
+                    new(482,34,24,150,-4,-5),new(468,24,19,153,-7),new(465,12,10,147,-8));
             }
             else
             {
-                g.Box(-.126f,.336f,.127f,.079f,.009f,.017f,0xcecac1,Wool,yaw:-32);
-                g.Box(-.132f,.349f,.129f,.042f,.017f,.01f,0xe7e1d5,Fabric,yaw:-32,roll:9);
+                int w=style==5?21:style==2?32:27;
+                Panel(1,accent,Fabric,10,5,new(488,-14,15,14),new(464,-14,14,10),
+                    new(425,-18,18,9),new(375,-22,22,9),new(343,-w+2,w-2,9),
+                    new(315,-w,w,9),new(269,-w,w,9),new(216,-13,14,9),new(179,-4,5,8));
+                // The diagonal stripe, narrow double stripe and tie bar vary
+                // among the four shirt-and-tie profiles.
+                if(style!=5)
+                {
+                    for(int i=0;i<4;i++)
+                    {
+                        float y=431-i*47;
+                        float a=y>410?17:y>350?21:w-2;
+                        float slope=style==3?-17:17;
+                        Panel(1,trim,Fabric,10,5,new(y,-a,a,10.6f,slope),
+                            new(y-(style==2?2:4),-a,a,10.6f,slope));
+                        if(style==0)Panel(1,0x9d4f40,Fabric,10,5,new(y-8,-a,a,10.6f,slope),new(y-12,-a,a,10.6f,slope));
+                    }
+                }
+                // Windsor knot sits between the two collar points.
+                Cut(g,Shade(accent,1.06f),Fabric,16,Form.Plain,
+                    new(509,20,9,119),new(503,26,15,125),new(490,23,15,134),
+                    new(479,17,12,139),new(475,13,9,140));
+                if(style is 2 or 5)g.Box(.004f,.324f,.164f,.056f,.005f,.004f,0xbca078,Metal,roll:2);
+                // Folded handkerchief behind a slanted breast welt.
+                Panel(-1,shirt,Fabric,7,3,new(361,105,131,9,5),new(333,101,139,7));
+                Panel(-1,Shade(shirt,.92f),Fabric,6,2,new(358,121,148,10,-7),new(338,110,151,8));
+                Panel(-1,0xbfbdbd,Wool,10,1,new(346,84,157,10,10),new(326,84,157,10,10));
+                Panel(-1,White,Wool,10,2,new(345,84,157,12,10),new(331,84,157,12,10));
             }
 
+            // Front overlap and rear centre seam follow the waist and hips.
+            for(int i=11;i<coat.Length-2;i++)
+            {
+                var a=coat[i];var b=coat[i+1];
+                float seam=style==3?42:17;
+                Panel(1,0xc4c1bc,Wool,2,1,new(a.h,seam,seam+3,4),new(b.h,seam,seam+3,4));
+                float bottom=b.h<0?7:2;
+                g.Face(new(-.002f,b.h*.001f,(b.z-b.d-3)*.001f),new(-.002f,a.h*.001f,(a.z-a.d-3)*.001f),
+                    new(bottom*.001f,a.h*.001f,(a.z-a.d-3)*.001f),new(bottom*.001f,b.h*.001f,(b.z-b.d-3)*.001f),0xc6c1bb,Wool);
+            }
+            int buttons=style is 2 or 3 or 4?3:2;
+            for(int i=0;i<buttons;i++)
+            {
+                float y=145-i*85;
+                if(style==3)
+                    foreach(int s in new[]{-1,1})Button(g,new(s*33,y,Front(33,y)+4),0,9,Buttons);
+                else Button(g,new(5,y,Front(5,y)+4),0,scarf?10:9,scarf?0x806346:Buttons);
+            }
         }
 
-        static void Arm(Geometry g,int s,int skin)
+        static void Arm(Geometry g,int s,int skin,int style)
         {
-            Cut(g,White,Wool,new(.053f,.02f,.021f),new(.026f,.052f,.051f),
-                new(-.006f,.056f,.061f),new(-.054f,.055f,.062f),
-                new(-.216f,.048f,.054f),new(-.236f,.05f,.055f),new(-.241f,.038f,.039f));
-            for(int i=0;i<3;i++)g.Oval(s*.048f,-.222f+i*.018f,-.014f,.004f,.006f,.006f,Buttons);
-            g.Rod(new(0,-.259f,0),new(0,-.227f,0),.043f,0xf7eee0,Fabric,14);
-            Cut(g,skin,Cabin,new(-.233f,.03f,.037f),new(-.276f,.027f,.039f),
-                new(-.321f,.022f,.043f),new(-.351f,.018f,.04f),new(-.374f,.013f,.037f),new(-.383f,.004f,.022f));
-            g.Oval(-s*.018f,-.306f,.025f,.016f,.034f,.019f,skin,Cabin,10);
-            g.Rod(new(-s*.013f,-.281f,.034f),new(-s*.027f,-.334f,.049f),.013f,skin,Cabin,8,.009f);
+            Cut(g,White,Wool,18,Form.Plain,
+                new(53,20,21),new(26,52,51),new(-6,56,61),new(-25,56,63,1,0,9),
+                new(-36,53,60,1,0,8),new(-50,56,64,1,0,4),new(-69,54,61,0,0,-4),
+                new(-112,53,59),new(-174,48,54),new(-199,48,53,0,0,3),
+                new(-224,50,55),new(-235,50,55),new(-239,48,52),new(-241,38,39));
+            int shirt=Shirt(style);
+            Cut(g,shirt,Fabric,16,Form.Plain,new(-229,40,43),new(-241,43,46),
+                new(-252,44,46),new(-257,43,45),new(-259,39,43));
+            for(int i=0;i<(style==5?2:3);i++)
+                Button(g,new(s*(49-i),-223+i*15,-13),s,5.8f,Buttons);
+            Button(g,new(s*43,-249,3),s,3.7f,0xc7b9a7);
+
+            // Narrow wrist, broad knuckle line and a short palm. The fingers
+            // wrap inwards around the rig's grip point at y=-340 mm.
+            int palm=Shade(skin,1.035f);
+            Cut(g,skin,Cabin,16,Form.Palm,new(-237,28,34),new(-257,24,34),
+                new(-269,23,33),new(-285,24,36),new(-300,22,41,1),
+                new(-316,20,42,2),new(-326,17,40,2),new(-333,10,35,3));
+            // Thenar eminence, thumb joint and fingertip.
+            Cut(g,palm,Cabin,11,Form.Plain,new(-271,6,11,22,-s*11),new(-285,15,19,28,-s*15),
+                new(-304,15,18,34,-s*20),new(-316,13,14,39,-s*23),new(-324,12,13,42,-s*27),
+                new(-336,11,11,43,-s*31),new(-343,9,9,42,-s*35),new(-348,5,5,41,-s*36));
             for(int i=0;i<4;i++)
             {
-                float z=.032f-.019f*i,tip=-.393f+Mathf.Abs(i-1)*.007f;
-                g.Rod(new(0,-.314f,z),new(-s*.007f,-.363f,z),.011f,skin,Cabin,8,.01f);
-                g.Rod(new(-s*.007f,-.363f,z),new(-s*.017f,tip,z+.001f),.01f,skin,Cabin,8,.008f);
-                g.Oval(-s*.017f,tip,z+.001f,.008f,.007f,.008f,skin,Cabin);
+                float z=32-20*i;
+                float curl=3+i*2;
+                float tip=i switch {0=>-391,1=>-399,2=>-395,_=>-382};
+                float y=tip+26;
+                float r=i==3?9.2f:10.5f;
+                Cut(g,skin,Cabin,10,Form.Plain,
+                    new(-311,r*1.23f,11,z,3*s),new(-324,r*1.25f,11,z,4*s),
+                    new(-334,r,10,z,4*s),new(y+12,r*.94f,9.5f,z,0),
+                    new(y+7,r,9.8f,z,-s*2),new(y+3,r*.95f,9.2f,z,-s*4),
+                    new(y-6,r*.87f,8.5f,z,-s*(6+curl*.33f)),
+                    new(tip+12,r*.84f,8.2f,z+1,-s*(10+curl*.5f)),
+                    new(tip+6,r*.83f,8.1f,z+2,-s*(14+curl*.7f)),
+                    new(tip+2,r*.62f,6.3f,z+2,-s*(17+curl*.8f)),
+                    new(tip,r*.26f,2.8f,z+3,-s*(19+curl*.83f)));
+                // Peach nail beds turn down with the last finger joint.
+                int first=g.PassengerStart;
+                for(int j=0;j<4;j++)
+                for(int k=-2;k<=2;k++)
+                {
+                    float width=j==0||j==3?3.2f:5;
+                    float x=r*.84f+1.4f-(10+curl*.5f)-(j-1)*(3.3f+.11f*curl)-.48f*k*k;
+                    float h=tip+16-4*j;
+                    int p=g.PassengerPoint(new(s*x,h,z+1+j*.42f+k*width*.5f),
+                        Shade(palm,j==3?1.14f:1.045f),Cabin);
+                    if(j>0 && k>-2)
+                    {
+                        if(s<0)Join(g,p-1,p,p-5,p-6);
+                        else Join(g,p,p-1,p-6,p-5);
+                    }
+                }
+                g.PassengerFinish(first);
             }
         }
     }

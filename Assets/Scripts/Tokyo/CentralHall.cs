@@ -15,7 +15,11 @@ namespace Shiosai
         public readonly Transform Body;
         readonly System.Collections.Generic.List<Texture2D> maps=new();
         readonly Transform[] flights=new Transform[2];
-        readonly Commuter[] people=new Commuter[16];
+        readonly Commuter[] people=new Commuter[CentralTraffic.Capacity];
+        readonly Transform[] bags=new Transform[CentralTraffic.Capacity];
+        readonly Transform leather,black;
+        static readonly int[] Coats={0x343440,0x725143,0x375568,0x843e35,0x313536,0x425851,
+                                    0x673742,0x3e494f,0x685746,0x464055,0x514b3b,0x9e8664,0x293749};
         Transform room;
         OtemachiShadows shade;
         OtemachiLighting field;
@@ -27,6 +31,8 @@ namespace Shiosai
             g=new(finish);
             glass=new Material(Resources.Load<Shader>("Showa/Glazing"));
             panes=new(finish,glass);
+            leather=OtemachiCrowd.Case(Body,skin,0x57392b);
+            black=OtemachiCrowd.Case(Body,skin,0x26282a);
             Arcade();
             Distributor();
             Descent();
@@ -383,7 +389,7 @@ namespace Shiosai
             }
         }
 
-        public void Tick(double seconds,int limit)
+        public void Tick(double seconds,int limit,Vector3 viewer)
         {
             for(int side=0;side<2;side++)
             {
@@ -392,14 +398,39 @@ namespace Shiosai
             }
             for(int i=0;i<people.Length;i++)
             {
-                bool visible=i<limit/2;
-                if(people[i]==null && !visible)continue;
-                var c=people[i]??=new Commuter(Body,(i%4) switch{0=>0x343440,1=>0x706044,2=>0x375568,_=>0x843e35},i+5);
-                c.Body.gameObject.SetActive(visible);
+                bool visible=i<limit;
+                var c=people[i];
+                if(c==null)
+                {
+                    if(!visible)continue;
+                    int profile=(i*5+i/6+3)%6;
+                    c=people[i]=new Commuter(Body,Coats[(i*7+i/4)%Coats.Length],profile);
+                    c.Carrying=i%4 is 0 or 2 || i%7==3;
+                    if(c.Carrying)
+                    {
+                        var source=i%3==0?leather:black;
+                        var item=bags[i]=Root("通勤鞄",c.Body);
+                        item.gameObject.AddComponent<MeshFilter>().sharedMesh=source.GetComponent<MeshFilter>().sharedMesh;
+                        var r=item.gameObject.AddComponent<MeshRenderer>();
+                        r.sharedMaterial=source.GetComponent<MeshRenderer>().sharedMaterial;
+                        r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+                    }
+                }
+                var p=visible?CentralTraffic.Sample(i,seconds):default;
+                // Oncoming riders should not enclose the camera. Skip people
+                // far above or below the current floor, hidden by the shaft.
+                var diff=p.Feet-viewer;
+                visible=visible && diff.sqrMagnitude>.25f && Mathf.Abs(diff.y)<10;
+                if(c.Body.gameObject.activeSelf!=visible)c.Body.gameObject.SetActive(visible);
                 if(!visible)continue;
-                float d=Mathf.Repeat((float)(seconds*1.17%106)+i*13.62f,106);
-                var p=new Vector3(-61+Mathf.PingPong(d,53),0,52+((i%4)-1.5f)*1.18f);
-                c.Pose(Body.TransformPoint(p),d<53?90:-90,false,true);
+                float yaw=p.Yaw+Body.eulerAngles.y;
+                c.PoseAt(Body.TransformPoint(p.Feet),yaw,false,p.Speed>0,
+                    p.Speed>0?p.StrideTime:seconds,103+i*31,p.Speed);
+                if(c.Carrying)
+                {
+                    float lean=p.Speed>0?Mathf.Sin((float)(p.StrideTime*6.3)+i)*3:0;
+                    bags[i].SetPositionAndRotation(c.RightGrip,Quaternion.Euler(0,yaw+90,lean));
+                }
             }
         }
     }

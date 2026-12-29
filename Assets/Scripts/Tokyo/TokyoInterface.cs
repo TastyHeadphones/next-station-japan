@@ -122,6 +122,14 @@ namespace Shiosai
             var t=Trip;
             var l=t.Line;
             var stop=t.Moving&&t.Riding?t.Next:t.Stop;
+            if(ReadingMap)
+            {
+                Box(26,26,410,56,Charcoal,.86f,5);
+                Box(26,26,7,56,l.Colour);
+                Write(Call(stop),46,33,370,42,22,Linen,true);
+                if(noticeUntil>Time.unscaledTime)Banner(L(notice));
+                return;
+            }
             TicketHud();
             if(t.Hub!=null && !t.Riding)WalkHud();
             if(t.InPassage)
@@ -148,6 +156,11 @@ namespace Shiosai
             string right=(SharedClock?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);
+            if(t.Riding && t.Seated)
+            {
+                Box(width-445,bottom-52,419,42,Charcoal,.88f,5);
+                Center((UnityEngine.InputSystem.Gamepad.current==null?"B":"B  /  D-pad ↑")+"    "+L("holdMap"),width-439,bottom-52,407,42,17,Linen,true);
+            }
             Center("•",width/2-13,height/2-15,26,31,15);
             var act=t.Prompt;
             string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;

@@ -12,6 +12,9 @@ namespace Shiosai
         TokyoWorld city;
         Transform original;
         Commuter visitor;
+        public bool ReadingMap=>InTokyo && Page==Page.Ride && Trip is {Riding:true,Seated:true} &&
+            !overlayActive && (Application.isFocused || Application.isBatchMode) && Time.time>=waveUntil &&
+            (Down(Key.B) || Gamepad.current?.dpad.up.isPressed==true);
         bool CityVisible => InTokyo || !Playing;
         bool Overview => Page==Page.Atlas;
         TokyoLine selected;
@@ -81,7 +84,7 @@ namespace Shiosai
             var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
             turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*102;
             turn.y+=((Down(Key.UpArrow)?1:0)-(Down(Key.DownArrow)?1:0))*dt*85;
-            turn*=AimRate;
+            turn*=ReadingMap?0:AimRate;
             Trip.Yaw+=turn.x*Look;
             Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
             bool aboard=Trip.Riding;
@@ -131,7 +134,8 @@ namespace Shiosai
                 Vector3 target=Trip.Feet+Vector3.up*(Trip.Seated?1.198f:1.609f);
                 Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2)*Video.Motion:0,0);
                 var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
-                if(Shoulder)
+                bool reading=ReadingMap;
+                if(Shoulder && !reading)
                 {
                     eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
@@ -152,15 +156,30 @@ namespace Shiosai
                         eye=target;
                     else
                         q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
+                }
+                if(reading || Shoulder)
+                {
                     visitor??=new Commuter(transform,Palette[Coat],Style);
                     visitor.Dress(Palette[Coat],Style);
                     float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
                     var feet=Trip.Feet;
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
+                    visitor.ReadMap(reading?Trip.Line:null,reading);
                     visitor.Pose(feet,facing,Trip.Seated,moving,Time.time<waveUntil);
                 }
-                if(visitor!=null)visitor.Body.gameObject.SetActive(Shoulder&&(target-eye).sqrMagnitude>.16f);
+                if(visitor!=null)
+                {
+                    if(!reading && !Shoulder)visitor.ReadMap(null);
+                    visitor.Body.gameObject.SetActive(reading || Shoulder&&(target-eye).sqrMagnitude>.16f);
+                }
                 if(Trip.Riding)q=KandaScene.CarPoint(Trip,ref eye,Trip.Feet.z)*q;
+                if(reading)
+                {
+                    Vector3 offset=visitor.GuideCentre-eye;
+                    q=Quaternion.LookRotation(offset);
+                    float margin=Mathf.Max(.178f,.288f/Mathf.Max(.5f,View.aspect));
+                    rig.Lens.FieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(margin/offset.magnitude);
+                }
                 rig.transform.SetPositionAndRotation(eye,q);
             }
             sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock);

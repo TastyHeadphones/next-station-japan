@@ -434,7 +434,7 @@ class ReleaseChecks(unittest.TestCase):
             (records / "SteamPlaytestmacOS.json").write_text(json.dumps(dict(win, platform="macOS")))
             release.commercial_run(records, ["Windows", "macOS"], playtest=True)
             release.validate_player(base, "macOS", "90020", records, "0.4.1", playtest=True)
-            signing.assert_called_once_with(app, True, "0.4.1")
+            signing.assert_called_once_with(app, True, "0.4.1", demo=False)
             self.assertEqual(release.archive_name("macOS", False, True), "Next-Station-Japan-Playtest-macOS.zip")
 
     def test_playtest_verify_fails_after_id_script_or_runtime_substitution(self):
@@ -526,7 +526,7 @@ class ReleaseChecks(unittest.TestCase):
             mac.write_text(json.dumps(dict(receipt, platform="macOS")))
             release.commercial_run(records, ["Windows", "macOS"])
             release.validate_player(base, "macOS", args.app_id, records, "0.4.1", demo=True)
-            signing.assert_called_once_with(app, True, "0.4.1")
+            signing.assert_called_once_with(app, True, "0.4.1", demo=True)
 
     def test_steam_demo_requires_both_assigned_ids_and_disallows_overrides(self):
         with self.commercial_fixture(demo=True) as (args, _):
@@ -573,6 +573,39 @@ class ReleaseChecks(unittest.TestCase):
             receipt.unlink()
             with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
                 release.stage(args)
+
+    def test_mac_bundle_languages_names_and_optional_voice(self):
+        table = (release.ROOT / "Assets/Editor/MacLanguages.txt").read_text(encoding="utf-8").splitlines()
+        strings = dict(row.split("|") for row in table)
+        languages = ["en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko"]
+        self.assertEqual(list(strings), languages)
+        self.assertEqual(len(set(strings.values())), 10)
+        resources = self.root / "Contents/Resources"
+        for demo in (True, False):
+            info = dict(CFBundleDevelopmentRegion="en", CFBundleDisplayName="Next Station Japan",
+                        LSHasLocalizedDisplayName=True, CFBundleLocalizations=languages)
+            if not demo:
+                info["NSMicrophoneUsageDescription"] = strings["en"]
+            for code, voice in strings.items():
+                folder = resources / (code + ".lproj")
+                folder.mkdir(exist_ok=True, parents=True)
+                text = '"CFBundleDisplayName" = "Next Station Japan";\n"CFBundleName" = "Next Station Japan";\n'
+                if not demo:
+                    text += f'"NSMicrophoneUsageDescription" = "{voice}";\n'
+                (folder / "InfoPlist.strings").write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
+            release.check_mac_languages(self.root, info, demo)
+            with self.assertRaisesRegex(release.Invalid, "microphone"):
+                release.check_mac_languages(self.root, info, not demo)
+            with self.assertRaisesRegex(release.Invalid, "languages"):
+                release.check_mac_languages(self.root, dict(info, CFBundleLocalizations=languages[:-1]), demo)
+            path = resources / "ja.lproj/InfoPlist.strings"
+            path.write_bytes((resources / "fr.lproj/InfoPlist.strings").read_bytes() if not demo else
+                             path.read_bytes() + b"unintended microphone prompt")
+            with self.assertRaisesRegex(release.Invalid, "localization for ja"):
+                release.check_mac_languages(self.root, info, demo)
+            path.unlink()
+            with self.assertRaisesRegex(release.Invalid, "localization for ja"):
+                release.check_mac_languages(self.root, info, demo)
 
     def test_mac_version_and_executable_checked_before_running_platform_tools(self):
         (self.root / "Contents").mkdir()

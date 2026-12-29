@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace Shiosai.NetworkLab
 {
@@ -493,6 +495,18 @@ namespace Shiosai.NetworkLab
             Mark("seated");
             yield return Await("denied");
             Check(Trip.Seated,"host kept seat");
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                keys.MakeCurrent();
+                InputState.Change(keys,new KeyboardState(Key.B));
+                yield return Until(()=>game.ReadingMap,"raised route guide");
+                yield return Await("guest.reading");
+                InputState.Change(keys,new KeyboardState());
+                yield return Await("guest.folded");
+                Check(!game.ReadingMap && Trip.Seated,"map released without leaving seat");
+            }
+            finally{InputSystem.RemoveDevice(keys);}
             yield return Until(()=>Trip.Moving && Trip.Travel>15,"departure",52);
             Mark("moving",Trip.RunStart.ToString("R",Invariant));
             yield return Await("caught");
@@ -530,6 +544,26 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>!Trip.Seated,"seat contention");
             Check(Trip.Riding && game.Online,"guest still onboard");
             Mark("denied");
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            bool Holding(bool visible)
+            {
+                var peer=peers[0];
+                if(peer==null)return false;
+                var type=peer.GetType();
+                var pose=(Pose)type.GetField("Pose").GetValue(peer);
+                var model=(Commuter)type.GetField("Model").GetValue(peer);
+                if(!pose.riding || pose.seat!=1 || pose.reading!=visible ||
+                    !model.Body.gameObject.activeInHierarchy || !Trip.Riding)return false;
+                var paper=model.Body.Find("Pocket guide");
+                if(!paper || paper.gameObject.activeInHierarchy!=visible)return false;
+                var props=new MaterialPropertyBlock();
+                paper.GetComponent<MeshRenderer>().GetPropertyBlock(props);
+                return Trip.Line.Code=="M" && props.GetVector("_Rows")==new Vector4(0,3,4,8);
+            }
+            yield return Until(()=>Holding(true),"host map visible to guest");
+            Mark("guest.reading","M 0 3 4 8");
+            yield return Until(()=>Holding(false),"host folded the map");
+            Mark("guest.folded","seated");
             yield return Until(()=>Marked("pair") && game.PeerCount==1,"still paired",70);
         }
 

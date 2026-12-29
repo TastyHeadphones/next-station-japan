@@ -39,6 +39,10 @@ sit and E again to stand. Press F to advance to departure or approach.
 After riding at least one stop, get off to stamp the line in your travel
 journal. Try collecting all four.
 
+Once seated in Tokyo, hold B or D-pad Up to open the folded guide.
+Read your line at the top. Release to restore your view. The train
+keeps moving while you read.
+
 Take the Local to the river
 
 Choose Other journeys, then Start journey. At Asanagi press E at the

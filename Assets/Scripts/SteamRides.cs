@@ -130,8 +130,10 @@ namespace Shiosai
             if(app!=0 && app!=480)
                 progress=new CloudProgress(new SteamCache(),owner,app,SaveMergedProgress,Debug.LogWarning);
             LoadSafety();
-            steamCallbacks.Add(Steamworks.Callback<GameOverlayActivated_t>.Create(
-                m=>overlayActive=m.m_bActive!=0));
+            steamCallbacks.Add(Steamworks.Callback<GameOverlayActivated_t>.Create(m=>{
+                overlayActive=m.m_bActive!=0;
+                if(overlayActive)InterruptVoice();
+            }));
             steamLog=new SteamLobbyLog();
             steamLanguage=SteamApps.GetCurrentGameLanguage();
             steamCallbacks.Add(Steamworks.Callback<GameLobbyJoinRequested_t>.Create(
@@ -140,6 +142,7 @@ namespace Shiosai
             steamCallbacks.Add(Steamworks.Callback<LobbyKicked_t>.Create(
                 m=>{if(InLobby && m.m_ulSteamIDLobby==lobby.m_SteamID)pendingRemoval=true;}));
             steamCallbacks.Add(Steamworks.Callback<LobbyChatUpdate_t>.Create(LobbyChanged));
+            steamCallbacks.Add(Steamworks.Callback<SteamNetConnectionStatusChangedCallback_t>.Create(ObserveSteamRoute));
             steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(m=>{
                 if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
                 inviteCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
@@ -364,12 +367,35 @@ namespace Shiosai
             Join(target,true);
         }
 
+        void ObserveSteamRoute(SteamNetConnectionStatusChangedCallback_t update)
+        {
+            var info=update.m_info;
+            if(!InLobby || directory==null || !(NetworkServer.active || NetworkClient.active) ||
+                info.m_eState!=ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected ||
+                (info.m_hListenSocket!=HSteamListenSocket.Invalid)!=NetworkServer.active)return;
+            ulong user=info.m_identityRemote.GetSteamID().m_SteamID;
+            if(user==0 || user==directory.Self || !directory.Contains(user) ||
+                !NetworkServer.active && user!=roomOwner)return;
+            Debug.Log("Steam group route at connection • "+
+                SteamRelayPolicy.Route(info.m_nFlags,info.m_idPOPRelay.m_SteamNetworkingPOPID));
+        }
+
+        bool RequireSteamRelay()
+        {
+            if(!steam)return true; // Local KCP test sessions have no Steam sockets.
+            if(SteamRelayPolicy.Configure(SteamNetworkingUtils.SetConfigValue,SteamNetworkingUtils.GetConfigValue))
+                return true;
+            Debug.LogWarning("Steam group ride unavailable. Could not disable and verify Steam ICE.");
+            return false;
+        }
+
         bool CanStart()
         {
             if(!steam || attempt || HasInvitation)return false;
-            if(SteamUser.BLoggedOn())return true;
+            if(SteamUser.BLoggedOn() && RequireSteamRelay())return true;
             status="unavailable";
-            Say(status);
+            if(online)KeepCurrentRide(status);
+            else Say(status);
             return false;
         }
 
@@ -650,11 +676,7 @@ namespace Shiosai
 
         partial void TickNetwork()
         {
-            if(steam)
-            {
-                SteamAPI.RunCallbacks();
-                if(!online && drain)TickVoice();
-            }
+            if(steam)SteamAPI.RunCallbacks();
             double now=Time.unscaledTimeAsDouble;
             progress?.Tick(Rider,journal,now);
             if(fullNotice){Fail("roomFull");return;}
@@ -685,7 +707,11 @@ namespace Shiosai
                 else if(room.State==Stage.Connecting && joinedOnce)RetryConnection();
                 else Fail("timeout");
             }
-            if(!online || !NetworkClient.isConnected)return;
+            if(!online || !NetworkClient.isConnected)
+            {
+                if(recording || drain)TickVoice();
+                return;
+            }
             net.Broadcast();
             SendPose();
             TickVoice();

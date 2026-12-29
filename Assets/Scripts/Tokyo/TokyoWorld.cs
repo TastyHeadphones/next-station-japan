@@ -135,7 +135,7 @@ namespace Shiosai
             {
                 central??=new CentralHall(root,skin);
                 central.Body.localPosition=trip.Central.Track(Vector3.zero);
-                central.Tick(clock,crowdLimit);
+                central.Tick(clock,crowdLimit,trip.Central.Position);
             }
             if(central!=null)central.Body.gameObject.SetActive(inCentral);
             bool inWest=trip.West!=null && !trip.Riding;

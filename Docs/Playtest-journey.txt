@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.2
+Next Station Japan   /   Steam Playtest   /   0.5.3
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -27,6 +27,11 @@ Another meeting point
 Choose 13 and 14 separately. Both journeys change trains at 東京 Tokyo.
 Follow the signs and meet under the large 4 / 1 board at B4. Wave,
 then finish your own journey. Each person should get a different stamp.
+
+Once seated in Tokyo, hold B or D-pad Up to open the folded guide.
+Read your line at the top. Release to restore your view. The train
+keeps moving while you read.
+Other passengers can see you reading it.
 
 WASD walks, mouse looks around, E interacts. Tab switches camera.
 Esc opens the menu. Shared trains keep moving while menus are open.

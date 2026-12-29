@@ -346,6 +346,10 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
             if original:
                 riders = ("host", "guest", "late") if case == "journey" else ("host", "guest")
                 done = all(f"{role}.passed" in steps for role in riders)
+                if done and case == "journey":
+                    if (steps.get("guest.reading", {}).get("value") != "M 0 3 4 8" or
+                            steps.get("guest.folded", {}).get("value") != "seated"):
+                        raise RuntimeError("Guest did not see the host raise and fold the correct route guide")
                 if done and case == "west":
                     required = {"plaza.pair", "west.rebased", "gate.pair", "west.platform", "west.arrived"}
                     if required.difference(steps):

@@ -24,9 +24,9 @@ section{border-top:1px solid #c6baa7;margin-top:20px;padding-top:16px}
 section button{flex:1 1 auto}
 #choice{margin-top:12px;font-weight:600}
 [hidden]{display:none}
-@media(max-width:600px){#scope{margin-left:0;width:100%}nav{gap:4px}nav button{min-width:0;flex:1;padding:12px 6px}nav button:last-child{flex:1.9;white-space:nowrap}header{font-size:11px}body{font-size:16px}}
+@media(max-width:600px){#scope{margin-left:0;width:100%}nav{gap:4px}nav button{min-width:0;flex:1;padding:12px 6px}nav button:last-child{flex:1.9;white-space:nowrap}header{font-size:11px}body{font-size:16px}section button{padding:12px 5px;font-size:15px}}
 </style>
-<div id="A"></div><div id="B"></div>
+<div id="A"></div><div id="B"></div><div id="C"></div><div id="D"></div><div id="C-ja"></div><div id="D-ja"></div>
 <main>
 <header><span>東京　/　昭和 55 年</span><span>OCTOBER 1980</span></header>
 <h1>Next Station Japan</h1>
@@ -42,31 +42,59 @@ section button{flex:1 1 auto}
 <button id="stop">Finish here</button>
 </section>
 <p id="choice" role="status"></p>
-<video hidden controls muted playsinline preload="none" aria-label="A silent walk through Tokyo Station" src="../Builds/CentralTest/Tokyo.mp4"></video>
+<video hidden controls muted playsinline preload="none" aria-label="A silent walk through Tokyo Station"></video>
 </main>
 <script>
+// A and B preserve the original 0.5.2 comparison. C and D swap the first two views only.
+const variant=location.hash.slice(1);
+const riders=['C','D','C-ja','D-ja'].includes(variant);
+const ja=riders && variant.endsWith('-ja');
+const base='../Builds/'+(riders?'PassengerMapTest':'CentralTest')+'/';
 const photos={
-  bridge:['Kanda River through the window',true],
-  name:['Tokyo Station, five floors down',false],
-  red:['The red train at Ōtemachi',true],
-  arcade:['The shops at Tokyo Station',false],
-  flight:['The descent to the blue train',false]
+  bridge:['Kanda River through the window',true,'車窓から眺める神田川'],
+  name:['Tokyo Station, five floors down',false,'東京駅の地下５階'],
+  red:['The red train at Ōtemachi',true,'大手町駅の赤い電車'],
+  arcade:['The shops at Tokyo Station',false,'東京駅の地下街'],
+  flight:['The descent to the blue train',false,'青い電車のホームへ'],
+  paper13:['Checking the four lines from your seat',true,'座席で４路線の路線図を広げる'],
+  paperAisle:['A reader on the Marunouchi Line',true,'丸ノ内線の車内で路線図を読む乗客']
 };
-const order=location.hash==='#B'?['arcade','bridge','name','red','flight']:['bridge','name','red','arcade','flight'];
+const order=riders?
+  [...(variant.startsWith('C')?['paper13','paperAisle']:['paperAisle','paper13']),'red','arcade','flight']:
+  variant==='B'?['arcade','bridge','name','red','flight']:['bridge','name','red','arcade','flight'];
 const el=id=>document.getElementById(id);
 const buttons=Array.from(document.querySelectorAll('nav button:not(#next)'));
 const video=document.querySelector('video');
+video.src=base+(riders?'Passengers.mp4':'Tokyo.mp4');
+if(riders){
+  el('film').textContent='Watch the 23-second film';
+  video.setAttribute('aria-label','The Marunouchi Line and Tokyo Station, silent');
+}
+if(ja){
+  document.documentElement.lang='ja';
+  document.title='Next Station Japan · 昭和55年10月の東京';
+  document.querySelector('header span:last-child').textContent='1980年10月';
+  document.querySelector('main>p').textContent='乗客になって東京を旅しよう。駅の案内をたどって乗り換え、目的地でスタンプを集めよう。';
+  document.querySelector('nav').setAttribute('aria-label','ゲーム画面');
+  document.querySelector('section').setAttribute('aria-label','次にすること');
+  video.setAttribute('aria-label','丸ノ内線と東京駅の映像（音声なし）');
+  el('next').textContent='次へ →';
+  el('demo').textContent='無料体験版を遊ぶ';
+  el('film').textContent='23秒の映像を見る';
+  el('stop').textContent='ここで終了';
+}
 let frame=0;
 function display(n){
   frame=(n+order.length)%order.length;
-  const key=order[frame], [caption,demo]=photos[key];
-  el('photo').src='../Builds/CentralTest/After/'+key+'.png';
+  const key=order[frame], [english,demo,japanese]=photos[key];
+  const caption=ja?japanese:english;
+  el('photo').src=base+'After/'+key+'.png';
   el('photo').alt=caption;
   el('caption').textContent=caption;
-  el('scope').textContent=demo?'Demo and full game':'Full game only';
+  el('scope').textContent=ja?(demo?'体験版・製品版':'製品版のみ'):(demo?'Demo and full game':'Full game only');
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===frame)));
 }
-el('photo').onerror=()=>{el('caption').textContent='Local captures unavailable. Check the CentralTest folder.'};
+el('photo').onerror=()=>{el('caption').textContent=ja?'画像を読み込めません。担当者にお知らせください。':'Local captures unavailable. Ask the host to check '+base};
 buttons.forEach((b,i)=>b.onclick=()=>display(i));
 el('next').onclick=()=>display(frame+1);
 document.addEventListener('keydown',e=>{
@@ -76,11 +104,15 @@ document.addEventListener('keydown',e=>{
 function choose(choice){
   video.pause();
   video.hidden=choice!=='film';
-  el('choice').textContent={
+  el('choice').textContent=(ja?{
+    demo:'担当者に音声なしの体験版を起動してもらってください。大手町駅から切符を選ぶか、自由に旅を始めましょう。',
+    film:'再生ボタンを押してください。音声はありません。東京駅の地下街、改札、階段は製品版のみです。',
+    stop:'ご協力ありがとうございました。このページを閉じてください。'
+  }:{
     demo:'Ask the host to open the silent demo. Start at Ōtemachi and pick a ticket, or explore on your own.',
-    film:'From the subway to track 1 at Tokyo Station. Press play for a silent 71-second walk.',
+    film:riders?'Press play for a silent ride. The shops, gates and stairs at Tokyo Station are in the full game only.':'From the subway to track 1 at Tokyo Station. Press play for a silent 71-second walk.',
     stop:'Thank you. You can close this page.'
-  }[choice];
+  })[choice];
   el('choice').scrollIntoView({block:'nearest'});
   if(!video.hidden)video.scrollIntoView({block:'nearest'});
 }

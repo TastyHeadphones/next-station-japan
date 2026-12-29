@@ -211,12 +211,39 @@ def win64(path):
         require(f.read(6) == b"PE\0\0\x64\x86", f"Expected x86-64 binary {path}")
 
 
-def check_mac(app, commercial, version):
+def check_mac_languages(app, info, demo):
+    with (ROOT / "Assets/Resources/Passenger.txt").open(encoding="utf-8-sig") as f:
+        languages = f.readline().strip().split("|")[1:]
+    table = (ROOT / "Assets/Editor/MacLanguages.txt").read_text(encoding="utf-8-sig").splitlines()
+    rows = [line.split("|") for line in table]
+    require(len(languages) == len(set(languages)) == 10 and languages[0] == "en"
+            and all(len(row) == 2 and re.fullmatch("[A-Za-z-]+", row[0]) and row[1].strip() for row in rows)
+            and [r[0] for r in rows] == languages, "Mac language source differs from passenger languages")
+    resources = app / "Contents/Resources"
+    require(info.get("CFBundleDevelopmentRegion") == "en" and info.get("CFBundleDisplayName") == GAME
+            and info.get("LSHasLocalizedDisplayName") is True and info.get("CFBundleLocalizations") == languages
+            and {p.name for p in resources.glob("*.lproj")} == {code + ".lproj" for code in languages},
+            "Missing or unexpected Mac bundle languages or display name")
+    require("NSMicrophoneUsageDescription" not in info if demo else info.get("NSMicrophoneUsageDescription") == rows[0][1],
+            "Wrong microphone description for this Mac edition")
+    for code, usage in rows:
+        folder = resources / (code + ".lproj")
+        path = folder / "InfoPlist.strings"
+        text = f'"CFBundleDisplayName" = "{GAME}";\n"CFBundleName" = "{GAME}";\n'
+        if not demo:
+            text += f'"NSMicrophoneUsageDescription" = "{usage}";\n'
+        require(folder.is_dir() and not folder.is_symlink() and set(folder.iterdir()) == {path}
+                and path.is_file() and not path.is_symlink()
+                and path.read_bytes() == b"\xff\xfe" + text.encode("utf-16-le"),
+                f"Incorrect or missing Mac localization for {code}")
+
+
+def check_mac(app, commercial, version, demo=False):
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    require(info.get("NSMicrophoneUsageDescription"), "Missing macOS microphone description")
     require(info.get("CFBundleIdentifier") == "jp.shiosai.nextstation", "Unexpected Mac bundle identifier")
     require(info.get("CFBundleShortVersionString") == version, "Mac version does not match the project")
     require(info.get("CFBundleExecutable") == "Next Station: Japan", "Unexpected Mac executable")
+    check_mac_languages(app, info, demo)
     binary = nonempty(app / "Contents/MacOS" / info["CFBundleExecutable"])
     require(os.access(binary, os.X_OK), "Missing Mac executable bit")
     for file in [binary, app / "Contents/PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
@@ -295,7 +322,7 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
                 f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
     require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
     if platform == MAC:
-        check_mac(base / (GAME + ".app"), bool(app_id), version)
+        check_mac(base / (GAME + ".app"), bool(app_id), version, demo=demo)
 
 
 def check_edition(data, platform, app_id, demo, playtest):

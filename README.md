@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.5.2 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
+**0.5.3 is a local test build.** Try the [folding pocket guide and updated commuters](Docs/Passengers.md) or follow passengers through the shops at Tokyo Station. The [release checklist](Docs/Launch.md) lists the local packages, remaining Steam checks, [store draft](Docs/StorePage.md) and [commercial plan](Docs/Commercial.md).
 
 ![Passengers leaving the red Marunouchi train at Ōtemachi](Docs/OtemachiDoors.jpg)
 
@@ -10,7 +10,7 @@ Explore Tokyo's suburban railways and subway as a passenger in **October 1980**.
 
 ## Your first trip in Tokyo
 
-Extract the whole package and keep the player, data and Licenses folder together. Open **Next Station Japan.app** on Apple silicon or **Next Station Japan.exe** on Windows x64. See [Editor setup](#editor-setup) to use the Unity project.
+Extract the whole local ZIP and keep the player, data and Licenses folder together. For silent offline play, open **Start-silent.command** on Apple silicon or **Start-silent.cmd** on Windows x64. Opening the app or executable directly can play sound. See [Editor setup](#editor-setup) to use the Unity project.
 
 1. Press **Enter** or choose **Start journey**. On the Marunouchi platform hold **W** to reach the stairs at the Tokyo end. Walk through the ticket boxes and turn right.
 2. Follow the coloured rings to 東西線 Tōzai, 千代田線 Chiyoda or 三田線 Mita. Use the bilingual signs and wall maps to find your way. **H** hides the interface. The [Ōtemachi walking guide](Docs/Otemachi.md) describes the different paths, period references and estimated dimensions.
@@ -25,6 +25,8 @@ Extract the whole package and keep the player, data and Licenses folder together
 ## Inside the train
 
 ![The Marunouchi saloon at Ōtemachi](Docs/Saloon.jpg)
+
+Sit down on a Tokyo train and hold **B** on the keyboard or **D-pad Up** on a controller. Your passenger unfolds a [pocket guide](Docs/Passengers.md) with the current line first and three other diagrams from your edition. The train keeps moving. Release to put the guide away and return to the same view, seat and ticket. In a group, nearby passengers can see you reading it.
 
 Stand opposite a door and look above it. Hold **Z**, the right mouse button or the left trigger to read the line diagram. Release to restore your view. Try **Tab** or **Y** after sitting to see your passenger from the aisle. The [carriage guide](Docs/Carriages.md) explains the printed stops, period references, camera and multiplayer seating.
 
@@ -49,6 +51,8 @@ The [platforms](Docs/Shinjuku.md) and [public passage](Docs/ShinjukuWalk.md) dra
 ![Camera and book displays between two sets of ticket gates at Tokyo](Docs/TokyoArcade.jpg)
 
 In the full build, press **K** and choose **13** for Ōtemachi → Tokyo → Shimbashi. At Tokyo take the south stairs. Turn left through the shops, then left after the second gates. Take the centre stairs or the descending escalator. On B4 turn right for track 1. Get off at Shimbashi to stamp the locomotive. Ticket **14** brings you up from the deep platforms to change for Ginza. See [both directions and the historical evidence](Docs/TokyoCentral.md).
+
+Pause by a B1 shop window to watch commuters file through separate gate lanes in both directions. Some browse the displays, others carry briefcases onto the escalators linking B1 and B4. Adjust **Settings → Graphics → Station crowds** to change the foot traffic.
 
 ## Transfer tickets
 
@@ -97,6 +101,7 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Start, buy, scan, board, sit, stand, get off, collect a stamp | Enter to start, E to interact | A |
 | Walk and look | WASD, mouse or arrow keys | Left and right sticks |
 | Look closer while travelling | Hold Z or right mouse button | Hold left trigger |
+| Read the pocket guide while seated on a Tokyo train | Hold B | Hold D-pad Up |
 | Walk faster | Left Shift | — |
 | Switch between first and third person | Tab | Y |
 | Hide or show the ride display | H | — |
@@ -129,7 +134,7 @@ Open **Settings → My passenger** on the title screen or during a trip. Choose 
 - **Apply** or Enter saves the look locally for this profile. **Cancel** or Esc discards the preview. Offline play keeps your original jacket. The demo and each Steam account have independent defaults.
 - Return to Tokyo or Shiosai and press **Tab** for third person. Press **G** to wave. In a group the others see the new look once you apply it. The train keeps moving while you edit in a shared ride. On foot in Tokyo, the camera moves to eye level when a column or stair rail crowds the view, then returns to third person.
 
-The passenger models share meshes and have individual hair, eyewear, tailoring and articulated arms. In group rides the game buffers remote movement by 100 ms to smooth irregular updates. Seat changes and transfers reposition the model immediately. Chat range and seat ownership use the current simulation state.
+The [six commuter profiles](Docs/Passengers.md) have updated faces, hairstyles, glasses and tailored outfits. Switch to full length to see the hands, shoes and fabric as the passenger walks or sits. The models share meshes. In group rides the game buffers remote movement by 100 ms to smooth irregular updates. Seat changes and transfers reposition the model immediately. Chat range and seat ownership use the current simulation state.
 
 ## Graphics
 
@@ -198,8 +203,8 @@ For a visual test, launch the executable twice with the following arguments, in 
 
 | Instance | Arguments |
 | --- | --- |
-| Host | `-nsj-host` |
-| Guest | `-nsj-client 127.0.0.1` |
+| Host | `-noaudio -nsj-offline -nsj-host` |
+| Guest | `-noaudio -nsj-offline -nsj-client 127.0.0.1` |
 
 For a Tokyo ride append `-nsj-tokyo` on both computers. Move both players, wave and send a chat message. On Shiosai validate tickets separately. On either route, board the same service and try to occupy the same seat. Check that only one passenger gets it. From **Esc → Travel together**, test mute, block and host removal. The capacity check measures connections, avatar visibility and roster updates. Use the separate rehearsal below for passenger interactions. The local transport bypasses Steam identity, matchmaking, relay, voice and Cloud.
 
@@ -217,7 +222,9 @@ Run the [capacity test](Docs/RoomTest.md) with `--capacity --hold 10 --report To
 
 ### Shared journey rehearsal
 
-In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku, the Ōchanomizu national railway station or the Tokyo M–JO interchange this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. If you are on a ticket, joining someone’s location requires confirmation. Choose **Travel companion** to find each other without ending your trip. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. Version 0.5.2 uses protocol 15. Everyone needs the same build.
+In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku, the Ōchanomizu national railway station or the Tokyo M–JO interchange this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. If you are on a ticket, joining someone’s location requires confirmation. Choose **Travel companion** to find each other without ending your trip. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit.
+
+Version **0.5.3 uses protocol 16** to share the seated reading pose. Everyone needs the same build. The three-player rehearsal checks that the guest sees the host open the Marunouchi guide and put it away while staying seated.
 
 A separate test player runs a three-process rehearsal over loopback. The lab uses UDP 27831 by default. For simultaneous rehearsals give each command its own free UDP port with `--port`, for example `--port 28421`. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -257,6 +264,7 @@ Use the previous lab command with `--case` to run a specific migration scenario.
 | `shiosai` and `tokyo` | The original host leaves. Check the new authority, a prior removal, a retained mute, uninterrupted time in the pause menu, and a deliberate return to solo after a second departure. |
 | `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. |
 | `river` | Two passengers walk across the island and observe each other before, during and after the change from JC to JB or vice versa. |
+| `central` | Two passengers meet on the Tokyo Station stairs from different lines, then descend to opposite B5 islands. |
 | `west` | Two passengers meet at the taxi plaza and again at the Shinjuku Line gates. The host descends to B5 while the guest waits upstairs. |
 | `tickets` | Two players preview and start a host’s ticket. The host puts it away while the guest keeps going. |
 | `journey` | Original English and Japanese three-passenger journey through Ōtemachi to Tokyo. |
@@ -267,12 +275,14 @@ In the Shiosai cases the passenger retains a purchased ticket, fare balance and 
 
 1. Use two computers with separate Steam accounts entitled to the same test application. Launch matching builds through Steam. For development outside Steam, place the authorized numeric App ID in an untracked `steam_appid.txt` in each process’s working directory. Steamworks.NET can create a sample 480 file in the editor root. Exclude it from shipping builds. See [Steam API initialization](https://partner.steamgames.com/doc/sdk/api#initialization_and_shutdown) and the [FizzySteamworks setup guide](https://github.com/Chykary/FizzySteamworks).
 2. On the first computer set the environment, open **Travel together**, select Tokyo 1980 or Shiosai, then choose **Host private ride**. Open **Esc → Travel together → Invite friends**. Accept on the second computer in Steam and confirm in the game. Test both the `+connect_lobby` argument and a Steam launch URL, then accept during a public search. Repeat with **Host public ride** and **Find public ride**. Results are filtered by `next-station-japan`, matching game and protocol version, selected journey and free slots.
-3. Check that the train, doors, time and weather agree across players. Repeat the seating, text and moderation tests. On machines set up for audio testing, verify push-to-talk within and beyond 12 m, voice muting, and stopping capture on focus loss. Verify the relay path using Steam networking diagnostics on separate networks.
+3. Check that the train, doors, time and weather agree across players. Repeat the seating, reading, text and moderation tests. Keep sound off for the [Steam route check](Docs/Voice.md). The game disables direct ICE connections and checks that setting before opening a Steam group socket. A failed check stops the join. Verify the actual relay on both machines after joining and again after a host change.
 4. On Tokyo services, compare carriage position when joining a moving host. Ride different trains, then select a passenger in the roster. Verify that joining a seated passenger puts you on your feet. Walk to the same passage from different lines. Both passengers should see each other. Group clocks continue when menus are open.
 5. Disconnect a guest, then transfer hosting to another passenger. Check lobby ownership, chat, existing blocks and voice opt-in. Repeat with a forced host exit and a stale invitation. Verify that no surviving guest loses their ticket or changes trains. Test the timeout and **Continue offline**, then accept a new invitation.
 6. With Steam Cloud configured, collect stamps, exit, and sign in with the same account on a second machine. Verify `shiosai-passport-v1.bin` (8 bytes, union of station stamps and maximum trip count) and `tokyo-journal-v1.txt` (line codes, Ōtemachi walk and ticket stamps). Check a different Steam account sees its own saves. Guest saves remain separate. App ID 480 has separate local saves and no Cloud writes. The [Cloud guide](Docs/Cloud.md) covers retries, unreadable files, preserving newer progress and the two-machine test.
 
-The host counts toward the 16-player limit and relays messages. Voice is off at the start of a session. In **Chat & privacy** opt in to proximity voice or disable text. Muting stops incoming text and voice. Blocking also hides that avatar locally and stops text and voice both ways. A host block can disconnect a guest, and blocking the host can leave the group. Undo local blocks in **Chat & privacy**. Steam-level blocks stay in Steam. Use **Manage → Remove** and confirm to remove a passenger. The host sends a lobby-scoped exclusion fingerprint over the group connection. Members who received it keep the exclusion through a handoff. The list expires when leaving the group. It is a peer-enforced measure. A modified host, a simultaneous crash before delivery, or a new lobby can defeat it. At 128 exclusions the host closes admission to further guests for that group. See [the online testing checklist](Docs/Launch.md) before enabling these claims in the store.
+Voice starts off and needs fresh consent after reconnection. Both passengers must opt in under **Chat & privacy**. After opening a menu, switching apps or using the Steam overlay, release **V** and press it again to talk. The host receives and forwards voice packets. The 12 m range limits delivery, so treat conversations as shared with the host. Test speech only on separate authorized audio hardware with consenting participants. Follow the [voice and privacy checks](Docs/Voice.md).
+
+The host counts toward the 16-player limit and relays messages. In **Chat & privacy** you can disable text. Muting stops incoming text and voice. Blocking also hides that avatar locally and stops text and voice both ways. A host block can disconnect a guest, and blocking the host can leave the group. Undo local blocks in **Chat & privacy**. Steam-level blocks stay in Steam. Use **Manage → Remove** and confirm to remove a passenger. The host sends a lobby-scoped exclusion fingerprint over the group connection. Members who received it keep the exclusion through a handoff. The list expires when leaving the group. It is a peer-enforced measure. A modified host, a simultaneous crash before delivery, or a new lobby can defeat it. At 128 exclusions the host closes admission to further guests for that group. See [the online testing checklist](Docs/Launch.md) before enabling these claims in the store.
 
 ## Automated tests and builds
 
@@ -290,7 +300,9 @@ do
 done
 ```
 
-The 392 Edit Mode tests cover fourteen complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. The 23 Play Mode tests include a launch flag check and scene tests. The silent launch test checks the sound preference, voice state and absence of audio sources through both worlds. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, consensual pairing, companion panel shortcuts, graphics preview, pedestrian routes, foot placement on stairs, passenger appearance and motion between network updates. Long rides use simulated time.
+The 414 Edit Mode tests cover all fourteen transfers, wrong trains, interrupted walks, signs, journal merging and both networks. Route checks include rides from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names and the Ōtemachi walking circuit. Other tests cover crowd paths, escalator foot placement, network updates, companion consent, seat conflicts, valid reading poses, voice capture and relay settings.
+
+The 26 Play Mode tests exercise the scenes, including the Sōbu curve, short daylight interval on the subway, Tōzai underpass, Shiosai gates, camera, seating, graphics and passenger appearance. The pocket guide tests use a virtual keyboard and controller to check the page selection, camera, seat and ticket. The silent launch test checks the saved sound preference, voice state and absence of audio sources through both worlds. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -322,6 +334,8 @@ Use [the deployment guide](Docs/SteamDeployment.md) to package desktop tests, th
 
 The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits the available space dynamically. Station signs retain Japanese lettering. Announcements use original chimes and localized subtitles. The two bundled fonts combine Manrope and Noto glyphs. See [ASSETS.md](ASSETS.md) for font regeneration, license notices and the asset inventory. Check new translations against both the glyph test and real menu widths.
 
+The [Mac builder](Docs/SteamDeployment.md#mac-language-resources-and-signing-order) includes ten native language folders and keeps the display name **Next Station Japan**. The system language controls the microphone permission prompt in voice-capable builds. Both demo builds omit the microphone usage text.
+
 | Change | Start with |
 | --- | --- |
 | Tokyo routes, geography and station names | [Network generator](Tools/tokyo_network.py), [Network loader](Assets/Scripts/Tokyo/TokyoNetwork.cs), [Simulation](Assets/Scripts/Tokyo/TokyoTrip.cs) |
@@ -336,7 +350,9 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. For a group rehearsal use the [separate Steam Playtest](Docs/SteamPlaytest.md). Both friends need the same Playtest build. The [full game workflow](Docs/SteamDeployment.md) has its own app identity. Record real-account checks in the [offline scorecard](Tools/SteamReadiness.html) using its [guide](Docs/SteamReadiness.md).
 
-Version 0.5.2 passed 392 Edit Mode and 23 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version **0.5.3** passed 414 Edit Mode and 26 Play Mode tests in Unity 6000.7.0f1, plus 35 packaging tests, 11 local multiplayer tool tests and 9 loopback relay tests. The full game and offline demo built for Windows x64 and Apple silicon with zero errors and zero warnings. The extracted Mac players started silently with Metal and passed ad hoc signature checks. Windows execution and target hardware performance remain unverified.
+
+The current local ZIPs are under `Builds/PassengerMapTest/Packages/` and `Builds/PassengerMapDemo/Packages/`. The [release checklist](Docs/Launch.md#whats-available-locally) lists file names and evidence. These build outputs stay outside Git.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. Each full room refused the extra guest, then admitted that same guest after a departure. Neither run logged an invalid KCP send. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

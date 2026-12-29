@@ -34,12 +34,12 @@ namespace Shiosai
             owners=new int[traffic.Count+DoorWalkers];
             for(int i=0;i<Max;i++)identity[i]=-1;
             for(int i=0;i<owners.Length;i++)owners[i]=-1;
-            leather=Case(material,0x57392b);
-            black=Case(material,0x26282a);
+            leather=Case(frame,material,0x57392b);
+            black=Case(frame,material,0x26282a);
         }
 
         // Separate prototypes share their meshes with each visible office worker.
-        Transform Case(Material material,int colour)
+        internal static Transform Case(Transform frame,Material material,int colour)
         {
             var g=new ShowaMesh(material);
             int seam=colour==0x26282a?0x131417:0x321e15;
@@ -151,6 +151,7 @@ namespace Shiosai
                 body.Dress(shade,profile);
                 body.Body.gameObject.SetActive(true);
                 bool bag=key%4==1 || key%5==2;
+                body.Carrying=bag;
                 if(bag)
                 {
                     var source=key%2==0?leather:black;

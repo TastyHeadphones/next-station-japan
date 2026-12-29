@@ -5,6 +5,9 @@ Shader "Showa/Passenger"
         _Jacket("Wool dye",Color)=(.13,.25,.38,1)
         _Studio("Portrait lighting",Float)=0
         _Weave("Cloth",2D)="white"{}
+        _Cards("Rail diagrams",2D)="white"{}
+        _Rows("Four lines",Vector)=(0,3,4,8)
+        _Faces("Passenger faces",2D)="white"{}
         [HideInInspector] _Ankle("Ankle rotation",Vector)=(0,0,0,0)
         [HideInInspector] _Cull("Cull",Float)=2
         [HideInInspector] _BaseMap("Base",2D)="white"{}
@@ -17,7 +20,7 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _Jacket, _Ankle;
+        float4 _Jacket, _Ankle, _Rows;
         float _Studio;
         CBUFFER_END
 
@@ -30,13 +33,19 @@ Shader "Showa/Passenger"
         }
         void PoseVertex(inout float3 p,inout float3 n,float finish,float2 uv)
         {
-            // Eye vertices carry their displacement to the closed lid and a
-            // profile number. Leave the fitting-room atlas open-eyed.
-            if(finish>.158 && finish<.167 && _Studio<.5)
+            // Contract the dense rows around each eye and draw the brow
+            // side of the lid down over the cornea. All passes use the
+            // same deformation. The fitting-room atlas stays open-eyed.
+            if(abs(finish*255-43)<.4 && _Studio<.5 && p.z>.048 && p.y>.0 && p.y<.036)
             {
-                float interval=3.23+uv.y*.347;
-                float t=frac((_Time.y+uv.y*1.597)/interval)*interval;
-                p.y+=uv.x*smoothstep(0,.061,t)*(1-smoothstep(.078,.19,t));
+                float profile=floor(uv.x*3)+3*floor(2-uv.y*2);
+                float interval=3.23+profile*.347;
+                float t=frac((_Time.y+profile*1.597)/interval)*interval;
+                float blink=smoothstep(0,.064,t)*(1-smoothstep(.084,.197,t));
+                float edge=1-smoothstep(.012,.021,abs(abs(p.x)-.032));
+                float w=blink*edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
+                p.y=lerp(p.y,.016,w*.995);
+                p.z+=w*.0007;
             }
             if(_Ankle.w!=0 && p.y<-.296)
             {
@@ -60,6 +69,8 @@ Shader "Showa/Passenger"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_Weave); SAMPLER(sampler_Weave);
+            TEXTURE2D(_Cards); SAMPLER(sampler_Cards);
+            TEXTURE2D(_Faces); SAMPLER(sampler_Faces);
             float _PassengerInside,_Day,_ShowaDetail;
             float4 _Haze;
             struct V
@@ -102,10 +113,30 @@ Shader "Showa/Passenger"
                     backdrop*=1-.78*exp2(-dot(base,base));
                     return half4(SRGBToLinear(backdrop),1);
                 }
+                if(finish==44)
+                {
+                    float2 f=float2(i.comb.x,(1-i.comb.y)*4);
+                    int slot=(int)_Rows[clamp((int)f.y,0,3)];
+                    float2 card=float2(saturate((f.x-.069)/.862),1-frac(f.y));
+                    float2 scale=float2(.5,.0625);
+                    float2 atlas=(float2(slot&1,15-(slot>>1))+.012+.976*card)*scale;
+                    // A shared mip footprint across folds prevents a blurred line
+                    // where two diagram numbers are far apart on the atlas.
+                    float2 grad=f*scale*float2(.976/.862,-.976);
+                    float3 paper=SAMPLE_TEXTURE2D_GRAD(_Cards,sampler_Cards,atlas,ddx(grad),ddy(grad)).rgb;
+                    float border=min(f.x,1-f.x);
+                    paper=lerp(float3(.84,.772,.642),paper,smoothstep(.068,.070,border));
+                    float margin=min(card.y,1-card.y);
+                    paper=lerp(float3(.6,.53,.39),paper,smoothstep(.004,.025,margin));
+                    float fold=1-.23*exp2(-abs(f.x-.5)*101);
+                    float illumination=.86+.27*abs(dot(n,normalize(float3(-.48,.72,-.59))));
+                    return half4(paper*illumination*fold,1);
+                }
                 bool fabric=finish==9||finish==7;
-                bool skin=finish==8||finish==41;
+                bool face=finish==43;
+                bool skin=finish==8||face;
                 bool hair=finish==40;
-                bool eyes=finish==42;
+                bool eyes=face && abs(abs(i.local.x)-.032)<.014 && abs(i.local.y-.018)<.005 && i.local.z>.053;
                 bool lapel=finish==9 && c.x<.84 && i.local.y>.16;
                 if(finish==9)c*=_Jacket.rgb;
                 float dist=distance(i.world,_WorldSpaceCameraPos);
@@ -142,6 +173,18 @@ Shader "Showa/Passenger"
                     float comb=a+.005*sin(19*a+t*8)+.003*sin(7*a-t*11);
                     float fibres=.18*Thread(112*comb)+.14*Thread(227*comb+3*t)+.1*Thread(391*comb-6*t);
                     c*=1+fibres*textureFade;
+                }
+                if(face)
+                {
+                    float3 p=i.local;
+                    float jaw=smoothstep(.018,.097,-p.y);
+                    float cheek=1-smoothstep(.048-.022*jaw,.066-.019*jaw,abs(p.x));
+                    float chin=smoothstep(-.099,-.076,p.y);
+                    float brow=1-smoothstep(.051,.065,p.y);
+                    float opacity=smoothstep(.024,.056,p.z)*cheek*chin*brow;
+                    float3 map=SAMPLE_TEXTURE2D(_Faces,sampler_Faces,i.comb).rgb;
+                    c=lerp(c,map*float3(1.12,1.098,1.044),opacity);
+                    c*=.96+.04*(1-smoothstep(.014,.036,p.y));
                 }
                 if(skin && close)
                 {
@@ -180,6 +223,7 @@ Shader "Showa/Passenger"
                     occlusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     #endif
                 }
+                if(face)light=lerp(light,(_Studio>.5?float3(.99,.965,.95):float3(.82,.81,.77)),.25);
                 float3 col=c*light;
                 // Polished leather above the matte sole, with the uppers
                 // darkened beneath the trouser hem.
@@ -190,7 +234,8 @@ Shader "Showa/Passenger"
                 if(hair)
                 {
                     float band=1-smoothstep(.01,.25,abs(dot(n,h)-.82));
-                    col+=light*(.009+.19*c)*band*band;
+                    float thread=close?.76+.24*Thread(138*i.comb.x):.72;
+                    col+=light*(.023+.33*c)*band*band*thread;
                 }
                 if(skin)
                 {
@@ -199,7 +244,7 @@ Shader "Showa/Passenger"
                     col*=1-.37*smoothstep(.46,.55,i.local.y);
                 }
                 col*=occlusion;
-                if(_Studio>.5)col=lerp(col,SRGBToLinear(saturate(col)),fabric?.93:.67);
+                if(_Studio>.5)col=lerp(col,SRGBToLinear(saturate(col)),fabric?.93:skin?.77:hair?.82:.67);
                 float fog=_Studio>.5?0:1-exp(-dist*.005);
                 return half4(lerp(col,lerp(_Haze.rgb,float3(.026,.033,.037),_PassengerInside),fog),1);
             }

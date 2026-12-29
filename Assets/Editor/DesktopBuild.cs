@@ -3,8 +3,6 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
-using UnityEngine.Localization.Platform.iOS;
-using UnityEngine.Localization.Settings;
 
 namespace Shiosai.Editor
 {
@@ -55,14 +53,8 @@ namespace Shiosai.Editor
                 throw new BuildFailedException($"Choose a fresh NSJ_BUILD_ROOT. {output} already contains files.");
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,target))
                 throw new BuildFailedException("Install the "+platform+" Mono module in Unity Hub.");
-            if(target==BuildTarget.StandaloneOSX && LocalizationSettings.Metadata.GetMetadata<AppInfo>()==null)
-            {
-                // Keep the player settings for the product name and microphone consent.
-                var info=new AppInfo();
-                LocalizationSettings.Metadata.AddMetadata(info);
-            }
             Directory.CreateDirectory(output);
-            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+            var options=new BuildPlayerOptions{
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
                 extraScriptingDefines=edition switch {
                     Edition.SteamDemo=>new[]{ReleaseBuild.Symbol,DemoSymbol},
@@ -73,7 +65,8 @@ namespace Shiosai.Editor
                     _=>System.Array.Empty<string>()
                 },
                 target=target,locationPathName=Path.Combine(output,filename),options=BuildOptions.StrictMode
-            });
+            };
+            var report=target==BuildTarget.StandaloneOSX?MacBundle.Build(options,demo):BuildPipeline.BuildPlayer(options);
             if(report.summary.result!=BuildResult.Succeeded)
                 throw new BuildFailedException("Build did not complete. See Unity's build report.");
             string notices=Path.Combine(output,"Licenses");

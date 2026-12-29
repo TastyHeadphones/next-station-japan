@@ -22,7 +22,7 @@ namespace Shiosai
         public uint sequence;
         public Vector3 feet;
         public float yaw;
-        public bool riding,wave,walking;
+        public bool riding,wave,walking,reading;
         public byte coat,style;
     }
     public struct Introduction : NetworkMessage { public int id; public string name; public ulong user; }
@@ -137,7 +137,7 @@ namespace Shiosai
             });
             NetworkClient.RegisterHandler<Welcome>(m=>
             {
-                if(Admitted || m.sync.version!=RailClock.Protocol ||
+                if(Admitted || m.sync.version!=RailClock.Protocol || !ValidReading(m.anchor) ||
                     !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season) ||
                     !Game.AcceptWelcome(m))
                 {
@@ -300,7 +300,7 @@ namespace Shiosai
                 Publish(p);
                 return;
             }
-            if(p.ticket!=0 || p.route!=0 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f)return;
+            if(p.reading || p.ticket!=0 || p.route!=0 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f)return;
             if(p.riding)
             {
                 if(Mathf.Abs(p.feet.x)>1.2f||Mathf.Abs(p.feet.z)>8.5f)return;
@@ -319,6 +319,11 @@ namespace Shiosai
         }
 
         public static bool Newer(uint value,uint old)=>unchecked((int)(value-old))>0;
+
+        // Tokyo seat claims use 1 and validated carriage coordinates. Shiosai
+        // uses numbered seats (also including 1) and has no fold-out map.
+        public static bool ValidReading(Pose p)=>!p.reading ||
+            p.route!=0 && p.riding && p.seat==1 && !p.walking && !p.wave;
 
         public static bool SameClaim(Pose current,Pose rejected)
         {
