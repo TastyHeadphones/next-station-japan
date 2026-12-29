@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -58,6 +59,145 @@ namespace Shiosai
                 catch(ArgumentException){}
             }
             return Preset(2);
+        }
+    }
+
+    public static class WindowSizes
+    {
+        static readonly Vector2Int[] Typical={
+            new(800,450),new(800,600),new(960,540),new(1024,576),new(1024,768),
+            new(1152,648),new(1280,720),new(1280,800),new(1366,768),new(1440,900),
+            new(1600,900),new(1680,1050),new(1920,1080),new(1920,1200),new(1920,810),
+            new(2048,1152),new(2560,1080),new(2560,1440),new(2560,1600),new(2880,1620),
+            new(3200,1800),new(3440,1440),new(3840,1080),new(3840,1600),new(3840,2160)
+        };
+
+        public static Vector2Int[] Choices(Vector2Int desktop,RectInt workArea,float dpi,Vector2Int current)
+        {
+            // DisplayInfo reports pixels. Leave room for the OS window frame even on
+            // a scaled desktop. Work area offsets (e.g. a dock on the left) aren't sizes.
+            int w=workArea.width>0?Math.Min(workArea.width,desktop.x):desktop.x;
+            int h=workArea.height>0?Math.Min(workArea.height,desktop.y):desktop.y;
+            float scale=dpi>0?Mathf.Clamp(dpi/96,1,3):Mathf.Clamp(h/1080f,1,3);
+            w=Math.Max(1,w-Math.Min(w/8,Mathf.CeilToInt(24*scale)));
+            h=Math.Max(1,h-Math.Min(h/5,Mathf.CeilToInt(52*scale)));
+            var sizes=new List<Vector2Int>();
+            void Add(Vector2Int size)
+            {
+                if(size.x>0 && size.y>0 && !sizes.Contains(size))sizes.Add(size);
+            }
+            foreach(var s in Typical)if(s.x<=w && s.y<=h)Add(s);
+            // Include a large option at the monitor's actual aspect, even for 32:9.
+            float fit=Mathf.Min(w/(float)Math.Max(1,desktop.x),h/(float)Math.Max(1,desktop.y));
+            Add(new Vector2Int(Math.Max(1,Mathf.FloorToInt(desktop.x*fit/2)*2),
+                               Math.Max(1,Mathf.FloorToInt(desktop.y*fit/2)*2)));
+            // Never resize an existing non-standard window on a quality-only Apply.
+            Add(current);
+            sizes.Sort((a,b)=>{
+                int area=((long)a.x*a.y).CompareTo((long)b.x*b.y);
+                return area==0?a.x.CompareTo(b.x):area;
+            });
+            return sizes.ToArray();
+        }
+
+        public static int Selected(Vector2Int[] sizes,Vector2Int current)
+        {
+            int best=0;
+            for(int i=0;i<sizes.Length;i++)
+            {
+                if(sizes[i]==current)return i;
+                if(sizes[i].x<=1600 && sizes[i].y<=900)best=i;
+            }
+            return best;
+        }
+    }
+
+    public readonly struct DisplayChoice
+    {
+        public readonly Vector2Int Size;
+        public readonly FullScreenMode Mode;
+        public DisplayChoice(Vector2Int size,FullScreenMode mode){Size=size;Mode=mode;}
+        public bool Matches(DisplayChoice other)=>Mode==other.Mode && Size==other.Size;
+    }
+
+    // SetResolution is asynchronous. Only a stable, observed mode can be committed.
+    // Inject the actual screen boundary so tests never touch the desktop.
+    public sealed class DisplayTrial
+    {
+        readonly Func<DisplayChoice> read;
+        readonly System.Action<DisplayChoice> request;
+        DisplayChoice target;
+        double switchBy,matchedSince,retryAt;
+        int restoreChecks;
+        public DisplayChoice Original {get;private set;}
+        public double Deadline {get;private set;}
+        public bool Pending=>Deadline>0;
+        public bool Restoring=>restoreChecks>0;
+        public bool Ready {get;private set;}
+        public bool Failed {get;private set;}
+
+        public DisplayTrial(Func<DisplayChoice> read,System.Action<DisplayChoice> request)
+        {this.read=read;this.request=request;}
+
+        public void Begin(DisplayChoice choice,double now)
+        {
+            if(Pending || Restoring)return;
+            Original=read();
+            target=choice;
+            Deadline=now+15;
+            switchBy=now+3;
+            matchedSince=-1;
+            Ready=Failed=false;
+            try{request(target);}
+            catch(Exception){Failed=true;Cancel(now);}
+        }
+
+        public void Tick(double now)
+        {
+            if(Restoring)
+            {
+                if(now<retryAt)return;
+                if(read().Matches(Original)){restoreChecks=0;return;}
+                if(--restoreChecks>0)Restore(now);
+                else Failed=true;
+                return;
+            }
+            if(!Pending)return;
+            if(now>=Deadline){Cancel(now);return;}
+            if(read().Matches(target))
+            {
+                if(matchedSince<0)matchedSince=now;
+                Ready=now-matchedSince>=.25;
+                return;
+            }
+            matchedSince=-1;
+            if(Ready || now>=switchBy){Failed=true;Cancel(now);}
+        }
+
+        public bool Keep(double now)
+        {
+            Tick(now);
+            if(!Ready || !Pending)return false;
+            Deadline=0;
+            Ready=false;
+            return true;
+        }
+
+        public void Cancel(double now)
+        {
+            if(!Pending)return;
+            Deadline=0;
+            Ready=false;
+            restoreChecks=4;
+            Restore(now);
+        }
+
+        void Restore(double now)
+        {
+            // Even a very early Escape must supersede the queued end-of-frame switch.
+            retryAt=now+.5;
+            try{request(Original);}
+            catch(Exception){Failed=true;}
         }
     }
 

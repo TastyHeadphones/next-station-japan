@@ -6,44 +6,101 @@ namespace Shiosai
     // The same seat calculation is used for rendering and the interaction prompt.
     sealed class TokyoPassengers
     {
-        readonly Commuter[] people=new Commuter[22];
-        const int Regulars=4;
+        const int VisibleCars=4,PerCar=4,Regulars=VisibleCars*PerCar;
+        readonly Commuter[] people=new Commuter[Regulars+18];
 
         public TokyoPassengers(Transform root)
         {
             int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
             for(int i=0;i<people.Length;i++)
-                people[i]=new Commuter(root,colours[i%colours.Length],i<Regulars?i*2+1:i);
+            {
+                int profile=i<Regulars?i+i/PerCar:i-Regulars+4;
+                people[i]=new Commuter(root,colours[profile%colours.Length],profile);
+            }
         }
 
-        static Vector3 Seat(TokyoLine l,int i)
+        static int Count(TokyoLine l,int car)
         {
-            int car=i<2?0:l.Cars-1;
-            int side=(i&1)==0?-1:1;
-            float offset=(l.Door(0)+l.Door(1))*.5f;
-            return new(.986f*side,0,l.Centre(car)+(i<2?offset:-offset)+.43f*side);
+            if(car==0 || car==l.Cars-1)return 2;
+            return Mathf.Abs(2*car+1-l.Cars)<=1?PerCar:3;
+        }
+
+        // Work in train metres. This plan must be independent of camera, travel
+        // direction and time, including when a seated player passes a terminus.
+        static Vector3 Seat(TokyoLine l,int car,int i)
+        {
+            float centre=l.Centre(car);
+            int side=i%2==0?-1:1;
+            if(car==0 || car==l.Cars-1)
+            {
+                float offset=(l.Door(0)+l.Door(1))*.5f;
+                return new(.986f*side,0,centre+(car==0?offset:-offset)+.43f*side);
+            }
+
+            // Start at the boarding end nearest the middle of the train.
+            // Stagger the two benches, with an occasional pair on one side.
+            int seed=l.Code[l.Code.Length-1]+car*3;
+            if((seed&1)!=0)side=-side;
+            int inward=centre<0?-1:1;
+            float z;
+            if(l.Doors==4)
+            {
+                int bay=i<2?0:i-1;
+                float middle=(l.Door(bay)+l.Door(bay+1))*.5f;
+                z=middle+((i==0 || i==3)?-1.02f:1.02f);
+            }
+            else if(l.Doors==3)
+            {
+                bool first=i<2 || i==2 && (seed&2)!=0;
+                float middle=l.Door(first?0:2)*.5f;
+                float spread=l.CarLength==16?1.18f:.33f+.055f*(seed%4);
+                z=middle+(i==0 || i==3?-spread:spread);
+            }
+            else
+            {
+                // The two-door car has one long bench between vestibules.
+                z=i switch {0=>-3.88f,1=>-2.71f,2=>.94f,_=>3.52f};
+            }
+            return new(.986f*side,0,centre+inward*z);
         }
 
         public static bool Occupied(TokyoLine line,float z,float side)
         {
-            for(int i=0;i<Regulars;i++)
+            int car=line.Car(z);
+            int count=Count(line,car);
+            for(int i=0;i<count;i++)
             {
-                var seat=Seat(line,i);
-                if(seat.x*side>0&&Mathf.Abs(seat.z-z)<.52f)return true;
+                var seat=Seat(line,car,i);
+                if(seat.x*side>0 && Mathf.Abs(seat.z-z)<.54f)return true;
             }
             return false;
         }
 
         public void Place(TokyoTrip t,float hour)
         {
-            for(int i=0;i<Regulars;i++)
+            var line=t.Line;
+            bool atTracks=t.West?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
+            bool curved=atTracks && line.Code=="JB" && KandaScene.InRange(t);
+            // A rolling window reuses distant passengers. A visible car keeps
+            // its models and clothes as the passenger walks through a gangway.
+            float focus=(t.Feet.z-t.TrainZ)/line.CarLength+(line.Cars-1)*.5f;
+            int first=Mathf.FloorToInt(focus)-1;
+            for(int car=first;car<first+VisibleCars;car++)
             {
-                people[i].Body.gameObject.SetActive(t.West?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24));
-                var seat=Seat(t.Line,i);
-                float yaw=seat.x>0?-90:90;
-                if(t.Line.Code=="JB" && KandaScene.InRange(t))yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
-                else seat.z+=t.TrainZ;
-                people[i].Pose(seat,yaw,true,false);
+                int count=atTracks && car>=0 && car<line.Cars?Count(line,car):0;
+                int slot=(car&(VisibleCars-1))*PerCar;
+                for(int i=0;i<PerCar;i++)
+                {
+                    var person=people[slot+i];
+                    var body=person.Body.gameObject;
+                    if(body.activeSelf!=(i<count))body.SetActive(i<count);
+                    if(i>=count)continue;
+                    var seat=Seat(line,car,i);
+                    float yaw=seat.x>0?-90:90;
+                    if(curved)yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
+                    else seat.z+=t.TrainZ;
+                    person.Pose(seat,yaw,true,false);
+                }
             }
             for(int j=0;j<2;j++)
             {
@@ -56,7 +113,7 @@ namespace Shiosai
                 {
                     var person=people[Regulars+j*9+k];
                     float half=t.LengthAt(stop);
-                    bool visible=Mathf.Abs(z)<half+115 && (layout.Kiosk!=0 || k<5);
+                    bool visible=atTracks && Mathf.Abs(z)<half+115 && (layout.Kiosk!=0 || k<5);
                     person.Body.gameObject.SetActive(visible);
                     if(!visible)continue;
                     bool walking=k%3==0;

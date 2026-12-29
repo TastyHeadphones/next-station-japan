@@ -24,6 +24,10 @@ Tokyo 1980 uses real station and line names, fictional operators and original tr
 
 The project build commands copy the notices to a sibling `Licenses` folder. Keep it with the player. This inventory does not grant rights to Unity, Steamworks, or any other third-party software.
 
+## Carriage diagrams
+
+[The generator](Tools/carriage_maps.swift) typesets the Japanese station names and English service titles from `Assets/Resources/Tokyo1980.txt` using the bundled Shiosai 800 typeface. The output is an original layout, with no imported operator artwork. Run `swift Tools/carriage_maps.swift` at the project root on macOS after updating service order, destinations or fonts. Keep its `.meta` file and check the [printed strip](Docs/Carriages.md) in Unity. The 4096 × 4096 sheet holds up to 32 services and is shared by all trains.
+
 ## Font rebuild
 
 Use Python with fonttools 4.69.1. Download the variable TTFs from the four linked Google Fonts directories, retaining the accompanying OFL notices. Rename the inputs to the names below, then run `python3 Tools/fonts.py /path/to/input-directory` from the project root. The generator reads the C# files, passenger table and Tokyo route data, preserves Cyrillic and extended Latin ranges, and prints any missing characters. Re-run the glyph test after changing copy.

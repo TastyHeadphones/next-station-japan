@@ -3,7 +3,7 @@
 Use the full local QA player. The commercial game, Playtest and both demos disable the local host and guest switches. Reserve UDP port 27831 for a single run. The [test script](../Tools/check_local.py) uses KCP on loopback and starts up to 17 headless player processes. All run with `-batchmode -noaudio -nographics -nsj-offline`. The test never starts the Unity editor or requests a microphone.
 
 ```sh
-player="Builds/GroupTest47/Packages/content/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan"
+player="Builds/CarriageTest/Packages/content/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan"
 python3 -B Tools/check_local.py --exe "$player" --capacity --hold 10 --tokyo --report 16tokyo.json
 python3 -B Tools/check_local.py --exe "$player" --capacity --hold 10 --report 16shiosai.json
 ```
@@ -19,12 +19,14 @@ For Windows, point `--exe` at the local `Next Station Japan.exe`. For a smaller 
 
 ## Packaged macOS QA results
 
-**0.4.7 passed on both routes.** The refused guest stayed in the same process through the vacancy and retry. Both runs reported 240 visible relationships, 240 during refusal, 210 after departure and 240 after retry. See `Builds/GroupTest47/Verification/16tokyo.json` and `16shiosai.json` and their matching logs. The local page `Builds/GroupTest47/Review.html` plots each recorded roster.
+**0.4.8 passed on both routes.** The refused guest stayed in the same process through the vacancy and retry. Both runs reported 240 visible relationships, 240 during refusal, 210 after departure and 240 after retry. See `Builds/CarriageTest/Verification/16tokyo.json` and `16shiosai.json` and their matching logs. The local page `Builds/CarriageTest/Review.html` links to the current captures and raw test evidence.
 
-Times are cumulative seconds from process launch through the observation. Version 0.4.7 uses ten-second holds and the same guest. Earlier versions used seven seconds and launched a fresh replacement.
+Times are cumulative seconds from process launch through the observation. Versions 0.4.7 and 0.4.8 use ten-second holds and the same guest. Earlier versions used seven seconds and launched a fresh replacement.
 
 | Version | Mode | 16 steady | 17th refused | 15 remaining | 16 restored | Summed RSS at steady / overflow / restored (MiB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0.4.8 | Tokyo at Ōtemachi | 20.8 | 32.3 | 35.9 | 46.6 | 1007 / 932 / 1174 |
+| 0.4.8 | Shiosai | 17.8 | 29.2 | 32.7 | 43.3 | 1031 / 646 / 631 |
 | 0.4.7 | Tokyo at Ōtemachi | 18.5 | 29.8 | 33.0 | 43.2 | 2148 / 1452 / 1568 |
 | 0.4.7 | Shiosai | 17.1 | 28.2 | 31.5 | 42.2 | 2651 / 2245 / 2045 |
 | 0.4.6 | Tokyo at Ōtemachi | 13.8 | 22.1 | 27.5 | 35.8 | 2108 / 1338 / 1558 |
@@ -34,12 +36,13 @@ Times are cumulative seconds from process launch through the observation. Versio
 | 0.4.4 | Tokyo at Ōtemachi | 13.7 | 21.8 | 27.3 | 35.3 | 4339 / 4613 / 4344 |
 | 0.4.4 | Shiosai | 13.5 | 21.6 | 27.1 | 35.1 | 4247 / 4527 / 4292 |
 
-RSS is the sum of resident memory snapshots from `ps` across 16, 17 and 16 processes respectively. Shared pages can count multiple times, and residency can change under memory pressure. The 0.4.5 through 0.4.7 checks overlapped local builds and isolated lab sessions on other ports. Use these times to reproduce the sequence. Reserve a separate run on an idle machine for benchmarks. The lower 0.4.5 samples alone do not establish memory savings.
+RSS is the sum of resident memory snapshots from `ps` across 16, 17 and 16 processes respectively. Shared pages can count multiple times, and residency can change under memory pressure. The 0.4.5 through 0.4.8 checks overlapped local builds and isolated lab sessions on other ports. Use these times to reproduce the sequence. Reserve a separate run on an idle machine for benchmarks. The lower 0.4.5 samples alone do not establish memory savings.
 
-The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for these runs. The 0.4.7 digest matches the local package manifest and the original Mac player.
+The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for these runs. The 0.4.8 digest matches the local package manifest and the original Mac player.
 
 | Version | Build directory | SHA-256 |
 | --- | --- | --- |
+| 0.4.8 | `Builds/CarriageTest` | `87199326e85f3d2581579c8809e97d70d0f4cda62d650771c0adc23168d9d9ef` |
 | 0.4.7 | `Builds/GroupTest47` | `0d90dc6ca65c8c82f3dce68504399874379f863d79b8d6b96119a73908ed4d9c` |
 | 0.4.6 | `Builds/RiverTest` | `4028d5fc585de3bdea0ca66f3c7932f4cd0d7479622ff224245b31841d0d3796` |
 | 0.4.5 | `Builds/PassengerTest` | `ae797457f9fd6c7dce7c6635861cdecf54a44139fb80f308122d54b1a9ff424f` |
@@ -47,6 +50,6 @@ The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for t
 
 ## Warnings and remaining tests
 
-The six earlier runs reported 25 KCP `RawSend invalid connectionId` warnings each for the refused connection. The [local kcp2k patch](../Tools/mirror.py) drops unreliable datagrams from unknown endpoints before allocating a new connection. Only a reliable hello can begin a handshake. The [regression tests](../Assets/Tests/EditMode/KcpLifecycleTests.cs) cover this path. Both 0.4.7 room tests recorded zero invalid sends. Repeat them after transport upgrades.
+The six runs before 0.4.7 reported 25 KCP `RawSend invalid connectionId` warnings each for the refused connection. The [local kcp2k patch](../Tools/mirror.py) drops unreliable datagrams from unknown endpoints before allocating a new connection. Only a reliable hello can begin a handshake. The [regression tests](../Assets/Tests/EditMode/KcpLifecycleTests.cs) cover this path. All four 0.4.7 and 0.4.8 room tests recorded zero invalid sends. Repeat them after transport upgrades.
 
 Repeat on each release candidate. This is a short loopback admission and avatar test. It gives no measurements of graphics performance, sustained memory use, WAN latency, Steam relay, lobby limits, recovery or voice. Test the same refusal and replacement sequence on an authorized private Steam branch with distinct accounts on different networks. Confirm the refused player sees a clear message and can join after a slot opens. Run a longer session with movement, seating, transfers and host handoff before signing off online play.

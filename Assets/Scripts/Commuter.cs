@@ -117,7 +117,7 @@ namespace Shiosai
             var state=Playing?Train:new Line.State(2,5);
             myself??=new Commuter(original,Palette[Coat],Style);
             myself.Dress(Palette[Coat],Style);
-            bool visible=Playing && ThirdPerson && (rig.transform.position-Position-Rider.Eye).sqrMagnitude>.25f;
+            bool visible=Playing && Shoulder && (rig.transform.position-Position-Rider.Eye).sqrMagnitude>.25f;
             myself.Body.gameObject.SetActive(visible);
             if(visible) myself.Pose(Position,Rider.Seat>=0?(Rider.Feet.x<0?90:-90):Rider.Yaw,Rider.Seat>=0,moving,waveUntil>Time.time);
             for(int i=0;i<Regulars.Length;i++)

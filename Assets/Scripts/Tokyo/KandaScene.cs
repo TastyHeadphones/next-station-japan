@@ -15,9 +15,9 @@ namespace Shiosai
         readonly ShowaTrain[] traffic=new ShowaTrain[6];
         readonly TokyoTrip[] service=new TokyoTrip[6];
         public float Surface=>Body.localPosition.y+WaterY;
-        public KandaScene(Transform root,Material skin,Material trees,Material windows,TokyoNetwork network,RenderTexture reflection)
+        public KandaScene(Transform root,Material skin,Material coach,Material trees,Material windows,TokyoNetwork network,RenderTexture reflection)
         {
-            this.skin=skin; this.windows=windows;
+            this.skin=coach; this.windows=windows;
             // Background trains require the national consist definitions even
             // in the subway demo. They are never part of its playable network.
             this.network=network.Line("JC")!=null?network:new TokyoNetwork(false);

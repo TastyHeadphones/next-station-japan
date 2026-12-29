@@ -9,7 +9,7 @@ namespace Shiosai
     {
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
-            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35;
+            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {
@@ -58,10 +58,40 @@ namespace Shiosai
             }
         }
 
-        public void Hoop(Vector3 c,float radius,float tube,int colour,int finish,bool alongX=true)
+        // A continuous swept surface avoids the flat caps of joined cylinders.
+        public void Hoop(Vector3 c,float radius,float tube,int colour,int finish,bool flat=false)
         {
-            Vector3 P(float a)=>c+Vector3.up*(Mathf.Cos(a)*radius)+(alongX?Vector3.right:Vector3.forward)*(Mathf.Sin(a)*radius);
-            for(int k=0;k<16;k++) Rod(P(k*Mathf.PI/8),P((k+1)*Mathf.PI/8),tube,colour,finish,6);
+            Vector3 up=flat?Vector3.forward:Vector3.up;
+            Vector3 axis=Vector3.Cross(up,Vector3.right);
+            const int steps=20;
+            int sides=flat?4:8;
+            Vector3 Radial(int k)
+            {
+                float angle=2*Mathf.PI*k/steps;
+                return up*Mathf.Cos(angle)+Vector3.right*Mathf.Sin(angle);
+            }
+            Vector3 Normal(Vector3 r,int j)
+            {
+                float angle=2*Mathf.PI*j/sides;
+                return r*Mathf.Cos(angle)+axis*Mathf.Sin(angle);
+            }
+            for(int k=0;k<steps;k++)
+            {
+                Vector3 l=Radial(k),r=Radial(k+1);
+                Vector3 p=c+l*radius,q=c+r*radius;
+                for(int j=0;j<sides;j++)
+                {
+                    Vector3 a=Normal(l,j),b=Normal(r,j),d=Normal(l,j+1),e=Normal(r,j+1);
+                    SoftFace(p+a*tube,q+b*tube,q+e*tube,p+d*tube,a,b,e,d,colour,finish);
+                }
+            }
+        }
+
+        public void Blade(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float centre)
+        {
+            Face(a,b,c,d,0x506d63,Rotor);
+            Face(d,c,b,a,0x587467,Rotor);
+            for(int i=1;i<=8;i++)uv[uv.Count-i]=new Vector2(centre,0);
         }
     }
 }

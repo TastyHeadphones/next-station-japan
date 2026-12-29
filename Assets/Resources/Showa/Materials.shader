@@ -18,6 +18,8 @@ Shader "Showa/Station and rolling stock"
     _TileA("Tile ARM",2D)="white"{}
     _SteelA("Steel ARM",2D)="white"{}
     _Posters("Advertising",2D)="white"{}
+    [HideInInspector] _CarriageMaps("Line guides",2D)="white"{}
+    [HideInInspector] _CarBody("Rolling stock",Float)=0
     _Street("Facade",2D)="white"{}
     [HideInInspector] _ContactMap("Local occlusion",2D)="white"{}
     [HideInInspector] _ContactRect("Local bounds",Vector)=(0,0,0,0)
@@ -47,13 +49,13 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Floor); TEXTURE2D(_Tile); TEXTURE2D(_Concrete); TEXTURE2D(_Steel); TEXTURE2D(_Cloth); TEXTURE2D(_Brick);
         TEXTURE2D(_FloorN); TEXTURE2D(_TileN); TEXTURE2D(_ConcreteN); TEXTURE2D(_SteelN); TEXTURE2D(_ClothN); TEXTURE2D(_BrickN);
         TEXTURE2D(_FloorA); TEXTURE2D(_TileA); TEXTURE2D(_SteelA);
-        TEXTURE2D(_Posters); TEXTURE2D(_Street);
+        TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps);
         SAMPLER(sampler_Floor);
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
-        float _KandaTunnel,_KandaOrigin,_Riverside;
+        float _CarBody,_KandaTunnel,_KandaOrigin,_Riverside;
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
@@ -68,6 +70,16 @@ Shader "Showa/Station and rolling stock"
         V Vert(float4 p:POSITION,float3 n:NORMAL,float4 c:COLOR,float2 uv:TEXCOORD0)
         {
             V o;
+            // Each fan stores its own centre on the car axis in the first UV.
+            if(_CarBody>.5 && abs(c.a*255-36)<.25)
+            {
+                float sn,cs;
+                sincos(_Time.y*5.3+uv.x*2.52,sn,cs);
+                float2x2 rotor=float2x2(cs,-sn,sn,cs);
+                float2 pivot=float2(0,uv.x);
+                p.xz=mul(rotor,p.xz-pivot)+pivot;
+                n.xz=mul(rotor,n.xz);
+            }
             o.p=TransformObjectToWorld(p.xyz);
             o.relative=p.xyz*float3(length(GetObjectToWorldMatrix()._m00_m10_m20),1,1);
             o.clip=TransformWorldToHClip(o.p);
@@ -101,7 +113,7 @@ Shader "Showa/Station and rolling stock"
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
-            float3 axis=_Interchange+_Riverside>0?i.localN:n;
+            float3 axis=_Interchange+_Riverside+_CarBody>0?i.localN:n;
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
@@ -185,7 +197,7 @@ Shader "Showa/Station and rolling stock"
             else if(f==13||f==17||f==14||f==18)
             {
                 float2 t=uv*.56;
-                float amt=f==13?.32:f==17?.06:.014;
+                float amt=f==13?.32:f==17?0:.014;
                 float3 plate=MAP(_Steel,t);
                 c*=lerp(1,.42+1.65*plate,amt);
                 float brushed=.58;
@@ -200,17 +212,38 @@ Shader "Showa/Station and rolling stock"
             }
             else if(f==15)
             {
-                float2 t=uv*2.1;
-                c*=.48+dot(MAP(_Cloth,t),float3(2,3,1));
+                // Use the weave between the seams of the cloth swatch.
+                // Seat spacing and the piping come from the actual saloon.
+                float2 t=uv*float2(1.17,1.73);
+                float2 fold=frac(t)*2-1;
+                t=float2(.49,.16)+abs(fold)*float2(.37,.65);
+                c*=lerp(.99,.50+dot(MAP(_Cloth,t),float3(2,3,1)),resolved);
                 if(mapped)tangent=MAP(_ClothN,t)*2-1;
-                tangent.xy*=.5;
+                tangent.xy*=sign(fold)*.47;
             }
             else if(f==16)
             {
                 c*=MAP(_Brick,uv*.42)*1.8;
                 if(mapped)tangent=MAP(_BrickN,uv*.42)*2-1;
             }
-            else if(f==19) { c*=.73+MAP(_Floor,uv*.61)*.71;gloss=.15; }
+            else if(f==19)
+            {
+                float wear=1-smoothstep(.15,.61,abs(i.relative.x));
+                c*=.77+MAP(_Floor,uv*.61)*.65;
+                c*=1-.18*joints((uv+float2(.454,.6))/float2(.908,1.2),float2(.0013,.001));
+                gloss=.17+.08*wear;
+                roughness=.39+.16*grit-.085*wear;
+            }
+            else if(f>=64 && f<96)
+            {
+                // The image is baked in full network order, two cards per row.
+                int slot=f-64;
+                float2 origin=float2(slot&1,15-(slot>>1));
+                float2 t=(origin+.012+.976*i.uv)*float2(.5,.0625);
+                float3 printColour=MAP(_CarriageMaps,t);
+                c=lerp(printColour,float3(.65,.60,.47),smoothstep(7,19,dist));
+                gloss=.035;
+            }
             else if(f>=20 && f<28)
             {
                 uint k=(uint)(f-20)&3u;
@@ -232,13 +265,16 @@ Shader "Showa/Station and rolling stock"
             }
             tangent.xy*=.12+.88*resolved;
             float3 perturb=u*tangent.x+w*tangent.y;
-            n=normalize(n+(_Interchange+_Riverside>0?TransformObjectToWorldDir(perturb,false):perturb));
+            n=normalize(n+(_Interchange+_Riverside+_CarBody>0?TransformObjectToWorldDir(perturb,false):perturb));
             float3 r=reflect(-v,n);
             float rim=pow(1-saturate(dot(n,v)),3);
             float4 st=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_Station0:_Station1;
             float localZ=p.z-st.x;
             float atStop=1-smoothstep(st.y-2,st.y+3,abs(localZ));
             float inside=(1-smoothstep(1.27,1.51,abs(p.x)))*step(-.05,p.y)*step(p.y,2.52)*step(abs(p.z-_Showa.x),_Showa.y);
+            float3 cabin=_CarBody>.5?i.relative:p;
+            if(_CarBody>.5)
+                inside=(1-smoothstep(1.3,1.47,abs(cabin.x)))*step(-.05,cabin.y)*step(cabin.y,2.52);
             float under=lerp(_Showa.z,st.w,atStop);
             if(_KandaTunnel>.5)
             {
@@ -254,6 +290,14 @@ Shader "Showa/Station and rolling stock"
             float l=station*tube*saturate((p.y+1.38)*.86);
             l*=.94+.11*n.y-.086*cos(localZ*1.16)*bands(deck,1.4);
             float car=.63+.078*cos(i.relative.z*1.62);
+            if(_CarBody>.5 && _ShowaDetail>=2)
+            {
+                float height=max(.035,2.29-cabin.y);
+                float2 distances=float2(cabin.x-.766,cabin.x+.766);
+                float2 diffusion=rsqrt(.16+height*height+distances*distances);
+                float2 facing=saturate((height*i.localN.y-distances*i.localN.x)*diffusion);
+                car=(.477+dot(diffusion,.11+.18*facing))*(.92+.08*cos(cabin.z*2.84));
+            }
             car*=.86+.20*n.y+.19*saturate(p.y*.65);
             car+=.16*bands(abs(p.x)-.76,1.75)*smoothstep(.12,1.95,p.y);
             car*=1-.31*bands(abs(i.relative.z)-_Showa.w*.5,2.8);
@@ -268,7 +312,7 @@ Shader "Showa/Station and rolling stock"
             float key=saturate(dot(sun.direction,n))*sun.shadowAttenuation;
             float3 outside=(.34+.12*n.y)*lerp(float3(.11,.17,.29),float3(.91,1.07,1.26),_Day)+key*sun.color;
             float3 response=fill*lerp(.74,1,under)+(1-under)*outside*(1-inside*.75);
-            float ao=ambientOcclusion*(.68+.32*saturate(p.y*2.4+.35+max(n.y,0)));
+            float ao=ambientOcclusion*(.68+.32*saturate(cabin.y*2.4+.35+max(n.y,0)));
             // Contact shadows under the plinths, sales counter, platform edge
             // and seats are present even when screen space occlusion is off.
             if(f==10 && p.y<.03)
@@ -279,8 +323,8 @@ Shader "Showa/Station and rolling stock"
                 ao*=1-.67*bands(min(foot,stall),2.7);
                 ao*=1-.48*bands(abs(p.x)-1.6,1.07);
             }
-            if(f==19)ao*=1-.58*bands(abs(p.x)-.77,3);
-            if(f==15)ao*=1-.33*bands(p.y-.46,9)*bands(abs(p.x)-1.19,5);
+            if(f==19)ao*=1-.56*bands(abs(cabin.x)-.77,3.55);
+            if(f==15)ao*=1-.42*bands(cabin.y-.48,10)*bands(abs(cabin.x)-1.17,5.5);
             if(f==11||f==31||f==29)ao*=.66+.34*saturate(min(abs(p.y)*1.65,abs(p.y-3.46)*2.3));
             if(_ShowaDetail>=2 && (f==11||f==31||f==30||f==29))
             {
@@ -293,7 +337,7 @@ Shader "Showa/Station and rolling stock"
                 float3 bounce=float3(.079,.049,.022)*bands(p.y, .91);
                 response=lerp(response,response*(.79+.48*diffuse-.24*foot)+bounce,under*atStop*(1-inside));
             }
-            if(f==18)ao*=.8+.2*saturate(abs(abs(p.x)-1.21)*3);
+            if(f==18)ao*=.8+.2*saturate(abs(abs(cabin.x)-1.21)*3);
             float3 colour=c*response*ao;
             float3 env=lerp(_Haze.rgb,_Zenith.rgb,saturate(r.y*1.8));
             float bright=(gloss+.09*rim)*(1.12-.54*roughness);
@@ -302,6 +346,19 @@ Shader "Showa/Station and rolling stock"
             float strip=lerp(abs(abs(hit.x-st.z)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
             float fluorescent=softBand(strip,.055+.146*roughness)*(1-.49*smoothstep(.42,.5,abs(frac((hit.z-st.x)/2.7)-.5)));
             float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
+            if(_CarBody>.5 && inside>0)
+            {
+                // Reflected lights must stay attached to the coach even as the
+                // platform coordinate system changes or the track curves.
+                float3 ray=TransformWorldToObjectDir(r,false);
+                float3 lamp=cabin+ray*max(0,2.291-cabin.y)/max(.04,ray.y);
+                float pitch=max(.1,(_Showa.w-.27)/8);
+                float gap=abs(frac(lamp.z/pitch+.5)-.5)*pitch;
+                float span=1-.58*(1-smoothstep(.031,.139,gap))*(1-saturate(fwidth(lamp.z)*2));
+                float tubeLight=softBand(abs(lamp.x)-.766,.041+.122*roughness);
+                float bounce=saturate(ray.y*6)*(tubeLight*span*1.6+.085);
+                specular=lerp(specular,bounce,inside);
+            }
             specular+=pow(saturate(dot(r,sun.direction)),lerp(148,22,roughness))*(1-under)*sun.shadowAttenuation*1.6;
             colour+=bright*(colourTemp*specular+env*(.12+rim*.31)*(1-under))*ao;
             if(_Riverside>.5)
@@ -497,6 +554,7 @@ Shader "Showa/Station and rolling stock"
                 float source=_Interchange>0?1:saturate(atStop+inside+(1-under)*_Day);
                 colour=colour*(1-metalWeight*.34)+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
             }
+            if(f>=64 && f<96)colour=c*float3(.95,.925,.84)*(.84+.16*ao);
             if(f==1||f==34)colour=c*(f==1?4.4:1.18);
             if(f==5)
             {

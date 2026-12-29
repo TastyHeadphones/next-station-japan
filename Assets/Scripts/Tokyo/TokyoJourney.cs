@@ -81,6 +81,7 @@ namespace Shiosai
             var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
             turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*102;
             turn.y+=((Down(Key.UpArrow)?1:0)-(Down(Key.DownArrow)?1:0))*dt*85;
+            turn*=AimRate;
             Trip.Yaw+=turn.x*Look;
             Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
             bool aboard=Trip.Riding;
@@ -125,21 +126,16 @@ namespace Shiosai
             }
             else
             {
-                rig.Lens.FieldOfView=Video.FieldOfView-(ThirdPerson?2:0);
+                rig.Lens.FieldOfView=PassengerFov;
                 float sway=Trip.Riding?Trip.Speed*.00059f*Video.Motion:0;
                 Vector3 target=Trip.Feet+Vector3.up*(Trip.Seated?1.198f:1.609f);
                 Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2)*Video.Motion:0,0);
                 var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
-                if(ThirdPerson)
+                if(Shoulder)
                 {
                     eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
-                    if(Trip.Riding)
-                    {
-                        eye.x=Mathf.Clamp(eye.x,-1.171f,1.171f);
-                        float limit=Trip.Line.Cars*Trip.Line.CarLength*.5f-.61f;
-                        eye.z=Mathf.Clamp(eye.z,-limit,limit);
-                    }
+                    if(Trip.Riding)eye=TokyoCarCamera.Resolve(Trip,target,eye);
                     else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
                     else if(Trip.West!=null)eye=Trip.West.Camera(eye);
                     else if(Trip.Kanda!=null)eye=Trip.Kanda.Camera(eye);
@@ -151,7 +147,7 @@ namespace Shiosai
                     // Keep the player's bearing when a corner or stair rail
                     // leaves too little space to frame the body. Resume the
                     // shoulder view as soon as the obstruction clears.
-                    if(!Trip.Riding && (target-eye).sqrMagnitude<.55f*.55f)
+                    if((target-eye).sqrMagnitude<.55f*.55f)
                         eye=target;
                     else
                         q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
@@ -162,7 +158,7 @@ namespace Shiosai
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
                     visitor.Pose(feet,facing,Trip.Seated,moving,Time.time<waveUntil);
                 }
-                if(visitor!=null)visitor.Body.gameObject.SetActive(ThirdPerson&&(target-eye).sqrMagnitude>.16f);
+                if(visitor!=null)visitor.Body.gameObject.SetActive(Shoulder&&(target-eye).sqrMagnitude>.16f);
                 if(Trip.Riding)q=KandaScene.CarPoint(Trip,ref eye,Trip.Feet.z)*q;
                 rig.transform.SetPositionAndRotation(eye,q);
             }

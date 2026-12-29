@@ -11,20 +11,55 @@ namespace Shiosai
         static readonly string[] GrainLevels={"off","grainFine","grainCoarse"};
         bool FullPreview=>Page==Page.Graphics && displayDeadline<=0 &&
             (Down(Key.Space) || Gamepad.current?.rightTrigger.isPressed==true);
-        bool requestedBorderless;
-        int oldWidth,oldHeight;
-        FullScreenMode oldMode;
-        double displayDeadline;
+        bool requestedBorderless,displayFailed;
+        int selectedSize;
+        Vector2Int desktop;
+        Vector2Int[] sizes;
+        DisplayTrial trial;
+        DisplayChoice initial;
+        double displayDeadline=>trial?.Deadline??0;
         bool CanChangeDisplay=>!Application.isEditor && !Application.isBatchMode;
+
+        static DisplayChoice ReadDisplay()=>new(new Vector2Int(Screen.width,Screen.height),Screen.fullScreenMode);
+        static void SetDisplay(DisplayChoice choice)=>Screen.SetResolution(choice.Size.x,choice.Size.y,choice.Mode);
+
+        void ResetDisplay(DisplayChoice choice,bool failed=false)
+        {
+            initial=choice;
+            displayFailed=failed;
+            requestedBorderless=choice.Mode!=FullScreenMode.Windowed;
+            var info=Screen.mainWindowDisplayInfo;
+            desktop=new Vector2Int(info.width,info.height);
+            if(desktop.x<=0 || desktop.y<=0)
+            {
+                var fallback=Screen.currentResolution;
+                desktop=new Vector2Int(fallback.width,fallback.height);
+                if(desktop.x<=0 || desktop.y<=0)desktop=choice.Size;
+            }
+            var current=requestedBorderless?Vector2Int.zero:choice.Size;
+            sizes=WindowSizes.Choices(desktop,info.workArea,info.physicalDpi,current);
+            selectedSize=WindowSizes.Selected(sizes,current);
+        }
+
         void OpenGraphics()
         {
             preview=savedVideo;
-            requestedBorderless=Screen.fullScreen;
+            if(!CanChangeDisplay)return;
+            trial??=new DisplayTrial(ReadDisplay,SetDisplay);
+            if(trial.Pending)RevertDisplay();
+            ResetDisplay(trial.Restoring?trial.Original:ReadDisplay());
         }
         void VideoTick()
         {
             avgFrameTime=Mathf.Lerp(avgFrameTime,Time.unscaledDeltaTime,.08f);
-            if(displayDeadline>0 && Time.realtimeSinceStartupAsDouble>=displayDeadline)RevertDisplay();
+            if(trial!=null && (trial.Pending || trial.Restoring))
+            {
+                bool pending=trial.Pending;
+                trial.Tick(Time.realtimeSinceStartupAsDouble);
+                if(pending && !trial.Pending)ResetDisplay(trial.Original,trial.Failed);
+                if(!trial.Restoring && !trial.Pending && !ReadDisplay().Matches(trial.Original))
+                    ResetDisplay(ReadDisplay(),true);
+            }
             if(!dirtyVideo)return;
             dirtyVideo=false;
             ApplyVideo(preview);
@@ -39,7 +74,6 @@ namespace Shiosai
         void SaveVideo()
         {
             savedVideo=preview;
-            displayDeadline=0;
             PlayerPrefs.SetString(VideoKey,JsonUtility.ToJson(savedVideo));
             PlayerPrefs.Save();
             ApplyVideo(savedVideo);
@@ -48,24 +82,37 @@ namespace Shiosai
 
         void ChangeDisplay()
         {
-            if(!CanChangeDisplay || requestedBorderless==Screen.fullScreen){SaveVideo();return;}
-            oldWidth=Screen.width;oldHeight=Screen.height;oldMode=Screen.fullScreenMode;
-            int w=Screen.currentResolution.width,h=Screen.currentResolution.height;
-            if(requestedBorderless)Screen.SetResolution(w,h,FullScreenMode.FullScreenWindow);
-            else
+            if(!CanChangeDisplay){SaveVideo();return;}
+            if(trial.Restoring || trial.Pending)return;
+            var current=ReadDisplay();
+            // The player may have used an OS shortcut or moved to another display.
+            // Re-check the work area at Apply, without forcing an unrelated resize.
+            var size=sizes[selectedSize];
+            bool borderless=requestedBorderless;
+            if(!current.Matches(initial)){ResetDisplay(current,true);return;}
+            if(borderless && current.Mode!=FullScreenMode.Windowed ||
+                !borderless && current.Mode==FullScreenMode.Windowed && size==current.Size)
             {
-                int unit=Mathf.Max(1,Mathf.Min(100,w/19,h/11));
-                Screen.SetResolution(unit*16,unit*9,FullScreenMode.Windowed);
+                SaveVideo();
+                return;
             }
-            displayDeadline=Time.realtimeSinceStartupAsDouble+15;
+            ResetDisplay(current);
+            if(!borderless && System.Array.IndexOf(sizes,size)<0){displayFailed=true;return;}
+            var target=borderless?new DisplayChoice(desktop,FullScreenMode.FullScreenWindow)
+                                 :new DisplayChoice(size,FullScreenMode.Windowed);
+            trial.Begin(target,Time.realtimeSinceStartupAsDouble);
+            displayFailed=trial.Failed;
         }
 
         void RevertDisplay()
         {
-            displayDeadline=0;
-            Screen.SetResolution(oldWidth,oldHeight,oldMode);
-            requestedBorderless=oldMode!=FullScreenMode.Windowed;
+            if(displayDeadline<=0)return;
+            trial.Cancel(Time.realtimeSinceStartupAsDouble);
+            ResetDisplay(trial.Original,trial.Failed);
         }
+
+        void OnDisable()=>RevertDisplay();
+        void OnApplicationQuit()=>RevertDisplay();
 
         bool Arrow(string glyph,float x,float y)
         {
@@ -86,12 +133,32 @@ namespace Shiosai
             return option;
         }
 
+        void SizePanel()
+        {
+            float x=width*.962f-544,y=height*.5f-150;
+            Box(x-32,y,576,80,Charcoal,.975f,8);
+            Box(x-32,y,7,80,Rust,1,4);
+            var size=requestedBorderless?desktop:sizes[selectedSize];
+            string value=size.x+" × "+size.y;
+            if(requestedBorderless || sizes.Length==1)
+            {
+                Box(x,y+15,512,49,0x263235,.95f,4);
+                Write(L("windowSize"),x+16,y+15,213,49,18,Fog);
+                Center(value,x+286,y+15,164,49,17,Fog);
+            }
+            else selectedSize=VideoRow("windowSize",value,x,y+15,selectedSize,sizes.Length);
+            if(!displayFailed)return;
+            Box(x-32,y-95,576,83,Charcoal,.975f,8);
+            Explanation(L("displayFailed"),x,y-86,512,65,Brass);
+        }
+
         void CameraPanel()
         {
             float x=width*.962f-544,y=height*.5f-58;
             Box(x-32,y,576,433,Charcoal,.975f,8);
             Box(x-32,y,7,433,Rust,1,4);
-            Write(L("camera"),x,y+9,510,51,25,Linen,true);
+            Write(L("camera"),x,y+9,219,51,25,Linen,true);
+            Right(L("lookCloser")+"   Z / LT",x+224,y+10,288,51,16,Brass);
             Box(x,y+63,512,2,0x37454b);
             preview.angleStep=VideoRow("fieldOfView",preview.FieldOfView+"°",x,y+81,preview.angleStep+4,10,false)-4;
             int motion=Mathf.RoundToInt(preview.Motion*100);
@@ -113,7 +180,13 @@ namespace Shiosai
                 Center(Screen.width+" × "+Screen.height+"    /    "+
                     Mathf.CeilToInt((float)(displayDeadline-Time.realtimeSinceStartupAsDouble))+" s",
                     left+24,top+68,454,42,20,Brass);
-                if(TicketButton(L("apply"),left+25,top+133,219,56,true,""))SaveVideo();
+                if(!trial.Ready)Center(L("apply"),left+25,top+133,219,56,20,Fog);
+                else if(TicketButton(L("apply"),left+25,top+133,219,56,true,""))
+                {
+                    if(trial.Keep(Time.realtimeSinceStartupAsDouble))SaveVideo();
+                    else if(!trial.Pending)ResetDisplay(trial.Original,trial.Failed);
+                    return;
+                }
                 if(TicketButton(L("revert"),left+258,top+133,219,56,false,""))RevertDisplay();
                 return;
             }
@@ -148,8 +221,11 @@ namespace Shiosai
             preview.frameRate=VideoRow("frameLimit",cap==0?"VSync":cap<0?L("unlimited"):cap+" FPS",
                 x,b+336,preview.frameRate,VideoSettings.Rates.Length);
             if(CanChangeDisplay)
+            {
                 requestedBorderless=VideoRow("displayMode",L(requestedBorderless?"fullscreen":"windowed"),
                     x,b+392,requestedBorderless?1:0,2)==1;
+                SizePanel();
+            }
             else
             {
                 Box(x,b+392,512,49,0x263235,.95f,4);
@@ -162,7 +238,7 @@ namespace Shiosai
             if(TicketButton(L("resetGraphics"),x+152,y+676,162,51,false,""))
             {
                 preview=VideoSettings.Preset(2);
-                requestedBorderless=Screen.fullScreen;
+                if(CanChangeDisplay)ResetDisplay(trial.Restoring?trial.Original:ReadDisplay());
             }
             if(TicketButton(L("apply"),x+321,y+676,191,51,true,"")){ChangeDisplay();return;}
             if(!preview.Equals(previous))dirtyVideo=true;

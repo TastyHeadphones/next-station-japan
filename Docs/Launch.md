@@ -1,4 +1,4 @@
-# Next Station Japan 0.4.7 · Publisher checklist
+# Next Station Japan 0.4.8 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,7 +6,9 @@
 
 | Item | Location relative to the repository |
 | --- | --- |
-| Room test, localized messages and downloads | `Builds/GroupTest47/Review.html` |
+| Current builds, cabin comparisons and ten interface languages | `Builds/CarriageTest/Review.html` |
+| Silent 25-second capture of a ride, a printed map, seating and the rain | `Builds/CarriageTest/Saloon.mp4` |
+| 0.4.7 room test, localized messages and downloads | `Builds/GroupTest47/Review.html` |
 | Live Steam evidence to collect | [Scorecard](../Tools/SteamReadiness.html) and [instructions](SteamReadiness.md) |
 | Separate multiplayer trial | [Private Steam Playtest](SteamPlaytest.md) and [first trip for two](Playtest-journey.txt) |
 | 0.4.6 graphics comparisons and river views | `Builds/RiverTest/Review.html` |
@@ -14,9 +16,9 @@
 | 22-second silent gameplay edit with the passenger editor and carriage | `Builds/PassengerTest/Passengers.mp4` |
 | 0.4.5 brief and independent reviews | `Builds/PassengerTest/Reviews/` |
 | 0.4.4 silent gameplay edit of ticket 09 | `Builds/WestTest/Shinjuku.mp4` |
-| Four-line offline demo, plus Shiosai | `Builds/GroupDemo47/Packages/` |
-| Full game for QA, including the local multiplayer transport | `Builds/GroupTest47/Packages/` |
-| Unity reports and local network results | `Builds/GroupTest47/Verification/` |
+| Four-line offline demo, plus Shiosai | `Builds/CarriageDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/CarriageTest/Packages/` |
+| Unity reports and local network results | `Builds/CarriageTest/Verification/` |
 | 0.4.1 Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
 | Templates for consented observations, prices and wishlist scenarios | [Offline study](../Tools/Playtest.html), [observer guide](Playtest.md) and [study protocol](Commercial.md#run-the-ōtemachi-demo-study) |
 | Offline subscription rehearsal | [Archive Club](../Tools/ArchiveClub.html) |
@@ -30,7 +32,8 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed 275 Edit Mode and 12 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
+- Unity 6000.7.0f1 passed 300 Edit Mode and 13 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
+- The [carriage test](Carriages.md) used a virtual keyboard in Play Mode. Holding Z restored a seated passenger’s eye position at 21°, releasing it restored the aisle camera, and pausing cleared the zoom. The ticket, seat and saved field of view were preserved. The window trials use a simulated display. The countdown restored the requested mode on that simulation. Verify focus loss, real scaling, moving between monitors, restart and rollback separately on each operating system.
 - All twelve ticket paths passed collision-aware movement tests. The scene test used an isolated save for Nihombashi → Ōtemachi → Tokyo. It checked that the route remained unstamped on the train and was stamped after alighting. Check the walking arrow against station signs with first-time players. Its distance is an estimate.
 - Two local passengers met one metre apart in the Shinjuku taxi passage, met again at the second gate and stayed on different levels as the host reached B5. Each process checked the other passenger’s changed face and jacket at the taxi passage and the second gate. A separate two-process test used the local group transport. The guest opened a preview at Ōtemachi, chose to start at Nihombashi and retained the route after the host withdrew. It did not exercise a Steam invitation.
 - Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, display changes and target frame rates require hardware testing.

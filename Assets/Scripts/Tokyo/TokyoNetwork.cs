@@ -28,6 +28,7 @@ namespace Shiosai
         public RailClock Timetable => timetable??=new RailClock(this);
         public readonly string Code, Name, Roman;
         public readonly int Colour;
+        public int Diagram {get;internal set;}
         public readonly List<TokyoStop> Stops=new();
         public bool National => Code[0]=='J';
         public bool Circular => Code=="JY";
@@ -111,13 +112,15 @@ namespace Shiosai
             var rows=Resources.Load<TextAsset>("Tokyo1980").text.Split('\n');
             TokyoLine line=null;
             var interchange=new Dictionary<string,List<TokyoLine>>();
+            // The demo skips lines but uses the same printed cards as the full fleet.
+            int card=0;
             foreach(var row in rows)
             {
                 if(string.IsNullOrWhiteSpace(row))continue;
                 var fields=row.Trim().Split('|');
                 if(fields[0][0]=='@')
                 {
-                    line=new TokyoLine(fields){Network=this};
+                    line=new TokyoLine(fields){Network=this,Diagram=card++};
                     if(otemachiOnly && line.Code is not ("M" or "T" or "C" or "I"))line=null;
                     else Lines.Add(line);
                     continue;

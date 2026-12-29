@@ -20,6 +20,24 @@ namespace Shiosai
         public int Weather, Season, Hour, Coat, Style;
         public float VolumeLevel = .65f, Look = 1;
         public bool ThirdPerson, Playing;
+        // A temporary passenger-eye view for reading signs and paper maps.
+        // Keep the chosen camera mode, seat and graphics settings intact.
+        float inspect;
+        bool Shoulder=>ThirdPerson && inspect<=0;
+        float PassengerFov=>Mathf.Lerp(Video.FieldOfView-(Shoulder?2:0),21,inspect);
+        float AimRate=>Mathf.Tan(PassengerFov*Mathf.Deg2Rad*.5f)/
+            Mathf.Tan((Video.FieldOfView-(Shoulder?2:0))*Mathf.Deg2Rad*.5f);
+
+        void CloseLook(Gamepad pad)
+        {
+            if(Page!=Page.Ride || overlayActive || !Application.isFocused && !Application.isBatchMode)
+            {
+                inspect=0;
+                return;
+            }
+            bool held=Down(Key.Z) || Mouse.current?.rightButton.isPressed==true || pad?.leftTrigger.isPressed==true;
+            inspect=Mathf.MoveTowards(inspect,held?1:0,Time.unscaledDeltaTime*5.8f);
+        }
         public Vector3 Position => Rider.World(Train);
         public float TimeOfDay => (Atmosphere.Start[Hour] + (float)(Clock/360.0)) % 24;
         public Camera View { get; private set; }
@@ -111,6 +129,7 @@ namespace Shiosai
 
         public void Show(Page next)
         {
+            if(next!=Page.Ride)inspect=0;
             if(Page==Page.Passenger && next!=Page.Passenger)ClosePortrait();
             if(Page!=Page.Passenger && next==Page.Passenger)OpenPortrait();
             if(Page==Page.Graphics && next!=Page.Graphics)CancelPreview();
@@ -220,6 +239,7 @@ namespace Shiosai
                 return;
             }
 #endif
+            CloseLook(pad);
             if(Playing && (SharedClock || Page==Page.Ride)) Clock+=dt;
             moving=false;
             if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();
@@ -252,6 +272,7 @@ namespace Shiosai
                 var turn=Vector2.ClampMagnitude(mouse,230)*.106f + (pad?.rightStick.ReadValue()??Vector2.zero)*dt*147;
                 turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*103;
                 turn.y+=((Down(Key.UpArrow)?1:0)-(Down(Key.DownArrow)?1:0))*dt*85;
+                turn*=AimRate;
                 Rider.Yaw+=turn.x*Look;
                 Rider.Pitch=Mathf.Clamp(Rider.Pitch-turn.y*Look,-71,73);
                 bool use=Press(Key.E) || pad?.buttonSouth.wasPressedThisFrame==true;
@@ -297,12 +318,12 @@ namespace Shiosai
             }
             else
             {
-                rig.Lens.FieldOfView=Video.FieldOfView-(ThirdPerson?2:0);
+                rig.Lens.FieldOfView=PassengerFov;
                 float sway=Rider.Riding?state.Speed*.00066f*Video.Motion:0;
                 Vector3 eye=Position+Rider.Eye + new Vector3(Mathf.Sin(Time.time*1.8f)*sway,
                     (moving?Mathf.Sin(step*2)*.024f:Mathf.Sin(Time.time*1.7f)*.004f)*Video.Motion,0);
                 var q=Quaternion.Euler(Rider.Pitch,Rider.Yaw,sway*18*Mathf.Sin(Time.time*1.33f));
-                if(ThirdPerson)
+                if(Shoulder)
                 {
                     var offset=q*new Vector3(.24f,.454f,Rider.Riding?-1.27f:-2.43f);
                     eye+=offset;

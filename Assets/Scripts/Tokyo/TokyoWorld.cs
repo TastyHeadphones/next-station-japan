@@ -7,7 +7,7 @@ namespace Shiosai
     sealed class TokyoWorld
     {
         readonly Transform root;
-        readonly Material skin,windows,trees;
+        readonly Material skin,coach,windows,trees;
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
         bool reflectionsEnabled;
@@ -62,6 +62,9 @@ namespace Shiosai
             Maps("Cloth","denim_fabric",false);
             Maps("Brick","brick_wall_001",false);
             Set("Posters","Posters");Set("Street","Street");
+            coach=new Material(skin);
+            coach.SetFloat("_CarBody",1);
+            coach.SetTexture("_CarriageMaps",Resources.Load<Texture2D>("Showa/CarriageMaps"));
             passengers=new TokyoPassengers(root);
             reflection=new RenderTexture(640,360,24,RenderTextureFormat.DefaultHDR)
             {
@@ -90,7 +93,7 @@ namespace Shiosai
             plaza?.Dispose();
             if(mirror)mirror.targetTexture=null;
             reflection.Release(); Object.Destroy(reflection);
-            Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
+            Object.Destroy(coach); Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
         }
 
         public void Update(TokyoTrip trip,float hour,double clock)
@@ -100,7 +103,7 @@ namespace Shiosai
                 if(lineRoot){lineRoot.gameObject.SetActive(false);Object.Destroy(lineRoot.gameObject);}
                 line=trip.Line;
                 lineRoot=Root(line.Name,root);
-                train=new ShowaTrain(lineRoot,skin,windows,line);
+                train=new ShowaTrain(lineRoot,coach,windows,line);
                 opposite=null;
                 tunnels=Root("Alignment",lineRoot);
                 scenery=new TokyoScenery(tunnels,skin,trees,line);
@@ -152,7 +155,7 @@ namespace Shiosai
             if(here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;
             if(showOpposite)
             {
-                opposite??=new ShowaTrain(lineRoot,skin,windows,line);
+                opposite??=new ShowaTrain(lineRoot,coach,windows,line);
                 opposite.Move(trip,true);
             }
             if(opposite!=null)opposite.Body.gameObject.SetActive(showOpposite && atTracks);
@@ -164,7 +167,7 @@ namespace Shiosai
             bool water=KandaScene.InRange(trip);
             if(water)
             {
-                river??=new KandaScene(root,skin,trees,windows,line.Network,reflection);
+                river??=new KandaScene(root,skin,coach,trees,windows,line.Network,reflection);
                 river.Place(trip,hour,clock,train);
             }
             if(river!=null)river.Body.gameObject.SetActive(water);
