@@ -62,6 +62,13 @@ def _strip(path, rect, expected=None):
     return result
 
 
+def _brightness(rgb):
+    """Nearest-rank percentiles of display codes, independent of the display's physical output."""
+    # Integer tenths preserve the 2:7:1 channel weighting, including at the cutoffs.
+    codes = sorted(2*r + 7*g + b for r, g, b in zip(rgb[::3], rgb[1::3], rgb[2::3]))
+    return {f"p{p:02}": codes[(len(codes)*p - 1)//100] / 10 for p in (5, 50, 95)}
+
+
 def _compare(view, label, rect, first, second, digests=(None, None)):
     pixels = (rect[2]-rect[0]) * (rect[3]-rect[1])
     a = _strip(first, rect, digests[0])
@@ -77,8 +84,11 @@ def _compare(view, label, rect, first, second, digests=(None, None)):
     # the strip has to respond, so subtle reflections can still pass.
     if changed * 1000 < pixels:
         raise RuntimeError(f"{view} floor unchanged for {label}: {changed}/{pixels} pixels changed by >=2")
-    return {"mean_abs_rgb": total / (3*pixels), "changed_pixels": changed,
-            "changed_fraction": changed / pixels}
+    result = {"mean_abs_rgb": total / (3*pixels), "changed_pixels": changed,
+              "changed_fraction": changed / pixels}
+    if label == "carriage":
+        result["brightness"] = {"before": _brightness(a), "after": _brightness(b)}
+    return result
 
 
 def inspect_floor(folder, line):

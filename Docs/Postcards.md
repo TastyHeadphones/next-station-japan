@@ -8,6 +8,16 @@
 
 ![A Japanese commuter car on a postcard, with the selected album page and browse controls](Album.png)
 
+## Two riders in one frame
+
+In a private Tokyo ride, [sit beside your companion](Companions.md#sit-together). Close the guide and release zoom. The camera icon shows **Tab / Y** in first person. Press that button to frame the pair from the aisle. Make small adjustments with the mouse or right stick. Either passenger can wave with **G** or the left bumper.
+
+When the icon changes to **C / L3**, press **C** or click the left stick to save your own picture. Your friend can take a different one. Press **Tab** or **Y** to return to first person. Press **E** or **A** to stand.
+
+![Two passengers aboard the local at Suidōbashi. A green seal shows two heads in a coach window beside the red station mark.](BenchPortrait.png)
+
+The [green seal](../Assets/Scripts/Tokyo/StationStamps.cs) records that the shared view was active at the shutter. It has no passenger names or chat. The print can show both avatars and the location. It stays on your device until you choose to share it. The red postmark identifies the place where the photo was taken. Neither seal earns the transfer stamp at the destination.
+
 ## What gets printed
 
 The view is a centred 16:9 crop inside a 1920 × 1280 PNG. A lower-resolution display gives less detail in the print. A wider display loses a little on each side. The colour bar identifies the line. The station name switches to a pair of names while the train is moving. The time is the game's clock at the shutter. It can repeat when you start a new journey. The stamp is original game art, independent of your travel journal. Taking a photo never grants a ticket stamp.

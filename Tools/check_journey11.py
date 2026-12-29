@@ -59,7 +59,8 @@ def verify(work):
         raise RuntimeError("Duplicate photo or capture")
     return {"version": records[-1].split()[-1], "edition": "Offline demo", "renderer": "Metal",
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
-            "localized pages and details", "keyboard navigation and wraparound", "Back and Escape",
+            "localized pages and details", "first and last photo details", "no active Steam session",
+            "keyboard navigation and wraparound", "Back and Escape",
             "gamepad details and return", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 

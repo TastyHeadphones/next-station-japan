@@ -21,6 +21,19 @@ Changing Low, Balanced, High or Ultra keeps your crowd choice. Older saves start
 
 ## What moves
 
+On the combined boarding and alighting measure, Ōtemachi's Tōzai platforms were the busiest in fiscal 1980. Chiyoda came second. Marunouchi and Mita were almost level. See the Tokyo Metropolitan Government’s [1980 Statistical Yearbook, table 79, printed pages 200–202](https://www.toukei.metro.tokyo.lg.jp/tnenkan/1980/tn80qa0092.pdf#page=1). The original table reports thousands of boardings and alightings. Their sum counts movements and can count one person more than once.
+
+| Ōtemachi line | Boardings (thousands) | Alightings (thousands) | Combined movements relative to Tōzai |
+| --- | ---: | ---: | ---: |
+| Marunouchi | 12,778 | 12,446 | 55.3% |
+| Tōzai | 22,606 | 22,972 | 100% |
+| Chiyoda | 16,549 | 16,310 | 72.1% |
+| Mita | 12,373 | 12,546 | 54.7% |
+
+Version 0.7.4 uses these ratios to space background walkers on the eight circuits serving individual lines. The Tōzai routes keep their existing spacing of roughly one walker per 10.6 seconds at full density. Each quieter route scales its target by the ratio above and rounds to a whole number of walkers. The [circuit test](../Assets/Tests/EditMode/OtemachiTrafficTests.cs) checks the population by following each walker's position through a complete loop.
+
+The model approximates relative bustle. The yearbook gives no count for a particular stairway, departure or hour in October. The two circuits through the shared passages, train door exchanges and walking speeds retain their own timing. Distance, occlusion and the crowd setting also affect what you see.
+
 Ten [walking circuits](../Assets/Scripts/Tokyo/OtemachiTraffic.cs) cover both ends of the Marunouchi platforms, the island platforms, Chiyoda escalator, ticket lanes, divided bank stairs and Tōzai underpass. Walkers take shorter steps on stairs and stand on the escalator. The [door routes](../Assets/Scripts/Tokyo/OtemachiExchange.cs) use the train’s actual door spacing. An arriving passenger can walk up to the gates, return and queue for a later train. At Busy, up to four door positions per direction are active on the current line.
 
 The [station renderer](../Assets/Scripts/Tokyo/OtemachiCrowd.cs) reuses nearby figures. Background travellers do not occupy reservable seats or block the player. Their routes repeat, and people can overlap when paths cross. The clothes, faces, briefcases, walking speeds and crowd sizes are artistic choices. The [historical notes](Otemachi.md#what-the-historical-record-supports) identify the plans and photos available for the building.

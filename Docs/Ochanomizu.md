@@ -43,7 +43,7 @@ The five stations on the right illustrate how the game counts [29 Tokyo services
 
 Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. The album grants no trial, additional ticket or stamp. Your stamps stay in the [demo journal](../Assets/Scripts/SteamRides.cs). The planned private ride requires a full copy for each friend, with separate progress. The demo stays offline.
 
-The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. In 0.7.3 the [Mac preview check](../Tools/check_journey11.py) passed 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. The local report is `Builds/BenchTest/Cards/report.json`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. In 0.7.4 the [Mac preview check](../Tools/check_journey11.py) passed 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. The local report is `Builds/PortraitTest/Cards/report.json`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

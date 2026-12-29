@@ -93,7 +93,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     if gap:
         phases += ("signal", "absent", "resumed")
     if bench:
-        phases += ("bench-walk", "bench-near", "bench-seated")
+        phases += ("bench-walk", "bench-near", "bench-joined", "bench-seated", "portrait")
     if complete:
         phases = phases + FINISH_VIEWS
     if missed:
@@ -111,7 +111,9 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     native = companion or case == "sample"
     dimensions = (1280, 720) if case == "sample" else None
-    digests = {name: verify_png(source / name, native, dimensions=dimensions) for name in sorted(expected)}
+    digests = {name: verify_png(source / name, native,
+                                dimensions=(1920, 1280) if name.startswith("portrait-") else dimensions)
+               for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
     destination.mkdir(parents=True, exist_ok=False)
@@ -462,17 +464,23 @@ def verify_gap(steps, board_gap=False):
             raise RuntimeError("Independent boarding ended on different services or at incompatible positions")
 
 
-def verify_bench(steps):
+def verify_bench(steps, portraits=False):
     seats = {}
     previous = 0
     # The lab uses a barrier at each phase. A poll may see several markers
     # at the same time, but neither player can proceed before both arrive.
     for phase, expected in (("pair.aboard", None), ("bench.walk", ("seated", "approaching")),
-                            ("bench.near", ("seated", "sit beside")), ("bench.seated", None),
+                            ("bench.near", ("seated", "sit beside")),
+                            ("bench.joined", ("first person", "first person")),
+                            ("bench.seated", None), ("bench.print", ("two seals", "two seals")),
                             ("bench.stood", ("standing clear", "standing clear"))):
+        if not portraits and phase in ("bench.joined", "bench.print"):
+            continue
         current = previous
         for index, role in enumerate(("host", "guest")):
             item = steps.get(f"{role}.{phase}", {})
+            if not isinstance(item, dict):
+                raise RuntimeError(f"Invalid {role} bench observation at {phase}")
             observed = item.get("value")
             seconds = item.get("seconds")
             if (type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < previous or
@@ -949,7 +957,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 if done and case == "companion":
                     verify_companion(steps, complete, missed)
                     if bench:
-                        verify_bench(steps)
+                        verify_bench(steps, portraits=views)
                     if relay is not None:
                         relay.verify()
                         if gap:

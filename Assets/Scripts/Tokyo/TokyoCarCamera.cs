@@ -8,6 +8,26 @@ namespace Shiosai
     {
         const float HalfOpening=.325f,Header=1.94f,FrameDepth=.285f;
 
+        // A pair on the same bench has clear sight lines to the middle of
+        // the aisle. Work in the car's frame, before the bend at Kanda.
+        // The normal shoulder orbit can pass behind the nearer passenger.
+        public static float Portrait(TokyoTrip trip,float otherZ,float aspect,
+            out Vector3 eye,out Quaternion rotation)
+        {
+            float side=Mathf.Sign(trip.Feet.x);
+            var target=trip.Feet;
+            target.z=(target.z+otherZ)*.5f;
+            target.y+=.971f;
+            float arc=(trip.Yaw+side*90)*Mathf.Deg2Rad;
+            eye=target+new Vector3(-side*1.308f,
+                .212f+.27f*Mathf.Sin(trip.Pitch*Mathf.Deg2Rad),
+                side*.29f*Mathf.Sin(arc));
+            rotation=Quaternion.LookRotation(target-eye);
+            // Protect the centre 16:9 crop of the print on a wide monitor.
+            float halfHeight=Mathf.Max(.637f,.97f/Mathf.Clamp(aspect,.75f,16f/9));
+            return 2*Mathf.Rad2Deg*Mathf.Atan(halfHeight/1.308f);
+        }
+
         public static Vector3 Resolve(TokyoTrip trip,Vector3 target,Vector3 proposed)
         {
             var line=trip.Line;

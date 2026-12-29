@@ -33,6 +33,7 @@ namespace Shiosai
             public float SeenAt;
             public Voice Voice;
             public Vector3 Display;
+            public void StopVoice(){Voice?.Dispose();Voice=null;}
         }
         readonly Dictionary<int,Peer> peers=new();
         internal readonly RideLabels localLabels=new();
@@ -54,11 +55,13 @@ namespace Shiosai
         internal bool WithinEarshot(Pose a,Pose b) => InTokyo?TokyoPresence.Nearby(Network1980,a,b,RailTime):
             (World(a)-World(b)).sqrMagnitude<144;
 
+        Pose LocationPose()=>InTokyo?TokyoPresence.Describe(Trip):new Pose {
+            feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
+        };
+
         internal Pose LocalPose()
         {
-            Pose pose=InTokyo?TokyoPresence.Describe(Trip):new Pose {
-                feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
-            };
+            Pose pose=LocationPose();
             pose.walking=moving;pose.coat=(byte)Coat;pose.style=(byte)Style;pose.wave=waveUntil>Time.time;
             pose.reading=InTokyo && pose.riding && pose.seat==1 && !pose.wave && ReadingMap;
             if(pose.reading)pose.walking=false;
@@ -113,7 +116,7 @@ namespace Shiosai
             introductions.Forget(id);
             if(!peers.TryGetValue(id,out Peer p))return;
             if(p.Model!=null && p.Model.Body) Destroy(p.Model.Body.gameObject);
-            p.Voice?.Dispose();
+            p.StopVoice();
             RevokeCompanion(p);
             if(localTest)localLabels.Leave(p.Info.user);
             peers.Remove(id);
@@ -178,7 +181,7 @@ namespace Shiosai
                 p.Model.Body.gameObject.SetActive(show);
                 if(!show)
                 {
-                    if(p.Voice!=null){p.Voice.Dispose();p.Voice=null;}
+                    p.StopVoice();
                     // Retain arrival times while off camera so stale gestures
                     // expire even if this peer returns during a packet gap.
                     if(p.Blocked || Time.unscaledTime-p.SeenAt>=4)p.Motion.Clear();
@@ -190,7 +193,13 @@ namespace Shiosai
                 if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
                 p.Model.InSaloon(InTokyo && pose.riding);
                 p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw);
-                p.Voice?.Move(p.Display,p.Muted || !voiceEnabled);
+                // Do not play queued speech after either rider walks away,
+                // changes trains or stops sending usable position updates.
+                if(p.Voice!=null)
+                {
+                    if(!voiceEnabled || !VoiceInRange(p,Time.unscaledTime))p.StopVoice();
+                    else p.Voice.Move(p.Display);
+                }
             }
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest)
@@ -236,6 +245,9 @@ namespace Shiosai
             p.Motion.Push(pose,Time.unscaledTimeAsDouble);
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
             if(pairPreview?.Rider==p && !CompanionFresh(p))pairPreview.Expired=true;
+            // A fresh packet can arrive after a long frame before SendPose
+            // has had its chance to close the previous playback stream.
+            if(p.Voice!=null && !RidePrivacyPolicy.FreshVoicePosition(p.SeenAt,Time.unscaledTime))p.StopVoice();
             p.SeenAt=Time.unscaledTime;
             p.Pose=pose; p.Seen=true;
             if(pairPreview?.Rider==p)CheckPairPreview();
@@ -281,12 +293,16 @@ namespace Shiosai
             if(packet!=null)NetworkClient.Send(new VoiceFrame{bytes=packet},Channels.Unreliable);
         }
 
+        bool VoiceInRange(Peer p,float now)=>p.Seen && p.Visible && !p.Muted && !p.Blocked &&
+            RidePrivacyPolicy.FreshVoicePosition(p.SeenAt,now) && WithinEarshot(LocationPose(),p.Pose);
+
         public void Hear(VoiceFrame frame)
         {
-            if(Silent || !steam || !voiceEnabled || !peers.TryGetValue(frame.id,out Peer p) || p.Muted||p.Blocked||!p.Seen ||
-                frame.bytes==null || frame.bytes.Length is 0 or >4096 || !p.Visible || !WithinEarshot(LocalPose(),p.Pose))return;
+            if(Silent || !steam || !online || !voiceEnabled || !peers.TryGetValue(frame.id,out Peer p) ||
+                frame.bytes==null || frame.bytes.Length is 0 or >4096)return;
+            if(!VoiceInRange(p,Time.unscaledTime)){p.StopVoice();return;}
             p.Voice??=new Voice(transform);
-            p.Voice.Move(p.Display,false);
+            p.Voice.Move(p.Display);
             p.Voice.Play(frame.bytes);
         }
 
@@ -542,7 +558,7 @@ namespace Shiosai
             source.loop=true;
             source.Play();
         }
-        public void Move(Vector3 position,bool mute){source.transform.position=position+Vector3.up*1.45f;source.mute=mute;}
+        public void Move(Vector3 position)=>source.transform.position=position+Vector3.up*1.45f;
         public void Play(byte[] packet)
         {
             if(SteamUser.DecompressVoice(packet,(uint)packet.Length,pcm,(uint)pcm.Length,out uint bytes,24000)
@@ -560,6 +576,7 @@ namespace Shiosai
         }
         public void Dispose()
         {
+            lock(samples)samples.Clear();
             if(!source)return;
             source.Stop();
             UnityEngine.Object.Destroy(source.clip);

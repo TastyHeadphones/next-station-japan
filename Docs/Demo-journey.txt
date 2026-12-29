@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.3
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.4
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -28,28 +28,31 @@ until you reach the correct platform edge for your train.
 The ×10 next to the time of day applies to the station clock.
 Countdowns use real seconds. You can take the next train on this ticket.
 
-Preview a journey with a friend
+Compare the offline demo and the full game
 
 After earning your first transfer stamp, open Transfer tickets with K.
-Choose Full game preview or press P. Finish any active transfer or
-paper ticket journey first. Turn the pages with the left and right
-arrows or shoulder buttons. Choose What’s included? beneath any photo,
-press D or use the top gamepad face button (Y) to compare editions.
-Back, Esc or B on a controller returns to that photo. Go back once
-more to return to the same transfer ticket.
+Choose Full game preview beside the photo icon or press P. Finish any
+active transfer or paper ticket journey first. Turn the pages with
+the left and right arrows or shoulder buttons. To compare editions,
+choose What’s included? beneath any photo, press D or use the top
+gamepad face button (Y).
+Back to photos, Esc or B on a controller returns to that photo.
+Go back once more to return to the same transfer ticket.
 
 The full game's 29 Tokyo services are 12 subway and 17 national rail
 services. You can choose a starting station on each. Between Ochanomizu
 and Yotsuya, the local stops at Suidōbashi, Iidabashi and Ichigaya.
-The rapid skips those stops. They count as two services. Both editions
-also include the seaside Shiosai Line. Demo stamps stay in the demo.
+The rapid skips those stops. They count as two services. The demo and
+the full game both include the seaside Shiosai Line. Demo stamps stay
+in the demo. The full game starts with a fresh journal.
 
 The first three photos follow ticket 11 from Suidōbashi to Kanda.
-The fourth takes you back to Suidōbashi to see two friends travelling
-together. For a private ride, you and your friend each need a copy of
-the full game. Each of you starts your own ticket and earns your own
-stamps. The demo stays offline and keeps a separate journal. Viewing
-the photos leaves your tickets and stamps unchanged.
+The fourth shows friends meeting at Suidōbashi as one example.
+Private rides through Steam are planned for the full game across
+all 29 Tokyo services, all 16 transfer tickets and the Shiosai Line.
+Each passenger needs a full copy and keeps a separate ticket and
+journal. You can also complete every ticket solo. The demo stays
+offline. Viewing the photos leaves your tickets and stamps unchanged.
 
 One stop with a paper ticket
 

@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.7.3
+## A first trip for two in 0.7.4
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -36,7 +36,7 @@ Board the **same car** on a Tokyo train. Either companion can sit first. You can
 
 ![Ren sees the green triangle on the blue bench beside Aki and 隣に座る, Sit together, at the bottom of the screen.](BenchGuest.png)
 
-Check for **Sitting together** on both screens. Press **Tab** or the **top face button (Y)** for a third-person view. Press **E** or **A** to stand up before walking to the door. Each person stands independently.
+Check for **Sitting together** on both screens. In first person press **Tab** or the **top face button (Y)** to frame the pair. The camera prompt changes to **C / L3**. Wave with **G** or the left bumper, then press **C** or click the left stick for a [postcard](Postcards.md#two-riders-in-one-frame). Each rider saves a separate copy. Press **Tab** or **Y** again to look through your own eyes. Press **E** or **A** to stand up before walking to the door. Each person stands independently.
 
 ![Aki’s third-person view at Suidōbashi shows Ren in yellow beside Aki in red, with Sitting together under Ren’s name.](BenchHost.png)
 
@@ -145,7 +145,9 @@ Inviting someone as a companion never moves either player. The older shortcut on
 
 ### Consent and privacy
 
-The host checks both passengers’ text permissions and filters before forwarding an invitation. Muting, blocking, turning off text chat or disconnecting ends a link. Undoing a mute or block does not restore it. Pair again if the host changes. Voice remains a separate choice.
+The host checks both passengers’ text permissions and filters before forwarding an invitation. Muting, blocking, turning off text chat or disconnecting ends a link. Undoing a mute or block does not restore it. Pair again if the host changes.
+
+[Nearby voice](Voice.md#when-nearby-voice-pauses-in-074) is a separate choice. Pairing does not turn it on or create a private channel. In 0.7.4, speech delivery pauses when either passenger’s position is 1.5 seconds old, even if you can still see each other. Release **V** to stop sending speech to the host.
 
 **If a paired guest leaves and rejoins the same host**, let the returning guest send a new request once both passengers’ privacy settings have reached the host. The person who stayed must wait 30 seconds before inviting them back. The new request needs a new acceptance.
 
@@ -188,6 +190,14 @@ The second pairing reverses the roles. The guest opens 13 and changes to 11 whil
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
 
+### Postcards in 0.7.4
+
+The [two test players](../Assets/Tests/NetworkLab/CompanionLab.cs) sat 64 cm apart on service `966.838` at Suidōbashi. They switched from first person to the shared view, printed one card each and stood up. Both clients checked for the two seals in the saved pixels. The [motion test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) samples 600 seated poses across both directions and six outfits.
+
+The 41 images in `Builds/PortraitTest/Bench` include both shutter prompts and both prints. See `Builds/PortraitTest/Verification/Bench.json`. An earlier lab run used conflicting preference keys on one Mac. The lab now separates its test profiles. See `Print-first.log`. A separate headless check completed the seating sequence with 132 guest packets and 133 host packets dropped by the local relay. See `BenchImpaired.json`. It does not render postcards.
+
+For a remote trial, have one person stop sharing while the camera is framed. Confirm the prompt disappears, the normal view returns and the next picture has only the regular postmark. Try each display shape with a controller, then compare both originals.
+
 ### Sitting together in 0.7.3
 
 Run `--bench` separately from the interruption, sample and full-journey options. The first command builds a temporary Mac player and captures both screens. The second uses a fresh [headless network lab](../README.md#shared-journey-rehearsal) and adds [delay and packet loss](#testing-network-delay). Choose new output paths. Both runs disable Steam and audio.
@@ -204,7 +214,7 @@ The [bench tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover differe
 
 In the **native Mac run**, the [two local players](../Assets/Tests/NetworkLab/CompanionLab.cs) boarded the same ticket 11 train at Suidōbashi. Aki sat first. Ren walked past Aki and stopped 18 cm beyond the suggested place. The normal sit action aligned Ren with it. Both players checked the other passenger’s rendered posture and reported the same service (`966.838`) and positions 64 cm apart by 135.20 seconds from launch. Aki stood first. By 135.57 seconds both were standing and the seat guidance had cleared.
 
-The [two pictures above](#sit-together) come from the 37 verified views in `Builds/BenchTest/Bench`. The checkpoints and image hashes are in `Builds/BenchTest/Verification/Bench.json`. The first attempt under heavy load timed out during the earlier unblock check, before seating began. See `Builds/BenchTest/Verification/Bench-first.log`. The repeat passed over direct local KCP. The separate [local relay test](../Tools/companion_relay_test.py) also passed with `--bench --impaired`. The relay dropped 125 guest packets and 127 host packets. It scheduled a delay of 50–90 ms each way. Actual forwarding averaged 73.6 and 73.9 ms, with isolated delays above one second on this machine. By 103 seconds both players had sat side by side on the same service and stood up again. See `Builds/BenchTest/Verification/BenchImpaired.json`.
+The earlier build recorded 37 verified views in `Builds/BenchTest/Bench`. The checkpoints and image hashes are in `Builds/BenchTest/Verification/Bench.json`. The first attempt under heavy load timed out during the earlier unblock check, before seating began. See `Builds/BenchTest/Verification/Bench-first.log`. The repeat passed over direct local KCP. The separate [local relay test](../Tools/companion_relay_test.py) also passed with `--bench --impaired`. The relay dropped 125 guest packets and 127 host packets. It scheduled a delay of 50–90 ms each way. Actual forwarding averaged 73.6 and 73.9 ms, with isolated delays above one second on this machine. By 103 seconds both players had sat side by side on the same service and stood up again. See `Builds/BenchTest/Verification/BenchImpaired.json`.
 
 **Still to verify on Steam** — Use two accounts on separate machines. Check the prompts in both HUD layouts and try the controller buttons. Have one person stop sharing while the other approaches the seat. Confirm the suggestion clears and the seated rider stays put.
 

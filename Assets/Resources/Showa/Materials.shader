@@ -391,6 +391,14 @@ Shader "Showa/Station and rolling stock"
                 }
                 gloss=f==17?.82:f==13?.48:f==14?.35:.14;
                 roughness=(f==17?.18:f==13?.38:f==14?.255:.49)+brushed*.18;
+                if(_CarBody>.5 && f==17 && mapped)
+                {
+                    // Draw the grain down the tube and along the horizontal
+                    // reveals. The tread plate normal belongs on the sill.
+                    float2 grain=MAP(_ConcreteN,uv*float2(6.4,.42)).xy-.5;
+                    tangent.xy=grain*float2(.052,.013);
+                    roughness=.31+.17*grain.x;
+                }
                 if(_CarBody>.5 && _ShowaDetail>=2 && f==14 && abs(axis.x)>.9 && abs(i.relative.x)>1.39)
                 {
                     // Small waves in the pressed skin bend strip reflections.
@@ -490,19 +498,25 @@ Shader "Showa/Station and rolling stock"
                 c*=1-.18*joints((uv+float2(.454,.6))/float2(.908,1.2),float2(.0013,.001));
                 gloss=.17+.08*wear;
                 roughness=.39+.16*grit-.085*wear;
-                if(_CarBody>.5 && _ShowaDetail>=2)
+                if(_CarBody>.5)
                 {
-                    // Traffic crosses the aisle at the doors. Abrasion in
-                    // the wax breaks up the two long reflections overhead.
+                    // The worn path joins the doorways across the linoleum.
+                    // Retain a satin reflection even on the low preset.
                     float crosswalk=1-smoothstep(.29,.82,nearestDoor(i.relative.z,i.uv));
                     float traffic=max(wear,crosswalk);
-                    float2 rub=MAP(_ConcreteN,uv*float2(1.83,.63)).xy-.5;
-                    float2 marks=MAP(_SteelN,uv.yx*float2(.63,3.4)).xy-.5;
-                    float scuff=saturate(.4+rub.y+marks.x*1.7);
-                    tangent.xy+=(rub*.11+marks.yx*.12)*(.55+.45*traffic);
-                    c*=.88+.14*traffic+.095*scuff;
-                    gloss=.125+traffic*(.17+.13*scuff);
-                    roughness=.52-traffic*(.16+.15*scuff);
+                    float scuff=.5;
+                    if(_ShowaDetail>=2)
+                    {
+                        // Fine scratches follow shoes down the aisle and
+                        // across the threshold, without a raised metal tread.
+                        float2 rub=MAP(_ConcreteN,uv*float2(1.83,.63)).xy-.5;
+                        float2 marks=MAP(_ConcreteN,uv.yx*float2(3.8,.53)+.37).xy-.5;
+                        scuff=saturate(.5+1.6*rub.y+1.2*marks.x);
+                        tangent.xy+=(rub*.12+marks.yx*(.028+.07*crosswalk))*(.55+.45*traffic);
+                    }
+                    c*=.93+.067*traffic+.063*scuff;
+                    gloss=.078+traffic*(.078-.034*scuff);
+                    roughness=.68-.121*traffic+.093*scuff;
                 }
             }
             else if(f>=64 && f<96)
@@ -591,6 +605,13 @@ Shader "Showa/Station and rolling stock"
             #if defined(_SCREEN_SPACE_OCCLUSION)
                 ambientOcclusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
             #endif
+            if(_CarBody>.5 && (f==18 || f==17 || f==13))
+            {
+                // Most of the light on the pale laminate and window frames
+                // arrives directly from the tubes. Occlude the fill alone.
+                float indirect=f==18?.24:f==17?.38:.62;
+                ambientOcclusion=lerp(ambientOcclusion,1,inside*(1-indirect));
+            }
             float3 colourTemp=lerp(float3(.935,1.06,1.025),float3(1.1,1.01,.84),inside);
             float tunnel=.015+.025*bands(fmod(abs(i.relative.z),12)-6,1.4);
             float3 fill=colourTemp*lerp(tunnel+l,car,inside);
@@ -617,7 +638,7 @@ Shader "Showa/Station and rolling stock"
             }
             if(f==19)
             {
-                if(_CarBody>.5 && _ShowaDetail>=2)
+                if(_CarBody>.5)
                 {
                     // Actual bench plinth, divider post and sill positions.
                     float door=nearestDoor(cabin.z,i.uv);
@@ -664,13 +685,13 @@ Shader "Showa/Station and rolling stock"
                 float span=1-.58*(1-smoothstep(.031,.139,gap))*(1-saturate(fwidth(lamp.z)*2));
                 float tubeLight=softBand(abs(lamp.x)-.766,.041+.122*roughness);
                 float bounce=saturate(ray.y*6)*(tubeLight*span*1.6+.085);
-                if(f==19 && _ShowaDetail>=2)
+                if(f==19)
                 {
-                    // A finite fluorescent tube has a broad, soft shoulder
-                    // on worn vinyl. Fade at the end of this coach.
+                    // Spread the tube's energy into a broad shoulder on
+                    // the sheet floor. Fade the reflection at the car end.
                     float along=saturate((pitch*4+.5-abs(lamp.z))*.85);
-                    float halo=softBand(abs(lamp.x)-.766,.36);
-                    bounce=lerp(.04,bounce+.28*halo,along);
+                    float halo=softBand(abs(lamp.x)-.766,.31);
+                    bounce=lerp(.04,bounce*.47+.53*halo*saturate(ray.y*6),along);
                 }
                 specular=lerp(specular,bounce,inside);
             }
@@ -987,7 +1008,27 @@ Shader "Showa/Station and rolling stock"
                 float3 probe=lerp(float3(.052,.041,.032),float3(.19,.213,.223),skyward);
                 probe+=float3(.36,.354,.315)*band;
                 float source=_Interchange>0?1:saturate(atStop+inside+(1-under)*_Day);
-                colour=colour*(1-metalWeight*.34)+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
+                float pigment=1-metalWeight*.34;
+                if(_CarBody>.5 && f==17 && inside>0)
+                {
+                    // Project the silver fittings onto the car's own walls.
+                    // The dark droplight, bright sash rail and warm floor
+                    // bend across a round pole as the passenger walks past.
+                    float3 ray=TransformWorldToObjectDir(r,false);
+                    float reach=(1.32-cabin.x*sign(ray.x))/max(.12,abs(ray.x));
+                    float h=cabin.y+ray.y*max(0,reach);
+                    float pane=smoothstep(.91,1.12,h)*(1-smoothstep(1.74,1.98,h));
+                    float sash=softBand(h-1.48,.052)+softBand(h-.92,.062);
+                    float3 wall=lerp(float3(.22,.164,.123),float3(.68,.65,.57),smoothstep(.10,.81,h));
+                    wall=lerp(wall,float3(.085,.119,.152),pane);
+                    wall+=float3(.83,.86,.89)*sash;
+                    float across=abs(ray.x)/max(.2,length(ray.xz));
+                    float edge=softBand(across-.89,.045);
+                    float3 nickel=wall*smoothstep(.06,.72,across)+float3(.82,.88,.93)*edge;
+                    probe=lerp(probe,nickel,inside);
+                    pigment=lerp(pigment,.34,inside);
+                }
+                colour=colour*pigment+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
             }
             if(f>=64 && f<96)colour=c*float3(.95,.925,.84)*(.84+.16*ao);
             if(f==1||f==34)colour=c*(f==1?4.4:1.18);

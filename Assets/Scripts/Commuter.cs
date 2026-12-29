@@ -359,7 +359,9 @@ namespace Shiosai
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
                 wrists[i].localRotation=Quaternion.Euler(elbow,0,-s*(7+relax*5));
                 if(seated && mapLine==null && !newspaper)RestArm(i,settle,height,glance);
-                if(raise>0)
+                if(raise>0 && seated)
+                    SeatedWave(i,seconds,raise);
+                else if(raise>0)
                 {
                     float beat=Mathf.Sin((float)(seconds*10.5%Tau));
                     arms[i].localRotation=Quaternion.Slerp(arms[i].localRotation,
@@ -394,6 +396,22 @@ namespace Shiosai
                 guide.rotation=torso.rotation*Quaternion.Euler(17+breath,0,0);
                 guide.position=(leftGrip+RightGrip)*.5f+(guide.up*.054f-guide.forward*.019f)*scale;
             }
+        }
+
+        // From a bench the elbow travels forward over the knee. An
+        // outstretched standing wave would sweep through the next seat.
+        // Work in the hip frame so leaning forward doesn't lower the hand.
+        void SeatedWave(int i,double seconds,float blend)
+        {
+            float phase=(float)(seconds*8.7%Tau);
+            float beat=Mathf.Sin(phase);
+            var upper=Quaternion.FromToRotation(Vector3.down,new Vector3(.028f,-.066f,.255f));
+            var palm=Quaternion.Euler(5+2*Mathf.Cos(phase),0,180+7*beat)*
+                Quaternion.AngleAxis(90+6*beat,Vector3.up);
+            arms[i].localRotation=Quaternion.Slerp(arms[i].localRotation,
+                Quaternion.Inverse(torso.localRotation)*upper,blend);
+            wrists[i].localRotation=Quaternion.Slerp(wrists[i].localRotation,
+                Quaternion.Inverse(upper)*palm,blend);
         }
 
         // Solve from the palm back to the shoulder. Aim the elbow

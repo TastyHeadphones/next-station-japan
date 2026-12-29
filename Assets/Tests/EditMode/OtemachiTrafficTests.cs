@@ -8,6 +8,36 @@ namespace Shiosai.Tests
         readonly OtemachiTraffic flow=new();
 
         [Test]
+        public void PlatformCircuitsFollowFiscal1980ActivityAndKeepThePassageSchedule()
+        {
+            // FY1980 table 79, combined activity in thousands. The first six
+            // loops run M, I, T in each direction, then C north and south.
+            int[] totals={25224,24919,45578,25224,24919,45578,32859,32859};
+            Assert.That(flow.Routes,Is.EqualTo(totals.Length+2));
+            int assigned=0;
+            for(int route=0;route<flow.Routes;route++)
+            {
+                double seconds=flow.Duration(route);
+                int walkers=0;
+                // Identify each circuit by its return time. Check a second
+                // point too, so a shared crossing cannot look like a loop.
+                for(int i=0;i<flow.Count;i++)
+                    if((flow.Sample(i,0).Site-flow.Sample(i,seconds).Site).sqrMagnitude<.000001f &&
+                       (flow.Sample(i,17).Site-flow.Sample(i,seconds+17).Site).sqrMagnitude<.000001f)
+                        walkers++;
+                assigned+=walkers;
+                int original=Mathf.CeilToInt((float)seconds/10.6f);
+                Assert.That(walkers,Is.InRange(1,original),$"Circuit {route}");
+                if(route>=totals.Length || totals[route]==45578)
+                    Assert.That(walkers,Is.EqualTo(original),$"Tōzai or common passage {route}");
+                else
+                    Assert.That(walkers,Is.EqualTo(seconds/10.6*totals[route]/45578).Within(.5),
+                        $"Nearest whole walker on circuit {route}");
+            }
+            Assert.That(assigned,Is.EqualTo(flow.Count));
+        }
+
+        [Test]
         public void PathsUseTheSameClearancesAsVisitingPlayers()
         {
             var network=new TokyoNetwork(false);

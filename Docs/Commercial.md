@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.3 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.4 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,21 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### What the postcard adds in 0.7.4
+
+**Keep the free demo and defer pricing.** The full game now lets two companions take a [picture together](Postcards.md#two-riders-in-one-frame). That gives friends a souvenir they can keep. It leaves the central business question open. Would two people each buy a copy to take this trip again?
+
+agy and Claude separately reviewed the same stills and brief in `Builds/PortraitTest/Reviews/`. The first pass covered 15 images in `First/`. The second covered 17, including both final prints and the earlier wave. These are AI reviews of pictures. Neither reviewer rode a train, joined through Steam, observed customers or measured sales.
+
+| Question | What the reviewers saw | What to check with players |
+| --- | --- | --- |
+| What does the demo include? | Both identified eight of the sixteen tickets, four subway services, a separate journal and planned private rides. Both questioned losing progress on moving to the full game. | Ask a new rider to explain the offer before giving hints. Explain that the original demo journal remains accessible. Test demand for an optional import before changing save behaviour. Check translations where the preview calls service patterns “lines”. |
+| Why travel together? | Both preferred the revised wave in image 11 to image 17. Claude read the changing camera hint as an inconsistent control and the red postmark as an early ticket award. | Watch whether each friend can switch views and save a card independently. Ask what each seal earns. Only completing the transfer earns the journal stamp. |
+| Does the carriage look convincing? | Both preferred images 14 and 16. They flagged stiff hands and sparse overhead fittings. | Review moving footage against dated references before adding details such as fans to any specific fleet. |
+| What could it cost? | agy would test $9.99 per copy. Claude would wait until people return voluntarily, then start at $9.99 if a price is needed. Both rejected a launch subscription. | Start with solo play and a separate free paired trial. A US pair would spend $19.98 at the lower test price. Test $12.99 as a separate hypothetical offer only after the pilot. |
+
+Use the [solo pilot](Wayfinding.md), [private paired trial](SharedSample.md) and [retained order worksheet](PriceDecision.md) in sequence. Count failed joins and early exits. Record whether both people start a second trip without prompting and whether both actually return in a week. Keep stated intent separate from purchases. The suggested reviewer thresholds have no observed baseline. No fake checkout, paid reservation, renewal or new subscription tier is enabled.
 
 ### What players can discover in 0.7.3
 

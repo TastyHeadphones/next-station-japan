@@ -28,7 +28,7 @@ namespace Shiosai
         Postcard printer;
         bool TakingPicture=>exposing && shutterFrame==Time.frameCount;
         public bool Printing=>exposing || development!=null;
-        public Postmark Caption()=>InTokyo?Postmark.Tokyo(Trip,LocalTime):
+        public Postmark Caption()=>InTokyo?Postmark.Tokyo(Trip,LocalTime,BenchPortrait):
             Postmark.Shiosai(Rider.Station,Rider.Riding,Train,LocalTime);
 
         void CameraTick(Gamepad pad)

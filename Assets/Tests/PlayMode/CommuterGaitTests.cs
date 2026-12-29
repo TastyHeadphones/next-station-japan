@@ -126,6 +126,80 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator SeatedGreetingClearsBothFacesAndTheAdjacentPassengersSleeve()
+        {
+            var neighbour=new Commuter(null,0xb58427,5);
+            try
+            {
+                var saloon=typeof(Commuter).GetMethod("InSaloon",BindingFlags.NonPublic|BindingFlags.Instance);
+                foreach(var rider in new[]{person,neighbour})saloon.Invoke(rider,new object[]{true});
+                var jacket=hips.Find("Jacket");
+                var head=jacket.Find("Head");
+                var shoulder=jacket.GetChild(2);
+                var elbow=shoulder.Find("RightHand");
+                var beside=neighbour.Body.Find("Hips/Jacket");
+                var otherHead=beside.Find("Head");
+                var sleeve=beside.GetChild(1);
+                var farElbow=sleeve.Find("LeftHand");
+                var random=new System.Random(734);
+                // The hand mesh pivots at the elbow. Follow the centre of the
+                // longest fingertip ring from PassengerTailor.Arm.
+                var finger=new Vector3(-.02315f,-.399f,.015f);
+                var eyes=new Vector3(0,.018f,.088f);
+                float Clearance(Vector3 point,Vector3 a,Vector3 b)
+                {
+                    var axis=b-a;
+                    float t=Mathf.Clamp01(Vector3.Dot(point-a,axis)/axis.sqrMagnitude);
+                    return Vector3.Distance(point,a+axis*t);
+                }
+                for(int style=0;style<6;style++)
+                for(int sample=0;sample<4;sample++)
+                {
+                    int seed=random.Next(1,5000),otherSeed=random.Next(1,5000);
+                    double start=random.NextDouble()*90;
+                    float yaw=sample%2==0?90:-90;
+                    var rotation=Quaternion.Euler(0,yaw,0);
+                    var right=rotation*Vector3.right;
+                    var origin=new Vector3(-Mathf.Sign(yaw)*.988f,0,(float)random.NextDouble()*6-3);
+                    var seat=origin+right*.64f;
+                    person.Dress(0x9f413b,style);
+                    neighbour.Dress(0xb58427,random.Next(6));
+                    person.PoseAt(origin,yaw,true,false,start,seed,0);
+                    var pelvis=hips.position;
+                    float low=float.PositiveInfinity,high=float.NegativeInfinity;
+                    for(int i=0;i<=24;i++)
+                    {
+                        double at=start+i/30.0;
+                        person.PoseAt(origin,yaw,true,false,at,seed,0,true);
+                        neighbour.PoseAt(seat,yaw,true,false,at,otherSeed,0,sample>=2);
+                        string context=$"style {style}, seed {seed}, frame {i}";
+                        var tip=elbow.TransformPoint(finger);
+                        var grip=person.RightGrip;
+                        var face=head.TransformPoint(eyes);
+                        float x=Vector3.Dot(grip-origin,right);
+                        low=Mathf.Min(low,x);high=Mathf.Max(high,x);
+                        Assert.That(Vector3.Distance(hips.position,pelvis),Is.LessThan(.001f),context);
+                        Assert.That(Vector3.Dot(elbow.position-origin,right),Is.InRange(.10f,.31f),context);
+                        Assert.That(x,Is.InRange(.105f,.32f),context);
+                        Assert.That(Vector3.Dot(elbow.position-shoulder.position,person.Body.forward),
+                            Is.GreaterThan(.10f),context);
+                        Assert.That(Clearance(elbow.position,sleeve.position,farElbow.position),Is.GreaterThan(.14f),context);
+                        Assert.That(Clearance(face,elbow.position,tip),Is.GreaterThan(.12f),context);
+                        Assert.That(Clearance(otherHead.TransformPoint(eyes),elbow.position,tip),
+                            Is.GreaterThan(.16f),context);
+                        Assert.That(tip.y,Is.GreaterThan(face.y),context);
+                        Assert.That(Vector3.Dot((grip-elbow.position).normalized,Vector3.up),Is.GreaterThan(.8f),context);
+                    }
+                    Assert.That(high-low,Is.GreaterThan(.03f),"The raised hand must move sideways.");
+                    person.PoseAt(origin,yaw,true,false,start+1,seed,0);
+                    Assert.That(person.RightGrip.y,Is.InRange(.54f,.67f));
+                }
+            }
+            finally {Object.Destroy(neighbour.Body.gameObject);}
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SprintHasFlightAndContactWithoutSkatingOrSinking()
         {
             const float speed=4.87f;

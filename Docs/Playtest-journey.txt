@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.7.3
+Next Station Japan   /   Steam Playtest   /   0.7.4
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -166,6 +166,11 @@ Try holding Z or LT to focus on a sign first. Pause and open Postcards.
 Turn the pages with the arrow keys or bumpers. Open folder shows your
 local PNGs. Copies stay on this device. Moving or deleting a file
 removes it from the album the next time you open it.
+
+In Tokyo, sit beside your travel companion. When Sitting together
+appears, press Tab or Y to frame both of you. Press C or click the
+left stick for a print with a second stamp in green. Either rider
+can do this. Your friend saves their own copy with their own camera.
 
 Other passengers may appear in your pictures. Check with friends
 before sharing. The game never posts your photographs.

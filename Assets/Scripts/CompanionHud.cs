@@ -101,7 +101,20 @@ namespace Shiosai
                     status is "pairWalking" or "pairRiding"?Linen:Brass;
                 Box(x,boardY,321,37,Charcoal,.95f,5);
                 Box(x,boardY+6,4,25,colour);
-                Center(L(status),x+10,boardY,301,37,17,colour);
+                if(status=="pairSeated" && inspect<=0 && !ReadingMap && !HasInvitation && !Recovering)
+                {
+                    // The viewfinder follows the actual camera, including
+                    // the temporary return to first person while zoomed in.
+                    bool framed=BenchPortrait;
+                    Center(L(status),x+7,boardY,207,37,16,colour);
+                    float u=x+219,v=boardY+12;
+                    Box(u,v,19,14,Mint,1,2);
+                    Box(u+5,v-3,9,4,Mint,1,1);
+                    Box(u+4,v+1,11,11,Charcoal,1,6);
+                    Box(u+7,v+4,5,5,Mint,1,3);
+                    Center(framed?"C / L3":"Tab / Y",u+19,boardY,78,37,15,Linen,true);
+                }
+                else Center(L(status),x+10,boardY,301,37,17,colour);
                 boardY+=41;
             }
             float panelBottom=boardY-4;

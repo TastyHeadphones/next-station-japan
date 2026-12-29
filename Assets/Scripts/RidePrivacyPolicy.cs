@@ -93,6 +93,17 @@ namespace Shiosai
             return PairAllows(from,to,sender,recipient,true);
         }
 
+        // A body can still be drawn after precise directions have expired.
+        // Voice always needs the shorter position lifetime, paired or not.
+        // Use local receipt time. Speech packets never refresh a position.
+        public static bool FreshVoicePosition(float seenAt,float now)=>
+            seenAt>=0 && seenAt<=now && CompanionLink.Fresh(seenAt,now,true);
+
+        public bool AllowsVoice(int from,int to,IReadOnlyDictionary<int,float> lastSeen,float now)=>
+            Allows(from,to,true) &&
+            lastSeen.TryGetValue(from,out float sent) && FreshVoicePosition(sent,now) &&
+            lastSeen.TryGetValue(to,out float heard) && FreshVoicePosition(heard,now);
+
         // Requests share the moderation flood budget. The server binds the
         // sender to the admitted connection, even for a rejected invitation.
         internal bool TryCompanionRequest(int id,double now,out ulong user)

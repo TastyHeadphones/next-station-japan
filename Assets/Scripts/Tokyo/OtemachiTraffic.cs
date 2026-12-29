@@ -132,12 +132,23 @@ namespace Shiosai
             return path.At(seconds+offset);
         }
 
-        void Add(Circuit path)
+        // Tokyo Statistical Yearbook, FY1980, table 79 pp. 200–202 (thousands).
+        // Boardings + alightings are a relative activity cue for each line's
+        // own loops. They give neither transfer shares nor peak densities.
+        const int Marunouchi=12778+12446, Tozai=22606+22972,
+                  Chiyoda=16549+16310, Mita=12373+12546;
+
+        void Add(Circuit path,int? activity=null)
         {
             path.Close();
             int number=circuits.Count;
             circuits.Add(path);
-            int count=Mathf.CeilToInt((float)path.Period/10.6f);
+            // Keep the original spacing on the busiest line and common halls.
+            // Scale walkers per second, so a longer loop doesn't run emptier.
+            const float spacing=10.6f;
+            int count=activity.HasValue && activity.Value<Tozai
+                ? Math.Max(1,(int)Math.Round(path.Period/spacing*activity.Value/Tozai))
+                : Mathf.CeilToInt((float)path.Period/spacing);
             // Slightly irregular spacing, independent of frame rate and camera.
             for(int i=0;i<count;i++)
             {
@@ -166,7 +177,7 @@ namespace Shiosai
                 red.Stair(Decks[d>0?1:0].Stairs[0],lane,false);
                 red.Stair(Decks[d>0?1:0].Stairs[1],lane,true);
                 red.Hall(212-d*6.73f+lane.x,186f+d*.72f);
-                Add(red);
+                Add(red,Marunouchi);
 
                 // Return above each island via the public passage.
                 var blue=new Circuit(d>0?1.34f:1.24f,B1(-28+d*1.28f,-146));
@@ -184,7 +195,7 @@ namespace Shiosai
                 blue.Hall(-28+d*3.31f,-142-d*71.94f);
                 blue.Hall(-28+d*3.31f,-142-d*54);
                 blue.Hall(-28+d*1.28f,-142-d*54);
-                Add(blue);
+                Add(blue,Mita);
 
                 var cyanLane=Vector3.forward*(d*.605f);
                 float near=d>0?205.06f:346.94f,far=d>0?346.94f:205.06f;
@@ -195,7 +206,7 @@ namespace Shiosai
                 cyan.To(new(d>0?330.85f:221.15f,-Rise,d*1.51f));
                 cyan.To(new(d>0?221.15f:330.85f,-Rise,d*1.51f));
                 cyan.Stair(t[d>0?0:1],cyanLane,true);
-                Add(cyan);
+                Add(cyan,Tozai);
             }
 
             // From the central escalator to the north gates. Another stream
@@ -210,7 +221,7 @@ namespace Shiosai
             north.Stair(c[0],Vector3.left*.605f,false);
             north.To(B2(-1.815f,75.65f));
             north.Stair(c[1],Vector3.left*1.815f,true);
-            Add(north);
+            Add(north,Chiyoda);
             var south=new Circuit(1.31f,B1(.605f,6.06f));
             south.Stair(c[1],Vector3.right*.605f,false);
             south.To(B2(3.56f,22.35f));
@@ -220,7 +231,7 @@ namespace Shiosai
             south.Hall(3.3f,-74);
             south.Hall(1.22f,-74);
             south.Hall(1.22f,4);
-            Add(south);
+            Add(south,Chiyoda);
 
             // Ōtemachi Building, the former bank passage, divided stair and
             // the B2 turn by the Tōzai ticket office. Keep each flow on its side.

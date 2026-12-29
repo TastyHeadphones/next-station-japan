@@ -16,6 +16,7 @@ namespace Shiosai
             !overlayActive && (Application.isFocused || Application.isBatchMode) && Time.time>=waveUntil &&
             (Down(Key.B) || Gamepad.current?.dpad.up.isPressed==true);
         bool CityVisible => InTokyo || !Playing;
+        public bool BenchPortrait=>Shoulder && Page==Page.Ride && !ReadingMap && SittingTogether;
         bool Overview => Page==Page.Atlas;
         TokyoLine selected;
         int start,sign=-1;
@@ -138,7 +139,9 @@ namespace Shiosai
                 Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2)*Video.Motion:0,0);
                 var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
                 bool reading=ReadingMap;
-                if(Shoulder && !reading)
+                if(BenchPortrait)
+                    rig.Lens.FieldOfView=TokyoCarCamera.Portrait(Trip,Partner.Pose.feet.z,View.aspect,out eye,out q);
+                else if(Shoulder && !reading)
                 {
                     eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));

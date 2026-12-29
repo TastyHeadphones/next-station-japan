@@ -508,17 +508,87 @@ namespace Shiosai.NetworkLab
             yield return Until(Together,"both seated");
             Trip.Yaw=host?-100:-136;
             Trip.Pitch=6;
+            if(companionViews)
+            {
+                Check(!game.ThirdPerson && !game.Caption().Together,"start with the camera shortcut");
+                yield return CompanionView("bench-joined",Page.Ride);
+                Mark(role+".bench.joined","first person");
+                yield return Until(()=>Marked(other+".bench.joined"),"other viewfinder");
+            }
             game.ThirdPerson=companionViews;
             yield return new WaitForSecondsRealtime(.65f);
             var rider=partner();
             yield return Stage("seated",Together,string.Format(Invariant,"together {0:F3} {1:F3} {2:F3} {3:F3} {4:F3}",
                 run,Trip.Feet.x,Trip.Feet.z,rider.feet.x,rider.feet.z));
+            if(companionViews)
+            {
+                if(host)typeof(Journey).GetField("waveUntil",PrivateField).SetValue(game,Time.time+2.5f);
+                else yield return Until(()=>partner().wave,"companion waving for the photograph",5);
+                yield return new WaitForSecondsRealtime(.48f);
+                yield return PairPrint();
+                Check(Together(),"both seated throughout the photograph");
+                Mark(role+".bench.print","two seals");
+                yield return Until(()=>Marked(other+".bench.print"),"other postcard",12);
+            }
             game.ThirdPerson=false;
+            Check(!game.Caption().Together,"ordinary seated view keeps station stamp only");
             first.x=second.x=0;
             if(!host)yield return Until(()=>Trip.Seated && !game.SittingTogether && Live(false,first),"host stood first");
             Check(game.UseTokyoAction()==Action.Stand && !Trip.Seated,"ordinary stand");
             yield return Stage("stood",()=>Live(false,host?second:first) && !game.SittingTogether &&
                 !game.CanSitBeside && !game.NearbySeat(out _),"standing clear",false);
+        }
+
+        IEnumerator PairPrint()
+        {
+            // The two disposable players share a preferences domain. Give
+            // each process a temporary roll without flushing preferences.
+            Check(NativeCompanion && game.BenchPortrait && game.Caption().Together && !game.Printing,
+                "paired portrait at the shutter");
+            var key=System.Guid.NewGuid().ToString("N");
+            var roll=new PostcardRoll(Application.persistentDataPath,key);
+            var prefix=typeof(Journey).GetField("profilePrefix",PrivateField);
+            string previous=(string)prefix.GetValue(game);
+            // macOS can propagate a preference between processes even
+            // without an explicit Save. Separate the keys as well as rolls.
+            prefix.SetValue(game,"Portrait."+key+".");
+            var pref=(string)typeof(Journey).GetMethod("Profile",PrivateField)
+                .Invoke(game,new object[]{"PostcardFolder"});
+            PlayerPrefs.SetString(pref,key);
+            try
+            {
+                typeof(Journey).GetMethod("Shutter",PrivateField).Invoke(game,null);
+                Check(game.Printing,"shutter opened");
+                yield return Until(()=>!game.Printing,"postcard developed",10);
+                var names=roll.Index();
+                Check(names.Length==1 && game.BenchPortrait && game.Page==Page.Ride,"one local postcard");
+                var file=Path.Combine(Filename("views"),"portrait-"+role+".png");
+                var png=roll.Read(names[0]);
+                var print=new Texture2D(2,2);
+                try
+                {
+                    Check(print.LoadImage(png) && print.width==1920 && print.height==1280,"print size");
+                    int green=0,red=0;
+                    for(int x=1539;x<1876;x+=2)
+                    for(int y=14;y<190;y+=2)
+                    {
+                        Color32 c=print.GetPixel(x,y);
+                        if(x<1689 && c.g>c.r+35 && c.g>c.b)green++;
+                        if(x>=1700 && c.r>c.g+50 && c.r>c.b+50)red++;
+                    }
+                    Check(green>800 && red>800,"two ink impressions");
+                }
+                finally{Destroy(print);}
+                using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write))
+                    stream.Write(png,0,png.Length);
+                File.Delete(Path.Combine(roll.Folder,names[0]));
+                Directory.Delete(roll.Folder);
+            }
+            finally
+            {
+                prefix.SetValue(game,previous);
+                PlayerPrefs.DeleteKey(pref);
+            }
         }
 
         // Both observations come from the received pose and rendered body.

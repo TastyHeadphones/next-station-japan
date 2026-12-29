@@ -84,7 +84,7 @@ def udp():
 
 
 class BenchTests(unittest.TestCase):
-    def record(self):
+    def record(self, portraits=False):
         # Both roles measure the car from the same origin, in opposite order.
         data = {}
         for role, samples in (
@@ -94,14 +94,45 @@ class BenchTests(unittest.TestCase):
             for i, (phase, value) in enumerate(zip(("walk", "near", "seated", "stood"),
                                                     (*samples, "standing clear"))):
                 data[role+".bench."+phase] = {"seconds": 101+i, "value": value}
+            if portraits:
+                data[role+".bench.joined"] = {"seconds": 102.5, "value": "first person"}
+                data[role+".bench.print"] = {"seconds": 103.5, "value": "two seals"}
         return data
 
     def test_simultaneous_barriers_in_one_poll_are_valid(self):
-        steps = self.record()
-        journey.verify_bench(steps)
-        for step in steps.values():
-            step["seconds"] = 102.24
-        journey.verify_bench(steps)
+        for portraits in (False, True):
+            steps = self.record(portraits)
+            journey.verify_bench(steps, portraits=portraits)
+            for step in steps.values():
+                step["seconds"] = 102.24
+            journey.verify_bench(steps, portraits=portraits)
+
+    def test_views_require_both_first_person_checks_and_two_prints(self):
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(self.record(), portraits=True)
+        for role in ("host", "guest"):
+            for phase, wrong in (("joined", "third person"), ("print", "one seal")):
+                key = f"{role}.bench.{phase}"
+                steps = self.record(portraits=True)
+                del steps[key]
+                with self.subTest(missing=key), self.assertRaises(RuntimeError):
+                    journey.verify_bench(steps, portraits=True)
+                steps = self.record(portraits=True)
+                steps[key]["value"] = wrong
+                with self.subTest(wrong=key), self.assertRaises(RuntimeError):
+                    journey.verify_bench(steps, portraits=True)
+
+    def test_each_portrait_step_waits_for_both_riders_and_precedes_the_next_barrier(self):
+        for earlier, later in (("near", "joined"), ("joined", "seated"),
+                               ("seated", "print"), ("print", "stood")):
+            for role, other in (("host", "guest"), ("guest", "host")):
+                steps = self.record(portraits=True)
+                # Each rider's own markers remain in order, but one moved
+                # on before their partner could confirm the previous step.
+                steps[f"{other}.bench.{earlier}"]["seconds"] += .35
+                steps[f"{role}.bench.{later}"]["seconds"] -= .35
+                with self.subTest(phase=later, role=role), self.assertRaises(RuntimeError):
+                    journey.verify_bench(steps, portraits=True)
 
     def test_both_players_must_observe_each_stage(self):
         for key in self.record():

@@ -181,8 +181,7 @@ namespace Shiosai
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
             Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
             if(TicketButton(L(confirmTrip?"cancel":"back"),a,b+617,228,58,false,"‹"))Back();
-            if(CanPreviewJourney11 && TicketButton(L("journeyPreview"),a+244,b+617,362,58,false,"P"))
-                PreviewJourney11();
+            if(CanPreviewJourney11)Journey11Button(a+244,b+617);
             if(current && TicketButton(L("ticketDrop"),a+244,b+617,362,58,false,""))
             {
                 ClearTicket();

@@ -13,12 +13,14 @@ namespace Shiosai
     {
         public readonly string Place,Roman,Route,Service,Time;
         public readonly int Colour,Die;
-        Postmark(string name,string roman,string route,string service,int colour,string time,int die)
+        public readonly bool Together;
+        Postmark(string name,string roman,string route,string service,int colour,string time,int die,bool together=false)
         {
             Place=name;Roman=roman;Route=route;Service=service;Colour=colour;Time=time;Die=die;
+            Together=together;
         }
 
-        public static Postmark Tokyo(TokyoTrip trip,string time)
+        public static Postmark Tokyo(TokyoTrip trip,string time,bool portrait=false)
         {
             var l=trip.Line;
             bool running=trip.Moving && trip.Riding && trip.Target>=0;
@@ -29,7 +31,8 @@ namespace Shiosai
                 _=>l.National?2:0
             };
             return new(s.Name+(running?" → "+trip.Next.Name:""),
-                s.Roman+(running?" → "+trip.Next.Roman:""),l.Name,l.Roman,l.Colour,time,plate);
+                s.Roman+(running?" → "+trip.Next.Roman:""),l.Name,l.Roman,l.Colour,time,plate,
+                portrait && trip.Shared && trip.Riding && trip.Seated);
         }
 
         public static Postmark Shiosai(int station,bool aboard,Line.State train,string time)
@@ -135,12 +138,19 @@ namespace Shiosai
             }
             Type(pixels,label.Place,81,1142,1012,86,Black,2);
             Type(pixels,label.Roman,84,1216,1010,51,Slate);
-            Type(pixels,label.Route,1186,1120,470,46,Black,3);
-            Type(pixels,label.Service,1187,1170,465,38,Slate);
+            int span=label.Together?330:470;
+            Type(pixels,label.Route,1186,1120,span,46,Black,3);
+            Type(pixels,label.Service,1187,1170,span-5,38,Slate);
             Type(pixels,label.Time,1185,1221,466,46,Red,6);
 
             var seal=label.Die<0?StationDie.Seaside():StationDie.Impression(label.Die);
-            const int side=176;
+            Stamp(pixels,seal,1700,1265,176,Red);
+            if(label.Together)Stamp(pixels,StationDie.Companions(),1539,1256,150,0x12695f);
+            return pixels;
+        }
+
+        static void Stamp(Color32[] pixels,byte[] seal,int left,int bottom,int side,int colour)
+        {
             for(int y=0;y<side;y++)
             for(int x=0;x<side;x++)
             {
@@ -152,9 +162,8 @@ namespace Shiosai
                     int iy=(3*y+dy)*StationDie.Side/(3*side);
                     sum+=seal[iy*StationDie.Side+ix];
                 }
-                Ink(pixels,x+1700,1265-y,Red,sum/9);
+                Ink(pixels,x+left,bottom-y,colour,sum/9);
             }
-            return pixels;
         }
 
         public byte[] Develop(Color32[] photo,Postmark label,bool flip=false)=>

@@ -49,6 +49,70 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void FramingKeepsBothRidersInThePrintWithoutMovingThem()
+        {
+            var t=Board("JB",out var p,out var now);
+            Assert.That(CompanionBench.Candidate(t,p,now,false,out var seat));
+            t.Feet.z=seat.feet.z;
+            Assert.That(t.Use(),Is.EqualTo(Action.Sit));
+            Assert.That(CompanionBench.Together(t,p,now));
+            foreach(float side in new[]{-1f,1f})
+            foreach(float aspect in new[]{4f/3,16f/9,21f/9})
+            foreach(float yaw in new[]{-90f,0f,90f,180f})
+            foreach(float pitch in new[]{-70f,0f,74f})
+            {
+                t.Feet.x=.988f*side;
+                t.Yaw=yaw;t.Pitch=pitch;
+                var before=t.Feet;
+                float fov=TokyoCarCamera.Portrait(t,p.feet.z,aspect,out var eye,out var q);
+                Assert.That(Mathf.Abs(eye.x),Is.LessThan(.36f));
+                Assert.That(eye.z,Is.InRange(t.Feet.z,p.feet.z));
+                foreach(float z in new[]{t.Feet.z-.20f,p.feet.z+.20f})
+                foreach(float y in new[]{.73f,1.43f})
+                {
+                    Vector3 v=Quaternion.Inverse(q)*(new Vector3(before.x,y,z)-eye);
+                    float half=v.z*Mathf.Tan(fov*Mathf.Deg2Rad*.5f);
+                    Assert.That(Mathf.Abs(v.y),Is.LessThan(half));
+                    Assert.That(Mathf.Abs(v.x),Is.LessThan(half*Mathf.Min(16f/9,aspect)));
+                }
+                Assert.That(t.Feet,Is.EqualTo(before));
+                Assert.That(t.Yaw,Is.EqualTo(yaw));
+                Assert.That(t.Pitch,Is.EqualTo(pitch));
+            }
+        }
+
+        [Test]
+        public void TheExtraSealIsFrozenAtExposureAndLeavesThePhotoAndStationDieIntact()
+        {
+            var t=Board("M",out var p,out var now);
+            Assert.That(Postmark.Tokyo(t,"10:01",true).Together,Is.False);
+            Assert.That(CompanionBench.Candidate(t,p,now,false,out var seat));
+            t.Feet.z=seat.feet.z;
+            Assert.That(t.Use(),Is.EqualTo(Action.Sit));
+            var ordinary=Postmark.Tokyo(t,"10:01");
+            var pair=Postmark.Tokyo(t,"10:01",CompanionBench.Together(t,p,now));
+            Assert.That(t.Use(),Is.EqualTo(Action.Stand));
+            Assert.That(pair.Together && !ordinary.Together);
+            var frame=new Color32[Postcard.WindowWidth*Postcard.WindowHeight];
+            var printer=new Postcard(Resources.Load<TextAsset>("Postmark").bytes);
+            var a=printer.Print(frame,ordinary);
+            var b=printer.Print(frame,pair);
+            int ink=0,changes=0;
+            for(int i=0;i<a.Length;i++)
+            {
+                int x=i%Postcard.Width,y=Postcard.Height-1-i/Postcard.Width;
+                if(y>=1106 && y<=1256 && x>=1539 && x<1689)
+                {
+                    if(b[i].g>b[i].r+35 && b[i].g>b[i].b)ink++;
+                }
+                if(y<1076 || x>=1700 || x<1139)
+                    if(a[i].r!=b[i].r || a[i].g!=b[i].g || a[i].b!=b[i].b)changes++;
+            }
+            Assert.That(changes,Is.Zero);
+            Assert.That(ink,Is.InRange(3500,14000));
+        }
+
+        [Test]
         public void InvalidAndUnrelatedRidersCannotPlaceACue()
         {
             var t=Board("M",out var other,out var now);

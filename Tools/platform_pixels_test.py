@@ -94,6 +94,8 @@ class PlatformPixelsTests(unittest.TestCase):
         self.assertGreater(result["floor"]["I1"]["rect_px"][0], 960)
         for view in result["floor"].values():
             self.assertAlmostEqual(view["changed_fraction"], 96/216)
+            self.assertEqual(view["brightness"]["before"], {"p05": 0, "p50": 0, "p95": 29})
+            self.assertEqual(view["brightness"]["after"], {"p05": 0, "p50": 0, "p95": 28.5})
 
     def test_reject_carriage_camera_or_image_substitution(self):
         before, after = self.carriage_pair()

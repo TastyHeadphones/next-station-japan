@@ -742,6 +742,43 @@ namespace Shiosai
 
         // A fresh plate keeps the ink independent of the order of display.
         StationDie(){}
+        // An extra ink colour on a paired photograph. This plate has no
+        // itinerary number and cannot appear in the travel journal.
+        public static byte[] Companions()
+        {
+            var die=new StationDie();
+            die.Bench();
+            return die.Ink(49);
+        }
+
+        void Bench()
+        {
+            // Two heads and folded lapels seen through a coach window.
+            Block(-88,-62,176,121);
+            cut=true;
+            Line(13,-75,-44,75,-44);
+            Block(-81,-44,162,73);
+            cut=false;
+            Block(-3,-50,6,58);
+            foreach(int s in new[]{-1,1})
+            {
+                double x=s*35;
+                Disc(x,-16,16);
+                Line(12,x-19,30,x-18,19,x-14,14,x-6,10,x+6,10,x+14,14,x+18,19,x+19,30);
+                Block(x-16,15,32,21);
+                cut=true;
+                Shape(x-11,7,x+11,7,x,25);
+                cut=false;
+                Line(4,x-3,12,x+2,12,x,17);
+            }
+            cut=true;
+            Line(5,-82,41,82,41);
+            cut=false;
+            Line(5,-50,68,50,68);
+            foreach(int x in new[]{-23,23})Disc(x,68,10);
+            Frame(false);
+        }
+
         public static byte[] Impression(int index)=>new StationDie().Print(index);
         public static byte[] Seaside()=>new StationDie().Print(7,true);
 
@@ -768,8 +805,12 @@ namespace Shiosai
                 default:throw new ArgumentOutOfRangeException(nameof(index));
             }
             Frame(coast);
+            return Ink((uint)(index+31));
+        }
+
+        byte[] Ink(uint grain)
+        {
             // Fixed pressure variation and tiny dry flecks, stable across redraws.
-            uint grain=(uint)(index+31);
             for(int i=0;i<plate.Length;i++)
             {
                 if(plate[i]==0)continue;

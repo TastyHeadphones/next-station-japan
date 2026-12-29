@@ -15,6 +15,25 @@ namespace Shiosai
         const int Journey11Pages=4;
         Texture2D journeyPhoto;
 
+        void Journey11Button(float x,float y)
+        {
+            var area=R(x,y,362,58);
+            bool hover=area.Contains(MenuPointer);
+            Box(x,y,362,58,hover?Paper:Linen,1,4);
+            // Two offset prints with a train and a rising sun. No photo loads
+            // until the player deliberately opens the preview.
+            Box(x+16,y+13,36,27,0xa99983,1,2);
+            Box(x+21,y+17,36,28,Charcoal,1,2);
+            Box(x+23,y+19,32,20,0x96bfd0);
+            Box(x+43,y+21,8,8,0xc5462f,1,4);
+            Box(x+23,y+29,32,9,0xeeb72b);
+            for(int i=0;i<4;i++)Box(x+25+i*8,y+30,5,5,Charcoal);
+            Write(L("journeyPreview"),x+71,y,235,58,20,Charcoal,true);
+            Box(x+315,y+14,31,30,hover?Rust:Charcoal,1,4);
+            Center(menuPad.Active?"A":"P",x+315,y+14,31,30,17,Linen);
+            if(MenuButton(area,GUIContent.none,GUIStyle.none))PreviewJourney11();
+        }
+
         public bool PreviewJourney11(int page=1)
         {
             if(page<0 || page>Journey11Pages || page!=0 && !CanPreviewJourney11)return false;
@@ -72,14 +91,20 @@ namespace Shiosai
             Box(x+963,y-11,22,22,Charcoal,1,11);
             Box(x+963,y+663,22,22,Charcoal,1,11);
 
-            Box(x+24,y+17,114,39,Rust,1,2);
-            Center("No.  11",x+24,y+17,114,39,21,Linen);
-            Write(L(Journey11Details?"journeyDetails":"journeyPreview"),x+159,y+6,548,59,30,ink,true);
-            Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
             if(Journey11Details)
             {
+                Write(L("journeyDetails"),x+24,y+6,670,59,30,ink,true);
+                Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
                 Journey11Guide(x,y);
                 return;
+            }
+            if(together)Write(L("journeyPrivate"),x+24,y+6,928,59,30,ink,true);
+            else
+            {
+                Box(x+24,y+17,114,39,Rust,1,2);
+                Center("No.  11",x+24,y+17,114,39,21,Linen);
+                Write(L("journeyPreview"),x+159,y+6,548,59,30,ink,true);
+                Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
             }
             Box(x+22,y+72,932,526,ink);
             // As in the postcard album, preserve the sRGB exposure of the print.
@@ -97,7 +122,7 @@ namespace Shiosai
             }
 
             // The two coloured segments follow the stamps' JB and JC route inks.
-            Center(L(together?"social":"tickets"),x+997,y+14,240,44,20,together?Rust:muted);
+            Center(L(together?"journeyExample":"tickets"),x+997,y+14,240,44,20,together?Rust:muted);
             Box(x+999,y+69,236,2,tan);
             Box(x+1014,y+131,8,137,0xdfb324);
             Box(x+1014,y+268,8,137,0xed652c);
@@ -126,11 +151,11 @@ namespace Shiosai
             if(TicketButton(L("back"),x,y+696,228,56,false,"‹")){Back();return;}
             Rect details=R(x+246,y+696,598,56);
             bool hover=details.Contains(MenuPointer);
-            Box(x+246,y+696,598,56,hover?Linen:Brass,1,4);
-            Box(x+248,y+698,594,52,hover?0x414848:0x242e30,1,3);
-            Center(L("journeyDetails"),x+306,y+696,478,29,19,Brass);
-            Right(menuPad.Active?"Y":"D",x+784,y+696,42,29,16,Linen);
-            Center(L("journeyScope"),x+255,y+721,580,29,18,Linen,false);
+            Box(x+246,y+696,598,56,hover?Paper:Brass,1,4);
+            Center(L("journeyDetails"),x+306,y+696,478,29,20,Charcoal);
+            Box(x+805,y+701,28,22,Charcoal,1,4);
+            Center(menuPad.Active?"Y":"D",x+805,y+701,28,22,16,Linen);
+            Center(L("journeyScope"),x+255,y+721,580,29,18,Charcoal,false);
             if(MenuButton(details,GUIContent.none,GUIStyle.none)){ToggleJourney11Details();return;}
             Center(Serial(page)+"   /   "+Serial(Journey11Pages),x+995,y+691,129,46,21,Linen);
             for(int i=0;i<Journey11Pages;i++)Box(x+1004+i*29,y+741,23,4,page==i+1?Brass:muted);
@@ -156,10 +181,10 @@ namespace Shiosai
                 Write(L(first),x+47,y+top+59,894,40,22,ink);
                 if(second!=null)Write(L(second),x+47,y+top+98,894,40,22,ink);
             }
-            Section(72,"journeyRoutes","journeyNetwork","journeyOverlap");
-            Section(237,"tickets","journeyTickets");
-            Section(364,"journal","journeyStamps");
-            Section(491,"social","journeyTogether","journeyCopies");
+            Section(72,"journeyDemo","journeySample","journeyStamps");
+            Section(230,"journeyRoutes","journeyNetwork","journeyOverlap");
+            Section(388,"tickets","journeyTickets");
+            Section(506,"journeyPrivate","journeyTogether","journeyCopies");
 
             // The two selectable services share the end stops of this section.
             // Print only this short example without loading a full TokyoNetwork.
@@ -189,9 +214,7 @@ namespace Shiosai
             Stop(3,"市ケ谷","Ichigaya");
             Stop(4,"四ツ谷","Yotsuya");
 
-            if(TicketButton(L("back"),x,y+696,228,56,false,"‹")){Back();return;}
-            Right(L("journeyPreview")+"     /     "+Serial(Journey11Page)+"   /   "+Serial(Journey11Pages),
-                x+248,y+696,1012,56,20,Linen);
+            if(TicketButton(L("journeyPhotos"),x,y+696,326,56,false,"‹"))Back();
         }
     }
 }

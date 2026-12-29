@@ -22,6 +22,14 @@ The game sets Steam's ICE candidate policy to **Disable** for this game process 
 
 If **Ride unavailable or full** appears, check for **Could not disable and verify Steam ICE** in the same launch. That warning means the privacy check failed. The game refuses the Steam ride before opening a socket. Verify the packaged Steamworks library, Steam client login and matching application build. Preserve the privacy setting and report persistent failures. Without the warning, check capacity, the invite, host availability and version compatibility. After an unsuccessful handoff, verify that the current trip continues solo.
 
+## When nearby voice pauses in 0.7.4
+
+Nearby voice is off by default. Both passengers must opt in. You can speak with other nearby passengers whether or not you’re paired as companions. **Release V to stop sending speech to the host.** The host receives compressed voice and can inspect that traffic. Proximity limits who receives forwarded speech. It cannot guarantee a private conversation.
+
+The [host](../Assets/Scripts/RideSession.cs) checks consent, filters, proximity and both passengers’ latest accepted positions for every voice packet. If either position is **1.5 seconds old**, forwarding between those two passengers stops. The clock starts when the host receives each position. Speech and chat cannot refresh it. Other eligible passengers can keep talking.
+
+The [listener’s game](../Assets/Scripts/Social.cs) also checks the speaker’s position against its own local clock and the listener’s current location. It discards queued speech when the position expires, the speaker disappears or the two move out of range. You may still see an avatar for **up to four seconds** after its last position update. Once positions are fresh and the pair are back within range, new speech can play with the existing permissions. A disconnect or host change requires a fresh opt-in.
+
 ## Check nearby voice separately
 
 Only run the following checks on authorized audio hardware with consenting participants. The silent launch above must never open a microphone or play voice. Use a separate, audio-enabled session for this trial.
@@ -29,6 +37,11 @@ Only run the following checks on authorized audio hardware with consenting parti
 1. Begin on the same platform within a few metres. **Travel together → Chat & privacy → Nearby voice chat** starts off. With only one person opted in, verify no speech is delivered. Enable it for both.
 2. Release **V** in the ride, then press and hold it to talk. Release it to stop. Repeat rapidly. No audio captured after release should be forwarded into the next press. [Steam may briefly continue capture after StopVoiceRecording](https://partner.steamgames.com/doc/api/ISteamUser#StopVoiceRecording).
 3. While speaking, open a menu, open the Steam overlay, switch applications and disable voice in separate trials. Return with **V** still down. Recording must stay off until the passenger releases the key and makes a fresh press during the ride.
-4. Walk beyond 12 metres, then approach again. Check both directions. Mute should prevent incoming speech. Block should stop communication both ways and hide the blocked passenger locally. Repeat after a disconnect and a host transfer. Confirm voice requires fresh opt-in after reconnecting.
+4. Walk out of range while speaking, then approach again. At **12 metres or more**, speech should stop. When you return, listen for new speech and check that the previous phrase does not replay. Repeat in both directions. Try the same carriage coordinates on different departures.
+5. Mute one passenger and check that you no longer hear them. Block should stop communication both ways and hide the blocked passenger locally. Repeat after a disconnect and a host transfer. Confirm voice requires fresh opt-in after reconnecting.
 
-The host forwards compressed voice and checks consent, filters and position. A host can inspect traffic it receives. Proximity governs delivery and cannot guarantee a private conversation. [RideVoiceCaptureTests](../Assets/Tests/EditMode/RideVoiceCaptureTests.cs) and [SteamRelayPolicyTests](../Assets/Tests/EditMode/SteamRelayPolicyTests.cs) use synthetic inputs. Live Steam and device checks are still required.
+### What the silent tests cover
+
+[RideVoiceRangeTests](../Assets/Tests/EditMode/RideVoiceRangeTests.cs) use synthetic position times to isolate a stalled speaker or listener while other packets still arrive. They check the exact cutoff, fresh updates, an unaffected third passenger, mute, block and consent after rejoining. The Tokyo and Shiosai cases exercise the same distance check used for incoming and queued speech. A full network outage alone cannot verify this rule because it also stops voice packets.
+
+[RideVoiceCaptureTests](../Assets/Tests/EditMode/RideVoiceCaptureTests.cs) simulate push-to-talk input. [SteamRelayPolicyTests](../Assets/Tests/EditMode/SteamRelayPolicyTests.cs) check connection policy. These tests neither open a microphone nor exercise the audio mixer. Verify focus changes, microphone capture and playback separately on authorized devices with live Steam accounts.

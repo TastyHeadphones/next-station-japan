@@ -505,12 +505,13 @@ namespace Shiosai
         void ReceiveVoice(NetworkConnectionToClient c,VoiceFrame m)
         {
             m.id=c.connectionId;
-            if(!Accept(m.id,voiceAfter,.019f)||m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
+            if(!c.isReady || !Accept(m.id,voiceAfter,.019f)||m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
                 || !positions.TryGetValue(m.id,out var sender)) return;
 
+            float now=Time.unscaledTime;
             foreach(var other in positions.Values)
-                if(privacy.Allows(m.id,other.id,true) && Game.WithinEarshot(sender,other) &&
-                   NetworkServer.connections.TryGetValue(other.id,out var listener))
+                if(privacy.AllowsVoice(m.id,other.id,lastSeen,now) && Game.WithinEarshot(sender,other) &&
+                   NetworkServer.connections.TryGetValue(other.id,out var listener) && listener.isReady)
                     listener.Send(m,Channels.Unreliable);
         }
     }

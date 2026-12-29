@@ -371,6 +371,25 @@ namespace Shiosai
             }
         }
 
+        // Both ends disappear into the sockets. Share the radial normals
+        // across each join so a reflected window moves smoothly on the pole.
+        void Handrail(Vector3 a,Vector3 b,float radius)
+        {
+            var axis=(b-a).normalized;
+            var u=Vector3.forward;
+            var v=Vector3.Cross(axis,u);
+            var p=u;
+            const int sides=16;
+            for(int i=1;i<=sides;i++)
+            {
+                float angle=2*Mathf.PI*i/sides;
+                var q=i==sides?u:Mathf.Cos(angle)*u+Mathf.Sin(angle)*v;
+                g.SoftFace(a+p*radius,a+q*radius,b+q*radius,b+p*radius,
+                    p,q,q,p,Aluminium,Bright);
+                p=q;
+            }
+        }
+
         void Bay(int s,float z,float span,bool end,int a)
         {
             float x=1.436f*s;
@@ -443,18 +462,26 @@ namespace Shiosai
             for(int k=-1;k<=1;k+=2)
             {
                 float b=z+k*(span*.5f-.103f);
-                g.Rod(new(s*.651f,.151f,b),new(s*.651f,1.994f,b),.022f,Aluminium,Bright,12);
-                g.Rod(new(s*.65f,.774f,b),new(s*1.345f,.774f,b),.023f,Aluminium,Bright,12);
+                Vector3 Post(float h)=>new(s*.651f,h,b);
+                Handrail(Post(.151f),Post(1.994f),.022f);
+                Handrail(Post(.774f),new(s*1.345f,.774f,b),.023f);
                 // A steel rim captures the dark gasket and the warm laminate.
                 // Cap nuts show on both faces of the low end screen.
                 g.Box(s*.987f,.568f,b,.620f,.360f,.035f,Nickel,Bright);
                 g.Box(s*.987f,.568f,b,.596f,.334f,.038f,0x675843,Enamel);
                 g.Box(s*.987f,.568f,b,.587f,.325f,.041f,0xd3c4a3,Ivory);
+                // Matching inset on the plinth with a scuff strip at shoe height.
+                g.Box(s*.997f,.221f,b+k*.063f,.553f,.298f,.008f,0xbcae93,Ivory);
+                g.Box(s*.997f,.057f,b+k*.064f,.565f,.034f,.011f,Nickel,Bright);
                 for(int endX=-1;endX<=1;endX+=2)
                     g.Tube(s*(.987f+endX*.261f),.699f,b,.046f,.008f,Nickel,Bright,8);
                 g.Box(s*.976f,.748f,b,.607f,.011f,.042f,0x675843,Timber);
                 g.Tube(s*.651f,.774f,b,.058f,.032f,Nickel,Bright,10);
-                g.Box(s*.651f,.127f,b,.074f,.255f,.074f,0x77756c,Bright);
+                // A tapered metal shoe on a dark rubber floor gasket. Keep
+                // the old 74 mm footprint and the clear aisle beside it.
+                g.Rod(Post(.011f),Post(.028f),.037f,0x383631,Enamel,12);
+                g.Rod(Post(.026f),Post(.158f),.035f,Nickel,Bright,12,.028f);
+                g.Rod(Post(.155f),Post(.173f),.031f,Aluminium,Bright,12,.024f);
                 g.Tube(s*.651f,2,b,.068f,.035f,Nickel,Bright,10);
                 g.Rod(new(s*.65f,2,b),new(s*1.37f,2,b),.025f,Aluminium,Bright);
             }

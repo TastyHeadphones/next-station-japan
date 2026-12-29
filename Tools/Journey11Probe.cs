@@ -86,10 +86,16 @@ namespace Shiosai
             {
                 Text.Choose(i);
                 foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid",
-                    "journeyTogether","journeyCopies","social","journeyDetails","journeyRoutes","journeyNetwork",
+                    "journeyTogether","journeyCopies","journeyDetails","journeyRoutes","journeyNetwork",
+                    "journeyDemo","journeySample","journeyPrivate","journeyExample","journeyPhotos",
                     "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 yield return Tap(Key.P);
+                // Terms should be discoverable on the first picture as well as the last.
+                yield return Tap(Key.D);
+                Unchanged(1,true);
+                yield return Tap(Key.D);
+                Unchanged(1);
                 for(int j=0;j<photos.Length;j++)
                 {
                     if(j>0)yield return Tap(Key.RightArrow);
@@ -100,6 +106,7 @@ namespace Shiosai
                 var photo=journeyPhoto;
                 yield return Tap(Key.D);
                 yield return Shot(Words.Codes[i]+"-Details",4,true);
+                Check(!steam && !SharedClock && !HasInvitation && !InLobby,"preview attempted online access");
                 yield return Tap(Key.RightArrow);
                 Unchanged(4,true);
                 yield return Tap(Key.Escape);
