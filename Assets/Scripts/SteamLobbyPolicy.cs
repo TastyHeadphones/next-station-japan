@@ -340,6 +340,7 @@ namespace Shiosai
     {
         public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online, WaitingOwner, CheckingListing }
         public enum Readiness { Waiting, Ready, Unavailable, Timeout }
+        public enum Membership { Current, Retry, Lost }
         public Stage State {get;private set;}
         public int Generation {get;private set;}
         public bool Pending => State!=Stage.Idle && State!=Stage.Online;
@@ -348,6 +349,21 @@ namespace Shiosai
         public double Deadline {get;private set;}
         public bool Due(double now)=>Pending && now>=Deadline;
         public bool Current(Stage stage,int generation)=>State==stage && Generation==generation;
+
+        // Steam can remove a host from the roster before publishing the new
+        // owner, even during a reconnect. The caller still applies the normal
+        // first-join handoff limit or the existing passenger's retry budget.
+        public Membership AssessMembership(IRideDirectory directory,ulong expected,bool steam,Func<ulong,bool> denied)
+        {
+            ulong self=directory.Self;
+            if(self==0 || !directory.Contains(self))return Membership.Lost;
+            ulong owner=directory.Owner;
+            if(owner!=0 && denied(owner))return Membership.Lost;
+            if(owner!=expected)return Membership.Retry;
+            if(owner==0)return Membership.Lost;
+            if(owner==self || directory.Contains(owner))return Membership.Current;
+            return steam || State==Stage.Online?Membership.Retry:Membership.Lost;
+        }
 
         // A cancelled join can complete while another call to the *same*
         // lobby is pending. Steam has already added us. Keep it for the

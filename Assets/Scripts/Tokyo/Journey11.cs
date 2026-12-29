@@ -257,7 +257,7 @@ namespace Shiosai
             Box(x+993,y+609,246,51,over?Rust:ink,1,4);
             Box(x+1005,y+619,32,31,Brass,1,4);
             Center(menuPad.Active?"X":"F",x+1005,y+619,32,31,18,ink);
-            Center(L("journeyFlip"),x+1046,y+609,181,51,18,Linen);
+            Center(string.Format(L("journeyFlip"),Journey11Alternate?"A":"B"),x+1046,y+609,181,51,18,Linen);
         }
 
         void Journey11Guide(float x,float y)

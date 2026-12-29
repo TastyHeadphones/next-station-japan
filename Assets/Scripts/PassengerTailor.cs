@@ -18,6 +18,7 @@ namespace Shiosai
         public Mesh Guide=>guide??=PocketGuide.Fold();
         readonly Material shadow;
         public readonly MaterialPropertyBlock Dye=new();
+        public readonly MaterialPropertyBlock ContactProperties=new();
 
         public PassengerTailor()
         {

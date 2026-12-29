@@ -33,6 +33,43 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void CarriagePosturesKeepTheFeetPlantedAndTheMapReadable()
+        {
+            var set=typeof(Commuter).GetMethod("SeatManner",
+                System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            var head=local.Body.Find("Hips/Jacket/Head");
+            var contact=local.Body.Find("Contact").GetComponent<MeshRenderer>();
+            float Facing(int posture)
+            {
+                set.Invoke(local,new object[]{posture});
+                local.Pose(Vector3.zero,0,true,false);
+                contact.GetPropertyBlock(block);
+                float lead=block.GetFloat("_ShoeLead");
+                var hips=local.Body.Find("Hips");
+                var l=hips.GetChild(1).Find("Shin");
+                var r=hips.GetChild(2).Find("Shin");
+                Vector3 Ankle(Transform shin)=>local.Body.InverseTransformPoint(shin.TransformPoint(0,-.364f,0));
+                Assert.That(Ankle(l).z-Ankle(r).z,Is.EqualTo(2*lead).Within(.001f));
+                Assert.That(Ankle(l).y,Is.EqualTo(.09f).Within(.001f));
+                Assert.That(Ankle(r).y,Is.EqualTo(.09f).Within(.001f));
+                return head.forward.x;
+            }
+            Facing(0);
+            Assert.Less(head.forward.y,-.48f);
+            Assert.Less(Facing(1),-.12f);
+            Assert.Greater(Facing(2),.12f);
+            local.ReadMap(network.Line("C"));
+            Facing(1);
+            var grip=local.RightGrip;
+            Facing(2);
+            Assert.Less(Vector3.Distance(grip,local.RightGrip),.001f);
+            local.ReadMap(null);
+            local.Pose(Vector3.zero,0,false,false);
+            contact.GetPropertyBlock(block);
+            Assert.AreEqual(0,block.GetFloat("_ShoeLead"));
+        }
+
+        [Test]
         public void CrossingTheCameraPreservesThePassengerAndTheGuide()
         {
             var head=remote.Body.Find("Hips/Jacket/Head");

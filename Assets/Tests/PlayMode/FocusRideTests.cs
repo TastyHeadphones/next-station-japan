@@ -119,7 +119,34 @@ namespace Shiosai.Tests
                 Assert.That(sky,Is.LessThan(250),"Daylight through the off-side track opening");
                 var rack=GameObject.Find("網棚");
                 Assert.That(rack,Is.Not.Null);
-                Assert.That(rack.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_CarriagePrint"),Is.Not.Null);
+                var prints=rack.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_CarriagePrint");
+                Assert.That(prints,Is.Not.Null);
+                Assert.AreEqual(1536,prints.width);
+                Assert.AreEqual(2048,prints.height);
+#if UNITY_EDITOR
+                var different=new System.Collections.Generic.HashSet<int>();
+                var train=rack.transform.parent.parent;
+                foreach(Transform car in train)
+                {
+                    var storage=car.Find("網棚");
+                    if(!storage)continue;
+                    int first=-1;
+                    // The runtime discards CPU copies after upload. Inspect
+                    // the Editor snapshot without retaining them on players.
+                    var mesh=storage.GetComponent<MeshFilter>().sharedMesh;
+                    using var data=UnityEditor.MeshUtility.AcquireReadOnlyMeshData(mesh);
+                    using var colours=new Unity.Collections.NativeArray<Color32>(mesh.vertexCount,Unity.Collections.Allocator.Temp);
+                    data[0].GetColors(colours);
+                    foreach(var vertex in colours)
+                    {
+                        int ink=vertex.a;
+                        if(ink==42 || ink>=50 && ink<=53){first=ink;break;}
+                    }
+                    Assert.AreNotEqual(-1,first,car.name);
+                    different.Add(first);
+                }
+                Assert.AreEqual(5,different.Count,"All five campaigns rotate between the six coaches");
+#endif
             }
             finally
             {

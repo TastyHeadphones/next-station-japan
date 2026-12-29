@@ -139,6 +139,23 @@ namespace Shiosai.Tests
             }
         }
 
+        [Test]
+        public void StampPreviewDistinguishesTheSharedOfflineCopyFromAccountProgress()
+        {
+            string[] copy={"copy","复制","копирования","copiar","copiar","Kopieren","copier","コピー","skopiowania","복사"};
+            string[] shared={"shares","共用","общий","comparten","compartilha","teilen","partagé","共有","wspólny","공유"};
+            string[] unsynced={"never syncs","不会同步","Синхронизации нет","No se sincroniza","Não há sincronização",
+                               "nicht synchronisiert","Aucune synchronisation","同期はされません","Nie jest synchronizowany","동기화되지 않습니다"};
+            var title=Translations("demoImportTitle");
+            var preview=Translations("journeyStampLocal");
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                StringAssert.Contains(copy[i],title[i],Words.Codes[i]);
+                StringAssert.Contains(shared[i],preview[i],Words.Codes[i]);
+                StringAssert.Contains(unsynced[i],preview[i],Words.Codes[i]);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void PrintedExamplesMatchPlayableJourneysWithoutExpandingDemoAccess(bool alternate)
@@ -178,7 +195,6 @@ namespace Shiosai.Tests
                 Journey.TransferExample(i).number,Journey.TransferExample(i,true).number
             });
             Assert.That(printed,Is.EquivalentTo(added));
-            Claims("journeyFlip",5);
             foreach(bool alternate in new[]{false,true})
             for(int i=0;i<5;i++)
             {
@@ -192,6 +208,21 @@ namespace Shiosai.Tests
                         StringAssert.IsMatch(from+@"\D*→\D*"+to,tip);
                 }
                 else if(i==0 || alternate && (i==1 || i==4))Claims(row.tip,to);
+            }
+        }
+
+        [Test]
+        public void GuideFlipNamesTheOtherSideWithoutAdvertisingMoreTickets()
+        {
+            foreach(string label in Translations("journeyFlip"))
+            {
+                Assert.That(Regex.Matches(label,@"\{0\}").Count,Is.EqualTo(1),label);
+                foreach(string side in new[]{"A","B"})
+                {
+                    string caption=string.Format(label,side);
+                    StringAssert.Contains(side,caption);
+                    Assert.That(caption.Any(char.IsDigit),Is.False,caption);
+                }
             }
         }
 
@@ -216,25 +247,32 @@ namespace Shiosai.Tests
             // legible width against the shipped faces, including the longest translation.
             var regular=Resources.Load<Font>("Shiosai550");
             var bold=Resources.Load<Font>("Shiosai800");
-            void Fits(string key,Font font,int size,float width)
+            void Fits(string key,Font font,int size,float width,string argument=null)
             {
                 var style=new GUIStyle{font=font,fontSize=size,wordWrap=false};
                 var strings=Translations(key);
                 for(int i=0;i<strings.Length;i++)
-                    Assert.That(style.CalcSize(new GUIContent(strings[i])).x,Is.LessThanOrEqualTo(width),
+                {
+                    string caption=argument==null?strings[i]:string.Format(strings[i],argument);
+                    Assert.That(style.CalcSize(new GUIContent(caption)).x,Is.LessThanOrEqualTo(width),
                         key+" "+Words.Codes[i]);
+                }
             }
             foreach(string key in new[]{"journeyCoast","journeyStamps","journeyStampKinds",
                                         "journeyStampLocal","journeyStampLimits"})
                 Fits(key,regular,16,894);
             Fits("journeyTransfers",bold,18,670);
             Fits("journeyScope",regular,16,580);
-            Fits("journeyFlip",bold,16,181);
+            Fits("journeyFlip",bold,16,181,"A");
+            Fits("journeyFlip",bold,16,181,"B");
             for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);
+            Fits("demoImportTitle",bold,31,709);
             Fits("demoImportServices",bold,16,245);
             Fits("demoImportShared",bold,16,414);
             Fits("demoImportOffline",bold,16,421);
             var wrap=new GUIStyle{font=regular,fontSize=17,wordWrap=true};
+            foreach(var line in Translations("demoImportTip"))
+                Assert.That(wrap.CalcHeight(new GUIContent(line),914),Is.LessThanOrEqualTo(59),line);
             foreach(var line in Translations("demoImportLocal"))
                 Assert.That(wrap.CalcHeight(new GUIContent(line),914),Is.LessThanOrEqualTo(77),line);
         }

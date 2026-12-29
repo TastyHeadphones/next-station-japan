@@ -21,6 +21,7 @@ Assign one number per physical machine (1–32), separate numbers for authorized
 | Account isolation | `W1/A1/N1 W1/A2/N1` | Two accounts on one device in sequence. Restart between them. |
 | Demo stamp copy | `W1/A1/N1 W1/A2/N1 M2/A1/N2 M2/A2/N2` | Two authorized accounts in sequence under one OS login on each target. For Windows only, use the first two slots. |
 | Windows-only handoff | `W1/A1/N1 W2/A2/N2 W3/A3/N2` | Host, successor and remaining guest. Test repeated loss separately with a fourth seat. |
+| Unexpected host loss | `W1/A1/N1 M2/A2/N2 W3/A3/N1 M4/A4/N2` | Host, first successor, reconnecting observer and another eligible guest. |
 
 The page checks the slot pattern and platform coverage for each pass. It cannot tell whether two numbers represent separate people or networks. [Loopback testing](RoomTest.md) and simulated membership do not verify these checks. Voice testing belongs on separately authorized hardware only.
 
@@ -32,6 +33,14 @@ Launch, invites and capacity require individual scenario confirmations. Older ba
 - **Invites.** Test both Tokyo → Shiosai and Shiosai → Tokyo. Confirm that acceptance leads to the invited world. Start a solo Tokyo transfer ticket and note the current step. Separately decline, let the invitation expire and attempt a failed join. Confirm that the ticket survives each attempt.
 - **Switching groups.** Accept an invitation during **Find public ride**. Repeat from an active group and cancel during **Connecting**. Check full, expired, incompatible and unreachable destinations. The current group should survive a failed destination check. The 90-second retry is for an actual refusal. With a valid destination, confirm a switch and fill its last place during the join. The check cannot reserve a slot. Verify the player can continue solo if admission then fails.
 - **Capacity.** List 17 independent machine/account pairs with the refused guest last. Keep that tester on the same account and machine in both worlds. In each, collect measurements at 4, 8 and 16 passengers. Have guest 17 try to join the full room. Free one seat, then have that guest retry the same group within 90 seconds without restarting. Repeat the refusal separately and let the [90-second retry period](../Assets/Scripts/SteamLobbyPolicy.cs) expire. Verify that retry disappears and no automatic join occurs. Include an invitation from a full Shiosai room during a solo Tokyo ticket. Verify the ticket and current step after refusal and timeout.
+
+## Moderation and host migration
+
+For both products, use a private standard ride through Steam with `-noaudio` and at least two networks. The two-person sample cannot exercise these scenarios. In 0.8.0 these three checks require separate confirmations. Earlier passes remain in **History** and count as unreviewed until retested with fresh evidence. A previously complete 19-check Playtest file reopens at 16 passes. A complete 26-check base game file reopens at 23.
+
+- **Moderation & consent** requires three accounts. Verify chat off, one-way mute and a two-way block that survives reconnect. Unblock and check the unaffected witness. [Change the roster](Voice.md#when-the-passenger-list-changes) during a pending action. Neither a replacement guest nor the same account returning to the row should receive it. Remove a guest and confirm that retries and changing host cannot defeat removal.
+- **Planned handoff** requires three accounts. Use **Manage → Make host**. Only the elected host should have management controls. The former host remains a guest. Repeat with an entrant still awaiting admission and verify they cannot take over. Check seats, group privacy, mute and exclusion history, fresh consent for voice and companion guidance, and [new relay observations](Voice.md#verify-the-steam-route-with-sound-off).
+- **Unexpected host loss** requires four accounts. Force a departure in motion and [lose the successor during the observer’s first reconnect](Voice.md#test-a-host-departure-during-reconnect). Confirm the observer is still a member while Steam names the missing owner. Check **2 / 2**, camera, seat, ticket and movement after election. Separately test a blocked or excluded successor, loss of the observer’s own membership and exhaustion without a third retry. Record **Blocked** if the developer cannot confirm callback order on Steam. A normal handoff or local simulation cannot establish this race.
 
 ## Voice privacy across floors
 

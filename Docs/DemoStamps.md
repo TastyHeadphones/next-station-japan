@@ -6,7 +6,7 @@
 
 ## Choose what to keep
 
-1. Read the recipient above the list. **Offline guest · This computer only** means the shared local guest profile. Stamps copied to that guest stay on this computer, even if you later sign into Steam elsewhere. For a Steam profile, check the account name. People who share a computer login also share its offline demo. Copy only your own stamps.
+1. On **Select stamps to copy**, check the recipient above the list. Everyone using this computer login shares the demo and a separate full-game **Offline guest · This computer only** journal. The guest journal never syncs, even if you later sign in to Steam. If the recipient is a Steam account, check the displayed name. Copy only your own stamps.
 2. The green checks start on. Click a mark to exclude it or click again to restore it. With a controller, move the menu pointer and press **A**. A dash means that row adds nothing.
 3. Check the number on **Copy stamps**. Use **Cancel** or **Esc** to leave everything as it was. Choose **Copy stamps** or press **Enter/Return** to add the selection. With every mark unchecked, **Select at least one stamp** replaces the action.
 4. Check the journal. Reopen **Copy demo stamps** for any marks you skipped. Once you have them all, the option disappears until you earn another eligible stamp in the demo.
@@ -34,7 +34,7 @@ The first copy keeps the counter at 2/29. The second raises it to 3/29. Both ste
 
 The full game accepts at most 17 marks from the local demo. These are four services, eight transfer tickets, the interchange walk, the souvenir ticket and three Shiosai station stamps. The player chooses which ones to add. Completed-journey totals, current trips, player names, appearance, settings, postcards, block lists and chat preferences remain separate. There is no continuous link between the journals and no undo command for stamps already added.
 
-A Steam recipient can sync the resulting collection through [Steam Cloud](Cloud.md#copying-local-demo-stamps). Copying to the offline guest keeps the marks local. The demo does not identify the owner of a local stamp. Use separate computer logins if that distinction matters.
+If you confirm a copy to a Steam account, the selected stamps may sync through [Steam Cloud](Cloud.md#copying-local-demo-stamps). Signing in alone never imports guest stamps. The demo does not identify who earned a local stamp. Use separate computer logins for separate guest journals.
 
 ## If the review closes
 
@@ -47,7 +47,7 @@ If the Steam account changes or the game can no longer verify it, use **Quit**. 
 On an Apple silicon Mac with the [project editor](../ProjectSettings/ProjectVersion.txt), choose a new destination and run the following command from the checkout.
 
 ```sh
-python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-079
+python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-080
 ```
 
 The [runner](../Tools/check_demo_import.py) gives the two editions a shared temporary application identity. It checks the identity, disables audio and launches offline. The [probe](../Tools/DemoImportProbe.cs) creates synthetic saves inside this temporary profile. It runs five processes in order.
@@ -60,6 +60,8 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 | Full game | Restores all additions and checks for a duplicate offer. |
 | Demo | Verifies the original journal, station stamps and journey count. |
 
-For 0.7.9, check the hashes of all 19 captures against `Builds/RailTest/Import/report.json`. Read the confirmation in all ten languages and compare the remaining marks after each copy.
+For 0.8.0, check the 19 captures against their hashes in `Builds/AutumnTest/Import/report.json` once generated. Inspect all ten translations of **Select stamps to copy**. Confirm that the guest warning identifies who shares the save and rules out syncing. Compare the remaining marks after each copy.
 
-The 0.7.9 run passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`. The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.
+The 0.8.0 run in `Builds/AutumnTest/Import` passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`.
+
+The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.

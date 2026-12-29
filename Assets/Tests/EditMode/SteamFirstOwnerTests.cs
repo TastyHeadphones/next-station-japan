@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Stage=Shiosai.SteamLobbyFlow.Stage;
 using State=Shiosai.SteamLobbyFlow.Readiness;
+using Membership=Shiosai.SteamLobbyFlow.Membership;
 
 namespace Shiosai.Tests
 {
@@ -56,6 +57,74 @@ namespace Shiosai.Tests
             Poll(1,State.Ready,10);
             flow.Enter(Stage.Connecting,1);
             Assert.AreEqual(29,flow.Deadline);
+        }
+
+        void Reconnect()
+        {
+            FirstDial();
+            flow.Enter(Stage.Online,2);
+            Assert.IsTrue(flow.Recover(3));
+            Assert.IsTrue(flow.Due(5));
+            flow.Enter(Stage.Connecting,5);
+            Assert.AreEqual(1,flow.Retries);
+        }
+
+        [Test]
+        public void RosterDepartureBeforeElectionDuringReconnectUsesTheRemainingRetry()
+        {
+            Reconnect();
+            lobby.Members.Remove(10); // Steam still names 10 as owner.
+            Assert.AreEqual(Membership.Retry,flow.AssessMembership(lobby,10,true,denied.Contains));
+            Assert.IsTrue(flow.Recover(6));
+            Assert.AreEqual(2,flow.Retries);
+            Assert.IsFalse(flow.Due(10.99));
+            Assert.IsTrue(flow.WaitForOwner(11));
+            lobby.Owner=12;
+            lobby.Members.Add(12);
+            lobby.Listening.Add(12);
+            Assert.IsTrue(flow.Due(11.25));
+            flow.Enter(Stage.Connecting,11.25);
+            Assert.AreEqual(Membership.Current,flow.AssessMembership(lobby,12,true,denied.Contains));
+            lobby.Members.Remove(12);
+            Assert.AreEqual(Membership.Retry,flow.AssessMembership(lobby,12,true,denied.Contains));
+            Assert.IsFalse(flow.Recover(12),"A second departure must not add a third retry.");
+        }
+
+        [TestCase("removed")]
+        [TestCase("blocked")]
+        [TestCase("blocked successor")]
+        public void AStaleRosterCannotOverrideLossOfMembershipOrConsent(string reason)
+        {
+            Reconnect();
+            lobby.Members.Remove(10);
+            if(reason=="removed")lobby.Members.Remove(lobby.Self);
+            else
+            {
+                if(reason=="blocked successor")lobby.Owner=12;
+                denied.Add(lobby.Owner);
+            }
+            Assert.AreEqual(Membership.Lost,flow.AssessMembership(lobby,10,true,denied.Contains));
+        }
+
+        [Test]
+        public void FirstDialAndOnlineElectionKeepTheirExistingRetryRules()
+        {
+            FirstDial();
+            lobby.Members.Remove(10);
+            Assert.AreEqual(Membership.Lost,flow.AssessMembership(lobby,10,false,denied.Contains));
+            Assert.AreEqual(Membership.Retry,flow.AssessMembership(lobby,10,true,denied.Contains));
+            Assert.IsTrue(flow.AwaitFirstOwner(lobby,2));
+            lobby.Owner=12;
+            lobby.Members.Add(12);
+            lobby.Listening.Add(12);
+            Poll(2,State.Ready,12);
+            flow.Enter(Stage.Connecting,2);
+            flow.Enter(Stage.Online,3);
+            lobby.Owner=0;
+            Assert.AreEqual(Membership.Retry,flow.AssessMembership(lobby,12,true,denied.Contains));
+            lobby.Owner=lobby.Self;
+            Assert.AreEqual(Membership.Retry,flow.AssessMembership(lobby,12,true,denied.Contains));
+            Assert.AreEqual(Membership.Current,flow.AssessMembership(lobby,lobby.Self,true,denied.Contains));
         }
 
         [Test]

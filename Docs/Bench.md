@@ -43,12 +43,12 @@ Compare matching filenames across versions. The original sets in `Builds/Portrai
 
 In the eight matched floor samples, the 95th percentile of brightness fell from 159–169 to 109–116 on a 0–255 scale. These values describe the captured pixels. The floor became darker overall as well. Check visibility in motion on a real display. The [comparison tool](../Tools/platform_pixels.py) reports changed pixels and nearest-rank percentiles using 20% red, 70% green and 10% blue. See `Builds/PortraitTest/Verification/CarriagePixels.json`. The separate analysis in `Coach.json` reproduced all 48 percentile values and sampled panel shadows and rail contrast.
 
-## Repeat the comparison in 0.7.9
+## Repeat the comparison in 0.8.0
 
-The gallery slider compares the previous build in `Interior` with `Saloon`. To repeat the longer comparison against the original floor, pair the 0.7.3 reference in `Builds/RailTest/Earlier` with the 0.7.9 views in `Builds/RailTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/RailTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
+The gallery slider compares the previous build in `Interior` with `Saloon`. To repeat the longer comparison against the original floor, pair the 0.7.3 reference in `Builds/AutumnTest/Earlier` with the 0.8.0 views in `Builds/AutumnTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/AutumnTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
 
-The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/RailTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.8 and 0.7.9.
+The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/AutumnTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.8 and 0.8.0.
 
 ```sh
-python3 -B Tools/platform_pixels.py Builds/RailTest/Earlier Builds/RailTest/Saloon
+python3 -B Tools/platform_pixels.py Builds/AutumnTest/Earlier Builds/AutumnTest/Saloon
 ```

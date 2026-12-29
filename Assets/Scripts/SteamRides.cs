@@ -763,17 +763,11 @@ namespace Shiosai
         void CheckMembership(double now)
         {
             checkOwnerAt=now+1;
-            if(!directory.Contains(directory.Self)){Fail("lost");return;}
-            ulong owner=directory.Owner;
-            if(owner!=roomOwner)
+            switch(room.AssessMembership(directory,roomOwner,steam,DeniedOwner))
             {
-                if(owner!=0 && DeniedOwner(owner)){Fail("lost");return;}
-                RetryConnection();
-                return;
+                case SteamLobbyFlow.Membership.Lost:Fail("lost");return;
+                case SteamLobbyFlow.Membership.Retry:RetryConnection();return;
             }
-            // Membership can reflect a departure before the election callback.
-            if((online || steam && !joinedOnce) && !directory.Contains(owner)){RetryConnection();return;}
-            if(!CanLead(owner)){Fail("lost");return;}
             if(!online)return;
             if(steam)
             {

@@ -13,10 +13,10 @@ const SteamReadiness = (() => {
         [1,'relay','Relay & interruption','pair','Verify the actual relay path and swap host roles. Interrupt connectivity and sleep one machine. Check timeouts, reconnect and return to solo.'],
         [1,'train','Shared journey','three','Join a moving service, contest one seat, compare doors and meet across lines. Try both loop directions and different entrances at Ōtemachi.'],
         [1,'ticket','Ticket & identity','pair','Preview, decline, then opt in at the origin. Miss a train, recover and finish separately. Verify appearances at the gates and separate stamps after restart.'],
-        [1,'chat','Moderation & consent','three','Test chat off, directed mute, two-way block, removal and unblock with an unaffected witness. Verify replacement guests inherit no filters.'],
+        [1,'chat','Moderation & consent','three','Test chat off, mute, block, removal and unblock with an unaffected witness. Change the passenger list during a pending action, including a return by the same account.'],
         [1,'voice','Voice privacy','three','Use separate authorized audio hardware. Verify default off, opt-in, permission denial, focus loss, mute and bilateral blocks. Test both directions between Ōtemachi B2 and the B3 platform and stopped train. Expect silence across a 3 m height gap. On the same open transfer stairs at Tokyo or Shinjuku, speech can continue below 12 m. Exclude recordings.'],
         [1,'handoff','Planned handoff','three','Transfer through Manage. Verify the old host stays, exactly one owner is ready, invitations stay private, seats persist and mutes and exclusions survive.'],
-        [1,'loss','Unexpected host loss','four','Force a host exit during motion, then a second loss. Test a blocked or removed successor. Check ownership, camera, seat, moderation history, recovery and solo fallback.'],
+        [1,'loss','Unexpected host loss','four','Force a host exit in motion, then lose the successor during the first reconnect. Have a developer verify the Steam owner and roster sequence. Mark Blocked if the race cannot be observed. Check camera, seat, moderation and solo fallback.'],
         [1,'load','Capacity & refusal','room','Test both worlds at 4, 8 and 16 passengers. Refuse the 17th guest and have that same guest retry. Test expiry separately. Review sustained frame times, memory, bandwidth and disconnects.'],
         [1,'cloud','Cloud round trip','cloud','Confirm quota for both files. Use one account on two clean machines in sequence. Verify offline gains, stamp union, maximum journey count and disabled Cloud recovery.'],
         [1,'conflict','Cloud failures','cloud','With expendable saves, test client conflicts, incompatible records, forced exit, quota failure and recovery. Confirm the other machine receives both files.'],
@@ -55,6 +55,22 @@ const SteamReadiness = (() => {
         if(id==='invites')return {
             cross:'Tokyo → Shiosai and Shiosai → Tokyo invitations led to the intended world only after acceptance.',
             ticket:'Declining, expiry and failed admission each left an existing solo transfer ticket intact.'
+        };
+        if(id==='chat')return {
+            consent:'Chat off and one-way mute worked. Blocking stopped contact both ways, including after reconnect. Unblocking left the witness unaffected.',
+            roster:'A pending action did not affect a replacement or a returning guest in the same row. New guests inherited no filters.',
+            removal:'A removed guest could not regain access by retrying or through a host change.'
+        };
+        if(id==='handoff')return {
+            authority:'Only the elected host could manage the ride. The former host stayed as a guest. A first-time guest awaiting admission could not take over.',
+            privacy:'The group stayed private. New connections had fresh Steam relay evidence. Mutes and exclusions survived.',
+            consent:'Seats persisted. Nearby voice and companion guidance required fresh consent.'
+        };
+        if(id==='loss')return {
+            election:'On the first reconnect, Steam still named the missing host as owner. The observer remained a member while that host was absent from the roster.',
+            retry:'The observer reached 2 / 2 and rejoined the eligible successor or hosted after election. The ticket and movement continued.',
+            exclusion:'A blocked or excluded host was never accepted. Loss of the observer’s own membership stopped recovery.',
+            fallback:'With no eligible host, recovery ended in solo travel without a third retry.'
         };
         if(id==='load')return {
             tokyo:'In Tokyo, the refused 17th guest retried within 90 seconds and joined the same group after a vacancy.',

@@ -62,7 +62,7 @@ Use a separate group for this observation in 0.7.1. Keep the preview and the pri
 3. For non-openers, offer the preview after collecting the answer. Keep these observations in a separate column. Use anonymous counts only. A second exposure is useful for legibility, never spontaneous discovery.
 4. In an exploratory group of 30 finishers, revisit placement if fewer than five open it independently. Rework the explanation if fewer than half can name a paid-only experience unaided. If most people can explain the difference and still prefer another free trip, investigate the offer before spending more. Record the sample size and quote no conversion or income estimate from this exercise.
 
-The following 0.7.2 and 0.7.3 protocols cover the earlier fourth photograph. For the current fourth page use the [five-interchange guide check](#five-interchange-guide-in-078). Keep results separate across versions.
+The following 0.7.2 and 0.7.3 protocols cover the earlier fourth photograph. For the current fourth page use the [guide and guest journal check](#guide-and-guest-journal-in-080). Keep results separate across versions.
 
 ### Four-page preview in 0.7.2
 
@@ -113,9 +113,19 @@ For a 0.7.6 repeat, keep the questions unchanged and record the tested version. 
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
+### Guide and guest journal in 0.8.0
+
+The [0.7.9 reviewers](Commercial.md#independent-reviews-of-079) questioned whether the button suggested extra tickets and whether copying stamps implied a personal save. Repeat the [30-finisher procedure](#five-interchange-guide-in-078) with fresh participants and the same thresholds. Keep the five-rider pilot and price study separate. Use an anonymous tally with permission and erase withdrawn observations. The worksheet cannot see the game.
+
+1. Allow two minutes of free choice after ticket 02. Count unaided openings of the preview, side A, side B and **What’s included?** separately over all finishers. Keep immediate exits and mark anything missed as unknown. Do not mention **Turn to side B**, **F** or controller **X** during observation.
+2. After the open questions below, ask “How many tickets could you ride in each edition? What changed when you turned the guide over?” Ask the second question only if the rider saw both sides. Score the two answers separately. The demo has eight tickets and the full game has sixteen including those eight. The two sides show ten examples at five interchanges. Only 01 and 02 of those examples are playable in the demo.
+3. Show **Select stamps to copy** with a disposable offline guest profile after the unaided answers. Ask “Where would these stamps go? Who else could see them? What would you find on another computer?” The demo keeps its originals. Everyone using this computer login shares the separate guest save. It never syncs. Count each misunderstanding separately and stop before confirming a copy.
+
+Keep version, language and input device with the totals. Evaluate discovery and comprehension separately. Do not count reviewer opinions or automated [preview captures](Ochanomizu.md#preview-ticket-11-in-the-demo) as participant results.
+
 ### Two-sided guide in 0.7.9
 
-Repeat the previous test with the two-sided preview. Count the first visit to page four separately from an unaided turn to side B. Record the input device and whether the rider opened Details. If someone inspects both sides, ask them to name a journey they would actually want to take and which edition includes it. If they mistake an example for a start button, note which control they tried. Keep early exits in the denominator.
+For the original two-sided preview, repeat the 0.7.8 test below. Count the first visit to page four separately from an unaided turn to side B. Record the input device and whether the rider opened **What’s included?**. If someone inspects both sides, ask them to name a journey they would actually want to take and which edition includes it. If they mistake an example for a start button, note which control they tried. Keep early exits in the denominator.
 
 Use the same comprehension criterion as below. Report results by version and input device. Both sides show the same five interchanges with different journeys. The ten examples include two demo tickets and all eight additions. The full game includes all eight demo tickets, for sixteen in total. If a rider reports ten interchanges, record the misunderstanding. None of these measures establishes willingness to pay.
 

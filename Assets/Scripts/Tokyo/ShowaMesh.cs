@@ -10,7 +10,7 @@ namespace Shiosai
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
             Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, GuidePlate=38, Paving=39, Print=40,
-            Coping=44, PaintedPanel=45, AlloyPanel=46, Waistband=47, Rubber=48, Veneer=49, Map=64;
+            Coping=44, PaintedPanel=45, AlloyPanel=46, Waistband=47, Rubber=48, Veneer=49, Campaign=50, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {

@@ -5,6 +5,36 @@ namespace Shiosai
 {
     sealed partial class ShowaTrain
     {
+        // The shell mesh is shared by the entire train. Keep the empty
+        // frames there and print the inserts with each coach's luggage.
+        readonly System.Collections.Generic.List<(int side,float z,int bay)> printFrames=new();
+
+        internal static int PrintFinish(int campaign)=>campaign==0?Print+2:Campaign+campaign-1;
+
+        internal static int CampaignAt(int offset,int car,int bay,int side)=>
+            (offset+2*car+bay+(side>0?2:0))%5;
+
+        // Use the same reference coach on fleets of different lengths.
+        int CampaignCar(int car)=>car+5-((line.Cars-1)/2)%5;
+
+        void FramedCard(int car,int side,float z,int bay)
+        {
+            int art=CampaignAt(posterOffset,CampaignCar(car),bay,side);
+            PrintCard(side,side*1.26f,1.46f,z,.421f,PrintFinish(art)-Print);
+        }
+
+        void AisleCard(int car,int end,int side,float rail)
+        {
+            // A single horizontal spread pairs an illustrated local advert
+            // with a photographic print. Alternate the order down the aisle.
+            int relative=CampaignCar(car);
+            int index=relative+posterOffset;
+            int finish=side==end
+                ?PrintFinish(CampaignAt(posterOffset,relative,0,end))
+                :Poster+((index+(end>0?2:0))&3);
+            g.Box(.257f*side,2.16f,rail,.511f,.299f,.008f,Geometry.White,finish);
+        }
+
         // A printed face rather than a textured box. Reverse the four
         // corners on the outside so the lettering always reads correctly.
         void PrintCard(int side,float x,float y,float z,float width,int cell)
@@ -20,9 +50,12 @@ namespace Shiosai
         {
             for(int car=0;car<cars.Length;car++)
             {
+                foreach(var frame in printFrames)FramedCard(car,frame.side,frame.z,frame.bay);
                 int seed=car*7+line.Code[line.Code.Length-1];
                 for(int s=-1;s<=1;s+=2)
                 {
+                    for(int end=-1;end<=1;end+=2)
+                        AisleCard(car,end,s,end*(length-.27f)*.169f);
                     int bay=(seed+(s>0?1:0))%(line.Doors-1);
                     float a=line.Door(bay)+.7f,b=line.Door(bay+1)-.7f;
                     float mid=(a+b)*.5f;

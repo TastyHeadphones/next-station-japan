@@ -594,10 +594,12 @@ Shader "Showa/Station and rolling stock"
                 gloss=.09;
                 roughness=.29;
             }
-            else if(f>=40 && f<44)
+            else if((f>=40 && f<44) || (f>=50 && f<54))
             {
-                uint cell=(uint)(f-40);
-                float2 t=(.009+.982*i.uv+float2(cell&1u,1u-(cell>>1u)))*.5;
+                // The signs occupy the first four cells. Finish numbers 44–49
+                // are reserved for the coping and train body.
+                uint cell=(uint)(f>=50?f-46:f-40);
+                float2 t=(.009+.982*i.uv+float2(cell&1u,3u-(cell>>1u)))*float2(.5,.25);
                 c*=MAP(_CarriagePrint,t);
                 gloss=f==43?.3:.055;
                 roughness=.42;

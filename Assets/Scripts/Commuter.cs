@@ -18,6 +18,9 @@ namespace Shiosai
         readonly bool portrait;
         readonly int identity;
         readonly MeshRenderer[] shoes=new MeshRenderer[2];
+        readonly MeshRenderer contactSurface;
+        static readonly int ShoeLead=Shader.PropertyToID("_ShoeLead");
+        float contactLead;
         readonly MaterialPropertyBlock leather=new(),jacket=new();
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
@@ -36,7 +39,11 @@ namespace Shiosai
             leather.SetFloat("_Studio",portrait?1:0);
             Body=Root("Passenger",parent);
             hips=Root("Hips",Body);
-            if(!portrait)contact=Tailor.Contact(Body);
+            if(!portrait)
+            {
+                contact=Tailor.Contact(Body);
+                contactSurface=contact.GetComponent<MeshRenderer>();
+            }
             Transform Joint(Part part,Transform anchor,Vector3 offset)
             {
                 var t=Root(part.ToString(),anchor,offset);
@@ -65,6 +72,20 @@ namespace Shiosai
         }
 
         bool saloon;
+        enum Attitude { Neutral, Nodding, WatchLeft, WatchRight }
+        Attitude manner;
+        // Only the seated local crowd uses these idle poses. In particular a
+        // remote passenger's head and hands must still follow the player.
+        internal void SeatManner(int index)=>manner=(Attitude)(1+index%3);
+
+        void ShadowOffset(float lead)
+        {
+            if(Mathf.Abs(contactLead-lead)<.0001f)return;
+            contactLead=lead;
+            var shadow=Tailor.ContactProperties;
+            shadow.SetFloat(ShoeLead,lead);
+            contactSurface.SetPropertyBlock(shadow);
+        }
         public bool CameraInside {get;private set;}
 
         // Two people can occupy the same step or walk through each other.
@@ -81,6 +102,7 @@ namespace Shiosai
             CameraInside=inside;
             for(int i=0;i<count;i++)cloth[i].forceRenderingOff=inside;
             if(guide)guide.GetComponent<MeshRenderer>().forceRenderingOff=inside;
+            if(paper)paper.GetComponent<MeshRenderer>().forceRenderingOff=inside;
         }
 
         internal void InSaloon(bool riding)
@@ -281,6 +303,7 @@ namespace Shiosai
             height+=seated?0:Floor;
             if(contact)
             {
+                ShadowOffset(seated?(left.z-right.z)*.5f:0);
                 contact.localScale=Vector3.one;
                 contact.localPosition=new(0,Floor+.012f,.069f+(left.z+right.z)*.5f);
             }
@@ -312,6 +335,7 @@ namespace Shiosai
             var free=new Foot(z-.069f+travel*tread/scale,y+Sole+climb*rise/scale+.052f*lift*lift);
             if(contact)
             {
+                ShadowOffset(0);
                 contact.localScale=new(.69f,1,tread*.87f/scale);
                 contact.localPosition=new(.09f*s,y+.011f,z);
             }
@@ -335,6 +359,24 @@ namespace Shiosai
             float turn=swing*(7+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
             float lean=seated?Mathf.Lerp(4,13,settle):stairs?7:1.75f+amount*2+run*9;
             float tilt=seated?glance*1.8f:sway*58+rest*glance*1.9f;
+            bool idle=seated && !newspaper && mapLine==null && manner!=Attitude.Neutral;
+            bool nap=idle && manner==Attitude.Nodding;
+            float sideLook=idle && !nap?(manner==Attitude.WatchLeft?-1:1):0;
+            // Let the commuter settle into a nap, or glance down the aisle
+            // for a few seconds before looking back across the carriage.
+            float attention=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.6f,.3f,glance));
+            if(nap)
+            {
+                lean=14+2*glance;
+                tilt=3.7f+.8f*breath;
+                settle=.8f;
+            }
+            else if(idle)
+            {
+                lean=3+4*attention;
+                turn=sideLook*(3+6*attention);
+                tilt=-sideLook*2;
+            }
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
@@ -343,6 +385,11 @@ namespace Shiosai
                 1.2f*breath-tilt*.62f);
             if(mapLine!=null)
                 head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);
+            else if(nap)
+                head.localRotation=Quaternion.Euler(24+4*glance,6+breath,7);
+            else if(idle)
+                head.localRotation=Quaternion.Euler(3-6*attention+breath,
+                    sideLook*(11+27*attention)+look*4,-tilt);
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
@@ -358,7 +405,8 @@ namespace Shiosai
                 float elbow=-17-6*amount+8*phaseArm-24*relax-54*run;
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
                 wrists[i].localRotation=Quaternion.Euler(elbow,0,-s*(7+relax*5));
-                if(seated && mapLine==null && !newspaper)RestArm(i,settle,height,glance);
+                if(seated && mapLine==null && !newspaper)
+                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?glance:sideLook);
                 if(raise>0 && seated)
                     SeatedWave(i,seconds,raise);
                 else if(raise>0)

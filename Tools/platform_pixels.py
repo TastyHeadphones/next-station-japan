@@ -105,7 +105,7 @@ def inspect_floor(folder, line):
             "detail": compare("detail", "plain", "lit")}
 
 
-def _paired_views(before, after, edge=False, livery=False):
+def _view_reports(before, after, edge=False, livery=False):
     previous, current = [json.loads((root / "report.json").read_text()) for root in (before, after)]
     keys = [line + i for line in STRIPS for i in "01"]
     label = "livery" if livery else "platform" if edge else "carriage"
@@ -118,6 +118,32 @@ def _paired_views(before, after, edge=False, livery=False):
     if len(current["views"]) != len(keys) or any(not row.startswith(f"[WindowTest] {key} {marker}")
                                                  for key, row in zip(keys, current["views"])):
         raise RuntimeError(f"Expected --{option} camera records")
+    return previous, current, label, keys
+
+
+def compare_aisles(before, after):
+    """Use separate patches for the first hanging card and the commuters.
+
+    A changed ad cannot make an otherwise identical bench pass. These are
+    regression observations, not a score for the quality of the models.
+    """
+    previous, current, _, keys = _view_reports(before, after)
+    regions = {"hanging": (820, 132, 1100, 258), "benches": (600, 362, 1320, 716)}
+    changes = {}
+    for key in keys:
+        if not key.endswith("0"):
+            continue
+        hashes = previous["sha256"][key], current["sha256"][key]
+        if not all(isinstance(value, str) for value in hashes):
+            raise RuntimeError(f"Missing aisle capture digest for {key}")
+        changes[key] = {name: _compare(key, name, rect, before / (key+".png"),
+                                      after / (key+".png"), hashes) for name, rect in regions.items()}
+    return {"before": previous["version"], "after": current["version"],
+            "regions": regions, "aisles": changes}
+
+
+def _paired_views(before, after, edge=False, livery=False):
+    previous, current, label, keys = _view_reports(before, after, edge, livery)
     changes = {}
     for key in keys:
         if livery:
@@ -199,10 +225,13 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Compare two --saloon, --livery or --edge capture folders")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--aisles", action="store_true", help="Compare hanging ads and bench areas in --saloon captures")
     mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
     mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     args = parser.parse_args()
     compare = compare_liveries if args.livery else compare_platforms if args.edge else compare_carriages
+    if args.aisles:
+        compare = compare_aisles
     print(json.dumps(compare(args.before, args.after), indent=2))

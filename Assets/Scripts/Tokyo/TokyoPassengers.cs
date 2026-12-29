@@ -26,6 +26,7 @@ namespace Shiosai
             int newspaper=(guide+count-1)%count;
             person.ReadMap(rider==guide?line:null);
             person.ReadPaper(count>2 && rider==newspaper);
+            person.SeatManner(profile+car);
         }
         public TokyoPassengers(Transform root)
         {
@@ -43,6 +44,23 @@ namespace Shiosai
             return Mathf.Abs(2*car+1-l.Cars)<=1?PerCar:3;
         }
 
+        // Bench, door interval and metres from its midpoint. The first three
+        // places also form a complete arrangement for a quieter coach.
+        static readonly (int side,int bay,float offset)[] subwaySeats={
+            // Tōzai. Stagger the two readers across the aisle.
+            (-1,2,-.61f),(1,1,1.02f),(-1,0,-1.02f),(1,0,.81f),
+            // Chiyoda. A pair together near the window and two singles.
+            (1,1,-1.02f),(-1,0,.19f),(-1,0,.99f),(1,2,-.45f),
+            // Mita. One newspaper near the door, more passengers further in.
+            (-1,1,1.02f),(1,2,-.48f),(-1,2,1.02f),(1,0,.89f),
+            // Two facing each other in the middle.
+            (1,0,.65f),(-1,1,-1.02f),(1,1,-1.02f),(-1,2,-.71f)
+        };
+        static readonly (int side,int bay,float offset)[] marunouchiSeats={
+            (1,0,-.42f),(-1,1,.33f),(-1,0,.06f),(1,0,.44f),
+            (-1,0,.37f),(1,1,-.24f),(-1,1,.17f)
+        };
+
         // Work in train metres. This plan must be independent of camera, travel
         // direction and time, including when a seated player passes a terminus.
         internal static Vector3 Seat(TokyoLine l,int car,int i)
@@ -55,8 +73,19 @@ namespace Shiosai
                 return new(.986f*side,0,centre+(car==0?offset:-offset)+.43f*side);
             }
 
-            // Start at the boarding end nearest the middle of the train.
-            // Stagger the two benches, with an occasional pair on one side.
+            // Mirror opposite halves and rotate the seating groups as we
+            // move away from the central doors. Keep every 1.9 m boarding
+            // walk clear, and the readers away from the partition rails.
+            if(l.Code is "M" or "T" or "C" or "I")
+            {
+                int distance=l.Cars/2-1-Mathf.Min(car,l.Cars-1-car);
+                int plan=(distance+(l.Code=="C"?1:l.Code=="I"?2:0))%4;
+                var place=(l.Code=="M"?marunouchiSeats:subwaySeats)[plan*PerCar+i];
+                float middle=(l.Door(place.bay)+l.Door(place.bay+1))*.5f;
+                int mirror=centre<0?1:-1;
+                return new(.986f*place.side*mirror,0,centre+mirror*(middle+place.offset));
+            }
+
             int seed=l.Code[l.Code.Length-1]+car*3;
             if((seed&1)!=0)side=-side;
             int inward=centre<0?-1:1;

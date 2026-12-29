@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with matching builds. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.0 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -16,13 +16,23 @@ Use two entitled accounts on separate machines and networks, with matching build
 
 The log describes one moment. If a route changes or evidence is ambiguous, a developer can check the connected socket with [GetConnectionInfo](https://partner.steamgames.com/doc/api/ISteamNetworkingSockets#GetConnectionInfo). Check the relayed flag, a nonzero relay POP and the connection state during travel. The relayed flag alone can also indicate TURN. Keep addresses and the SDK's debug description out of reports. A LAN run, local KCP test or successful lobby search cannot establish the live route.
 
+## Test a host departure during reconnect
+
+In 0.8.0, Steam can still name the previous host after removing them from the member list. An admitted passenger reconnecting at that moment can use the remaining retry to find the new host. There are **two retries per interruption**. A first-time guest waiting for admission can follow one change of host and cannot take over the room.
+
+1. Launch three entitled Steam accounts with `-noaudio` in a standard private ride. Have host A choose **Manage → Make host** for B while C rides a train. First let everyone reconnect. Only B should have management controls. Check the roster, movement and a fresh relay observation.
+2. Start again with A hosting, then transfer to B. Close B’s game abruptly as C starts the first reconnect to B, before C is readmitted. Leave A and C in the lobby. If B disappears from the roster while still listed as owner, C should reach **2 / 2** and rejoin the eligible successor or host if elected. Check that both survivors can move, the ticket remains active and only the elected host can manage passengers.
+3. In separate runs, remove C before transfer, then try a transfer where C has blocked B. C must never regain access through the retry or connect to a blocked host. Without a usable successor, recovery must end in solo travel. Voice stays off and companion guidance needs fresh consent.
+
+Have a developer confirm the ordering on C in [AssessMembership](../Assets/Scripts/SteamLobbyPolicy.cs) during the first reconnect (`Stage.Connecting`, `Retries == 1`). Record only whether C was still a member, B was still named as owner and B was missing from the roster. If that ordering cannot be confirmed, leave the race unverified. A successful handoff alone does not establish it. The 20 [SteamFirstOwnerTests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) passed in `Builds/AutumnTest/Verification/EditMode.xml` using a simulated directory. They cannot establish Steam’s callback timing or route.
+
 ## Check the Steam account boundary in 0.7.6
 
 The game binds a Steam session to the account and app selected at launch. It rechecks them before processing incoming ride packets, before gameplay input and around Steam callbacks. If Steam reports a changed or missing identity, the game stops the ride and voice, skips the final cloud sync and shows a restart notice. Choose **Quit**, press **Esc** or **Enter**, or use the bottom or right face button on the controller. Relaunch from the intended Steam library. Switching back cannot unlock the old session.
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.9 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. Check `Builds/RailTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-079`.
+The 0.7.9 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. For 0.8.0, check `Builds/AutumnTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-080`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 

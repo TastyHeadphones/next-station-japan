@@ -38,6 +38,83 @@ namespace Shiosai.Tests
             return trip;
         }
 
+        static readonly System.Type passengers=typeof(TokyoNetwork).Assembly.GetType("Shiosai.TokyoPassengers",true);
+        const System.Reflection.BindingFlags Static=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+        static readonly System.Reflection.MethodInfo seat=passengers.GetMethod("Seat",Static);
+        static readonly System.Reflection.MethodInfo count=passengers.GetMethod("Count",Static);
+        static Vector3 Place(TokyoLine line,int car,int rider)=>
+            (Vector3)seat.Invoke(null,new object[]{line,car,rider});
+
+        [Test]
+        public void FourInterchangeFleetsKeepTheirPhysicalSeatsAndClearances()
+        {
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                var line=network.Line(code);
+                var trip=Board(line);
+                int total=0;
+                var layouts=new System.Collections.Generic.HashSet<string>();
+                for(int car=0;car<line.Cars;car++)
+                {
+                    int riders=(int)count.Invoke(null,new object[]{line,car});
+                    Assert.AreEqual(car==0 || car==line.Cars-1?2:Mathf.Abs(car*2+1-line.Cars)==1?4:3,riders);
+                    total+=riders;
+                    var seats=new int[riders];
+                    for(int i=0;i<riders;i++)
+                    {
+                        string where=$"{code} coach {car} passenger {i}";
+                        Vector3 place=Place(line,car,i);
+                        seats[i]=Mathf.RoundToInt(100*(place.z-line.Centre(car)))+(place.x>0?2000:0);
+                        Assert.AreEqual(car,line.Car(place.z),where);
+                        Assert.AreEqual(.986f,Mathf.Abs(place.x),where);
+                        Assert.AreEqual(0,place.y,where);
+                        Assert.GreaterOrEqual(Mathf.Abs(line.DoorNear(place.z)-place.z),1.29f,where);
+                        for(int j=0;j<i;j++)
+                            Assert.GreaterOrEqual(Vector3.Distance(place,Place(line,car,j)),.78f,where);
+                        trip.Feet=new Vector3(Mathf.Sign(place.x)*.3f,0,place.z);
+                        Assert.AreNotEqual(Action.Sit,trip.Prompt,where);
+                        var claim=TokyoPresence.Describe(trip);
+                        claim.feet.x=Mathf.Sign(place.x)*.988f;
+                        claim.seat=1;
+                        Assert.IsFalse(TokyoPresence.Valid(network,claim,5),where);
+                        Assert.AreEqual(place,Place(line,car,i),where);
+                    }
+                    // Compare occupied spots independent of rider order,
+                    // rounding local distances to the nearest centimetre.
+                    System.Array.Sort(seats);
+                    Assert.IsTrue(layouts.Add(string.Join(",",seats)),$"{code} coach {car} repeats a layout");
+                }
+                Assert.AreEqual(line.Cars*3,total,code);
+            }
+        }
+
+        [TestCase("M",1,2)]
+        [TestCase("T",1,1)]
+        [TestCase("C",2,0)]
+        [TestCase("I",0,1)]
+        public void FirstBayHasADistinctSilhouetteAndAnUnobstructedBenchView(string code,int left,int right)
+        {
+            var line=network.Line(code);
+            var trip=new TokyoTrip(line,line.Index("大手町"),1);
+            Assert.AreEqual(Action.Board,trip.Use());
+            int car=line.Car(trip.Feet.z);
+            float first=line.Centre(car)+line.Door(0);
+            float second=line.Centre(car)+line.Door(1);
+            int a=0,b=0;
+            for(int i=0;i<4;i++)
+            {
+                var place=Place(line,car,i);
+                if(place.z<=first || place.z>=second)continue;
+                if(place.x<0)a++;
+                else b++;
+                // The close view starts 1.55 m from the door, angled back
+                // toward the threshold on the platform side.
+                if(place.x*trip.Side>0)Assert.Greater(place.z-first,2.8f,code);
+            }
+            Assert.AreEqual(left,a,code);
+            Assert.AreEqual(right,b,code);
+        }
+
         [Test]
         public void EveryCarHasRidersAndEveryBenchHasSpaceWithMatchingNetworkRules()
         {

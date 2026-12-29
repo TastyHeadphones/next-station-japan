@@ -7,12 +7,12 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from .platform_pixels import _unfilter, compare_aisles, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 else:
-    from platform_pixels import _unfilter, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from platform_pixels import _unfilter, compare_aisles, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 
 
-def frame(rgb, *, alpha=None, ceiling=0, speck=False, coat=None):
+def frame(rgb, *, alpha=None, ceiling=0, ceiling_rows=800, speck=False, coat=None):
     """Unfiltered frame with a flat floor starting at row 960 and independent ceiling."""
     def chunk(kind, payload):
         return (struct.pack(">I", len(payload)) + kind + payload +
@@ -23,7 +23,7 @@ def frame(rgb, *, alpha=None, ceiling=0, speck=False, coat=None):
     top = b"\x00" + (bytes([ceiling]*3) + a)*1920
     middle = b"\x00" + (bytes(3) + a)*1920
     bottom = b"\x00" + (bytes(rgb) + a)*1920
-    rows = bytearray(top*800 + middle*160 + bottom*120)
+    rows = bytearray(top*ceiling_rows + middle*(960-ceiling_rows) + bottom*120)
     if coat:
         for y in range(315, 390):
             start = y*len(top) + 1 + 816*(3+len(a))
@@ -90,6 +90,30 @@ class PlatformPixelsTests(unittest.TestCase):
                       "sha256": dict.fromkeys(keys, hashlib.sha256(data).hexdigest())}
             (folder / "report.json").write_text(json.dumps(report))
         return before, after
+
+    def test_no_credit_for_a_new_floor_or_ad_alone(self):
+        before, after = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "unchanged for hanging"):
+            compare_aisles(before, after)
+        report = after / "report.json"
+        meta = json.loads(report.read_text())
+        # Change only rows in the upper strip, then both strips. Keep the
+        # images and recorded digests in sync for both comparisons.
+        for limit in (260, 720):
+            updated = frame((20, 30, 35), ceiling=70, ceiling_rows=limit)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(updated)
+                meta["sha256"][key] = hashlib.sha256(updated).hexdigest()
+            report.write_text(json.dumps(meta))
+            if limit == 260:
+                with self.assertRaisesRegex(RuntimeError, "unchanged for benches"):
+                    compare_aisles(before, after)
+            else:
+                result = compare_aisles(before, after)
+                self.assertEqual(set(result["aisles"]), {"M0", "T0", "C0", "I0"})
+                for patches in result["aisles"].values():
+                    self.assertEqual(set(patches), {"hanging", "benches"})
+                    self.assertEqual(patches["benches"]["changed_fraction"], 1)
 
     def test_both_door_orientations_and_all_aisles(self):
         result = compare_carriages(*self.carriage_pair())

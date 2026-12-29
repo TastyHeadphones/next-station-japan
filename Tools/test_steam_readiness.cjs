@@ -75,23 +75,47 @@ reject('demoCopy',{reference:'QA-18'},copyBlocked);
 add(copyBlocked,'demoCopy',{reference:'QA-18',resolved:true});
 assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
 assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
+const live={
+    chat:['consent','roster','removal'],
+    handoff:['authority','privacy','consent'],
+    loss:['election','retry','exclusion','fallback']
+};
 for(const d of [clean,playtest]){
-    for(const id of ['solo','load','invites']){
+    for(const id of ['solo','load','invites',...Object.keys(live)]){
         assert.throws(()=>m.append(d,observation(id)));
         const passed=add(d,id);
         assert.deepEqual(m.restore(m.backup(passed)),passed);
         const record=passed.entries[0];
+        if(live[id])assert.deepEqual(Object.keys(record.proof),live[id]);
         for(const k of Object.keys(record.proof)){
             reject(id,{proof:{...record.proof,[k]:false}},d);
             const incomplete={...record.proof};delete incomplete[k];
             reject(id,{proof:incomplete},d);
+            const partial={...record,proof:incomplete};
+            assert.throws(()=>m.restore(JSON.stringify({...passed,entries:[partial]})));
         }
+        reject(id,{state:'blocked',proof:record.proof},d);
         delete record.proof;
         const old=m.restore(JSON.stringify(passed));
         assert.equal(old.entries.length,1);
         assert.ok(m.report(old).pending.some(row=>row.id===id));
         add(old,id,{reference:'NEW-12'});
     }
+    // A previously complete scorecard cannot clear the current live Steam checks.
+    const complete=m.report(d).pending.reduce((data,q)=>add(data,q.id),d);
+    const legacy=JSON.parse(m.backup(complete));
+    for(const row of legacy.entries)if(live[row.id])delete row.proof;
+    let restored=m.restore(JSON.stringify(legacy));
+    assert.equal(restored.entries.length,m.report(d).total);
+    assert.deepEqual(m.report(restored).pending.map(q=>q.id),Object.keys(live));
+    for(const id of Object.keys(live)){
+        reject(id,{reference:'QA-17'},restored);
+        restored=add(restored,id,{reference:'NEW-42'});
+    }
+    assert.equal(m.report(m.restore(m.backup(restored))).pending.length,0);
+    // A later proofless entry must reopen the check even after a valid pass.
+    const stale={...legacy.entries.find(r=>r.id==='loss'),reference:'OLD-5'};
+    assert.equal(m.report(m.restore(JSON.stringify({...restored,entries:[...restored.entries,stale]}))).next.id,'loss');
 }
 reject('solo',{proof:{offline:true,recovery:true}},playtest);
 reject('solo',{proof:{denied:true,admitted:true,recovery:true}});
@@ -113,7 +137,7 @@ const retest=add(issue,'chat',{reference:'QA-18',resolved:true});
 assert.equal(m.report(retest).next.id,'defects');
 assert.equal(m.report(add(retest,'defects',{reference:'OK-23'})).pending.length,0);
 assert.equal(full.entries.length,26);
-// A complete pre-0.7.5 scorecard lacks any explicit stamp-copy evidence.
+// Isolate missing stamp-copy evidence with every other check current.
 const previous=m.restore(JSON.stringify({...full,entries:full.entries.filter(r=>r.id!=='demoCopy')}));
 assert.equal(previous.entries.length,25);
 assert.deepEqual(m.report(previous).pending.map(q=>q.id),['demoCopy']);
@@ -137,7 +161,7 @@ for(const bad of ['{','null', ' '.repeat(m.maxBytes+1), '{"__proto__":{}}',
     JSON.stringify({...full,candidate:{...candidate,build:8}}),JSON.stringify({...full,version:'other'}),
     JSON.stringify({...full,passed:true}),JSON.stringify({...full,entries:Array(1001).fill(full.entries[0])}),
     JSON.stringify({...full,entries:[{...full.entries[1],reference:'<svg onload=>'}]})])assert.throws(()=>m.restore(bad));
-console.log('Passed readiness rules, platform-specific stamp copying, isolation, thresholds, retests and legacy restore.');
+console.log('Passed readiness rules, platform-specific stamp copying, isolation, moderation, host migration, thresholds, retests and legacy restore.');
 
 // Optional browser exercise. The file is copied to a temporary folder with
 // synthetic input only. Use a separate, muted, offline Chromium process.
@@ -208,6 +232,28 @@ async function exercise(){
     for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
     el('review').requestSubmit();ok(el('decision').textContent.includes('1 / 19'),'Reviewed Playtest admission');
     ok(JSON.parse(await save()).entries[0].proof.denied,'Exported admission evidence');
+    for(const [id,expected] of [['chat',3],['handoff',3],['loss',4]]){
+        document.querySelector('#list [data-check="'+id+'"]').click();select('state','pass');
+        const boxes=[...el('scenarios').querySelectorAll('input:required')];
+        ok(boxes.length===expected&&el('entry').scrollWidth<=el('entry').clientWidth,id+' scenarios fit');
+        el('reference').value='QA-93';el('confirmed').checked=true;
+        el('seats').value='W1/A1/N1 W2/A2/N2 W3/A3/N2'+(id==='loss'?' W4/A4/N1':'');
+        for(const box of boxes.slice(1))box.checked=true;
+        ok(!el('review').checkValidity(),id+' requires every scenario');
+        boxes[0].checked=true;el('review').requestSubmit();ok(!el('entry').open,id+' accepted');
+    }
+    const liveBackup=JSON.parse(await save());
+    ok(liveBackup.entries[1].proof.roster&&liveBackup.entries[2].proof.authority&&liveBackup.entries[3].proof.election,
+        'Exported live scenarios');
+    ok(el('decision').textContent.includes('4 / 19')&&el('printout').textContent.includes('2 / 2'),'Printed election evidence');
+    click('restore');delete liveBackup.entries[3].proof.election;
+    await upload(JSON.stringify(liveBackup));ok(el('apply').disabled,'Partial host loss record rejected');
+    for(const row of liveBackup.entries.slice(1))delete row.proof;
+    await upload(JSON.stringify(liveBackup));
+    ok(!el('apply').disabled&&el('preview').textContent.includes('18 outstanding checks'),'Legacy live checks reopened');
+    el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
+    ok(el('decision').textContent.includes('1 / 19')&&el('printout').textContent.includes('Earlier criteria only'),
+        'Legacy evidence retained without live signoff');
     click('restore');await upload(backup);el('agree').checked=true;el('confirmReplace').requestSubmit();
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Local only');
     window.scrollTo(0,0);document.documentElement.dataset.result='passed';
@@ -221,18 +267,25 @@ if(browser){
         fs.copyFileSync(path.join(__dirname,'SteamReadiness.js'),path.join(tmp,'SteamReadiness.js'));
         const page=path.join(tmp,'SteamReadiness.html');
         fs.writeFileSync(page,fs.readFileSync(path.join(__dirname,'SteamReadiness.html'),'utf8').replace('</body>','<script src="qa.js"></script></body>'));
-        fs.writeFileSync(path.join(tmp,'qa.js'),'('+exercise.toString()+')();');
+        // Virtual time can run to the dump deadline before File.text() or
+        // Blob.text() completes. Keep yielding between tasks until QA settles.
+        fs.writeFileSync(path.join(tmp,'qa.js'),'const pendingQA=setInterval(()=>{},4);('+exercise.toString()+`)().catch(error=>{
+            const message='failed: '+error.message;
+            document.documentElement.dataset.result=message;
+            if(window!==parent)parent.postMessage(message,'*');
+        }).finally(()=>clearInterval(pendingQA));`);
         for(const width of [1280,860,375,320]){
             const file=width>=600?page:path.join(tmp,'frame.html');
-            if(file!==page)fs.writeFileSync(file,'<style>body{margin:0}iframe{border:0}</style><script>onmessage=e=>document.documentElement.dataset.result=e.data</script><iframe width="'+width+'" height="1200" src="SteamReadiness.html"></iframe>');
+            if(file!==page)fs.writeFileSync(file,'<style>body{margin:0}iframe{border:0}</style><script>const tick=setInterval(()=>{},4);onmessage=e=>{document.documentElement.dataset.result=e.data;clearInterval(tick)}</script><iframe width="'+width+'" height="1200" src="SteamReadiness.html"></iframe>');
             const flags=['--headless','--mute-audio','--disable-audio-output','--disable-sync','--disable-background-networking',
                 '--host-resolver-rules=MAP * ~NOTFOUND','--disable-default-apps','--no-first-run','--user-data-dir='+path.join(tmp,'profile'),
-                '--enable-logging=stderr','--virtual-time-budget=4000','--dump-dom','--window-size='+Math.max(width,640)+',1200'];
+                '--enable-logging=stderr','--virtual-time-budget=30000','--dump-dom','--window-size='+Math.max(width,640)+',1200'];
             if(process.env.READINESS_CAPTURE_DIR)flags.push('--screenshot='+path.resolve(process.env.READINESS_CAPTURE_DIR,'readiness-'+width+'.png'));
             const result=spawnSync(browser,[...flags,pathToFileURL(file).href],{encoding:'utf8',timeout:25000});
             const errors=(result.stderr||'').split('\n').filter(line=>line.includes('CONSOLE')).join('\n');
             assert.equal(result.status,0,String(result.error||errors||result.stderr));
-            assert.ok(result.stdout.includes('data-result="passed"'),errors||'Missing verification at '+width+'px');
+            const outcome=result.stdout.match(/data-result="([^"]*)"/)?.[1];
+            assert.equal(outcome,'passed',width+'px '+(errors||outcome||'Missing verification'));
             console.log('Passed offline browser interactions at '+width+'px');
         }
     }finally{fs.rmSync(tmp,{recursive:true,force:true});}

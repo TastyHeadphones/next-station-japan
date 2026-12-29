@@ -279,7 +279,7 @@ namespace Shiosai
                 for(int s=-1;s<=1;s+=2)
                 {
                     g.Box(.51f*s,2.354f,rail,.013f,.093f,.018f,Nickel,Bright);
-                    g.Box(.257f*s,2.16f,rail,.511f,.299f,.008f,White,Poster+((k+s+4+posterOffset+(s<0?1:0))&3));
+                    if(!playerTrain)AisleCard(line.Cars/2,k,s,rail);
                 }
                 g.Box(0,2.317f,rail,1.074f,.029f,.018f,Aluminium,Bright);
                 g.Box(0,2.007f,rail,1.036f,.012f,.013f,Nickel,Bright);
@@ -423,7 +423,8 @@ namespace Shiosai
                 {
                     g.Box(s*1.276f,1.46f,centre,.022f,.315f,.462f,Nickel,Bright);
                     g.Box(s*1.264f,1.46f,centre,.005f,.301f,.449f,0x574b37,Enamel);
-                    PrintCard(s,s*1.26f,1.46f,centre,.421f,2);
+                    if(playerTrain)printFrames.Add((s,centre,a));
+                    else FramedCard(line.Cars/2,s,centre,a);
                 }
                 else if(k>0)
                 {

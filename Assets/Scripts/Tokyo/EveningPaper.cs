@@ -19,7 +19,9 @@ namespace Shiosai
                 paper=Root("夕刊",torso);
                 paper.gameObject.layer=saloon?SaloonReflection.Layer:0;
                 paper.gameObject.AddComponent<MeshFilter>().sharedMesh=Tailor.Paper;
-                paper.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Tailor.Cloth;
+                var renderer=paper.gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=Tailor.Cloth;
+                renderer.forceRenderingOff=CameraInside;
             }
             paper.gameObject.SetActive(reading);
         }

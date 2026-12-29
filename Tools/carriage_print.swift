@@ -1,6 +1,6 @@
 // swift Tools/carriage_print.swift FONT_DIRECTORY
 // Use the same NotoSansJP.ttf variable source as Tools/fonts.py (Licenses/NotoSansJP.txt).
-// Four original carriage prints in 768 x 512 cells, top row first. All dimensions in atlas pixels.
+// Eight original carriage prints in 768 x 512 cells, top row first. All dimensions in atlas pixels.
 import Foundation
 import CoreGraphics
 import CoreText
@@ -11,7 +11,7 @@ let source = URL(fileURLWithPath:CommandLine.arguments[1]).appendingPathComponen
 let font = CGFont(CGDataProvider(url:source as CFURL)!)!
 let face = CTFontCreateWithGraphicsFont(font,16,nil,nil)
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
-let c = CGContext(data:nil,width:1536,height:1024,bitsPerComponent:8,bytesPerRow:6144,
+let c = CGContext(data:nil,width:1536,height:2048,bitsPerComponent:8,bytesPerRow:6144,
                   space:space, bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
 typealias F = CGFloat
 func color(_ hex:Int) -> CGColor {
@@ -19,7 +19,7 @@ func color(_ hex:Int) -> CGColor {
 }
 let ink=color(0x302e27), body=color(0x444037), cream=color(0xe8e2d0), pale=color(0xbeb9aa)
 let gray=color(0x8d897c), red=color(0x803b31)
-c.translateBy(x:0,y:1024); c.scaleBy(x:1,y:-1)
+c.translateBy(x:0,y:2048); c.scaleBy(x:1,y:-1)
 func box(_ x:F,_ y:F,_ w:F,_ h:F,_ col:CGColor=ink){
     c.setFillColor(col);c.fill(CGRect(x:x,y:y,width:w,height:h))
 }
@@ -258,12 +258,149 @@ raised("No.",206,349,75,146)
 raised("5 1 8",463,341,121,318)
 c.restoreGState()
 
+// Four October campaigns. Layered spot colours keep silhouettes and titles
+// distinct even when the card at the next doorway is only 30 pixels across.
+let indigo=color(0x152940),sky=color(0x74b4b8),peach=color(0xf5cc9a)
+let rust=color(0xb44629), jade=color(0x286455), coal=color(0x1e2525)
+func stamp(_ x:F,_ y:F,_ s:String) {
+    box(x-21,y-21,42,42,vermilion);frame(x-18,y-18,36,36,2,paper)
+    text(s,x,y,29,30,850,paper)
+}
+// Night concert. Spot-lit trumpet and a tilted keyboard.
+panel(4,indigo)
+for i in 0..<17 {
+    let r=F(220-12*i)
+    oval(542,260,r,r,i%2==0 ? color(0x29334a):indigo)
+}
+for j in 0..<7 {
+    let x=468+F(j)*37
+    box(x,0,22,F(41+j*7),[rust,gold,cream][j%3])
+}
+c.saveGState();c.translateBy(x:475,y:237);c.rotate(by:-0.42)
+for i in 0..<2 {
+    let dy=F(i*4)
+    let col=i==0 ? ochre:gold
+    c.setStrokeColor(col);c.setLineWidth(14)
+    c.addPath(CGPath(roundedRect:CGRect(x:-133,y:dy,width:257,height:75),cornerWidth:35,cornerHeight:35,transform:nil));c.strokePath()
+    box(-197,dy,242,13,col)
+    shape(col,(41,dy),(140,dy-22),(173,dy-64),(173,dy+68),(140,dy+36),(41,dy+13))
+}
+oval(176,9,20,70,light);oval(179,9,14,59,brick)
+box(-206,-3,15,26,paper)
+for j in 0..<3 {
+    let x=F(j*40-82)
+    rounded(x,-22,24,126,4,gold);box(x+5,-22,4,120,paper)
+    box(x+9,-43,6,25,gold);rounded(x-3,-50,30,10,3,cream)
+}
+c.restoreGState()
+text("秋のジャズ",205,110,84,338,890,paper)
+text("金曜演奏会",180,205,56,295,660,gold)
+text("夜 七時 開演",145,269,29,219,740,peach)
+c.saveGState();c.translateBy(x:-9,y:384);c.rotate(by:0.072)
+for k in 0..<18 {box(F(k)*45,0,43,166,paper)}
+for k in 0..<18 where ![2,6].contains(k%7){box(F(k)*45+30,0,26,76,coal)}
+c.restoreGState()
+c.restoreGState()
+
+// The October harvest. Cut-paper leaves, stippled persimmons and a deep
+// indigo patterned dish. The grain pass below also wears the white border.
+panel(5,cream)
+box(18,18,732,476,color(0xeadcba))
+text("旬 の 味",212,107,84,332,850,pine)
+text("甘 い 秋 が 来 た",207,188,33,315,720,brick)
+stamp(420,151,"柿")
+shape(jade,(658,257),(435,86),(465,77),(598,86),(682,137))
+shape(pine,(587,205),(706,42),(733,123),(708,193))
+line(439,78,670,207,4,light)
+oval(458,432,247,26,color(0xbaad91))
+oval(446,370,288,74,navy);oval(446,363,282,65,paper)
+for i in 0..<51 {
+    let x=F(i)*10-250
+    let y=398+26*sqrt(1-x*x/66000)
+    line(447+x,y+9,446+x*0.921,y-4,3.4,sky)
+}
+for (x,y,r):(F,F,F) in [(526,223,98),(337,299,104),(599,318,82),(462,338,86)] {
+    oval(x,y,r,r*0.81,rust);oval(x-5,y-7,r-6,r*0.76,color(0xe8752b))
+    oval(x-r*0.25,y-r*0.09,r*0.56,r*0.49,color(0xe97e2c))
+    for _ in 0..<130 {
+        let a=rand()*6.28,b=rand()*r*0.74
+        oval(x+cos(a)*b,y+sin(a)*b*0.83,rand()*1.45+0.5,1.3,rand()>0.5 ? light:rust)
+    }
+    let v=y-r*0.67
+    shape(pine,(x-56,v-17),(x-7,v-9),(x+28,v-32),(x+19,v-5),(x+57,v+8),(x+8,v+13),(x-9,v+35),(x-24,v+6))
+    line(x-16,v-34,x,v,9,jade)
+    oval(x-r*0.53,y-16,9,5,peach)
+}
+c.restoreGState()
+
+// Sea mist, breaking surf, two fishing boats and a headland beacon.
+panel(6,paper)
+box(15,15,738,481,sky)
+oval(202,146,79,79,vermilion)
+for _ in 0..<50 {
+    let x=rand()*490,y=rand()*188+18
+    box(x,y,rand()*148,rand()*3,cream)
+}
+box(15,230,738,266,color(0x205877))
+for _ in 0..<340 {
+    let x=17+rand()*657,y=231+rand()*256
+    line(x,y,x+rand()*60,y,rand()*3.5,rand()>0.64 ? sky:indigo)
+}
+for j in 0...1 {
+    c.saveGState();c.translateBy(x:124+F(j)*162,y:284-F(j)*33)
+    let r:F=j==0 ? 1:0.66
+    c.scaleBy(x:r,y:r)
+    shape(indigo,(-59,-6),(68,-6),(42,11),(-41,11))
+    shape(paper,(-3,-111),(-47,-15),(-3,-15))
+    shape(peach,(4,-63),(43,-16),(4,-16))
+    box(-2,-116,4,115,coal);c.restoreGState()
+}
+shape(indigo,(750,155),(689,194),(559,198),(474,249),(416,260),(352,310),(748,391))
+shape(pine,(751,155),(691,189),(551,202),(503,222),(675,239),(750,288))
+shape(paper,(538,206),(562,80),(597,80),(621,206))
+box(549,79,60,7,coal);box(554,48,50,30,indigo);box(561,53,36,20,gold)
+shape(rust,(545,48),(578,24),(613,48))
+box(539,131,72,21,vermilion);box(571,176,16,30,indigo)
+box(37,39,102,184,indigo)
+text("海",88,89,74,87,840,paper);text("へ",88,171,72,88,840,paper)
+box(15,381,738,115,cream)
+text("潮 風 の 休 日",302,439,63,486,890,indigo)
+text("一泊二日",643,438,38,176,850,vermilion)
+c.restoreGState()
+
+// Brass lens rings and an evening skyline in the glass.
+panel(7,color(0xd9ad48))
+box(24,24,720,464,vermilion)
+text("旅 と 写 真",356,101,91,621,900,paper)
+box(51,173,666,4,light)
+text("秋 の 撮 影 会",191,269,49,281,830,paper)
+text("十 月　参加者募集",187,345,32,254,670,paper)
+line(70,390,303,390,3,light)
+for k in 0...8 {
+    box(70+F(k)*26,409,16,27,cream)
+}
+rounded(360,217,348,213,19,coal);box(363,227,342,37,cream)
+box(389,200,70,17,indigo)
+shape(cream,(462,239),(494,190),(574,190),(612,239))
+for i in 0..<7 {
+    let r=F([112,105,99,93,89,72,68][i])
+    oval(533,337,r,r,[coal,cream,ink,brass,indigo,gold,navy][i])
+}
+oval(548,341,32,32,ochre)
+for k in 0...9 {
+    let x=F(k)*11+481,y=F(354)-rand()*34
+    box(x,y,11,378-y,indigo)
+}
+oval(503,301,12,9,cream);oval(518,312,6,6,peach)
+box(637,235,48,20,indigo);box(381,273,29,29,rust)
+c.restoreGState()
+
 // Seeded print grain. Brushed metal has a wider tonal range and directional scuffs.
 let bytes=c.data!.assumingMemoryBound(to:UInt8.self)
-for y in 0..<1024 {
+for y in 0..<2048 {
     let streak=rand()*6-3
     for x in 0..<1536 {
-        let u=F(x%768),v=F(y%512),metal=y>=512 && x>=768
+        let u=F(x%768),v=F(y%512),metal=(512..<1024).contains(y) && x>=768
         let edge=min(u,767-u,v,511-v)
         var tone=(rand()+rand()-1)*(metal ? 23:13)-max(0,12-edge)
         if metal {
@@ -278,4 +415,4 @@ let target=URL(fileURLWithPath:"Assets/Resources/Showa/CarriagePrint.png")
 let out=CGImageDestinationCreateWithURL(target as CFURL,"public.png" as CFString,1,nil)!
 CGImageDestinationAddImage(out,c.makeImage()!,nil)
 precondition(CGImageDestinationFinalize(out))
-print("CarriagePrint.png • 1536 × 1024 • 4 panels • \(letters) characters checked in Noto Sans JP")
+print("CarriagePrint.png • 1536 × 2048 • 8 panels • \(letters) characters checked in Noto Sans JP")
