@@ -46,7 +46,11 @@ The through routes, stairs and gates are walkable. Street exits, adjacent buildi
 
 ![Mita island looking toward the south](OtemachiMita.png)
 
+The two enamel railway scenes in the Tōzai dip are original decorative artwork. The ticket trays, lock plates, louvres, lights and sign placement are artistic estimates. They have no effect on the surveyed passage alignment or on walkable space.
+
 ## Implementation and checks
+
+[OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.
 
 [OtemachiPlan.cs](../Assets/Scripts/Tokyo/OtemachiPlan.cs) defines the station in metres. [OtemachiWalk.cs](../Assets/Scripts/Tokyo/OtemachiWalk.cs) uses those bounds for movement. [OtemachiStructure.cs](../Assets/Scripts/Tokyo/OtemachiStructure.cs) and [OtemachiConcourse.cs](../Assets/Scripts/Tokyo/OtemachiConcourse.cs) create the platforms, openings, stairs, signs and halls.
 

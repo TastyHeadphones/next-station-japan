@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.0
+Next Station Japan   /   Tokyo, October 1980   /   0.4.1
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -43,8 +43,12 @@ Travel together    /    Steam test
 Open Travel together and select Tokyo 1980 or Shiosai. With Steam active,
 create an invite-only room or a public ride, or find a public group.
 Use the roster to invite, mute, block or meet another Tokyo passenger.
+Select their location to join them on a platform, in a passage or on a train.
 The host can remove players. Menus leave the shared clock running.
-Press T to chat and G to wave. Voice starts off. To use proximity voice,
+Press T to type, G to wave or Q for quick chat. Choose a phrase with
+1–8, the pointer or A. Quick messages appear in each passenger’s language.
+Text chat controls apply to both kinds of message.
+Voice starts off. To use proximity voice,
 enable it in Travel together and hold V while riding or walking.
 Group play is in testing. No purchase or subscription is needed inside
 the game. You can always play offline.
@@ -64,3 +68,12 @@ voice, or undo a game block. The host relays messages. Your Steam identity
 and position are shared in a group. Do not share sensitive details. A block
 stops messages in both directions. Blocking the host leaves that group.
 Steam passenger progress and offline guest progress are stored separately.
+
+Camera settings let you adjust the field of view and exposure. Set camera
+sway to 50% or Off for a steadier ride. Quality presets keep these choices.
+
+With a gamepad, use either stick in menus. Tap the D-pad for fine movement.
+Press A to select, B or Start to go back. Use the bumpers or triggers
+above a route or station list to scroll. During a ride, use the left stick
+to move, the right stick to look, A to interact and Y to change camera.
+Use the right bumper for quick chat and the left bumper to wave.

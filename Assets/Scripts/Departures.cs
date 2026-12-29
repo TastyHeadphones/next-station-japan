@@ -49,14 +49,14 @@ namespace Shiosai
                 double arrival=CallAt(Clock,station,i,out int trip);
                 var leg=Line.Legs[trip];
                 float top=y+201+i*53;
-                bool hover=canWait && R(x,top,492,48).Contains(Event.current.mousePosition);
+                bool hover=canWait && R(x,top,492,48).Contains(MenuPointer);
                 Box(x,top,492,48,hover?0x306377:0x143945,1,10);
                 Write(Seconds((float)(arrival+leg.Dwell-Clock)),x+14,top,80,48,18,Paper,true);
                 Write(ServiceName(trip),x+109,top,113,48,17,leg.Kind==Service.Local?Mint:0xffb286,true);
                 Write("→  "+NameAt(leg.To>leg.From?2:0),x+236,top,212,48,18,Paper,true);
                 if(!canWait)continue;
                 Right("›",x+448,top,30,48,24,Mint);
-                if(GUI.Button(R(x,top,492,48),GUIContent.none,GUIStyle.none)) WaitFor(i);
+                if(MenuButton(R(x,top,492,48),GUIContent.none,GUIStyle.none)) WaitFor(i);
             }
             Center(canWait?L("boardInfo"):L("stampInfo"),x,y+472,492,37,16,Fog,false);
         }

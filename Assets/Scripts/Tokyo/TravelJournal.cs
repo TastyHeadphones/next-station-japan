@@ -104,7 +104,7 @@ namespace Shiosai
                 var s=l.Stops[origin];
                 bool done=journal.Has(l);
                 Rect rect=R(a,b,448,129);
-                Box(a,b,448,129,rect.Contains(Event.current.mousePosition)?0xfff9ed:Linen,1,5);
+                Box(a,b,448,129,rect.Contains(MenuPointer)?0xfff9ed:Linen,1,5);
                 Box(a,b,8,129,l.Colour,1,3);
                 Write(Route(l),a+23,b+12,309,29,19,Charcoal,true);
                 Write(s.Name+"   "+s.Roman,a+23,b+46,310,34,22,Charcoal,true);
@@ -113,7 +113,7 @@ namespace Shiosai
                 Box(a+343,b+22,84,84,ink,1,42);
                 Box(a+346,b+25,78,78,Linen,1,39);
                 Center(done?"済":"昭 55",a+344,b+24,82,78,done?41:17,ink);
-                if(GUI.Button(rect,GUIContent.none,GUIStyle.none))Visit(l.Code,s.Name,direction);
+                if(MenuButton(rect,GUIContent.none,GUIStyle.none))Visit(l.Code,s.Name,direction);
             }
             if(TicketButton(L("back"),x+40,y+621,219,57,false,"‹"))Back();
             if(TicketButton((journal.Walked?"済    ":"")+L("tour"),x+276,y+621,362,57,journal.Walked,"→"))StartWalk();

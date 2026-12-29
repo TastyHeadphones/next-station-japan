@@ -17,11 +17,11 @@ namespace Shiosai
         bool TicketButton(string label,float x,float y,float w,float h,bool primary=false,string end="›")
         {
             Rect area=R(x,y,w,h);
-            bool hover=area.Contains(Event.current.mousePosition);
+            bool hover=area.Contains(MenuPointer);
             Box(x,y,w,h,primary?(hover?0xda4e36:Rust):(hover?0x343e41:Charcoal),primary?1:.91f,4);
             Write(label,x+20,y,w-(end==""?40:63),h,20,Linen,true);
             Right(end,x+w-42,y,26,h,23,primary?Linen:Brass);
-            return GUI.Button(area,GUIContent.none,GUIStyle.none);
+            return MenuButton(area,GUIContent.none,GUIStyle.none);
         }
 
         void Title()
@@ -44,10 +44,10 @@ namespace Shiosai
             else if(TicketButton(L("social"),x,top+203,338,56))Show(Page.Together);
             if(TicketButton(L("settings"),x,top+269,164,51,false,""))Show(Page.Options);
             if(TicketButton(L("other"),x+174,top+269,164,51,false,""))Show(Page.Other);
-            if(GUI.Button(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
+            if(MenuButton(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
             {Show(Page.Options);Show(Page.Languages);}
             Write("◎   "+Words.Names[Text.Current]+"    ›",x,height-83,197,48,18,Linen,true);
-            if(GUI.Button(R(x+207,height-82,131,47),GUIContent.none,GUIStyle.none))
+            if(MenuButton(R(x+207,height-82,131,47),GUIContent.none,GUIStyle.none))
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
@@ -61,7 +61,7 @@ namespace Shiosai
             Box(a+16,b+17,6,45,selected.Colour);
             Write(selected.Stops[start].Name+"   "+selected.Stops[start].Roman,a+35,b+7,300,36,24,Charcoal,true);
             Write(Route(selected)+"    →    "+Towards(selected,start,sign),a+35,b+40,303,31,16,Charcoal);
-            if(GUI.Button(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
+            if(MenuButton(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
         }
 
         void Other()
@@ -185,13 +185,14 @@ namespace Shiosai
                 float r=i==start?8:3.9f;
                 Box(p.x-r,p.y-r,r*2,r*2,Charcoal,1,r);
                 Box(p.x-r+2,p.y-r+2,r*2-4,r*2-4,i==start?Rust:Linen,1,r);
-                if(GUI.Button(R(p.x-r-2,p.y-r-2,r*2+4,r*2+4),GUIContent.none,GUIStyle.none))
+                if(MenuButton(R(p.x-r-2,p.y-r-2,r*2+4,r*2+4),GUIContent.none,GUIStyle.none))
                 {start=i;stopScroll=Mathf.Max(0,(i-4)*43);}
             }
         }
 
         int ListStart(float x,float y,float w,int count,int page,float gap,ref float scroll)
         {
+            scroll+=MenuPadScroll(R(x,y,w,page*gap))*gap;
             var e=Event.current;
             if(e.type==EventType.ScrollWheel && R(x,y,w,page*gap).Contains(e.mousePosition))
             {scroll+=Mathf.Sign(e.delta.y)*gap*2;e.Use();}
@@ -225,12 +226,12 @@ namespace Shiosai
                 var l=Network1980.Lines[i];
                 float a=y+(i-row)*47;
                 Rect area=R(x,a,333,44);
-                bool over=area.Contains(Event.current.mousePosition),on=l==selected;
+                bool over=area.Contains(MenuPointer),on=l==selected;
                 Box(x,a,333,44,on?Linen:over?0x41474b:0x242d30,1,3);
                 Box(x+9,a+8,6,28,l.Colour);
                 Write(Route(l),x+25,a,215,44,18,on?Charcoal:Linen,on);
                 Right(L(l.National?"railway":"subway"),x+242,a,79,44,13,on?Charcoal:Fog);
-                if(GUI.Button(area,GUIContent.none,GUIStyle.none))SelectLine(l);
+                if(MenuButton(area,GUIContent.none,GUIStyle.none))SelectLine(l);
             }
             float sx=x+362;
             row=ListStart(sx,y,344,selected.Count,12,43,ref stopScroll);
@@ -240,11 +241,11 @@ namespace Shiosai
                 float a=y+(i-row)*43;
                 Rect area=R(sx,a,344,41);
                 bool on=start==i;
-                Box(sx,a,344,41,on?Linen:area.Contains(Event.current.mousePosition)?0x41474b:0x242d30,1,3);
+                Box(sx,a,344,41,on?Linen:area.Contains(MenuPointer)?0x41474b:0x242d30,1,3);
                 Box(sx+10,a+15,11,11,selected.Colour,1,6);
                 Write(station.Name,sx+32,a,131,41,18,on?Charcoal:Linen,on);
                 Right(station.Roman,sx+164,a,166,41,16,on?Charcoal:Fog);
-                if(GUI.Button(area,GUIContent.none,GUIStyle.none))start=i;
+                if(MenuButton(area,GUIContent.none,GUIStyle.none))start=i;
             }
             float a0=x+736,b0=top+100;
             Diagram(a0,b0,422,213);
@@ -263,7 +264,7 @@ namespace Shiosai
                 Box(a,b,207,43,0x343e41,1,3); Box(a,b,5,43,l.Colour);
                 var link=l.Stops[l.Connection(stop.Name)];
                 Write(Route(l)+(link.Name==stop.Name?"":"  ·  "+Call(link)),a+15,b,181,43,16,Linen);
-                if(GUI.Button(R(a,b,207,43),GUIContent.none,GUIStyle.none)){SelectLine(l);break;}
+                if(MenuButton(R(a,b,207,43),GUIContent.none,GUIStyle.none)){SelectLine(l);break;}
                 slot++;
             }
             if(slot==0)Write("—",a0,b0+361,180,41,21,Dim);

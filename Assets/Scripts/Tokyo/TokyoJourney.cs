@@ -123,10 +123,10 @@ namespace Shiosai
             }
             else
             {
-                rig.Lens.FieldOfView=ThirdPerson?64:66;
-                float sway=Trip.Riding?Trip.Speed*.00059f:0;
+                rig.Lens.FieldOfView=Video.FieldOfView-(ThirdPerson?2:0);
+                float sway=Trip.Riding?Trip.Speed*.00059f*Video.Motion:0;
                 Vector3 target=Trip.Feet+Vector3.up*(Trip.Seated?1.198f:1.609f);
-                Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2):0,0);
+                Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2)*Video.Motion:0,0);
                 var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
                 if(ThirdPerson)
                 {

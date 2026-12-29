@@ -134,3 +134,16 @@ resetGraphics|Defaults|默认设置|По умолчанию|Predeterminados|Padr
 revert|Revert|还原|Вернуть|Revertir|Reverter|Rückgängig|Rétablir|元に戻す|Cofnij|되돌리기
 keepDisplay|Keep changes?|保留更改吗？|Сохранить изменения?|¿Guardar los cambios?|Manter as alterações?|Änderungen behalten?|Conserver les changements ?|変更を保存しますか？|Zachować zmiany?|변경 사항을 유지할까요?
 cancel|Cancel|取消|Отмена|Cancelar|Cancelar|Abbrechen|Annuler|キャンセル|Anuluj|취소
+quick|Quick chat|快捷消息|Быстрый чат|Chat rápido|Chat rápido|Schnellchat|Chat rapide|定型チャット|Szybki czat|빠른 채팅
+quickHint|Choose a message. Each passenger will see it in their language.|选择消息，每位乘客都会看到自己语言的版本。|Выберите сообщение. Каждый пассажир увидит его на своём языке.|Elige un mensaje. Cada pasajero lo verá en su idioma.|Escolha uma mensagem. Cada passageiro vai lê-la no próprio idioma.|Alle Mitreisenden lesen deine Auswahl in ihrer Sprache.|Choisissez un message. Chacun le lira dans sa langue.|選んだメッセージは相手の言語で表示されます。|Wybierz wiadomość. Każdy pasażer zobaczy ją w swoim języku.|메시지를 선택하세요. 각 승객의 언어로 표시됩니다.
+greet|Hello!|你好！|Привет!|¡Hola!|Olá!|Hallo!|Bonjour !|こんにちは！|Cześć!|안녕하세요!
+gather|Meet me here.|在这里会合吧。|Встретимся здесь.|Nos vemos aquí.|Vamos nos encontrar aqui.|Treffen wir uns hier.|On se retrouve ici.|ここで待ち合わせましょう。|Spotkajmy się tutaj.|여기서 만나요.
+waitForMe|Wait for me!|等等我！|Подождите меня!|¡Esperadme!|Esperem por mim!|Wartet auf mich!|Attendez-moi !|待ってください！|Zaczekajcie na mnie!|기다려 주세요!
+thisWay|This way!|这边走！|Сюда!|¡Por aquí!|Por aqui!|Hier entlang!|Par ici !|こちらです！|Tędy!|이쪽이에요!
+boardingNow|I'm boarding now.|我正在上车。|Сажусь в поезд.|Voy a subir al tren.|Estou embarcando.|Ich steige jetzt ein.|Je monte dans le train.|今から乗ります。|Wsiadam do pociągu.|지금 탈게요.
+getOffNext|Let's get off next stop.|下一站下车吧。|Выйдем на следующей.|Bajemos en la próxima.|Vamos descer na próxima.|Steigen wir gleich aus.|On descend au prochain arrêt.|次の駅で降りましょう。|Wysiądźmy na następnej.|다음 역에서 내려요.
+thanks|Thank you!|谢谢！|Спасибо!|¡Gracias!|Valeu!|Danke!|Merci !|ありがとう！|Dziękuję!|고마워요!
+goodbye|See you later!|回头见！|До встречи!|¡Hasta luego!|Até mais!|Bis später!|À bientôt !|またね！|Do zobaczenia!|다음에 봐요!
+fieldOfView|Field of view|视野角度|Угол обзора|Campo de visión|Campo de visão|Sichtfeld|Champ de vision|視野角|Pole widzenia|시야각
+cameraMotion|Camera sway|镜头晃动|Качание камеры|Balanceo de cámara|Balanço da câmera|Kamerawackeln|Balancement|カメラの揺れ|Kołysanie kamery|카메라 흔들림
+exposure|Exposure|曝光|Экспозиция|Exposición|Exposição|Belichtung|Exposition|露出|Ekspozycja|노출

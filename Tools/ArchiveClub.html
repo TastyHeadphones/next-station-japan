@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Archive Club · Offline simulation · Next Station Japan</title>
+<style>
+:root{--ink:#152f34;--muted:#506165;--line:#cbcfc6;--paper:#fffcf4;--green:#006154;--rust:#a13b23;--orange:#f99057;--pale:#e4eee8}
+*{box-sizing:border-box}
+body{background:#edeee7;margin:0;color:var(--ink);font:15px/1.55 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white;border-bottom:4px solid var(--orange)}
+.wrap{margin:auto;max-width:1210px;padding-inline:32px}
+.row,header .wrap,.brand,.actions,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row,header .wrap,.line{justify-content:space-between}
+header .wrap{padding-block:18px}
+.brand{font-size:17px;font-weight:700}
+.logo{width:27px;height:27px;border:6px solid var(--orange);border-radius:50%;position:relative}
+.logo:after{content:"";background:var(--orange);width:12px;height:6px;position:absolute;left:-9px;top:4px}
+.small,dt,.mono{font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.045em}
+.small,dt{text-transform:uppercase}
+header .small{color:#ffd29d}
+header span:last-child{font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(340px,1fr);gap:24px;align-items:start;padding-block:28px}
+article,aside,section{min-width:0}
+article,aside{border:1px solid var(--line);background:var(--paper);border-radius:12px;overflow:hidden}
+.hero{display:flex;justify-content:space-between;align-items:center;position:relative;background:#f9e9cd;overflow:hidden;border-bottom:1px solid #e6c89d}
+.hero>div{padding:31px 0 28px 30px;z-index:1}
+.hero svg{width:41%;height:100%;position:absolute;right:0;bottom:0}
+h1,h2,h3,p,dl,dd,ol{margin:0}
+h1,h2,h3{line-height:1.13}
+h1{font:600 clamp(37px,4.7vw,61px)/1.08 Georgia,serif;letter-spacing:-.047em;margin:6px 0}
+h2{font-size:25px;letter-spacing:-.035em}
+h3{font-size:17px}
+p{color:var(--muted);font-size:14px}
+p+p,h2+p,h3+p{margin-top:9px}
+.hero p{color:#534937;font-size:13px}
+.hero .small,.warn{color:var(--rust)}
+#player{padding:27px 30px 24px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 18px}
+.choice{padding:17px 14px 14px;border:1px solid #b7bfb7;border-top:4px solid #427973;border-radius:7px;display:flex;flex-direction:column;gap:9px}
+.choice:first-child{border-color:#72a298;border-top-color:var(--green);background:#edf5ee}
+.choice p{font-size:13px;flex:1;margin:0}
+strong{color:var(--ink)}
+.price{font-size:27px;line-height:1.2;font-weight:730;letter-spacing:-.03em}
+.price small{display:block;font-size:13px;font-weight:520;letter-spacing:0;color:var(--muted);margin-top:3px}
+button,summary{font:inherit;cursor:pointer;color:var(--ink)}
+button{display:inline-flex;align-items:center;justify-content:center;min-height:43px;font-size:14px;font-weight:650;padding:9px 13px;background:var(--paper);border:1px solid #859791;border-radius:5px;line-height:1.3}
+button:hover{background:var(--pale);border-color:var(--green)}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+button.primary:hover{background:#00483f}
+button:focus-visible,summary:focus-visible,h2:focus-visible{outline:3px solid #b45518;outline-offset:3px}
+h2:focus:not(:focus-visible){outline:none}
+.actions{gap:9px;margin-top:16px}
+.note{padding:14px 16px;background:#f2f0e6;border-left:3px solid #8d8466;margin-top:16px;font-size:13px}
+.ticket{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0;background:var(--pale);padding:18px;border-radius:6px}
+dt{color:#365453;font-size:11px}
+dd{font-size:15px;font-weight:660;margin-top:3px}
+.always{border-top:1px dashed #afb9b0;display:flex;gap:12px;padding:19px 30px;background:#faf8f0;align-items:flex-start}
+.always p{font-size:13px}
+.check{border:2px solid var(--green);color:var(--green);border-radius:50%;font-size:14px;text-align:center;width:24px;height:24px;flex-shrink:0;font-weight:bold}
+aside{padding:22px}
+aside h2{font-size:20px}
+aside .row button{font-size:13px;min-height:35px}
+.clock{border-block:1px solid #486767;background:var(--ink);color:white;margin:17px -22px;padding:16px 22px}
+.clock .small{color:#fccc91}
+.clock p{font:600 16px/1.4 ui-monospace,Menlo,monospace;color:white;margin-top:5px}
+aside h3{font-size:16px;line-height:1.35}
+aside p{font-size:13px}
+aside .actions{margin-top:10px;gap:7px}
+aside .actions button{font-size:13px;flex:1 1 120px;padding:8px}
+aside .small{color:var(--muted);margin-top:17px}
+details{border-top:1px solid var(--line);margin-top:17px;padding-top:13px}
+summary{font-size:14px;font-weight:650}
+summary+p{margin-top:10px}
+ol{padding:0;list-style:none;max-height:260px;overflow:auto}
+li{border-bottom:1px solid var(--line);padding:9px 0;font-size:13px}
+li small{display:block;color:var(--muted);font-size:12px}
+footer{padding-bottom:23px}
+footer p{font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.jump{display:none}
+@media(max-width:1010px){main{grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr);gap:14px}.wrap{padding-inline:16px}#player,.always{padding:18px}.choice{padding:12px 8px}.choices{gap:7px}.choice button{font-size:13px;padding:7px}.hero svg{width:35%}.hero>div{padding-left:18px}}
+@media(max-width:850px){main{grid-template-columns:1fr;padding-block:15px}.jump{display:flex;padding:9px 18px;gap:12px;justify-content:flex-end}.jump button{border:0;text-decoration:underline;padding:2px 0;min-height:30px}.hero svg{width:40%}header .wrap{gap:6px}.hero>div{padding-block:22px}header span:last-child{font-size:12px}}
+@media(max-width:600px){.choices{grid-template-columns:1fr}.choice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;align-items:center;padding:13px}.choice button{grid-column:2;grid-row:1/3}.choice p{grid-column:1/-1}.price{font-size:21px}.price small{display:inline;margin-left:5px}.hero svg{width:32%}.hero p{max-width:190px}.ticket{grid-template-columns:1fr;gap:12px}.actions button{flex:1}.hero>div{padding-left:16px}.wrap{padding-inline:10px}h1{font-size:34px}h2{font-size:22px}.always{padding:14px}header .wrap{padding:13px 16px}.choice button{max-width:120px}}
+@media(max-width:370px){.hero svg{display:none}.hero p{max-width:none}.choice button{max-width:90px}.choice{padding:10px}.price small{display:block;margin-left:0}.actions button{flex:1 1 125px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><i class="logo" aria-hidden="true"></i>Next Station Japan</div>
+<span><b class="small">Offline simulation</b> &nbsp; No real charges or enrollments</span></div></header>
+<main class="wrap">
+<article aria-label="Passenger view">
+<div class="hero"><div><div class="small">Tokyo &nbsp; / &nbsp; 1980</div><h1>Archive Club</h1><p>A proposed companion to your journeys</p></div>
+<svg viewBox="0 0 290 155" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<circle cx="192" cy="68" r="56" fill="#d75530"/>
+<path fill="#a6ad95" d="M34 134V93h24V76h18V110h22V59h29V93h60V78h18V98h45V54h30V88h10V155H34Z"/>
+<path d="M116 32V66M108 47h17M92 116l24-76 26 76M107 67h19m-25 19h31" fill="none" stroke="#374f48" stroke-width="2"/>
+<path d="M0 154h290v-42L0 149" fill="#254844"/>
+<g transform="translate(57 88) skewY(-7)">
+<rect width="250" height="53" rx="7" fill="#b53727"/>
+<path d="M0 38h240M0 42h240" stroke="#f9dfaf" stroke-width="2"/>
+<path d="M6 7h37v23H6zm51 3h32v20H57zm39 0h32v20H96zm48 0h32v20h-32zm39 0h32v20h-32zm39 0h32v20h-32z" fill="#173b38"/>
+<path d="M25 5v28M72 9v22m39-22v22m49-22v22m39-22v22" stroke="#cc573a" stroke-width="2"/>
+<path d="M51 4v44m83-44v44m-2-44v44" stroke="#762e23" stroke-width="2"/>
+<circle cx="12" cy="46" r="3" fill="#ffdda4"/><circle cx="38" cy="46" r="3" fill="#ffdda4"/><circle cx="25" cy="6" r="5" fill="#fceabb"/>
+</g></svg></div>
+<div class="jump"><button id="toDesk">Go to support desk ↓</button></div>
+<div id="player"><p>Loading the offline simulation. If this message remains, keep ArchiveModel.js and ArchiveClub.js beside this page and enable local JavaScript.</p></div>
+<div class="always"><span class="check" aria-hidden="true">✓</span><p><strong>Always part of the base game</strong><br>Offline travel, your journal and every included route. Hosting, joining and safety controls carry no club fee. Online play still requires a connection.</p></div>
+</article>
+<aside aria-label="Support desk">
+<div class="row"><h2 id="support" tabindex="-1">Support desk</h2><button data-act="reset">Start over</button></div>
+<div id="desk"></div>
+<details id="ledger"><summary id="caption">Simulated reports</summary><ol id="events" tabindex="0" aria-label="Service reports, newest first"></ol></details>
+<div class="jump"><button id="toPlayer">Back to passenger ↑</button></div>
+</aside>
+</main>
+<div id="notice" role="status" class="sr"></div>
+<footer class="wrap"><p>Internal concept review · All dates and USD prices are examples. This page stays on your device and forgets the session when reloaded. No connection to Steam or to the game.</p></footer>
+<script src="ArchiveModel.js"></script>
+<script src="ArchiveClub.js"></script>
+</body></html>

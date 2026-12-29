@@ -33,8 +33,19 @@ namespace Shiosai.Tests
                 Assert.That(game.View.enabled);
                 Assert.That(RenderSettings.sun.shadows==LightShadows.None,Is.EqualTo(level==0));
             }
+            var custom=VideoSettings.Preset(2);
+            custom.angleStep=3;
+            custom.motionReduction=2;
+            custom.exposureStep=3;
+            game.ApplyVideo(custom);
+            yield return null;
+            yield return null;
+            Assert.That(game.View.fieldOfView,Is.EqualTo(78).Within(.1f));
+            Assert.That(game.Trip,Is.SameAs(trip));
             game.Show(Page.Options);
             yield return null;
+            yield return null;
+            Assert.That(game.View.fieldOfView,Is.EqualTo(before.FieldOfView).Within(.1f));
             Assert.That(game.Video,Is.EqualTo(before));
             Assert.That(game.Trip.Hub.OnPlatform);
             game.Home();

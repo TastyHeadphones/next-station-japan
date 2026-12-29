@@ -1,0 +1,241 @@
+'use strict';
+
+// Offline QA model. No Steam client, Web API, credential, payment or durable grant.
+// Only a trusted reconciler could produce this normalized timeline in production.
+// "seq" is local per account on that service, not a field supplied by Steam.
+const plans = Object.freeze({
+    monthly: Object.freeze({cents: 299, minDays: 27, maxDays: 32}),
+    annual: Object.freeze({cents: 2999, minDays: 364, maxDays: 367})
+});
+function requireValue(value, reason) {
+    if (!value) throw Error(reason);
+}
+function timestamp(value) {
+    requireValue(typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value),
+        'Expected UTC date including seconds');
+    const ms = Date.parse(value);
+    requireValue(Number.isFinite(ms) && new Date(ms).toISOString() === value.replace('Z','.000Z'),
+        'Invalid UTC date');
+    return ms;
+}
+function id(value) {
+    requireValue(typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value),
+        'Invalid opaque identifier');
+    return value;
+}
+function quoteMatches(record, plan) {
+    requireValue(Object.hasOwn(plans,plan) && record.plan === plan && record.currency === 'USD' &&
+        record.cents === plans[plan].cents, 'Unexpected plan or amount in USD fixture');
+}
+
+// Invite, approval and time passing alone must never yield access. A snapshot at
+// a given server time is reconstructed deterministically from the trusted log.
+function replay(account, events, serverAsOf, online=true) {
+    id(account);
+    const now = timestamp(serverAsOf);
+    const base = {baseGame:true, multiplayerPaywall:false, journal:true};
+    const inactive = reason => ({...base,archive:false,canEnroll:false,
+        status:reason, renewal:false, plan:null, paidThrough:null});
+    if (!online) return inactive('offline');
+    const seen = new Map(), agreements = new Set(), orders = new Map();
+    let lastTime=-Infinity, current=null, pending=null, closed=false;
+    function live(at) {
+        return !!current && !current.revoked && at < current.end;
+    }
+    for (const e of events) {
+        requireValue(e && e.account===account && e.app==='nsj-fixture', 'Account or app mismatch');
+        requireValue(Number.isSafeInteger(e.seq) && e.seq>0,'Invalid sequence');
+        const fingerprint=JSON.stringify(e,Object.keys(e).sort());
+        if (seen.has(e.seq)) {
+            requireValue(seen.get(e.seq)===fingerprint,'Conflicting sequence replay');
+            continue;
+        }
+        if (e.seq!==seen.size+1) return inactive('reconcile missing report');
+        const at=timestamp(e.at);
+        requireValue(at>=lastTime && at<=now,'Out-of-order or future report');
+        seen.set(e.seq,fingerprint);
+        lastTime=at;
+        if (e.kind==='close') {
+            closed=true;
+            pending=null;
+            if (current) current.renewal=false;
+            continue;
+        }
+        const agreement=id(e.agreement);
+        if (e.kind==='offer') {
+            requireValue(!closed && !pending && !live(at) && !current?.renewal && !agreements.has(agreement),
+                'Conflicting, reused or disabled agreement');
+            quoteMatches(e,e.plan);
+            agreements.add(agreement);
+            pending={agreement,plan:e.plan,approved:false};
+            continue;
+        }
+        if (e.kind==='approve' || e.kind==='deny') {
+            requireValue(pending && pending.agreement===agreement,'Unknown offer');
+            if (e.kind==='approve') pending.approved=true;
+            else pending=null;
+            continue;
+        }
+        if (e.kind==='settled') {
+            const order=id(e.order);
+            const prior=orders.get(order);
+            if (prior) {
+                // A processor may report the same settled order more than once.
+                requireValue(prior.agreement===agreement && prior.until===e.until,'Conflicting order replay');
+                quoteMatches(e,prior.plan);
+                continue;
+            }
+            const initial=pending && pending.agreement===agreement;
+            requireValue(!closed && (initial ? pending.approved :
+                (!pending && current && current.renewal && current.agreement===agreement &&
+                    at>=current.end && at-current.end<=7*86400000)), 'Settlement lacks a valid agreement');
+            const plan=initial?pending.plan:current.plan;
+            quoteMatches(e,plan);
+            const end=timestamp(e.until);
+            // The endpoint is given by the service. These loose ranges catch
+            // malformed test data without assuming that every month has 30 days.
+            const term=(end-at)/86400000;
+            requireValue(term>=plans[plan].minDays && term<=plans[plan].maxDays,'Invalid paid term');
+            orders.set(order,{agreement,plan,until:e.until});
+            current={agreement,plan,order,end,until:e.until,renewal:true,revoked:false,failed:false};
+            pending=null;
+            continue;
+        }
+        if (e.kind==='refund' || e.kind==='chargeback') {
+            const order=id(e.order);
+            requireValue(orders.get(order)?.agreement===agreement,'Unknown reversal');
+            if (current?.order===order) {
+                current.revoked=true;
+                current.renewal=false;
+            }
+            continue;
+        }
+        requireValue(agreements.has(agreement),'Unknown agreement');
+        requireValue(['cancel','resume','failed'].includes(e.kind),'Unknown report');
+        if (agreement===pending?.agreement && e.kind==='cancel') {
+            pending=null;
+            continue;
+        }
+        if (agreement!==current?.agreement) continue; // Superseded agreement.
+        if (e.kind==='cancel') current.renewal=false;
+        if (e.kind==='resume') {
+            requireValue(!closed && live(at) && !pending, 'Cannot resume this term');
+            current.renewal=true;
+        }
+        if (e.kind==='failed') {
+            requireValue(current.renewal && at>=current.end,'Unexpected failed renewal');
+            current.failed=true;
+        }
+    }
+    if (pending) return inactive(pending.approved?'awaiting settlement':'awaiting approval');
+    const active=live(now);
+    const status=active?(current.renewal?'active':'ending'):
+        closed?'closed':!current?'no agreement':current.revoked?'reversed':
+        current.failed&&current.renewal?'payment failed':'expired';
+    const renewal=!!current?.renewal && !closed;
+    return {...base, archive:active, status, renewal,
+        canEnroll:!closed && !active && !renewal,
+        plan:current?.plan??null, paidThrough:current&&!current.revoked?current.until:null};
+}
+
+// Sample *service* schedule, independent of the browser clock. Normal renewals
+// return to the preferred day after a short month. A late settlement starts
+// fresh on its settlement date. Real dates would come from reconciled records.
+function termEnd(at,plan,preferredDay) {
+    const date=new Date(timestamp(at));
+    const day=preferredDay || date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth()+(plan==='annual'?12:1));
+    const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0));
+    date.setUTCDate(Math.min(day,last.getUTCDate()));
+    return date.toISOString().replace('.000Z','Z');
+}
+
+const start='2028-01-31T12:00:00Z';
+class ArchiveScenario {
+    constructor() {
+        this.at=start;
+        this.events=[];
+        this.online=true;
+        this.guest=false;
+        this.dismissed=false;
+    }
+    snapshot() {
+        const state=replay('fixture',this.events,this.at,this.online);
+        if(this.guest) {
+            // No owner records are exposed on the simulated borrower screen.
+            return {...replay('borrower',[],this.at),status:'borrower',canEnroll:false};
+        }
+        const last=this.events.at(-1);
+        const pending=state.status.startsWith('awaiting');
+        const plan=pending?this.events.find(e=>e.agreement===last.agreement).plan:state.plan;
+        const charge=this.online?this.events.findLast(e=>e.kind==='settled'):null;
+        return {...state,plan,charge,closed:this.online && last?.kind==='close',
+            dismissed:this.dismissed && state.canEnroll};
+    }
+    actions() {
+        if(this.guest)return ['owner','reset'];
+        if(!this.online)return ['online','reset'];
+        const v=this.snapshot();
+        const out=['offline','guest','reset'];
+        if(!v.closed)out.push('close');
+        if(v.dismissed)out.push('compare');
+        else if(v.canEnroll)out.push('monthly','annual','base');
+        if(v.status==='awaiting approval')out.push('approve','deny');
+        if(v.status==='awaiting settlement')out.push('settle','deny');
+        if(v.archive){
+            out.push('end');
+            if(!v.closed)out.push(v.renewal?'cancel':'resume','refund','chargeback');
+        }
+        if(v.renewal){
+            if(v.status==='payment failed')out.push('recover','cancel');
+            else {out.push('renew','fail');if(!v.archive)out.push('cancel');}
+        }
+        return out;
+    }
+    act(action) {
+        requireValue(this.actions().includes(action),'Unavailable scenario action');
+        const v=this.snapshot();
+        const events=this.events;
+        const previous=events.at(-1);
+        const seq=events.length+1;
+        let at=this.at;
+        let agreement=previous?.agreement;
+        let report;
+        const quote=plan=>({plan,cents:plans[plan].cents,currency:'USD'});
+        switch(action){
+            case 'reset': Object.assign(this,new ArchiveScenario());break;
+            case 'offline': case 'online': this.online=action==='online';break;
+            case 'guest': case 'owner': this.guest=action==='guest';break;
+            case 'base': case 'compare': this.dismissed=action==='base';break;
+            case 'monthly': case 'annual':
+                agreement='A'+seq;
+                report={kind:'offer',...quote(action)};
+                break;
+            case 'end':
+                // The clock reaches the exclusive endpoint before another
+                // payment is reported. In particular, it never extends a term.
+                this.at=v.paidThrough;
+                break;
+            case 'settle': case 'recover': case 'renew': {
+                if(action==='renew')at=v.paidThrough;
+                if(action==='recover')at=new Date(timestamp(at)+2*86400000).toISOString().replace('.000Z','Z');
+                const anchor=action==='renew'?v.charge.anchor:new Date(at).getUTCDate();
+                report={kind:'settled',order:'O'+seq,...quote(v.plan),anchor,until:termEnd(at,v.plan,anchor)};
+                break;
+            }
+            case 'fail': at=v.paidThrough;report={kind:'failed'};break;
+            case 'refund': case 'chargeback': report={kind:action,order:v.charge.order};break;
+            default: report={kind:action};
+        }
+        if(report){
+            const row={account:'fixture',app:'nsj-fixture',seq,at,agreement,...report};
+            replay('fixture',[...events,row],at); // Validate before changing the displayed history.
+            events.push(row);
+            this.at=at;
+        }
+        return this.snapshot();
+    }
+}
+const archiveModel={replay,plans,termEnd,ArchiveScenario};
+if(typeof module!=='undefined')module.exports=archiveModel;

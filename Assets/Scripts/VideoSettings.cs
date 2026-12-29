@@ -10,6 +10,11 @@ namespace Shiosai
     {
         public int detail,scale,aa,shadow,reflections,frameRate;
         public bool bloom;
+        // Zero is the existing camera profile, including graphics saves from 0.4.0.
+        public int angleStep,motionReduction,exposureStep;
+        public int FieldOfView=>66+angleStep*4;
+        public float Motion=>1-motionReduction*.5f;
+        public float Exposure=>exposureStep*.1f;
         public static readonly int[] Percent={67,80,90,100,110,125,150};
         public static readonly int[] Rates={30,60,90,120,144,-1,0};
 
@@ -23,10 +28,20 @@ namespace Shiosai
                 frameRate=Mathf.Clamp(rate,0,Rates.Length-1)
             };
         }
-        public int Quality=>Equals(Preset(detail,frameRate))?detail:-1;
+        public VideoSettings WithQuality(int level)
+        {
+            var result=Preset(level,frameRate);
+            result.angleStep=angleStep;
+            result.motionReduction=motionReduction;
+            result.exposureStep=exposureStep;
+            return result;
+        }
+
+        public int Quality=>Equals(WithQuality(detail))?detail:-1;
         public bool Valid=>detail is >=0 and <=3 && scale>=0 && scale<Percent.Length &&
             aa is >=0 and <=4 && shadow is >=0 and <=3 && reflections is >=0 and <=3 &&
-            frameRate>=0 && frameRate<Rates.Length;
+            frameRate>=0 && frameRate<Rates.Length && angleStep is >=-4 and <=5 &&
+            motionReduction is >=0 and <=2 && exposureStep is >=-8 and <=8;
 
         public static VideoSettings Decode(string data)
         {

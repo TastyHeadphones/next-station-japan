@@ -68,3 +68,90 @@ assert.equal(view(closed,end).status,'closed');
 assert.throws(()=>view([...closed,event(5,'offer',end,year)],end),/disabled/);
 assert.equal(sample().at(-1).status,'closed');
 console.log('Passed simulated offers, renewals, switches, expiry, offline, reversals, report replay and closure.');
+
+// The UI and CLI share replay(). Exercise the available action list as well as
+// ledger consistency. No browser or platform libraries are required here.
+const {ArchiveScenario,termEnd}=require('./ArchiveModel.js');
+const test=new ArchiveScenario();
+const step=(action,status,archive=false)=>{
+    const v=test.act(action);
+    assert.equal(v.status,status,action);
+    assert.equal(v.archive,archive,action);
+    assert.ok(v.baseGame && v.journal && !v.multiplayerPaywall);
+    return v;
+};
+assert.equal(termEnd('2028-01-31T12:00:00Z','monthly'),'2028-02-29T12:00:00Z');
+assert.equal(termEnd('2028-02-29T12:00:00Z','annual'),'2029-02-28T12:00:00Z');
+assert.ok(step('base','no agreement').dismissed);
+assert.equal(test.events.length,0);
+step('compare','no agreement');
+step('monthly','awaiting approval');
+assert.throws(()=>test.act('settle'),/Unavailable/);
+step('deny','no agreement');
+step('monthly','awaiting approval');
+step('approve','awaiting settlement');
+step('offline','offline');
+assert.throws(()=>test.act('settle'),/Unavailable/);
+step('online','awaiting settlement');
+step('settle','active',true);
+const borrower=step('guest','borrower');
+assert.equal(borrower.plan,null);
+assert.equal(borrower.paidThrough,null);
+assert.ok(!borrower.charge && !borrower.renewal);
+assert.throws(()=>test.act('cancel'),/Unavailable/);
+step('owner','active',true);
+assert.equal(step('renew','active',true).paidThrough,'2028-03-31T12:00:00Z');
+assert.throws(()=>test.act('annual'),/Unavailable/);
+step('cancel','ending',true);
+assert.throws(()=>test.act('annual'),/Unavailable/);
+step('resume','active',true);
+step('end','expired');
+step('fail','payment failed');
+assert.throws(()=>test.act('monthly'),/Unavailable/);
+assert.equal(step('recover','active',true).paidThrough,'2028-05-02T12:00:00Z');
+step('refund','reversed');
+step('base','reversed');
+step('compare','reversed');
+step('annual','awaiting approval');
+step('approve','awaiting settlement');
+assert.equal(step('settle','active',true).paidThrough,'2029-04-02T12:00:00Z');
+step('chargeback','reversed');
+step('reset','no agreement');
+assert.equal(test.events.length,0);
+step('monthly','awaiting approval');
+step('approve','awaiting settlement');
+step('settle','active',true);
+step('cancel','ending',true);
+step('end','expired');
+step('annual','awaiting approval');
+step('approve','awaiting settlement');
+assert.equal(step('settle','active',true).paidThrough,'2029-02-28T12:00:00Z');
+step('close','ending',true);
+assert.throws(()=>test.act('resume'),/Unavailable/);
+step('end','closed');
+assert.throws(()=>test.act('annual'),/Unavailable/);
+console.log('Passed calendar boundaries, plan changes, opt-out, family isolation, service recovery and closure.');
+
+// A deterministic walk through the offered controls catches stale actions
+// after interrupted renewals, plan switches, account changes and closure.
+for(let seed=1;seed<=100;seed++){
+    const run=new ArchiveScenario();
+    let random=seed;
+    for(let step=0;step<90;step++){
+        let choices=run.actions();
+        if(choices.length>4)choices=choices.filter(action=>!['reset','close'].includes(action));
+        random=(Math.imul(random,1664525)+1013904223)>>>0;
+        const action=choices[random%choices.length];
+        const prior=run.events.length;
+        const state=run.act(action);
+        assert.ok(state.baseGame && state.journal && !state.multiplayerPaywall);
+        if(state.archive)assert.ok(state.paidThrough>run.at && !state.canEnroll);
+        if(state.renewal)assert.equal(state.canEnroll,false);
+        if(run.guest || !run.online){
+            assert.equal(state.archive,false);
+            assert.equal(state.paidThrough,null);
+            assert.equal(run.events.length,prior);
+        }
+    }
+}
+console.log('Passed 9,000 reproducible UI model transitions.');

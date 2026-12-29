@@ -10,7 +10,7 @@ namespace Shiosai.Editor
 {
     public static class DesktopBuild
     {
-        enum Edition { Local, Demo, Steam }
+        enum Edition { Local, Demo, Steam, Lab }
 
         [MenuItem("Shiosai/Build/macOS")]
         public static void Mac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app");
@@ -24,6 +24,9 @@ namespace Shiosai.Editor
         [MenuItem("Shiosai/Build/Offline demo/Windows x64")]
         public static void DemoWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Demo);
 
+        public static void LabMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.Lab);
+        public static void LabWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Lab);
+
         public static void SteamMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.Steam);
         public static void SteamWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Steam);
 
@@ -31,7 +34,7 @@ namespace Shiosai.Editor
         {
             bool commercial=edition==Edition.Steam, demo=edition==Edition.Demo;
             string root=System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??
-                        (commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
+                        (edition==Edition.Lab?"Builds/NetworkLab":commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
             string output=Path.Combine(root,platform);
             string appId=commercial?ReleaseBuild.RequireAppId():null;
             if((commercial || demo) && Directory.Exists(output) && Directory.GetFileSystemEntries(output).Length!=0)
@@ -48,6 +51,7 @@ namespace Shiosai.Editor
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
                 extraScriptingDefines=commercial?new[]{ReleaseBuild.Symbol}:
+                                      edition==Edition.Lab?new[]{"NSJ_NETWORK_LAB"}:
                                       demo?new[]{"NSJ_OTEMACHI_DEMO"}:System.Array.Empty<string>(),
                 target=target,locationPathName=Path.Combine(output,filename),options=BuildOptions.StrictMode
             });

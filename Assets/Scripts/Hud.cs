@@ -58,12 +58,12 @@ namespace Shiosai
         bool Button(string text,float x,float y,float w,float h,bool primary=false,string suffix="›")
         {
             Rect rect=R(x,y,w,h);
-            bool hover=rect.Contains(Event.current.mousePosition);
+            bool hover=rect.Contains(MenuPointer);
             Box(x,y,w,h,primary?(hover?Paper:Mint):(hover?0x274754:Navy),primary?1:.92f,13);
             int c=primary?Navy:Paper;
             Write(text,x+21,y,w-(suffix==""?42:64),h,h<48?16:21,c,true);
             if(suffix!="") Right(suffix,x+w-47,y-1,27,h,26,c);
-            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            return MenuButton(rect,GUIContent.none,GUIStyle.none);
         }
 
         void OnGUI()
@@ -73,9 +73,11 @@ namespace Shiosai
             scale=Mathf.Min(Screen.width/1330f,Screen.height/820f);
             width=Screen.width/scale;
             height=Screen.height/scale;
+            BeginMenuPad();
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
             if(Page==Page.Title) Title();
             else if(Page==Page.Graphics) VideoPanel();
+            else if(Page==Page.Signals)Signals();
             else if(Page==Page.Journal) Journal();
             else if(Page==Page.Atlas) Atlas();
             else if(Page==Page.Other) Other();
@@ -87,6 +89,7 @@ namespace Shiosai
                 NetworkHud();
             }
             else Menu();
+            EndMenuPad();
         }
 
         void Menu()

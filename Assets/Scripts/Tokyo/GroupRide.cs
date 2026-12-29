@@ -49,25 +49,10 @@ namespace Shiosai
                 return true;
             }
             if(p.seat!=-1)return false;
-            if(Hub(n,p))return StationBounds(p.feet);
+            if(Hub(n,p))return OtemachiWalk.ValidWalker(n,p);
             var stop=l.Stops[p.stop];
             return x>=1.8f && x<=1.7f+TokyoLayout.At(l,stop).Width && z<=l.HalfLength
                 && p.feet.y>=0 && p.feet.y<=4.01f;
-        }
-
-        static bool StationBounds(Vector3 site)
-        {
-            if(Mathf.Abs(site.y)>OtemachiPlan.Rise+.01f)return false;
-            for(int i=1;i<=2;i++)
-                if(Mathf.Abs(site.y-OtemachiPlan.HallHeight(i,site))<.04f && OtemachiPlan.InHall(i,site))return true;
-            foreach(var d in OtemachiPlan.Decks)
-            {
-                var a=d.Local(site);
-                if(Mathf.Abs(a.y)<.04f && Mathf.Abs(a.x)<d.Width/2 && Mathf.Abs(a.z)<d.Half)return true;
-            }
-            foreach(var f in OtemachiPlan.Flights)
-                if(f.Inside(site) && Mathf.Abs(site.y-f.Bottom.y-f.Elevation(site))<.05f)return true;
-            return false;
         }
 
         public static bool SameTrain(Pose a,Pose b) =>
@@ -131,6 +116,7 @@ namespace Shiosai
                 t.Feet.z=line.DoorNear(anchor.feet.z);
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
+            else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
             Trip=t;walkingTour=false;
             Show(Page.Ride);
         }
@@ -158,13 +144,12 @@ namespace Shiosai
             return true;
         }
 
-        internal void RejectSeat(int seat)
+        internal void RejectSeat(Pose rejected)
         {
-            if(InTokyo)
-            {
-                if(Trip.Seated)Trip.Use();
-            }
-            else if(Rider.Seat==seat)Rider.Unseat();
+            // A reliable denial can arrive after a move to another seat or train.
+            if(!online || !RideSession.SameClaim(LocalPose(),rejected))return;
+            if(InTokyo)Trip.Use();
+            else Rider.Unseat();
             Say("seatBusy");
         }
     }

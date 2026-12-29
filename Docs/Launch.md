@@ -1,4 +1,4 @@
-# Next Station Japan 0.4.0 · Publisher checklist
+# Next Station Japan 0.4.1 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,12 +6,15 @@
 
 | Item | Location relative to the repository |
 | --- | --- |
-| Four-line offline demo, plus Shiosai | `Builds/OtemachiDemo/Packages/` |
-| Full game for QA, including the local multiplayer transport | `Builds/SteamTest/Packages/` |
-| Unity reports and local network results | `Builds/SteamTest/Verification/` |
-| 1080p preview footage, 33 seconds, silent | `Builds/SteamTest/Passenger-trailer.mp4` |
-| Interactive comparison of four camera positions | `Builds/SteamTest/Compare.html` |
-| Uncaptioned Unity game captures, including views with the normal HUD | `Builds/SteamTest/Captures/` |
+| Local gallery, links to test results and downloads | `Builds/GroupTest/Review.html` |
+| Four-line offline demo, plus Shiosai | `Builds/GroupDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/GroupTest/Packages/` |
+| Unity reports and local network results | `Builds/GroupTest/Verification/` |
+| New Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
+| Offline subscription rehearsal | [Archive Club](../Tools/ArchiveClub.html) |
+| 0.4.0 preview footage, 33 seconds, silent | `Builds/SteamTest/Passenger-trailer.mp4` |
+| 0.4.0 comparison of four camera positions | `Builds/SteamTest/Compare.html` |
+| 0.4.0 uncaptioned Unity game captures, including views with the normal HUD | `Builds/SteamTest/Captures/` |
 | Capsule, title, icon and hero candidates | `Builds/SteamTest/Artwork/` |
 | Common brief and original independent replies | `Builds/SteamTest/Reviews/` |
 
@@ -19,11 +22,13 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed 57 Edit Mode and 5 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
+- Unity 6000.7.0f1 passed 97 Edit Mode and 5 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
 - Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, display changes and target frame rates require hardware testing.
 - Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. The group then fell to 15 successfully. This was a short headless loopback check. It provides no internet, Steam Relay, host migration, microphone, audio or long-session performance evidence.
-- The commercial code path compiled on both desktop targets using an isolated dummy identifier. The Windows packaging tool emitted local preview configuration. No SteamCMD calls, uploads, publisher account changes or real billing occurred. The dummy build is excluded from the playable packages.
-- Ten packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. A release would require an actual supported, authorized service and further testing.
+- A [three-player test](../README.md#shared-journey-rehearsal) used an isolated Mac test build. A guest received a Japanese greeting from an English-speaking host, tested mute and bilateral chat blocking, met the host in an Ōtemachi passage and lost a seat claim while staying on the train. A late guest joined the moving service and continued offline after removal. Both remaining passengers got off at Tokyo. Steam-specific membership rules still need a separate test.
+- In Unity Play Mode a virtual gamepad opened Graphics and selected Ultra, 70° field of view, zero sway and +0.2 EV. Cancelling restored the prior settings. Repeat on a physical controller and verify display changes in a standalone player.
+- In the previous 0.4.0 check, the commercial code path compiled on both desktop targets using an isolated dummy identifier. The Windows packaging tool emitted local preview configuration. No SteamCMD calls, uploads, publisher account changes or real billing occurred. The dummy build is excluded from the playable packages.
+- Ten packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. A release would require an actual supported, authorized service and further testing.
 
 ## The two commercial reviews
 

@@ -373,7 +373,7 @@ namespace Shiosai
         {
             bool solo=joinedOnce;
             StopNetwork();
-            if(Page==Page.Chat)Show(Page.Ride);
+            if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
             status=solo?"soloAfterLoss":reason;
             Say(status,6);
         }
@@ -431,7 +431,7 @@ namespace Shiosai
             if(leaving || (room.State!=Stage.Online && room.State!=Stage.Connecting))return;
             online=false;
             ClearPeers();
-            if(Page==Page.Chat)Show(Page.Ride);
+            if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
             if(pendingRemoval)return;
             if(InLobby && room.Recover(Time.unscaledTimeAsDouble))
             {

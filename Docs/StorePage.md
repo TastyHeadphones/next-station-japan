@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.0 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.4.1 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -67,7 +67,7 @@ Avoid train driving, open world, exact replica and photorealism claims. Only Ōt
 | Single-player | Yes | Finish a solo transfer, earn a journal stamp, relaunch offline and recover the stamp. Test the Shiosai pass and desk separately. |
 | Online multiplayer | Hold | With two licensed accounts on separate machines, test private invites and public discovery, boarding together, seat conflicts, chat controls, host removal and disconnection on both routes. Test the full lobby before claiming a player count. Omit PvP, split screen and online co-op badges. |
 | Steam Cloud | Hold | Verify sync and local fallback for Tokyo journal stamps and Shiosai progress on separate devices. Do not promise synchronized settings or trip position. |
-| Input | Keyboard and mouse | Gamepad movement exists. Test all menus, settings and text entry before selecting any controller badge. Leave Steam Deck, VR and achievements unclaimed. |
+| Input | Keyboard and mouse | The gamepad moves the passenger and the menu pointer. Quick chat works without typing. Repeat the full flow on physical devices, including Steam overlay and text entry, before selecting any controller badge. Leave Steam Deck, VR and achievements unclaimed. |
 | Platforms | Candidates are Windows x64 and Apple silicon macOS | Confirm each clean Steam install. Measure minimum OS, processor, memory, graphics and free space on tested machines. Record resolution and frame rate in the busiest interchange. Check signing and Mac notarization. |
 | Languages | English interface first | Verify every screen in the release build. Review Japanese, Simplified Chinese, Russian, Spanish (Spain), Portuguese (Brazil), German, French, Polish and Korean before enabling each interface field. Retain the distinction between UI translations and Japanese station signs. Leave full audio and subtitles unchecked. |
 | Purchases | Single base game | No recurring billing or paid extras in this build. Keep proposed offers and test prices out of public copy. |

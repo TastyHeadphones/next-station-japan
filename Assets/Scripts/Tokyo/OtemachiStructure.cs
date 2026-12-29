@@ -135,21 +135,35 @@ namespace Shiosai
             mount.localRotation=Quaternion.Euler(0,yaw,0);
             var clock=new ShowaMesh(finish);
             clock.Box(0,(ceiling-p.y)*.5f,0,.054f,ceiling-p.y,.046f,Nickel,Steel);
+            clock.Box(0,ceiling-p.y-.032f,0,.224f,.064f,.172f,0x54544d,Steel);
+            clock.Box(0,.368f,0,.143f,.058f,.104f,Nickel,Bright);
             clock.Panel(0,0,0,.692f,.7f,.29f,.056f,0x302e2a,Enamel);
-            clock.Panel(0,0,-.151f,.655f,.66f,.02f,.035f,Aluminium,Bright);
-            clock.Panel(0,0,-.169f,.616f,.618f,.02f,.022f,0xfff1c9,Backlit);
-            for(int k=0;k<60;k++)
+            // Passengers approach from both ends. Keep both dial faces in the
+            // housing mesh and rotate the rear hands in their own frame.
+            for(int side=-1;side<=1;side+=2)
             {
-                float a=k*Mathf.PI/30;
-                clock.Box(.269f*Mathf.Sin(a),.269f*Mathf.Cos(a),-.185f,
-                    k%5==0?.023f:.006f,k%5==0?.061f:.021f,.008f,Black,roll:-k*6);
+                clock.Panel(0,0,side*.151f,.655f,.66f,.02f,.035f,Aluminium,Bright);
+                clock.Panel(0,0,side*.169f,.616f,.618f,.02f,.022f,0xfff1c9,Backlit);
+                for(int k=0;k<60;k++)
+                {
+                    float a=k*Mathf.PI/30;
+                    clock.Box(.269f*Mathf.Sin(a),.269f*Mathf.Cos(a),side*.185f,
+                        k%5==0?.023f:.006f,k%5==0?.061f:.021f,.008f,Black,roll:-k*6);
+                }
+                clock.Tube(0,0,side*.202f,.06f,.023f,Black);
             }
-            clock.Tube(0,0,-.202f,.06f,.023f,Black);
             clock.Bake("文字盤",mount);
-            clock.Box(0,.079f,0,.029f,.191f,.007f,Black);
-            Transform hour=clock.Bake("時",mount,new(0,0,-.199f));
-            clock.Box(0,.109f,0,.017f,.267f,.006f,Black);
-            clocks.Add((hour,clock.Bake("分",mount,new(0,0,-.21f))));
+            void Hands(Transform face)
+            {
+                clock.Box(0,.079f,0,.029f,.191f,.007f,Black);
+                Transform hour=clock.Bake("時",face,new(0,0,-.199f));
+                clock.Box(0,.109f,0,.017f,.267f,.006f,Black);
+                clocks.Add((hour,clock.Bake("分",face,new(0,0,-.21f))));
+            }
+            Hands(mount);
+            var rear=Root("裏面",mount);
+            rear.localRotation=Quaternion.Euler(0,180,0);
+            Hands(rear);
         }
 
         void LampPair(float x,float y,float z,float length,bool east=false)
@@ -159,6 +173,8 @@ namespace Shiosai
             g.Box(x,y-.056f,z,.297f,.022f,length,White,Enamel,yaw:a);
             for(int s=-1;s<=1;s+=2)
             {
+                var cap=new Vector3(x,y-.083f,z)+(east?Vector3.right:Vector3.forward)*(s*(length*.5f-.015f));
+                g.Box(cap.x,cap.y,cap.z,.276f,.088f,.063f,0xc0bbaa,Enamel,yaw:a);
                 var mid=new Vector3(x,y-.089f,z)+(east?Vector3.forward:Vector3.right)*(.076f*s);
                 var span=(east?Vector3.right:Vector3.forward)*(length*.5f-.041f);
                 g.Rod(mid-span,mid+span,.032f,0xf5ffe9,Lamp,8);
@@ -321,7 +337,7 @@ namespace Shiosai
             foreach(float z in d.Posts)
             {
                 float x=d.PostX,r=d.Pair?.354f:.336f;
-                shade.Contact(x,z,r*.89f,r*.89f,.91f);
+                shade.Column(x,z,r+.012f);
                 g.Rod(new(x,0,z),new(x,h,z),r,d.Pair?Mocha:wall,d.Pair?Porcelain:Enamel,32);
                 g.Rod(new(x,0,z),new(x,.176f,z),r+.012f,0x65584f,Steel,32);
                 for(int k=0;k<2;k++)

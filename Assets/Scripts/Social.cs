@@ -81,7 +81,7 @@ namespace Shiosai
         void ClearPeers()
         {
             if(recording && steam)SteamUser.StopVoiceRecording();
-            recording=false;draft="";focusChat=true;
+            recording=false;draft="";focusChat=true;nextChat=lastChat=0;
             Trip?.LeaveGroup();
             voiceEnabled=false;
             if(Rider!=null)Rider.Occupied=_=>false;
@@ -155,14 +155,14 @@ namespace Shiosai
 
         public void ReadChat(ChatLine m)
         {
-            if(!textEnabled)return;
+            if(!textEnabled || !QuickChat.Normalize(ref m))return;
             string name;
             if(m.id==net.LocalId)name=steam?RideSession.Clean(SteamFriends.GetPersonaName()):"Passenger "+(uint)m.id;
             else if(peers.TryGetValue(m.id,out var p)&&!p.Blocked&&!p.Muted) name=p.Info.name;
             else return;
-            if(lines.Count>=5)lines.Dequeue();
-            string message=Filter(m.text,m.id==net.LocalId?0:peers[m.id].Info.user);
+            string message=m.signal==0?Filter(m.text,m.id==net.LocalId?0:peers[m.id].Info.user):L(QuickChat.Key(m.signal));
             if(message.Length==0)return;
+            if(lines.Count>=5)lines.Dequeue();
             lines.Enqueue(name+"   "+message);
             lastChat=Time.unscaledTime+8;
         }
@@ -257,7 +257,7 @@ namespace Shiosai
                     float top=y+102+row*61;
                     Peer p=pair.Value;
                     bool ignored=steam && SteamIgnored(p.Info.user);
-                    if(ignored&&!p.Blocked){p.Blocked=true;SendFilter(p);p.Voice?.Dispose();p.Voice=null;lines.Clear();}
+                    if(ignored&&!p.Blocked)ApplyFilter(p,p.Muted,true);
                     Write(p.Info.name,x,top,140,24,16);
                     var line=TokyoPresence.Line(Network1980,p.Pose);
                     bool meet=InTokyo && p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 && line!=null;
@@ -265,21 +265,10 @@ namespace Shiosai
                     {
                         string place=Route(line)+"  "+Call(line.Stops[p.Pose.stop]);
                         Write(place,x,top+23,140,21,14,Mint);
-                        if(GUI.Button(R(x,top,140,46),GUIContent.none,GUIStyle.none))MeetPassenger(p.Pose);
+                        if(MenuButton(R(x,top,140,46),GUIContent.none,GUIStyle.none))MeetPeer(pair.Key);
                     }
-                    if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))
-                    {
-                        p.Muted=!p.Muted;
-                        SendFilter(p);
-                        if(p.Muted){p.Voice?.Dispose();p.Voice=null;lines.Clear();}
-                    }
-                    if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))
-                    {
-                        p.Blocked=!p.Blocked;
-                        if(steam)RememberBlock(p.Info.user,p.Blocked);
-                        SendFilter(p);
-                        if(p.Blocked){p.Voice?.Dispose();p.Voice=null;lines.Clear();}
-                    }
+                    if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))SetMuted(pair.Key,!p.Muted);
+                    if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))SetBlocked(pair.Key,!p.Blocked);
                     if(NetworkServer.active && Button(L("kick"),x+382,top,110,45,false,""))kick=pair.Key;
                 }
                 if(kick!=-1)net.Remove(kick);
@@ -317,7 +306,7 @@ namespace Shiosai
                 Box(x,y,176,30,Navy,.82f,10);
                 Center(p.Info.name,x+9,y,158,30,15);
             }
-            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat"):"")+"     G  "+L("wave")+(steam && voiceEnabled?"     V  "+L("talk"):"");
+            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
             Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
             bool editing=Page==Page.Chat;
@@ -336,8 +325,9 @@ namespace Shiosai
             var e=Event.current;
             if(e.type==EventType.KeyDown && (e.keyCode==KeyCode.Return || e.keyCode==KeyCode.KeypadEnter))
             {
-                if(!string.IsNullOrWhiteSpace(draft))NetworkClient.Send(new ChatLine{text=draft});
-                draft=""; e.Use(); Show(Page.Ride); return;
+                e.Use();
+                if(string.IsNullOrWhiteSpace(draft) || SendText(draft)){draft="";Show(Page.Ride);}
+                return;
             }
             GUI.SetNextControlName("Chat");
             draft=GUI.TextField(R(29,height-144,564,50),draft,160,input);

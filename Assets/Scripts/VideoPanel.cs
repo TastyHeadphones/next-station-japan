@@ -65,20 +65,34 @@ namespace Shiosai
         bool Arrow(string glyph,float x,float y)
         {
             Rect hit=R(x,y,49,49);
-            bool hover=hit.Contains(Event.current.mousePosition);
+            bool hover=hit.Contains(MenuPointer);
             Box(x,y,49,49,hover?0x526269:0x1b2529,1,4);
             Center(glyph,x,y-2,49,49,27,hover?Brass:Linen);
-            return GUI.Button(hit,GUIContent.none,GUIStyle.none);
+            return MenuButton(hit,GUIContent.none,GUIStyle.none);
         }
 
-        int VideoRow(string key,string value,float x,float y,int option,int count)
+        int VideoRow(string key,string value,float x,float y,int option,int count,bool wrap=true)
         {
             Box(x,y,512,49,0x263235,.95f,4);
             Write(L(key),x+16,y,213,49,18,Linen);
             Center(value,x+286,y,164,49,17,Brass);
-            if(Arrow("‹",x+231,y))return (option+count-1)%count;
-            if(Arrow("›",x+463,y))return (option+1)%count;
+            if(Arrow("‹",x+231,y))return wrap?(option+count-1)%count:Mathf.Max(0,option-1);
+            if(Arrow("›",x+463,y))return wrap?(option+1)%count:Mathf.Min(count-1,option+1);
             return option;
+        }
+
+        void CameraPanel()
+        {
+            float x=width*.962f-544,y=height*.5f+104;
+            Box(x-32,y,576,271,Charcoal,.975f,8);
+            Box(x-32,y,7,271,Rust,1,4);
+            Write(L("camera"),x,y+9,510,51,25,Linen,true);
+            Box(x,y+63,512,2,0x37454b);
+            preview.angleStep=VideoRow("fieldOfView",preview.FieldOfView+"°",x,y+81,preview.angleStep+4,10,false)-4;
+            int motion=Mathf.RoundToInt(preview.Motion*100);
+            preview.motionReduction=2-VideoRow("cameraMotion",motion==0?L("off"):motion+"%",x,y+137,2-preview.motionReduction,3,false);
+            string ev=preview.Exposure.ToString("+0.0;-0.0;0.0",System.Globalization.CultureInfo.InvariantCulture)+" EV";
+            preview.exposureStep=VideoRow("exposure",ev,x,y+193,preview.exposureStep+8,17,false)-8;
         }
 
         void VideoPanel()
@@ -110,9 +124,9 @@ namespace Shiosai
             {
                 float a=x+130*i;
                 Rect hit=R(a,y+132,122,46);
-                Box(a,y+132,122,46,i==preset?Linen:hit.Contains(Event.current.mousePosition)?0x414b4d:0x2c383a,1,5);
+                Box(a,y+132,122,46,i==preset?Linen:hit.Contains(MenuPointer)?0x414b4d:0x2c383a,1,5);
                 Center(L(Levels[i]),a+6,y+132,110,46,17,i==preset?Charcoal:Linen);
-                if(GUI.Button(hit,GUIContent.none,GUIStyle.none))preview=VideoSettings.Preset(i,preview.frameRate);
+                if(MenuButton(hit,GUIContent.none,GUIStyle.none))preview=preview.WithQuality(i);
             }
             float b=y+197;
             preview.scale=VideoRow("renderScale",VideoSettings.Percent[preview.scale]+"%",x,b,preview.scale,VideoSettings.Percent.Length);
@@ -133,6 +147,7 @@ namespace Shiosai
                 Write(L("displayMode"),x+16,b+392,213,49,18,Fog);
                 Center("Unity Editor",x+286,b+392,164,49,16,Fog);
             }
+            CameraPanel();
             Box(x,y+656,512,2,0x37454b);
             if(TicketButton(L("cancel"),x,y+676,145,51,false,"")){Show(Page.Options);return;}
             if(TicketButton(L("resetGraphics"),x+152,y+676,162,51,false,""))

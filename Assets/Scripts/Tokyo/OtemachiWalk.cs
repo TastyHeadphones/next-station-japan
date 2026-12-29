@@ -5,7 +5,7 @@ namespace Shiosai
 {
     // Keep the player in station coordinates through a transfer, including when
     // the rolling stock, longitudinal axis and origin change under the camera.
-    public sealed class OtemachiWalk
+    public sealed partial class OtemachiWalk
     {
         readonly TokyoTrip trip;
         Deck deck;
@@ -50,7 +50,9 @@ namespace Shiosai
             trip.Feet=Track(p);
         }
 
-        bool FloorClear(Vector3 p,float pad)
+        bool FloorClear(Vector3 p,float pad) => FloorClear(deck,hall,p,pad);
+
+        static bool FloorClear(Deck deck,int hall,Vector3 p,float pad)
         {
             if(hall==0)
             {

@@ -1,0 +1,162 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Shiosai.Tests
+{
+    public sealed class OtemachiMeetTests
+    {
+        TokyoNetwork network;
+
+        [SetUp]
+        public void BuildNetwork() => network=new TokyoNetwork();
+
+        TokyoTrip Start(string code,int sign=1)
+        {
+            var line=network.Line(code);
+            var trip=new TokyoTrip(line,line.Index("大手町"),sign);
+            trip.SyncTo(780);
+            return trip;
+        }
+
+        Pose At(string code,Vector3 point,float yaw=0,int direction=1)
+        {
+            var pose=TokyoPresence.Describe(Start(code,direction));
+            pose.feet=point;
+            pose.yaw=yaw;
+            return pose;
+        }
+
+        TokyoTrip Meet(Pose anchor,string fromLine)
+        {
+            var target=Start(fromLine);
+            Assert.That(OtemachiWalk.ValidWalker(network,anchor),Is.True,$"Anchor {anchor.feet}");
+            Assert.That(OtemachiWalk.TryMeet(target,anchor),Is.True);
+            target.SyncTo(780);
+            var result=TokyoPresence.Describe(target);
+            Assert.That(result.route,Is.EqualTo(anchor.route));
+            Assert.That(result.direction,Is.EqualTo(anchor.direction));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(anchor.yaw,result.yaw)),Is.LessThan(.01f));
+            Assert.That(Vector3.Distance(anchor.feet,result.feet),Is.InRange(.66f,1.16f));
+            Assert.That(OtemachiWalk.ValidWalker(network,result),Is.True);
+            Assert.That(TokyoPresence.Valid(network,result,780),Is.True);
+            Assert.That(TokyoPresence.Nearby(network,anchor,result,780),Is.True);
+            return target;
+        }
+
+        [TestCase("M",1,"M")]
+        [TestCase("M",-1,"I")]
+        [TestCase("I",1,"C")]
+        [TestCase("I",-1,"M")]
+        [TestCase("T",1,"I")]
+        [TestCase("T",-1,"T")]
+        [TestCase("C",1,"T")]
+        [TestCase("C",-1,"M")]
+        public void MeetOnActivePlatformAndKeepCompassBearing(string code,int sign,string fromLine)
+        {
+            var anchor=TokyoPresence.Describe(Start(code,sign));
+            anchor.yaw=721.65f;
+            var guest=Meet(anchor,fromLine);
+            Assert.That(guest.Hub.OnPlatform);
+            Assert.That(guest.Hub.Level,Is.EqualTo(code=="T"?3:2));
+            Assert.That(guest.Feet.y,Is.EqualTo(0).Within(.001f));
+            if(code=="M")Assert.That((guest.Hub.Position.x-212)*sign,Is.GreaterThan(3));
+        }
+
+        [TestCase(1,219.34f)]
+        [TestCase(-1,205.88f)]
+        public void DescendTheCorrectMarunouchiStair(int sign,float x)
+        {
+            var guest=Meet(At("M",new Vector3(x,1.32f,199.44f),0,sign),"T");
+            Assert.That(guest.Hub.OnStairs);
+            guest.Walk(Vector2.up,5);
+            Assert.That(guest.Hub.OnPlatform);
+            Assert.That(guest.Direction,Is.EqualTo(sign));
+            Assert.That(guest.Hub.Position.z,Is.GreaterThan(202));
+        }
+
+        [TestCase("C","I",72,5.28f,0,1)]
+        [TestCase("M","M",172,5.28f,106,1)]
+        [TestCase("I","T",254,-.96f,-1.2f,2)]
+        [TestCase("T","C",247.44f,-.48f,-1.2f,2)]
+        public void RestoreHallInsteadOfNearestPlatform(string code,string fromLine,
+            float x,float y,float z,int level)
+        {
+            var guest=Meet(At(code,new Vector3(x,y,z)),fromLine);
+            Assert.That(guest.InPassage);
+            Assert.That(guest.Hub.Level,Is.EqualTo(level));
+            Assert.That(guest.Hub.Position.y,Is.EqualTo(y).Within(.003f));
+            Assert.That(guest.Use(),Is.EqualTo(Action.None));
+            Assert.That(guest.Hub.OnStairs,Is.EqualTo(x==247.44f));
+        }
+
+        [TestCase(-2.6f)]
+        [TestCase(-5.3f)]
+        public void SharedBankStairPreservesLaneAndOpensIntoUpperHall(float z)
+        {
+            var guest=Meet(At("T",new Vector3(190.6f,2.64f,z),-90),"M");
+            Assert.That(guest.Hub.OnStairs);
+            Assert.That(Mathf.Sign(guest.Hub.Position.z+4),Is.EqualTo(Mathf.Sign(z+4)));
+            guest.Walk(Vector2.up,8);
+            Assert.That(guest.Hub.OnStairs,Is.False);
+            Assert.That(guest.InPassage);
+            Assert.That(guest.Hub.Level,Is.EqualTo(1));
+            Assert.That(guest.Hub.Position.y,Is.EqualTo(5.28f).Within(.001f));
+        }
+
+        [Test]
+        public void KeepTheMovingBeltSeparateFromItsStationaryStair()
+        {
+            var belt=Meet(At("C",new Vector3(-1.8f,4*5.28f/11.2f,17),180),"M");
+            var stairs=Meet(At("C",new Vector3(.8f,4*2.64f/5.12f,17),180),"C");
+            Assert.That(belt.Hub.OnEscalator);
+            Assert.That(stairs.Hub.OnEscalator,Is.False);
+            float start=belt.Hub.Position.z;
+            var fixedAt=stairs.Hub.Position;
+            belt.SyncTo(782,2);
+            stairs.SyncTo(782,2);
+            Assert.That(belt.Hub.Position.z,Is.EqualTo(start-.96f).Within(.002f));
+            Assert.That(stairs.Hub.Position,Is.EqualTo(fixedAt));
+        }
+
+        void Reject(Pose pose)
+        {
+            var guest=Start("I");
+            var before=TokyoPresence.Describe(guest);
+            Assert.That(OtemachiWalk.ValidWalker(network,pose),Is.False,$"Accepted {pose.feet}");
+            Assert.That(OtemachiWalk.TryMeet(guest,pose),Is.False);
+            Assert.That(TokyoPresence.Describe(guest),Is.EqualTo(before));
+            Assert.That(guest.Hub.OnPlatform);
+        }
+
+        [Test]
+        public void RejectWallsGatesColumnsRailingsWrongDeckAndMissingFloor()
+        {
+            Reject(At("M",new Vector3(212,5.28f,201))); // ticket office
+            Reject(At("M",new Vector3(217.24f,0,238))); // platform column
+            Reject(At("M",new Vector3(205.88f,0,238))); // opposite side
+            Reject(At("M",new Vector3(219.34f,0,199))); // beneath stairs
+            Reject(At("T",new Vector3(206.07f,0,0))); // gate
+            Reject(At("T",new Vector3(254,0,1))); // above underpass
+            Reject(At("T",new Vector3(247.44f,-.48f,0))); // centre rail
+            Reject(At("T",new Vector3(247.44f,-.48f,3.8f))); // side rail
+            Reject(At("T",new Vector3(190.6f,2.64f,-4))); // divided stair
+            Reject(At("C",new Vector3(-1.04f,4*2.64f/5.12f,17))); // escalator divider
+            Reject(At("C",new Vector3(.8f,5.28f,17))); // open stairwell
+            Reject(At("I",new Vector3(172,5.28f,500))); // outside station
+        }
+
+        [Test]
+        public void RejectInvalidPoseWithoutMovingOrRotatingTheGuest()
+        {
+            var valid=TokyoPresence.Describe(Start("M"));
+            var p=valid;p.yaw=float.NaN;Reject(p);
+            p=valid;p.yaw=float.MaxValue;Reject(p);
+            p=valid;p.feet.z=float.PositiveInfinity;Reject(p);
+            p=valid;p.route=0;Reject(p);
+            p=valid;p.direction=0;Reject(p);
+            p=valid;p.stop=ushort.MaxValue;Reject(p);
+            p=valid;p.riding=true;Reject(p);
+            p=valid;p.seat=1;Reject(p);
+        }
+    }
+}

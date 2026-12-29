@@ -18,7 +18,14 @@ namespace Shiosai
             System.Array.Fill(mask,(byte)255);
         }
 
-        public void Contact(float x,float z,float rx,float rz,float intensity=.74f)
+        public void Column(float x,float z,float radius)
+        {
+            // A short dense core at the base plate and a softer, circular
+            // footprint from the light arriving from both rows of tubes.
+            Contact(x,z,radius,radius,.97f,true);
+        }
+
+        public void Contact(float x,float z,float rx,float rz,float intensity=.74f,bool round=false)
         {
             int x0=Mathf.Max(0,Mathf.FloorToInt((x-rx-left-2)*scale));
             int x1=Mathf.Min(width,Mathf.CeilToInt((x+rx-left+2)*scale));
@@ -33,6 +40,12 @@ namespace Shiosai
                     float r=Mathf.Sqrt(dx*dx+dz*dz);
                     int idx=j*width+i;
                     float shade=intensity/(1+r*(5+6*r));
+                    if(round)
+                    {
+                        float a=(i+.5f)/scale+left-x,b=(j+.5f)/scale+bottom-z;
+                        float d=Mathf.Max(0,Mathf.Sqrt(a*a+b*b)-rx);
+                        shade=intensity*(.66f/(1+d*10)+.34f/(1+d*d*5));
+                    }
                     mask[idx]=(byte)Mathf.Min(mask[idx],255*(1-shade));
                 }
             }

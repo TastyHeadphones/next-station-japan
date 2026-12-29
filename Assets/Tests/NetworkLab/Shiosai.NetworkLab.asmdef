@@ -1,0 +1,6 @@
+{
+    "name": "Shiosai.NetworkLab",
+    "references": ["Shiosai", "Mirror"],
+    "defineConstraints": ["NSJ_NETWORK_LAB", "!NSJ_STEAM_RELEASE", "!NSJ_OTEMACHI_DEMO", "!UNITY_EDITOR"],
+    "autoReferenced": false
+}

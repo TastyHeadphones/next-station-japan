@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -119,12 +119,13 @@ namespace Shiosai
                 matches.Clear();
                 status=null;
             }
-            if(next==Page.Pause || next==Page.Chat)hidden=false;
+            if(next is Page.Pause or Page.Chat or Page.Signals)hidden=false;
             if(next==Page.Options || next==Page.Together) back=Playing?Page.Pause:Page.Title;
             Page=next;
             bool look=next==Page.Ride;
             Cursor.lockState=look?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=!look;
+            MenuPadPage();
             GUIFocusReset();
         }
 
@@ -132,7 +133,7 @@ namespace Shiosai
         {
             switch(Page)
             {
-                case Page.Chat: case Page.Pause: Show(Page.Ride); break;
+                case Page.Signals: case Page.Chat: case Page.Pause: Show(Page.Ride); break;
                 case Page.Ride: Show(Page.Pause); break;
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
@@ -199,15 +200,23 @@ namespace Shiosai
             VideoTick();
             float dt=Time.deltaTime;
             var pad=Gamepad.current;
+            MenuPadTick(pad);
             if(Playing && (online || Page==Page.Ride)) Clock+=dt;
             moving=false;
             if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();
             else if(Page==Page.Board && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
-            else if(Overview && Press(Key.M))Back();
+            else if(Overview && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
             else if(Page==Page.Title && Press(Key.M))OpenAtlas();
-            else if((Page==Page.Title || Overview) && (Press(Key.Enter)||pad?.buttonSouth.wasPressedThisFrame==true))
+            else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
                 Visit(selected.Code,selected.Stops[start].Name,sign);
             else if(Page==Page.Ride && online && textEnabled && Press(Key.T))Show(Page.Chat);
+            else if(Page==Page.Ride && online && textEnabled && (Press(Key.Q)||pad?.rightShoulder.wasPressedThisFrame==true))Show(Page.Signals);
+            else if(Page==Page.Signals && (Press(Key.Q)||pad?.rightShoulder.wasPressedThisFrame==true))Back();
+            else if(Page==Page.Signals && Keyboard.current!=null)
+            {
+                for(int i=0;i<QuickChat.Count;i++)
+                    if(Press((Key)((int)Key.Digit1+i)) && SendSignal((byte)(i+1))){Show(Page.Ride);break;}
+            }
             else if(Page==Page.Ride && InTokyo && Press(Key.J))Show(Page.Journal);
             else if(Page==Page.Ride && InTokyo)CityInput(pad,dt);
             else if(Page==Page.Ride)
@@ -258,10 +267,10 @@ namespace Shiosai
             }
             else
             {
-                rig.Lens.FieldOfView=ThirdPerson?66:68;
-                float sway=Rider.Riding?state.Speed*.00066f:0;
+                rig.Lens.FieldOfView=Video.FieldOfView-(ThirdPerson?2:0);
+                float sway=Rider.Riding?state.Speed*.00066f*Video.Motion:0;
                 Vector3 eye=Position+Rider.Eye + new Vector3(Mathf.Sin(Time.time*1.8f)*sway,
-                    moving?Mathf.Sin(step*2)*.024f:Mathf.Sin(Time.time*1.7f)*.004f,0);
+                    (moving?Mathf.Sin(step*2)*.024f:Mathf.Sin(Time.time*1.7f)*.004f)*Video.Motion,0);
                 var q=Quaternion.Euler(Rider.Pitch,Rider.Yaw,sway*18*Mathf.Sin(Time.time*1.33f));
                 if(ThirdPerson)
                 {

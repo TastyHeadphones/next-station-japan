@@ -21,6 +21,27 @@ namespace Shiosai.Tests
             }
         }
 
+        [Test]
+        public void CameraControlsAreIndependentOfQualityAndCompatibleWithEarlierSaves()
+        {
+            var config=VideoSettings.Decode("{\"detail\":1,\"scale\":3,\"aa\":2,\"frameRate\":1}");
+            Assert.That(config.detail,Is.EqualTo(1));
+            Assert.That(config.FieldOfView,Is.EqualTo(66));
+            Assert.That(config.Motion,Is.EqualTo(1));
+            Assert.That(config.Exposure,Is.Zero);
+            config.angleStep=5;config.motionReduction=2;config.exposureStep=-8;
+            config=config.WithQuality(3);
+            Assert.That(config.Valid);
+            Assert.That(config.Quality,Is.EqualTo(3));
+            Assert.That(config.Motion,Is.Zero);
+            Assert.That(config.FieldOfView,Is.EqualTo(86));
+            Assert.That(config.Exposure,Is.EqualTo(-.8f).Within(.0001f));
+            Assert.That(VideoSettings.Decode(JsonUtility.ToJson(config)),Is.EqualTo(config));
+        }
+
+        [TestCase("{\"detail\":1,\"frameRate\":2,\"angleStep\":-5}")]
+        [TestCase("{\"detail\":1,\"frameRate\":2,\"motionReduction\":3}")]
+        [TestCase("{\"detail\":1,\"frameRate\":2,\"exposureStep\":9}")]
         [TestCase(null)]
         [TestCase("")]
         [TestCase("{}")]

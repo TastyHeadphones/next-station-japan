@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.4.0 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
+**0.4.1 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
 
 ![The central stairs and up escalator at Ōtemachi](Docs/OtemachiChiyoda.png)
 
@@ -61,10 +61,13 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Advance a Tokyo ride or skip a wait in solo play | F | X |
 | Wave | G | Left bumper |
 | Menu and back | Esc | Start or B |
+| Select an item in a menu | Move the mouse and click | Either stick, D-pad for fine movement, A to select |
+| Scroll through lines and stations | Mouse wheel | Bumpers or triggers over a list |
+| Localized quick chat in a group | Q, then 1–8 or click | Right bumper, point and press A |
 | Send text to the session | T, type, Enter | — |
 | Talk to passengers within 12 m over Steam | Enable voice in Chat & privacy, then hold V while the ride has focus | — |
 
-Menus currently use a pointer. **Settings** lets you select a language, starting light, season, weather, sound level, look sensitivity and jacket. Select the sound row to cycle to 0% for silence. Settings, stamps and journey count are stored locally using PlayerPrefs. The day pass and current position reset on a new journey.
+Move the mouse to switch back from the controller pointer. A first press of A in a menu can reveal the pointer. On the title screen A starts a journey immediately. **Settings** lets you select a language, starting light, season, weather, sound level, look sensitivity and jacket. Select the sound row to cycle to 0% for silence. Settings, stamps and journey count are stored locally using PlayerPrefs. The day pass and current position reset on a new journey.
 
 One in-game hour takes six real minutes. Choose dawn, daytime, golden hour or night. Changing weather cycles through clear skies, rain and snow every 95 simulated seconds. Seasons are selectable independently. Set the environment before hosting a shared ride.
 
@@ -81,7 +84,7 @@ Open **Settings → Graphics** from the title or pause menu. Use the presets as 
 | High | 100% | MSAA 4× | 2048 | 960 × 540 |
 | Ultra | 125% | MSAA 4× + SMAA | 4096 | 1440 × 810 |
 
-Set render scale from 67% to 150% to change the internal image resolution. High and Ultra increase material filtering and reflection sampling. The reflection control applies on Tokyo platforms. Adjust bloom and choose 30, 60, 90, 120, 144 FPS, uncapped rendering or VSync. Preset changes keep the selected frame limit. The FPS readout reflects the current view. It does not establish a minimum hardware specification.
+Set render scale from 67% to 150% to change the internal image resolution. High and Ultra increase material filtering and reflection sampling. The reflection control applies on Tokyo platforms. Adjust bloom and choose 30, 60, 90, 120, 144 FPS, uncapped rendering or VSync. The camera controls adjust vertical field of view from 50° to 86°, exposure by up to 0.8 EV either way, and sway to 100%, 50% or off. Preset changes keep the selected frame limit and camera settings. The FPS readout reflects the current view. It does not establish a minimum hardware specification.
 
 ## Editor setup
 
@@ -128,7 +131,25 @@ For a visual test, launch the executable twice with the following arguments, in 
 | Host | `-nsj-host` |
 | Guest | `-nsj-client 127.0.0.1` |
 
-For a Tokyo ride append `-nsj-tokyo` on both computers. Move both players, wave and send a chat message. On Shiosai validate tickets separately. On either route, board the same service and try to occupy the same seat. Check that only one passenger gets it. From **Esc → Travel together**, test mute, block and host removal. The automated check covers connections and avatar exchange only. The local transport bypasses Steam identity, matchmaking, relay, voice and Cloud.
+For a Tokyo ride append `-nsj-tokyo` on both computers. Move both players, wave and send a chat message. On Shiosai validate tickets separately. On either route, board the same service and try to occupy the same seat. Check that only one passenger gets it. From **Esc → Travel together**, test mute, block and host removal. The capacity check measures connections, avatar visibility and roster updates. Use the separate rehearsal below for passenger interactions. The local transport bypasses Steam identity, matchmaking, relay, voice and Cloud.
+
+### Shared journey rehearsal
+
+In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. The protocol changed in 0.4.1. Everyone needs the same build.
+
+A separate test player runs a three-process rehearsal over loopback. Close other local groups using UDP port 27831 first. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
+
+```sh
+export NSJ_BUILD_ROOT="$PWD/Builds/NetworkLab"
+mkdir -p "$NSJ_BUILD_ROOT"
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" -buildTarget StandaloneOSX \
+  -executeMethod Shiosai.Editor.DesktopBuild.LabMac -logFile "$NSJ_BUILD_ROOT/lab.log"
+python3 -B Tools/check_journey.py \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --report "$NSJ_BUILD_ROOT/journey.json"
+```
+
+For Windows, use `StandaloneWindows64`, `LabWindows` and `Windows/Next Station Japan.exe`. The lab assembly is included only with `NSJ_NETWORK_LAB`. Packaging rejects it. The rehearsal checks localized delivery, rate limiting, mute and block, a rendezvous in the transfer hall, one contested seat, boarding a moving service through a late join, host removal, offline continuation and two arrivals at Tokyo. It uses the same transport and passenger code as local QA. Its local files coordinate steps and record observations. They never synchronize train or passenger state.
 
 ### Steam peer-to-peer test
 
@@ -157,7 +178,7 @@ do
 done
 ```
 
-The 57 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Five Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass and graphics preview. Long rides use simulated time.
+The 97 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Five Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass and graphics preview. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -199,7 +220,7 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 ## Verification and release scope
 
-Version 0.4.0 passed 57 Edit Mode and 5 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version 0.4.1 passed 97 Edit Mode and 5 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars and responded to a departure. Steam identities, lobby recovery, internet performance, real voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

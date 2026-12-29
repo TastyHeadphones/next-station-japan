@@ -25,8 +25,8 @@ namespace Shiosai
     }
     public struct Introduction : NetworkMessage { public int id; public string name; public ulong user; }
     public struct Goodbye : NetworkMessage { public int id; }
-    public struct SeatTaken : NetworkMessage { public int seat; }
-    public struct ChatLine : NetworkMessage { public int id; public string text; }
+    public struct SeatTaken : NetworkMessage { public Pose rejected; }
+    public struct ChatLine : NetworkMessage { public int id; public byte signal; public string text; }
     public struct VoiceFrame : NetworkMessage { public int id; public byte[] bytes; }
 
     public sealed class RideSession : NetworkManager
@@ -95,7 +95,7 @@ namespace Shiosai
             NetworkClient.RegisterHandler<ChatLine>(Game.ReadChat);
             NetworkClient.RegisterHandler<VoiceFrame>(Game.Hear);
             NetworkClient.RegisterHandler<Pose>(Game.See);
-            NetworkClient.RegisterHandler<SeatTaken>(m=>Game.RejectSeat(m.seat));
+            NetworkClient.RegisterHandler<SeatTaken>(m=>Game.RejectSeat(m.rejected));
         }
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
@@ -203,9 +203,16 @@ namespace Shiosai
 
         public static bool Newer(uint value,uint old)=>unchecked((int)(value-old))>0;
 
+        public static bool SameClaim(Pose current,Pose rejected)
+        {
+            if(!current.riding || !rejected.riding || current.route!=rejected.route ||
+                current.seat<0 || current.seat!=rejected.seat)return false;
+            return current.route==0 || TokyoPresence.Conflict(current,rejected);
+        }
+
         void Reject(NetworkConnectionToClient c,Pose p)
         {
-            if(Accept(p.id,blockedUntil,.5f))c.Send(new SeatTaken{seat=p.seat});
+            if(Accept(p.id,blockedUntil,.5f))c.Send(new SeatTaken{rejected=p});
         }
 
         void Publish(Pose p)
@@ -217,10 +224,8 @@ namespace Shiosai
 
         void ReceiveChat(NetworkConnectionToClient c,ChatLine m)
         {
-            if(!Accept(c.connectionId,chatAfter,.65f)||string.IsNullOrWhiteSpace(m.text)||m.text.Length>160) return;
+            if(!Accept(c.connectionId,chatAfter,.65f) || !QuickChat.Normalize(ref m))return;
             m.id=c.connectionId;
-            m.text=Clean(m.text);
-            if(m.text.Length==0)return;
             foreach(var id in members.Keys)
                 if(privacy.Allows(m.id,id,false) && NetworkServer.connections.TryGetValue(id,out var recipient))
                     recipient.Send(m);

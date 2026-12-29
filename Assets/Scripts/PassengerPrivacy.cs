@@ -45,6 +45,41 @@ namespace Shiosai
             NetworkClient.Send(new PeerFilter{peer=p.Info.id,user=p.Info.user,muted=p.Muted,blocked=p.Blocked});
         }
 
+        void ApplyFilter(Peer p,bool mute,bool block)
+        {
+            p.Muted=mute;
+            p.Blocked=block;
+            SendFilter(p);
+            if(!mute && !block)return;
+            p.Voice?.Dispose();
+            p.Voice=null;
+            lines.Clear();
+            if(block && p.Model!=null)p.Model.Body.gameObject.SetActive(false);
+        }
+
+        public bool SetMuted(int id,bool mute)
+        {
+            if(!online || !peers.TryGetValue(id,out var p))return false;
+            ApplyFilter(p,mute,p.Blocked);
+            return true;
+        }
+
+        public bool SetBlocked(int id,bool block)
+        {
+            if(!online || !peers.TryGetValue(id,out var p) || steam && SteamIgnored(p.Info.user))return false;
+            if(steam)RememberBlock(p.Info.user,block);
+            ApplyFilter(p,p.Muted,block);
+            return true;
+        }
+
+        public bool MeetPeer(int id)
+        {
+            if(!online || !InTokyo || !peers.TryGetValue(id,out var p) || !p.Seen || p.Blocked ||
+                Time.unscaledTime-p.SeenAt>=4 || !TokyoPresence.Valid(Network1980,p.Pose,RailTime))return false;
+            MeetPassenger(p.Pose);
+            return true;
+        }
+
         void SafetyPanel(float x,float y)
         {
             if(Button(L("voice")+"    "+L(voiceEnabled?"on":"off"),x,y,492,53,false,""))

@@ -9,8 +9,10 @@ namespace Shiosai
     {
         readonly Light sun;
         readonly Bloom glow;
+        readonly ColorAdjustments grade;
         public void Configure(VideoSettings settings)
         {
+            grade.postExposure.value=.06f+settings.Exposure;
             glow.active=settings.bloom;
             glow.highQualityFiltering.value=settings.detail>=2;
             sun.shadows=settings.shadow switch {0=>LightShadows.None,1=>LightShadows.Hard,_=>LightShadows.Soft};
@@ -39,7 +41,7 @@ namespace Shiosai
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             post.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             glow=post.profile.Add<Bloom>(true);
-            var grade=post.profile.Add<ColorAdjustments>(true);
+            grade=post.profile.Add<ColorAdjustments>(true);
             grade.contrast.value=6;
             grade.saturation.value=2;
             grade.postExposure.value=.06f;

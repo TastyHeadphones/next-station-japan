@@ -131,6 +131,22 @@ In the calculator the club opens after the base year, to its 9,200 retained owne
 
 ### Offline QA
 
+Open [ArchiveClub.html](../Tools/ArchiveClub.html) directly from a local checkout, with [ArchiveClub.js](../Tools/ArchiveClub.js) and [ArchiveModel.js](../Tools/ArchiveModel.js) beside it. The passenger view and support desk show two perspectives on the same fictional account. The page simulates reports in memory, makes no service calls, takes no personal or payment details and forgets the session on reload. **Start over** resets the entire scenario, including the owner’s history, in every view.
+
+Use the following rehearsal to check comprehension with a passenger and a support tester. Ask the passenger to predict the next payment, access and cancellation outcome before the tester changes a report. Record misunderstandings separately from stated purchase interest. These fictional actions cannot establish demand or authorize real billing.
+
+| Case | Exercise | Expected evidence |
+| --- | --- | --- |
+| First visit | Choose **Stay with base**. Compare plans, review monthly and decline. | Base access and journal remain available. There is no settlement or recurring charge. |
+| Onboarding | Review monthly, simulate approval, go offline, reconnect and confirm payment in the desk. | Approval remains pending until confirmation. No second agreement is offered. The first term ends at noon UTC on 29 February 2028. |
+| Cancellation or switch | Cancel renewal. Try resuming, cancel again, advance to term end, then select and approve annual. | No overlapping terms. The simulated annual term starting on leap day ends at noon UTC on 28 February 2029. |
+| Failed payment | Fail renewal, inspect **Simulated reports**, then recover in two days. | Access pauses at the exclusive paid endpoint. Only the new settlement restores it. The two-day delay is an example, separate from any Steam retry schedule. |
+| Reversal | Confirm a refund or chargeback on the active term. Return to the base game or review a fresh agreement. | The affected archive term ends immediately. No automatic resubscription. The report represents an already confirmed outcome. Only Steam can determine refund eligibility. |
+| Family or account change | While active, switch to **Family member** and back. | The example assumes a valid shared base copy. The second account sees no owner charges, controls or club access. Confirm the precise eligibility of each package against [Steam Families](https://help.steampowered.com/en/faqs/view/054C-3167-DD7F49D4) and with Valve before launch. |
+| Wind-down | Close the service on a paid term, then reach term end. | Current access survives until expiry. Renewal, resumption and new signups stop. |
+
+The prototype starts at **31 January 2028, 12:00 UTC**. It restores the original billing day after short months and uses a new anniversary for a late recovery. The dates, USD quotes, reversal outcomes and borrower rules are test inputs. Real support must reconcile actual terms with Steam and avoid estimating dates from a device clock. Check the [renewable subscription refund conditions](https://store.steampowered.com/steam_refunds/) and [recurring agreement guide](https://partner.steamgames.com/doc/features/microtransactions/recurring_billing) before adopting any customer-facing wording.
+
 With a modern Node.js installation, run these checks from the repository root. They use no network, transactions, secrets or customer data.
 
 ```sh
@@ -138,6 +154,8 @@ node Tools/test_revenue.cjs
 node Tools/ArchiveClub.cjs
 node Tools/test_archive_club.cjs
 ```
+
+For an optional browser check, pass a local Chrome or Chromium executable to `node Tools/test_archive_browser.cjs "/path/to/browser"`. The script uses a disposable muted headless profile. It checks the runtime flows, focus and layout at 320, 375, 860 and 1,280 pixels. Setting `ARCHIVE_CAPTURE_DIR` to an existing directory also writes screenshots there. Manually verify screen reader behavior, visual contrast and focus order on target systems.
 
 [ArchiveClub.cjs](../Tools/ArchiveClub.cjs) replays a synthetic service ledger including the leap-year monthly term, an offline visit, renewal, cancellation, a later plan switch, refund and closure. An optional JSON filename supplies `account`, `serverAsOf`, `online` and `events`. Copy the fixture fields in [the tests](../Tools/test_archive_club.cjs). Only the synthetic app name and two USD test quotes are valid. The service's local sequence provides duplicate detection, and missing events withhold access. Fixture dates use explicit UTC seconds. Invalid or inconsistent events raise an error. This simulator is isolated from Unity and has no authority to sell anything or grant actual entitlements.
 

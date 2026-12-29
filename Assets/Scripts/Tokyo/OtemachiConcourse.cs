@@ -110,7 +110,7 @@ namespace Shiosai
 
         // Short opposing flights in the public promenade between the two Tōzai
         // ticket halls. The tunnel above is straight across the walking route.
-        void Underpass(OtemachiShadows shade)
+        void Underpass(Transform parent,OtemachiShadows shade)
         {
             const float width=8.2f, bottom=-Drop-.12f;
             const int stone=0xb4b1a4, trim=0x407a84;
@@ -132,6 +132,19 @@ namespace Shiosai
             for(int s=-1;s<=1;s+=2)
             {
                 float edge=Crossing+s*TunnelHalf;
+                // The signs repeat the next choice from either side of the dip.
+                Sign(parent,new(edge+s*.1f,0,0),s<0?90:-90,
+                    s<0?"T":"MCI",s<0?"↑":"↑↑↑");
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float centre=side*3.13f;
+                    g.Box(edge+s*.023f,2.52f,centre,.059f,.413f,1.097f,Nickel,Bright);
+                    g.Box(edge+s*.057f,2.52f,centre,.017f,.359f,1.046f,0x292b28,Steel);
+                    for(int vane=-3;vane<=3;vane++)
+                        g.Box(edge+s*.073f,2.52f+vane*.047f,centre,.052f,.017f,1.033f,
+                            0x9f9d94,Steel,roll:19*s);
+                }
+                PromenadeArt(s);
                 g.Box(edge,SoffitY+.072f,0,.063f,.144f,width,0x665d53,Steel);
                 g.Box(edge+s*.04f,SoffitY+.138f,0,.022f,.046f,width,0xd4a94f,Enamel);
                 g.Box(edge+s*.012f,SoffitY+.25f,0,.036f,.065f,width,Nickel,Bright);
@@ -169,6 +182,7 @@ namespace Shiosai
                     g.Box(x+s*.027f,h-.014f,0,.069f,.032f,width,Nickel,Steel);
                     g.Box(x+s*.041f,h+.005f,0,.031f,.009f,width,0x474743,Grip);
                     g.Box(x+s*.068f,h+.004f,0,.009f,.008f,width,0x504c45,Grip);
+                    shade.Contact(x-s*.045f,0,.014f,width/2,.33f);
                     for(int side=-1;side<=1;side+=2)
                         g.Box(x+s*run/2,h+.106f,side*width/2,run,.212f,.066f,0x625449,Steel);
                 }
@@ -207,7 +221,7 @@ namespace Shiosai
             {
                 xs.Add(Crossing-Shoulder);
                 xs.Add(Crossing+Shoulder);
-                Underpass(shade);
+                Underpass(parent,shade);
             }
             foreach(Rect r in Halls[level])
             {
@@ -253,9 +267,11 @@ namespace Shiosai
                 for(int j=0;j<count;j++)
                 {
                     var m=p+Vector3.Cross(Vector3.up,n)*((j+.5f-count*.5f)*length/count);
-                    Advert(m+Vector3.up*1.341f,yaw,j+(int)(m.x+m.z),1.156f,1.472f);
+                    int picture=Mathf.FloorToInt(m.x*.47f+m.z*.29f)+j+yaw/90;
+                    Advert(m+Vector3.up*1.341f,yaw,picture,1.156f,1.472f);
                     float shift=j%2==0?1.35f:-1.35f;
-                    Advert(m+Vector3.up*1.341f+Vector3.Cross(Vector3.up,n)*shift,yaw,j+2,1.156f,1.472f);
+                    Advert(m+Vector3.up*1.341f+Vector3.Cross(Vector3.up,n)*shift,yaw,
+                        picture+1+Mathf.Abs(j+yaw/90)%3,1.156f,1.472f);
                 }
             }
             for(int i=1;i<x.Count;i++)
@@ -279,12 +295,12 @@ namespace Shiosai
             {
                 if(Mathf.Abs(gate.y-Floor(level))>.02f)continue;
                 float yaw=level==1?0:90;
+                shade.Contact(gate.x,gate.z,level==1?.25f:.63f,level==1?.63f:.25f,.36f);
                 shade.Contact(gate.x,gate.z,level==1?.13f:.48f,level==1?.48f:.13f,.87f);
                 g.Box(gate.x,.548f,gate.z,.257f,1.096f,.895f,0x766348,Porcelain,yaw:yaw);
                 g.Box(gate.x,.068f,gate.z,.293f,.136f,.938f,0x544538,Steel,yaw:yaw);
                 g.Box(gate.x,1.073f,gate.z,.298f,.085f,.974f,Aluminium,Bright,yaw:yaw);
-                g.Box(gate.x,1.119f,gate.z,.236f,.026f,.618f,0x54453a,Timber,yaw:yaw);
-                g.Box(gate.x,1.164f,gate.z,.177f,.111f,.187f,0x343332,Enamel,yaw:yaw);
+                TicketPillar(gate,yaw);
             }
             // Pairs of tubes set in pressed metal ceiling panels with service grilles.
             void Row(float x0,float z0,int n,bool east=false,float spacing=4)
@@ -309,7 +325,7 @@ namespace Shiosai
                     g.Rod(new(c.x,0,c.z),new(c.x,Ceiling,c.z),.36f,Mocha,Porcelain,32);
                     g.Rod(new(c.x,0,c.z),new(c.x,.179f,c.z),.381f,0x5a5041,Steel,32);
                     g.Rod(new(c.x,2.96f,c.z),new(c.x,Ceiling,c.z),.36f,0xd9c7a6,Plaster,32,.576f);
-                    shade.Contact(c.x,c.z,.32f,.32f);
+                    shade.Column(c.x,c.z,.381f);
                 }
                 TicketOffice(parent,shade);
                 Map(parent,212,176.12f,180,"M");
