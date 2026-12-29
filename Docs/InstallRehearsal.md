@@ -2,9 +2,9 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-The local full and demo packages passed 0.6.2 → 0.6.3 → 0.6.2 → 0.6.3 and reinstall on both file sets. The final synthetic journals each kept three stamps and nine journeys. See `Builds/SignalTest/Verification/Test.json` and `Demo.json`. The Mac ran the packaged managed code for both platforms. Windows still needs a native test.
+The local full and demo packages passed 0.6.3 → 0.6.4 → 0.6.3 → 0.6.4 and reinstall on both file sets. The final synthetic journals each kept three stamps and nine journeys. See `Builds/SampleTest/Verification/Test.json` and `Demo.json`. The Mac ran the packaged managed code for both platforms. Windows still needs a native test.
 
-Both 0.6.2 and 0.6.3 understand the paper ticket. In the new rehearsal the local export and simulated remote file kept it through rollback, return and reinstall. Both versions used writable slot 0. The final reports show 47 tokens in the full edition and 14 in the demo.
+Both 0.6.3 and 0.6.4 understand the paper ticket. In the new rehearsal the local export and simulated remote file kept it through rollback, return and reinstall. Both versions used writable slot 0. The final reports show 47 tokens in the full edition and 14 in the demo.
 
 The earlier 0.6.0 fixture includes the stamped paper ticket `@P`. On both platforms in each edition, 0.5.9 preserved the newer synthetic remote file and used local slot 1. On return, 0.6.0 recovered the souvenir and the newly earned Chiyoda stamp in slot 0. The reinstall exported 47 tokens in the full game and 14 in the demo. The reports distinguish the local paper entry from the simulated cloud copy. The [native Mac run](Otemachi.md#reproduce-the-trip) also earned the paper by walking through the gate and riding to Tokyo.
 
@@ -16,8 +16,8 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/TrackTest/Packages --current Builds/SignalTest/Packages --report Builds/FullUpdate.json
-python3 -B Tools/check_install.py --previous Builds/TrackDemo/Packages --current Builds/SignalDemo/Packages --report Builds/DemoUpdate.json
+python3 -B Tools/check_install.py --previous Builds/SignalTest/Packages --current Builds/SampleTest/Packages --report Builds/FullUpdate.json
+python3 -B Tools/check_install.py --previous Builds/SignalDemo/Packages --current Builds/SampleDemo/Packages --report Builds/DemoUpdate.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use

@@ -25,6 +25,49 @@ namespace Shiosai
             return MenuButton(area,GUIContent.none,GUIStyle.none);
         }
 
+        void StartSelection()
+        {
+            if(Page!=Page.Title || !SampleTrip.Active)Visit(selected.Code,selected.Stops[start].Name,sign);
+            else if(SampleTrip.Pair)Show(Page.Together);
+            else StartTicket(SampleTrip.Ticket);
+        }
+
+        // Print the same short changing-line diagram on the title and inside
+        // the private lobby. Take station names and route inks from the ticket.
+        void SampleCard(float x,float y)
+        {
+            var t=journal.Tickets[SampleTrip.Ticket-1];
+            Box(x+3,y+6,492,178,Charcoal,.4f,6);
+            Box(x,y,492,178,Linen,1,6);
+            Box(x+401,y,91,178,0xebdcbf,1,6);
+            for(int i=0;i<17;i++)Box(x+400,y+6+i*10,2,5,0xb9a88c);
+            Box(x+394,y-7,14,14,Charcoal,1,7);
+            Box(x+394,y+171,14,14,Charcoal,1,7);
+            Write(L(SampleTrip.Pair?"sampleTwo":"sampleSolo"),x+21,y+7,212,30,17,Rust,true);
+            Right("昭和 55 年 10 月",x+236,y+8,142,29,15,Charcoal);
+            Box(x+21,y+41,357,2,0xdfd0b5);
+            Center("乗 継",x+409,y+18,73,32,18,Charcoal);
+            Center(Serial(t.Ordinal),x+409,y+46,73,55,39,Rust);
+            Box(x+421,y+116,51,26,Charcoal,1,13);
+            Center("K",x+421,y+115,51,26,16,Linen);
+            Box(x+71,y+131,130,6,t.First.Colour);
+            Box(x+201,y+131,130,6,t.Second.Colour);
+            void Stop(TokyoStop stop,int left)
+            {
+                Center(stop.Name,x+left-60,y+48,120,44,26,Charcoal);
+                Center(stop.Roman,x+left-60,y+89,120,28,16,Charcoal,false);
+                Box(x+left-10,y+124,20,20,Charcoal,1,10);
+                Box(x+left-6,y+128,12,12,Linen,1,6);
+            }
+            Stop(t.First.Stops[t.Origin],71);
+            Stop(t.First.Stops[t.FirstHub],201);
+            Stop(t.Second.Stops[t.Destination],331);
+            Center("→",x+118,y+52,36,33,19,Rust);
+            Center("→",x+248,y+52,36,33,19,Rust);
+            Center(Route(t.First),x+74,y+139,124,31,15,Charcoal);
+            Center(Route(t.Second),x+204,y+139,124,31,15,Charcoal);
+        }
+
         void Title()
         {
 #if NSJ_STEAM_PLAYTEST
@@ -53,17 +96,21 @@ namespace Shiosai
             Write(TokyoNetwork.Demo?"T O K Y O    1 9 8 0    /    D E M O":"T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
 #endif
             float top=y+219;
-            if(TicketButton(L("start"),x,top,338,52,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
+            if(TicketButton(L(SampleTrip.Pair?"social":"start"),x,top,338,52,true,"→"))StartSelection();
             if(TicketButton(L("tickets"),x,top+59,338,47,false,journal.TicketCount+"/"+journal.Tickets.Length))Show(Page.Tickets);
             if(TicketButton(L("atlas"),x,top+113,338,47))OpenAtlas();
             if(TicketButton(L("journal"),x,top+167,338,47))Show(Page.Journal);
-            if(TokyoNetwork.Demo)
+            if(SampleTrip.Pair)
+            {
+                if(TicketButton(L("sampleSolo"),x,top+221,338,47,false,"02"))StartTicket(SampleTrip.Ticket);
+            }
+            else if(TokyoNetwork.Demo || SampleTrip.Solo)
             {
                 if(TicketButton(L("tour"),x,top+221,338,47))StartWalk();
             }
             else if(TicketButton(L("social"),x,top+221,338,47))Show(Page.Together);
-            if(TicketButton(L("settings"),x,top+275,164,45,false,""))Show(Page.Options);
-            if(TicketButton(L("other"),x+174,top+275,164,45,false,""))Show(Page.Other);
+            if(TicketButton(L("settings"),x,top+275,SampleTrip.Active?338:164,45,false,""))Show(Page.Options);
+            if(!SampleTrip.Active && TicketButton(L("other"),x+174,top+275,164,45,false,""))Show(Page.Other);
             if(MenuButton(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
             {Show(Page.Options);Show(Page.Languages);}
             Write("◎   "+Words.Names[Text.Current]+"    ›",x,height-83,197,48,18,Linen,true);
@@ -76,6 +123,16 @@ namespace Shiosai
 #endif
             }
             Right(L("quit"),x+207,height-83,131,48,18,Linen);
+            if(SampleTrip.Active)
+            {
+                SampleCard(width-552,height-228);
+                if(MenuButton(R(width-552,height-228,492,178),GUIContent.none,GUIStyle.none))
+                {
+                    Show(Page.Tickets);
+                    chosenTicket=SampleTrip.Ticket-1;
+                }
+                return;
+            }
             float a=width-418,b=height-129;
             Box(a,b,358,79,Linen,.96f,4);
             Box(a+16,b+17,6,45,selected.Colour);
@@ -107,11 +164,11 @@ namespace Shiosai
             if(TicketButton(L("atlas"),x,y+173,453,60))OpenAtlas();
             if(TicketButton(L("tickets"),x,y+240,224,60))Show(Page.Tickets);
             if(TicketButton(L("journal"),x+231,y+240,222,60))Show(Page.Journal);
-            if(TokyoNetwork.Demo)
+            if(TokyoNetwork.Demo || SampleTrip.Solo)
             {
                 if(TicketButton(L("tour"),x,y+307,453,60))StartWalk();
             }
-            else if(TicketButton(L("social")+(online?"   "+(1+PeerCount)+"/16":""),x,y+307,453,60))Show(Page.Together);
+            else if(TicketButton(L("social")+(online?"   "+(1+PeerCount)+"/"+SteamLobbyPolicy.Capacity:""),x,y+307,453,60))Show(Page.Together);
             if(TicketButton(L("settings"),x,y+374,224,60))Show(Page.Options);
             if(TicketButton(L("album"),x+231,y+374,222,60,false,"C"))Show(Page.Album);
             if(TicketButton(L("home"),x,y+441,453,60))Home();
@@ -183,6 +240,7 @@ namespace Shiosai
                 }
                 prompt=null;
             }
+            if(act==Action.Board && receiptUntil>Time.unscaledTime)prompt=null;
             if(prompt!=null && !(Fare?.Phase==CounterJourney.Step.Stamped && reveal>Time.unscaledTime && act==Action.Board))
             {
                 float x=width*.5f-144,y=height-158;
@@ -198,13 +256,13 @@ namespace Shiosai
         }
 
         // A door is still usable if the player chooses to travel separately.
-        // Only replace a context hint while both passengers share the ticket.
+        // On foot, the instruction to change lines takes priority even solo.
         public bool SuppressDoorPrompt=>Trip!=null && TicketActive &&
             ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection);
 
         public static bool ConflictingDoorHint(Action action,TransferPhase phase,DepartureCue cue)
         {
-            if(action==Action.Board)return cue==DepartureCue.WaitHere;
+            if(action==Action.Board)return phase==TransferPhase.Walk || cue==DepartureCue.WaitHere;
             return action==Action.Leave && phase is TransferPhase.RideFirst or TransferPhase.RideSecond &&
                 cue is DepartureCue.Regroup or DepartureCue.Together or DepartureCue.OnboardWait;
         }

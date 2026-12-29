@@ -39,6 +39,7 @@ namespace Shiosai
         bool? offeredWorld,invitedWorld;
         readonly RideRetry retryRide=new();
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+        internal bool LocalTokyo=>TokyoLobby;
         string retryFile;
         double retryCheck;
 #endif
@@ -51,14 +52,14 @@ namespace Shiosai
         public bool Online=>online;
         public bool RecoveringSession=>joinedOnce;
         string profilePrefix="";
-        string Profile(string key)=>profilePrefix+key;
+        string Profile(string key)=>profilePrefix+RideScope.Current.ProfileKey(key);
         public int PeerCount=>peers.Count;
         bool InLobby=>lobby!=CSteamID.Nil;
         bool HasInvitation=>invited!=CSteamID.Nil;
 #if NSJ_STEAM_PLAYTEST
-        string BuildTag=>SteamLobbyPolicy.Build("playtest-"+Application.version,RailClock.Protocol);
+        string BuildTag=>RideScope.Current.Build("playtest-"+Application.version);
 #else
-        string BuildTag=>SteamLobbyPolicy.Build(Application.version,RailClock.Protocol);
+        string BuildTag=>RideScope.Current.Build(Application.version);
 #endif
 
         string Arg(string flag)
@@ -84,7 +85,7 @@ namespace Shiosai
 #if NSJ_STEAM_RELEASE
             localTest=false;
 #else
-            localTest=Array.IndexOf(arguments,"-nsj-host")>=0 || Arg("-nsj-client")!=null;
+            localTest=!SampleTrip.Solo && (Array.IndexOf(arguments,"-nsj-host")>=0 || Arg("-nsj-client")!=null);
 #endif
             if(localTest||Array.IndexOf(arguments,"-nsj-offline")>=0)return;
             try
@@ -129,15 +130,18 @@ namespace Shiosai
             string prefix=app is 0 or 480?"SteamTest."+app.ToString(CultureInfo.InvariantCulture)+".":"Steam.";
 #endif
             profilePrefix=prefix+owner.ToString(CultureInfo.InvariantCulture)+".";
-            if(app!=0 && app!=480)
+            if(!SampleTrip.Active && app!=0 && app!=480)
                 progress=new CloudProgress(new SteamCache(),owner,app,SaveMergedProgress,Debug.LogWarning);
             LoadSafety();
             steamCallbacks.Add(Steamworks.Callback<GameOverlayActivated_t>.Create(m=>{
                 overlayActive=m.m_bActive!=0;
                 if(overlayActive)InterruptVoice();
             }));
-            steamLog=new SteamLobbyLog();
             steamLanguage=SteamApps.GetCurrentGameLanguage();
+            // Solo still needs the Playtest entitlement and account profile.
+            // It never installs matchmaking callbacks or a network transport.
+            if(SampleTrip.Solo)return;
+            steamLog=new SteamLobbyLog();
             steamCallbacks.Add(Steamworks.Callback<GameLobbyJoinRequested_t>.Create(
                 m=>OfferInvitation(m.m_steamIDLobby,m.m_steamIDFriend)));
             steamCallbacks.Add(Steamworks.Callback<NewUrlLaunchParameters_t>.Create(_=>OfferSteamLaunch()));
@@ -181,7 +185,7 @@ namespace Shiosai
 
         partial void StartNetwork()
         {
-            if(!steam && !localTest)return;
+            if(SampleTrip.Solo || !steam && !localTest)return;
             var go=Geometry.Root("Next Station • session",transform).gameObject;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest)
@@ -208,7 +212,7 @@ namespace Shiosai
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest)
             {
-                TokyoLobby=Array.IndexOf(arguments,"-nsj-tokyo")>=0;
+                TokyoLobby=SampleTrip.Pair || Array.IndexOf(arguments,"-nsj-tokyo")>=0;
                 string address=Arg("-nsj-client");
                 if(address==null)
                 {
@@ -234,7 +238,7 @@ namespace Shiosai
 
         void OfferSteamLaunch()
         {
-            if(!steam || HasInvitation)return;
+            if(SampleTrip.Solo || !steam || HasInvitation)return;
             int bytes=SteamApps.GetLaunchCommandLine(out string command,1024);
             if(bytes<=0 || bytes>=1023)return;
             ulong id=SteamLobbyPolicy.LaunchLobby(command);
@@ -245,7 +249,7 @@ namespace Shiosai
         void JoinLocal(string address)
         {
             Show(Page.Together);
-            TokyoLobby=Array.IndexOf(arguments,"-nsj-tokyo")>=0;
+            TokyoLobby=SampleTrip.Pair || Array.IndexOf(arguments,"-nsj-tokyo")>=0;
             room.Enter(Stage.Connecting,Time.unscaledTimeAsDouble);
             net.networkAddress=address;
             net.StartClient();
@@ -298,7 +302,7 @@ namespace Shiosai
 
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
-            if(!steam || !room.CanOfferInvitation || HasInvitation || !target.IsValid() || !target.IsLobby() ||
+            if(SampleTrip.Solo || !steam || !room.CanOfferInvitation || HasInvitation || !target.IsValid() || !target.IsLobby() ||
                 target==lobby)return;
             if(IsIgnored(friend.m_SteamID))
             {
@@ -344,7 +348,7 @@ namespace Shiosai
         {
             CSteamID target=invited;
             double now=Time.unscaledTimeAsDouble;
-            if(!accept || !HasInvitation || now>=invitationUntil || IsIgnored(inviter.m_SteamID))
+            if(SampleTrip.Solo || !accept || !HasInvitation || now>=invitationUntil || IsIgnored(inviter.m_SteamID))
             {DismissInvitation();return;}
             if(inviteCheck.Pending)return;
             // A lobby can change while the offer is on screen. Refresh before
@@ -423,7 +427,7 @@ namespace Shiosai
 
         bool CanStart()
         {
-            if(!steam || attempt || HasInvitation)return false;
+            if(SampleTrip.Solo || !steam || attempt || HasInvitation)return false;
             if(SteamUser.BLoggedOn() && RequireSteamRelay())return true;
             status="unavailable";
             if(online)KeepCurrentRide(status);
@@ -455,7 +459,8 @@ namespace Shiosai
         {
             if(online || !CanStart())return;
             StopNetwork();
-            privateRide=friends;
+            if(SampleTrip.Pair)TokyoLobby=true;
+            privateRide=friends || SampleTrip.Pair;
             // Make a room discoverable only after Mirror has accepted the host.
             Request<LobbyCreated_t>(Stage.Creating,
                 SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePrivate,SteamLobbyPolicy.Capacity),Created);
@@ -475,10 +480,14 @@ namespace Shiosai
 
         bool PublishLobby()
         {
+            if(!RideScope.Current.CanJoin(TokyoLobby))return false;
+            // Retain invitation-only access even when a guest takes over.
+            if(SampleTrip.Pair && (!SteamMatchmaking.SetLobbyType(lobby,ELobbyType.k_ELobbyTypePrivate) ||
+                SteamMatchmaking.GetLobbyMemberLimit(lobby)!=SteamLobbyPolicy.Capacity))return false;
             bool ok=SteamMatchmaking.SetLobbyData(lobby,"line",SteamLobbyPolicy.Tag)
                 && SteamMatchmaking.SetLobbyData(lobby,"build",BuildTag)
                 && SteamMatchmaking.SetLobbyData(lobby,"mode",SteamLobbyPolicy.Mode(TokyoLobby));
-            if(ok && !joinedOnce && !privateRide)
+            if(ok && !joinedOnce && !privateRide && !SampleTrip.Active)
                 ok=SteamMatchmaking.SetLobbyType(lobby,ELobbyType.k_ELobbyTypePublic);
             return ok && SteamMatchmaking.SetLobbyJoinable(lobby,true);
         }
@@ -490,7 +499,7 @@ namespace Shiosai
 
         void Browse()
         {
-            if(online || !CanStart())return;
+            if(SampleTrip.Active || online || !CanStart())return;
             StopNetwork();
             void Match(string key,string value)=>SteamMatchmaking.AddRequestLobbyListStringFilter(key,value,
                 ELobbyComparison.k_ELobbyComparisonEqual);
@@ -525,6 +534,9 @@ namespace Shiosai
 
         void BeginJoin(CSteamID id,bool? accepted)
         {
+            // Only an explicitly accepted Tokyo invitation can enter a pair
+            // lobby, including when retrying after a full-room notice.
+            if(!RideScope.Current.CanJoin(accepted))return;
             StopNetwork();
             joining=id;
             invitedJoin=accepted.HasValue;
@@ -588,7 +600,7 @@ namespace Shiosai
 
         void RetryFullRide()
         {
-            if(Page!=Page.Together || online || attempt || HasInvitation || status!="roomFull"
+            if(SampleTrip.Solo || Page!=Page.Together || online || attempt || HasInvitation || status!="roomFull"
                 || !retryRide.Available(Time.unscaledTimeAsDouble))return;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(retryRide.Local && localTest)
@@ -614,6 +626,7 @@ namespace Shiosai
         {
             CancelConnection();
             if(Playing)Show(Page.Ride);
+            else if(SampleTrip.Active)StartTicket(SampleTrip.Ticket);
             else if(TokyoLobby)Visit(selected.Code,selected.Stops[start].Name,sign);
             else Begin();
         }
@@ -651,7 +664,7 @@ namespace Shiosai
             checkOwnerAt=0;
             Rider.Occupied=SeatBusy;
             SendConsent();
-            if(!recovered || Page==Page.Together)Show(Page.Ride);
+            if(!recovered || Page==Page.Together)Show(!recovered && steam && SampleTrip.Pair?Page.Together:Page.Ride);
             if(recovered)Say(NetworkServer.active?"nowHosting":"rejoined");
             Debug.Log("Shiosai joined • "+(NetworkServer.active?"host":"guest"));
         }
@@ -848,12 +861,12 @@ namespace Shiosai
 
         public Schedule ScheduleNow()=>new(){
             time=Clock,weather=(byte)Weather,hour=(byte)Hour,season=(byte)Season,
-            railEpoch=railEpoch,version=RailClock.Protocol
+            railEpoch=railEpoch,version=RideScope.Current.Protocol
         };
 
         public void Sync(Schedule schedule)
         {
-            if(NetworkServer.active || schedule.version!=RailClock.Protocol ||
+            if(NetworkServer.active || schedule.version!=RideScope.Current.Protocol ||
                !SteamLobbyPolicy.ValidClock(schedule.time,schedule.railEpoch,schedule.weather,schedule.hour,schedule.season))return;
             double latency=double.IsFinite(NetworkTime.rtt)?Math.Clamp(NetworkTime.rtt*.5,0,.35):0;
             double error=schedule.time+latency-Clock;

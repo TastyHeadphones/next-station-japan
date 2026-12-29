@@ -6,6 +6,9 @@ namespace Shiosai.Tests
 {
     public sealed class DepartureCueTests
     {
+        [TestCase(Action.Board,TransferPhase.Walk,Change,true)]
+        [TestCase(Action.Board,TransferPhase.Walk,None,true)]
+        [TestCase(Action.Board,TransferPhase.BoardSecond,None,false)]
         [TestCase(Action.Board,TransferPhase.BoardSecond,WaitHere,true)]
         [TestCase(Action.Board,TransferPhase.BoardSecond,Board,false)]
         [TestCase(Action.Board,TransferPhase.BoardSecond,JoinTrain,false)]

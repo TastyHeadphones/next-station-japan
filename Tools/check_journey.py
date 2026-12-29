@@ -75,6 +75,8 @@ def verify_png(path, companion=False, *, dimensions=None):
     return read_capture(path, companion, dimensions=dimensions)[0]
 
 
+SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-platform",
+                "second-train", "second-through", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
@@ -85,7 +87,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
         if not companion:
             raise ValueError("Missed departure views require the companion case")
         complete = True
-    phases = COMPANION_VIEWS if companion else PLATFORM_PHASES
+    phases = SAMPLE_VIEWS if case == "sample" else COMPANION_VIEWS if companion else PLATFORM_PHASES
     if complete:
         phases = phases + FINISH_VIEWS
     if missed:
@@ -99,14 +101,15 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
         expected.update(("pass-host.png", "ready-host.png"))
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
-    digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
+    native = companion or case == "sample"
+    digests = {name: verify_png(source / name, native) for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
     destination.mkdir(parents=True, exist_ok=False)
     try:
         for name, digest in digests.items():
             shutil.copyfile(source / name, destination / name)
-            if verify_png(destination / name, companion) != digest:
+            if verify_png(destination / name, native) != digest:
                 raise RuntimeError(f"Capture changed during copy: {name}")
     except Exception:
         shutil.rmtree(destination)
@@ -469,6 +472,127 @@ def verify_companion(steps, complete=False, missed=False):
                 raise RuntimeError(f"Missing individual journal for {role}")
 
 
+def verify_sample(steps, root, *, native=False):
+    """Prove the actual train and ticket match, then audit all four process logs."""
+    if __package__:
+        from . import check_local as local
+    else:
+        import check_local as local
+
+    def value(key):
+        mark = steps.get(key)
+        if not isinstance(mark, dict) or not isinstance(mark.get("value"), str):
+            raise RuntimeError(f"Missing sample observation {key}")
+        return mark["value"]
+
+    try:
+        host, guest = (int(value(f"{role}.ready")) for role in ("host", "guest"))
+        a, b = (float(value(f"{role}.sample.service")) for role in ("host", "guest"))
+    except ValueError as error:
+        raise RuntimeError("Invalid sample identity or train") from error
+    if host != 0 or guest in (0, -1) or not math.isfinite(a) or not math.isfinite(b) or abs(a-b) > .01:
+        raise RuntimeError("Expected two distinct passengers on one service")
+    for key, expected in (("standard.passed", "disconnected"), ("overflow.passed", "roomFull"),
+                          ("guest.sample.opted", "02"), ("sample.doors", "ok")):
+        if value(key) != expected:
+            raise RuntimeError(f"Unexpected sample observation {key}")
+    for role, peer in (("host", guest), ("guest", host)):
+        for key, expected in (
+                ("scope", "M T C I tickets=8 capacity=2 TokyoOnly"),
+                ("platform", f"peer={peer} M 東京 BoardFirst ticket=2"),
+                ("moving", f"peer={peer} M 東京 RideFirst ticket=2"),
+                ("change", f"peer={peer} M 大手町 Walk ticket=2"),
+                ("next", "C 5 日比谷")):
+            if value(f"{role}.sample.{key}") != expected:
+                raise RuntimeError(f"Wrong sample {role} at {key}")
+        previous = 0
+        for key in ("host.ready", "standard.passed", "guest.ready", "guest.sample.opted",
+                    role+".sample.platform", "overflow.passed", "sample.doors", role+".sample.service",
+                    role+".sample.moving", role+".sample.change", role+".sample.next", role+".passed"):
+            elapsed = steps.get(key, {}).get("seconds")
+            if type(elapsed) not in (float, int) or not 0 <= elapsed < math.inf or elapsed + .15 < previous:
+                raise RuntimeError(f"Invalid sample order at {key}")
+            previous = max(previous, elapsed)
+        if value(role+".passed") != "ok":
+            raise RuntimeError(f"Unfinished sample {role}")
+
+    observers = {}
+    mismatch = 0
+    notices_by_role = {"standard": [], "overflow": local.translations()}
+    for role in ("host", "standard", "guest", "overflow"):
+        notices = notices_by_role.get(role)
+        watcher = observers[role] = local.Observer(role, "Tokyo", notices)
+        watcher.allow_denial = role == "host"
+        expected = {guest} if role == "host" else {host}
+        visible = False
+        log = (root / f"{role}.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        for line in log:
+            if role == "host" and line.strip() == "Shiosai denied • incompatible sample":
+                mismatch += 1
+                continue
+            watcher.event(line.strip(), 0)
+            if watcher.peers:
+                if watcher.peers != expected:
+                    raise RuntimeError(f"Unexpected sample roster for {role}")
+                visible = True
+        if role in ("host", "guest"):
+            if native:
+                # Visible-count changes are logged in both players. Only batch
+                # players emit roster dumps. In a window bind the engine log
+                # to the same session and peer at all three observations.
+                counts = {line for line in log if line.startswith("Shiosai visible •")}
+                if not counts <= {"Shiosai visible • Tokyo 0", "Shiosai visible • Tokyo 1"}:
+                    raise RuntimeError(f"Unexpected visible count for {role}")
+                visible = "Shiosai visible • Tokyo 1" in counts
+                for phase in ("ready", "sample.platform", "sample.moving", "sample.change"):
+                    key = role + "." + phase
+                    if log.count(f"Journey lab • {key} {value(key)}") != 1:
+                        raise RuntimeError(f"Missing unique native log for {key}")
+            elif watcher.identity != (host if role == "host" else guest):
+                raise RuntimeError(f"Missing sample roster for {role}")
+            if not visible or watcher.introduced != 1 or watcher.synced != 1:
+                raise RuntimeError(f"Missing unique visible sample partner for {role}")
+    denied = observers["host"].denied_id
+    if mismatch != 1 or denied in (None, host, guest) or not observers["overflow"].refusal:
+        raise RuntimeError("Missing incompatible or excess passenger refusal")
+    local.check_sends(observers.values(), denied)
+    return {"standardRefused": True, "overflowId": denied, "notice": observers["overflow"].refusal}
+
+
+def verify_sample_arrival(steps):
+    """Require both players to make the entire transfer on one service."""
+    services = []
+    for role in ("host", "guest"):
+        last = 0
+        for name, expected in (
+                ("sample.next", "C 5 日比谷"),
+                ("study.hall", "M 大手町 Walk stamps=0"),
+                ("study.platform", "C 大手町 BoardSecond stamps=0"),
+                ("doors", "ok"), ("study.service", None),
+                ("study.train", "C 大手町 RideSecond stamps=0"),
+                ("study.through", "C 二重橋前 RideSecond stamps=0"),
+                ("study.arrival", "C 日比谷 Complete stamps=1"),
+                ("study.saved", role+" tokyo-hibiya 1"), ("passed", "ok")):
+            key = "study.doors" if name == "doors" else role + "." + name
+            event = steps.get(key, {})
+            t = event.get("seconds")
+            if type(t) not in (int,float) or not 0 <= t < math.inf or t+.15 < last:
+                raise RuntimeError("Missing or out-of-order "+key)
+            last=max(last,t)
+            if expected is None:
+                try:
+                    service = float(event.get("value"))
+                except (ValueError,TypeError) as e:
+                    raise RuntimeError("Invalid train at "+key) from e
+                if not math.isfinite(service) or service <= float(steps[role+".sample.service"]["value"]):
+                    raise RuntimeError("Invalid Chiyoda service at "+key)
+                services.append(service)
+            elif event.get("value") != expected:
+                raise RuntimeError("Unexpected "+key)
+    if abs(services[0]-services[1]) > .01:
+        raise RuntimeError("Different Chiyoda services")
+
+
 def companion_app(exe):
     if sys.platform != "darwin":
         raise RuntimeError("Companion screens require the disposable macOS trial")
@@ -511,18 +635,19 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
     complete = complete or missed
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
-    if views and case not in ("platform", "companion"):
-        raise ValueError("Rendered views require --case platform or companion")
+    if views and case not in ("platform", "companion", "sample"):
+        raise ValueError("Rendered views require --case platform, companion or sample")
     if relay is not None and (case != "companion" or relay.host_port != port):
         raise ValueError("Impairment requires one companion guest and the selected lab host port")
-    original = case in ("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion")
+    sample = case == "sample"
+    original = sample or case in ("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
     started = time.monotonic()
     processes = {}
     steps = {}
-    app = companion_app(exe) if case == "companion" and views else None
+    app = companion_app(exe) if (sample or case == "companion") and views else None
     succeeded = False
 
     def role_port(role):
@@ -533,6 +658,10 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
         if case in ("tickets", "west", "river", "central", "akasaka", "platform", "companion"):
             flags.append(f"-nsj-{case}")
+        if sample:
+            flags.append("-nsj-sample")
+            if role != "standard":
+                flags.append("-nsj-otemachi-pair")
         if missed:
             flags.append("-nsj-missed")
         if case == "shiosai-swap":
@@ -541,7 +670,12 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
             flags.append("-nsj-abrupt")
         graphics = f"-nsj-{case}-views" if views else "-nographics"
         launch_args = [str(exe), "-batchmode"]
-        if app:
+        if sample and views:
+            graphics = "-nographics"
+            if role in ("host", "guest"):
+                graphics = "-nsj-companion-views"
+                flags.append("-nsj-companion")
+        if app and role in ("host", "guest"):
             launch_args = ["/usr/bin/open", "-g", "-j", "-n", "-W", str(app), "--args"]
             flags += ["-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720"]
         processes[role] = subprocess.Popen([
@@ -551,12 +685,12 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
 
     def check(role, proc, finishing=False):
         log = root / f"{role}.log"
-        data = log.read_text(errors="replace") if log.exists() else ""
-        if app and (any(error in data for error in ("Shader error:", "AudioClip.SetData failed", "Crash!!!")) or
+        data = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        if app and role in ("host", "guest") and (any(error in data for error in ("Shader error:", "AudioClip.SetData failed", "Crash!!!")) or
                     finishing and f"Companion trial complete {role}" not in data.splitlines()):
             raise RuntimeError(f"Companion player {role} did not finish cleanly\n{data[-2500:]}")
         expected = role_port(role)
-        if finishing and (relay is not None or port != 27831) and f"Shiosai lab port {expected}" not in data.splitlines():
+        if finishing and (sample or relay is not None or port != 27831) and f"Shiosai lab port {expected}" not in data.splitlines():
             raise RuntimeError(f"{role} did not confirm UDP port {expected}")
         if ("Exception:" in data or "Assertion failed" in data or
                 (proc.poll() is not None and (not finishing or proc.returncode))):
@@ -564,22 +698,29 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
 
     try:
         launch(first)
-        while time.monotonic() - started < (820 if complete else 225 if case == "companion" else 180):
+        limit = 960 if sample and views else 375 if sample else 820 if complete else 225 if case == "companion" else 180
+        while time.monotonic() - started < limit:
             for role, proc in processes.items():
-                check(role, proc)
+                # The two denied clients exit after reporting their own refusal.
+                rejected = sample and role in ("standard", "overflow") and (root / f"{role}.passed").is_file()
+                check(role, proc, rejected)
             for mark in sorted(root.iterdir()):
                 if not mark.is_file() or mark.name in steps or mark.suffix in (".log", ".tmp"):
                     continue
                 elapsed = round(time.monotonic() - started, 2)
-                steps[mark.name] = dict(seconds=elapsed, value=mark.read_text())
+                steps[mark.name] = dict(seconds=elapsed, value=mark.read_text(encoding="utf-8"))
                 print(f"{elapsed:6.2f}  {mark.name}  {steps[mark.name]['value']}", flush=True)
-            if "host.ready" in steps and "guest" not in processes:
+            if sample and "host.ready" in steps and "standard" not in processes:
+                launch("standard")
+            if ("standard.passed" if sample else "host.ready") in steps and "guest" not in processes:
                 if relay is not None:
                     # The host has already bound its chosen port. The guest
                     # alone connects to the newly allocated loopback socket.
                     relay.open()
                     print(f"Companion relay 127.0.0.1:{relay.port} to 127.0.0.1:{port}", flush=True)
                 launch("guest")
+            if sample and "overflow" not in processes and all(f"{p}.sample.platform" in steps for p in ("host", "guest")):
+                launch("overflow")
             if "moving" in steps and "late" not in processes:
                 launch("late")
             if original:
@@ -636,6 +777,11 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 for role, proc in processes.items():
                     proc.wait(timeout=12)
                     check(role, proc, True)
+                if sample:
+                    refusal = verify_sample(steps, root, native=views)
+                    if views:
+                        verify_sample_arrival(steps)
+                    steps["sample.admission"] = dict(seconds=round(time.monotonic()-started, 2), value=refusal)
                 succeeded = True
                 return steps
             if relay is not None and relay.port is not None:
@@ -673,7 +819,7 @@ def main():
     parser.add_argument("--complete", action="store_true", help="Verify the full two-train companion trial")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     parser.add_argument("--missed", action="store_true", help="Verify a missed first departure and subsequent reunion")
     args = parser.parse_args()
@@ -686,8 +832,8 @@ def main():
     if args.impaired and args.case != "companion":
         parser.error("--impaired requires --case companion")
     if args.captures:
-        if args.case not in ("platform", "companion"):
-            parser.error("--captures requires --case platform or companion")
+        if args.case not in ("platform", "companion", "sample"):
+            parser.error("--captures requires --case platform, companion or sample")
         if args.captures.exists() or args.captures.is_symlink():
             parser.error("--captures must name a new directory")
         if args.report and args.captures.resolve() in (args.report.resolve(), *args.report.resolve().parents):
@@ -711,7 +857,7 @@ def main():
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Passed {args.case}")
 
 

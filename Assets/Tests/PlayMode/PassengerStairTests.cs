@@ -32,6 +32,27 @@ namespace Shiosai.Tests
             if(remote?.Body)Object.Destroy(remote.Body.gameObject);
         }
 
+        [Test]
+        public void CrossingTheCameraPreservesThePassengerAndTheGuide()
+        {
+            var head=remote.Body.Find("Hips/Jacket/Head");
+            Vector3 eye=head.position;
+            var surface=head.GetComponent<MeshRenderer>();
+            remote.ClearLens(eye);
+            Assert.That(surface.forceRenderingOff,Is.True);
+            remote.ReadMap(network.Line("M"));
+            var map=remote.Body.Find("Pocket guide").GetComponent<MeshRenderer>();
+            Assert.That(map.forceRenderingOff,Is.True);
+            Assert.That(remote.Body.gameObject.activeSelf,Is.True);
+            remote.ClearLens(eye+Vector3.right*.25f);
+            Assert.That(remote.CameraInside,Is.True,"Small changes must not flicker.");
+            remote.ClearLens(eye+Vector3.right*.65f);
+            Assert.That(surface.forceRenderingOff || map.forceRenderingOff,Is.False);
+            Assert.That(map.gameObject.activeSelf && map.enabled && surface.enabled,Is.True);
+            remote.ClearLens(eye+Vector3.right*.25f);
+            Assert.That(remote.CameraInside,Is.False);
+        }
+
         // Follow the sole through the ankle transform applied in the shader.
         // Check the centred stance and both ends against the same stone tread.
         void Support(Commuter who,Vector3 axis,float centre,float top)

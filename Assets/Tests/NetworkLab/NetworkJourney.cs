@@ -37,6 +37,10 @@ namespace Shiosai.NetworkLab
                new[]{"-noaudio","-nsj-tokyo","-nsj-offline"},Has))return;
             bool views=Has("-nsj-platform-views"),companions=Has("-nsj-companion-views");
             if(companions!=NativeCompanion)return;
+            bool sample=Has("-nsj-sample");
+            if(sample && (views || companions || Has("-nsj-otemachi-solo") ||
+                Has("-nsj-otemachi-pair")!=(role!="standard") ||
+                role is not ("host" or "guest" or "standard" or "overflow")))return;
             if(Has("-nsj-central") && Has("-nsj-akasaka"))return;
             if((Has("-nsj-central") || Has("-nsj-akasaka")) && (views || companions || role=="late" || Has("-nsj-companion") ||
                 Has("-nsj-platform") || Has("-nsj-tickets") || Has("-nsj-west") || Has("-nsj-river")))return;
@@ -49,7 +53,7 @@ namespace Shiosai.NetworkLab
             }
             else if(!Has("-nographics"))return;
             if(role=="host"?Array.IndexOf(args,"-nsj-host")<0:
-               (role!="late" && role!="guest") || Arg("-nsj-client")!="127.0.0.1")return;
+               (!sample && role!="late" && role!="guest") || Arg("-nsj-client")!="127.0.0.1")return;
             var lab=new GameObject("Local journey rehearsal").AddComponent<NetworkJourney>();
             lab.root=root;
             lab.role=role;
@@ -90,6 +94,13 @@ namespace Shiosai.NetworkLab
         IEnumerator Start()
         {
             yield return Until(()=>game=FindAnyObjectByType<Journey>(),"scene");
+            bool sample=Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-sample")>=0;
+            if(sample && role is ("standard" or "overflow"))
+            {
+                yield return SampleRefusal();
+                Application.Quit();
+                yield break;
+            }
             yield return Until(()=>game.Online && game.InTokyo && game.Trip.Shared,"group");
             session=FindAnyObjectByType<RideSession>();
             Check(session!=null && game.Silent && !NetworkVoice(),"silent startup");
@@ -98,7 +109,8 @@ namespace Shiosai.NetworkLab
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
+            if(sample)yield return SamplePair();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-central")>=0)yield return Central();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-akasaka")>=0)yield return Akasaka();

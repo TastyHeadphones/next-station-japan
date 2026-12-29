@@ -2,15 +2,54 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** The 0.6.3 Playtest rehearsal used synthetic IDs. Windows x64 and Apple silicon players built with zero errors and zero warnings after 604 Edit Mode and 45 Play Mode tests passed. The Windows preview passed the package checks. The Mac build still needs publisher signing and notarization. The local evidence belongs in `Builds/SignalTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
+**Local rehearsal only.** The 0.6.4 Playtest rehearsal used synthetic IDs. Windows x64 and Apple silicon players built with zero errors and zero warnings after 621 Edit Mode and 46 Play Mode tests passed. The Windows preview passed the package checks. The Mac build still needs publisher signing and notarization. The local evidence belongs in `Builds/SampleTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
 ## Separate access from invitations
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.6.3 builds with protocol 17**. The local `SignalTest` and `SignalDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
+Use matching **0.6.4 builds with protocol 17 for standard rides**. The local `SampleTest` and `SampleDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
 
 Keep the optional Steam Playtest Friend Invites setting off for this first fixed group. Valve describes it as experimental, with a 30-day Steam friendship requirement and outstanding invitations that survive pausing. Keep access free. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
+
+## Ticket 02 for two friends
+
+There are three ways to launch the **same Playtest**. With no special option, the full 16-person trial remains available. The [private comparison](SharedSample.md) uses one of the following Steam launch options on both accounts. End the running game before changing the option. These are supervised study choices. Participants could change them, so confirm the ticket and mode on both displays before the trip. Never treat a flag as proof of a grant or a study assignment.
+
+| Option | Start screen | Expected behaviour |
+| --- | --- | --- |
+| `-nsj-otemachi-solo` | Solo trip, 02 | Each rider chooses Start journey. The Playtest still checks access. No room, invitation processing or network transport. |
+| `-nsj-otemachi-pair` | Private trip for two, 02 | One passenger chooses Travel together and hosts a private ride. The other waits for a Steam invitation instead of creating a second room. |
+
+Both modes use four lines and eight tickets. Stamps stay local under separate keys for each account and mode. Blocks and chat consent remain with the account. Neither mode syncs the journal to the ordinary Playtest cloud. The two options together select solo. Clear them to return to normal. The commercial game, local full QA packages and both offline demos omit both switches.
+
+**First departure.** Start with both players already in the Playtest. The host opens Invite friends. The guest accepts in Steam, then accepts in the game, opens Host’s ticket 02 and chooses Start journey. The pair can also opt into shared directions with P or a right-stick click and a second acceptance. The timetable keeps running. Wait for two passengers on the ticket before boarding. If the invitation never arrives, check that both people launched the pair version, confirm the overlay works and retry from the host’s existing room. Keep a failed join in the study log. Travelling alone never counts as a successful join.
+
+**Transfer.** Ride to Ōtemachi, walk to Chiyoda track 5 and ride toward Yoyogi-uehara. Stop at Hibiya. Shared travel disables advancing time. The menu for hosting mid-trip preserves the current trip. Neither player earns the other’s stamps.
+
+**Test before recruitment.** Rehearse with two separate entitled Steam accounts on separate networks. Check both cold and running invitations, guest refusal, late arrival, full seat, retry, owner departure, reconnection, mute, block, removal and ordinary Playtest isolation. Check that the solo app ignores lobby launches and the pair room never appears in search. Remove the switches and confirm that normal progress returns. Log failure at the invitation, in-game acceptance, ticket selection, boarding, change or arrival step. Follow the [launch checks](Launch.md#required-acceptance-checks-before-advertising-multiplayer) and the [reunion pilot](Reunion.md) before assigning the study.
+
+### Reproduce the local admission test
+
+Use a fresh **LabMac** player from [DesktopBuild](../Assets/Editor/DesktopBuild.cs). The command uses a silent KCP loopback connection. It starts a normal guest while a seat is free, admits a matching guest and tries an extra guest after both seats fill. The guest chooses the host’s ticket 02 directly. Both opt into shared directions, board the same train, alight and see Chiyoda track 5 for Hibiya. No Steam APIs are needed.
+
+```sh
+lab="Builds/NetworkLab/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan"
+python3 -B Tools/check_journey.py --case sample --exe "$lab" --port 28719 --report sample.json
+```
+
+### Reproduce the complete ride
+
+On a Mac desktop with the project’s Unity version installed, use two fresh output paths. The [window test](../Tools/check_companion_window.py) adds the [second leg](../Tools/SampleTripProbe.cs) in a temporary copy of the project with audio disabled and separate preferences. It creates two hidden players. Keep the session running for about ten minutes. Timing depends on the machine and train departures.
+
+```sh
+python3 -B Tools/check_companion_window.py --sample --port 28749 \
+  --captures Builds/Ticket02/Trip --report Builds/Ticket02/Whole.json
+```
+
+This test takes the other path at Tokyo. Both passengers accept companion guidance first. The guest then views ticket 02 and starts from the companion panel. The test follows both players through the passage without a menu. It checks the service at both boardings, the platform at the interchange, the intermediate stop and the saved journal of each rider at Hibiya. The script knows the walking route. This cannot tell us whether a first-time visitor will find track 5. The observer still needs to record that outcome. Visible counts and typed passenger observations identify the pair in the windowed test. The headless check independently verifies the complete roster.
+
+For manual evaluation on this Mac, use `Builds/SampleTest/Private/Solo.command`. The folder also contains Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
 
 ## Prepare a separate app
 

@@ -147,6 +147,7 @@ namespace Shiosai
 
         public void Begin()
         {
+            if(SampleTrip.Active)return;
             ClearTicket();
             InTokyo=false;
             if(visitor!=null)visitor.Body.gameObject.SetActive(false);
@@ -172,6 +173,7 @@ namespace Shiosai
 
         public void Show(Page next)
         {
+            if(next==Page.Other && SampleTrip.Active || next==Page.Together && (SampleTrip.Solo || TokyoNetwork.Demo))return;
             if(next!=Page.Ride)inspect=0;
             if(Page==Page.Album && next!=Page.Album)CloseRoll();
             if(next==Page.Album)OpenRoll();
@@ -190,7 +192,7 @@ namespace Shiosai
             if(next==Page.Board || next==Page.Journal && Page!=Page.Tickets)back=Page;
             if(next==Page.Together && !HasInvitation && !SharedClock)
             {
-                TokyoLobby=InTokyo || !Playing && Page!=Page.Other;
+                TokyoLobby=SampleTrip.Pair || InTokyo || !Playing && Page!=Page.Other;
                 matches.Clear();
                 status=null;
             }
@@ -318,7 +320,7 @@ namespace Shiosai
             else if(Page==Page.Album)AlbumKeys(pad);
             else if(Page==Page.Pause && Press(Key.C))Show(Page.Album);
             else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
-                Visit(selected.Code,selected.Stops[start].Name,sign);
+                StartSelection();
             else if(online && (Page==Page.Ride || companionsOpen) && !HasInvitation && !Recovering &&
                 (Press(Key.P) || pad?.rightStickButton.wasPressedThisFrame==true))
             {
@@ -370,6 +372,12 @@ namespace Shiosai
             TickNetwork();
             if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();
+            if(online)
+            {
+                Vector3 eye=rig.transform.position;
+                foreach(var peer in peers.Values)
+                    if(peer.Visible && peer.Model!=null)peer.Model.ClearLens(eye);
+            }
             FocusLens(pad);
             CameraTick(pad);
         }

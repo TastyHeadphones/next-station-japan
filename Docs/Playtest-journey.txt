@@ -1,9 +1,22 @@
-Next Station Japan   /   Steam Playtest   /   0.6.3
+Next Station Japan   /   Steam Playtest   /   0.6.4
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
 same build. The retail game and the offline demo use separate apps.
 Progress earned during the test stays with this Playtest profile.
+
+Private Ōtemachi sessions
+
+If you see ticket 02 on the title screen, your session has four lines
+and eight tickets. Stamps stay on this computer in a separate journal.
+Choose Start journey for a solo trip. For a shared trip one person
+chooses Travel together, hosts a private ride and invites their friend.
+The guest accepts the invitation in Steam and in the game, opens the
+host's ticket 02 and chooses Start journey. Both start at Tokyo.
+Take the Marunouchi Line to Ōtemachi. Follow the signs on foot to the
+Chiyoda Line, board toward Yoyogi-uehara and get off at Hibiya.
+
+The following suggestions are for the standard Playtest.
 
 One stop with a paper ticket
 

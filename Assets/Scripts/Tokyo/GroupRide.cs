@@ -264,7 +264,8 @@ namespace Shiosai
 
         partial void PrepareTokyoRide(bool hosting)
         {
-            if(!InTokyo)Visit(selected.Code,selected.Stops[start].Name,sign);
+            if(!InTokyo && SampleTrip.Pair && hosting)StartTicket(SampleTrip.Ticket);
+            else if(!InTokyo)Visit(selected.Code,selected.Stops[start].Name,sign);
             // Preserve the current door state for a newly hosted journey.
             if(hosting && !Trip.Shared)
             {

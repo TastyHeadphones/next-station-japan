@@ -57,6 +57,27 @@ def install_full_trip(work):
     shutil.copyfile(check_mac_window.ROOT / "Tools/PairTripProbe.cs", folder / "PairTripProbe.cs")
 
 
+def install_sample_trip(work):
+    """Use the ordinary four-process admission test and continue to Hibiya."""
+    lab = work / "Assets/Tests/NetworkLab"
+    # Only the two real passengers render. Both refusal clients stay headless.
+    for name, before, after in (
+            ("CompanionLab", "Time.realtimeSinceStartupAsDouble>225", "Time.realtimeSinceStartupAsDouble>900"),
+            ("NetworkJourney", "sample && (views || companions ||", "sample && (views ||"),
+            ("SampleJourney", '                Mark(role+".sample."+phase,',
+             '                yield return CompanionFrame(phase,Page.Ride);\n'
+             '                Mark(role+".sample."+phase,'),
+            ("SampleJourney", "ticket.NextLine.Stops[ticket.NextIndex].Name);",
+             "ticket.NextLine.Stops[ticket.NextIndex].Name);\n"
+             "            yield return WholeStudy(id,ticket,journal,Partner);")):
+        path = lab / (name + ".cs")
+        text = path.read_text()
+        if text.count(before) != 1:
+            raise RuntimeError("Unknown sample rehearsal, check " + name)
+        path.write_text(text.replace(before, after))
+    shutil.copyfile(check_mac_window.ROOT / "Tools/SampleTripProbe.cs", lab / "SampleTripProbe.cs")
+
+
 def build(work, unity):
     log = work / "editor.log"
     result = subprocess.run([unity, "-batchmode", "-noaudio", "-nsj-offline", "-quit",
@@ -84,7 +105,10 @@ def main():
     parser.add_argument("--captures", type=Path, help="New directory to retain the paired views and translated ticket previews")
     parser.add_argument("--report", type=Path, help="New JSON report with state observations and image checksums")
     parser.add_argument("--missed", action="store_true", help="Take consecutive locals and meet on track 4")
+    parser.add_argument("--sample", action="store_true", help="Rehearse ticket 02 through Hibiya in a private pair")
     args = parser.parse_args()
+    if args.sample and (args.complete or args.missed):
+        parser.error("Choose either the Ōtemachi sample or the full-game companion journey")
     if args.missed:
         args.complete = True
     if sys.platform != "darwin":
@@ -106,10 +130,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nsj-companion-") as folder:
         work = Path(folder)
         configure(work)
-        if args.complete:
+        if args.sample:
+            install_sample_trip(work)
+        elif args.complete:
             install_full_trip(work)
         exe = build(work, unity)
-        command = [sys.executable, "-B", root / "Tools/check_journey.py", "--case", "companion",
+        command = [sys.executable, "-B", root / "Tools/check_journey.py", "--case", "sample" if args.sample else "companion",
                    "--exe", exe, "--port", str(args.port), "--captures", args.captures or work / "Captures"]
         if args.complete:
             command.append("--complete")
@@ -117,7 +143,7 @@ def main():
             command.append("--missed")
         if args.report:
             command.extend(["--report", args.report])
-        subprocess.run(command, check=True, timeout=865 if args.complete else 270)
+        subprocess.run(command, check=True, timeout=995 if args.sample else 865 if args.complete else 270)
 
 
 if __name__ == "__main__":

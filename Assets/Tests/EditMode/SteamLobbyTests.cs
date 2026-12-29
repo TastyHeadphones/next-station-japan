@@ -6,6 +6,59 @@ namespace Shiosai.Tests
 {
     public sealed class SteamLobbyTests
     {
+        [TestCase(SampleTrip.Mode.Standard,true,true,true)]
+        [TestCase(SampleTrip.Mode.Alone,false,false,false)]
+        [TestCase(SampleTrip.Mode.Together,false,false,true)]
+        public void LaunchModeGatesPublicDestinationsRetriesAndAcceptedInvitations(
+            SampleTrip.Mode mode,bool listing,bool shiosai,bool tokyo)
+        {
+            var scope=new RideScope(mode);
+            Assert.AreEqual(listing,scope.CanJoin(null));
+            Assert.AreEqual(shiosai,scope.CanJoin(false));
+            Assert.AreEqual(tokyo,scope.CanJoin(true));
+            Assert.AreEqual(tokyo,scope.MatchesLocal(true,scope.Protocol));
+            Assert.AreEqual(shiosai,scope.MatchesLocal(false,scope.Protocol));
+            Assert.IsFalse(scope.MatchesLocal(true,0));
+        }
+
+        [Test]
+        public void PairCannotJoinAnOrdinaryPlaytestOrExchangeLocalWelcomes()
+        {
+            const string version="playtest-0.6.3";
+            var pair=new RideScope(SampleTrip.Mode.Together);
+            var standard=new RideScope(SampleTrip.Mode.Standard);
+            var tag=SteamLobbyPolicy.Tag;
+            var tokyo=SteamLobbyPolicy.Mode(true);
+            Assert.AreEqual(RailClock.Protocol,standard.Protocol);
+            Assert.AreEqual(SteamLobbyPolicy.Build(version,RailClock.Protocol),standard.Build(version));
+            Assert.AreNotEqual(pair.Build(version),standard.Build(version));
+            Assert.IsNull(SteamLobbyPolicy.InviteMode(tag,pair.Build(version),standard.Build(version),tokyo));
+            Assert.IsNull(SteamLobbyPolicy.InviteMode(tag,standard.Build(version),pair.Build(version),tokyo));
+            Assert.IsFalse(pair.MatchesLocal(true,standard.Protocol));
+            Assert.IsFalse(standard.MatchesLocal(true,pair.Protocol));
+            Assert.IsTrue(pair.MatchesLocal(true,pair.Protocol));
+        }
+
+        [Test]
+        public void SamplesKeepIndependentJournalsButUseTheAccountsSafetySettings()
+        {
+            var solo=new RideScope(SampleTrip.Mode.Alone);
+            var pair=new RideScope(SampleTrip.Mode.Together);
+            var standard=new RideScope(SampleTrip.Mode.Standard);
+            foreach(var key in new[]{"Stamps","Journeys","TokyoJournal1","TokyoJournal1.1","PostcardFolder"})
+            {
+                Assert.AreEqual(key,standard.ProfileKey(key));
+                Assert.AreNotEqual(key,pair.ProfileKey(key));
+                Assert.AreNotEqual(key,solo.ProfileKey(key));
+                Assert.AreNotEqual(pair.ProfileKey(key),solo.ProfileKey(key));
+            }
+            foreach(var key in new[]{"TextChat","Blocks1"})
+            {
+                Assert.AreEqual(key,solo.ProfileKey(key));
+                Assert.AreEqual(key,pair.ProfileKey(key));
+            }
+        }
+
         [Test]
         public void SteamUrlLaunchOnlyOffersASingleLobby()
         {

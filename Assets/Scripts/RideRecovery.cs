@@ -24,6 +24,7 @@ namespace Shiosai
         void ConnectToOwner()
         {
             if(directory==null || online || room.State==Stage.Connecting)return;
+            if(!RideScope.Current.CanJoin(TokyoLobby)){Fail("incompatible");return;}
             double now=Time.unscaledTimeAsDouble;
             bool first=room.State==Stage.WaitingOwner;
             bool idle=net.mode==NetworkManagerMode.Offline && !NetworkClient.active && !NetworkServer.active;
@@ -70,7 +71,7 @@ namespace Shiosai
 
         internal bool AcceptWelcome(Welcome message)
         {
-            if(leaving || pendingRemoval || fullNotice || room.State!=Stage.Connecting ||
+            if(!RideScope.Current.CanJoin(TokyoLobby) || leaving || pendingRemoval || fullNotice || room.State!=Stage.Connecting ||
                 (message.anchor.route!=0)!=TokyoLobby)return false;
             if(message.user==0 || message.host==0 || (message.id==0)!=(message.host==message.user) ||
                 (message.id==0)!=NetworkServer.active)return false;

@@ -672,7 +672,7 @@ class ReleaseChecks(unittest.TestCase):
             assembly = data / "Managed/Shiosai.dll"
             # The offline switch disables Steam for a no-access screen check.
             # It never enables the local KCP transport.
-            code = "nsj-steam.txt -nsj-offline" + (" SteamPlaytest." if playtest else "")
+            code = "nsj-steam.txt -nsj-offline" + (" SteamPlaytest. -nsj-otemachi-solo -nsj-otemachi-pair" if playtest else "")
             assembly.write_bytes(self.shared_image(assembly.name, "OtemachiDemo" if demo else code))
             receipt = {
                 "appId": app, "platform": "Windows", "version": "0.4.1",
@@ -715,10 +715,21 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertFalse(args.out.exists())
                 path.write_bytes(original)
 
+    def test_sample_switches_are_exclusive_to_playtest_players(self):
+        with self.commercial_fixture() as (args, data):
+            path = data / "Managed/Shiosai.dll"
+            for prefix, demo, playtest in (("nsj-steam.txt", False, False), ("OtemachiDemo", True, False),
+                                           ("nsj-steam.txt SteamPlaytest.", False, True)):
+                for option in ("-nsj-otemachi-solo", "-nsj-otemachi-pair"):
+                    path.write_bytes(self.shared_image(path.name, prefix + " " + option))
+                    with self.subTest(demo=demo, playtest=playtest, option=option), self.assertRaisesRegex(
+                            release.Invalid, "study switches mismatch"):
+                        release.check_edition(data, "Windows", args.app_id, demo, playtest)
+
     def test_edition_marker_in_trailer_is_not_a_playtest_player(self):
         with self.commercial_fixture(playtest=True) as (args, data):
             path = data / "Managed/Shiosai.dll"
-            path.write_bytes(self.shared_image(path.name, "nsj-steam.txt") + release.PLAYTEST_PREFIX)
+            path.write_bytes(self.shared_image(path.name, "nsj-steam.txt -nsj-otemachi-solo -nsj-otemachi-pair") + release.PLAYTEST_PREFIX)
             receipt = args.builds / "Verification/SteamPlaytestWindows.json"
             receipt.write_text(json.dumps(dict(json.loads(receipt.read_text()), assemblySha256=release.checksum(path))))
             with self.assertRaisesRegex(release.Invalid, "outside managed gameplay"):
@@ -1001,7 +1012,7 @@ class ReleaseChecks(unittest.TestCase):
             marker.write_bytes(b"90020")
             code = data / "Managed/Shiosai.dll"
             for bad in ["nsj-steam.txt", "SteamPlaytest.", "nsj-steam.txt SteamPlaytest",
-                        *["nsj-steam.txt SteamPlaytest. " + flag for flag in
+                        *["nsj-steam.txt SteamPlaytest. -nsj-otemachi-solo -nsj-otemachi-pair " + flag for flag in
                           ("OtemachiDemo", "-nsj-client", "-nsj-host", "-nsj-tokyo", "-nsj-lab", "-nsj-retry-file")]]:
                 code.write_bytes(self.shared_image(code.name, bad))
                 receipt.write_text(json.dumps(dict(identity, assemblySha256=release.checksum(code))))

@@ -65,6 +65,24 @@ namespace Shiosai
         }
 
         bool saloon;
+        public bool CameraInside {get;private set;}
+
+        // Two people can occupy the same step or walk through each other.
+        // Cull only the visual model. Voice, markers and network projection
+        // must survive, as must the map and the passenger's animation state.
+        public void ClearLens(Vector3 eye)
+        {
+            Vector3 top=head.position;
+            Vector3 spine=hips.position-top;
+            float t=Mathf.Clamp01(Vector3.Dot(eye-top,spine)/Mathf.Max(.001f,spine.sqrMagnitude));
+            float radius=Mathf.Lerp(.23f,.32f,Mathf.Clamp01(3*t))+(CameraInside?.05f:0);
+            bool inside=(eye-top-spine*t).sqrMagnitude<radius*radius;
+            if(inside==CameraInside)return;
+            CameraInside=inside;
+            for(int i=0;i<count;i++)cloth[i].forceRenderingOff=inside;
+            if(guide)guide.GetComponent<MeshRenderer>().forceRenderingOff=inside;
+        }
+
         internal void InSaloon(bool riding)
         {
             if(saloon==riding || portrait)return;
@@ -99,7 +117,9 @@ namespace Shiosai
                 guide=Root("Pocket guide",Body);
                 if(saloon)guide.gameObject.layer=SaloonReflection.Layer;
                 guide.gameObject.AddComponent<MeshFilter>().sharedMesh=Tailor.Guide;
-                guide.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Tailor.Cloth;
+                var renderer=guide.gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=Tailor.Cloth;
+                renderer.forceRenderingOff=CameraInside;
             }
             guide.gameObject.SetActive(true);
             var paper=Tailor.Dye;

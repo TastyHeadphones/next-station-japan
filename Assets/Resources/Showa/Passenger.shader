@@ -229,8 +229,10 @@ Shader "Showa/Passenger"
                     float2 cell=frac(p*float2(621,737)+.19);
                     float pores=saturate(1-6*dot(cell-.5,cell-.5));
                     float warmth=sin(p.x*297+sin(523*p.y))*sin(316*p.y-397*p.x);
-                    c*=1+textureFade*(warmth*float3(.018,.032,.04)
-                        -.067*pores*(1-smoothstep(.0005,.0018,fwidth(p.x)+fwidth(p.y))));
+                    float footprint=max(fwidth(p.x),fwidth(p.y));
+                    // Keep pore and pigment variation out of distant faces.
+                    c*=1+textureFade*(warmth*float3(.008,.014,.018)*(1-smoothstep(.001,.0045,footprint))
+                        -.045*pores*(1-smoothstep(.0004,.0011,footprint)));
                 }
                 float3 key=normalize(float3(.61,.83,.66));
                 float3 fill=normalize(float3(-.93,.38,.32));
@@ -298,9 +300,23 @@ Shader "Showa/Passenger"
                 col+=(spec*gleam+rim*(fabric?.024:hair?.019:skin?.046:.039))*light;
                 if(hair)
                 {
-                    float band=1-smoothstep(.01,.25,abs(dot(n,h)-.82));
-                    float thread=close?.76+.24*Thread(138*i.comb.x):.72;
-                    col+=light*(.023+.33*c)*band*band*thread;
+                    // Strand direction follows the swept locks, including
+                    // around the temples. Differentiate across the part to
+                    // find a line of constant comb angle in the surface.
+                    float sheen=pow(saturate(dot(n,h)),5);
+                    if(close)
+                    {
+                        float a=i.comb.x;
+                        float3 along=ddx(i.world)*ddy(a)-ddy(i.world)*ddx(a);
+                        float3 strand=SafeNormalize(along-n*dot(along,n));
+                        float longitudinal=dot(strand,h);
+                        float alignment=saturate(1-longitudinal*longitudinal);
+                        float band=pow(alignment,26)*smoothstep(.02,.57,dot(n,h));
+                        float wave=.62+.24*Thread(39*a-3*i.comb.y)+.14*Thread(112*a);
+                        float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
+                        sheen=lerp(sheen,band*wave,valid*textureFade);
+                    }
+                    col+=light*(.044+.37*c)*sheen;
                 }
                 if(skin)
                 {

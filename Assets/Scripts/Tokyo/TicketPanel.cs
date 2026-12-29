@@ -56,6 +56,7 @@ namespace Shiosai
             ticketBack=Page;
             confirmTrip=false;
             if(CurrentTicket!=null)chosenTicket=CurrentTicket.Ticket.Ordinal-1;
+            else if(SampleTrip.Active && Page==Page.Title)chosenTicket=SampleTrip.Ticket-1;
             else
             {
                 chosenTicket=0;
@@ -71,7 +72,11 @@ namespace Shiosai
                 if(TicketActive && CurrentTicket.Ticket==journal.Tickets[chosenTicket]){Show(Page.Ride);return;}
                 if(!confirmTrip){confirmTrip=true;return;}
             }
-            StartTicket(chosenTicket+1);
+            // The host's ticket can be accepted without companion guidance.
+            // Leave the same space at the door as the paired start does.
+            int ordinal=chosenTicket+1;
+            if(StartTicket(ordinal) && HostTicket==ordinal)
+                MakeBoardingRoom(Trip,peers[0].Pose);
         }
 
         void TicketKeys()

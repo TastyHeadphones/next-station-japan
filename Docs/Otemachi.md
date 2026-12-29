@@ -88,6 +88,12 @@ For comparison, start on the Marunouchi platform and look past the brown columns
 
 The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check fixture directions, footprint limits and overlapping sources. The [scene test](../Assets/Tests/PlayMode/OtemachiFixturesTests.cs) checks five platform sections, two hall meshes and twelve flights while changing lines and quality presets. The visual comparison in `Builds/LightingTest/Review.html` uses a fixed camera and a 1920 × 1080 render target. The film uses scripted movement at fixed time steps.
 
+### Passing other passengers
+
+In 0.6.4 the highlights on a nearby passenger’s hair follow the comb direction on the model. Fine skin detail falls away as it becomes smaller than a pixel. The [shader](../Assets/Resources/Showa/Passenger.shader) keeps the effect confined to the passenger. Use `Builds/SampleTest/Review.html` to compare eight matching 0.6.3 and 0.6.4 views. In each shot the cropped head area changed more than a reference patch. See `Verification/Shading.json` in the same folder for the pixel differences. The two reviewers disagreed on whether the change was perceptible. The faces and hair remain stylized.
+
+When two friends walk through the same spot, the camera can pass through a head or shoulder. The other person’s mesh and handheld map now disappear when the lens enters that space. A five-centimetre margin prevents flicker as they separate. This changes rendering only. Neither person loses the other’s directions, voice settings or place on the train.
+
 ### Light on commuters
 
 ![The Marunouchi wall and the passenger’s red scarf at Ōtemachi](RedScarf.jpg)
@@ -108,7 +114,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/SignalTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/SampleTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

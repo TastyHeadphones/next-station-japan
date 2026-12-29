@@ -701,6 +701,9 @@ def check_edition(data, platform, app_id, demo, playtest):
     require((PLAYTEST_PREFIX in code) == playtest, f"{platform} NSJ_STEAM_PLAYTEST mismatch")
     runtime_marker = "nsj-steam.txt".encode("utf-16-le")
     local_markers = [flag.encode("utf-16-le") for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
+    study_markers = [flag.encode("utf-16-le") for flag in ("-nsj-otemachi-solo", "-nsj-otemachi-pair")]
+    require(all((flag in code) == playtest for flag in study_markers),
+            f"{platform} NSJ_STEAM_PLAYTEST study switches mismatch")
     runtime_steam_check = runtime_marker in code
     local_flags = [flag in code for flag in local_markers]
     require("-nsj-lab".encode("utf-16-le") not in code, "Network lab driver in player")
@@ -722,7 +725,7 @@ def check_edition(data, platform, app_id, demo, playtest):
     # Keep rejecting forbidden literals anywhere in the file. A required
     # marker must also occur in the loaded IL or metadata, not just a trailer.
     require(all(tag not in code or tag in modules["Shiosai.dll"]
-                for tag in (DEMO_PREFIX, PLAYTEST_PREFIX, runtime_marker, *local_markers)),
+                for tag in (DEMO_PREFIX, PLAYTEST_PREFIX, runtime_marker, *local_markers, *study_markers)),
             f"{platform} edition marker outside managed gameplay payload")
     return modules
 

@@ -303,7 +303,7 @@ namespace Shiosai
                     Center(L(status),x,y+132,492,50,29);
                     Explanation(L("roomHint"),x+12,y+185,468,65,Fog);
                     if(Button(L("tryAgain"),x,y+274,492,56,true))RetryFullRide();
-                    bool canBrowse=steam && !unknown;
+                    bool canBrowse=steam && !unknown && !SampleTrip.Active;
                     if(canBrowse && Button(L("browse"),x,y+339,492,53))Browse();
                     if(Button(L("staySolo"),x,y+(canBrowse?401:339),492,53))ResumeSolo();
                     return;
@@ -315,32 +315,49 @@ namespace Shiosai
                     if(Button(L("resume"),x,y+230,492,57,true))ResumeSolo();
                     return;
                 }
-                if(Button(RideModeLabel(TokyoLobby),x,y,492,46,false,"↔"))
+                if(SampleTrip.Pair)
                 {
-                    CancelConnection();
-                    TokyoLobby=!TokyoLobby;
+                    // Hosting from a pause preserves the current trip.
+                    if(!Playing)SampleCard(x,y+6);
+                    else Center(RideModeLabel(true),x,y+49,492,56,26,Mint);
+                    Explanation(L("sampleInvite"),x+13,y+191,466,93,Paper);
+                    if(Button(L("private"),x,y+296,492,57,true))Host(true);
+                    if(status!=null)Center(L(status),x,y+365,492,70,18);
                 }
-                if(Button(L("private"),x,y+57,492,50,true))Host(true);
-                if(Button(L("public"),x,y+116,242,48))Host(false);
-                if(Button(L("browse"),x+250,y+116,242,48))Browse();
-                if(status!=null)Center(L(status),x,y+177,492,44,18);
-                for(int i=0;i<matches.Count;i++)
+                else
                 {
-                    var id=matches[i];
-                    if(Button(LobbyDescription(id),x,y+177+i*50,492,45)){Join(id);break;}
+                    if(Button(RideModeLabel(TokyoLobby),x,y,492,46,false,"↔"))
+                    {
+                        CancelConnection();
+                        TokyoLobby=!TokyoLobby;
+                    }
+                    if(Button(L("private"),x,y+57,492,50,true))Host(true);
+                    if(Button(L("public"),x,y+116,242,48))Host(false);
+                    if(Button(L("browse"),x+250,y+116,242,48))Browse();
+                    if(status!=null)Center(L(status),x,y+177,492,44,18);
+                    for(int i=0;i<matches.Count;i++)
+                    {
+                        var id=matches[i];
+                        if(Button(LobbyDescription(id),x,y+177+i*50,492,45)){Join(id);break;}
+                    }
                 }
-
             }
             else
             {
                 int offer=HostTicket;
-                if(InLobby && Button(L("invite"),x,y,offer>0?232:492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
-                if(offer>0 && Button(L("hostTicket")+"   "+offer.ToString("00"),x+(InLobby?240:0),y,InLobby?252:492,48))
+                bool invite=InLobby && (!SampleTrip.Pair || Hosting && PeerCount==0);
+                if(invite && Button(L("invite"),x,y,offer>0?232:492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
+                if(offer>0 && Button(L("hostTicket")+"   "+offer.ToString("00"),x+(invite?240:0),y,invite?252:492,48,SampleTrip.Pair))
                 {
                     Show(Page.Tickets);
                     chosenTicket=offer-1;
                 }
-                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / 16"+(Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
+                if(SampleTrip.Pair && offer>0 && !TicketActive)
+                    Explanation(L("sampleGuest"),x+16,y+203,460,96,Paper);
+                else if(SampleTrip.Pair && Hosting && CurrentTicket?.Phase==TransferPhase.BoardFirst && PeerCount>0
+                    && TicketRiders(CurrentTicket.Ticket.Ordinal)<2)
+                    Center(L("pairWait"),x+16,y+203,460,58,19,Brass);
+                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / "+SteamLobbyPolicy.Capacity+(Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
                 int pages=Mathf.Max(1,(peers.Count+4)/5);
                 if(rosterPage>=pages)rosterPage=0;
                 if(pages>1 && Button((rosterPage+1)+" / "+pages,x+361,y+52,131,43))rosterPage=(rosterPage+1)%pages;
@@ -393,7 +410,7 @@ namespace Shiosai
             if(hidden && Page!=Page.Chat)return;
             foreach(var p in peers.Values)
             {
-                if(p.Blocked || !p.Visible || p.Model==null ||
+                if(p.Blocked || !p.Visible || p.Model==null || p.Model.CameraInside ||
                     Page==Page.Ride && companion.State==CompanionState.Paired && p==Partner)continue;
                 var pos=p.Model.Body.position;
                 if((MyFeet-pos).sqrMagnitude>81)continue;
@@ -404,7 +421,7 @@ namespace Shiosai
                 Center(p.Info.name,x+9,y,158,30,15);
             }
             CompanionHud();
-            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
+            string controls=(peers.Count+1)+"/"+SteamLobbyPolicy.Capacity+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
             if(!hidden && Page==Page.Ride && companion.State==CompanionState.None)
             {

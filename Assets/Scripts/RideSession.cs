@@ -30,6 +30,11 @@ namespace Shiosai
     public struct SeatTaken : NetworkMessage { public Pose rejected; }
     public struct ChatLine : NetworkMessage { public int id; public byte signal; public string text; }
     public struct VoiceFrame : NetworkMessage { public int id; public byte[] bytes; }
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+    // Local KCP has no Steam lobby metadata. Check both launch profiles
+    // before sending Welcome, the host's anchor or any introductions.
+    public struct LocalRideHello : NetworkMessage { public ushort version; public bool tokyo; }
+#endif
 
     // SeatTaken is reliable, but the poses it answers are not. Track the
     // sequence range sent during one uninterrupted attempt to sit down.
@@ -93,6 +98,9 @@ namespace Shiosai
             privacy.Clear();
             companions=new CompanionPairs(privacy,SendCompanion);
             roster=new RideRosterRefresh();
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(Game.LocalTest)NetworkServer.RegisterHandler<LocalRideHello>(LocalHello,false);
+#endif
             NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
                 PrivacyChanged(c,privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m));
@@ -139,7 +147,16 @@ namespace Shiosai
         }
 
         public bool Admitted {get;private set;}
-        public override void OnClientConnect() { } // Ready follows an accepted Welcome.
+        public override void OnClientConnect()
+        {
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(Game.LocalTest && !NetworkServer.active)
+                NetworkClient.Send(new LocalRideHello {
+                    version=RideScope.Current.Protocol,tokyo=Game.LocalTokyo
+                });
+#endif
+            // Ready follows an accepted Welcome.
+        }
 
         public override void OnServerReady(NetworkConnectionToClient connection)
         {
@@ -165,7 +182,7 @@ namespace Shiosai
             });
             NetworkClient.RegisterHandler<Welcome>(m=>
             {
-                if(Admitted || m.sync.version!=RailClock.Protocol || !ValidReading(m.anchor) ||
+                if(Admitted || m.sync.version!=RideScope.Current.Protocol || !ValidReading(m.anchor) ||
                     !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season) ||
                     !Game.AcceptWelcome(m))
                 {
@@ -178,7 +195,14 @@ namespace Shiosai
                 Game.Sync(m.sync);
                 bool recovering=Game.RecoveringSession;
                 Game.Connected();
-                if(!recovering && !NetworkServer.active && Game.InTokyo)Game.MeetPassenger(m.anchor);
+                if(!recovering && !NetworkServer.active && Game.InTokyo)
+                {
+                    // Initial Steam sample admission opens the invitation and
+                    // ticket panel. Meeting the host normally opens the ride.
+                    bool together=SampleTrip.Pair && Game.Page==Page.Together;
+                    Game.MeetPassenger(m.anchor);
+                    if(together && Game.Page!=Page.Together)Game.Show(Page.Together);
+                }
             });
             NetworkClient.RegisterHandler<ExclusionNotice>(m=>
             {
@@ -198,10 +222,41 @@ namespace Shiosai
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
         {
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(Game.LocalTest && connection.connectionId!=0)
+            {
+                connection.isAuthenticated=false;
+                StartCoroutine(AwaitLocalHello(connection));
+                return;
+            }
+#endif
             var info=Game.Identity(connection);
             if(info.user==0 && Game.WaitForMembership(connection))return;
             Admit(connection,info);
         }
+
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+        System.Collections.IEnumerator AwaitLocalHello(NetworkConnectionToClient c)
+        {
+            yield return new WaitForSecondsRealtime(8);
+            if(NetworkServer.active && !c.isAuthenticated &&
+                NetworkServer.connections.TryGetValue(c.connectionId,out var current) && current==c)c.Disconnect();
+        }
+
+        void LocalHello(NetworkConnectionToClient c,LocalRideHello hello)
+        {
+            if(!Game.LocalTest || c.connectionId==0 || c.isAuthenticated || c.isReady ||
+                !NetworkServer.connections.TryGetValue(c.connectionId,out var current) || current!=c)return;
+            if(hello.tokyo!=Game.InTokyo || !RideScope.Current.MatchesLocal(hello.tokyo,hello.version))
+            {
+                Debug.Log("Shiosai denied • incompatible sample");
+                c.Disconnect();
+                return;
+            }
+            c.isAuthenticated=true;
+            Admit(c,Game.Identity(c));
+        }
+#endif
 
         internal void RetryAdmission(NetworkConnectionToClient connection)
         {
@@ -213,7 +268,8 @@ namespace Shiosai
         void Admit(NetworkConnectionToClient connection,Introduction info)
         {
             int id=connection.connectionId;
-            if(info.user==0 || Game.Excluded.Contains(Game.RoomId,info.user) || id!=0 && Game.Excluded.Full) {connection.Disconnect(); return;}
+            if(!RideScope.Current.CanJoin(Game.InTokyo) || info.user==0 || Game.Excluded.Contains(Game.RoomId,info.user) ||
+                id!=0 && Game.Excluded.Full) {connection.Disconnect(); return;}
             foreach(var member in members.Values)
                 if(member.user==info.user){connection.Disconnect();return;}
             if(members.Count>=SteamLobbyPolicy.Capacity)

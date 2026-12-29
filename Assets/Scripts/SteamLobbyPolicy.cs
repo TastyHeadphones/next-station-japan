@@ -6,12 +6,38 @@ using Steamworks;
 
 namespace Shiosai
 {
+    // The launch mode belongs to this process. Lobby metadata, invitations
+    // and retries can select a destination but never change the launch mode.
+    public readonly struct RideScope
+    {
+        public static RideScope Current=>new(SampleTrip.Current);
+        readonly SampleTrip.Mode mode;
+        public RideScope(SampleTrip.Mode mode)=>this.mode=mode;
+        public bool Standard=>mode==SampleTrip.Mode.Standard;
+        public bool CanJoin(bool? invitation)=>Standard || mode==SampleTrip.Mode.Together && invitation==true;
+        // A previous lab host may send Welcome without checking LocalRideHello.
+        // Reserve the high bit for the pair's four-line route table both ways.
+        public ushort Protocol=>mode==SampleTrip.Mode.Together?
+            (ushort)(RailClock.Protocol | 0x8000):RailClock.Protocol;
+        public bool MatchesLocal(bool tokyo,ushort protocol)=>CanJoin(tokyo) && protocol==Protocol;
+        public string Build(string version)=>SteamLobbyPolicy.Build(
+            mode==SampleTrip.Mode.Together?"otemachi-pair-"+version:version,Protocol);
+
+        // Keep blocks and chat consent with the same Steam account across
+        // both samples and the normal playtest. Isolate all journal slots.
+        public string ProfileKey(string key)
+        {
+            if(Standard || key is "Blocks1" or "TextChat")return key;
+            return (mode==SampleTrip.Mode.Alone?"OtemachiSolo.":"OtemachiPair.")+key;
+        }
+    }
+
     // The room key excludes other games on the development App ID. The build
     // and wire version must match even when the lobby came from an invitation.
     public static class SteamLobbyPolicy
     {
         public const string Tag="next-station-japan";
-        public const int Capacity=16;
+        public static int Capacity=>SampleTrip.Capacity;
         public static string Mode(bool tokyo)=>tokyo?"tokyo-1980":"shiosai";
         public static string Build(string version,ushort protocol)=>
             version+"-"+protocol.ToString(CultureInfo.InvariantCulture);
@@ -40,6 +66,7 @@ namespace Shiosai
         public static bool? InviteMode(string game,string build,string expected,string mode)
         {
             if(game!=Tag || string.IsNullOrEmpty(expected) || build!=expected)return null;
+            if(!RideScope.Current.CanJoin(mode==Mode(true)))return null;
             if(mode==Mode(true))return true;
             if(mode==Mode(false))return false;
             return null;

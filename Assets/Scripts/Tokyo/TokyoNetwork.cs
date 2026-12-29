@@ -114,7 +114,7 @@ namespace Shiosai
         public static bool Demo=>false;
 #endif
 
-        public TokyoNetwork():this(Demo){}
+        public TokyoNetwork():this(Demo || SampleTrip.Active){}
         public TokyoNetwork(bool otemachiOnly)
         {
             var rows=Resources.Load<TextAsset>("Tokyo1980").text.Split('\n');
