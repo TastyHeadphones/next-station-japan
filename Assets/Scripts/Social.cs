@@ -87,11 +87,13 @@ namespace Shiosai
             if(!peers.TryGetValue(id,out Peer p))return;
             if(p.Model!=null && p.Model.Body) Destroy(p.Model.Body.gameObject);
             p.Voice?.Dispose();
+            RevokeCompanion(p);
             peers.Remove(id);
         }
 
         void ClearPeers()
         {
+            ResetCompanion();
             introductions.Clear();
             CloseManagement();
             if(!Silent && recording && steam)SteamUser.StopVoiceRecording();
@@ -252,6 +254,7 @@ namespace Shiosai
                 if(Button(L("staySolo"),x,y+210,492,58,true))LeaveGroup();
                 return;
             }
+            if(confirmMeet!=null){MeetingWarning(x,y);return;}
             if(managed!=null){GroupManagement(x,y);return;}
             if(safetyOpen){SafetyPanel(x,y);return;}
             if(!online)
@@ -331,14 +334,16 @@ namespace Shiosai
                     {
                         string place=Route(line)+"  "+Call(line.Stops[p.Pose.stop]);
                         Write(place,x,top+23,140,21,14,Mint);
-                        if(MenuButton(R(x,top,140,46),GUIContent.none,GUIStyle.none))MeetPeer(pair.Key);
+                        if(MenuButton(R(x,top,140,46),GUIContent.none,GUIStyle.none))ChooseMeeting(p);
                     }
                     if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))SetMuted(pair.Key,!p.Muted);
                     if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))SetBlocked(pair.Key,!p.Blocked);
                     if(pair.Key==0)Center(L("hostRole"),x+382,top,110,45,15,Mint);
                     else if(Hosting && Button(L("manage"),x+382,top,110,45,false,""))managed=p;
                 }
-                if(InTokyo)Write(L("meet"),x,y+402,492,34,16,Fog);
+                if(InTokyo)Write(L("meet"),x,y+400,270,42,14,Fog);
+                if(Button("P    "+L("companion"),x+278,y+399,214,42,companion.State!=CompanionState.None,""))
+                    OpenCompanions();
             }
             if(steam && Button(L("safety"),x,y+449,online?237:492,51,false))
             {
@@ -362,7 +367,8 @@ namespace Shiosai
             if(hidden && Page!=Page.Chat)return;
             foreach(var p in peers.Values)
             {
-                if(p.Blocked || !p.Visible || p.Model==null)continue;
+                if(p.Blocked || !p.Visible || p.Model==null ||
+                    Page==Page.Ride && companion.State==CompanionState.Paired && p==Partner)continue;
                 var pos=p.Model.Body.position;
                 if((MyFeet-pos).sqrMagnitude>81)continue;
                 var screen=View.WorldToViewportPoint(pos+Vector3.up*(p.Pose.seat>=0?1.56f:1.94f));
@@ -371,8 +377,14 @@ namespace Shiosai
                 Box(x,y,176,30,Navy,.82f,10);
                 Center(p.Info.name,x+9,y,158,30,15);
             }
+            CompanionHud();
             string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
+            if(!hidden && Page==Page.Ride && companion.State==CompanionState.None)
+            {
+                Box(29,250,223,37,Navy,.88f,9);
+                Center("P  /  R3    "+L("companion"),38,250,205,37,15,Linen);
+            }
             Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
             bool editing=Page==Page.Chat;
             if(lastChat>Time.unscaledTime || editing)

@@ -65,6 +65,33 @@ namespace Shiosai
                 yield break;
             }
             var args=Environment.GetCommandLineArgs();
+            int portraits=Array.IndexOf(args,"-nsj-portraits");
+            if(portraits>=0)
+            {
+                int previous=Text.Current;
+                Text.Choose(0);
+                Show(Page.Passenger);
+                closePortrait=true;
+                for(int i=0;i<PassengerTailor.Styles*2;i++)
+                {
+                    draftStyle=i%PassengerTailor.Styles;
+                    draftCoat=draftStyle;
+                    portraitYaw=i<PassengerTailor.Styles?-14:64;
+                    for(int j=0;j<4;j++)yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    if(!frame || frame.width!=original.x || frame.height!=original.y)
+                    {
+                        Fail("portrait resolution");
+                        yield break;
+                    }
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(args[portraits+1],i+".png"),frame.EncodeToPNG());
+                    Destroy(frame);
+                }
+                Text.Choose(previous);
+                Show(Page.Graphics);
+                Report("Portraits");
+            }
             var menus=Array.IndexOf(args,"-nsj-menus");
             if(menus>=0)
             {

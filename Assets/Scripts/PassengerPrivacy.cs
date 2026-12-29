@@ -51,6 +51,7 @@ namespace Shiosai
             p.Blocked=block;
             SendFilter(p);
             if(!mute && !block)return;
+            RevokeCompanion(p);
             p.Voice?.Dispose();
             p.Voice=null;
             lines.Clear();
@@ -95,6 +96,7 @@ namespace Shiosai
             if(Button(L("chat")+"    "+L(textEnabled?"on":"off"),x,y+63,492,53,false,""))
             {
                 textEnabled=!textEnabled;
+                if(!textEnabled)ResetCompanion();
                 lines.Clear();draft="";
                 PlayerPrefs.SetInt(Profile("TextChat"),textEnabled?1:0);
                 PlayerPrefs.Save();

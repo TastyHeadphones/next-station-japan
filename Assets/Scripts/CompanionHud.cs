@@ -1,0 +1,66 @@
+using UnityEngine;
+
+namespace Shiosai
+{
+    public readonly struct CompanionBearing
+    {
+        public readonly float Degrees;
+        public readonly int Metres,Level;
+        public CompanionBearing(Vector3 delta,float cameraYaw)
+        {
+            Metres=Mathf.RoundToInt(delta.magnitude);
+            Level=delta.y>2?1:delta.y< -2?-1:0;
+            Degrees=delta.x*delta.x+delta.z*delta.z<.01f?0:
+                Mathf.DeltaAngle(cameraYaw,Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg);
+        }
+    }
+
+    public sealed partial class Journey
+    {
+        // Compass uses the avatar's smoothed world position. There is no
+        // heading between unrelated station or train coordinate systems.
+        void CompanionHud()
+        {
+            if(Event.current.type!=EventType.Repaint || Page!=Page.Ride || hidden)return;
+            var p=Partner;
+            if(!CompanionAllowed(p))return;
+            float x=width-349,y=InTokyo?132:148;
+            bool paired=companion.State==CompanionState.Paired;
+            int ink=paired?Mint:Brass;
+            Box(x,y,321,77,Charcoal,.93f,6);
+            Box(x,y+7,4,63,ink);
+            CoatMark(p,x+15,y+14,19);
+            Write(p.Info.name,x+42,y+6,185,34,18,Linen,true);
+            Right("P  /  R3",x+232,y+7,74,31,14,Fog);
+            if(!paired)
+            {
+                Write(L(companion.State==CompanionState.Received?"companionAsked":"companionSent"),x+15,y+36,290,33,16,ink,true);
+                Box(x,y+74,321*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),3,ink);
+                return;
+            }
+            if(!CompanionVisible)
+            {
+                Write(CompanionLocation(p),x+15,y+37,290,32,16,ink,true);
+                return;
+            }
+            var bearing=new CompanionBearing(p.Display-MyFeet,View.transform.eulerAngles.y);
+            string distance=bearing.Metres+" m";
+            string level=bearing.Level>0?L("companionUp"):bearing.Level<0?L("companionDown"):null;
+            Write(distance,x+49,y+36,87,33,19,ink,true);
+            Right(level??CompanionLocation(p),x+130,y+37,175,33,15,Fog);
+            // The wedge turns around the player's view, including behind them.
+            var matrix=GUI.matrix;
+            GUIUtility.RotateAroundPivot(bearing.Degrees,new Vector2(x+25,y+52)*scale);
+            Center("▲",x+10,y+36,30,30,20,ink);
+            GUI.matrix=matrix;
+            Vector3 point=View.WorldToViewportPoint(p.Display+Vector3.up*(p.Pose.seat>=0?1.55f:1.98f));
+            if(point.z<.2f || point.x<.02f || point.x>.98f || point.y<.03f || point.y>.97f)return;
+            float center=point.x*width,top=(1-point.y)*height;
+            if(top<155 || top>height-130 || top<266 && (center<548 || center>width-449))return;
+            float left=Mathf.Clamp(center-99,10,width-208);
+            Box(left,top-35,198,32,Charcoal,.91f,5);
+            Center(p.Info.name,left+9,top-35,180,32,16,Mint);
+            Center("▼",center-11,top-9,22,24,18,Mint);
+        }
+    }
+}

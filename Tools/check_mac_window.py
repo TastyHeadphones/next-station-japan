@@ -73,7 +73,10 @@ def main():
     parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
     parser.add_argument('--report', type=Path, help='New text file for verified observations')
     parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
+    parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
     args = parser.parse_args()
+    if args.portraits and (args.portraits.exists() or args.portraits == args.menus):
+        parser.error('Choose a separate new portrait folder')
     if args.menus and args.menus.exists():
         parser.error('Choose a new menu capture folder')
     if sys.platform != 'darwin':
@@ -92,6 +95,9 @@ def main():
         if args.menus:
             (work / 'Menus').mkdir()
             options = ['-nsj-menus', str(work / 'Menus')]
+        if args.portraits:
+            (work / 'Portraits').mkdir()
+            options.extend(['-nsj-portraits', str(work / 'Portraits')])
         records = check(app, work / 'window.log', ['-screen-fullscreen', '0', '-screen-width', '1280',
                         '-screen-height', '720', *options], 'PASS-Confirm')
         restart = ['-nsj-restart'] + (['-nsj-70'] if 'fov=70 ' in records[-1] else [])
@@ -104,6 +110,12 @@ def main():
                     if image.read(8) != b'\x89PNG\r\n\x1a\n':
                         raise RuntimeError('Invalid menu capture')
             shutil.copytree(work / 'Menus', args.menus)
+        if args.portraits:
+            images = [(work / 'Portraits' / f'{i}.png').read_bytes() for i in range(12)]
+            if len(set(images)) != 12 or any(image[:8] != b'\x89PNG\r\n\x1a\n' or
+                    image[16:24] != bytes.fromhex('00000500000002d0') for image in images):
+                raise RuntimeError('Missing or duplicate portrait views')
+            shutil.copytree(work / 'Portraits', args.portraits)
         if args.report:
             with args.report.open('x', encoding='utf-8') as report:
                 report.write('Mac window test in a temporary offline player with sound disabled.\n')

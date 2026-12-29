@@ -38,6 +38,7 @@ namespace Shiosai
         readonly Dictionary<int, Pose> positions=new();
         readonly Dictionary<int, Introduction> members=new();
         readonly RidePrivacyPolicy privacy=new();
+        CompanionPairs companions;
         readonly Dictionary<int, float> chatAfter=new();
         readonly Dictionary<int, float> moveAfter=new();
         readonly Dictionary<int, float> voiceAfter=new();
@@ -62,21 +63,48 @@ namespace Shiosai
         {
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
             privacy.Clear();
+            companions=new CompanionPairs(privacy,SendCompanion);
             NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
-                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+                PrivacyChanged(c,privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m));
             });
             NetworkServer.RegisterHandler<TextConsent>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
-                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+                PrivacyChanged(c,privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m));
             });
             NetworkServer.RegisterHandler<PeerFilter>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
-                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+                PrivacyChanged(c,privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m));
+            });
+            NetworkServer.RegisterHandler<CompanionRequest>((c,m)=> {
+                if(!members.ContainsKey(c.connectionId) ||
+                    !NetworkServer.connections.TryGetValue(c.connectionId,out var current) || current!=c)return;
+                if(!companions.Request(c.connectionId,m,Time.unscaledTimeAsDouble))c.Disconnect();
             });
             NetworkServer.RegisterHandler<Pose>(ReceivePose);
             NetworkServer.RegisterHandler<ChatLine>(ReceiveChat);
             NetworkServer.RegisterHandler<VoiceFrame>(ReceiveVoice);
+        }
+
+        public override void OnStopServer()
+        {
+            // Companionship is scoped to one host. A replacement host requires
+            // new consent even when the same two passengers reconnect.
+            companions=null;
+            privacy.Clear();
+            base.OnStopServer();
+        }
+
+        void PrivacyChanged(NetworkConnectionToClient c,bool accepted)
+        {
+            companions.Tick(Time.unscaledTimeAsDouble,c.connectionId);
+            if(!accepted)c.Disconnect();
+        }
+
+        void SendCompanion(int id,ulong user,CompanionNotice notice)
+        {
+            if(NetworkServer.active && members.TryGetValue(id,out var member) && member.user==user &&
+                NetworkServer.connections.TryGetValue(id,out var recipient))recipient.Send(notice);
         }
 
         public bool Admitted {get;private set;}
@@ -130,6 +158,7 @@ namespace Shiosai
             NetworkClient.RegisterHandler<Schedule>(m=>{if(Received(nameof(Schedule)))Game.Sync(m);});
             NetworkClient.RegisterHandler<Introduction>(m=>{if(Received(nameof(Introduction)))Game.Meet(m);});
             NetworkClient.RegisterHandler<Goodbye>(m=>{if(Received(nameof(Goodbye)))Game.Forget(m.id);});
+            NetworkClient.RegisterHandler<CompanionNotice>(m=>{if(Received(nameof(CompanionNotice)))Game.ReceiveCompanion(m);});
             NetworkClient.RegisterHandler<ChatLine>(m=>{if(Received(nameof(ChatLine)))Game.ReadChat(m);});
             NetworkClient.RegisterHandler<VoiceFrame>(m=>{if(Received(nameof(VoiceFrame)))Game.Hear(m);});
             NetworkClient.RegisterHandler<Pose>(m=>{if(Received(nameof(Pose)))Game.See(m);});
@@ -173,6 +202,7 @@ namespace Shiosai
         {
             if(!members.Remove(id))return;
             privacy.Leave(id);
+            companions?.Tick(Time.unscaledTimeAsDouble);
             positions.Remove(id);
             lastSeen.Remove(id);
             blockedUntil.Remove(id);
@@ -222,6 +252,7 @@ namespace Shiosai
         {
             if(!NetworkServer.active || Time.unscaledTime<nextClock) return;
             nextClock=Time.unscaledTime+.45f;
+            companions.Tick(Time.unscaledTimeAsDouble);
             NetworkServer.SendToAll(Game.ScheduleNow(),sendToReadyOnly:true);
             foreach(var pair in lastSeen)
                 if(Time.unscaledTime-pair.Value>4)positions.Remove(pair.Key);

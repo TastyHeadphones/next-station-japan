@@ -1,0 +1,89 @@
+"""Build a temporary, audio-disabled macOS companion lab and verify both players' real IMGUI views."""
+import argparse
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+import tempfile
+
+if __package__:
+    from . import check_mac_window, check_journey
+else:
+    import check_mac_window
+    import check_journey
+
+
+def configure(work):
+    # Reuse the isolated NSJ Tests project and disabled audio configuration.
+    # Its graphics-settings test component must never start in this player.
+    check_mac_window.configure(work)
+    (work / "Assets/Scripts/WindowProbe.cs").unlink()
+    settings = work / "ProjectSettings/ProjectSettings.asset"
+    text = settings.read_text()
+    for before, after in ((check_mac_window.IDENTITY, check_journey.COMPANION_ID),
+                          ("NSJ Window Probe", "NSJ Companion Trial")):
+        if text.count(before) != 1:
+            raise RuntimeError("Expected a fresh window trial project")
+        text = text.replace(before, after)
+    settings.write_text(text)
+    audio = (work / "ProjectSettings/AudioManager.asset").read_text().splitlines()
+    if "  m_DisableAudio: 1" not in audio or "  m_Volume: 0" not in audio or "  companyName: NSJ Tests" not in text:
+        raise RuntimeError("Temporary project lacks the required offline capture settings")
+
+
+def build(work, unity):
+    log = work / "editor.log"
+    result = subprocess.run([unity, "-batchmode", "-noaudio", "-nsj-offline", "-quit",
+                             "-projectPath", work, "-buildTarget", "StandaloneOSX",
+                             "-executeMethod", "Shiosai.Editor.DesktopBuild.LabMac", "-logFile", log],
+                            timeout=1200, env=dict(os.environ, NSJ_BUILD_ROOT=str(work / "Builds")))
+    if result.returncode:
+        if log.is_file():
+            for line in log.read_text(errors="replace").splitlines():
+                if "error" in line.lower():
+                    print(line[:300], file=sys.stderr)
+        raise RuntimeError("Companion trial build failed")
+    app = work / "Builds/macOS/Next Station Japan.app"
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    exe = (app / "Contents/MacOS" / info["CFBundleExecutable"]).resolve(strict=True)
+    check_journey.companion_app(exe)
+    return exe
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--unity", type=Path, help="Path to the Unity Editor executable")
+    parser.add_argument("--port", type=int, default=28432, help="Dedicated KCP loopback UDP port")
+    parser.add_argument("--captures", type=Path, help="New directory to retain ten verified PNGs")
+    parser.add_argument("--report", type=Path, help="New JSON report with state observations and image checksums")
+    args = parser.parse_args()
+    if sys.platform != "darwin":
+        parser.error("Run in a Mac desktop session")
+    if not 1024 <= args.port <= 65535:
+        parser.error("Choose a port between 1024 and 65535")
+    for path in (args.captures, args.report):
+        if path and (path.exists() or path.is_symlink()):
+            parser.error("Choose fresh capture and report paths")
+    if args.captures and args.report:
+        folder, report = args.captures.resolve(), args.report.resolve()
+        if folder == report or folder in report.parents or report in folder.parents:
+            parser.error("Keep the report and captures separate")
+    root = check_mac_window.ROOT
+    version = (root / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[-1]
+    unity = args.unity or Path("/Applications/Unity/Hub/Editor") / version / "Unity.app/Contents/MacOS/Unity"
+    if not unity.is_file():
+        parser.error("Pass --unity with the installed Unity Editor executable")
+    with tempfile.TemporaryDirectory(prefix="nsj-companion-") as folder:
+        work = Path(folder)
+        configure(work)
+        exe = build(work, unity)
+        command = [sys.executable, "-B", root / "Tools/check_journey.py", "--case", "companion",
+                   "--exe", exe, "--port", str(args.port), "--captures", args.captures or work / "Captures"]
+        if args.report:
+            command.extend(["--report", args.report])
+        subprocess.run(command, check=True, timeout=230)
+
+
+if __name__ == "__main__":
+    main()

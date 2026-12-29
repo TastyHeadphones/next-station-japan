@@ -92,6 +92,7 @@ namespace Shiosai
             if(Page==Page.Title) Title();
             else if(Page==Page.Graphics) VideoPanel();
             else if(Page==Page.Passenger) PassengerPanel();
+            else if(Page==Page.Together && companionsOpen && online && !Recovering && !HasInvitation)CompanionPanel();
             else if(Page==Page.Signals)Signals();
             else if(Page==Page.Journal) Journal();
             else if(Page==Page.Tickets) TicketPanel();

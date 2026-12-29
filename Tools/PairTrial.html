@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Companion trial · Next Station Japan</title>
+<style>
+:root{--ink:#143136;--teal:#006451;--gray:#516466;--paper:#fffdf7;--line:#ccd4cd;--red:#92391d;--cream:#ffe2a5;--mint:#e0f0e7}
+*{box-sizing:border-box}body{margin:0;background:#edf0e9;color:var(--ink);font:15px/1.48 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;padding:0 26px;margin:auto}
+header{background:var(--ink);color:white;border-top:5px solid #d8623e}
+.row,nav,.brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.row{justify-content:space-between}
+header .wrap{padding-block:17px}.brand{font-weight:700;font-size:17px;gap:13px}
+.mark{width:26px;height:26px;border:6px solid var(--cream);border-radius:100%;position:relative}
+.mark:before{content:"";position:absolute;left:-10px;top:4px;width:13px;height:6px;background:var(--cream)}
+small,.label,th{font:650 11px/1.55 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase}
+header small{color:#c9e4db}main{padding-block:25px!important}
+h1,h2,h3,p,dl,dd{margin:0}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.05em;line-height:1.18}
+h2{font-size:21px;letter-spacing:-.03em}h3{font-size:16px}
+p{color:var(--gray);font-size:14px;max-width:78ch}h1+p,h2+p,h3+p,p+p{margin-top:6px}
+button,select{border-radius:6px;background:var(--paper);color:var(--ink);border:1px solid #95a6a1;min-height:43px;padding:9px 13px;font:600 14px/1.35 system-ui;cursor:pointer}
+select{width:100%;font-weight:500;font-size:16px}
+button:enabled:hover{background:var(--mint)}
+button.primary,button.primary:hover{background:var(--teal);color:white;border-color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}button.danger{color:var(--red);border-color:#d5ac99}
+:focus-visible{outline:3px solid #c45d2b;outline-offset:3px}
+[hidden]{display:none!important}
+#progress{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0;margin-top:20px;border-radius:10px;background:var(--ink);color:white}
+#progress div{padding:0 20px;border-left:1px solid #466261}#progress div:first-child{border:0}
+dt{color:#ccded9;font-size:13px}dd{font-weight:690;font-size:29px;line-height:1.25}dd span{font-size:15px;color:var(--cream)}
+#slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0}
+#slots button{font-size:12px;line-height:1.3;font-weight:570;min-width:0;padding:10px 1px}
+#slots b{display:block;font-size:17px}#slots .done{background:var(--mint)}#slots .issue{background:#ffead5;color:var(--red)}
+#slots button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.cards{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(344px,1fr);gap:16px;align-items:start}
+article,aside{min-width:0;padding:20px 22px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}
+.label{color:var(--teal)}.hint{font-size:13px}
+.badge{border-radius:5px;font-weight:650;font-size:12px;background:var(--mint);color:var(--teal);padding:5px 9px}
+.notice{margin:14px 0;padding:12px 15px;border-left:4px solid #a36b16;background:#fff1d1;color:#63471b;border-radius:4px;font-size:14px}
+#hold{background:#ffe1cc;color:#76260d;border-left-color:var(--red)}
+.rule,.check{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.check{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.check p{font-size:13px;margin:3px 0 0}
+.check strong{font-size:14px}.check select{grid-column:1/-1}
+.options{display:flex;gap:3px}.options button{font-size:13px;padding:8px 10px;min-width:41px}
+.options button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+.options button.no[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.options button.unknown[aria-pressed=true]{background:#506568;border-color:#506568}
+.check.critical strong{color:var(--red)}
+label.permission{display:flex;gap:10px;align-items:start;font-weight:600;font-size:14px;margin:18px 0}
+input[type=checkbox]{width:21px;height:21px;flex:none;margin:0;accent-color:var(--teal)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;text-align:right}
+td,th{border-bottom:1px solid var(--line);padding:9px 4px}td:first-child,th:first-child{padding-left:0;text-align:left}th{color:var(--gray)}
+td:nth-child(2){color:var(--teal);font-weight:650}.negative{color:var(--red);font-weight:700}
+table+p,nav+p{margin-top:12px}#summary{font-weight:650;margin-top:10px}
+footer{padding-top:18px}#feedback{margin-top:7px;font-weight:600;color:var(--teal)}
+#feedback:empty{margin:0}#feedback.error{color:var(--red)}
+@media(max-width:870px){.cards{grid-template-columns:1fr}.wrap{padding-inline:17px}#progress div{padding:0 12px}}
+@media(max-width:690px){.wrap{padding-inline:13px}main{padding-block:18px!important}article,aside{padding:16px}
+#slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#slots button{font-size:11px;padding-block:7px}
+#progress div{padding:0 7px;text-align:center}#progress{padding:11px 0}dd{font-size:23px}dt{font-size:12px}
+.check{grid-template-columns:1fr;gap:6px}.options button{flex:1}button,select{min-height:44px}nav{gap:6px}nav button{padding-inline:10px}}
+@media(max-width:370px){.wrap{padding-inline:9px}#progress div{padding:0 2px}article,aside{padding:11px}td,th{padding-inline:2px}th{letter-spacing:0}#slots button{font-size:10px}}
+</style>
+<script src="PairTrialModel.js" defer></script><script src="PairTrial.js" defer></script>
+</head>
+<body>
+<header><div class="wrap row"><div class="brand"><span class="mark" aria-hidden="true"></span>Next Station Japan</div><small>Offline observer · v0.5.0</small></div></header>
+<main class="wrap">
+<div class="row"><h1>Travel companions</h1>
+<nav aria-label="Trial file"><button id="save">Export JSON</button><button id="restore">Import</button><button class="danger" id="clear">Clear trial</button>
+<input type="file" id="file" accept=".json,application/json" hidden></nav></div>
+<p>Observe eight independent pairs on separate devices and accounts. Reserve one slot per pair in order. Keep gaps and unsuccessful attempts in the original eight.</p>
+<p class="hint">Private and offline. No autosave or tracking. Export before closing the tab. Keep files private.</p>
+<div id="feedback" role="status"></div>
+<noscript>Enable JavaScript locally to use this worksheet.</noscript>
+<div id="hold" class="notice" role="alert" hidden></div>
+<dl id="progress" aria-label="Trial progress"></dl>
+<div id="slots" role="group" aria-label="Choose a pair slot"></div>
+<div class="cards">
+<article aria-labelledby="heading"><div class="row"><h2 id="heading">Pair 01</h2><span class="badge" id="phase"></span></div>
+<div id="form"></div></article>
+<aside>
+<div class="label">All eight slots</div><h2 id="result" aria-live="polite"></h2>
+<p id="summary"></p>
+<table aria-label="Counts per observation, including retained partial observations"><thead><tr><th>Check</th><th>Yes</th><th>No</th><th>Unknown</th></tr></thead><tbody id="counts"></tbody></table>
+<p class="hint">Each row includes observations from unfinished or lost sessions. A pair counts as successful only after all seven required checks pass. A confirmed failure can end an evaluation early.</p>
+<p class="hint">A lost or withdrawn session stays in the denominator. An unobserved result never counts as a success. The optional second trip has no effect on completion.</p>
+<div class="rule"><h3>When to stop</h3><p>Stop all sessions if either ticket is lost or the companion marker stays active for either person after a stop. Fix the problem and verify it before a fresh trial.</p></div>
+</aside></div>
+<footer><p>This small usability trial cannot establish willingness to pay, revenue or release readiness. Use a separate study for purchase demand.</p></footer>
+</main>
+</body></html>

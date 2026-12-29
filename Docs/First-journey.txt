@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.9
+Next Station Japan   /   Tokyo, October 1980   /   0.5.0
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -136,3 +136,18 @@ Manage next to a passenger to transfer hosting or confirm a removal.
 If a connection drops, your timetable keeps running as the group tries
 to reconnect. Choose Continue offline in Travel together to stop retrying.
 Mutes carry over during recovery. Voice needs to be enabled again.
+
+
+Find your companion
+
+In a group ride, press P or click the right stick to open Travel
+companion. Choose someone, then select Invite. The other player
+opens the same panel to accept or decline within 30 seconds.
+After you both agree, a marker shows your companion’s direction
+and straight-line distance. Follow station signs to change levels
+or cross tracks. If your trains separate, check the station name.
+Pairing preserves your current ticket, location and seat.
+
+Either rider can stop sharing at any time. Muting, blocking, turning
+off text chat or leaving the group ends the link. If the host changes,
+pair again. This feature does not activate voice.

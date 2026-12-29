@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.4.9
+Next Station Japan   /   Steam Playtest   /   0.5.0
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -41,3 +41,18 @@ the other watches from across the tracks. Look for the same jacket
 through a door or window. Compare what you see during departure.
 Changing Station crowds in Graphics affects background commuters
 only. Keep voice off unless everyone has agreed to test it.
+
+
+Find your companion
+
+In a group ride, press P or click the right stick to open Travel
+companion. Choose someone, then select Invite. The other player
+opens the same panel to accept or decline within 30 seconds.
+After you both agree, a marker shows your companion’s direction
+and straight-line distance. Follow station signs to change levels
+or cross tracks. If your trains separate, check the station name.
+Pairing preserves your current ticket, location and seat.
+
+Either rider can stop sharing at any time. Muting, blocking, turning
+off text chat or leaving the group ends the link. If the host changes,
+pair again. This feature does not activate voice.

@@ -18,7 +18,7 @@ namespace Shiosai
         sealed class Passenger
         {
             public ulong User;
-            public bool Voice,Text=true;
+            public bool Voice,Text=true,TextConfirmed;
             public double Updated,Allowance=Burst;
             public readonly Dictionary<int,PeerFilter> Filters=new();
         }
@@ -61,6 +61,7 @@ namespace Shiosai
         {
             if(!TryChange(id,now,out var p))return false;
             p.Text=change.enabled;
+            p.TextConfirmed=true;
             return true;
         }
 
@@ -82,5 +83,23 @@ namespace Shiosai
             return recipient.Filters.TryGetValue(from,out var incoming) && !incoming.muted && !incoming.blocked &&
                    sender.Filters.TryGetValue(to,out var outgoing) && !outgoing.blocked;
         }
+
+        // Requests share the moderation flood budget. The server binds the
+        // sender to the admitted connection, even for a rejected invitation.
+        internal bool TryCompanionRequest(int id,double now,out ulong user)
+        {
+            user=0;
+            if(!TryChange(id,now,out var sender))return false;
+            user=sender.User;
+            return true;
+        }
+
+        // Text routing has a default. A pairing requires an explicit update
+        // from each participant and permission to communicate in both directions.
+        internal bool CanPair(int a,ulong first,int b,ulong second)=>
+            a!=b && first!=0 && second!=0 && first!=second &&
+            passengers.TryGetValue(a,out var sender) && sender.User==first && sender.TextConfirmed &&
+            passengers.TryGetValue(b,out var target) && target.User==second && target.TextConfirmed &&
+            Allows(a,b,false) && Allows(b,a,false);
     }
 }

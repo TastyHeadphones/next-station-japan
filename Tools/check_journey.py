@@ -3,8 +3,11 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+import plistlib
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -14,17 +17,23 @@ import zlib
 
 
 PLATFORM_PHASES = ("waiting", "boarded", "along", "moving", "clear")
+COMPANION_VIEWS = ("roster", "invitation", "paired", "hud", "walking")
+COMPANION_ID = "jp.shiosai.companiontrial"
 VIEW_HEADINGS = {"waiting": (96, -84), "boarded": (98, -82), "along": (102, -78), "moving": (144, -36)}
 
 
-def verify_png(path):
-    """Require a complete, decodable RGB24 frame without image-library dependencies."""
-    if path.is_symlink() or not path.is_file() or not 100 < path.stat().st_size < 5_000_000:
+def verify_png(path, companion=False):
+    """Check a fixed player-camera render or the native composited IMGUI backbuffer."""
+    maximum = 48_000_000 if companion else 5_000_000
+    if path.is_symlink() or not path.is_file() or not 100 < path.stat().st_size < maximum:
         raise RuntimeError(f"Missing or invalid capture {path.name}")
     data = path.read_bytes()
-    header = struct.pack(">IIBBBBB", 1280, 720, 8, 2, 0, 0, 0)
-    if not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + header):
-        raise RuntimeError(f"Expected a 1280×720 RGB capture in {path.name}")
+    width, height, depth, color, compression, filters, interlace = struct.unpack_from(">IIBBBBB", data, 16)
+    if (not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") or
+            (depth, compression, filters, interlace) != (8, 0, 0, 0) or color not in (2, 6) or
+            not (640 <= width <= 5120 and 360 <= height <= 2880) or
+            (not companion and (width, height, color) != (1280, 720, 2))):
+        raise RuntimeError(f"Unexpected PNG frame format in {path.name}")
     pos = 8
     packed = bytearray()
     while pos + 12 <= len(data):
@@ -41,30 +50,32 @@ def verify_png(path):
         pos = end + 4
     else:
         raise RuntimeError(f"Incomplete PNG {path.name}")
-    stride = 1 + 1280 * 3
+    stride = 1 + width * (3 if color == 2 else 4)
     inflater = zlib.decompressobj()
     try:
-        pixels = inflater.decompress(packed, stride*720+1)
+        pixels = inflater.decompress(packed, stride*height+1)
     except zlib.error as error:
         raise RuntimeError(f"Corrupt PNG pixels in {path.name}") from error
-    if not inflater.eof or inflater.unused_data or len(pixels) != stride*720 or max(pixels[::stride]) > 4:
+    if not inflater.eof or inflater.unused_data or len(pixels) != stride*height or max(pixels[::stride]) > 4:
         raise RuntimeError(f"Invalid PNG scanlines in {path.name}")
     return hashlib.sha256(data).hexdigest()
 
 
-def save_views(root, destination):
+def save_views(root, destination, case="platform"):
     source = root / "views"
-    expected = {f"{phase}-{role}.png" for phase in PLATFORM_PHASES for role in ("host", "guest")}
+    companion = case == "companion"
+    phases = COMPANION_VIEWS if companion else PLATFORM_PHASES
+    expected = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
-        raise RuntimeError("Expected five complete pairs of platform views")
-    digests = {name: verify_png(source / name) for name in sorted(expected)}
+        raise RuntimeError(f"Expected five complete pairs of {case} views")
+    digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
-        raise RuntimeError("Duplicate platform view, check camera rendering")
+        raise RuntimeError(f"Duplicate {case} view, check rendering")
     destination.mkdir(parents=True, exist_ok=False)
     try:
         for name, digest in digests.items():
             shutil.copyfile(source / name, destination / name)
-            if verify_png(destination / name) != digest:
+            if verify_png(destination / name, companion) != digest:
                 raise RuntimeError(f"Capture changed during copy: {name}")
     except Exception:
         shutil.rmtree(destination)
@@ -154,35 +165,114 @@ def verify_platform(steps, views=False):
                 raise RuntimeError(f"Unexpected {key}: {evidence!r} ({error})") from error
 
 
+def verify_companion(steps):
+    try:
+        ids = [int(steps[role + ".ready"]["value"]) for role in ("host", "guest")]
+    except (ValueError, KeyError) as error:
+        raise RuntimeError("Missing companion identities") from error
+    if ids[0] != 0 or ids[1] in (-1, 0):
+        raise RuntimeError(f"Invalid host and guest identities: {ids}")
+    # A new invitation is necessary each time a passenger restores consent.
+    # The saved trip must survive the complete interaction on both machines.
+    for i, role in enumerate(("host", "guest")):
+        moved = False
+        for phase in ("roster", "invitation", "declined", "reverse", "paired", "hud", "walking",
+                      "muted", "unmuted", "renew", "renewed", "blocked", "unblocked",
+                      "again", "accepted", "ended"):
+            moved |= phase == "walking"
+            if phase in ("invitation", "renew"):
+                state = ("Sent", "Received")[i]
+            elif phase in ("reverse", "again"):
+                state = ("Received", "Sent")[i]
+            elif phase in ("paired", "hud", "walking", "renewed", "accepted"):
+                state = "Paired"
+            else:
+                state = "None"
+            peer = -1 if state == "None" else ids[1-i]
+            z = ((1, 5) if moved else (-1, 7))[i]
+            key = f"{role}.companion.{phase}"
+            expected = f"{state} peer={peer} visible={int(state == 'Paired')} ticket=2 z={z:.2f}"
+            observed = steps.get(key, {}).get("value")
+            if observed != expected:
+                raise RuntimeError(f"Unexpected {key}: {observed!r}, expected {expected}")
+
+
+def companion_app(exe):
+    if sys.platform != "darwin":
+        raise RuntimeError("Companion screens require the disposable macOS trial")
+    app = exe.parents[2]
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    if (app.suffix != ".app" or info.get("CFBundleIdentifier") != COMPANION_ID or
+            exe != app / "Contents/MacOS" / info["CFBundleExecutable"] or
+            not (app / "Contents/Resources/Data/Managed/Shiosai.NetworkLab.dll").is_file()):
+        raise RuntimeError("Requires the dedicated companiontrial LabMac player")
+    return app
+
+
+def stop_trial(exe, root, role, launcher):
+    # open -W is only the launcher. Target the exact player PID registered
+    # by our lab, after checking its binary, private temp path and role.
+    try:
+        launcher.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        pass
+    marker = root / f"{role}.pid"
+    if not marker.is_file():
+        return
+    pid = int(marker.read_text())
+    if pid <= 1:
+        return
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        command = subprocess.run(["/bin/ps", "-ww", "-p", str(pid), "-o", "command="],
+                                 capture_output=True, text=True, timeout=3).stdout.strip()
+        if not (command.startswith(str(exe) + " ") and "-nsj-companion-views" in command and
+                f"-nsj-lab {root} -nsj-role {role} " in command):
+            return
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            return
+        time.sleep(.5)
+
+
 def rehearse(exe, root, case, port=27831, *, views=False):
-    if views and case != "platform":
-        raise ValueError("Rendered views are exclusive to --case platform")
-    original = case in ("journey", "tickets", "west", "river", "platform")
+    if views and case not in ("platform", "companion"):
+        raise ValueError("Rendered views require --case platform or companion")
+    original = case in ("journey", "tickets", "west", "river", "platform", "companion")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
     started = time.monotonic()
     processes = {}
     steps = {}
+    app = companion_app(exe) if case == "companion" and views else None
+    succeeded = False
 
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
-        if case in ("tickets", "west", "river", "platform"):
+        if case in ("tickets", "west", "river", "platform", "companion"):
             flags.append(f"-nsj-{case}")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
         if crash:
             flags.append("-nsj-abrupt")
-        graphics = "-nsj-platform-views" if views else "-nographics"
+        graphics = f"-nsj-{case}-views" if views else "-nographics"
+        launch_args = [str(exe), "-batchmode"]
+        if app:
+            launch_args = ["/usr/bin/open", "-g", "-j", "-n", "-W", str(app), "--args"]
+            flags += ["-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720"]
         processes[role] = subprocess.Popen([
-            str(exe), "-batchmode", "-noaudio", graphics, "-nsj-offline", *flags,
+            *launch_args, "-noaudio", graphics, "-nsj-offline", *flags,
             "-nsj-lab" if original else "-nsj-handoff", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
             "-nsj-lab-port", str(port), *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
     def check(role, proc, finishing=False):
         log = root / f"{role}.log"
         data = log.read_text(errors="replace") if log.exists() else ""
+        if app and (any(error in data for error in ("Shader error:", "AudioClip.SetData failed", "Crash!!!")) or
+                    finishing and f"Companion trial complete {role}" not in data.splitlines()):
+            raise RuntimeError(f"Companion player {role} did not finish cleanly\n{data[-2500:]}")
         if finishing and port != 27831 and f"Shiosai lab port {port}" not in data.splitlines():
             raise RuntimeError(f"{role} did not confirm UDP port {port}")
         if ("Exception:" in data or "Assertion failed" in data or
@@ -225,6 +315,8 @@ def rehearse(exe, root, case, port=27831, *, views=False):
                     verify_river(steps)
                 if done and case == "platform":
                     verify_platform(steps, views)
+                if done and case == "companion":
+                    verify_companion(steps)
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -248,10 +340,15 @@ def rehearse(exe, root, case, port=27831, *, views=False):
                 for role, proc in processes.items():
                     proc.wait(timeout=12)
                     check(role, proc, True)
+                succeeded = True
                 return steps
             time.sleep(.12)
         raise RuntimeError("Timed out waiting for the journey rehearsal")
     finally:
+        if app and not succeeded:
+            (root / "stop").touch()
+            for role, proc in processes.items():
+                stop_trial(exe, root, role, proc)
         for proc in reversed(list(processes.values())):
             if proc.poll() is None:
                 proc.terminate()
@@ -268,16 +365,16 @@ def main():
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--captures", type=Path, metavar="NEW_DIR",
-                        help="Save ten silent player-camera renders, only with --case platform")
+                        help="Save ten silent frames for --case platform (camera) or companion (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "platform", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Lab port must be between 1024 and 65535")
     if args.captures:
-        if args.case != "platform":
-            parser.error("--captures requires --case platform")
+        if args.case not in ("platform", "companion"):
+            parser.error("--captures requires --case platform or companion")
         if args.captures.exists() or args.captures.is_symlink():
             parser.error("--captures must name a new directory")
         if args.report and args.captures.resolve() in (args.report.resolve(), *args.report.resolve().parents):
@@ -292,8 +389,8 @@ def main():
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if args.captures:
-            report["captureSha256"] = save_views(root, args.captures)
-            print("Verified ten 1280×720 platform views in", args.captures)
+            report["captureSha256"] = save_views(root, args.captures, args.case)
+            print(f"Verified ten {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")

@@ -28,8 +28,16 @@ Shader "Showa/Passenger"
         {
             return v+2*cross(_Ankle.xyz,cross(_Ankle.xyz,v)+_Ankle.w*v);
         }
-        void FitAnkle(inout float3 p,inout float3 n,float finish)
+        void PoseVertex(inout float3 p,inout float3 n,float finish,float2 uv)
         {
+            // Eye vertices carry their displacement to the closed lid and a
+            // profile number. Leave the fitting-room atlas open-eyed.
+            if(finish>.158 && finish<.167 && _Studio<.5)
+            {
+                float interval=3.23+uv.y*.347;
+                float t=frac((_Time.y+uv.y*1.597)/interval)*interval;
+                p.y+=uv.x*smoothstep(0,.061,t)*(1-smoothstep(.078,.19,t));
+            }
             if(_Ankle.w!=0 && p.y<-.296)
             {
                 float weight=finish==0?1:saturate((-p.y-.296)*6.5);
@@ -60,18 +68,25 @@ Shader "Showa/Passenger"
                 float3 world:TEXCOORD0;
                 float3 local:TEXCOORD1;
                 half3 n:TEXCOORD2;
+                float2 comb:TEXCOORD3;
                 half4 tint:COLOR;
             };
-            V Vert(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR)
+            V Vert(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0)
             {
                 V o;
                 o.local=p;
-                FitAnkle(p,n,col.a);
+                o.comb=uv;
+                PoseVertex(p,n,col.a,uv);
                 o.world=TransformObjectToWorld(p);
                 o.clip=TransformWorldToHClip(o.world);
                 o.n=TransformObjectToWorldNormal(n);
                 o.tint=half4(SRGBToLinear(col.rgb),col.a*255);
                 return o;
+            }
+            // Band-limit individual threads as the passenger recedes.
+            float Thread(float phase)
+            {
+                return sin(phase)*(1-smoothstep(.8,3.05,fwidth(phase)));
             }
             half4 Frag(V i):SV_Target
             {
@@ -88,22 +103,61 @@ Shader "Showa/Passenger"
                     return half4(SRGBToLinear(backdrop),1);
                 }
                 bool fabric=finish==9||finish==7;
-                bool skin=finish==8;
+                bool skin=finish==8||finish==41;
+                bool hair=finish==40;
+                bool eyes=finish==42;
+                bool lapel=finish==9 && c.x<.84 && i.local.y>.16;
                 if(finish==9)c*=_Jacket.rgb;
                 float dist=distance(i.world,_WorldSpaceCameraPos);
-                if(fabric && (_ShowaDetail>0||_Studio>0))
+                bool close=(_ShowaDetail>0||_Studio>0)&&dist<6;
+                float textureFade=1-smoothstep(2.5,6,dist);
+                if(fabric && close)
                 {
-                    // Local coordinates keep the twill fixed to the moving cloth.
+                    // Change the grain direction where the lapel folds back.
                     float2 uv=(i.local.xy+float2(.41,-.36)*i.local.z)*3.25;
+                    if(lapel)uv.x=abs(uv.x)-.87*uv.y;
                     float3 weave=SAMPLE_TEXTURE2D(_Weave,sampler_Weave,uv).rgb;
-                    float yarn=sin((uv.x-uv.y*.76)*612)*saturate(1-fwidth(uv.x-uv.y*.76)*190);
-                    c*=.81+dot(weave,float3(.42,.97,.31))+.056*yarn*(1-smoothstep(1.8,4,dist));
+                    float yarn=.052*Thread((uv.x-uv.y*.76)*512)+.026*Thread((uv.y+uv.x*.46)*731);
+                    float grain=dot(weave,float3(.19,.4,.12))-.089;
+                    c*=1+(grain+yarn)*textureFade;
+                    if(finish==9)
+                    {
+                        float2 p=i.local.xy;
+                        float bend=p.y+.44*p.x-.16*i.local.z;
+                        float elbow=1-smoothstep(.008,.085,abs(p.y+.215));
+                        float cuff=1-smoothstep(.001,.004,abs(p.y+.236));
+                        float crease=Thread(bend*208+1.15*sin(p.x*45));
+                        c*=1+(.126*crease*elbow-.17*cuff)*textureFade;
+                        if(lapel)
+                        {
+                            float edge=abs(p.x)-lerp(.002,.079,saturate((p.y-.164)/.236));
+                            c*=1.055-.24*(1-smoothstep(.001,.006,abs(edge-.003)));
+                        }
+                    }
+                }
+                if(hair && close)
+                {
+                    // Follow the sculpted part and sweep from root to crown.
+                    float a=i.comb.x,t=i.comb.y;
+                    float comb=a+.005*sin(19*a+t*8)+.003*sin(7*a-t*11);
+                    float fibres=.18*Thread(112*comb)+.14*Thread(227*comb+3*t)+.1*Thread(391*comb-6*t);
+                    c*=1+fibres*textureFade;
+                }
+                if(skin && close)
+                {
+                    // Subtle local mottling and fine pores, fixed to the skin.
+                    float2 p=(i.local.xy+i.local.z*float2(.76,-.38));
+                    float2 cell=frac(p*float2(621,737)+.19);
+                    float pores=saturate(1-6*dot(cell-.5,cell-.5));
+                    float warmth=sin(p.x*297+sin(523*p.y))*sin(316*p.y-397*p.x);
+                    c*=1+textureFade*(warmth*float3(.018,.032,.04)
+                        -.067*pores*(1-smoothstep(.0005,.0018,fwidth(p.x)+fwidth(p.y))));
                 }
                 float3 key=normalize(float3(.61,.83,.66));
                 float3 fill=normalize(float3(-.93,.38,.32));
                 float3 side=normalize(float3(-.54,.73,-.93));
                 float k=dot(n,key);
-                float wrap=skin?.24:.10;
+                float wrap=skin?.31:.10;
                 float diffuse=saturate((k+wrap)/(1+wrap));
                 float3 ambient=lerp(float3(.183,.153,.14),float3(.37,.443,.49),n.y*.5+.5);
                 float3 fluorescent=ambient+float3(.77,.743,.68)*diffuse+
@@ -113,7 +167,7 @@ Shader "Showa/Passenger"
                 float rim=pow(1-saturate(dot(v,n)),3.0);
                 float3 h=normalize(v+key);
                 bool shoe=_Ankle.w!=0 && finish==0;
-                float spec=pow(saturate(dot(n,h)),finish==3?58:shoe?37:skin?26:14);
+                float spec=pow(saturate(dot(n,h)),finish==3?58:eyes?74:shoe?37:skin?22:14);
                 float3 light;
                 float occlusion=1;
                 if(_Studio>.5)light=softbox*.88;
@@ -131,9 +185,19 @@ Shader "Showa/Passenger"
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;
                 if(shoe)col*=.72+.28*smoothstep(.045,.13,i.local.z);
-                float gleam=finish==3?.39:fabric?.009:skin?.034:.018+.113*polish;
-                col+=(spec*gleam+rim*(fabric?.042:.067))*light;
-                if(skin)col+=float3(.045,.008,.004)*saturate(1-abs(k)*1.6);
+                float gleam=finish==3?.39:eyes?.069:fabric?.008:skin?.024:hair?.009:.018+.113*polish;
+                col+=(spec*gleam+rim*(fabric?.024:hair?.019:skin?.046:.039))*light;
+                if(hair)
+                {
+                    float band=1-smoothstep(.01,.25,abs(dot(n,h)-.82));
+                    col+=light*(.009+.19*c)*band*band;
+                }
+                if(skin)
+                {
+                    col+=float3(.042,.009,.005)*saturate(1-abs(k)*1.6);
+                    // The jaw casts a soft shadow across the neck.
+                    col*=1-.37*smoothstep(.46,.55,i.local.y);
+                }
                 col*=occlusion;
                 if(_Studio>.5)col=lerp(col,SRGBToLinear(saturate(col)),fabric?.93:.67);
                 float fog=_Studio>.5?0:1-exp(-dist*.005);
@@ -153,9 +217,9 @@ Shader "Showa/Passenger"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection,_LightPosition;
-            float4 Shadow(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR):SV_POSITION
+            float4 Shadow(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0):SV_POSITION
             {
-                FitAnkle(p,n,col.a);
+                PoseVertex(p,n,col.a,uv);
                 float3 world=TransformObjectToWorld(p);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 source=normalize(_LightPosition-world);
@@ -180,9 +244,9 @@ Shader "Showa/Passenger"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
             struct DepthV {float4 clip:SV_POSITION;float3 n:TEXCOORD0;};
-            DepthV Surface(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR)
+            DepthV Surface(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0)
             {
-                FitAnkle(p,n,col.a);
+                PoseVertex(p,n,col.a,uv);
                 DepthV o;
                 o.clip=TransformObjectToHClip(p);
                 o.n=TransformObjectToWorldNormal(n);

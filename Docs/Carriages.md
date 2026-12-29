@@ -29,7 +29,9 @@ The silent film in `Builds/CarriageTest/Saloon.mp4` shows a platform approach, a
 The [close-up test](../Assets/Tests/PlayMode/CarriageTests.cs) exercises a virtual keyboard. The [display tests](../Assets/Tests/EditMode/WindowSizeTests.cs) use simulated screen sizes and operating system responses. In a disposable editor copy, the desktop menu was also exercised with a simulated window and captured in all ten languages. The [Mac window test](../Tools/check_mac_window.py) uses a separate offline player. It opens a hidden native window with a disabled audio mixer and its own preferences. The [probe](../Tools/WindowProbe.cs) checks that the game creates no audio sources. It requests 960 × 540, waits for the 15-second timeout and checks for the original 1280 × 720 window. It repeats the resize with explicit cancellation, confirms 1024 × 576 and a changed field of view, then checks both after restarting. Run it from the repository root in a Mac desktop session with enough room for a 1280 × 720 window.
 
 ```sh
-python3 -B Tools/check_mac_window.py --report NativeWindow.log
+python3 -B Tools/check_mac_window.py --report NativeWindow.log --menus Menus --portraits Portraits
 ```
+
+The optional folders must be new. They receive the ten graphics menus and front and side views of each passenger in the actual interface.
 
 The probe invokes the game's display actions directly. Test the actual buttons on a physical controller, monitor switching, borderless mode and Windows separately. Never infer a frame rate from the offline film.

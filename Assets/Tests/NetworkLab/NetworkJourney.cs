@@ -13,7 +13,7 @@ namespace Shiosai.NetworkLab
     public sealed partial class NetworkJourney : MonoBehaviour
     {
         string root,role;
-        bool platformViews;
+        bool platformViews,companionViews;
         Journey game;
         RideSession session;
         TokyoTrip Trip=>game.Trip;
@@ -31,12 +31,15 @@ namespace Shiosai.NetworkLab
             string root=Arg("-nsj-lab"),role=Arg("-nsj-role");
             var args=Environment.GetCommandLineArgs();
             bool Has(string key)=>Array.IndexOf(args,key)>=0;
-            if(!Application.isBatchMode || !Directory.Exists(root) || !Array.TrueForAll(
+            if((!Application.isBatchMode && !NativeCompanion) || !Directory.Exists(root) || !Array.TrueForAll(
                new[]{"-noaudio","-nsj-tokyo","-nsj-offline"},Has))return;
-            bool views=Has("-nsj-platform-views");
-            if(views)
+            bool views=Has("-nsj-platform-views"),companions=Has("-nsj-companion-views");
+            if(companions!=NativeCompanion)return;
+            if(Has("-nsj-companion") && (Has("-nsj-platform") || Has("-nsj-tickets") ||
+                Has("-nsj-west") || Has("-nsj-river") || role=="late"))return;
+            if(views || companions)
             {
-                if(!Has("-nsj-platform") || Has("-nographics") || role=="late" ||
+                if(views==companions || !Has(views?"-nsj-platform":"-nsj-companion") || Has("-nographics") || role=="late" ||
                     Has("-nsj-tickets") || Has("-nsj-river") || Has("-nsj-west"))return;
             }
             else if(!Has("-nographics"))return;
@@ -46,6 +49,8 @@ namespace Shiosai.NetworkLab
             lab.root=root;
             lab.role=role;
             lab.platformViews=views;
+            lab.companionViews=companions;
+            if(companions)lab.Mark(role+".pid",System.Diagnostics.Process.GetCurrentProcess().Id.ToString(Invariant));
         }
 
         string Filename(string name)=>Path.Combine(root,name);
@@ -83,14 +88,15 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>game.Online && game.InTokyo && game.Trip.Shared,"group");
             session=FindAnyObjectByType<RideSession>();
             Check(session!=null && game.Silent && !NetworkVoice(),"silent startup");
-            if(platformViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
-                "platform views require a rendering device");
+            if(platformViews || companionViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
+                "lab views require a rendering device");
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-platform")>=0)yield return Platform();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-companion")>=0)yield return Companions();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)
             {
                 int originalStyle=game.Style,originalCoat=game.Coat;
@@ -107,6 +113,7 @@ namespace Shiosai.NetworkLab
             }
             Mark(role+".passed");
             yield return Until(()=>Marked("all.passed"),"all passengers finished",130);
+            if(companionViews)Debug.Log("Companion trial complete "+role);
             Application.Quit();
         }
 

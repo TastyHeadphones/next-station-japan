@@ -145,6 +145,8 @@ namespace Shiosai
             if(next==Page.Graphics)OpenGraphics();
             CloseManagement();
             safetyOpen=false;
+            companionsOpen=false;
+            companionChoice=confirmMeet=null;
             if(next==Page.Tickets && Page!=Page.Tickets)PrepareTickets();
             if(next==Page.Board || next==Page.Journal && Page!=Page.Tickets)back=Page;
             if(next==Page.Together && !HasInvitation && !SharedClock)
@@ -177,6 +179,13 @@ namespace Shiosai
                     break;
                 case Page.Other: Show(Page.Title); break;
                 case Page.Together:
+                    if(companionsOpen && !HasInvitation && !Recovering)
+                    {
+                        if(companionChoice!=null)companionChoice=null;
+                        else CloseCompanions();
+                        break;
+                    }
+                    if(confirmMeet!=null){confirmMeet=null;break;}
                     if(managed!=null){CloseManagement();break;}
                     if(safetyOpen){safetyOpen=false;break;}
                     if(!Recovering)CancelConnection();
@@ -237,6 +246,7 @@ namespace Shiosai
         void Update()
         {
             VideoTick();
+            TickCompanion();
             float dt=Time.deltaTime;
             var pad=Gamepad.current;
             MenuPadTick(pad);
@@ -260,6 +270,12 @@ namespace Shiosai
             else if(Page==Page.Passenger)PortraitKeys();
             else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
                 Visit(selected.Code,selected.Stops[start].Name,sign);
+            else if(online && (Page==Page.Ride || companionsOpen) && !HasInvitation && !Recovering &&
+                (Press(Key.P) || pad?.rightStickButton.wasPressedThisFrame==true))
+            {
+                if(companionsOpen)Show(Page.Ride);
+                else OpenCompanions();
+            }
             else if(Page==Page.Ride && online && textEnabled && Press(Key.T))Show(Page.Chat);
             else if(Page==Page.Ride && online && textEnabled && (Press(Key.Q)||pad?.rightShoulder.wasPressedThisFrame==true))Show(Page.Signals);
             else if(Page==Page.Signals && (Press(Key.Q)||pad?.rightShoulder.wasPressedThisFrame==true))Back();
