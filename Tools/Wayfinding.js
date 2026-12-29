@@ -1,9 +1,13 @@
 'use strict';
 (function(){
 const version='nsj-wayfinding/3';
+const offerVersion='nsj-solo-price/1',fileLimit=256*1024;
+const prices=['9.99','12.99'],perPrice=120;
+const offerFields=['offer','shown'];
 const oldFields=['phase','events','seconds','out','again','place','prices'];
 const fields=[...oldFields,'deadline','hud'];
 const pairFields=[...fields,'contact','departure'];
+const soloOfferFields=[...fields,...offerFields];
 const checks={
   first:'Wrong train from Tokyo',turn:'Backtracked on B1',edge:'Chose track 6 side',
   wrong:'Boarded wrong train at C',early:'Off at Nijūbashimae',miss:'Missed a required stop',
@@ -33,25 +37,47 @@ function requireThat(ok,why='Invalid worksheet. Use an unchanged Wayfinding JSON
 }
 const shape=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>owns(x,k));
 const pair=d=>d.mode==='pair';
-const target=d=>pair(d)?20:5;
+const soloOffer=d=>d.mode==='offer';
+const target=d=>soloOffer(d)?2*perPrice:pair(d)?20:5;
 const people=d=>pair(d)?2:1;
 const blanks=d=>Array(people(d)).fill(null);
 const pending=r=>r.phase==='live'||r.phase==='private';
 const didNotStart=out=>['none','join'].includes(out);
-const priceEligible=(d,r)=>pair(d)&&!didNotStart(r.out)&&r.out!=='lost';
+const priceEligible=(d,r)=>(pair(d)||soloOffer(d))&&!didNotStart(r.out)&&r.out!=='lost';
 const needPlace=out=>['one','abandon','timeout','lost'].includes(out);
+const needsRecovery=r=>r?.shown===null&&pending(r);
+const scoringWarning='Solo price comparison unavailable. Keep your JSON backup. Restore PlaytestModel.js beside this page and reopen the latest file before recruiting.';
+function scorer(){
+  try{
+    const model=typeof module==='object'&&module.exports?require('./PlaytestModel.js'):studyModel;
+    const [lo,hi]=model.wilson(1,2,2.2414027276);
+    return lo>0&&lo<.5&&hi>.5&&hi<1?model.wilson:null;
+  }catch{return null;}
+}
+// Draw without replacement, before observing play. Withdrawing removes the
+// observation but cannot put a price back into the pool.
+function drawOffer(d){
+  const remaining=target(d)-d.rows.length;
+  const low=perPrice-d.rows.filter(r=>r.offer===prices[0]).length;
+  return prices[crypto.getRandomValues(new Uint32Array(1))[0]/4294967296<low/remaining?0:1];
+}
 function validate(d){
-  requireThat(shape(d,['version','mode','stop','rows'])&&d.version===version&&['solo','pair'].includes(d.mode)&&
+  requireThat(shape(d,['version','mode','stop','rows'])&&
+    (soloOffer(d)?d.version===offerVersion:d.version===version&&['solo','pair'].includes(d.mode))&&
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
+  if(soloOffer(d))for(const price of prices)requireThat(d.rows.filter(r=>r?.offer===price).length<=perPrice);
   d.rows.forEach((r,i)=>{
-    if(r?.phase==='withdrawn'){requireThat(shape(r,['phase']));return;}
-    requireThat(shape(r,pair(d)?pairFields:fields)&&
+    if(soloOffer(d))requireThat(prices.includes(r?.offer));
+    if(r?.phase==='withdrawn'){requireThat(shape(r,soloOffer(d)?['phase','offer']:['phase']));return;}
+    requireThat(shape(r,soloOffer(d)?soloOfferFields:pair(d)?pairFields:fields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
     requireThat(Array.isArray(r.events)&&r.events.length===new Set(r.events).size&&
       r.events.every(e=>owns(checks,e)&&(pair(d)||e!=='split')));
     for(const k of ['seconds','prices','deadline','hud'])requireThat(Array.isArray(r[k])&&r[k].length===people(d));
     requireThat(r.seconds.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=1200),'Use whole platform seconds from 0 to 1200 or leave blank.');
     requireThat(r.prices.every(v=>v===null||owns(answers,v)));
+    if(soloOffer(d))requireThat((typeof r.shown==='boolean'||r.shown===null&&!didNotStart(r.out))&&
+      (r.shown?r.phase!=='live'&&priceEligible(d,r):r.prices[0]===null));
     requireThat(r.deadline.every(v=>v===null||owns(deadlines,v))&&r.hud.every(v=>v===null||owns(layouts,v)));
     if(pair(d))requireThat((r.contact===null||owns(contacts,r.contact))&&(r.departure===null||owns(departures,r.departure)));
     if(r.phase==='live'){
@@ -67,24 +93,32 @@ function validate(d){
   });
   return d;
 }
-const plan=mode=>validate({version,mode,stop:false,rows:[]});
+const plan=mode=>validate({version:mode==='offer'?offerVersion:version,mode,stop:false,rows:[]});
 function change(current,action,i,key,value){
   validate(current);
   const d={...current,rows:current.rows.slice()};
   if(action==='stop')return {...d,stop:true};
   requireThat(!d.stop||action==='withdraw','Study stopped.');
   if(action==='assign'){
+    if(soloOffer(d))requireThat(scorer(),scoringWarning);
     requireThat(i===true&&!d.rows.some(pending)&&d.rows.length<target(d),'Confirm consent and finish the current session first.');
     d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d),
-      deadline:blanks(d),hud:blanks(d),...(pair(d)?{contact:null,departure:null}:{})});
+      deadline:blanks(d),hud:blanks(d),...(soloOffer(d)?{offer:drawOffer(d),shown:false}:pair(d)?{contact:null,departure:null}:{})});
   }else{
     requireThat(Number.isInteger(i)&&i>=0&&i<d.rows.length);
     const r={...d.rows[i]};
-    if(action==='withdraw')d.rows[i]={phase:'withdrawn'};
+    if(action==='withdraw')d.rows[i]=soloOffer(d)?{phase:'withdrawn',offer:r.offer}:{phase:'withdrawn'};
     else{
       requireThat(pending(r));
       d.rows[i]=r;
-      if(r.phase==='live'){
+      if(needsRecovery(r)){
+        requireThat(action==='recover'&&typeof key==='boolean','Resolve the interrupted session before continuing.');
+        if(key)r.shown=false;
+        else{
+          if(r.phase==='live'){r.out='lost';r.place='unknown';}
+          r.phase='closed';
+        }
+      }else if(r.phase==='live'){
         if(action==='mark')r.events=r.events.includes(key)?r.events.filter(e=>e!==key):[...r.events,key];
         else if(action==='contact'||action==='departure')r[action]=key;
         else if(action==='time'||action==='deadline'||action==='hud'){
@@ -96,7 +130,11 @@ function change(current,action,i,key,value){
           r.out=key.out;r.place=key.place??null;r.again=key.again??null;
           r.phase=priceEligible(d,r)?'private':'closed';
         }
+      }else if(action==='reveal'){
+        requireThat(soloOffer(d)&&key===true&&!r.shown,'Ask permission before showing one offer.');
+        r.shown=true;
       }else if(action==='answer'){
+        if(soloOffer(d))requireThat(r.shown&&key===0&&r.prices[0]===null&&value!==null);
         requireThat([0,1].includes(key)&&(value===null||value?.consent===true&&owns(answers,value.answer)));
         r.prices=r.prices.with(key,value?.answer??null);
       }else{
@@ -108,7 +146,7 @@ function change(current,action,i,key,value){
 }
 const dump=d=>JSON.stringify(validate(d),null,2)+'\n';
 function load(text,current){
-  requireThat(typeof text==='string'&&text.length<=24576);
+  requireThat(typeof text==='string'&&text.length<=fileLimit);
   let d;try{d=JSON.parse(text);}catch{throw Error('Unreadable JSON. The current worksheet is unchanged.');}
   // Earlier files only marked splits across the whole trip. Do not
   // infer a platform or a rider's words from those marks or the timers.
@@ -129,11 +167,34 @@ function load(text,current){
     requireThat(d.mode===current.mode&&(!current.stop||d.stop),'Cannot change studies or undo a safety stop.');
     current.rows.forEach((r,i)=>{
       const incoming=d.rows[i];
-      requireThat(incoming&&(incoming.phase==='withdrawn'||JSON.stringify(incoming)===JSON.stringify(r)),
-        'This file would replace existing observations or revive erased data. Use only the latest backup.');
+      requireThat(incoming&&incoming.offer===r.offer&&(incoming.phase==='withdrawn'||JSON.stringify(incoming)===JSON.stringify(r)),
+        'Existing observations differ. Check for withdrawals and safety stops. Restore only a verified newer file in an empty tab.');
     });
   }
+  // A backup can predate the actual display. An open slot needs confirmation
+  // before resuming, even when the last export says the offer was unseen.
+  const last=d.rows.at(-1);
+  if(soloOffer(d)&&!d.stop&&last?.shown===false&&pending(last))last.shown=null;
   return d;
+}
+function compareOffers(d,wilson){
+  const arms=prices.map(price=>{
+    const rows=d.rows.filter(r=>r.offer===price),n=rows.length;
+    const count=fn=>rows.filter(fn).length;
+    const response=k=>count(r=>r.prices?.[0]===k);
+    const yes=response('yes'),no=response('no'),unknown=n-yes-no;
+    // Two 97.5% Wilson intervals. Count every unresolved answer against
+    // the leading offer, combining uncertainty and missingness.
+    const bounds=[wilson(yes,n,2.2414027276)[0],wilson(n-no,n,2.2414027276)[1]];
+    return {price,n,yes,no,unknown,bounds,unsure:response('unsure'),skip:response('skip'),
+      unseen:count(r=>r.shown===false),uncertain:count(r=>r.shown===null),blank:count(r=>r.shown&&r.prices[0]===null),
+      withdrawn:count(r=>r.phase==='withdrawn'),finished:count(r=>r.out==='finish'),
+      replay:count(r=>r.again==='other')};
+  });
+  const [a,b]=arms,ratio=Number(a.price)/Number(b.price);
+  const result=arms.some(v=>v.yes+v.no<100)?'short':
+    b.bounds[0]>ratio*a.bounds[1]?'higher':b.bounds[1]<ratio*a.bounds[0]?'lower':'unclear';
+  return {arms,result};
 }
 function report(d){
   validate(d);
@@ -155,7 +216,17 @@ function report(d){
   const prices=closed.flatMap(r=>r.prices);
   const answered=k=>prices.filter(v=>v===k).length;
   const complete=n===target(d)&&!all.some(pending)&&!d.stop;
+  const score={};
+  if(soloOffer(d)){
+    const wilson=scorer();
+    if(!wilson)score.unavailable=true;
+    else if(complete){
+      try{score.comparison=compareOffers(d,wilson);}
+      catch{score.unavailable=true;} // Never block export or withdrawal.
+    }
+  }
   return {n,complete,pending:all.filter(pending).length,withdrawal,closed:closed.length,
+    ...score,
     unknown:n-closed.length+out.lost,started:closed.length-out.none-out.join-out.lost,
     out,clean:count(clean),events:tally(checks,observed),places:tally(places,(r,k)=>r.place===k),
     ...(pair(d)?{contact:pairs(contacts,'contact'),departure:pairs(departures,'departure')}:{}),
@@ -181,6 +252,7 @@ function message(text='',error=false){
 }
 function dashboard(){
   const s=report(data),assigned=s.n*people(data),pairs=pair(data);
+  by('scoring').hidden=!s.unavailable;
   const covered=assigned-s.deadline.unknown;
   by('progress').textContent=s.n+' / '+target(data)+' '+unit()+'s assigned';
   const item=(k,n,key=false)=>'<div'+(key?' class="key"':'')+'><dt>'+k+'</dt><dd>'+n+'</dd></div>';
@@ -213,8 +285,24 @@ function dashboard(){
       item('No',s.no)+item('Unsure',s.unsure)+item('Skipped',s.skip)+item('Not recorded',s.missing)+share('Both said yes',s.both)+'</dl>'+
       '<p>Use 40 assigned people for individual answers. Friends’ answers can be correlated. The 20-pair total counts two yeses together.</p>';
   }
+  if(s.comparison){
+    const percent=x=>(100*x).toFixed(1)+'%';
+    html+='<h3>Solo offers · stated intent</h3><p>Every rider stays in the assigned group. Only yes or no counts as a definite reply.</p>';
+    for(const a of s.comparison.arms)html+='<h3>US$'+a.price+'</h3><dl>'+
+      share('Yes among assigned',a.yes,a.n)+item('No',a.no)+item('Unresolved',a.unknown)+
+      item('Unsure / skipped',a.unsure+' / '+a.skip)+item('Shown without answer',a.blank)+
+      item('Unseen / withdrawn',a.unseen+' / '+a.withdrawn)+item('Exposure uncertain',a.uncertain)+
+      item('Finished / new ride',a.finished+' / '+a.replay)+
+      item('Yes range',a.bounds.map(percent).join(' – '))+'</dl>';
+    html+='<p>These ranges combine missing answers and sampling uncertainty. The comparison uses a 76.9% relative yes rate, the gross revenue threshold if stated interest translated equally into orders. Neither price has verified sales here.</p>';
+  }
   by('stats').innerHTML=html;
-  by('review').textContent=data.stop?'Safety stop overrides these counts.':!s.complete?'Partial observations only. Keep all assignments and finish the planned sample.':
+  by('review').textContent=data.stop?'Safety stop overrides these counts.':s.unavailable?'Comparison on hold. Export is still available.':
+    !s.complete?'Partial observations only. Keep all assignments and finish the planned sample.':
+    s.comparison?{short:'Fewer than 100 definite replies in one or both groups. Hold. Do not replace participants.',
+      unclear:'No clear signal across the price ranges. Hold both price decisions.',
+      higher:'Prioritize a separate paid test of $12.99 if recruitment was comparable. Intent alone cannot justify a price.',
+      lower:'Prioritize a separate paid test of $9.99 if recruitment was comparable. Intent alone cannot justify a price.'}[s.comparison.result]:
     s.unknown||s.out.join||s.out.none?'Review missing observations and access failures before interpreting these counts. No replacements.':
     pairs?'Compare observed counts with the exploratory references of 16 error-free pairs and 20 individual yeses. Neither establishes paid demand.':
     'Five riders can reveal a repeated mistake. Review the first obstacle before a fresh test. This cannot establish a success rate or sales.';
@@ -249,6 +337,12 @@ function live(r){
     '<button id="lock" class="primary" disabled>Lock observation</button>';
 }
 function followup(r){
+  if(soloOffer(data))return '<h2>Observation locked</h2>'+
+    (r.shown?'<p>The offer has already opened. '+(r.prices[0]?'Response recorded.':'No response recorded.')+'</p>':
+      '<p>Ask permission without mentioning any amount. Show the rider only the private card. Close without showing if they decline or have left.</p>'+
+      '<label class="check"><input id="priceConsent" type="checkbox">The rider agrees to see one hypothetical price and share an optional answer.</label>'+
+      '<button id="reveal" class="primary" disabled>Open private card once</button>')+
+    '<nav class="rule"><button id="close">Close session</button></nav>';
   return '<h2>Observation locked</h2><p>Optional private follow-up. Ask separately after play. Give the same full-game description to both. Skip this step without permission.</p>'+
     [0,1].map(i=>'<details name="price"><summary>Rider '+(i?'B':'A')+' · <span id="status'+i+'">'+(r.prices[i]?'Recorded':'Optional')+'</span></summary>'+
       '<label class="check"><input type="checkbox" id="allow'+i+'" '+(r.prices[i]?'checked':'')+'>This rider agrees to a separate private price question.</label>'+
@@ -333,6 +427,36 @@ function bindLive(){
   };
 }
 function bindPrivate(r){
+  if(soloOffer(data)){
+    by('close').onclick=()=>{
+      if(confirm('Close this assignment? The rider cannot answer later.')){update('close');draw();}
+    };
+    if(r.shown)return;
+    by('priceConsent').onchange=()=>by('reveal').disabled=!by('priceConsent').checked;
+    by('reveal').onclick=()=>{
+      update('reveal',by('priceConsent').checked);
+      const card=by('card'),title=by('cardTitle');
+      const conceal=()=>{
+        title.textContent='Thank you. Please return the screen to the observer.';
+        by('question').textContent='';by('choices').replaceChildren();
+        by('description').hidden=true;by('handBack').hidden=false;
+        title.focus();
+      };
+      title.textContent='The full game · One purchase';
+      by('question').textContent='Would you buy the complete game as described for a one-time price of US$'+r.offer+'?';
+      by('description').hidden=false;by('handBack').hidden=true;
+      for(const [value,label] of Object.entries(answers)){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.onclick=()=>{update('answer',0,{consent:true,answer:value});conceal();};
+        by('choices').append(button);
+      }
+      card.oncancel=e=>{e.preventDefault();conceal();};
+      by('handBack').onclick=()=>{card.close();draw();};
+      card.showModal();
+    };
+    return;
+  }
   for(const i of [0,1]){
     const allow=by('allow'+i),answer=by('answer'+i);
     answer.value=r.prices[i]??'';
@@ -359,15 +483,24 @@ function draw(){
   const r=current();
   by('halt').hidden=!data.stop;
   by('stop').disabled=data.stop;
-  by('tag').textContent=pair(data)?'Private pairs':'Solo pilot';
+  by('tag').textContent=soloOffer(data)?'Solo price study':pair(data)?'Private pairs':'Solo pilot';
   by('permissions').textContent=(pair(data)?'Both new riders independently consent':'This new rider consents')+
-    ' to private observation and the deletion policy. This is a first attempt.';
+    ' to private observation and the deletion policy. This is a first attempt.'+
+    (soloOffer(data)?' They consent to random assignment before play and retention of the anonymous price slot after withdrawal.':'');
   by('pick').hidden=!r;
   by('pick').innerHTML=data.rows.map((row,i)=>'<option value="'+i+'">'+(pair(data)?'Pair ':'Rider ')+(i+1)+' · '+row.phase+'</option>').join('');
   by('pick').value=String(index);
-  by('enroll').hidden=data.stop||data.rows.some(pending)||data.rows.length===target(data);
+  by('enroll').hidden=data.stop||!by('scoring').hidden||data.rows.some(pending)||data.rows.length===target(data);
   by('assign').disabled=true;by('consent').checked=false;
   by('withdraw').hidden=!r||r.phase==='withdrawn';
+  if(!data.stop&&needsRecovery(r)){
+    by('entry').innerHTML='<h2>Interrupted session</h2><p>The backup may predate the price card. If the rider might have seen it, close without asking again. The slot stays in the study with exposure unknown.</p>'+
+      '<nav class="rule"><button class="primary" id="uncertain">Close · exposure uncertain</button>'+
+      '<button id="resume">Verified never shown · resume</button></nav>';
+    by('resume').onclick=()=>{update('recover',true);draw();};
+    by('uncertain').onclick=()=>{update('recover',false);draw();message('Closed without a second offer. Export a new backup.');};
+    return;
+  }
   by('entry').innerHTML=!r?'<p>No one has been assigned.</p>':r.phase==='withdrawn'?'<p>Observations erased. This assignment remains unknown.</p>':
     data.stop?'<p>Withdrawals remain available.</p>':r.phase==='closed'?'<p>Locked · '+outcomes[r.out]+'. Export a new backup.</p>':
     r.phase==='live'?live(r):followup(r);
@@ -375,10 +508,13 @@ function draw(){
   if(!data.stop&&r?.phase==='private')bindPrivate(r);
 }
 function setup(){
+  by('scoring').hidden=by('mode').value!=='offer'||!!scorer();
   by('scope').textContent=by('mode').value==='solo'?'Five first-time passengers. Each takes the solo demo journey once.':
+    by('mode').value==='offer'?'New English-language offline demo study. Randomly assign 120 riders per price before play. Offer one optional question after play. No sales. Results appear after 240 assignments close. Keep backups private.':
     'Forty first-time passengers. Use twenty independent pairs in the authorized private sample. Both must finish for one pair success.';
-  by('plan').disabled=!by('ready').checked;
+  by('plan').disabled=!by('ready').checked||!by('scoring').hidden;
 }
+by('scoring').textContent=scoringWarning;
 by('mode').onchange=()=>{by('ready').checked=false;setup();};
 by('ready').onchange=setup;
 by('plan').onclick=()=>{data=plan(by('mode').value);index=0;draw();by('save').click();};
@@ -389,7 +525,7 @@ by('assign').onclick=()=>{
 };
 by('pick').onchange=()=>{index=+by('pick').value;draw();message();};
 by('withdraw').onclick=()=>{
-  if(!confirm('Erase all observations and replies for this assignment? Keep its anonymous slot and delete superseded files.'))return;
+  if(!confirm('Erase all observations and replies for this assignment? Keep its anonymous '+(soloOffer(data)?'price ':'')+'slot and delete superseded files.'))return;
   update('withdraw');draw();message('Erased. Export the latest file and remove prior copies.');
 };
 by('stop').onclick=()=>{
@@ -407,10 +543,12 @@ by('restore').onclick=()=>by('file').click();
 by('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
-    requireThat(f.size<=24576);
+    requireThat(f.size<=fileLimit);
     const incoming=load(await f.text(),data);
     if(!confirm('Replace this tab with the latest '+incoming.mode+' file containing '+incoming.rows.length+' assignments?'))return;
-    data=incoming;index=Math.max(0,data.rows.length-1);draw();message('Restored. Unlocked endpoint selections must be confirmed again.');
+    data=incoming;index=Math.max(0,data.rows.length-1);draw();
+    message(needsRecovery(current())&&!data.stop?'Restored. Check prior exposure before continuing.':
+      'Restored. Unlocked endpoint selections must be confirmed again.');
   }catch(err){message(err.name==='Error'?err.message:'Cannot read this file.',true);}
 };
 by('clear').onclick=()=>{

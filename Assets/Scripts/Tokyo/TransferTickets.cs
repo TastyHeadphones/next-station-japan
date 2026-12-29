@@ -112,6 +112,22 @@ namespace Shiosai
         public bool ThroughStop=>!WrongWay && trip is {Riding:true,Moving:false} &&
             (Phase==TransferPhase.RideFirst && RemainingStops>0 && RemainingStops<Ticket.FirstStops ||
              Phase==TransferPhase.RideSecond && RemainingStops>0 && RemainingStops<Ticket.SecondStops);
+        // A train's terminus and the two stops printed on the ticket can
+        // all differ. Only the final, correct exit can award the stamp.
+        public string RideInstruction=>Phase switch
+        {
+            TransferPhase.LeaveSecond when !detour && NextIndex==Ticket.Destination=>"ticketFinish",
+            TransferPhase.LeaveFirst or TransferPhase.LeaveSecond=>"leave",
+            _ when WrongWay=>"ticketWrong",
+            _ when ThroughStop=>"stayAboard",
+            TransferPhase.RideFirst=>"ticketChangeAt",
+            TransferPhase.RideSecond=>"ticketDestination",
+            _=>null
+        };
+        public bool MayStepBack(DepartureCue cue)=>cue==DepartureCue.OnboardWait &&
+            !WrongWay && !ThroughStop && trip.Prompt==Action.Leave &&
+            (Phase==TransferPhase.RideFirst && trip.Index==Ticket.Origin ||
+             Phase==TransferPhase.RideSecond && trip.Index==Ticket.SecondHub);
         public bool NeedsTransferWalk=>Phase==TransferPhase.Walk ||
             Phase==TransferPhase.BoardSecond && WrongWay && trip.Line==Ticket.Second &&
             trip.Index==Ticket.SecondHub && NextIndex==Ticket.Destination;

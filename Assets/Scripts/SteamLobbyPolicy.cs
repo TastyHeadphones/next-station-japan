@@ -171,10 +171,24 @@ namespace Shiosai
         // Retain only a local message key, never an account, lobby or URL.
         public void Report(string problem,double now,bool ignored)
         {
-            if(ignored || Pending || !double.IsFinite(now) || now<0 ||
-                problem is not ("unavailable" or "timeout" or "rideClosed" or "incompatible"))return;
+            if(ignored || Pending || problem is not ("unavailable" or "timeout" or "rideClosed" or "incompatible"))return;
+            SetNotice(problem,now);
+        }
+
+        void SetNotice(string problem,double now)
+        {
+            if(!double.IsFinite(now) || now<0)return;
             notice=problem;
             noticeUntil=now+6;
+        }
+
+        // Steam can still be attaching the overlay at startup. Recheck each
+        // click and remove only our own hint when the player retries.
+        public bool CheckOverlay(bool enabled,double now)
+        {
+            if(!enabled)SetNotice("overlayOff",now);
+            else if(notice=="overlayOff")notice=null;
+            return enabled;
         }
 
         public string Notice(double now)=>now<noticeUntil?notice:null;
@@ -238,7 +252,8 @@ namespace Shiosai
 
         public static string CheckDestination(bool matching,int limit,int count)
         {
-            if(count<1)return "rideClosed";
+            // Preserve the current group while Steam lacks population data.
+            if(count<1)return "unavailable";
             if(!matching || limit!=SteamLobbyPolicy.Capacity || count>limit)return "incompatible";
             return count==limit?"roomFull":null;
         }

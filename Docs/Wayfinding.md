@@ -1,6 +1,6 @@
 # Can a first-time passenger find Hibiya?
 
-Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.9 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
+Open [Finding Hibiya](../Tools/Wayfinding.html) with [Wayfinding.js](../Tools/Wayfinding.js) and [PlaytestModel.js](../Tools/PlaytestModel.js) in the same folder. The 0.7.0 worksheet runs offline and starts empty. Keep the observer screen private. It cannot inspect the game, check permission, record players or verify the build.
 
 The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
 
@@ -13,6 +13,7 @@ Use **Lock plan & save** once per study. Keep the original file with a separate 
 | Study | Who counts | Purpose |
 | --- | --- | --- |
 | Solo pilot | Five new riders, one attempt each in the four-line demo | Find repeated problems, improve the cues and test again with new riders. |
+| [Solo price study](#solo-price-study) | 240 different first-time riders, each using the offline demo | Compare interest in two one-time prices after the same first journey. One randomly assigned offer per rider. |
 | Private pairs | Twenty independent pairs, 40 new riders, in a separate file | Check whether both riders can complete the journey together. Use the same authorized [private sample](SharedSample.md#register-before-recruiting) on separate accounts and devices after Steam and safety checks. |
 
 Keep these cohorts separate from the [free-walk study](Playtest.md), invitation tests and seven-day return requests. If a fix changes the build, label the earlier file and start a fresh study.
@@ -25,6 +26,8 @@ Keep these cohorts separate from the [free-walk study](Playtest.md), invitation 
 4. On reaching the Chiyoda island, press **At C** separately for each rider. Press **Boarded** at first entry into either train. Include mandatory waits. Cancel unfinished clocks or enter observed whole seconds manually. Record hesitation separately for an unexplained navigation stop of at least 10 seconds. Exclude scheduled waits, waiting for a friend and interruptions. Record boredom only if voiced spontaneously.
 5. Check the route privately. Ride M from Tokyo toward Ikebukuro, leave at Ōtemachi and walk to C track 5 toward Yoyogi-uehara. Exiting at Nijūbashimae is early. A finish requires a Hibiya stamp for every rider within the limit. If just one finishes, select **Only one finished** and record where the other stopped. For an incomplete attempt select the endpoint and last location. Keep a failed invitation separate from a no-show.
 6. After a finish, leave five minutes of optional play without suggesting a second trip. Count a new route only after boarding on a different ticket. Both friends must board voluntarily. Distinguish same-route replay, just one volunteer, prompting and no replay. If the opportunity was cut short or uncertain, mark it unknown. Verify all marks and **Lock observation**.
+
+**Optional pilot debrief.** Use only after the five-minute free choice ends or the rider stops and the observation is locked. Ask the five pilot riders individually, “What did you expect to happen at Ōtemachi, Nijūbashimae and Hibiya?” Then ask, “How would you know the ticket was complete?” Listen for the difference between changing trains and earning a stamp. The opening instruction already names Hibiya, so simply repeating the place name does not establish that the ticket is clear. Keep any consented notes separate from the outcome counts. Do not use these questions before a price offer.
 
 ### Check the transfer display without prompting
 
@@ -50,9 +53,27 @@ Leave each uncertain field **Unknown** independently, including the departure if
 
 Read each confirmed count against **all assigned pairs** and check its unknown count. A dash means no observations. The two counts can refer to different pairs. They cannot establish why anyone split or whether a cue caused an improvement.
 
-## Optional question after play
+## Solo price study
 
-Only the pair study offers a price question after behavior is locked. Give both riders the same factual full-game description. Speak separately without revealing the other's response. Ask permission before showing the question. Use one hypothetical one-time US$12.99 price per person. Leave unasked responses blank. Uncheck permission to erase an answer before closing. A skipped question, an unsure response and no observation remain separate. Never take a payment.
+The [0.6.9 reviews](Commercial.md#boarding-together-in-069) proposed a solo test. Keep this new cohort separate from the earlier four-price study. Use the same English-language demo and recruit in one market where participants normally see US dollar prices. Before recruiting, set the same mix of railway enthusiasts and general players across recruitment channels. Use one person per household or friend group. Do not advertise a price or reward a particular answer.
+
+**Invitation**
+
+> Would you try a free offline railway demo for the first time? Allow about 30 minutes. We’ll privately note how the journey goes. Afterwards you can choose whether to answer one question about the full game. There’s no purchase. You can skip the question or stop at any time.
+
+1. Select **240 solo · price study**. Budget up to 120 observer hours before recruitment overhead. Each price gets 120 slots, allowing 20 unresolved replies while retaining the planned minimum of 100 definite answers. This exploratory sample can miss small differences. Choose the study only if the full sample is feasible.
+2. Explain the recording and deletion rules. Get permission to keep an anonymous assignment and price after withdrawal. Assign **before play**. The worksheet draws from the remaining US$9.99 and US$12.99 slots at random. Save immediately. The display hides the amount, but the backup contains it. Keep downloads private. Never redraw, hand-pick a price or inspect interim answers.
+3. Run the same ticket 02 task above. Include early stops. Lock the observation after the opportunity for a second trip. If someone leaves, close without showing the card. No start or interrupted observation closes automatically.
+4. Ask **“May I show you one hypothetical price and record an optional answer?”** If they agree, check permission and open the private card. Show only that screen. Let the rider choose without discussion. Both cards describe the same free and full content. No sale or subscription is offered. Escape hides the question without an answer. Take the screen back before dismissing the thank-you screen. Use **Close session**, then export again. For withdrawn permission, erase the whole observation.
+5. Review once all 240 slots close. The primary measure is confirmed yes divided by everyone assigned that price. Unseen offers, uncertain exposure, withdrawals, missing answers after display, skips and uncertain answers remain unresolved. Check differences in completions and voluntary second rides for possible sample imbalance. Keep all assigned riders, including those who never started.
+
+The worksheet uses the [existing Wilson calculation](../Tools/PlaytestModel.js). For each price it takes the 97.5% lower limit with unresolved outcomes counted as no and the 97.5% upper limit with them counted as yes. This gives an approximate joint 95% range under independent sampling. For equal exposure and sales mix, the gross revenue threshold is 9.99 ÷ 12.99, about **76.9%**. With at least 100 definite replies per price, prioritize the higher offer for a separate paid test only if its lower limit exceeds that fraction of the baseline’s upper limit. Reverse the comparison for the lower offer. Otherwise hold. Review recruitment bias and changes in offer exposure before acting.
+
+This measures **stated interest**. Actual purchases could follow a different pattern. Never enter these answers as orders in [Paid evidence](PriceDecision.md). That tool requires attributed purchases and refunds from eligible wishlisters. A paid comparison among demo players would separately need verified attribution to each demo group, including nonbuyers, and consistent reversal and cost data.
+
+## Optional pair question after play
+
+The five-person pilot has no price question. For private pairs, give both riders the same factual full-game description after behavior is locked. Speak separately without revealing the other's response. Ask permission before showing the question. Use one hypothetical one-time US$12.99 price per person. Leave unasked responses blank. Uncheck permission to erase an answer before closing. A skipped question, an unsure response and no observation remain separate. Never take a payment.
 
 ## Read the totals
 
@@ -64,7 +85,13 @@ Only the pair study offers a price question after behavior is locked. Give both 
 
 Export after every session. **Export JSON** saves marked events, selections about the walk and platform, and entered times. Stop or cancel clocks first. Lock the endpoint before switching assignments or closing. There is no autosave. Restore validates the file and asks before replacement. A fresh tab cannot identify stale backups. Store the newest file privately outside version control.
 
-The worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. Keep those studies separate from new assignments.
+**Restore the latest file.** A tab with existing observations refuses conflicting changes, even if another copy has since closed the same assignment. Check that the newer file includes every withdrawal and safety stop. If that is certain, open the worksheet in an empty tab and restore that file. Retire the older copy. If uncertain, pause the study.
+
+**Interrupted price session.** A backup may predate the offer. If the rider might have seen it, choose **Close · exposure uncertain**. This keeps the assigned price, records no answer and preserves any locked journey outcome. An unfinished observation counts as interrupted. Choose **Verified never shown · resume** only after confirming the rider has never seen the card. Ask for fresh permission. A saved card marked as shown cannot reopen.
+
+If **PlaytestModel.js** is missing, the worksheet blocks new solo price assignments. Export and withdrawal still work if scoring fails. Keep the latest JSON, replace the missing script with the matching copy and reopen the file in an empty tab.
+
+The pilot and pair worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The new solo offer study uses its own format, `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Keep studies separate.
 
 If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
 

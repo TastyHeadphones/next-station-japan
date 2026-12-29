@@ -171,6 +171,34 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ReturnToThePlatformToWaitAtEitherOpenDoorThenFinish()
+        {
+            Start(2);
+            void Rejoin(TransferPhase phase,string key)
+            {
+                Board();
+                Assert.AreEqual(key,run.RideInstruction);
+                Assert.IsTrue(run.MayStepBack(DepartureCue.OnboardWait));
+                Assert.IsFalse(run.MayStepBack(DepartureCue.Together));
+                Leave();
+                Assert.AreEqual(phase,run.Phase);
+                Assert.IsFalse(run.MayStepBack(DepartureCue.OnboardWait));
+            }
+            Rejoin(TransferPhase.BoardFirst,"ticketChangeAt");
+            ToHub();
+            ToSecond(1);
+            Rejoin(TransferPhase.BoardSecond,"ticketDestination");
+            Board();
+            Arrive(1);
+            Assert.AreEqual("stayAboard",run.RideInstruction);
+            Assert.IsFalse(run.MayStepBack(DepartureCue.OnboardWait));
+            Arrive(1);
+            Assert.AreEqual("ticketFinish",run.RideInstruction);
+            Assert.IsFalse(run.MayStepBack(DepartureCue.OnboardWait));
+            Finish();
+        }
+
+        [Test]
         public void RidePastNijubashimaeButLeaveAtHibiya()
         {
             Start(2);

@@ -25,8 +25,54 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
-            game.StartCoroutine(Array.IndexOf(args,"-nsj-walkers")>=0?
+            game.StartCoroutine(Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
+                Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        IEnumerator SaloonViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1; Season=2; Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.crowd=1;
+            settings.angleStep=0;
+            ApplyVideo(settings);
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                Visit(code,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                if(Trip.Use()!=Action.Board)throw new InvalidOperationException("Boarding failed for "+code);
+                var line=Trip.Line;
+                float centre=line.Centre(line.Car(Trip.Feet.z));
+                // Both views are inside the aisle, one at a door and the
+                // other looking across the end of the first bench.
+                for(int sample=0;sample<2;sample++)
+                {
+                    Trip.Feet=new Vector3(0,0,centre+line.Door(0)+(sample==0?0:1.55f));
+                    Trip.Yaw=sample==0?0:Trip.Side*116;
+                    Trip.Pitch=sample==0?13:36;
+                    for(int i=0;i<24;i++)yield return null;
+                    yield return new WaitForEndOfFrame();
+                    if(!hidden || !Trip.Riding || Trip.Line.Code!=code || !Trip.Boarding || ThirdPerson ||
+                       Screen.width!=1920 || Screen.height!=1080 || Clock!=0 || Time.timeScale!=0 ||
+                       Video.Quality!=3 || !Mathf.Approximately(View.fieldOfView,Video.FieldOfView))
+                        throw new InvalidOperationException("Camera, quality or timetable changed");
+                    string key=code+sample;
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,key+".png"),image.EncodeToPNG());
+                    Destroy(image);
+                    Debug.Log($"[WindowTest] {key} doors={line.Doors} eye={View.transform.position:F3} angles={View.transform.eulerAngles:F3} fov={View.fieldOfView:F1}");
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Saloon "+Application.version);
+            Application.Quit(0);
         }
 
         // Place only the camera. Choose actual commuters from the ordinary

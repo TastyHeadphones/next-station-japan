@@ -87,6 +87,16 @@ namespace Shiosai
             }
         }
 
+        // Vinyl uses local planar coordinates. Store this particular car's
+        // door layout in UV0 so an adjacent line can have different bays.
+        public void CoachFloor(TokyoLine route,float length)
+        {
+            int first=uv.Count;
+            Box(0,.006f,0,2.72f,.015f,length,0x936f53,Vinyl);
+            var layout=new Vector2(-route.Door(0),route.Door(1)-route.Door(0));
+            for(int j=first;j<uv.Count;j++)uv[j]=layout;
+        }
+
         public void Handhold(float x,float z,bool moving)
         {
             int first=uv.Count;

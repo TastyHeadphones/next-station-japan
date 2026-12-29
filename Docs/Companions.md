@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.6.9
+## A first trip for two in 0.7.0
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -12,7 +12,7 @@ Two people can agree to see each other’s direction and distance during a group
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
 3. **Both** — Start transfer ticket **02**. Hosting from the title in **Private trip for two** starts it for the host. The guest can choose **Host’s ticket 02 → Start journey**. On a standard Tokyo ride, each person can use **K → 02 → Start journey**. Check that both screens show 東京 Tokyo on the red Marunouchi Line. Stay on the platform until you find each other.
 
-**If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place.
+**If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately. If Steam has no passenger count yet, stay in the current ride and retry the invitation.
 
 Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the party controls at the bottom left. The centre ticket tells you which train to board. If a friend is behind or ahead, the companion panel can still tell you to wait, catch up or meet at another station. Full keeps a separate card and more keyboard hints. Each player chooses their own display.
 
@@ -28,7 +28,7 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 
 ### Change at Ōtemachi on ticket 02
 
-Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi** and agree to meet on **Chiyoda track 5**. If one person is still at Tokyo, they can catch the next Marunouchi train and make the same walk.
+Ride one stop from Tokyo toward **Ikebukuro**. The first leg says **Change at**. The second shows **Your stop** and the ticket tells you when to get off for the stamp. Get off at **大手町 Ōtemachi** and agree to meet on **Chiyoda track 5**. If one person is still at Tokyo, they can catch the next Marunouchi train and make the same walk.
 
 1. On foot at Ōtemachi, hold **N** or **D-pad Down** to open the station map. The red pin shows your position, the triangle shows which way you face and the footer shows your floor. The map follows your steps and the trains keep running. Release the control to see the station and your companion again. If you hid the display, press **H** to restore it first.
 2. Follow the dotted path up from the red platform, through the passages and down to the green Chiyoda platform. The path belongs to **your ticket**. The arrow and metres in the footer guide you along the walking route. Your companion’s marker measures straight across walls and floors. If you reach the wrong track, the path continues to the correct side.
@@ -41,7 +41,9 @@ Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi*
 
 While you share this ticket, look under your companion’s name in either layout. **Both on the platform** means neither of you has boarded. When one steps inside, that person sees **Companion on platform**. The other sees **Companion on this train** while the train is still at their door. Wait for **On the same train** on both screens. If you miss the train, follow the meeting instructions.
 
-**A marker to watch in this build.** In the picture below, P02 is ahead and to the right. Look through the right-hand window for the blue jacket. A corner of the small rotating triangle can look like a left arrow. Use the line of text under the name to check who is aboard. During a trial, let riders interpret the marker themselves before explaining it.
+**Read the green arrow from your current view.** In this picture P02 is ahead and to the right. Look through the right-hand window for the blue jacket. Read the status under the name to check who is aboard. If you boarded first and can still use the door, **Back to platform (optional)** lets you rejoin your companion. You can also wait inside. The prompt disappears when the door is no longer usable.
+
+On a first ride, let both passengers interpret the arrow unaided. Record which way they turn, whether they can see each other’s names and whether either feels obliged to step back out. Repeat at the other door and after turning to face down the aisle.
 
 ![The first passenger checks the companion status from the train at Ōtemachi](OneAboard.png)
 
@@ -116,7 +118,7 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.6.9, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+For 0.7.0, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 

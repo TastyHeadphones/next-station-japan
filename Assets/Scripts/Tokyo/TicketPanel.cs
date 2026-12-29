@@ -198,7 +198,7 @@ namespace Shiosai
             bool leave=run.Phase is LeaveFirst or LeaveSecond;
             string aim=Call(l.Stops[run.NextIndex]);
             var door=TicketPlatform;
-            string action=walkNow?L("ticketOnFoot"):leave?L("leave"):Trip.Riding?L("ticketRide"):
+            string action=walkNow?L("ticketOnFoot"):Trip.Riding?L(run.RideInstruction??"ticketRide"):
                 L(door switch
                 {
                     PlatformCue.Board=>"board", PlatformCue.Approach=>"pairDoor",
@@ -214,9 +214,12 @@ namespace Shiosai
             if(walkNow)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
             if(run.ThroughStop)
             {
-                action=L("stayAboard");
                 target="";
-                detail=L("ticketRide")+"   "+aim+"     /     "+L("ticketStops")+"   "+run.RemainingStops;
+                detail=L(run.Phase==RideSecond?"ticketDestination":"ticketChangeAt")+"   "+aim+"     /     "+L("ticketStops")+"   "+run.RemainingStops;
+            }
+            else if((run.Phase is LeaveFirst or LeaveSecond) && !run.WrongWay)
+            {
+                detail=run.Phase==LeaveFirst ? L("switch")+"    /    "+Route(t.Second) : Route(l);
             }
             if(run.WrongWay && !leave)
             {

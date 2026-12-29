@@ -159,6 +159,27 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void OverlayHintExpiresAfterSixSecondsAndNeverDelaysARetry()
+        {
+            var preview=new SteamInvitePreview();
+            Assert.IsFalse(preview.CheckOverlay(false,1));
+            Assert.AreEqual("overlayOff",preview.Notice(6.99));
+            Assert.IsNull(preview.Notice(7));
+            Assert.IsFalse(preview.CheckOverlay(false,8));
+            Assert.AreEqual("overlayOff",preview.Notice(8));
+            Assert.IsTrue(preview.CheckOverlay(true,8.01));
+            Assert.IsNull(preview.Notice(8.01));
+            preview.Report("incompatible",9,false);
+            Assert.IsTrue(preview.CheckOverlay(true,9.1));
+            Assert.AreEqual("incompatible",preview.Notice(9.1));
+            Assert.IsTrue(preview.Begin(42,17,10));
+            Assert.IsFalse(preview.CheckOverlay(false,10.1));
+            Assert.AreEqual("overlayOff",preview.Notice(10.1));
+            Assert.IsTrue(preview.Pending);
+            Assert.AreEqual(42UL,preview.Target);
+        }
+
+        [Test]
         public void IgnoredAndUntrustedFailuresAreSilentAndCannotInterruptANewOffer()
         {
             var preview=new SteamInvitePreview();
@@ -220,8 +241,9 @@ namespace Shiosai.Tests
         [TestCase(true,16,1,null)]
         [TestCase(true,16,15,null)]
         [TestCase(true,16,16,"roomFull")]
-        [TestCase(true,16,0,"rideClosed")]
-        [TestCase(true,0,0,"rideClosed")]
+        [TestCase(true,16,0,"unavailable")]
+        [TestCase(true,0,0,"unavailable")]
+        [TestCase(true,16,-1,"unavailable")]
         [TestCase(true,16,17,"incompatible")]
         [TestCase(true,32,1,"incompatible")]
         [TestCase(false,16,1,"incompatible")]

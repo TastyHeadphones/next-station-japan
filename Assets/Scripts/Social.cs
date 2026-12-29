@@ -373,7 +373,9 @@ namespace Shiosai
             {
                 int offer=HostTicket;
                 bool invite=InLobby && (!SampleTrip.Pair || Hosting && PeerCount==0);
-                if(invite && Button(L("invite"),x,y,offer>0?232:492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
+                if(invite && Button(L("invite"),x,y,offer>0?232:492,48,true) &&
+                    invitePreview.CheckOverlay(SteamUtils.IsOverlayEnabled(),Time.unscaledTimeAsDouble))
+                    SteamFriends.ActivateGameOverlayInviteDialog(lobby);
                 if(offer>0 && Button(L("hostTicket")+"   "+offer.ToString("00"),x+(invite?240:0),y,invite?252:492,48,SampleTrip.Pair))
                 {
                     Show(Page.Tickets);

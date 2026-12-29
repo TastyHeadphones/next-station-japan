@@ -96,7 +96,7 @@ namespace Shiosai
             }
 
             g.Box(0,-.152f,0,2.829f,.296f,d,0x242422,Steel);
-            g.Box(0,.006f,0,2.72f,.015f,d,0x936f53,Vinyl);
+            g.CoachFloor(line,d);
             g.Box(0,2.466f,0,2.22f,.14f,d,0xf8edcf,Ivory);
             g.Box(0,2.63f,0,2.25f,.176f,d,0x666867,Steel);
             for(int s=-1;s<=1;s+=2)

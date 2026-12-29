@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -6,9 +7,9 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, inspect_floor
+    from .platform_pixels import _unfilter, compare_carriages, inspect_floor
 else:
-    from platform_pixels import _unfilter, inspect_floor
+    from platform_pixels import _unfilter, compare_carriages, inspect_floor
 
 
 def frame(rgb, *, alpha=None, ceiling=0, speck=False):
@@ -71,6 +72,47 @@ class PlatformPixelsTests(unittest.TestCase):
         path.unlink()
         with self.assertRaisesRegex(RuntimeError, "Missing"):
             inspect_floor(self.root, "T")
+
+    def carriage_pair(self):
+        before, after = (self.root / name for name in ("before", "after"))
+        keys = [line + str(i) for line in "MTCI" for i in (0, 1)]
+        for folder, rgb in [(before, (20, 30, 40)), (after, (20, 30, 35))]:
+            folder.mkdir()
+            data = frame(rgb)
+            for key in keys:
+                (folder / (key + ".png")).write_bytes(data)
+            report = {"version": folder.name, "resolution": "1920 × 1080", "renderer": "Metal",
+                      "method": "Ultra", "views": [f"[WindowTest] {k} doors=4 eye=(0,0,0)" for k in keys],
+                      "sha256": dict.fromkeys(keys, hashlib.sha256(data).hexdigest())}
+            (folder / "report.json").write_text(json.dumps(report))
+        return before, after
+
+    def test_both_door_orientations_and_all_aisles(self):
+        result = compare_carriages(*self.carriage_pair())
+        self.assertEqual(len(result["floor"]), 8)
+        self.assertLess(result["floor"]["M1"]["rect_px"][2], 960)
+        self.assertGreater(result["floor"]["I1"]["rect_px"][0], 960)
+        for view in result["floor"].values():
+            self.assertAlmostEqual(view["changed_fraction"], 96/216)
+
+    def test_reject_carriage_camera_or_image_substitution(self):
+        before, after = self.carriage_pair()
+        records = after / "report.json"
+        original = records.read_text()
+        data = json.loads(original)
+        data["views"][2] += " changed"
+        records.write_text(json.dumps(data))
+        with self.assertRaisesRegex(RuntimeError, "Mismatched carriage views"):
+            compare_carriages(before, after)
+        records.write_text(original)
+        (after / "M0.png").write_bytes(frame((99, 99, 99)))
+        with self.assertRaisesRegex(RuntimeError, "Wrong capture digest"):
+            compare_carriages(before, after)
+
+    def test_identical_cabins_fail(self):
+        before, _ = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "unchanged for carriage"):
+            compare_carriages(before, before)
 
     def test_filter_reconstruction_and_unsigned_wrap(self):
         above = bytes([10, 50, 80, 30, 48, 70])

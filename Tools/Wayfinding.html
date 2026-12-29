@@ -63,9 +63,16 @@ dl>div.key{color:var(--green);font-weight:680}
 #stats h3{margin:13px 0 3px}
 #pick{width:auto}
 #review{margin-top:13px}
+#card{margin:auto;width:min(540px,calc(100% - 24px));padding:22px;border:0;border-top:6px solid #d8623e;border-radius:10px;background:var(--paper);color:var(--ink)}
+#card::backdrop{background:var(--ink)}
+#card h2,#card nav{margin-top:14px}
+#card p{font-size:16px}
+#card nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#card button{min-height:52px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding-inline:16px}}
 @media(max-width:540px){.wrap{padding:12px 10px}.tiles{grid-template-columns:1fr 1fr}article,aside{padding:13px}.rail{padding:12px;gap:7px}.rail b{font-size:14px}.rail em{margin-left:0}button{padding-inline:9px}.clock{display:grid;grid-template-columns:1fr 1fr 1fr}.clock label,.clock output{align-self:center}.clock input{width:100%}dd,dt{font-size:13px}}
 </style>
+<script defer src="PlaytestModel.js"></script>
 <script defer src="Wayfinding.js"></script>
 </head>
 <body>
@@ -75,12 +82,13 @@ dl>div.key{color:var(--green);font-weight:680}
 <nav aria-label="Private worksheet"><button id="save" disabled>Export JSON</button><button id="restore">Restore</button><button class="danger" id="clear" disabled>Clear</button><input id="file" type="file" accept=".json,application/json" hidden></nav></div>
 <p>Watch a first journey without coaching. Keep this screen private. Offline, no tracking or autosave.</p>
 <p role="status" id="message"></p>
+<p role="alert" class="note" id="scoring" hidden></p>
 <noscript>Enable local JavaScript for the worksheet.</noscript>
 <div class="rail"><span>M</span><b>Tokyo</b> → <b>Ōtemachi</b> → <span class="c">C</span><b>Hibiya</b><em>Ticket 02</em></div>
 <section id="setup" class="grid">
 <article><small>Before recruiting</small><h2>Choose one study</h2>
-<p>Start with five individual riders. Use a separate file and new participants for the private pair test.</p>
-<label>Observation unit<select id="mode"><option value="solo">5 solo riders · pilot</option><option value="pair">20 pairs · private</option></select></label>
+<p>Use a separate file and new participants for each study. Keep the observer screen private.</p>
+<label>Observation unit<select id="mode"><option value="solo">5 solo riders · pilot</option><option value="pair">20 pairs · private</option><option value="offer">240 solo · price study</option></select></label>
 <p id="scope" class="callout"></p>
 <label class="check"><input type="checkbox" id="ready">I have authorization and fixed the build, recruitment, observation window and privacy rules. Private pairs require verified Steam access and safety checks.</label>
 <button id="plan" class="primary" disabled>Lock plan &amp; save</button>
@@ -113,5 +121,17 @@ dl>div.key{color:var(--green);font-weight:680}
 </div>
 </section>
 <footer><p>Observe the same settings throughout. Use fresh participants for each study. These worksheets never connect to the game, Steam or a payment service.</p></footer>
+<dialog id="card" aria-labelledby="cardTitle">
+<small>Next Station Japan · Research only</small>
+<h2 id="cardTitle" tabindex="-1" autofocus></h2>
+<div id="description">
+<p>The free offline demo includes four Tokyo services, eight transfer tickets and one station where you can change lines on foot.</p>
+<p>The full game includes 29 Tokyo services, 16 transfer tickets and five walkable interchanges. You can play all 16 journeys alone offline. Most other stations share layouts.</p>
+<p id="question"></p>
+<p class="callout">This is a hypothetical question. There is no checkout or charge. The observer can review anonymous answers in the saved file.</p>
+<nav id="choices" aria-label="Would you buy?"></nav>
+</div>
+<button id="handBack" hidden>Return to observer</button>
+</dialog>
 </main>
 </body></html>

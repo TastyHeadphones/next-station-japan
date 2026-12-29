@@ -280,6 +280,15 @@ namespace Shiosai
             if(act==Action.Board && OfferingWalk)prompt=L("paperSkip");
             if(act is Action.Board or Action.Leave && SuppressDoorPrompt)
             {
+                if(act==Action.Leave && CurrentTicket.MayStepBack(Connection))
+                {
+                    // Show the reversible action only while a friend is
+                    // outside at the boarding stop and this door is usable.
+                    float x=width*.5f-188,y=height-(CompactHud?78:154);
+                    Box(x,y,376,48,Charcoal,.9f,5);
+                    Center(UnityEngine.InputSystem.Gamepad.current==null?"E":"E / A",x+6,y,58,48,18,Mint);
+                    Center(L("stepBack"),x+68,y,297,48,17,Linen,false);
+                }
                 // When the earlier train actually opens, keep the reason
                 // for waiting next to the doorway, without an action key.
                 if(act==Action.Board && LetTrainPass)

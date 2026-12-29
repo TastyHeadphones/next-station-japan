@@ -218,7 +218,8 @@ namespace Shiosai
         // The arrow always points toward the train's signed destination.
         // Name the passenger's stop separately, even for a one-stop ride.
         // The countdown here belongs only to the arriving companion.
-        void MeetingBoard(TransferTicket t,float x,float y)
+        // Return the drawn height so the overhead name can use any spare space.
+        float MeetingBoard(TransferTicket t,float x,float y)
         {
             var line=t.Second;
             int track=OnwardTrack(t);
@@ -242,22 +243,19 @@ namespace Shiosai
             Write(station,left,y+5,w,34,19,Linen,true);
             Write(Route(line)+"   →   "+direction,left,y+37,w,30,16,Brass);
             Write(L("ticketRide")+"   "+Call(line.Stops[t.Destination]),left,y+66,w,30,16,Linen,true);
-            if(arrival<0)return;
+            if(arrival<0)return h;
             Box(x+14,y+103,293,1,0x63706b);
             Write(L("trainDue"),x+14,y+106,224,33,16,Mint);
             Right(Seconds(arrival),x+242,y+106,65,33,18,Mint,true);
+            return h;
         }
 
-        void DepartureBoard(DepartureCue cue,float x,float y)
+        float DepartureBoard(DepartureCue cue,float x,float y)
         {
             var run=CurrentTicket;
             var t=run.Ticket;
             bool meeting=cue is Regroup or Change or WaitHere;
-            if(meeting)
-            {
-                MeetingBoard(t,x,y);
-                return;
-            }
+            if(meeting)return MeetingBoard(t,x,y);
             bool finish=cue==FinishApart || run.Phase is TransferPhase.RideSecond or TransferPhase.LeaveSecond ||
                 cue==NextService && run.Phase==TransferPhase.BoardSecond;
             bool second=run.Phase is TransferPhase.Walk or TransferPhase.BoardSecond || finish;
@@ -267,7 +265,7 @@ namespace Shiosai
             bool ticket=CompactHud && !ReadingMap && !recording && noticeUntil<=Time.unscaledTime &&
                 receiptUntil<=Time.unscaledTime;
             cue=CompanionDeparture.DetailCue(cue,ticket?run.PlatformInstruction(cue):PlatformCue.None,ticket);
-            if(cue==None)return;
+            if(cue==None)return 0;
             bool next=cue==NextService && !Trip.Moving && Trip.Time>Trip.Dwell*.5f;
             bool timetable=CompanionDeparture.ShowCountdown(cue,CompactHud && ShowTrainClock,next);
             string station=Call(t.Second.Stops[finish?t.Destination:t.SecondHub]);
@@ -283,7 +281,8 @@ namespace Shiosai
                 FinishApart or GetOff=>station,
                 _=>Route(line)+"   →   "+Towards(line,Trip.Index,Trip.Direction)
             };
-            Box(x,y,321,75,Charcoal,.95f,5);
+            float h=75;
+            Box(x,y,321,h,Charcoal,.95f,5);
             Box(x,y+8,4,59,line.Colour);
             Write(act,x+14,y+4,timetable?222:294,34,18,Brass,true);
             Write(detail,x+14,y+37,294,29,16,Linen);
@@ -294,13 +293,14 @@ namespace Shiosai
                 int track=OnwardTrack(t);
                 if(track>0)
                 {
-                    Box(x,y+79,321,41,Charcoal,.95f,4);
+                    Box(x,y+h+4,321,41,Charcoal,.95f,4);
+                    h+=45;
                     Box(x,y+85,4,29,t.Second.Colour);
                     Write(L("switch")+"    "+TrackText(track),x+14,y+82,180,35,16,Brass,true);
                     Right(Call(t.Second.Stops[t.SecondHub]),x+200,y+82,108,35,16,Linen);
                 }
             }
-            if(!timetable)return;
+            if(!timetable)return h;
             // After the doors shut, count down to the next service even
             // during the final seconds before this one starts moving.
             float remaining=next?(float)line.Timetable.Interval-Trip.Time:Trip.Remaining;
@@ -310,6 +310,7 @@ namespace Shiosai
             float fraction=Trip.Moving || next?remaining/Mathf.Max(1,(float)line.Timetable.Interval-Trip.Dwell):
                 Trip.Remaining/Trip.Dwell;
             Box(x+10,y+72,301*Mathf.Clamp01(fraction),3,line.Colour);
+            return h;
         }
     }
 }

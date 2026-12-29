@@ -210,3 +210,100 @@ test('recall, safety stop and invalid backups cannot restore an erased rider',()
   }
   for(const bad of ['{','null','{}',' '.repeat(24577)])assert.throws(()=>load(bad));
 });
+const reveal=d=>change(d,'reveal',d.rows.length-1,true);
+test('solo assignment precedes play and survives withdrawal. Exposure is optional, once and only after consent',()=>{
+  const fresh=assign(plan('offer')),price=fresh.rows[0].offer;
+  assert.ok(['9.99','12.99'].includes(price));
+  assert.deepEqual(change(load(dump(fresh)),'recover',0,true),fresh);
+  assert.throws(()=>reveal(fresh));assert.throws(()=>reveal(lock(fresh,'none')));
+  assert.throws(()=>reveal(lock(fresh,'lost')));
+  const done=lock(fresh,'abandon');
+  assert.throws(()=>change(done,'reveal',0,false));
+  assert.throws(()=>answer(done,0,'yes'));
+  const shown=reveal(done);
+  assert.throws(()=>reveal(load(dump(shown))));
+  assert.throws(()=>change(shown,'answer',0,0,{consent:false,answer:'yes'}));
+  const yes=answer(shown,0,'yes');
+  assert.throws(()=>answer(yes,0,'no'));
+  assert.throws(()=>answer(shown,1,'no'));
+  const gone=change(yes,'withdraw',0);
+  assert.deepEqual(gone.rows,[{phase:'withdrawn',offer:price}]);
+  assert.throws(()=>load(dump(yes),gone));
+  const altered=structuredClone(gone);
+  altered.rows[0].offer=price==='9.99'?'12.99':'9.99';
+  assert.throws(()=>load(dump(altered),gone));
+  for(const edit of [r=>r.offer='7.99',r=>r.shown=true,r=>delete r.shown,r=>r.user='id']){
+    const bad=structuredClone(fresh);edit(bad.rows[0]);assert.throws(()=>load(JSON.stringify(bad)));
+  }
+});
+test('a backup taken before the card cannot silently replay it or overwrite a progressed assignment',()=>{
+  const original=flag(assign(plan('offer')),'help');
+  const newer=close(answer(reveal(lock(original)),0,'no'));
+  for(const state of [original,lock(original)]){
+    const restored=load(dump(state));
+    assert.equal(restored.rows[0].shown,null);
+    assert.deepEqual(load(dump(restored)),restored);
+    assert.throws(()=>lock(restored));assert.throws(()=>reveal(restored));assert.throws(()=>close(restored));
+    assert.throws(()=>change(restored,'recover',0,'yes'));
+    assert.throws(()=>load(dump(newer),restored),/empty tab/);
+    assert.deepEqual(load(dump(newer)),newer);
+    const uncertain=change(restored,'recover',0,false),row=uncertain.rows[0];
+    assert.equal(row.phase,'closed');assert.equal(row.out,state.rows[0].out||'lost');
+    assert.deepEqual(row.events,['help']);assert.equal(row.shown,null);
+    assert.equal(report(uncertain).missing,1);assert.throws(()=>reveal(uncertain));
+    assert.deepEqual(load(dump(uncertain)),uncertain);
+    assert.throws(()=>load(dump(state),uncertain));
+    assert.deepEqual(change(restored,'recover',0,true),state);
+    assert.deepEqual(change(restored,'withdraw',0).rows,[{phase:'withdrawn',offer:row.offer}]);
+  }
+  const corrupt=structuredClone(newer);corrupt.rows[0].shown=null;
+  assert.throws(()=>load(JSON.stringify(corrupt)));
+});
+test('an absent or failing score helper prevents recruitment but still permits export and withdrawal',()=>{
+  const stats=require('./PlaytestModel.js'),original=stats.wilson;
+  const offer=plan('offer'),row=close(lock(assign(offer))).rows[0];
+  const full={...offer,rows:Array.from({length:240},(_,i)=>({...row,offer:i%2?'12.99':'9.99'}))};
+  try{
+    delete stats.wilson;
+    assert.throws(()=>assign(offer),/PlaytestModel/);
+    assert.equal(assign(plan('solo')).rows.length,1);
+    assert.equal(report(full).unavailable,true);
+    stats.wilson=(yes,n,z)=>{if(n===120)throw Error('Failure at endpoint');return original(yes,n,z);};
+    assert.equal(report(full).unavailable,true);
+    assert.equal(report(full).comparison,undefined);
+    assert.deepEqual(load(dump(full)),full);
+    assert.equal(change(full,'withdraw',0).rows[0].phase,'withdrawn');
+  }finally{stats.wilson=original;}
+  assert.equal(report(load(dump(full))).comparison.result,'short');
+});
+test('fixed price groups retain all slots, hold interim results and test sensitivity to uncertainty',()=>{
+  let d=plan('offer');
+  const seen={'9.99':0,'12.99':0};
+  for(let i=0;i<240;i++){
+    d=assign(d);
+    const p=d.rows[i].offer,n=seen[p]++;
+    if(n===0)d=change(d,'withdraw',i);
+    else if(n===1)d=lock(d,'none');
+    else if(n===2)d=change(load(dump(lock(d))),'recover',i,false);
+    else if(n===3)d=close(reveal(lock(d)));
+    else d=close(answer(reveal(lock(d)),0,n===4?'skip':n===5?'unsure':p==='9.99'?'no':'yes'));
+    if(i===238)assert.equal(report(d).comparison,undefined);
+  }
+  assert.deepEqual(seen,{'9.99':120,'12.99':120});
+  const result=report(load(dump(d))).comparison;
+  assert.equal(result.result,'higher');
+  for(const a of result.arms){
+    assert.equal(a.unknown,6);assert.equal(a.n,120);assert.equal(a.withdrawn,1);
+    assert.equal(a.skip,1);assert.equal(a.unsure,1);assert.equal(a.blank,1);assert.equal(a.unseen,1);assert.equal(a.uncertain,1);
+    assert.equal(a.yes+a.no,114);
+    assert.ok(a.bounds[0]<=a.yes/a.n&&a.bounds[1]>=(a.yes+a.unknown)/a.n);
+  }
+  assert.throws(()=>assign(d));assert.equal(report(change(d,'stop')).comparison,undefined);
+  const corrupt=structuredClone(d);corrupt.rows[0].offer=corrupt.rows[0].offer==='9.99'?'12.99':'9.99';
+  assert.throws(()=>load(JSON.stringify(corrupt)));
+  const mix={'9.99':0,'12.99':0};
+  for(const r of d.rows)if(r.shown)r.prices[0]=mix[r.offer]++%2?'yes':'no';
+  assert.equal(report(d).comparison.result,'unclear');
+  for(const r of d.rows)if(r.shown&&r.offer==='12.99')r.prices[0]='unsure';
+  assert.equal(report(d).comparison.result,'short');
+});

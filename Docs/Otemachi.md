@@ -43,7 +43,7 @@ The [printed diagram](../Assets/Resources/Showa/StationPlan.png) is an original 
 
 ### Read the platform signs
 
-On this Mac, open **Signs** in `Builds/IslandTest/Review.html` to compare the same viewpoint in 0.6.8 and 0.6.9. Choose **Chiyoda** or **Marunouchi** and drag the divider.
+On this Mac, open **Signs** in the earlier `Builds/IslandTest/Review.html` to compare the same viewpoint in 0.6.8 and 0.6.9. Choose **Chiyoda** or **Marunouchi** and drag the divider.
 
 At the foot of the Chiyoda stairs, look up the length of the island. The suspended signs over the two edges carry different numbers. Look for **5 · 代々木上原 Yoyogi-uehara** to reach Hibiya. Turn around and the other face of the same sign still names that train. If you are looking across the rails, check the smaller number beside the station name.
 
@@ -65,7 +65,7 @@ Use the train on the side named by your ticket. A departing train can still be i
 
 **Watch the side lamps.** The red lenses light when the doors begin to move apart. They go dark once the doors close fully. The [Japan Private Railway Association’s explanation of 車側灯](https://www.mintetsu.or.jp/knowledge/term/16378.html) describes the underlying signal. The individual housings, positions and number of lamps on these fictional cars are artistic choices. A red lamp can stay on during closing. Only use **Board train** as the cue to get on.
 
-The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/IslandTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
+The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/ArrowTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
 
 To reproduce the [silent Mac check](../Tools/check_boarding.py), use a new capture directory.
 
@@ -113,6 +113,7 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 | Width of the former bank passage | The transport ministry’s [Ōtemachi Tower plans, pp. 26–27](https://www.mlit.go.jp/toshi/content/001351569.pdf#page=2) identify the Tōzai–Marunouchi transfer route and record its widening from 4 to 8 m. The long segment in [the game](../Assets/Scripts/Tokyo/OtemachiPlan.cs) is 5.6 m wide. The report does not establish the extent of the 4 m section in October 1980. The 5.6 m dimension reported for the Chiyoda concourse below is a separate measurement. |
 | Former Fuji Bank junction | Araki, Sugimoto and Tsutiya published their [study of sign recognition](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_article/-char/en) in 1982. [Figure 10, p. 85 and section 3-2, p. 86](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_pdf/-char/ja#page=7) document a 55 m section with a plan and 17 views from September 1977. The model follows the side branch, offset, central handrail, intermediate landing and concentration of signs near decisions. Individual photo locations and steps are approximate. |
 | Marunouchi | The [Marunouchi construction history, lower volume](https://metroarchive.jp/ebook_marunouchi_ge/) pp. 211, 214–215 and 221, especially photos 15 and 16, informed the two facing platforms, 4.8 m structural height, exposed beams, brown column finishes, wall seats, steel sign frames, ticket windows and Tokyo-end announcement booth. |
+| Chiyoda interiors | The [Metro Archive’s 1971 photograph and caption](https://metroarchive.jp/pic_year/year1970/6000%E7%B3%BB%E8%BB%8A%E4%B8%A1%E3%81%AE%E5%86%85%E9%83%A8.html) document woodgrain panels and an unobstructed passage between cars on the 6000 series. The fictional cars use lighter panels. Their fabric colour, floor reflections and degree of wear remain estimates. |
 | Original Marunouchi lighting | An October 1956 engineering article documents the Ōtemachi installation. Figure 20 shows continuous rows at the ticket hall, figure 21 shows the platform and figure 22 covers an entrance staircase. It reports 220 lux on the platform under both ceiling heights. [Mitsubishi Electric technical journal, p. 678, figures 20–22](https://www.giho.mitsubishielectric.co.jp/giho/pdf/1956/5610.pdf#page=40) |
 | Chiyoda and connecting passages | The [Chiyoda construction history](https://metroarchive.jp/ebook_chiyodasen/) pp. 559 and 679–680, figure 79 and photo 12, describes a 210 m island 7.4–10 m wide, stairs at the ends and centre, and escalators. The model uses a constant 9.34 m width, derived from the reported area of 1,961.8 m². It uses the documented 5 m Ōtemachi Building passage, 8.2 m link toward Tōzai and roughly 5.6 m north–south concourse. The location and upward direction of the single working escalator are design choices. |
 | Tōzai | The [Tōzai construction history](https://metroarchive.jp/ebook_tozaisen/index_h5.html) pp. 563–564 and 575–576 records a B3 island, B2 circulation, the former bank connection, lacquered tubular columns, aluminium ceiling treatments and granite steps. The game represents the interchange portion of the longer promenade. The [station photo archive](https://metroarchive.jp/otemachi/) includes records from the Tōzai and Chiyoda openings. |
@@ -169,11 +170,27 @@ The player runs silently at 1920 × 1080 with Ultra quality, a 50° field of vie
 
 In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than patches of the background. The first comparison at Low had a small difference on Chiyoda, averaging 0.57 levels per channel on a scale of 0 to 255. The same difference appeared between two captures of 0.6.2. Each of the four new Low images then matched the second 0.6.2 run byte for byte. The crop bounds, channel differences and Low checksums are in `Builds/SignalTest/Verification/Lighting.json`.
 
+### Inside the carriages
+
+Under **Settings → Graphics**, select **High** or **Ultra** and board a train at Ōtemachi. Face down the aisle, then turn towards the first seat by an open door. The wear on the floor runs both along the aisle and across each threshold. The shadows stop at the ends of the benches. Look for the shadow at the foot of each rail and the highlight on the rolled edge of the seat. The finishes and wear are artistic estimates. No photograph establishes that exact pattern in October 1980.
+
+![The open Chiyoda carriage looking along the aisle](ChiyodaAisle.png)
+
+In `Builds/ArrowTest/Review.html` choose **Carriages**. Compare 0.6.9 on the left with 0.7.0 on the right. The menu has an aisle view and a seat view for each of the four lines. Both builds used Ultra at 1920 × 1080 with a 66° field of view, the clock stopped, and the HUD hidden. The [capture script](../Tools/check_platforms.py) accepts `--saloon` for these eight views. Compare the recorded positions and angles in `Earlier/report.json` and `Saloon/report.json` before attributing a change to the materials.
+
+To check for changes in the aisle and doorway floors, run this command from the project root with both sets of frames present.
+
+```bash
+python3 -B Tools/platform_pixels.py Builds/ArrowTest/Earlier Builds/ArrowTest/Saloon
+```
+
+The [comparison](../Tools/platform_pixels.py) verifies matching camera records and image hashes before measuring the floor. It uses the other side of the image for the Marunouchi doorway. The report in `Verification/Carriages.json` confirms a visible difference in all eight areas. The amount of change cannot tell you which looks more realistic.
+
 ### Compare the four platforms
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/IslandTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/ArrowTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

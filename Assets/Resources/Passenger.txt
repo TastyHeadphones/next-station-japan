@@ -173,6 +173,11 @@ ticketTip|Ride both trains and walk between platforms at Ōtemachi. Get off at t
 ticketReplace|End the current ticket and start this journey?|结束当前车票任务并开始这段旅程？|Завершить текущий маршрут и начать новый?|¿Terminar el trayecto actual y empezar este viaje?|Encerrar o bilhete atual e iniciar esta viagem?|Aktuelle Fahrt beenden und diese Reise beginnen?|Terminer le trajet en cours et commencer ce voyage ?|現在の切符での旅をやめて、この旅を始めますか？|Zakończyć obecną podróż i rozpocząć tę trasę?|진행 중인 승차권을 종료하고 이 여행을 시작할까요?
 ticketDrop|Put ticket away|收起车票|Убрать билет|Guardar billete|Guardar bilhete|Karte wegstecken|Ranger le billet|切符をしまう|Schowaj bilet|승차권 넣기
 ticketOnFoot|Walk to platform|步行前往站台|Идите на платформу|Camina al andén|Vá a pé à plataforma|Zum Bahnsteig gehen|Rejoignez le quai à pied|ホームへ歩く|Przejdź na peron|승강장으로 이동
+overlayOff|Enable the Steam Overlay or try again shortly|请启用 Steam 叠加界面或稍后重试|Включите оверлей Steam или повторите чуть позже|Activa la interfaz de Steam o inténtalo más tarde|Ative o painel Steam ou tente novamente em breve|Steam-Overlay aktivieren oder später erneut versuchen|Activez l’overlay Steam ou réessayez plus tard|Steam オーバーレイを有効にするか、少し待って再試行してください|Włącz nakładkę Steam lub spróbuj ponownie za chwilę|Steam 오버레이를 켜거나 잠시 후 다시 시도하세요
+ticketChangeAt|Change at|换乘站|Пересадка|Transbordo en|Troca em|Umstieg in|Correspondance|乗換駅|Przesiadka|환승역
+ticketDestination|Your stop|目的地|Ваша станция|Tu parada|Sua parada|Dein Ziel|Votre arrêt|降車駅|Twój przystanek|내릴 역
+ticketFinish|Get off for stamp|下车盖章|Выйдите за штампом|Baja para sellar|Desça para carimbar|Für Stempel aussteigen|Descendez pour le tampon|下車して押印|Wysiądź po pieczątkę|하차 후 도장 받기
+stepBack|Back to platform (optional)|可返回站台|На платформу (по желанию)|Volver al andén (opcional)|Voltar à plataforma (opcional)|Zurück zum Bahnsteig (optional)|Retour au quai (facultatif)|ホームに戻る（任意）|Wróć na peron (opcjonalnie)|승강장으로 복귀 (선택)
 ticketRide|Ride to|乘车前往|До станции|Viaja hasta|Viaje até|Fahren bis|Roulez jusqu’à|下車駅|Jedź do|하차역
 ticketStops|Stops|站数|Остановки|Paradas|Paradas|Stationen|Arrêts|駅数|Przystanki|정거장
 ticketWrong|Wrong direction|方向相反|Не то направление|Sentido incorrecto|Sentido errado|Falsche Richtung|Mauvais sens|逆方向です|Zły kierunek|반대 방향
@@ -265,7 +270,7 @@ pairWalking|Companion transferring|同伴正在换乘|Попутчик на пе
 pairAhead|Companion ahead|同伴在前方|Попутчик впереди|Tu compañero va delante|Companhia à frente|Begleitung voraus|Partenaire devant vous|同行者は先に移動中|Towarzysz jest z przodu|일행이 앞에 있음
 pairSeparate|On different trains|各自在不同列车上|В разных поездах|En trenes distintos|Em trens diferentes|In verschiedenen Zügen|Dans des trains différents|別々の列車に乗車中|W różnych pociągach|서로 다른 열차에 탑승함
 pairRiding|Companion aboard|同伴在车上|Попутчик в поезде|Tu compañero está a bordo|Companhia a bordo|Begleitung im Zug|Partenaire à bord|同行者は乗車中|Towarzysz jest w pociągu|일행이 열차에 탑승함
-noTimeLimit|No time limit|不限时|Без спешки|Sin límite de tiempo|Sem limite de tempo|Ohne Zeitlimit|Sans limite de temps|時間制限なし|Bez limitu czasu|시간제한 없음
+noTimeLimit|No time limit|不限时|Без спешки|Sin límite de tiempo|Sem limite de tempo|Ohne Zeitlimit|Sans limite|時間制限なし|Bez limitu czasu|시간제한 없음
 pairReady|Both on the platform|两人都已到站台|Оба на платформе|Ambos en el andén|Ambos na plataforma|Beide am Bahnsteig|Tous les deux sur le quai|二人ともホームに到着|Obie osoby na peronie|두 사람 모두 승강장에 도착
 pairOutside|Companion on platform|同伴还在站台|Спутник на платформе|Tu acompañante está en el andén|Sua dupla está na plataforma|Begleitung am Bahnsteig|Votre ami est sur le quai|同行者はホームにいます|Druga osoba jest na peronie|동행은 승강장에 있어요
 pairNext|Take the next train|乘下一班车|Садитесь на следующий поезд|Toma el siguiente tren|Pegue o próximo trem|Nächsten Zug nehmen|Prenez le prochain train|次の電車に乗る|Wsiądź do następnego pociągu|다음 열차에 승차

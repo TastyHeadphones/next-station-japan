@@ -189,6 +189,14 @@ Shader "Showa/Station and rolling stock"
             float3 interior=paint*2.3+.055+.12*frac(seed*41)+.19*(1-frac(cell.y))+.94*lamp;
             return .8*paint*float3(1,.835,.634)*board+lit*tint*interior;
         }
+        // UV0 holds the distance to the outer door and the door pitch.
+        // Clamp at the last door so the end bench never gets a false gap.
+        float nearestDoor(float z,float2 layout)
+        {
+            float fromEnd=layout.x-abs(z);
+            float bay=max(0,floor(fromEnd/max(layout.y,.1)+.5));
+            return abs(fromEnd-bay*layout.y);
+        }
         half4 Frag(V i):SV_Target
         {
             float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.p),p=i.p;
@@ -321,6 +329,16 @@ Shader "Showa/Station and rolling stock"
                 c*=lerp(.99,.50+dot(MAP(_Cloth,t),float3(2,3,1)),resolved);
                 if(mapped)tangent=MAP(_ClothN,t)*2-1;
                 tangent.xy*=sign(fold)*.47;
+                if(_CarBody>.5 && _ShowaDetail>=2)
+                {
+                    // Light catches the nap on the rolled cushion edge.
+                    float edge=bands(abs(i.relative.x)-.692,10)*bands(i.relative.y-.47,9);
+                    float sheen=pow(1-saturate(dot(n,v)),3);
+                    c*=.92+edge*.22;
+                    c+=float3(.023,.029,.036)*sheen*(.6+grit);
+                    gloss=.025;
+                    roughness=.86;
+                }
             }
             else if(f==37)
             {
@@ -359,6 +377,20 @@ Shader "Showa/Station and rolling stock"
                 c*=1-.18*joints((uv+float2(.454,.6))/float2(.908,1.2),float2(.0013,.001));
                 gloss=.17+.08*wear;
                 roughness=.39+.16*grit-.085*wear;
+                if(_CarBody>.5 && _ShowaDetail>=2)
+                {
+                    // Traffic crosses the aisle at the doors. Abrasion in
+                    // the wax breaks up the two long reflections overhead.
+                    float crosswalk=1-smoothstep(.29,.82,nearestDoor(i.relative.z,i.uv));
+                    float traffic=max(wear,crosswalk);
+                    float2 rub=MAP(_ConcreteN,uv*float2(1.83,.63)).xy-.5;
+                    float2 marks=MAP(_SteelN,uv.yx*float2(.63,3.4)).xy-.5;
+                    float scuff=saturate(.4+rub.y+marks.x*1.7);
+                    tangent.xy+=(rub*.11+marks.yx*.12)*(.55+.45*traffic);
+                    c*=.88+.14*traffic+.095*scuff;
+                    gloss=.125+traffic*(.17+.13*scuff);
+                    roughness=.52-traffic*(.16+.15*scuff);
+                }
             }
             else if(f>=64 && f<96)
             {
@@ -470,7 +502,21 @@ Shader "Showa/Station and rolling stock"
                 ao*=1-.67*bands(min(foot,stall),2.7);
                 ao*=1-.48*bands(abs(p.x)-1.6,1.07);
             }
-            if(f==19)ao*=1-.56*bands(abs(cabin.x)-.77,3.55);
+            if(f==19)
+            {
+                if(_CarBody>.5 && _ShowaDetail>=2)
+                {
+                    // Actual bench plinth, divider post and sill positions.
+                    float door=nearestDoor(cabin.z,i.uv);
+                    float x=abs(cabin.x);
+                    float baseDist=length(max(float2(.70-x,.74-door),0));
+                    float postDist=length(float2(x-.651,door-.803));
+                    ao*=1-.81*bands(baseDist,5.8);
+                    ao*=1-.70*bands(max(0,postDist-.037),16);
+                    ao*=1-.36*bands(x-1.23,12);
+                }
+                else ao*=1-.56*bands(abs(cabin.x)-.77,3.55);
+            }
             if(f==15)ao*=1-.42*bands(cabin.y-.48,10)*bands(abs(cabin.x)-1.17,5.5);
             if(f==11||f==31||f==29)ao*=.66+.34*saturate(min(abs(p.y)*1.65,abs(p.y-3.46)*2.3));
             if(_ShowaDetail>=2 && (f==11||f==31||f==30||f==29))
@@ -504,6 +550,14 @@ Shader "Showa/Station and rolling stock"
                 float span=1-.58*(1-smoothstep(.031,.139,gap))*(1-saturate(fwidth(lamp.z)*2));
                 float tubeLight=softBand(abs(lamp.x)-.766,.041+.122*roughness);
                 float bounce=saturate(ray.y*6)*(tubeLight*span*1.6+.085);
+                if(f==19 && _ShowaDetail>=2)
+                {
+                    // A finite fluorescent tube has a broad, soft shoulder
+                    // on worn vinyl. Fade at the end of this coach.
+                    float along=saturate((pitch*4+.5-abs(lamp.z))*.85);
+                    float halo=softBand(abs(lamp.x)-.766,.36);
+                    bounce=lerp(.04,bounce+.28*halo,along);
+                }
                 specular=lerp(specular,bounce,inside);
             }
             specular+=pow(saturate(dot(r,sun.direction)),lerp(148,22,roughness))*(1-under)*sun.shadowAttenuation*1.6;

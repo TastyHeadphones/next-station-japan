@@ -2,16 +2,16 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-Both local editions passed **0.6.8 → 0.6.9 → 0.6.8 → 0.6.9** and a clean reinstall of 0.6.9. The Mac ran the packaged managed code for both the Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
+For both local editions, rehearse **0.6.9 → 0.7.0 → 0.6.9 → 0.7.0** followed by a clean reinstall of 0.7.0. Run the packaged managed code for both the Windows x64 and Apple silicon file sets on the Mac. The [native Windows rides](WindowsQA.md) remain a separate check.
 
-The reports in `Builds/IslandTest/Verification/` record both platforms for each edition.
+The 0.7.0 rehearsal passed for the full build and demo. The two reports on this Mac are in `Builds/ArrowTest/Verification/Test.json` and `Builds/ArrowTest/Verification/Demo.json`. The table gives fresh paths for repeating the test. Keep both platform results in each report. The last column gives the expected journal size for the current catalog.
 
-| Edition | 0.6.8 package folder | 0.6.9 package folder | Report | Final journal entries |
+| Edition | 0.6.9 package folder | 0.7.0 package folder | Report in `Builds/` | Expected entries |
 | --- | --- | --- | --- | --- |
-| Local full | `GuideTest` | `IslandTest` | `Test.json` | 47 |
-| Offline demo | `GuideDemo` | `IslandDemo` | `Demo.json` | 14 |
+| Local full | `IslandTest` | `ArrowTest` | `FullUpdate-070.json` | 47 |
+| Offline demo | `IslandDemo` | `ArrowDemo` | `DemoUpdate-070.json` | 14 |
 
-Both versions understood the paper ticket and used writable slot 0. From the update through reinstall the souvenir survived in the local export and simulated remote file. Each final passport kept three stamps (`stampBits` equal to 7) and nine journeys.
+Both versions should recognize the paper ticket and use writable slot 0. From the update through reinstall, check that the souvenir survives in the local export and simulated remote file. Each final passport should keep three stamps (`stampBits` equal to 7) and nine journeys.
 
 The earlier 0.6.0 fixture includes the stamped paper ticket `@P`. On both platforms in each edition, 0.5.9 preserved the newer synthetic remote file and used local slot 1. On return, 0.6.0 recovered the souvenir and the newly earned Chiyoda stamp in slot 0. The reinstall exported 47 tokens in the full game and 14 in the demo. The reports distinguish the local paper entry from the simulated cloud copy. The [native Mac run](Otemachi.md#reproduce-the-trip) also earned the paper by walking through the gate and riding to Tokyo.
 
@@ -23,14 +23,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/GuideTest/Packages --current Builds/IslandTest/Packages --report Builds/FullUpdate-069.json
-python3 -B Tools/check_install.py --previous Builds/GuideDemo/Packages --current Builds/IslandDemo/Packages --report Builds/DemoUpdate-069.json
+python3 -B Tools/check_install.py --previous Builds/IslandTest/Packages --current Builds/ArrowTest/Packages --report Builds/FullUpdate-070.json
+python3 -B Tools/check_install.py --previous Builds/IslandDemo/Packages --current Builds/ArrowDemo/Packages --report Builds/DemoUpdate-070.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-069.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-070.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.

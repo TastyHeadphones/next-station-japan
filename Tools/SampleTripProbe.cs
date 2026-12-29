@@ -227,6 +227,7 @@ namespace Shiosai.NetworkLab
                 partner().riding!=host && Trip.Boarding,"one passenger inside",12);
             yield return CompanionFrame("second-one",Page.Ride);
             Check(HudVisible() && game.CompanionStatusKey==status && Trip.Boarding &&
+                ticket.MayStepBack(game.Connection)==host &&
                 Trip.Riding==host && partner().riding!=host && journal.TicketCount==0,"one on board");
             Mark(role+".study.one",status);
             yield return Until(()=>Marked(other+".study.one"),"both see one passenger aboard",10);
@@ -236,6 +237,7 @@ namespace Shiosai.NetworkLab
                 Trip.Boarding,"both passengers inside",12);
             yield return CompanionFrame("second-both",Page.Ride);
             Check(HudVisible() && game.CompanionStatusKey=="pairAboard" && Trip.Boarding &&
+                !ticket.MayStepBack(game.Connection) &&
                 Trip.Riding && partner().riding && journal.TicketCount==0,"together before doors close");
             Mark(role+".study.both",game.CompanionStatusKey);
             Mark(role+".study.service",Trip.RunStart.ToString("F3",Invariant));

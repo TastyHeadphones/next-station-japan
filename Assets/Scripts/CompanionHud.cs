@@ -13,10 +13,53 @@ namespace Shiosai
             Degrees=delta.x*delta.x+delta.z*delta.z<.01f?0:
                 Mathf.DeltaAngle(cameraYaw,Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg);
         }
+
+        // Screen Y increases downwards. Give the tip a long, unambiguous
+        // shaft even when a diagonal bearing puts one arm nearly horizontal.
+        public void Arrow(Vector2 centre,out Vector2 tail,out Vector2 tip,out Vector2 left,out Vector2 right)
+        {
+            float angle=Degrees*Mathf.Deg2Rad;
+            var forward=new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle));
+            var wing=new Vector2(-forward.y,forward.x)*7.5f;
+            tail=centre-12*forward;
+            tip=centre+12*forward;
+            left=tip-9*forward-wing;
+            right=tip-9*forward+wing;
+        }
+
+        // The name is 198 px wide and starts 35 px above the head anchor.
+        public static bool ClearsPanel(float centre,float top,float panelX,float panelBottom)=>
+            centre+99+8<=panelX || top-35>=panelBottom+8;
     }
 
     public sealed partial class Journey
     {
+        void BearingArrow(CompanionBearing bearing,Vector2 centre,int ink)
+        {
+            bearing.Arrow(centre,out var tail,out var tip,out var left,out var right);
+            var saved=GUI.matrix;
+            void Stroke(Vector2 end,float weight,int colour)
+            {
+                var d=end-tip;
+                GUI.matrix=saved;
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,tip*scale);
+                float r=weight*.5f;
+                Box(tip.x-r,tip.y-r,d.magnitude+weight,weight,colour,1,r);
+            }
+            void Layer(float weight,int colour)
+            {
+                Stroke(tail,weight,colour);
+                Stroke(left,weight,colour);
+                Stroke(right,weight,colour);
+            }
+            try
+            {
+                Layer(6.5f,0x071517);
+                Layer(3.75f,ink);
+            }
+            finally { GUI.matrix=saved; }
+        }
+
         // Compass uses the avatar's smoothed world position. There is no
         // heading between unrelated station or train coordinate systems.
         void CompanionHud()
@@ -55,12 +98,18 @@ namespace Shiosai
                 Center(L(status),x+10,boardY,301,37,17,colour);
                 boardY+=41;
             }
-            if(departure!=DepartureCue.None)DepartureBoard(departure,x,boardY);
+            float panelBottom=boardY-4;
+            if(departure!=DepartureCue.None)
+            {
+                float drawn=DepartureBoard(departure,x,boardY);
+                if(drawn>0)panelBottom=boardY+drawn;
+            }
             string cue=departure==DepartureCue.None?PairCue(p):null;
             if(cue!=null)
             {
                 Box(x,y+81,321,37,Charcoal,.95f,5);
                 Center(cue,x+10,y+81,301,37,17,Brass);
+                panelBottom=y+118;
             }
             // A hall inherits the last platform's route in the pose. Give
             // its station instead of naming a line the walker has left.
@@ -78,15 +127,12 @@ namespace Shiosai
             string level=bearing.Level>0?L("companionUp"):bearing.Level<0?L("companionDown"):null;
             Write(distance,x+49,y+36,87,33,19,ink,true);
             Right(level??location,x+130,y+37,175,33,15,Fog);
-            // The wedge turns around the player's view, including behind them.
-            var matrix=GUI.matrix;
-            GUIUtility.RotateAroundPivot(bearing.Degrees,new Vector2(x+25,y+52)*scale);
-            Center("▲",x+10,y+36,30,30,20,ink);
-            GUI.matrix=matrix;
+            BearingArrow(bearing,new Vector2(x+25,y+52),ink);
             Vector3 point=View.WorldToViewportPoint(p.Display+Vector3.up*(p.Pose.seat>=0?1.55f:1.98f));
             if(point.z<.2f || point.x<.02f || point.x>.98f || point.y<.03f || point.y>.97f)return;
             float center=point.x*width,top=(1-point.y)*height;
-            if(top<155 || top>height-130 || top<399 && center<548 || top<465 && center>width-449 ||
+            if(top<155 || top>height-130 || top<399 && center<548 ||
+                !CompanionBearing.ClearsPanel(center,top,x,panelBottom) ||
                 NameOverTicket(center,top-35))return;
             float left=Mathf.Clamp(center-99,10,width-208);
             Box(left,top-35,198,32,Charcoal,.91f,5);
