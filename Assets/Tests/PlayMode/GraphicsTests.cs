@@ -23,6 +23,8 @@ namespace Shiosai.Tests
             for(int level=0;level<4;level++)
             {
                 var s=VideoSettings.Preset(level,level==0?0:1);
+                s.film=level;
+                s.grain=level%3;
                 game.ApplyVideo(s);
                 yield return null;
                 Assert.That(game.Video,Is.EqualTo(s));

@@ -29,11 +29,16 @@ namespace Shiosai.Tests
             Assert.That(config.FieldOfView,Is.EqualTo(66));
             Assert.That(config.Motion,Is.EqualTo(1));
             Assert.That(config.Exposure,Is.Zero);
+            Assert.That(config.film,Is.Zero);
+            Assert.That(config.grain,Is.Zero);
+            config.film=3;config.grain=2;
             config.angleStep=5;config.motionReduction=2;config.exposureStep=-8;
             config=config.WithQuality(3);
             Assert.That(config.Valid);
             Assert.That(config.Quality,Is.EqualTo(3));
             Assert.That(config.Motion,Is.Zero);
+            Assert.That(config.film,Is.EqualTo(3));
+            Assert.That(config.grain,Is.EqualTo(2));
             Assert.That(config.FieldOfView,Is.EqualTo(86));
             Assert.That(config.Exposure,Is.EqualTo(-.8f).Within(.0001f));
             Assert.That(VideoSettings.Decode(JsonUtility.ToJson(config)),Is.EqualTo(config));
@@ -42,6 +47,8 @@ namespace Shiosai.Tests
         [TestCase("{\"detail\":1,\"frameRate\":2,\"angleStep\":-5}")]
         [TestCase("{\"detail\":1,\"frameRate\":2,\"motionReduction\":3}")]
         [TestCase("{\"detail\":1,\"frameRate\":2,\"exposureStep\":9}")]
+        [TestCase("{\"detail\":1,\"frameRate\":2,\"film\":4}")]
+        [TestCase("{\"detail\":1,\"frameRate\":2,\"grain\":-1}")]
         [TestCase(null)]
         [TestCase("")]
         [TestCase("{}")]

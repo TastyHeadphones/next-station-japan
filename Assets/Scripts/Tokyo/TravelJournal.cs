@@ -9,7 +9,12 @@ namespace Shiosai
     // Stable line codes keep the save valid when route order changes.
     public sealed class TravelJournal
     {
-        readonly HashSet<string> entries=new();
+        readonly HashSet<string> entries=new(),stamps=new();
+        public readonly TransferTicket[] Tickets;
+        public int TicketCount=>stamps.Count;
+        public bool HasStamp(TransferTicket ticket)=>stamps.Contains(ticket.Id);
+        public bool Stamp(TransferRun run)=>run!=null && run.Phase==TransferPhase.Complete &&
+            Array.IndexOf(Tickets,run.Ticket)>=0 && stamps.Add(run.Ticket.Id);
         readonly TokyoNetwork network;
         public int Count=>entries.Count;
         public bool Walked {get;private set;}
@@ -18,7 +23,7 @@ namespace Shiosai
             if(Walked)return false;
             return Walked=true;
         }
-        public TravelJournal(TokyoNetwork network){this.network=network;}
+        public TravelJournal(TokyoNetwork network){this.network=network;Tickets=TransferTickets.All(network);}
         public bool Has(TokyoLine line)=>entries.Contains(line.Code);
         public bool Collect(TokyoTrip trip)=>trip!=null && !trip.Riding && trip.Journeys>0 &&
             network.Lines.Contains(trip.Line) && entries.Add(trip.Line.Code);
@@ -27,6 +32,7 @@ namespace Shiosai
             var codes=new List<string>(entries);
             codes.Sort(StringComparer.Ordinal);
             if(Walked)codes.Add("@O");
+            foreach(var ticket in Tickets)if(HasStamp(ticket))codes.Add("@T"+ticket.Id);
             return string.Join(",",codes);
         }
         public void Merge(string saved)
@@ -34,6 +40,11 @@ namespace Shiosai
             if(string.IsNullOrEmpty(saved)||saved.Length>512)return;
             foreach(var code in saved.Split(','))
                 if(code=="@O")Walked=true;
+                else if(code.StartsWith("@T",StringComparison.Ordinal))
+                {
+                    foreach(var ticket in Tickets)
+                        if(code=="@T"+ticket.Id)stamps.Add(ticket.Id);
+                }
                 else if(network.Line(code)!=null)entries.Add(code);
         }
     }
@@ -115,8 +126,9 @@ namespace Shiosai
                 Center(done?"済":"昭 55",a+344,b+24,82,78,done?41:17,ink);
                 if(MenuButton(rect,GUIContent.none,GUIStyle.none))Visit(l.Code,s.Name,direction);
             }
-            if(TicketButton(L("back"),x+40,y+621,219,57,false,"‹"))Back();
-            if(TicketButton((journal.Walked?"済    ":"")+L("tour"),x+276,y+621,362,57,journal.Walked,"→"))StartWalk();
+            if(TicketButton(L("back"),x+40,y+621,144,57,false,"‹"))Back();
+            if(TicketButton((journal.Walked?"済    ":"")+L("tour"),x+194,y+621,220,57,journal.Walked,"→"))StartWalk();
+            if(TicketButton(L("tickets"),x+424,y+621,220,57))Show(Page.Tickets);
             if(pages==1)return;
             if(TicketButton("‹",x+671,y+621,79,57,false,""))journalPage=(journalPage+pages-1)%pages;
             Center((journalPage+1)+" / "+pages,x+751,y+621,119,57,19,Brass);

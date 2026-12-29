@@ -79,6 +79,7 @@ namespace Shiosai
             else if(Page==Page.Graphics) VideoPanel();
             else if(Page==Page.Signals)Signals();
             else if(Page==Page.Journal) Journal();
+            else if(Page==Page.Tickets) TicketPanel();
             else if(Page==Page.Atlas) Atlas();
             else if(Page==Page.Other) Other();
             else if(InTokyo && (Page==Page.Ride||Page==Page.Chat)){if(!hidden && Page==Page.Ride)CityHud();NetworkHud();}

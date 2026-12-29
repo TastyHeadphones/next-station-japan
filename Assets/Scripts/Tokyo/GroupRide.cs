@@ -31,7 +31,7 @@ namespace Shiosai
         public static bool Valid(TokyoNetwork n,Pose p,double now)
         {
             var l=Line(n,p);
-            if(l==null || p.stop>=l.Count || (p.direction!=1 && p.direction!=-1)
+            if(l==null || p.ticket>TransferTickets.Total || p.stop>=l.Count || (p.direction!=1 && p.direction!=-1)
                 || l.Neighbour(p.stop,p.direction)<0 || !double.IsFinite(p.arrival)
                 || !double.IsFinite(now) || !float.IsFinite(p.feet.sqrMagnitude)
                 || !float.IsFinite(p.yaw) || p.coat>=6 || p.seat is not (-1 or 1))return false;
@@ -117,6 +117,7 @@ namespace Shiosai
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
             else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
+            ClearTicket();
             Trip=t;walkingTour=false;
             Show(Page.Ride);
         }

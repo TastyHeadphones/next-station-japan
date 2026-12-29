@@ -14,7 +14,7 @@ namespace Shiosai
     public struct Pose : NetworkMessage
     {
         public int id,seat;
-        public byte route;
+        public byte route,ticket;
         public ushort stop;
         public sbyte direction;
         public double arrival;
@@ -191,7 +191,7 @@ namespace Shiosai
                 Publish(p);
                 return;
             }
-            if(p.route!=0 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f)return;
+            if(p.ticket!=0 || p.route!=0 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f)return;
             if(p.riding)
             {
                 if(Mathf.Abs(p.feet.x)>1.2f||Mathf.Abs(p.feet.z)>8.5f)return;

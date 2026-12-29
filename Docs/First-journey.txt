@@ -1,7 +1,21 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.2
+Next Station Japan   /   Tokyo, October 1980   /   0.4.3
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
+
+Take the first transfer ticket
+
+Choose Transfer tickets or press K. Pick 01, then Start journey. Board
+the Tōzai service for Nakano at 日本橋 Nihombashi and ride one stop.
+Get off at 大手町 Ōtemachi. Follow the arrow and the red line signs
+on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
+Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
+The arrow follows your view and gives an estimated walking distance.
+Follow signs around obstacles. Press H to hide the guide and all other
+indicators. There are eight journeys and you can repeat any of them.
+
+Starting elsewhere, meeting a passenger or returning to the title ends
+the current ticket. Stamps you already earned are permanent.
 
 A walk between four lines
 
@@ -44,6 +58,9 @@ Open Travel together and select Tokyo 1980 or Shiosai. With Steam active,
 create an invite-only room or a public ride, or find a public group.
 Use the roster to invite, mute, block or meet another Tokyo passenger.
 Select their location to join them on a platform, in a passage or on a train.
+When the host starts a transfer ticket, open Host’s ticket to see it.
+Select Start journey to travel from its origin. Wait for the group there.
+Each rider shares the active ticket number and earns stamps independently.
 The host can remove players. Menus leave the shared clock running.
 Press T to type, G to wave or Q for quick chat. Choose a phrase with
 1–8, the pointer or A. Quick messages appear in each passenger’s language.
@@ -70,7 +87,9 @@ stops messages in both directions. Blocking the host leaves that group.
 Steam passenger progress and offline guest progress are stored separately.
 
 Camera settings let you adjust the field of view and exposure. Set camera
-sway to 50% or Off for a steadier ride. Quality presets keep these choices.
+sway to 50% or Off for a steadier ride. Try a colour profile and film
+grain. Hold Space or the right trigger to hide the panel and preview
+the image. Quality presets keep these camera choices.
 
 With a gamepad, use either stick in menus. Tap the D-pad for fine movement.
 Press A to select, B or Start to go back. Use the bumpers or triggers

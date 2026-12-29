@@ -8,7 +8,7 @@
 
 | Offer | Test price in USD | Deliverable and decision |
 | --- | ---: | --- |
-| Steam demo | Free | One complete arrival, transfer and new boarding at Ōtemachi, plus a journal keepsake. Show the difference between a detailed interchange and a typical station. Keep the demo available while evaluating reviews. |
+| Steam demo | Free | Eight transfer tickets on the four Ōtemachi lines, an interchange stamp and a solo Shiosai journey. Show the difference between a detailed interchange and a typical station. Keep the demo available while evaluating reviews. |
 | Standard game | $9.99 to test, $14.99 conditional | One purchase. Include all launch routes, offline play, the journal, social and safety features and all available multiplayer, including hosting and joining. No ongoing fee. Each Steam participant needs access to the game. No paid queue, seat, timetable or lobby advantage. |
 | Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
 | Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
@@ -77,6 +77,12 @@ The following are internal test thresholds and decision rules. They are proposal
 | Commit a budget | Replace sample costs and distribution terms. Reconcile a conservative source-by-source order plan, refund sensitivity and runway. Check native review for all advertised languages, then repeat after patches. | Hold paid release if orders cannot plausibly fund the plan or if completing the product depends on subscriptions. Release timing and marketing claims remain owner decisions. |
 
 Use [Steam UTM analytics](https://partner.steamgames.com/doc/marketing/utm_analytics) for attributable visits to the same app. Demo activation and main-game wishlisting are separate events. Avoid inferring a tracked individual conversion by dividing unrelated aggregates. Use a voluntary, clearly disclosed research panel for transfer completion and return measures where Steam lacks event data. Keep contact details, chat and voice out of analysis. Do not incentivize positive reviews. Budget acquisition against **incremental** orders. At the modeled $5.6713 contribution, a $4,000 extra campaign needs at least 706 incremental base orders even before a safety margin. Avoid double-counting acquisition already inside the launch budget.
+
+### Guided journeys and return play
+
+In 0.4.3 all eight tickets are in the demo. The paid difference is access to the wider 29-service network and, once validated, group play. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
+
+For the initial pilot, ask people to start from the title screen with no coaching. Record which they choose first, a guided ticket or free exploration. Count the second trip only if they choose it themselves. Record whether the person follows the arrow, reads station signs or needs the facilitator. For a signs-only comparison, use Start journey without a ticket. Keep these cohorts separate when reporting transfer success. A self-selected comparison cannot establish a causal effect. Invite participants back after a week without offering in-game rewards. Check whether they ask for a different interchange or simply replay the same route.
 
 ### Run the Ōtemachi demo study
 

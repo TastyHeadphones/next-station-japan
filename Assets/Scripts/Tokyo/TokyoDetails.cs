@@ -50,6 +50,7 @@ namespace Shiosai
             for(int n=0;n<4;n++)
             {
                 float sign=n%2==0?-1:1;
+                if(TokyoMarunouchi)sign*=hand;
                 shortHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*30);
                 longHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*360);
             }

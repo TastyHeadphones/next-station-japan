@@ -1,0 +1,103 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Shiosai.Tests
+{
+    public sealed class TicketJourneyTests
+    {
+        [UnityTest]
+        public IEnumerator RideWalkRideWithJournalAndPause()
+        {
+            // This case checks the real save on disk. Use an isolated profile,
+            // never touching the editor user's saves or any Steam account.
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-offline")<0)
+                Assert.Ignore("Requires -nsj-offline");
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+            var prefix=typeof(Journey).GetField("profilePrefix",flags);
+            var load=typeof(Journey).GetMethod("LoadJournal",flags);
+            string temp="TicketTests."+System.Guid.NewGuid().ToString("N")+".";
+            string key=temp+"TokyoJournal1";
+            var previous=prefix.GetValue(game);
+            try
+            {
+                prefix.SetValue(game,temp);
+                load.Invoke(game,null);
+                game.Show(Page.Tickets);
+                yield return null;
+                Assert.That(game.StartTicket(0),Is.False);
+                Assert.That(game.StartTicket(9),Is.False);
+                Assert.That(game.StartTicket(1));
+                var t=game.Trip;
+                var run=game.CurrentTicket;
+                Assert.That(t.Stop.Name,Is.EqualTo("日本橋"));
+                Assert.That(t.Use(),Is.EqualTo(Action.Board));
+                yield return null;
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.RideFirst));
+                t.Yaw=0;
+                t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
+                t.Advance(t.Dwell+t.Run);
+                t.Advance(4);
+                yield return null;
+                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                yield return null;
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
+                game.Show(Page.Tickets);
+                float at=t.Time;
+                yield return null;
+                Assert.That(t.Time,Is.EqualTo(at));
+                game.Show(Page.Ride);
+                // Walk the actual Tōzai stair, B2 link, bank passage and
+                // Marunouchi south bridge. Sample steps between rendered frames.
+                void Walk(float x,float z)
+                {
+                    var d=new Vector3(x,0,z)-t.Hub.Position;
+                    d.y=0;
+                    int n=Mathf.CeilToInt(d.magnitude/.19f);
+                    t.Yaw=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg-t.Hub.Bearing;
+                    for(int i=0;i<n;i++)
+                    {
+                        t.Walk(Vector2.up,d.magnitude/n);
+                        run.Observe(t);
+                    }
+                    Assert.That(game.TicketActive);
+                }
+                Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
+                yield return null;
+                Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
+                yield return null;
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
+                Assert.That(t.Use(),Is.EqualTo(Action.Board));
+                yield return null;
+                t.Advance(t.Dwell+t.Run);
+                t.Advance(4);
+                yield return null;
+                Assert.That(t.Stop.Name,Is.EqualTo("東京"));
+                Assert.That(PlayerPrefs.HasKey(key),Is.False);
+                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                yield return null;
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Complete));
+                Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                game.Show(Page.Tickets);
+                yield return null;
+                game.StartTicket(2);
+                game.Visit("T","木場");
+                Assert.That(game.TicketActive,Is.False);
+                game.Home();
+            }
+            finally
+            {
+                prefix.SetValue(game,previous);
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                load.Invoke(game,null);
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+    }
+}

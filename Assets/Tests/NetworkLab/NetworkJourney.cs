@@ -76,7 +76,8 @@ namespace Shiosai.NetworkLab
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
-            if(role=="late")yield return Late();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
+            else if(role=="late")yield return Late();
             else
             {
                 yield return Until(()=>game.PeerCount==1,"pair");
@@ -87,6 +88,41 @@ namespace Shiosai.NetworkLab
             Mark(role+".passed");
             yield return Until(()=>Marked("all.passed"),"all passengers finished",130);
             Application.Quit();
+        }
+
+        IEnumerator Tickets()
+        {
+            yield return Until(()=>game.PeerCount==1,"ticket partners");
+            if(role=="host")
+            {
+                Check(game.StartTicket(1) && Trip.Shared,"host starts on shared clock");
+                Mark("offered",Trip.Stop.Name);
+                yield return Until(()=>game.TicketRiders(1)==2,"guest opts into first ticket");
+                Mark("paired");
+                yield return Await("together");
+                game.ClearTicket();
+                Mark("withdrawn");
+                yield return Await("independent");
+            }
+            else
+            {
+                yield return Await("offered");
+                yield return Until(()=>game.HostTicket==1,"receive host ticket");
+                var original=Trip;
+                Check(!game.TicketActive && game.TicketRiders(1)==1,"no automatic start");
+                game.Show(Page.Together);
+                game.Show(Page.Tickets);
+                yield return null;
+                Check(!game.TicketActive && Trip==original,"preview leaves guest in place");
+                Mark("preview",Trip.Stop.Name);
+                Check(game.StartTicket(game.HostTicket) && Trip.Shared && Trip.Stop.Name==Value("offered"),"opt in");
+                yield return Await("paired");
+                Check(game.TicketRiders(1)==2 && game.Page==Page.Ride,"two on same ticket");
+                Mark("together",Trip.Stop.Name);
+                yield return Until(()=>game.HostTicket==0 && game.TicketRiders(1)==1,"withdrawal");
+                Check(game.TicketActive && Trip.Shared,"guest remains on active journey");
+                Mark("independent");
+            }
         }
 
         bool NetworkVoice()=>(bool)typeof(Journey).GetField("voiceEnabled",

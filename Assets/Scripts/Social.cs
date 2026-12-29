@@ -39,6 +39,7 @@ namespace Shiosai
                 feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
             };
             pose.walking=moving;pose.coat=(byte)Coat;pose.wave=waveUntil>Time.time;
+            if(InTokyo && TicketActive)pose.ticket=(byte)CurrentTicket.Ticket.Ordinal;
             pose.sequence=++poseSequence;
             return pose;
         }
@@ -143,7 +144,7 @@ namespace Shiosai
                 !float.IsFinite(pose.feet.sqrMagnitude) || !float.IsFinite(pose.yaw) ||
                 p.Seen && !RideSession.Newer(pose.sequence,p.Pose.sequence))return;
             if(InTokyo && !TokyoPresence.Valid(Network1980,pose,RailTime))return;
-            if(!InTokyo && (pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
+            if(!InTokyo && (pose.ticket!=0 || pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
             if(!p.Seen||pose.coat!=p.Pose.coat)
             {
                 if(p.Model!=null)Destroy(p.Model.Body.gameObject);
@@ -254,7 +255,13 @@ namespace Shiosai
             }
             else
             {
-                if(InLobby && Button(L("invite"),x,y,492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
+                int offer=HostTicket;
+                if(InLobby && Button(L("invite"),x,y,offer>0?232:492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
+                if(offer>0 && Button(L("hostTicket")+"   "+offer.ToString("00"),x+(InLobby?240:0),y,InLobby?252:492,48))
+                {
+                    Show(Page.Tickets);
+                    chosenTicket=offer-1;
+                }
                 Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / 16"+(Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
                 int pages=Mathf.Max(1,(peers.Count+4)/5);
                 if(rosterPage>=pages)rosterPage=0;

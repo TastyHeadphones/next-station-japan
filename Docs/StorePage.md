@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.2 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.4.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -21,6 +21,8 @@ English copy for the full game, based on the 0.4.2 project. The quoted passages 
 > Step through the open doors, walk down the aisle and take a seat. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
+>
+> Try one of eight transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
 >
 > **Head for the coast**
 >

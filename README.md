@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.4.2 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
+**0.4.3 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
 
 ![The central stairs and up escalator at Ōtemachi](Docs/OtemachiChiyoda.png)
 
@@ -21,6 +21,16 @@ Extract the whole package and keep the player, data and Licenses folder together
 ![A Tōzai commuter train at Ōtemachi](Docs/Otemachi1980.png)
 
 ![Passenger view inside a Marunouchi train](Docs/Carriage1980.png)
+
+## Transfer tickets
+
+Choose **Transfer tickets** or press **K**. Eight journeys are included in both the full game and the offline demo. Try **01** first. Board the Tōzai train for Nakano at 日本橋 Nihombashi, get off at 大手町 Ōtemachi, walk to the red Marunouchi platform for Ogikubo and ride one stop to 東京 Tokyo. Get off for the train stamp. Visit the [Tokyo platform notes](Docs/TokyoPlatform.md) for the historical sources behind its tilework, opal lights, destination boards and postwar station relief.
+
+![A stamped ticket for Nihombashi to Tokyo and the eight illustrated designs](Docs/Tickets.png)
+
+- Follow the direction arrow and signs. The distance estimates a route through the open lanes and stairs in the reconstructed building. It changes as you move. Press **H** to rely on station signs alone.
+- Reopen the same ticket to continue. You can ride back after missing a stop. Choosing another starting location, meeting a passenger, putting away the ticket or going home ends the current attempt. Completed stamps stay in the journal. Each design can be earned again without spending money.
+- In a Tokyo group, use **Travel together → Host’s ticket** to preview the host’s route. Select **Start journey** to join from the origin. Agree to wait at the platform. The trains keep moving in menus. Other passengers see your active ticket number. Everyone earns their own stamp.
 
 ## Shiosai Line
 
@@ -56,7 +66,9 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Switch between first and third person | Tab | Y |
 | Hide or show the ride display | H | — |
 | Tokyo line selector or Shiosai timetable | M | Select |
-| Tokyo journal | J | — |
+| Tokyo journal | J | Pause → Travel journal |
+| Transfer tickets | K, left and right arrows to browse, Enter to start | Pause → Transfer tickets |
+| Preview the full image in Graphics | Hold Space | Hold right trigger |
 | Reverse direction at other Tokyo stations | R | — |
 | Advance a Tokyo ride or skip a wait in solo play | F | X |
 | Wave | G | Left bumper |
@@ -73,7 +85,7 @@ One in-game hour takes six real minutes. Choose dawn, daytime, golden hour or ni
 
 ## Graphics
 
-![The graphics menu over the Ōtemachi platform](Docs/Graphics.png)
+Camera controls include **Natural**, **Daylight film**, **Tungsten film** and **Black & white**. Set film grain independently to Off, Fine or Coarse. Hold **Space** or the **right trigger** to see the full scene, then release to make adjustments. Changing the quality preset preserves the camera choices. Defaults restores Natural with grain off.
 
 Open **Settings → Graphics** from the title or pause menu. Use the presets as starting points, then choose individual settings with the arrows. Changes preview against your current view. **Apply** saves to this device. **Cancel** or Esc restores your previous choices. **Defaults** selects High at 60 FPS. Windowed and borderless display changes in the desktop player require confirmation within 15 seconds. The editor retains its Game view dimensions.
 
@@ -135,7 +147,7 @@ For a Tokyo ride append `-nsj-tokyo` on both computers. Move both players, wave 
 
 ### Shared journey rehearsal
 
-In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. The protocol changed in 0.4.2. Everyone needs the same build.
+In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. The protocol changed in 0.4.3. Everyone needs the same build.
 
 A separate test player runs a three-process rehearsal over loopback. Close other local groups using UDP port 27831 first. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -164,6 +176,7 @@ Use the previous lab command with `--case` to run a specific migration scenario.
 | `shiosai-swap` | The host nominates the other passenger and stays seated. Chat works in both directions after the role swap. |
 | `shiosai` and `tokyo` | The original host leaves. Check the new authority, a prior removal, a retained mute, uninterrupted time in the pause menu, and a deliberate return to solo after a second departure. |
 | `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. |
+| `tickets` | Two players preview and start a host’s ticket. The host puts it away while the guest keeps going. |
 | `journey` | Original English and Japanese three-passenger journey through Ōtemachi to Tokyo. |
 
 In the Shiosai cases the passenger retains a purchased ticket, fare balance and seat. In Tokyo a seated rider on the Marunouchi Line reconnects to a host on the Tōzai platform. The rider remains aboard until they explicitly select the new host’s location.
@@ -195,7 +208,7 @@ do
 done
 ```
 
-The 103 Edit Mode tests cover both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Five Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass and graphics preview. Long rides use simulated time.
+The 129 Edit Mode tests cover eight complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Six Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass and graphics preview. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -237,7 +250,7 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 ## Verification and release scope
 
-Version 0.4.2 passed 103 Edit Mode and 5 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version 0.4.3 passed 129 Edit Mode and 6 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars and responded to a departure. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Shiosai
 {
@@ -6,6 +7,10 @@ namespace Shiosai
     {
         static readonly string[] Levels={"low","balanced","high","ultra"};
         static readonly string[] Edges={"off","FXAA","MSAA 2×","MSAA 4×","MSAA 4× + SMAA"};
+        static readonly string[] FilmLooks={"filmNatural","filmDay","filmLamp","filmMono"};
+        static readonly string[] GrainLevels={"off","grainFine","grainCoarse"};
+        bool FullPreview=>Page==Page.Graphics && displayDeadline<=0 &&
+            (Down(Key.Space) || Gamepad.current?.rightTrigger.isPressed==true);
         bool requestedBorderless;
         int oldWidth,oldHeight;
         FullScreenMode oldMode;
@@ -83,9 +88,9 @@ namespace Shiosai
 
         void CameraPanel()
         {
-            float x=width*.962f-544,y=height*.5f+104;
-            Box(x-32,y,576,271,Charcoal,.975f,8);
-            Box(x-32,y,7,271,Rust,1,4);
+            float x=width*.962f-544,y=height*.5f-58;
+            Box(x-32,y,576,433,Charcoal,.975f,8);
+            Box(x-32,y,7,433,Rust,1,4);
             Write(L("camera"),x,y+9,510,51,25,Linen,true);
             Box(x,y+63,512,2,0x37454b);
             preview.angleStep=VideoRow("fieldOfView",preview.FieldOfView+"°",x,y+81,preview.angleStep+4,10,false)-4;
@@ -93,6 +98,9 @@ namespace Shiosai
             preview.motionReduction=2-VideoRow("cameraMotion",motion==0?L("off"):motion+"%",x,y+137,2-preview.motionReduction,3,false);
             string ev=preview.Exposure.ToString("+0.0;-0.0;0.0",System.Globalization.CultureInfo.InvariantCulture)+" EV";
             preview.exposureStep=VideoRow("exposure",ev,x,y+193,preview.exposureStep+8,17,false)-8;
+            preview.film=VideoRow("film",L(FilmLooks[preview.film]),x,y+249,preview.film,FilmLooks.Length);
+            preview.grain=VideoRow("grain",L(GrainLevels[preview.grain]),x,y+305,preview.grain,GrainLevels.Length);
+            Center(L("holdPreview")+"    SPACE  /  RT",x,y+368,512,46,17,Fog);
         }
 
         void VideoPanel()
@@ -109,6 +117,7 @@ namespace Shiosai
                 if(TicketButton(L("revert"),left+258,top+133,219,56,false,""))RevertDisplay();
                 return;
             }
+            if(FullPreview)return;
             float x=width*.038f+32,y=(height-750)*.5f;
             Box(x-32,y,576,750,Charcoal,.975f,8);
             Box(x-32,y,7,750,Rust,1,4);

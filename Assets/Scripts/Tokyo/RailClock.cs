@@ -7,7 +7,7 @@ namespace Shiosai
     // the full circuit so opposite termini and the Yamanote seam stay in phase.
     public sealed class RailClock
     {
-        public const ushort Protocol=7;
+        public const ushort Protocol=8;
         readonly double[] up,down;
         readonly double period;
         public readonly double Interval;

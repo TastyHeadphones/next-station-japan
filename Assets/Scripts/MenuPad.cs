@@ -206,7 +206,7 @@ namespace Shiosai
         {
             if(dispatchPad)menuPad.ClearActions();
             dispatchPad=false;
-            if(!menuPad.Active || Event.current.type!=EventType.Repaint)return;
+            if(!menuPad.Active || FullPreview || Event.current.type!=EventType.Repaint)return;
             Vector2 p=menuPad.Position/scale;
             // An enamel route marker with a light centre and contrasting rim.
             float u=Mathf.Max(1,.78f/scale);

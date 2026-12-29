@@ -10,9 +10,22 @@ namespace Shiosai
         readonly Light sun;
         readonly Bloom glow;
         readonly ColorAdjustments grade;
+        readonly WhiteBalance balance;
+        readonly FilmGrain grain;
         public void Configure(VideoSettings settings)
         {
+            // Preserve the original neutral rendering for existing saves. The
+            // white balance applies only to the 3D view. HUD inks stay legible.
+            int film=settings.film;
             grade.postExposure.value=.06f+settings.Exposure;
+            grade.contrast.value=film switch {1=>14,2=>11,3=>22,_=>6};
+            grade.saturation.value=film switch {1=>9,2=>-7,3=>-100,_=>2};
+            balance.temperature.value=film switch {1=>11,2=>-17,_=>0};
+            balance.tint.value=film switch {1=>2,2=>5,_=>0};
+            grain.active=settings.grain>0;
+            grain.type.value=settings.grain==2?FilmGrainLookup.Medium1:FilmGrainLookup.Thin1;
+            grain.intensity.value=settings.grain switch {1=>.19f,2=>.38f,_=>0};
+            grain.response.value=.71f;
             glow.active=settings.bloom;
             glow.highQualityFiltering.value=settings.detail>=2;
             sun.shadows=settings.shadow switch {0=>LightShadows.None,1=>LightShadows.Hard,_=>LightShadows.Soft};
@@ -42,9 +55,8 @@ namespace Shiosai
             post.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             glow=post.profile.Add<Bloom>(true);
             grade=post.profile.Add<ColorAdjustments>(true);
-            grade.contrast.value=6;
-            grade.saturation.value=2;
-            grade.postExposure.value=.06f;
+            balance=post.profile.Add<WhiteBalance>(true);
+            grain=post.profile.Add<FilmGrain>(true);
             glow.threshold.value=.94f;
             glow.intensity.value=.245f;
             glow.scatter.value=.52f;

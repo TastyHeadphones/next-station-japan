@@ -29,6 +29,7 @@ namespace Shiosai
 
         void SetTitle()
         {
+            ClearTicket();
             InTokyo=false;
             original.gameObject.SetActive(false);
             city.SetVisible(true);
@@ -46,6 +47,7 @@ namespace Shiosai
             int index=line?.Index(stop)??-1;
             if(index<0)return;
             selected=line;start=index;sign=direction>=0?1:-1;
+            ClearTicket();
             Trip=new TokyoTrip(line,index,sign);
             walkingTour=false;
             sign=Trip.Direction;
@@ -101,6 +103,7 @@ namespace Shiosai
                     if(moving)step+=d*4.15f;
                 }
             }
+            ObserveTicket();
             if(aboard&&!Trip.Riding&&Trip.Journeys>0)
             {
                 bool stamped=journal.Collect(Trip);

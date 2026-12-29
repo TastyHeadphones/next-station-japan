@@ -4,6 +4,20 @@ Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
 four Tokyo services and the fictional Shiosai Line.
 
+Take the first transfer ticket
+
+Choose Transfer tickets or press K. Pick 01, then Start journey. Board
+the Tōzai service for Nakano at 日本橋 Nihombashi and ride one stop.
+Get off at 大手町 Ōtemachi. Follow the arrow and the red line signs
+on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
+Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
+The arrow follows your view and gives an estimated walking distance.
+Follow signs around obstacles. Press H to hide the guide and all other
+indicators. There are eight journeys and you can repeat any of them.
+
+Starting elsewhere, meeting a passenger or returning to the title ends
+the current ticket. Stamps you already earned are permanent.
+
 Find the light blue rings
 
 At 大手町 Ōtemachi, face the stairs with the red Marunouchi train on your
@@ -45,7 +59,9 @@ to keep your changes or Cancel to restore the previous view. Display mode
 changes revert after 15 seconds unless you confirm.
 
 Camera settings let you adjust the field of view and exposure. Set camera
-sway to 50% or Off for a steadier ride. Quality presets keep these choices.
+sway to 50% or Off for a steadier ride. Try a colour profile and film
+grain. Hold Space or the right trigger to hide the panel and preview
+the image. Quality presets keep these camera choices.
 
 With a gamepad, use either stick in menus. Tap the D-pad for fine movement.
 Press A to select, B or Start to go back. Use the bumpers or triggers

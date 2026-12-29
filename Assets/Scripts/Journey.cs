@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals, Tickets }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -85,6 +85,7 @@ namespace Shiosai
 
         public void Begin()
         {
+            ClearTicket();
             InTokyo=false;
             if(visitor!=null)visitor.Body.gameObject.SetActive(false);
             city.SetVisible(false);original.gameObject.SetActive(true);
@@ -113,7 +114,8 @@ namespace Shiosai
             if(next==Page.Graphics)OpenGraphics();
             CloseManagement();
             safetyOpen=false;
-            if(next==Page.Board || next==Page.Journal)back=Page;
+            if(next==Page.Tickets && Page!=Page.Tickets)PrepareTickets();
+            if(next==Page.Board || next==Page.Journal && Page!=Page.Tickets)back=Page;
             if(next==Page.Together && !HasInvitation && !SharedClock)
             {
                 TokyoLobby=InTokyo || !Playing && Page!=Page.Other;
@@ -138,6 +140,10 @@ namespace Shiosai
                 case Page.Ride: Show(Page.Pause); break;
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
+                case Page.Tickets:
+                    if(confirmTrip)confirmTrip=false;
+                    else Show(ticketBack);
+                    break;
                 case Page.Other: Show(Page.Title); break;
                 case Page.Together:
                     if(managed!=null){CloseManagement();break;}
@@ -210,6 +216,8 @@ namespace Shiosai
             else if(Page==Page.Board && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
             else if(Overview && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
             else if(Page==Page.Title && Press(Key.M))OpenAtlas();
+            else if((Page==Page.Title || Page==Page.Ride && InTokyo) && Press(Key.K))Show(Page.Tickets);
+            else if(Page==Page.Tickets)TicketKeys();
             else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
                 Visit(selected.Code,selected.Stops[start].Name,sign);
             else if(Page==Page.Ride && online && textEnabled && Press(Key.T))Show(Page.Chat);
@@ -251,6 +259,7 @@ namespace Shiosai
                 }
             }
             if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
+            if(InTokyo)ObserveTicket();
             TickNetwork();
             UpdateView();
         }
@@ -298,6 +307,7 @@ namespace Shiosai
         {
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
+            DisposeInkStamps();
             DisposeVideo();
             city?.Dispose();
             EndNetwork();

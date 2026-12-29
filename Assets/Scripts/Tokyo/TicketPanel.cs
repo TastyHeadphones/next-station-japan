@@ -1,0 +1,210 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static Shiosai.TransferPhase;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        public TransferRun CurrentTicket {get;private set;}
+        public bool TicketActive=>CurrentTicket!=null && CurrentTicket.Phase is not (Complete or Interrupted);
+        int chosenTicket;
+        Page ticketBack;
+        bool confirmTrip;
+        float receiptUntil;
+
+        // The group shares a route number only. No stamps or profile data go
+        // over the wire and each passenger must make their own journey.
+        bool Offering(Peer p)=>p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 &&
+            p.Pose.ticket>0 && p.Pose.ticket<=journal.Tickets.Length;
+        public int HostTicket=>online && InTokyo && peers.TryGetValue(0,out var host) &&
+            Offering(host)?host.Pose.ticket:0;
+        public int TicketRiders(int ordinal)
+        {
+            int count=TicketActive && CurrentTicket.Ticket.Ordinal==ordinal?1:0;
+            if(online && InTokyo)
+                foreach(var p in peers.Values)if(Offering(p) && p.Pose.ticket==ordinal)count++;
+            return count;
+        }
+
+        public void ClearTicket()
+        {
+            CurrentTicket=null;
+            receiptUntil=0;
+        }
+
+        public bool StartTicket(int ordinal)
+        {
+            if(ordinal<1 || ordinal>journal.Tickets.Length || SharedClock && !InTokyo)return false;
+            var t=journal.Tickets[ordinal-1];
+            Visit(t.First.Code,t.First.Stops[t.Origin].Name,t.FirstDirection);
+            CurrentTicket=new TransferRun(t,Trip);
+            return TicketActive;
+        }
+
+        void ObserveTicket()
+        {
+            if(!TicketActive || !CurrentTicket.Observe(Trip))return;
+            if(journal.Stamp(CurrentTicket))StoreJournal();
+            receiptUntil=Time.unscaledTime+9;
+        }
+
+        void PrepareTickets()
+        {
+            ticketBack=Page;
+            confirmTrip=false;
+            if(CurrentTicket!=null)chosenTicket=CurrentTicket.Ticket.Ordinal-1;
+            else
+            {
+                chosenTicket=0;
+                for(int i=0;i<journal.Tickets.Length;i++)
+                    if(!journal.HasStamp(journal.Tickets[i])){chosenTicket=i;break;}
+            }
+        }
+
+        void UseTicket()
+        {
+            if(TicketActive)
+            {
+                if(CurrentTicket.Ticket==journal.Tickets[chosenTicket]){Show(Page.Ride);return;}
+                if(!confirmTrip){confirmTrip=true;return;}
+            }
+            StartTicket(chosenTicket+1);
+        }
+
+        void TicketKeys()
+        {
+            if(Press(Key.K)){Back();return;}
+            if(Press(Key.Enter)){UseTicket();return;}
+            if(confirmTrip)return;
+            int n=journal.Tickets.Length;
+            if(Press(Key.LeftArrow))chosenTicket=(chosenTicket+n-1)%n;
+            if(Press(Key.RightArrow))chosenTicket=(chosenTicket+1)%n;
+        }
+
+        static string Serial(int number)=>number.ToString("00");
+
+        void TicketPanel()
+        {
+            const int tan=0xe2d5b8,ink=0x303333;
+            Box(0,0,width,height,Charcoal,.77f);
+            float a=(width-1056)*.5f,b=(height-688)*.5f;
+            Box(a-28,b-17,1112,723,Charcoal,.94f,9);
+            var t=journal.Tickets[chosenTicket];
+            bool done=journal.HasStamp(t),current=TicketActive && t==CurrentTicket.Ticket;
+            Write(L("tickets"),a,b+1,709,54,37,Linen,true);
+            Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
+            Write(L("ticketTip"),a,b+61,1054,34,18,Fog);
+            float y=b+111;
+            Box(a,y,1056,316,Linen,1,6);
+            Box(a+814,y,242,316,0xeee1c5,1,5);
+            for(int i=0;i<31;i++)Box(a+813,y+5+i*10,2,6,0xbcae92);
+            Box(a+805,y-9,18,18,Charcoal,1,9);
+            Box(a+805,y+307,18,18,Charcoal,1,9);
+            Write("乗 継 乗 車 券      /      昭 和 55 年 10 月",a+37,y+15,379,36,17,Rust,true);
+            Right(L("ticketStops")+"   "+t.Stops+"       /       "+(t.Metres/1000f).ToString("0.0")+"  km",a+447,y+14,330,38,17,ink);
+            Box(a+36,y+59,742,2,tan);
+            var origin=t.First.Stops[t.Origin];
+            var hub=t.First.Stops[t.FirstHub];
+            var end=t.Second.Stops[t.Destination];
+            void Station(TokyoStop stop,int x)
+            {
+                Center(stop.Name,a+x-103,y+69,206,61,38,ink);
+                Center(stop.Roman,a+x-108,y+126,216,35,20,ink);
+            }
+            Station(origin,136);
+            Station(hub,406);
+            Station(end,679);
+            Center("→",a+242,y+86,60,48,32,Rust);
+            Center("→",a+514,y+86,60,48,32,Rust);
+            Box(a+136,y+178,270,6,t.First.Colour);
+            Box(a+406,y+178,273,6,t.Second.Colour);
+            for(int i=0;i<3;i++)
+            {
+                int x=i==0?136:i==1?406:679;
+                Box(a+x-10,y+171,20,20,ink,1,10);
+                Box(a+x-6,y+175,12,12,Linen,1,6);
+            }
+            void Leg(TokyoLine line,int from,int direction,int x,int count)
+            {
+                Box(a+x,y+221,42,42,line.Colour,1,21);
+                Box(a+x+6,y+227,30,30,Linen,1,15);
+                Center(line.Code,a+x+6,y+225,30,31,18,ink);
+                Write(Route(line)+"   /   "+count,a+x+57,y+211,280,32,19,ink,true);
+                Write(L("direction")+"   "+Towards(line,from,direction),a+x+57,y+242,281,40,17,0x5d5547);
+            }
+            Leg(t.First,t.Origin,t.FirstDirection,54,t.FirstStops);
+            Leg(t.Second,t.SecondHub,t.SecondDirection,441,t.SecondStops);
+            Box(a+406,y+217,2,60,tan);
+            Center("No.   55 – 10 – "+Serial(t.Ordinal),a+828,y+16,214,40,17,Rust);
+            InkStamp(chosenTicket,a+844,y+63,182,done?Rust:0xbeb093);
+            Center(done?"乗 車 済":"記 念 ス タ ン プ",a+827,y+253,216,42,18,done?Rust:0x756851);
+            for(int i=0;i<journal.Tickets.Length;i++)
+            {
+                var other=journal.Tickets[i];
+                float x=a+i*134,z=b+446;
+                var rect=R(x,z,118,110);
+                bool active=chosenTicket==i,hover=rect.Contains(MenuPointer) && !confirmTrip;
+                int paper=active?Linen:hover?0x465155:0x2c3538;
+                Box(x,z,118,110,paper,1,4);
+                Box(x,z,59,5,other.First.Colour);
+                Box(x+59,z,59,5,other.Second.Colour);
+                InkStamp(i,x+29,z+14,60,journal.HasStamp(other)?(active?Rust:0xf48368):active?0x847a68:0x919991);
+                Center(Serial(i+1)+"    "+other.First.Code+" › "+other.Second.Code,x+3,z+73,112,33,16,active?ink:Linen);
+                if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
+            }
+            string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
+            Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
+            if(TicketButton(L(confirmTrip?"cancel":"back"),a,b+617,228,58,false,"‹"))Back();
+            if(current && TicketButton(L("ticketDrop"),a+244,b+617,362,58,false,""))
+            {
+                ClearTicket();
+                Show(Page.Ride);
+            }
+            if(TicketButton(L(current?"resume":"start"),a+623,b+617,433,58,true,"→"))UseTicket();
+        }
+
+        void TicketHud()
+        {
+            if(Event.current.type!=EventType.Repaint || CurrentTicket==null || recording)return;
+            var run=CurrentTicket;
+            var t=run.Ticket;
+            if(receiptUntil>Time.unscaledTime)
+            {
+                float a=width*.5f-209;
+                Box(a,121,418,104,Linen,.96f,5);
+                InkStamp(t.Ordinal-1,a+11,131,84,Rust);
+                Write(L("tickets")+"   "+Serial(t.Ordinal)+"   /   済",a+113,134,283,34,18,Rust,true);
+                Write(t.Second.Stops[t.Destination].Name+"   "+t.Second.Stops[t.Destination].Roman,a+113,167,283,42,24,Charcoal,true);
+                return;
+            }
+            if(!TicketActive || noticeUntil>Time.unscaledTime)return;
+            var l=run.NextLine;
+            bool walkNow=run.Phase==Walk;
+            bool leave=run.Phase is LeaveFirst or LeaveSecond;
+            string aim=Call(l.Stops[run.NextIndex]);
+            string action=walkNow?L("ticketOnFoot"):leave?L("leave"):Trip.Riding?L("ticketRide"):L("board");
+            string target=leave||Trip.Riding?aim:Route(l);
+            string detail=Trip.Riding?L("ticketStops")+"   "+run.RemainingStops+"     /     "+Route(l):
+                L("direction")+"   "+Towards(l,0,run.NextDirection)+"     /     "+L("ticketRide")+"   "+aim;
+            if(walkNow)detail=Trip.Hub.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
+            if(run.WrongWay && !leave)
+            {
+                action=L("ticketWrong");
+                target=aim;
+                detail=Trip.Riding?L("leave"):Trip.Hub==null?"R   "+L("reverse"):
+                    Trip.Hub.GuideTo(l.Code,run.NextDirection)+"   "+L("ticketOpposite");
+            }
+            float x=width*.5f-245;
+            Box(x,26,490,94,Charcoal,.89f,5);
+            Box(x+12,38,67,70,Linen,1,3);
+            Box(x+12,38,67,6,l.Colour);
+            Center("K",x+16,45,59,23,14,Charcoal);
+            Center(Serial(t.Ordinal),x+16,65,59,35,24,Rust);
+            Write(action+"    "+target,x+95,35,377,36,21,run.WrongWay?Brass:Linen,true);
+            Write(detail,x+95,72,377,33,17,Brass);
+            int riders=TicketRiders(t.Ordinal);
+            if(riders>1)Center(L("ticketRiders")+"   "+riders,x+6,121,478,30,16,Linen);
+        }
+    }
+}

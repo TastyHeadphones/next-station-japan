@@ -34,16 +34,17 @@ namespace Shiosai
             Write("Japan",x-4,y+45,368,116,100,Linen,true);
             Write(TokyoNetwork.Demo?"T O K Y O    1 9 8 0    /    D E M O":"T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
             float top=y+219;
-            if(TicketButton(L("start"),x,top,338,61,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
-            if(TicketButton(L("atlas"),x,top+71,338,56))OpenAtlas();
-            if(TicketButton(L("journal"),x,top+137,338,56))Show(Page.Journal);
+            if(TicketButton(L("start"),x,top,338,52,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
+            if(TicketButton(L("tickets"),x,top+59,338,47,false,journal.TicketCount+"/8"))Show(Page.Tickets);
+            if(TicketButton(L("atlas"),x,top+113,338,47))OpenAtlas();
+            if(TicketButton(L("journal"),x,top+167,338,47))Show(Page.Journal);
             if(TokyoNetwork.Demo)
             {
-                if(TicketButton(L("tour"),x,top+203,338,56))StartWalk();
+                if(TicketButton(L("tour"),x,top+221,338,47))StartWalk();
             }
-            else if(TicketButton(L("social"),x,top+203,338,56))Show(Page.Together);
-            if(TicketButton(L("settings"),x,top+269,164,51,false,""))Show(Page.Options);
-            if(TicketButton(L("other"),x+174,top+269,164,51,false,""))Show(Page.Other);
+            else if(TicketButton(L("social"),x,top+221,338,47))Show(Page.Together);
+            if(TicketButton(L("settings"),x,top+275,164,45,false,""))Show(Page.Options);
+            if(TicketButton(L("other"),x+174,top+275,164,45,false,""))Show(Page.Other);
             if(MenuButton(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
             {Show(Page.Options);Show(Page.Languages);}
             Write("◎   "+Words.Names[Text.Current]+"    ›",x,height-83,197,48,18,Linen,true);
@@ -85,7 +86,8 @@ namespace Shiosai
             Write(Route(Trip.Line)+"    →    "+Towards(Trip.Line,Trip.Index,Trip.Direction),x,y+51,441,33,18,Brass);
             if(TicketButton(L("resume"),x,y+106,453,60,true))Show(Page.Ride);
             if(TicketButton(L("atlas"),x,y+173,453,60))OpenAtlas();
-            if(TicketButton(L("journal"),x,y+240,453,60))Show(Page.Journal);
+            if(TicketButton(L("tickets"),x,y+240,224,60))Show(Page.Tickets);
+            if(TicketButton(L("journal"),x+231,y+240,222,60))Show(Page.Journal);
             if(TokyoNetwork.Demo)
             {
                 if(TicketButton(L("tour"),x,y+307,453,60))StartWalk();
@@ -101,6 +103,7 @@ namespace Shiosai
             var t=Trip;
             var l=t.Line;
             var stop=t.Moving&&t.Riding?t.Next:t.Stop;
+            TicketHud();
             if(t.Hub!=null && !t.Riding)WalkHud();
             if(t.InPassage)
             {

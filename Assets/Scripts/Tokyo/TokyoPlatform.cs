@@ -18,6 +18,7 @@ namespace Shiosai
         readonly float width, mid, half;
         readonly TokyoLayout layout;
         readonly bool tokyo,shinjuku,covered;
+        bool TokyoMarunouchi => tokyo && line.Code=="M";
         readonly int trim,paint;
         public Vector2 Detail => new(layout.Posts,layout.Kiosk==0?1000:layout.Kiosk);
         public Vector4 Light => new(Body.localPosition.z,half,mid*hand,covered?1:0);
@@ -42,6 +43,7 @@ namespace Shiosai
             Columns();
             if(layout.Kiosk!=0)Newsstand();
             for(int s=-1;s<=1;s+=2){ Staircase(s);Wayfinding(s); }
+            if(TokyoMarunouchi)MarunouchiIsland();
             g.Bake("Public platform • "+stop.Roman,Body);
         }
 
@@ -110,6 +112,11 @@ namespace Shiosai
                 {
                     float z=i*5.4f;
                     g.Box(edge-side*.206f,.134f,z,.121f,.86f,.052f,0x756656,Steel);
+                    if(TokyoMarunouchi && i%3==0)
+                    {
+                        MarunouchiWallBoard(edge,z,side);
+                        continue;
+                    }
                     g.Box(edge-side*.19f,1.72f,z,.074f,1.338f,2.033f,Black,Steel);
                     if(i%3==0)
                         Nameboard(edge-side*.25f,z,side);
@@ -200,6 +207,11 @@ namespace Shiosai
                 for(int k=-1;k<=(p==0?-1:1);k+=2)
                 {
                     float x=mid+p*k;
+                    if(TokyoMarunouchi)
+                    {
+                        MarunouchiPier(x,z,k,i);
+                        continue;
+                    }
                     float r=shinjuku?.48f:.344f;
                     g.Box(x,1.78f,z,r*2,3.56f,.79f,paint,covered?Porcelain:Steel);
                     g.Box(x,.138f,z,r*2+.048f,.276f,.834f,0x555451,Steel);
@@ -296,30 +308,41 @@ namespace Shiosai
             {
                 float d=s*(8.03f+16.2f*j);
                 if(Mathf.Abs(d)>stair-1)break;
-                float x=mid-(width*.5f-1.68f);
-                for(int k=-1;k<=1;k+=2)
-                    g.Box(x+k*.66f,2.987f,d,.027f,.735f,.035f,0x524c41,Steel);
-                g.Box(x,2.577f,d,2.187f,.585f,.157f,0x2a2824,Steel);
-                for(int k=-1;k<=1;k+=2)
+                float offset=width*.5f-1.68f;
+                HangingBoard(mid-offset,d,j==0,links);
+                if(TokyoMarunouchi && j==0)HangingBoard(mid+offset,d,true,links);
+            }
+        }
+
+        void HangingBoard(float x,float d,bool station,string links)
+        {
+            for(int k=-1;k<=1;k+=2)
+                g.Box(x+k*.66f,2.987f,d,.027f,.735f,.035f,0x524c41,Steel);
+            g.Box(x,2.577f,d,2.187f,.585f,.157f,0x2a2824,Steel);
+            for(int k=-1;k<=1;k+=2)
+            {
+                int yaw=k<0?0:180;
+                g.Box(x,2.582f,d+k*.083f,2.11f,.514f,.019f,0xfff8e1,Backlit);
+                g.Box(x,2.363f,d+k*.096f,2.11f,.051f,.012f,line.Colour,Enamel);
+                if(station)
                 {
-                    int yaw=k<0?0:180;
-                    g.Box(x,2.582f,d+k*.083f,2.11f,.514f,.019f,0xfff8e1,Backlit);
-                    g.Box(x,2.363f,d+k*.096f,2.11f,.051f,.012f,line.Colour,Enamel);
-                    if(j==0)
+                    if(TokyoMarunouchi)
                     {
-                        int platform=hand>0?layout.Forward:layout.Reverse;
-                        float shift=platform>0?-k*hand*.226f:0;
-                        if(platform>0)
-                        {
-                            float px=x+k*hand*.817f;
-                            g.Box(px,2.61f,d+k*.102f,.425f,.441f,.014f,0x272928,Enamel);
-                            Letter(platform.ToString(),px,2.603f,d+k*.117f,.352f,Cream,yaw);
-                        }
-                        Letter(stop.Name,x+shift,2.684f,d+k*.105f,Mathf.Min(.231f,1.86f/stop.Name.Length),Black,yaw);
-                        Letter(stop.Roman,x+shift,2.471f,d+k*.105f,.12f,Black,yaw);
+                        MarunouchiDestination(x,d,k);
+                        continue;
                     }
-                    else Letter(links,x,2.591f,d+k*.105f,.165f,Black,yaw);
+                    int platform=hand>0?layout.Forward:layout.Reverse;
+                    float shift=platform>0?-k*hand*.226f:0;
+                    if(platform>0)
+                    {
+                        float px=x+k*hand*.817f;
+                        g.Box(px,2.61f,d+k*.102f,.425f,.441f,.014f,0x272928,Enamel);
+                        Letter(platform.ToString(),px,2.603f,d+k*.117f,.352f,Cream,yaw);
+                    }
+                    Letter(stop.Name,x+shift,2.684f,d+k*.105f,Mathf.Min(.231f,1.86f/stop.Name.Length),Black,yaw);
+                    Letter(stop.Roman,x+shift,2.471f,d+k*.105f,.12f,Black,yaw);
                 }
+                else Letter(links,x,2.591f,d+k*.105f,.165f,Black,yaw);
             }
         }
     }

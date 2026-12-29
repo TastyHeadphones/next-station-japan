@@ -11,7 +11,7 @@ namespace Shiosai
         public int detail,scale,aa,shadow,reflections,frameRate;
         public bool bloom;
         // Zero is the existing camera profile, including graphics saves from 0.4.0.
-        public int angleStep,motionReduction,exposureStep;
+        public int angleStep,motionReduction,exposureStep,film,grain;
         public int FieldOfView=>66+angleStep*4;
         public float Motion=>1-motionReduction*.5f;
         public float Exposure=>exposureStep*.1f;
@@ -34,6 +34,8 @@ namespace Shiosai
             result.angleStep=angleStep;
             result.motionReduction=motionReduction;
             result.exposureStep=exposureStep;
+            result.film=film;
+            result.grain=grain;
             return result;
         }
 
@@ -41,7 +43,8 @@ namespace Shiosai
         public bool Valid=>detail is >=0 and <=3 && scale>=0 && scale<Percent.Length &&
             aa is >=0 and <=4 && shadow is >=0 and <=3 && reflections is >=0 and <=3 &&
             frameRate>=0 && frameRate<Rates.Length && angleStep is >=-4 and <=5 &&
-            motionReduction is >=0 and <=2 && exposureStep is >=-8 and <=8;
+            motionReduction is >=0 and <=2 && exposureStep is >=-8 and <=8 &&
+            film is >=0 and <=3 && grain is >=0 and <=2;
 
         public static VideoSettings Decode(string data)
         {
