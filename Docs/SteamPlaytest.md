@@ -2,7 +2,7 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** For 0.6.6, 640 Edit Mode and 46 Play Mode tests passed. The game, demo and Playtest each passed checks on the Windows x64 and Apple silicon players and a Windows packaging preview. See the Steam Playtest entry in `Builds/BoardTest/Verification/Preview.json`. Git ignores this local report.
+**Local rehearsal only.** For 0.6.7, 658 Edit Mode and 47 Play Mode tests passed. The game, demo and Playtest each passed checks on the Windows x64 and Apple silicon players and a Windows packaging preview. See the Steam Playtest entry in `Builds/TrainTest/Verification/Preview.json`. Git ignores this local report.
 
 The local rehearsal uses synthetic IDs. The Mac build still needs publisher signing and notarization. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
@@ -10,7 +10,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.6.6 builds with protocol 17 for standard rides**. The local `BoardTest` and `BoardDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
+Use matching **0.6.7 builds with protocol 17 for standard rides**. The local `TrainTest` and `TrainDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
 
 Keep the optional Steam Playtest Friend Invites setting off for this first fixed group. Valve describes it as experimental, with a 30-day Steam friendship requirement and outstanding invitations that survive pausing. Keep access free. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
@@ -51,9 +51,9 @@ python3 -B Tools/check_companion_window.py --sample --port 28749 \
 
 Both passengers accept companion guidance first. The guest then opens ticket 02 from the companion panel. The test checks the same service at each boarding, the walk through the passage and each saved journal at Hibiya. The headless admission check independently verifies the roster.
 
-The report should list 31 distinct, hash-checked images. Inspect the host’s meeting instructions in all ten languages and the English and Japanese `second-hall-plan` views. The temporary project simulates holding and releasing the map. Check the north route via the Ōtemachi Building passage. Compare `second-platform` and `second-open`. Both riders should see a wait instruction between trains, then the boarding action at their own open doors on track 5. The verifier checks the language, track, door action and the remaining seconds in both states. At Nijūbashimae compare `second-through` with `second-through-later` for each passenger. The departure time should count down over about five seconds with no instruction to get off. The test checks both clocks and both passengers’ progress. Image hashes cannot detect clipped text, and the scripted path cannot tell us whether new riders find track 5 unaided. Record those observations separately with the [first-time rider worksheet](Wayfinding.md).
+The report should list 35 distinct, hash-checked images. Inspect the host’s meeting instructions in all ten languages and the English and Japanese `second-hall-plan` views. The temporary project simulates holding and releasing the map. Check the north route via the Ōtemachi Building passage. Compare `second-platform`, `second-empty`, `second-incoming` and `second-open`. Each passenger should see the old train leaving, the empty track, the next arrival and finally a boarding action at their own open door. The verifier checks language, track, cue, action and countdown at all four points. At Nijūbashimae compare `second-through` with `second-through-later` for each passenger. The departure time should count down over about five seconds with no instruction to get off. The test checks both clocks and both passengers’ progress. Image hashes cannot detect clipped text, and the scripted path cannot tell us whether new riders find track 5 unaided. Record those observations separately with the [first-time rider worksheet](Wayfinding.md).
 
-For manual evaluation on this Mac, use `Builds/BoardTest/Private/Solo.command`. The folder also contains Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
+For manual evaluation on this Mac, use `Builds/TrainTest/Private/Solo.command`. The folder also contains Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
 
 ## Prepare a separate app
 

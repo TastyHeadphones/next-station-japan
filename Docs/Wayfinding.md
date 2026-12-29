@@ -4,6 +4,8 @@ Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/
 
 The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
 
+The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. The timer at that point belongs to the Marunouchi train. The later wait on Chiyoda track 5 is part of the trip.
+
 ## Before recruiting
 
 Use **Lock plan & save** once per study. Keep the original file with a separate dated protocol covering build, languages, control scheme, recruiting source, common instructions, full-game description and deletion date. Use fresh participants throughout. Exclude staff, rehearsals and anyone who already knows this route. Keep the game's map, HUD and signs available. Use normal speed without time skipping.

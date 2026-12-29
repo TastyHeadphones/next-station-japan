@@ -139,14 +139,16 @@ namespace Shiosai.NetworkLab
                 if(phase=="hall")yield return HallViews();
                 else if(phase=="platform")
                 {
-                    // Both cameras must see the same gap in the live timetable.
-                    // Wait for it even when the shorter walk catches a train.
+                    // Both cameras follow the tail of the same train, then
+                    // turn to face the head of its successor on this edge.
                     if(host)
                     {
-                        yield return Until(()=>Trip.Moving && Trip.Remaining>16,"wait between trains",145);
+                        yield return Until(()=>Trip.AtPlatform==PlatformCue.Departing && Trip.Remaining>74,
+                            "departing service",145);
                         Mark("study.clear");
                     }
-                    else yield return Until(()=>Marked("study.clear") && Trip.Moving,"same interval",150);
+                    else yield return Until(()=>Marked("study.clear") && Trip.AtPlatform==PlatformCue.Departing,
+                        "same departing service",150);
                     Trip.Yaw=0;
                     yield return CompanionFrame("second-platform",Page.Ride);
                 }
@@ -193,8 +195,16 @@ namespace Shiosai.NetworkLab
             yield return WalkTo(3.52f,host?72.33f:67.67f);
             Check(Trip.Direction==1 && hub.OnPlatform && Trip.DoorGap<1.38f,"two doors on track 5");
             yield return Confirm("platform",TransferPhase.BoardSecond,"大手町");
+            CheckDoor("leaving",PlatformCue.Departing);
+            yield return Until(()=>Trip.AtPlatform==PlatformCue.Wait && Trip.Remaining<46,"empty track 5",70);
+            yield return CompanionFrame("second-empty",Page.Ride);
             CheckDoor("wait",PlatformCue.Wait);
             yield return Until(()=>Marked(other+".study.wait"),"both passengers waiting");
+            Trip.Yaw=-167;
+            yield return Until(()=>Trip.AtPlatform==PlatformCue.Arriving && Trip.Remaining<24,"approaching train",45);
+            yield return CompanionFrame("second-incoming",Page.Ride);
+            CheckDoor("incoming",PlatformCue.Arriving);
+            yield return Until(()=>Marked(other+".study.incoming"),"both passengers see the next train");
             if(host)
             {
                 yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-10,"Chiyoda doors open",160);

@@ -15,7 +15,7 @@ else:
     from check_companion_window import install_plan_hold
     from check_journey import verify_png
 
-STEPS = ('Wait', 'Opening', 'Approach', 'Board', 'Closing')
+STEPS = ('Departing', 'Wait', 'Arriving', 'Opening', 'Approach', 'Board', 'Closing')
 CODES = 'en zh-Hans ru es-ES pt-BR de fr ja pl ko'.split()
 
 
@@ -39,6 +39,7 @@ def run(work, unity, output):
         raise RuntimeError('Missing or unexpected boarding observation')
     expected = {f'door{step}-{code}.png' for step in STEPS for code in CODES}
     expected.update(f'{view}{n}-en.png' for view in ('near', 'correct') for n in (2, 5))
+    expected.update(f'{direction}-en.png' for direction in ('west', 'east', 'south'))
     hashes = {p.name: verify_png(p, True) for p in sorted(images.glob('*.png'))}
     if set(hashes) != expected or len(set(hashes.values())) != len(expected):
         raise RuntimeError('Missing or duplicate boarding view')
@@ -50,7 +51,7 @@ def run(work, unity, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--captures', type=Path, required=True, help='New local folder for 54 PNGs and report')
+    parser.add_argument('--captures', type=Path, required=True, help='New local folder for 77 PNGs and report')
     parser.add_argument('--unity', type=Path)
     args = parser.parse_args()
     if sys.platform != 'darwin' or args.captures.exists():

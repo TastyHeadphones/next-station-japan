@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-The 0.6.6 full build passed the archive check in `Builds/BoardTest/Verification/WindowsPackage.json`. That report records `package-only` and `windowsGameplayVerified: false`. To test the player on Windows, use the matching `Builds/BoardTest/WindowsQA` kit or prepare a new one below.
+The 0.6.7 full build passed the archive check in `Builds/TrainTest/Verification/WindowsPackage.json`. That report records `package-only` and `windowsGameplayVerified: false`. To test the player on Windows, use the matching `Builds/TrainTest/WindowsQA` kit or prepare a new one below.
 
 ## Prepare the kit
 
 Run this from the repository root. Replace the example package directory with the current candidate from [Steam deployment](SteamDeployment.md). Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/BoardTest/Packages --kit Builds/WindowsQA-066 --report Builds/WindowsPackage-066.json
-python3 -B Tools/check_windows.py --packages Builds/BoardDemo/Packages --kit Builds/WindowsDemoQA-066 --report Builds/WindowsDemoPackage-066.json
+python3 -B Tools/check_windows.py --packages Builds/TrainTest/Packages --kit Builds/WindowsQA-067 --report Builds/WindowsPackage-067.json
+python3 -B Tools/check_windows.py --packages Builds/TrainDemo/Packages --kit Builds/WindowsDemoQA-067 --report Builds/WindowsDemoPackage-067.json
 ```
 
-The first command prepares the 0.6.6 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.6.7 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -38,7 +38,7 @@ Wait until **WindowsQA.json** records a successful run. The two timed rides requ
 
 1. Open **Transfer tickets** with **K**, choose **02** and select **Start journey**. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
 2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and reopen the map. Check the position and direction against the signs. From the B1 junction face the Ōtemachi Building passage. Check that the arrow leads straight ahead and the small triangle stays on the position marker. The timetable should keep running.
-3. At the green Chiyoda island, walk toward track **6** without boarding. Look for **Wrong direction**. The map should still point to **5**. Cross the island to track 5 and confirm the warning clears. Wait there long enough to see a train leave. Check that **Board train** disappears at the closing warning and stays hidden while the next train approaches. Move beside an open doorway on track 5. Confirm that both the ticket and the action key now allow boarding toward Yoyogi-uehara.
+3. At the green Chiyoda island, walk toward track **6** without boarding. Look for **Wrong direction**. The map should still point to **5**. Cross the island to track 5 and confirm the warning clears. Wait there long enough to see a train leave. Check for **Train leaving**, **Wait for next train** and **Next train arriving**, in that order. Look for dark side lamps on the moving train, then red lamps alongside the open doors. Check that **Board train** disappears at the closing warning and stays hidden while the next train approaches. Move beside an open doorway on track 5. Confirm that both the ticket and the action key now allow boarding toward Yoyogi-uehara.
 4. Stand near a door at Nijūbashimae. With doors open, check **Stay on the train**, one stop remaining and a decreasing departure countdown. There should be no instruction to get off. Stay aboard without pressing **E** or skipping time. After departure the timer should change to arrival at Hibiya. Get off there and check the ticket 02 stamp.
 
 Record each outcome separately with the edition, ZIP digest, language, screen size and input device. Note clipped labels, an unreadable map, missing warnings or conflicting prompts. The checker does not observe these steps.

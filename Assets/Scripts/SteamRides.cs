@@ -648,12 +648,12 @@ namespace Shiosai
         {
             int id=c.connectionId;
             if(localTest && directory==null)
-                return new Introduction{id=id,user=(ulong)(uint)id+1,name="Passenger "+(uint)id};
+                return new Introduction{id=id,user=(ulong)(uint)id+1};
             if(directory==null || directory.Owner!=directory.Self || !directory.Contains(directory.Self))return default;
             ulong user=id==0?directory.Self:directory.Identify(c.address);
             if(user==0 || id!=0 && (user==directory.Self || !directory.Contains(user) || IsIgnored(user)))return default;
             string name=steam?PassengerName(id==0?SteamFriends.GetPersonaName():
-                SteamFriends.GetFriendPersonaName(new CSteamID(user))):"Passenger "+(uint)id;
+                SteamFriends.GetFriendPersonaName(new CSteamID(user))):null;
             return new Introduction{id=id,user=user,name=name};
         }
 
@@ -848,6 +848,8 @@ namespace Shiosai
             voiceEnabled=false;
             Excluded.Clear();
             mutedInGroup.Clear();
+            localLabels.Reset();
+            localLabel=null;
             directory=null;
             ulong extra=room.ReleaseLateJoin(RoomId);
             if(steam && extra!=0)SteamMatchmaking.LeaveLobby(new CSteamID(extra));

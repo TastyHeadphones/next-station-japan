@@ -207,7 +207,7 @@ namespace Shiosai
             Write(stop.Name+"   "+stop.Roman,46,62,317,45,25,Linen,true);
             Box(width-237,26,211,94,Charcoal,.88f,5);
             Write(LocalTime,width-219,34,102,39,23,Linen,true);
-            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L("nextTrain"),width-131,34,88,39,16,Fog);
+            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-143,34,100,39,16,Fog);
             Write(L(t.Moving?"arr":"dep"),width-219,73,115,32,16,Linen);
             Right(Seconds(t.Remaining),width-119,73,75,32,17,Brass);
             if(!t.Moving)

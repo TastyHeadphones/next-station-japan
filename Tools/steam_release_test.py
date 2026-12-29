@@ -649,7 +649,9 @@ class ReleaseChecks(unittest.TestCase):
                "NSJ_STEAM_PLAYTEST_APP_ID": "90020"}
         command = "steam-playtest" if playtest else "steam-demo" if demo else "steam"
         app = ids[release.APP_VARIABLE[command]]
-        with patch.object(release, "ROOT", self.root), patch("builtins.print"), patch.dict(os.environ, ids):
+        # A publisher can run these tests with real depot IDs exported.
+        # Only the fixture's synthetic project settings should be visible.
+        with patch.object(release, "ROOT", self.root), patch("builtins.print"), patch.dict(os.environ, ids, clear=True):
             release.begin(builds)
             stamp = time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime())
             for mode, assembly in release.TESTS.items():
@@ -857,6 +859,64 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Unexpected depot document"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
+
+    def test_full_release_cannot_use_an_exported_sibling_app_or_override_the_publisher_id(self):
+        with self.commercial_fixture() as (args, _):
+            for variable, value in (("NSJ_STEAM_DEMO_APP_ID", args.app_id),
+                                    ("NSJ_STEAM_PLAYTEST_APP_ID", args.app_id),
+                                    ("NSJ_STEAM_APP_ID", "90099")):
+                with self.subTest(variable=variable), patch.dict(os.environ, {variable: value}):
+                    with self.assertRaisesRegex(release.Invalid, "--app-id.*"+variable):
+                        release.stage(args)
+                    self.assertFalse(args.out.exists())
+            # The full game's explicit CLI identity remains sufficient if
+            # the publisher staged in a different shell from the builder.
+            argv = ["steam_release.py", "steam", "--builds", str(args.builds), "--windows-only",
+                    "--app-id", args.app_id, "--windows-depot", args.windows_depot, "--out", str(args.out)]
+            with patch.dict(os.environ, {}, clear=True), patch("sys.argv", argv):
+                release.main()
+            with patch.dict(os.environ, {"NSJ_STEAM_APP_ID": "90099"}):
+                self.assertEqual(release.verify(args.out)["appId"], args.app_id)
+
+    def test_demo_cannot_take_the_playtest_app_or_a_different_platforms_depot(self):
+        with self.commercial_fixture(demo=True) as (args, _):
+            for variable, value, option in (
+                    ("NSJ_STEAM_PLAYTEST_APP_ID", args.app_id, "--app-id"),
+                    ("NSJ_DEMO_MAC_DEPOT", args.windows_depot, "--windows-depot"),
+                    ("NSJ_WINDOWS_DEPOT", args.windows_depot, "--windows-depot"),
+                    ("NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID", args.windows_depot, "--windows-depot"),
+                    ("NSJ_DEMO_WINDOWS_DEPOT", "90012", "--windows-depot")):
+                with self.subTest(variable=variable), patch.dict(os.environ, {variable: value}):
+                    with self.assertRaisesRegex(release.Invalid, option+".*"+variable):
+                        release.stage(args)
+                    self.assertFalse(args.out.exists())
+
+    def test_playtest_checks_exported_depot_assignments_again_before_candidate(self):
+        with self.commercial_fixture(playtest=True) as (args, _):
+            os.environ.update(NSJ_STEAM_PLAYTEST_WINDOWS_DEPOT_ID=args.windows_depot,
+                              NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID="90022", NSJ_DEMO_WINDOWS_DEPOT="90011")
+            release.stage(args)
+            preview = args.out
+            args.upload_script = True
+            args.out = args.builds / "Candidate"
+            for variable, value in (("NSJ_DEMO_WINDOWS_DEPOT", args.windows_depot),
+                                    ("NSJ_STEAM_PLAYTEST_WINDOWS_DEPOT_ID", "90099")):
+                with self.subTest(variable=variable), patch.dict(os.environ, {variable: value}):
+                    with self.assertRaisesRegex(release.Invalid, "--windows-depot.*"+variable):
+                        release.stage(args)
+                    self.assertFalse(args.out.exists())
+                    release.verify(preview)
+            release.stage(args)
+            release.verify(args.out, preview)
+
+    def test_exported_mac_depot_checks_apply_to_all_three_products(self):
+        for edition, variable in (("steam", "NSJ_MAC_DEPOT"), ("steam-demo", "NSJ_DEMO_MAC_DEPOT"),
+                                  ("steam-playtest", "NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID")):
+            env = {release.APP_VARIABLE[edition]: "90100", variable: "90102"}
+            with self.subTest(edition=edition), patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(release.Invalid, "--mac-depot.*"+variable):
+                    release.check_exported_ids(edition, "90100", {"Windows": "90101", "macOS": "90103"})
+                release.check_exported_ids(edition, "90100", {"Windows": "90101", "macOS": "90102"})
 
     def test_candidate_requires_reviewed_preview_with_same_depots_player_and_evidence(self):
         with self.commercial_fixture() as (args, data):

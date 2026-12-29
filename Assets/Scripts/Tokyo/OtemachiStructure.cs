@@ -61,6 +61,7 @@ namespace Shiosai
             this.network=network;
             finish=new Material(skin);
             finish.SetFloat("_Interchange",1);
+            finish.SetTexture("_CarriageMaps",Resources.Load<Texture2D>("Showa/CarriageMaps"));
             finish.SetTexture("_StationPlan",Resources.Load<Texture2D>("Showa/StationPlan"));
             g=new(finish);
             foreach(var d in Decks)Platform(d);
@@ -104,15 +105,18 @@ namespace Shiosai
         // Black arrow panels and coloured open circles follow the early system
         // pictured in photograph 12 in the Chiyoda construction history.
         void Sign(Transform parent,Vector3 origin,float yaw,string routes,string arrows,
-                  string extra=null,string translation=null,float ceiling=Ceiling,string reverse=null)
+                  string extra=null,string translation=null,float ceiling=Ceiling,string reverse=null,
+                  string backRoutes=null,string backArrows=null)
         {
             var mount=Root("乗換",parent,origin);
             mount.localRotation=Quaternion.Euler(0,yaw,0);
             var box=new ShowaMesh(finish);
-            int count=routes.Length;
-            float pitch=count>=3?1.42f:1.61f;
-            float width=count==0?3.1f:pitch*count;
-            if(count==1 && reverse!=null)width=2.06f;
+            // One suspension and camera footprint, even when the faces list
+            // different numbers of lines. The wider panel sets the casing.
+            float Pitch(int count)=>count>=3?1.42f:1.61f;
+            float width=routes.Length==0?3.1f:Pitch(routes.Length)*routes.Length;
+            if(routes.Length==1 && reverse!=null)width=2.06f;
+            if(backRoutes!=null)width=Mathf.Max(width,Pitch(backRoutes.Length)*backRoutes.Length);
             const float y=2.48f;
             var centre=Body.InverseTransformPoint(mount.TransformPoint(Vector3.up*y));
             var axis=Body.InverseTransformDirection(mount.right);
@@ -122,27 +126,41 @@ namespace Shiosai
             for(int s=-1;s<=1;s+=2)
                 box.Box(s*width*.38f,(ceiling+y)/2,0,.043f,ceiling-y,.042f,Nickel,Steel);
             box.Box(0,y,0,width+.07f,.56f,.135f,0x504f48,Enamel);
-            box.Box(0,y,-.068f,width,.507f,.028f,0xfff9e6,Backlit);
-            for(int i=0;i<count;i++)
+            void Panel(Transform face,string codes,string directions)
             {
-                var line=network.Line(routes[i].ToString());
-                float x=(i-(count-1)*.5f)*pitch;
-                box.Box(x-pitch*.5f+.163f,y,-.083f,.326f,.503f,.012f,Black);
-                Label(mount,arrows[i].ToString(),x-pitch*.5f+.163f,y+.005f,-.099f,.284f,White);
-                float dot=x-pitch*.5f+.497f;
-                box.Tube(dot,y,-.087f,.013f,.134f,line.Colour,Enamel,32);
-                box.Tube(dot,y,-.095f,.009f,.082f,White,Backlit,28);
-                Label(mount,extra??line.Name,x+.303f,y+.076f,-.095f,
-                      extra==null?(line.Name.Length==4?.183f:.206f):Mathf.Min(.17f,.92f/extra.Length),Black);
-                Label(mount,translation??line.Roman,x+.303f,y-.129f,-.095f,translation==null?.121f:Mathf.Min(.121f,1.51f/translation.Length),Charcoal);
+                int count=codes.Length;
+                float pitch=Pitch(count);
+                box.Box(0,y,-.068f,width,.507f,.028f,0xfff9e6,Backlit);
+                for(int i=0;i<count;i++)
+                {
+                    var line=network.Line(codes[i].ToString());
+                    float x=(i-(count-1)*.5f)*pitch;
+                    box.Box(x-pitch*.5f+.163f,y,-.083f,.326f,.503f,.012f,Black);
+                    Label(face,directions[i].ToString(),x-pitch*.5f+.163f,y+.005f,-.099f,.284f,White);
+                    float dot=x-pitch*.5f+.497f;
+                    box.Tube(dot,y,-.087f,.013f,.134f,line.Colour,Enamel,32);
+                    box.Tube(dot,y,-.095f,.009f,.082f,White,Backlit,28);
+                    Label(face,extra??line.Name,x+.303f,y+.076f,-.095f,
+                          extra==null?(line.Name.Length==4?.183f:.206f):Mathf.Min(.17f,.92f/extra.Length),Black);
+                    Label(face,translation??line.Roman,x+.303f,y-.129f,-.095f,translation==null?.121f:Mathf.Min(.121f,1.51f/translation.Length),Charcoal);
+                }
+                if(count==0)
+                {
+                    box.Box(0,y,-.091f,width,.498f,.018f,0xffcc4c,Backlit);
+                    Label(face,directions+"   "+extra+"    "+translation,0,y,-.111f,.202f,Black);
+                }
+                box.Bake("行先",face);
             }
-            if(count==0)
+            Panel(mount,routes,arrows);
+            if(backRoutes!=null)
             {
-                box.Box(0,y,-.091f,width,.498f,.018f,0xffcc4c,Backlit);
-                Label(mount,arrows+"   "+extra+"    "+translation,0,y,-.111f,.202f,Black);
+                // The second print is in the approaching passenger's frame.
+                // Rotate its labels and relief together onto the other side.
+                var back=Root("案内",mount);
+                back.localRotation=Quaternion.Euler(0,180,0);
+                Panel(back,backRoutes,backArrows);
             }
-            box.Bake("行先",mount);
-            if(reverse!=null)
+            else if(reverse!=null)
             {
                 var back=Root("案内",mount,new(0,0,.072f));
                 back.localRotation=Quaternion.Euler(0,180,0);

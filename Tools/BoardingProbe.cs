@@ -111,7 +111,14 @@ namespace Shiosai
                 var p=Trip.Hub.Position;
                 if(n==2)
                 {
-                    Walk(205.88f,p.z);Walk(205.88f,183);Walk(172,183);Walk(172,0);
+                    Walk(205.88f,p.z);Walk(205.88f,183);Walk(172,183);
+                    foreach(var view in new[]{("west",-90),("east",90),("south",180)})
+                    {
+                        Trip.Yaw=view.Item2-Trip.Hub.Bearing;
+                        Trip.Pitch=-4;
+                        yield return Frame(view.Item1);
+                    }
+                    Walk(172,0);
                 }
                 else
                 {
@@ -134,8 +141,13 @@ namespace Shiosai
                 // Advance only the solo timetable. Stop while comparing languages.
                 Walk(3.52f,27);
                 Trip.Pitch=4;Trip.Yaw=0;
-                Advance(200);Advance(62);
+                Advance(200);Advance(Trip.Dwell+3);
+                yield return Doors(PlatformCue.Departing);
+                Advance(38);
                 yield return Doors(PlatformCue.Wait);
+                Trip.Yaw=-166;
+                Advance(25);
+                yield return Doors(PlatformCue.Arriving);
                 Trip.Yaw=-90;
                 Advance(100);Advance(1.3f);
                 yield return Doors(PlatformCue.Opening);

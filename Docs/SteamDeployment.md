@@ -145,6 +145,8 @@ Sign nested libraries, native plug-ins and bundles first, then the outer app, us
 
 ## Stage SteamPipe
 
+The staging tool compares the chosen App ID with the corresponding exported value. It rejects an ID already configured for another product. If you export the [game, demo and Playtest depot variables](../Tools/steam_release.py), it also catches a depot assigned to a different product or operating system and a mismatch with the selected depot. These comparisons need no connection. You still need to check the assignments in Steamworks. Verification of an existing package reads the saved manifest independently of the environment.
+
 In the same shell environment, point `NSJ_BUILD_ROOT` at the signed output. Staging verifies both nonempty passing Unity test assemblies, the app identity and receipts, licenses, guide, native libraries and required player data. The Mac checks include the bundle identifier and version, executable name and permissions, arm64 binaries, signature, Developer ID, Steam and microphone entitlements, stapled ticket and Gatekeeper assessment.
 
 The version and target checks use the serialized metadata and Mono assembly literals observed in this project's pinned Unity release. Recheck these assumptions on engine upgrades. Staging rejects links, unexpected documents and common credential, lab and debugging files. Review the complete manifest and the actual contents for private material before transfer. File names cannot detect secrets embedded in an otherwise allowed file. The test window, local digests and receipts guard against accidental mixups. They do not authenticate a build or test run. Keep the builder and the original evidence under publisher control.

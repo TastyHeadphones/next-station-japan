@@ -168,7 +168,9 @@ class SampleTests(unittest.TestCase):
                     ("study.plan", 179.5, language+" B1 C 5 released"),
                     ("study.hall", 180, "M 大手町 Walk stamps=0"),
                     ("study.platform", 300, "C 大手町 BoardSecond stamps=0"),
+                    ("study.leaving", 300.1, language+" 5 Departing 0 78.6"),
                     ("study.wait", 300.25, language+" 5 Wait 0 37.988"),
+                    ("study.incoming", 316, language+" 5 Arriving 0 23.74"),
                     ("study.open", 340.75, language+" 5 Board 1 40.488"),
                     ("study.service", 341, "2350.343"),
                     ("study.train", 390, "C 大手町 RideSecond stamps=0"),
@@ -194,7 +196,9 @@ class SampleTests(unittest.TestCase):
         self.arrival()
         for role, code, other in (("host", "en", "ja"), ("guest", "ja", "en")):
             for phase, intent, prompt, invalid_times in (
-                    ("wait", "Wait", "0", ("0", "84.101")),
+                    ("leaving", "Departing", "0", ("64.999", "84.101")),
+                    ("wait", "Wait", "0", ("31.999", "46.001")),
+                    ("incoming", "Arriving", "0", ("13.999", "24.001")),
                     ("open", "Board", "1", ("9.999", "43.001"))):
                 key = role+".study."+phase
                 original = self.steps[key]
@@ -219,7 +223,7 @@ class SampleTests(unittest.TestCase):
                 with self.subTest(key=key, when=when), self.assertRaises(RuntimeError):
                     journey.verify_sample_arrival({**self.steps, key: dict(self.steps[key], seconds=when)})
         # Adjacent files can be seen in the same poll or in the next one.
-        for role, delay, dwell in (("host", "0.001", "10.000"), ("guest", "84.100", "43.000")):
+        for role, delay, dwell in (("host", "32.000", "10.000"), ("guest", "46.000", "43.000")):
             for phase, seconds, text in (("wait", 300, delay), ("open", 339.89, dwell)):
                 mark = self.steps[role+".study."+phase]
                 mark.update(seconds=seconds, value=mark["value"].rsplit(" ", 1)[0]+" "+text)
@@ -262,7 +266,7 @@ class SampleTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             journey.verify_sample_arrival({**self.steps, "host.study.hall.ko": bad})
 
-    def test_sample_requires_31_unique_native_frames(self):
+    def test_sample_requires_35_unique_native_frames(self):
         def chunk(kind, data):
             return struct.pack(">I", len(data))+kind+data+struct.pack(">I", zlib.crc32(kind+data))
         def png(n, w=1280):
@@ -273,6 +277,7 @@ class SampleTests(unittest.TestCase):
         views = self.root / "views"
         views.mkdir()
         phases = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
+                  "second-empty", "second-incoming",
                   "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
         names = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
         names.update(f"second-hall-{code}-host.png" for code in journey.TICKET_LANGUAGES)
@@ -280,12 +285,12 @@ class SampleTests(unittest.TestCase):
             (views/name).write_bytes(png(n))
         saved = journey.save_views(self.root, self.root/"captures", "sample")
         self.assertEqual(set(saved), names)
-        self.assertEqual(len(set(saved.values())), 31)
+        self.assertEqual(len(set(saved.values())), 35)
         for role in ("host", "guest"):
             path = views/f"second-open-{role}.png"
             content = path.read_bytes()
             path.unlink()
-            with self.assertRaisesRegex(RuntimeError, "31"):
+            with self.assertRaisesRegex(RuntimeError, "35"):
                 journey.save_views(self.root, self.root/"bad", "sample")
             path.write_bytes(content)
         later = views/"second-through-later-guest.png"
@@ -296,7 +301,7 @@ class SampleTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "format"):
             journey.save_views(self.root, self.root/"bad", "sample")
         (views/"second-hall-zh-Hans-host.png").unlink()
-        with self.assertRaisesRegex(RuntimeError, "31"):
+        with self.assertRaisesRegex(RuntimeError, "35"):
             journey.save_views(self.root, self.root/"bad", "sample")
 
     def test_two_matching_passengers_on_same_service_and_correct_transfer(self):

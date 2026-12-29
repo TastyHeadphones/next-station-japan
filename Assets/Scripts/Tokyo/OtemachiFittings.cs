@@ -108,6 +108,53 @@ namespace Shiosai
 
         // Original diagram of the playable transfer loop, in station north.
         // Each plate is physically attached to a wall at reading height.
+        // Reuse the train diagrams, in track order, in a wall-mounted
+        // route directory. Keep the four strips upright on either wall.
+        void LineCase(Vector3 origin,int yaw)
+        {
+            var rotation=Quaternion.Euler(0,yaw,0);
+            Vector3 At(float x,float y,float d)=>origin+rotation*new Vector3(x,y,-d);
+            void Plate(float y,float d,float w,float h,float thick,int colour,int finish)
+            {
+                var p=At(0,y,d);
+                g.Box(p.x,p.y,p.z,w,h,thick,colour,finish,yaw:yaw);
+            }
+            Plate(1.37f,.026f,2.346f,1.342f,.058f,0x413d32,Steel);
+            Plate(1.37f,.059f,2.327f,1.321f,.028f,Nickel,Bright);
+            Plate(1.37f,.074f,2.273f,1.266f,.012f,0x2a382f,Enamel);
+            Plate(2.037f,.084f,2.36f,.055f,.126f,0x62625c,Steel);
+            Plate(2.003f,.114f,2.234f,.018f,.038f,0xffefc8,Backlit);
+            float centre=1.8185f;
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                const float r=1.085f,h=.136f;
+                g.Face(At(-r,centre-h,.082f),At(-r,centre+h,.082f),
+                       At(r,centre+h,.082f),At(r,centre-h,.082f),White,ShowaMesh.Map+network.Line(code).Diagram);
+                centre-=.299f;
+            }
+        }
+
+        void ServicePanel(Vector3 origin,int yaw)
+        {
+            var rotation=Quaternion.Euler(0,yaw,0);
+            void Part(float x,float y,float d,float w,float h,float depth,int colour,int finish)
+            {
+                var p=origin+rotation*new Vector3(x,y,-d);
+                g.Box(p.x,p.y,p.z,w,h,depth,colour,finish,yaw:yaw);
+            }
+            Part(0,.876f,.019f,1.04f,1.28f,.051f,0x494941,Steel);
+            Part(0,.876f,.045f,1.017f,1.253f,.012f,0xb6aa90,Enamel);
+            Part(0,.876f,.053f,.958f,1.19f,.007f,0x403f39,Steel);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Part(s*.238f,.876f,.058f,.469f,1.174f,.021f,0xbcb49f,Enamel);
+                Part(s*.056f,.927f,.071f,.048f,.147f,.01f,0x4c4740,Steel);
+                Part(s*.056f,.922f,.078f,.016f,.094f,.009f,Nickel,Bright);
+                for(int k=-2;k<=2;k++)Part(s*.238f,.46f+k*.035f,.069f,.309f,.016f,.015f,0x58554c,Steel);
+                for(int k=-1;k<=1;k+=2)Part(s*.477f,.876f+k*.431f,.072f,.025f,.104f,.019f,Nickel,Bright);
+            }
+        }
+
         void Map(Transform hall,float x,float z,int yaw,int level)
         {
             var plate=Root("大手町駅構内案内",hall,new(x,1.399f,z));

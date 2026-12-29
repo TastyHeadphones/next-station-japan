@@ -235,6 +235,15 @@ Shader "Showa/Station and rolling stock"
                     c*=.96+.091*wear+.085*tile;
                     roughness=clamp(roughness+.14*tile+.19*(wear-.41),.16,.76);
                     polishMask=(1-.74*seam)*saturate(.98-.22*tile);
+                    // Broad patches of abraded wax break up the reflected
+                    // tubes. Anchor the wear to the laid floor, even on stairs.
+                    if(_Interchange>.5)
+                    {
+                        float scuff=MAP(_Concrete,uv*float2(.21,.071)+.83).g;
+                        float matte=smoothstep(.22,.56,scuff*.72+wear*.28);
+                        roughness=saturate(roughness+.17*matte);
+                        polishMask*=.91-.37*matte;
+                    }
                 }
             }
             else if(f==11||f==31)
@@ -291,6 +300,16 @@ Shader "Showa/Station and rolling stock"
                 }
                 gloss=f==17?.82:f==13?.48:f==14?.35:.14;
                 roughness=(f==17?.18:f==13?.38:f==14?.255:.49)+brushed*.18;
+                if(_CarBody>.5 && _ShowaDetail>=2 && f==14 && abs(axis.x)>.9 && abs(i.relative.x)>1.39)
+                {
+                    // Small waves in the pressed skin bend strip reflections.
+                    // Lower panels take more road dust than the window band.
+                    float2 ripple=MAP(_SteelN,uv*float2(.39,.2)).rg-.5;
+                    float dirt=(1-smoothstep(.05,.91,uv.y))*(.37+grit);
+                    c*=1-.22*dirt;
+                    roughness=saturate(roughness+.23*dirt+.068*ripple.x);
+                    tangent.xy+=ripple*float2(.029,.053);
+                }
             }
             else if(f==15)
             {

@@ -77,6 +77,7 @@ def verify_png(path, companion=False, *, dimensions=None):
 
 
 SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
+                "second-empty", "second-incoming",
                 "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
@@ -584,15 +585,13 @@ def verify_sample_hud(steps):
             last = max(last, when)
             return mark["value"]
 
-        def check_cue(phase, intent, prompt):
+        def check_cue(phase, intent, prompt, low, high):
             fields = read("study."+phase).split(" ")
             if (len(fields) != 5 or fields[:4] != [codes[0], "5", intent, prompt] or
                     not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", fields[4])):
                 raise RuntimeError(f"Incorrect track 5 {phase} cue for {role}")
             seconds = float(fields[4])
-            # A free platform counts down to arrival. An open train counts
-            # down to departure, with ten seconds left to board in this lab.
-            if not (0 < seconds <= 84.1 if phase == "wait" else 10 <= seconds <= 43):
+            if not low <= seconds <= high:
                 raise RuntimeError(f"Invalid track 5 {phase} countdown for {role}")
 
         read("sample.next")
@@ -605,10 +604,14 @@ def verify_sample_hud(steps):
             raise RuntimeError("Missing live station plan for "+role)
         read("study.hall")
         read("study.platform")
-        check_cue("wait", "Wait", "0")
+        # The two trains must be separated by a clear track. Both passengers
+        # observe the departing tail before the next train pulls up to them.
+        check_cue("leaving", "Departing", "0", 65, 84.1)
+        check_cue("wait", "Wait", "0", 32, 46)
+        check_cue("incoming", "Arriving", "0", 14, 24)
         if read("study.doors") != "ok":
             raise RuntimeError("Missing shared track 5 door opening")
-        check_cue("open", "Board", "1")
+        check_cue("open", "Board", "1", 10, 43)
         service = float(read("study.service"))
         read("study.train")
         # Chiyoda, 543 m to Nijubashimae and 785 m to Hibiya. Both legs

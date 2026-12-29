@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.6.6
+## A first trip for two in 0.6.7
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -31,7 +31,9 @@ Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi*
 1. On foot at Ōtemachi, hold **N** or **D-pad Down** to open the station map. The red pin shows your position, the triangle shows which way you face and the footer shows your floor. The map follows your steps and the trains keep running. Release the control to see the station and your companion again. If you hid the display, press **H** to restore it first.
 2. Follow the dotted path up from the red platform, through the passages and down to the green Chiyoda platform. The path belongs to **your ticket**. The arrow and metres in the footer guide you along the walking route. Your companion’s marker measures straight across walls and floors. If you reach the wrong track, the path continues to the correct side.
 3. On the meeting card, **5** is the track, **→ 代々木上原 Yoyogi-uehara** is the train’s direction and **Ride to 日比谷 Hibiya** is your stop. Wait by the same door. If the map says **Wait here for your companion** or **Let this train go**, stay on the platform. Release the map to check the countdowns and watch for your friend.
-4. If the ticket says **Wait for next train**, stay on track 5 even if a departing train is still passing you. When the doors open, get close to one on your own side. Each person presses **E** or **A** once their own ticket says **Board train**. At **二重橋前 Nijūbashimae**, the ticket says **Stay on the train** and hides the **Get off** prompt. The doors still work. Ride one more stop and get off at **日比谷 Hibiya**. Press **K** on each machine to check your stamp.
+4. If the ticket says **Train leaving**, let that train go. Stay on track 5 while the clock counts down to the next arrival. A red lamp means the door has started to open or has yet to close fully. When the doors open, get close to one on your own side. Each person presses **E** or **A** once their own ticket says **Board train**. At **二重橋前 Nijūbashimae**, the ticket says **Stay on the train** and hides the **Get off** prompt. The doors still work. Ride one more stop and get off at **日比谷 Hibiya**. Press **K** on each machine to check your stamp.
+
+**Local passenger numbers.** In local tests your number is next to the room count. Use the other number to recognize your companion above their head and in the group list. The host assigns short labels such as P01 and P02. A returning anonymous connection can receive a different label. The [label tests](../Assets/Tests/EditMode/RideLabelsTests.cs) cover 16 people, replacements, name collisions and host changes. Labels apply only inside the local room. Steam sessions keep Steam names.
 
 **Read the departure timer before boarding.** The time of day advances ten times as fast as wall time. Train countdowns use elapsed seconds. While the train is stopped, the bar under **Departs in** shrinks and turns orange-red with fewer than five seconds left. The doors close before zero. If they shut between you, the person left behind should take the next train. **Arrives in** counts down to the arriving train or, aboard, to your next stop.
 
@@ -102,7 +104,7 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.6.6, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+For 0.6.7, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 

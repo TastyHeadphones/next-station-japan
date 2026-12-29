@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,14 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Recognizing two trains in 0.6.7
+
+agy and Claude each reviewed the same nine stills of the English host’s scheduled trip. Both correctly distinguished the departing train, the empty track with an open door across the island, the next arrival and the first chance to board. Both identified the straight route through the B1 junction, the P01 and P02 labels, and the stop at Hibiya. The brief, screenshots and separate responses are in `Builds/TrainTest/Reviews/` with links made relative. Neither reviewer played the game. The 24-second clip uses a separate solo trip with cuts.
+
+**A countdown that looks like a deadline.** On leaving the Marunouchi train, the host saw 41 seconds next to a 370 m transfer. The timer was for the train behind them. Both reviewers flagged this, and Claude inferred that the riders were already too late for their connection. In the live trial watch for rushing, backtracking, a wrong boarding or an early exit. The second risk is that waiting 84 seconds is easy to understand but dull to play. Keep scheduled waits in the elapsed time. Record boredom only if the passenger expresses it. Use [the observer guide](Wayfinding.md) without coaching riders.
+
+**Both reviewers would test $9.99 first** for the full network with shared rides, keeping the four-line demo free and recurring charges off. Treat this as a starting hypothesis for the [price study](PriceDecision.md). It leaves the separate, higher-price question in the locked pair protocol unchanged. Check for voluntary repeat trips before expanding the offer. People who finish the demo and leave have supplied no evidence of demand for recurring content. Neither the reviews nor the scripted runs predict revenue.
 
 ### Waiting on track 5 in 0.6.6
 

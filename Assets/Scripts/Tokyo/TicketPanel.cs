@@ -204,6 +204,7 @@ namespace Shiosai
                     PlatformCue.Board=>"board", PlatformCue.Approach=>"pairDoor",
                     PlatformCue.Hold=>LetTrainPass?"pairPass":"pairHold",
                     PlatformCue.Opening=>"doorsSoon", PlatformCue.Closing=>"closing",
+                    PlatformCue.Departing=>"trainLeaving", PlatformCue.Arriving=>"trainComing",
                     _=>"wait"
                 });
             string target=leave||Trip.Riding?aim:Route(l);
@@ -244,7 +245,7 @@ namespace Shiosai
             Box(x+12,38,67,6,l.Colour);
             Center("K",x+16,45,59,23,14,Charcoal);
             Center(Serial(t.Ordinal),x+16,65,59,35,24,Rust);
-            int ink=run.WrongWay || door==PlatformCue.Closing?Brass:door==PlatformCue.Board?Mint:Linen;
+            int ink=run.WrongWay || door is PlatformCue.Closing or PlatformCue.Departing?Brass:door==PlatformCue.Board?Mint:Linen;
             Write(target.Length==0?action:action+"    "+target,x+95,35,377,36,21,ink,true);
             Write(detail,x+95,72,377,33,17,Brass);
             int riders=TicketRiders(t.Ordinal);

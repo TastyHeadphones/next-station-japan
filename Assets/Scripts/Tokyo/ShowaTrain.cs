@@ -15,6 +15,8 @@ namespace Shiosai
         readonly float length;
         readonly Transform leading,trailing;
         readonly Transform[] cars;
+        readonly Transform[] indicators;
+        int lampSide;
         public Transform CarAt(float z)=>cars[line.Car(z)];
         readonly bool playerTrain;
         bool curved;
@@ -39,10 +41,12 @@ namespace Shiosai
             var prototype=Root("Car 1",Body);
             Shell(prototype);
             cars=new Transform[line.Cars];
+            indicators=new Transform[line.Cars];
             for(int i=0;i<line.Cars;i++)
             {
                 Transform car=i==0?prototype:Object.Instantiate(prototype,Body);
                 cars[i]=car;
+                indicators[i]=car.Find("Door indicators");
                 car.name="Car "+(i+1);
                 car.localPosition=new(0,0,line.Centre(i));
                 for(int k=0;k<4;k++)leaves.Add(car.GetChild(k));
@@ -107,6 +111,7 @@ namespace Shiosai
                 for(int j=0;j<line.Doors;j++)
                 {
                     float z=line.Door(j);
+                    DoorSurround(s,z);
                     g.Box(s*1.346f,.021f,z,.275f,.033f,1.345f,Aluminium,Steel);
                     g.Box(s*1.255f,2.133f,z,.238f,.201f,1.413f,Cream,Ivory);
                     g.Box(s*1.125f,2.131f,z,.028f,.183f,1.276f,0x797971,Bright);
@@ -196,6 +201,48 @@ namespace Shiosai
             var shell=g.Bake("Enamel body and upholstered saloon",car);
             if(playerTrain)shell.gameObject.layer=SaloonReflection.Layer;
             glass.Bake("Window lights",car,default,true);
+            // One mesh for all the illuminated lenses on this car. Both
+            // sides have unlit fittings. Rotate the lit faces to the active
+            // side so they also follow the car on the curved Sōbu tracks.
+            for(int n=0;n<line.Doors;n++)
+            {
+                float z=line.Door(n)+PilotOffset;
+                g.Rod(new(1.528f,PilotY,z),new(1.545f,PilotY,z),.043f,0xf41308,Lamp,16,.035f);
+                g.Rod(new(1.545f,PilotY,z),new(1.551f,PilotY,z),.035f,0xff3c16,Lamp,16,.021f);
+            }
+            var lights=g.Bake("Door indicators",car);
+            lights.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            lights.gameObject.SetActive(false);
+        }
+
+        const float PilotY=1.838f,PilotOffset=.945f;
+        void DoorSurround(int s,float z)
+        {
+            // Rolled stainless reveal, black weather strip, recessed lintel
+            // and drip rail. The doors slide behind the fixed metalwork.
+            for(int k=-1;k<=1;k+=2)
+            {
+                g.Box(s*1.487f,1.039f,z+k*.73f,.031f,2.014f,.023f,Nickel,Bright);
+                g.Box(s*1.503f,1.042f,z+k*.722f,.009f,2.02f,.011f,Aluminium,Bright);
+                g.Box(s*1.485f,1.035f,z+k*.746f,.012f,2.016f,.01f,0x464139,Steel);
+            }
+            g.Box(s*1.451f,2.043f,z,.091f,.036f,1.406f,Black,Enamel);
+            g.Box(s*1.485f,2.064f,z,.041f,.023f,1.469f,Aluminium,Bright);
+            g.Box(s*1.495f,2.112f,z,.074f,.024f,1.589f,Nickel,Bright);
+            g.Box(s*1.529f,2.127f,z,.012f,.026f,1.589f,Aluminium,Bright);
+
+            // A ruby lens in a nickel bezel to the right of each doorway.
+            // Its state indicates door movement, never permission to board.
+            float c=z+s*PilotOffset;
+            Vector3 At(float x)=>new(s*x,PilotY,c);
+            g.Box(s*1.49f,PilotY,c,.015f,.188f,.136f,0x343333,Enamel);
+            g.Box(s*1.498f,PilotY,c,.012f,.18f,.13f,Nickel,Bright);
+            g.Rod(At(1.504f),At(1.52f),.062f,Black,Enamel,16,.057f);
+            g.Rod(At(1.519f),At(1.529f),.058f,Aluminium,Bright,16,.05f);
+            g.Rod(At(1.529f),At(1.542f),.042f,0x66150f,Enamel,16,.034f);
+            g.Rod(At(1.542f),At(1.548f),.034f,0x92251b,Enamel,16,.02f);
+            for(int k=-1;k<=1;k+=2)
+                g.Rod(At(1.504f)+Vector3.up*(k*.073f),At(1.508f)+Vector3.up*(k*.073f),.007f,0x403e38,Steel,6);
         }
 
         void SaloonDetails(float d)
@@ -555,6 +602,17 @@ namespace Shiosai
                 }
             }
             float opening=TokyoTrip.DoorsAt(time,dwell??trip.Dwell);
+            int active=opening>0?edge:0;
+            if(active!=lampSide)
+            {
+                lampSide=active;
+                var rotation=active<0?Quaternion.Euler(0,180,0):Quaternion.identity;
+                foreach(var lamp in indicators)
+                {
+                    lamp.localRotation=rotation;
+                    lamp.gameObject.SetActive(active!=0);
+                }
+            }
             for(int i=0;i<leaves.Count;i++)
             {
                 int side=(i%4<2?-1:1);

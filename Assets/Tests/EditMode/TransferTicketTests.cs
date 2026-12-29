@@ -676,13 +676,14 @@ namespace Shiosai.Tests
                     Assert.That(run.PlatformInstruction(DepartureCue.WaitHere),Is.EqualTo(PlatformCue.Hold),t.Id);
                     if(expected==PlatformCue.Board)Assert.AreEqual(Action.Board,trip.Prompt,t.Id);
                 }
-                Expect(-.2f,PlatformCue.Wait);
+                Expect(-.2f,PlatformCue.Arriving);
                 Expect(.2f,PlatformCue.Opening);
                 Expect(1.6f,PlatformCue.Opening);
                 Expect(5,PlatformCue.Board);
                 Expect(trip.Dwell-4,PlatformCue.Closing);
                 Expect(trip.Dwell-.1f,PlatformCue.Closing);
-                Expect(trip.Dwell+2,PlatformCue.Wait);
+                Expect(trip.Dwell,PlatformCue.Departing);
+                Expect(trip.Dwell+2,PlatformCue.Departing);
             }
         }
 
@@ -700,7 +701,7 @@ namespace Shiosai.Tests
             Assert.AreEqual(5,run.BoardingTrack);
             Assert.IsTrue(trip.Moving);
             Assert.Less(Mathf.Abs(trip.TrainZ),trip.Line.Cars*trip.Line.CarLength*.5f);
-            Assert.AreEqual(PlatformCue.Wait,run.PlatformInstruction(DepartureCue.WaitDoors));
+            Assert.AreEqual(PlatformCue.Departing,run.PlatformInstruction(DepartureCue.WaitDoors));
             Assert.AreEqual(Action.None,trip.Prompt);
             trip.SyncTo(arrival+4);Observe();
             Assert.AreEqual(PlatformCue.Board,run.PlatformInstruction(DepartureCue.None));

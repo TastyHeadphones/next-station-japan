@@ -20,6 +20,39 @@ namespace Shiosai.Tests
 
         static float Origin(TokyoTrip trip)=>trip.Hub!=null?trip.FromZ:trip.ToZ;
 
+        [TestCase("M")]
+        [TestCase("C")]
+        [TestCase("T")]
+        [TestCase("I")]
+        public void DistinguishBothTrainsAndTheEmptyTrackInEitherDirection(string code)
+        {
+            var line=network.Line(code);
+            int station=line.Index("大手町");
+            foreach(int dir in new[]{1,-1})
+            foreach(bool online in new[]{false,true})
+            {
+                var t=new TokyoTrip(line,station,dir);
+                double start=line.Timetable.Offset(station,dir);
+                float cycle=online?(float)line.Timetable.Interval:t.Dwell+83;
+                void Check(float phase,PlatformCue cue)
+                {
+                    if(online)t.SyncTo(start+phase);
+                    else t.Advance(phase-t.Time);
+                    Assert.That(t.AtPlatform,Is.EqualTo(cue),$"{code} {dir} shared={online} at {phase}");
+                    Assert.That(t.Remaining,Is.EqualTo(cycle-phase).Within(.001));
+                    Assert.That(t.Prompt,Is.EqualTo(Action.None));
+                    float overlap=t.Half+line.Cars*line.CarLength*.5f;
+                    if(cue==PlatformCue.Wait)Assert.Greater(Mathf.Abs(t.TrainZ),overlap);
+                    else Assert.LessOrEqual(Mathf.Abs(t.TrainZ),overlap);
+                }
+                Check(t.Dwell,PlatformCue.Departing);
+                Check(t.Dwell+9,PlatformCue.Departing);
+                Check((cycle+t.Dwell)*.5f,PlatformCue.Wait);
+                Check(cycle-9,PlatformCue.Arriving);
+                Check(cycle-.01f,PlatformCue.Arriving);
+            }
+        }
+
         static TokyoTrip Approach(TokyoLine line,int dir,double arrival,double now)
         {
             int previous=line.Neighbour(line.Index("大手町"),-dir);

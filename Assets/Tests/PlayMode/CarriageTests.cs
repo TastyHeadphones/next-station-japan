@@ -11,6 +11,48 @@ namespace Shiosai.Tests
     public sealed class CarriageTests
     {
         [UnityTest]
+        public IEnumerator IndicatorsFollowTheMovingLeavesUntilTheyAreFullyClosed()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            float scale=Time.timeScale;
+            try
+            {
+                Time.timeScale=0;
+                Assert.That(game.StartTicket(2));
+                var trip=game.Trip;
+                foreach(float phase in new[]{5,trip.Dwell-2,trip.Dwell-.5f,trip.Dwell+1})
+                {
+                    trip.Advance(phase-trip.Time);
+                    yield return null;
+                    yield return null;
+                    int cars=0;
+                    foreach(var mesh in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                    {
+                        if(mesh.name!="Door indicators" || !mesh.transform.parent.gameObject.activeInHierarchy)continue;
+                        var lamp=mesh.transform;
+                        var car=lamp.parent;
+                        int side=0;
+                        for(int j=0;j<4;j++)
+                            if(Mathf.Abs(car.GetChild(j).localPosition.z)>.00001f)side=j<2?-1:1;
+                        Assert.AreEqual(side!=0,mesh.gameObject.activeSelf);
+                        if(side!=0)Assert.AreEqual(side,Mathf.Sign((lamp.localRotation*Vector3.right).x));
+                        if(Mathf.Abs(car.parent.localPosition.x)>.01f)continue;
+                        Assert.AreEqual(trip.DoorOpen>0?trip.Side:0,side);
+                        cars++;
+                    }
+                    Assert.AreEqual(trip.Line.Cars,cars);
+                }
+            }
+            finally
+            {
+                Time.timeScale=scale;
+                game.Home();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ReadTheMapFromASeatAndKeepTheTicket()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

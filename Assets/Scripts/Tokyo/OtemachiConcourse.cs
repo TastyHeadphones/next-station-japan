@@ -6,6 +6,64 @@ using static Shiosai.OtemachiPlan;
 
 namespace Shiosai
 {
+    // One entry per physical B1 line board. Yaw is the direction of travel
+    // for the front. Both faces give arrows relative to the approaching rider.
+    public readonly struct OtemachiBoard
+    {
+        public readonly Vector3 Origin;
+        public readonly int Yaw;
+        public readonly string Routes,Arrows,BackRoutes,BackArrows;
+        OtemachiBoard(float x,float z,int yaw,string routes,string arrows,string backRoutes=null,string backArrows=null)
+        {
+            Origin=new(x,0,z);Yaw=yaw;Routes=routes;Arrows=arrows;
+            BackRoutes=backRoutes;BackArrows=backArrows;
+        }
+        public static IEnumerable<OtemachiBoard> Upper()
+        {
+            // East, west, south and north are 90, -90, 180 and 0 degrees.
+            yield return new(212,184,-90,"TCI","↑↑↑","M","↑");
+            yield return new(205.27f,186,180,"TCI","→→→");
+            yield return new(218.73f,186,180,"TCI","→→→");
+            yield return new(196,183,90,"M","↑","TCI","↑↑↑");
+            // Flank the branch at (172,183). T turns south before the
+            // junction. Once across it, only the onward lines remain.
+            yield return new(177,183,-90,"TCI","←↑↑","M","↑");
+            yield return new(167,183,90,"MT","↑→","CI","↑↑");
+            yield return new(172,178,0,"MCI","→←←","T","↑");
+            yield return new(172,126,0,"M","↑","TCI","↑↑↑");
+            yield return new(172,64,0,"M","↑","TCI","↑↑↑");
+            yield return new(172,8,180,"TCI","←→→");
+            yield return new(165,0,90,"TM","↑←");
+            yield return new(178,-4,90,"T","↓","MCI","→↑↑");
+            yield return new(161,0,-90,"CI","↑↑");
+            for(int x=44;x<160;x+=47)
+                yield return new(x,0,90,"TM","↑↑","CI","↑↑");
+            yield return new(7,0,-90,"CI","→←");
+            yield return new(0,4,180,"TMI","←←↑");
+            yield return new(0,-5,0,"CTM","↑→→");
+            yield return new(0,-62,180,"IC","→↑");
+            yield return new(0,-72,0,"ITM","←↑↑");
+            yield return new(-5,-67,90,"CTM","←←←");
+            yield return new(-23,-67,-90,"I","←");
+            yield return new(-28,-69,0,"CTM","→→→");
+            yield return new(-28,-117,0,"CTM","↑↑↑");
+            yield return new(-28,-179,0,"CTM","↑↑↑");
+            yield return new(-28,-215,0,"CTM","↑↑↑");
+            yield return new(0,-96,0,"ITM","↑↑↑");
+            yield return new(0,91,0,"M","→");
+            yield return new(0,99,180,"CTI","↑↑↑");
+            yield return new(0,44,180,"CTI","↑↑↑");
+            yield return new(0,65,0,"M","↑");
+            yield return new(6,96,-90,"CTI","←←←");
+            yield return new(24,96,90,"M","←");
+            yield return new(30,102,180,"CTI","→→→");
+            yield return new(30,177,0,"M","→");
+            yield return new(36,183,-90,"CI","←←");
+            yield return new(78,183,90,"M","↑");
+            yield return new(100,183,-90,"CI","↑↑");
+        }
+    }
+
     internal sealed partial class OtemachiStructure
     {
         void Stair(Flight f)
@@ -271,7 +329,12 @@ namespace Shiosai
                 {
                     var m=p+Vector3.Cross(Vector3.up,n)*((j+.5f-count*.5f)*length/count);
                     int picture=Mathf.FloorToInt(m.x*.47f+m.z*.29f)+j+yaw/90;
+                    int bay=(Mathf.FloorToInt((m.x+m.z)/6.8f)+yaw/90+level*2)&7;
+                    if(bay==1 || bay==6)continue;
+                    if(bay==3){LineCase(m,yaw);continue;}
+                    if(bay==5){ServicePanel(m,yaw);continue;}
                     Advert(m+Vector3.up*1.341f,yaw,picture,1.156f,1.472f);
+                    if(bay==0 || bay==4)continue;
                     float shift=j%2==0?1.35f:-1.35f;
                     Advert(m+Vector3.up*1.341f+Vector3.Cross(Vector3.up,n)*shift,yaw,
                         picture+1+Mathf.Abs(j+yaw/90)%3,1.156f,1.472f);
@@ -376,54 +439,12 @@ namespace Shiosai
 
         void UpperSigns(Transform p)
         {
-            void Board(float x,float z,int yaw,string codes,string arrows) =>
-                Sign(p,new(x,0,z),yaw,codes,arrows,reverse:codes.Length>1?"大手町     Ōtemachi":"大手町");
-            // East, west, south and north are 90, -90, 180 and 0 degrees.
-            Board(212,184,-90,"TCI","↑↑↑");
-            Board(213,184,90,"M","↑");
-            Board(205.27f,186,180,"TCI","→→→");
-            Board(218.73f,186,180,"TCI","→→→");
-            Board(196,183,90,"M","↑");
-            Board(177,183,-90,"TCI","←↑↑");
-            Board(167,183,90,"MT","↑→");
-            Board(172,178,0,"MCI","→←←");
-            Board(172,126,0,"M","↑");
-            Board(172,126,180,"TCI","↑↑↑");
-            Board(172,64,0,"M","↑");
-            Board(172,64,180,"TCI","↑↑↑");
-            Board(172,8,180,"TCI","←→→");
-            Board(165,0,90,"TM","↑←");
-            Board(178,-4,90,"T","↓");
-            Board(178,-4,-90,"MCI","→↑↑");
-            Board(161,0,-90,"CI","↑↑");
-            for(int x=44;x<160;x+=47)
+            foreach(var board in OtemachiBoard.Upper())
             {
-                Board(x,0,90,"TM","↑↑");
-                Board(x,0,-90,"CI","↑↑");
+                string reverse=board.BackRoutes!=null?null:board.Routes.Length>1?"大手町     Ōtemachi":"大手町";
+                Sign(p,board.Origin,board.Yaw,board.Routes,board.Arrows,reverse:reverse,
+                     backRoutes:board.BackRoutes,backArrows:board.BackArrows);
             }
-            Board(7,0,-90,"CI","→←");
-            Board(0,4,180,"TMI","←←↑");
-            Board(0,-5,0,"CTM","↑→→");
-            Board(0,-62,180,"IC","→↑");
-            Board(0,-72,0,"ITM","←↑↑");
-            Board(-5,-67,90,"CTM","←←←");
-            Board(-23,-67,-90,"I","←");
-            Board(-28,-69,0,"CTM","→→→");
-            Board(-28,-117,0,"CTM","↑↑↑");
-            Board(-28,-179,0,"CTM","↑↑↑");
-            Board(-28,-215,0,"CTM","↑↑↑");
-            Board(0,-96,0,"ITM","↑↑↑");
-            Board(0,91,0,"M","→");
-            Board(0,99,180,"CTI","↑↑↑");
-            Board(0,44,180,"CTI","↑↑↑");
-            Board(0,65,0,"M","↑");
-            Board(6,96,-90,"CTI","←←←");
-            Board(24,96,90,"M","←");
-            Board(30,102,180,"CTI","→→→");
-            Board(30,177,0,"M","→");
-            Board(36,183,-90,"CI","←←");
-            Board(78,183,90,"M","↑");
-            Board(100,183,-90,"CI","↑↑");
             Sign(p,new(142,0,183),-90,"","↑","大手町ビル","Ōtemachi Bldg.");
             Sign(p,new(172,0,17),0,"","↑","連絡通路","Passage");
             // Both directions are reachable on foot via the north bridge.

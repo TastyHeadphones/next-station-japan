@@ -243,6 +243,9 @@ pairBoard|Each player boards separately|请各自按键上车|Каждый са�
 pairKeep|Keep ticket|保留车票|Оставить билет|Conservar billete|Manter bilhete|Fahrkarte behalten|Garder le billet|今の切符を使う|Zachowaj bilet|기존 승차권 유지
 pairReturn|Return to game|返回游戏|Вернуться в игру|Volver al juego|Voltar ao jogo|Zurück zum Spiel|Retour au jeu|ゲームに戻る|Wróć do gry|게임으로 돌아가기
 nextTrain|Next train|下一班车|Следующий поезд|Próximo tren|Próximo trem|Nächster Zug|Prochain train|次の電車|Następny pociąg|다음 열차
+thisTrain|This train|本次列车|Этот поезд|Este tren|Este trem|Dieser Zug|Ce train|この電車|Ten pociąg|이번 열차
+trainLeaving|Train leaving · Wait for the next|列车已发车，请等下一班|Поезд уходит. Ждите следующий|Tren saliendo. Espera al siguiente|Trem saindo. Aguarde o próximo|Zug fährt ab. Warte auf den nächsten|Train au départ. Attendez le suivant|発車中です。次の電車をお待ちください|Pociąg odjeżdża. Poczekaj na następny|출발 중입니다. 다음 열차를 기다리세요
+trainComing|Next train arriving|下一班列车即将进站|Прибывает следующий поезд|Llega el siguiente tren|Próximo trem chegando|Nächster Zug fährt ein|Le prochain train arrive|次の電車がまいります|Nadjeżdża następny pociąg|다음 열차가 들어옵니다
 window3|Ticket window 3|3号售票窗口|Касса № 3|Taquilla 3|Bilheteria 3|Schalter 3|Guichet 3|3番窓口|Kasa nr 3|3번 매표 창구
 paperGet|Take a paper ticket|领取纸质车票|Взять бумажный билет|Recoger billete de cartón|Retirar bilhete de papel|Papierfahrkarte nehmen|Prendre un ticket en carton|硬券を受け取る|Odbierz kartonikowy bilet|종이 승차권 받기
 paperGate|Go through the ticket gate|通过检票口|Пройдите через контроль|Cruza el control de billetes|Passe pelo controle|Durch die Sperre gehen|Passez le contrôle|改札を通る|Przejdź przez bramkę|개찰구 통과하기

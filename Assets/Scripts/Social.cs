@@ -20,6 +20,8 @@ namespace Shiosai
             public Vector3 Display;
         }
         readonly Dictionary<int,Peer> peers=new();
+        internal readonly RideLabels localLabels=new();
+        string localLabel;
         readonly RideIntroductions introductions=new();
         readonly List<int> departedPeers=new();
         readonly Queue<string> lines=new();
@@ -69,7 +71,12 @@ namespace Shiosai
 
         public void Meet(Introduction m)
         {
-            if(net.LocalId==m.id || peers.ContainsKey(m.id) || m.user==0 ||
+            if(net.LocalId==m.id)
+            {
+                if(localTest && m.user==net.LocalUser)localLabel=localLabels.Join(m.user,m.name);
+                return;
+            }
+            if(peers.ContainsKey(m.id) || m.user==0 || m.user==net.LocalUser ||
                 peers.Count>=SteamLobbyPolicy.Capacity-1)return;
             foreach(var other in peers.Values)if(other.Info.user==m.user)return;
             if(steam)
@@ -78,6 +85,7 @@ namespace Shiosai
                     !introductions.Confirm(directory,m,Time.unscaledTimeAsDouble))return;
                 m.name=PassengerName(SteamFriends.GetFriendPersonaName(new CSteamID(m.user)));
             }
+            else m.name=localLabels.Join(m.user,m.name);
             m.name=Filter(m.name,m.user,true);
             if(m.name.Length>24)m.name=m.name.Substring(0,24);
             peers[m.id]=new Peer {Info=m,Muted=mutedInGroup.Contains(m.user),Blocked=steam && IsIgnored(m.user)};
@@ -92,6 +100,7 @@ namespace Shiosai
             if(p.Model!=null && p.Model.Body) Destroy(p.Model.Body.gameObject);
             p.Voice?.Dispose();
             RevokeCompanion(p);
+            if(localTest)localLabels.Leave(p.Info.user);
             peers.Remove(id);
         }
 
@@ -119,6 +128,8 @@ namespace Shiosai
             voiceEnabled=false;
             if(Rider!=null)Rider.Occupied=_=>false;
             foreach(int id in new List<int>(peers.Keys))Forget(id);
+            localLabels.Suspend();
+            localLabel=null;
             lines.Clear();
             rosterPage=0;
         }
@@ -220,9 +231,10 @@ namespace Shiosai
         {
             if(!textEnabled || !QuickChat.Normalize(ref m))return;
             string name;
-            if(m.id==net.LocalId)name=steam?RideSession.Clean(SteamFriends.GetPersonaName()):"Passenger "+(uint)m.id;
+            if(m.id==net.LocalId)name=steam?RideSession.Clean(SteamFriends.GetPersonaName()):localLabel;
             else if(peers.TryGetValue(m.id,out var p)&&!p.Blocked&&!p.Muted) name=p.Info.name;
             else return;
+            if(name==null)return;
             string message=m.signal==0?Filter(m.text,m.id==net.LocalId?0:peers[m.id].Info.user):L(QuickChat.Key(m.signal));
             if(message.Length==0)return;
             if(lines.Count>=5)lines.Dequeue();
@@ -357,7 +369,9 @@ namespace Shiosai
                 else if(SampleTrip.Pair && Hosting && CurrentTicket?.Phase==TransferPhase.BoardFirst && PeerCount>0
                     && TicketRiders(CurrentTicket.Ticket.Ordinal)<2)
                     Center(L("pairWait"),x+16,y+203,460,58,19,Brass);
-                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / "+SteamLobbyPolicy.Capacity+(Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
+                string self=localLabel==null?"":"    "+localLabel;
+                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / "+SteamLobbyPolicy.Capacity+self+
+                    (Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
                 int pages=Mathf.Max(1,(peers.Count+4)/5);
                 if(rosterPage>=pages)rosterPage=0;
                 if(pages>1 && Button((rosterPage+1)+" / "+pages,x+361,y+52,131,43))rosterPage=(rosterPage+1)%pages;
@@ -421,7 +435,8 @@ namespace Shiosai
                 Center(p.Info.name,x+9,y,158,30,15);
             }
             CompanionHud();
-            string controls=(peers.Count+1)+"/"+SteamLobbyPolicy.Capacity+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
+            string controls=(peers.Count+1)+"/"+SteamLobbyPolicy.Capacity+(localLabel==null?"":"    "+localLabel)+
+                (textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
             if(!hidden && Page==Page.Ride && companion.State==CompanionState.None)
             {

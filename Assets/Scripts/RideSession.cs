@@ -65,6 +65,8 @@ namespace Shiosai
     {
         public Journey Game;
         public int LocalId {get; private set;} = -1;
+        internal ulong LocalUser {get;private set;}
+        readonly RideLabels hostLabels=new();
         readonly Dictionary<int, Pose> positions=new();
         readonly Dictionary<int, Introduction> members=new();
         readonly RidePrivacyPolicy privacy=new();
@@ -99,7 +101,11 @@ namespace Shiosai
             companions=new CompanionPairs(privacy,SendCompanion);
             roster=new RideRosterRefresh();
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
-            if(Game.LocalTest)NetworkServer.RegisterHandler<LocalRideHello>(LocalHello,false);
+            if(Game.LocalTest)
+            {
+                hostLabels.Reset(Game.localLabels);
+                NetworkServer.RegisterHandler<LocalRideHello>(LocalHello,false);
+            }
 #endif
             NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
@@ -129,6 +135,7 @@ namespace Shiosai
             // new consent even when the same two passengers reconnect.
             companions=null;
             roster=null;
+            hostLabels.Reset();
             Arrivals.Clear();
             privacy.Clear();
             base.OnStopServer();
@@ -176,6 +183,7 @@ namespace Shiosai
         {
             Admitted=false;
             LocalId=-1;
+            LocalUser=0;
             NetworkClient.RegisterHandler<FullNotice>(_=>
             {
                 if(!Admitted && !NetworkServer.active)Game.RoomAtCapacity();
@@ -190,6 +198,7 @@ namespace Shiosai
                     return;
                 }
                 LocalId=m.id;
+                LocalUser=m.user;
                 Admitted=true;
                 base.OnClientConnect();
                 Game.Sync(m.sync);
@@ -281,6 +290,11 @@ namespace Shiosai
                 StartCoroutine(DisconnectAfterNotice(connection));
                 return;
             }
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            // The reliable Introduction goes to every passenger, including
+            // the new client itself. Allocate only after admission checks.
+            if(Game.LocalTest)info.name=hostLabels.Join(info.user);
+#endif
             connection.isAuthenticated=true;
             if(id==0)host=info.user;
             connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
@@ -322,7 +336,9 @@ namespace Shiosai
 
         void Depart(int id)
         {
-            if(!members.Remove(id))return;
+            if(!members.TryGetValue(id,out var departing))return;
+            members.Remove(id);
+            hostLabels.Leave(departing.user);
             privacy.Leave(id);
             companions?.Tick(Time.unscaledTimeAsDouble);
             positions.Remove(id);
@@ -344,6 +360,7 @@ namespace Shiosai
         public override void OnClientDisconnect()
         {
             LocalId=-1;
+            LocalUser=0;
             Admitted=false;
             if(Game!=null)Game.Disconnected();
         }

@@ -31,6 +31,11 @@ PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
                 "steam-playtest": "NSJ_STEAM_PLAYTEST_APP_ID"}
 WIN, MAC = "Windows", "macOS"
+DEPOT_VARIABLE = {
+    "steam": {WIN: "NSJ_WINDOWS_DEPOT", MAC: "NSJ_MAC_DEPOT"},
+    "steam-demo": {WIN: "NSJ_DEMO_WINDOWS_DEPOT", MAC: "NSJ_DEMO_MAC_DEPOT"},
+    "steam-playtest": {WIN: "NSJ_STEAM_PLAYTEST_WINDOWS_DEPOT_ID", MAC: "NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID"},
+}
 # Native files emitted by the pinned Unity Windows x64 Mono build. Keep the
 # app-local runtimes even when the builder already has Visual C++ installed.
 WINDOWS_NATIVE = {
@@ -891,6 +896,27 @@ def check_playtest_ids(full_app, app, demo_app, depots):
     require(set(ids).isdisjoint(depots.values()), "Do not use any App ID as a Playtest Depot ID")
 
 
+def check_exported_ids(edition, app, depots):
+    """Catch cross-product or swapped OS settings before a preview can approve them.
+
+    Compare only within each ID type. Depot variables can be shell-local, so
+    CLI values still suffice when the publisher hasn't exported them.
+    """
+    def match(option, selected, variable, peers, required=False):
+        configured = os.getenv(variable)
+        if required or configured:
+            require(selected == configured, f"{edition} {option} must match {variable}")
+        for other in peers:
+            if other != variable and os.getenv(other) == selected:
+                raise Invalid(f"{edition} {option} reuses {other}. Use a distinct ID for {variable}.")
+
+    match("--app-id", app, APP_VARIABLE[edition], APP_VARIABLE.values(), required=edition != "steam")
+    variables = [v for pair in DEPOT_VARIABLE.values() for v in pair.values()]
+    for platform, depot in depots.items():
+        option = "--windows-depot" if platform == WIN else "--mac-depot"
+        match(option, depot, DEPOT_VARIABLE[edition][platform], variables)
+
+
 def payload_digest(metadata):
     """Commit to the exact SteamPipe inputs and test run, omitting the extra upload VDF.
 
@@ -994,13 +1020,12 @@ def stage(args):
             require(not args.mac_depot, "Remove --mac-depot when staging only Windows")
         if demo or playtest:
             full_app = number(os.getenv("NSJ_STEAM_APP_ID"))
-            variable = APP_VARIABLE[args.command]
-            require(app == number(os.getenv(variable)), f"--app-id must match {variable}")
         if demo:
             check_demo_ids(full_app, app, depots)
         if playtest:
             demo_app = os.getenv("NSJ_STEAM_DEMO_APP_ID")
             check_playtest_ids(full_app, app, demo_app, depots)
+        check_exported_ids(args.command, app, depots)
     builds, out = args.builds.resolve(), args.out.resolve()
     require(not out.exists(), f"Choose a new output folder. Already exists at {out}")
     require(not any(builds / p in out.parents for p in platforms), "Output must be outside the player folders")
@@ -1071,9 +1096,11 @@ def main():
         cmd.add_argument("--windows-only", action="store_true")
         if name in APP_VARIABLE:
             variable = APP_VARIABLE[name]
-            cmd.add_argument("--app-id", default=os.getenv(variable), help=f"Defaults to {variable}")
-            cmd.add_argument("--windows-depot", required=True)
-            cmd.add_argument("--mac-depot")
+            cmd.add_argument("--app-id", default=os.getenv(variable),
+                             help=f"Defaults to {variable}. Must match the exported value.")
+            cmd.add_argument("--windows-depot", required=True,
+                             help=f"Must match {DEPOT_VARIABLE[name][WIN]} if exported.")
+            cmd.add_argument("--mac-depot", help=f"Must match {DEPOT_VARIABLE[name][MAC]} if exported.")
             cmd.add_argument("--upload-script", action="store_true",
                              help="Also write app_upload.vdf after matching the preview. SteamCMD is separate.")
     args = parser.parse_args()

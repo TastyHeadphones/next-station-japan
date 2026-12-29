@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Shiosai
 {
-    public enum PlatformCue { None, Wait, Opening, Approach, Board, Closing, Hold }
+    public enum PlatformCue { None, Wait, Opening, Approach, Board, Closing, Hold, Departing, Arriving }
 
     // The world advances past the occupied train. Coordinates therefore remain
     // precise even on the long main line and on repeated Yamanote circuits.
@@ -68,11 +68,13 @@ namespace Shiosai
         public bool Boarding => DoorOpen>.97f && TrainZ==0;
         public bool Moving => Time>=Dwell;
         public bool Closing=>!Moving && Remaining<5;
-        // The departing train can still be alongside us long after the
-        // timetable rolls over to the next arrival. Never use its visibility
-        // (or an open door across the island) as a boarding signal.
+        // The timetable already counts down to the next arrival while the
+        // old train is moving away. Use the active track's actual footprint
+        // and signed displacement, including a reversed platform view.
+        PlatformCue PassingTrain=>Mathf.Abs(TrainZ)>Half+Line.Cars*Line.CarLength*.5f?PlatformCue.Wait:
+            TrainZ*Direction>0 || TrainZ==0 && Time-Dwell<Wait*.5f?PlatformCue.Departing:PlatformCue.Arriving;
         public PlatformCue AtPlatform=>Riding || InPassage?PlatformCue.None:
-            Moving?PlatformCue.Wait:Closing?PlatformCue.Closing:!Boarding?PlatformCue.Opening:
+            Moving?PassingTrain:Closing?PlatformCue.Closing:!Boarding?PlatformCue.Opening:
             Prompt==Action.Board?PlatformCue.Board:PlatformCue.Approach;
         public bool Riding, Seated;
         public int Journeys;

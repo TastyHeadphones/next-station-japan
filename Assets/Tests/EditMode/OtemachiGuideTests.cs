@@ -7,6 +7,59 @@ namespace Shiosai.Tests
     {
         const string Compass="↑↗→↘↓↙←↖";
 
+        [Test]
+        public void UpperLineSignsHaveOneHousingAndOneArrowPerDestination()
+        {
+            var cases=new System.Collections.Generic.List<Bounds>();
+            void CheckFace(string routes,string arrows)
+            {
+                Assert.That(routes.Length,Is.InRange(1,3));
+                Assert.AreEqual(routes.Length,arrows.Length);
+                foreach(char code in routes)Assert.That("MTCI",Does.Contain(code.ToString()));
+                foreach(char arrow in arrows)Assert.That("↑→↓←",Does.Contain(arrow.ToString()));
+            }
+            foreach(var board in OtemachiBoard.Upper())
+            {
+                CheckFace(board.Routes,board.Arrows);
+                if(board.BackRoutes!=null)CheckFace(board.BackRoutes,board.BackArrows);
+                else Assert.IsNull(board.BackArrows);
+                // Allow the full casing, raised print and camera clearance
+                // of a three-line board even on the shorter housings.
+                var size=Mathf.Abs(board.Yaw)==90?new Vector3(.24f,.56f,4.33f):new Vector3(4.33f,.56f,.24f);
+                var housing=new Bounds(board.Origin,size);
+                foreach(var other in cases)
+                    Assert.IsFalse(housing.Intersects(other),$"Overlapping signs at {board.Origin} and {other.center}");
+                cases.Add(housing);
+            }
+        }
+
+        [TestCase(177,183,-90,"TCI","←↑↑","M","↑")]
+        [TestCase(167,183,-90,"CI","↑↑","MT","↑→")]
+        [TestCase(172,178,180,"T","↑","MCI","→←←")]
+        [TestCase(172,126,180,"TCI","↑↑↑","M","↑")]
+        [TestCase(172,64,180,"TCI","↑↑↑","M","↑")]
+        [TestCase(178,-4,90,"T","↓","MCI","→↑↑")]
+        [TestCase(44,0,90,"TM","↑↑","CI","↑↑")]
+        [TestCase(91,0,90,"TM","↑↑","CI","↑↑")]
+        [TestCase(138,0,90,"TM","↑↑","CI","↑↑")]
+        public void BothDirectionsHaveLegibleOnwardRoutes(int x,int z,int heading,string routes,string arrows,
+                                                           string returning,string reverse)
+        {
+            foreach(var board in OtemachiBoard.Upper())
+            {
+                if(board.Origin!=new Vector3(x,0,z))continue;
+                float turn=Mathf.Abs(Mathf.DeltaAngle(board.Yaw,heading));
+                Assert.IsTrue(turn==0||turn==180);
+                bool front=turn==0;
+                Assert.AreEqual(routes,front?board.Routes:board.BackRoutes);
+                Assert.AreEqual(arrows,front?board.Arrows:board.BackArrows);
+                Assert.AreEqual(returning,front?board.BackRoutes:board.Routes);
+                Assert.AreEqual(reverse,front?board.BackArrows:board.Arrows);
+                return;
+            }
+            Assert.Fail($"Missing B1 line board at {x}, {z}");
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void PrintedRoutesEndOnTheRightDeckInBothEditions(bool demo)
