@@ -2,7 +2,9 @@ Next Station: Japan   /   Ōtemachi offline demo   /   October 1980
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
-four Tokyo services and the fictional Shiosai Line.
+four Tokyo services and the fictional Shiosai Line. The separate
+Shinjuku West Exit walk and transfer tickets 09 and 10 are available
+in the full build.
 
 Take the first transfer ticket
 

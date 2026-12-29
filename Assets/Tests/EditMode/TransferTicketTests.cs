@@ -8,13 +8,17 @@ namespace Shiosai.Tests
     {
         TokyoNetwork network;
         TransferTicket ticket;
+        TravelJournal journal;
         TokyoTrip trip;
         TransferRun run;
+        int westRebases;
 
         void Start(int ordinal)
         {
-            network=new TokyoNetwork(true);
-            ticket=TransferTickets.All(network)[ordinal-1];
+            network=new TokyoNetwork(ordinal<=TransferTickets.DemoTotal);
+            journal=new TravelJournal(network);
+            ticket=journal.Tickets[ordinal-1];
+            westRebases=0;
             trip=new TokyoTrip(ticket.First,ticket.Origin,ticket.FirstDirection);
             run=new TransferRun(ticket,trip);
             Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardFirst));
@@ -71,18 +75,33 @@ namespace Shiosai.Tests
         // never receives test shortcuts or an artificial "transfer" event.
         void Walk(float x,float z)
         {
-            var delta=new Vector3(x,0,z)-trip.Hub.Position;
+            var walk=trip.Transfer;
+            var delta=new Vector3(x,0,z)-walk.Position;
             delta.y=0;
             float heading=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;
             int steps=Mathf.CeilToInt(delta.magnitude/.17f);
-            trip.Yaw=heading-trip.Hub.Bearing;
+            trip.Yaw=heading-walk.Bearing;
             for(int i=0;i<steps;i++)
             {
+                var line=trip.Line;
                 trip.Walk(Vector2.up,delta.magnitude/steps);
                 Observe();
+                if(trip.West==null)continue;
+                var pose=TokyoPresence.Describe(trip);
+                pose.ticket=(byte)ticket.Ordinal;
+                if(!TokyoPresence.Valid(network,pose,0))
+                    Assert.Fail($"Invalid {trip.Line.Code} pedestrian at {pose.feet:F3}, track {trip.Feet:F3}");
+                if(trip.Line==line)continue;
+                westRebases++;
+                Assert.That(trip.West,Is.SameAs(walk));
+                Assert.That(trip.West.Hall);
+                Assert.That(trip.Stop.Name,Is.EqualTo("新宿"));
+                Assert.That(pose.feet.z,Is.InRange(-271.2f,-268.8f));
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(pose.yaw,heading)),Is.LessThan(.001f));
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
             }
-            Assert.That(trip.Hub.Position.x,Is.EqualTo(x).Within(.04f),trip.Line.Code);
-            Assert.That(trip.Hub.Position.z,Is.EqualTo(z).Within(.04f),trip.Line.Code);
+            Assert.That(walk.Position.x,Is.EqualTo(x).Within(.04f),trip.Line.Code);
+            Assert.That(walk.Position.z,Is.EqualTo(z).Within(.04f),trip.Line.Code);
         }
 
         // Approach the common B1 passage from each deck, then follow the
@@ -157,6 +176,9 @@ namespace Shiosai.Tests
             var all=TransferTickets.All(new TokyoNetwork(false));
             var demo=TransferTickets.All(new TokyoNetwork(true));
             Assert.That(all.Length,Is.EqualTo(TransferTickets.Total));
+            Assert.That(demo.Length,Is.EqualTo(TransferTickets.DemoTotal));
+            Assert.That(all.Length,Is.EqualTo(10));
+            Assert.That(demo.Length,Is.EqualTo(8));
             var ids=new HashSet<string>();
             var inbound=new HashSet<string>();
             var outbound=new HashSet<string>();
@@ -164,13 +186,15 @@ namespace Shiosai.Tests
             {
                 var t=all[i];
                 Assert.That(ids.Add(t.Id));
-                Assert.That(t.Id,Is.EqualTo(demo[i].Id));
                 Assert.That(t.Ordinal,Is.EqualTo(i+1));
                 Assert.That(t.FirstStops,Is.Positive);
                 Assert.That(t.SecondStops,Is.Positive);
                 Assert.That(t.Stops,Is.EqualTo(t.FirstStops+t.SecondStops));
-                Assert.That(t.First.Stops[t.FirstHub].Name,Is.EqualTo("大手町"));
-                Assert.That(t.Second.Stops[t.SecondHub].Name,Is.EqualTo("大手町"));
+                string hub=i<demo.Length?"大手町":"新宿";
+                Assert.That(t.First.Stops[t.FirstHub].Name,Is.EqualTo(hub));
+                Assert.That(t.Second.Stops[t.SecondHub].Name,Is.EqualTo(hub));
+                if(i>=demo.Length)continue;
+                Assert.That(t.Id,Is.EqualTo(demo[i].Id));
                 Assert.That(t.Metres,Is.EqualTo(demo[i].Metres));
                 inbound.Add(t.First.Code+t.FirstDirection);
                 outbound.Add(t.Second.Code+t.SecondDirection);
@@ -179,6 +203,85 @@ namespace Shiosai.Tests
             Assert.That(outbound.Count,Is.EqualTo(8));
             Assert.That(all[0].Metres,Is.EqualTo(777+563));
             Assert.That(all[1].Metres,Is.EqualTo(563+543+785));
+            Assert.That(all[8].Metres,Is.EqualTo(1770+768+1495));
+            Assert.That(all[9].Metres,Is.EqualTo(768+1770));
+        }
+
+        [TestCase(9,"中野坂上","曙橋")]
+        [TestCase(10,"新宿三丁目","中野坂上")]
+        public void WalkWestBetweenTwoRidesAndEarnOneStamp(int ordinal,string from,string to)
+        {
+            Start(ordinal);
+            Assert.That(trip.Stop.Name,Is.EqualTo(from));
+            Assert.That(ticket.FirstDirection,Is.EqualTo(-1));
+            Assert.That(ticket.SecondDirection,Is.EqualTo(1));
+            ToHub();
+            bool fromMetro=ordinal==9;
+            Assert.That(trip.West.Level,Is.EqualTo(fromMetro?2:5));
+            // The S terminus uses track 5 for the return trip.
+            Assert.That(trip.Side,Is.EqualTo(fromMetro?-1:1));
+            if(fromMetro)
+            {
+                Walk(-34.05f,trip.West.Position.z);
+                Walk(-34.05f,.59f);
+                Walk(-60,.59f);
+            }
+            else
+            {
+                Walk(-150.5f,trip.West.Position.z);
+                Walk(-150.5f,-443.59f);
+                Walk(-108,-443.59f);
+            }
+            Assert.That(trip.West.Hall);
+            Assert.That(trip.AtStairs,Is.False);
+            Assert.That(trip.Use(),Is.EqualTo(Action.None));
+            Assert.That(journal.Stamp(run),Is.False);
+            // Cross the B1 public arcade and the flight between B1 and B4.
+            // Walk the same route in the other direction on the return ticket.
+            Vector2[] route={
+                new(-79,0),new(-119,0),new(-119,-150),new(-119,-260),new(-119,-378),
+                new(-88.41f,-378),new(-88.41f,-392),new(-88.41f,-413),
+                new(-88.41f,-434),new(-88.41f,-443.59f)
+            };
+            if(!fromMetro)System.Array.Reverse(route);
+            foreach(var point in route)
+            {
+                Walk(point.x,point.y);
+                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
+                Assert.That(trip.InPassage);
+                Assert.That(trip.West.GuideTo(ticket.Second.Code,1),Does.EndWith(" m").And.Not.EqualTo("0 m"));
+                if(point.y==-413)
+                {
+                    Assert.That(trip.West.OnStairs && !trip.West.OnEscalator);
+                    Assert.That(trip.West.Position.y,Is.EqualTo(-9).Within(.03f));
+                }
+            }
+            Assert.That(westRebases,Is.EqualTo(1));
+            Assert.That(trip.Line,Is.SameAs(ticket.Second));
+            Assert.That(trip.West.Level,Is.EqualTo(fromMetro?4:1));
+            if(fromMetro)
+            {
+                Walk(-150.5f,-443.59f);
+                Walk(-150.5f,-438.7f);
+            }
+            else
+            {
+                Walk(-60,.59f);
+                Walk(-34.05f,.59f);
+                Walk(-34.05f,-3.6f);
+            }
+            Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
+            Assert.That(run.WrongWay,Is.False);
+            Assert.That(trip.West.GuideTo(ticket.Second.Code,1),Is.EqualTo("0 m"));
+            Board();Leave();
+            Assert.That(journal.Stamp(run),Is.False);
+            Board();Arrive(ticket.SecondStops);
+            Assert.That(trip.Stop.Name,Is.EqualTo(to));
+            Assert.That(journal.Stamp(run),Is.False);
+            Finish();
+            Assert.That(journal.Stamp(run));
+            Assert.That(journal.Stamp(run),Is.False);
+            Assert.That(journal.Export(),Is.EqualTo("@T"+ticket.Id));
         }
 
         [TestCase(1)][TestCase(2)][TestCase(3)][TestCase(4)]

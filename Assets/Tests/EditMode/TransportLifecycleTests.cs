@@ -9,6 +9,7 @@ namespace Shiosai.Tests
 {
     // No Steam client or native sockets are needed to deliver simulated stale
     // notifications. Keep the GameObject inactive to avoid relay initialization.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TransportLifecycleTests
     {
         const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;

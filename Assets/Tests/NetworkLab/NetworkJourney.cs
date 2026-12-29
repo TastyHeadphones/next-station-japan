@@ -77,6 +77,7 @@ namespace Shiosai.NetworkLab
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)yield return West();
             else if(role=="late")yield return Late();
             else
             {
@@ -127,6 +128,141 @@ namespace Shiosai.NetworkLab
 
         bool NetworkVoice()=>(bool)typeof(Journey).GetField("voiceEnabled",
             BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game);
+
+        // Read the actual pose accepted by the receiving client. Markers only
+        // coordinate steps. A stale avatar or an offline placement cannot pass.
+        bool WestPeer(int id,string line,out Pose pose)
+        {
+            pose=default;
+            var peers=(IDictionary)typeof(Journey).GetField("peers",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game);
+            var peer=peers[id];
+            if(peer==null || !game.Online || !Trip.Shared || game.PeerCount!=1)return false;
+            var type=peer.GetType();
+            if(!(bool)type.GetField("Visible").GetValue(peer) ||
+                Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>1.5f)return false;
+            pose=(Pose)type.GetField("Pose").GetValue(peer);
+            return pose.id==id && TokyoPresence.Line(game.Network1980,pose)?.Code==line &&
+                TokyoPresence.West(game.Network1980,pose) && TokyoPresence.Valid(game.Network1980,pose,game.RailTime);
+        }
+
+        // Walk every step in the active camera frame, including the change of
+        // line in the long arcade. Yield regularly for Mirror and scene updates.
+        IEnumerator WestLeg(float x,float y,float z)
+        {
+            Vector3 target=new(x,y,z);
+            Vector3 delta=target-Trip.West.Position;
+            delta.y=0;
+            int steps=Mathf.CeilToInt(delta.magnitude/.15f);
+            for(int i=0;i<steps;i++)
+            {
+                Vector3 from=Trip.West.Position;
+                delta=target-from;
+                delta.y=0;
+                float step=delta.magnitude/(steps-i);
+                Trip.Yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg-Trip.West.Bearing;
+                Check(step>=.12f && step<=.17f,"step length toward "+target+" from "+from);
+                Trip.Walk(Vector2.up,step);
+                float distance=Vector3.Distance(from,Trip.West.Position);
+                Check(distance>.11f && distance<.2f,"blocked or discontinuous step at "+from);
+                if(i%12==11)yield return null;
+            }
+            yield return null;
+            var p=Trip.West.Position;
+            Check(game.Online && Trip.Shared && !Trip.Riding && Vector3.Distance(p,target)<.04f,
+                "west leg "+p+" toward "+target);
+            Check(TokyoPresence.Valid(game.Network1980,TokyoPresence.Describe(Trip),game.RailTime),"west pose "+p);
+        }
+
+        bool NearWestPeer(int id,string line)
+        {
+            if(!WestPeer(id,line,out Pose peer) || !Trip.West.Hall || Trip.West.Level!=1 ||
+                Trip.Line.Code!=line || !Trip.InPassage || Mathf.Abs(peer.feet.y)>.02f)return false;
+            float distance=Vector3.Distance(Trip.West.Position,peer.feet);
+            float projected=Vector3.Distance(Trip.Feet,game.World(peer));
+            return distance>.45f && distance<2 && Mathf.Abs(distance-projected)<.03f &&
+                TokyoPresence.Nearby(game.Network1980,TokyoPresence.Describe(Trip),peer,game.RailTime);
+        }
+
+        IEnumerator WestMeet(string name,string line,Vector3 place)
+        {
+            yield return Until(()=>Marked(name+".waiting"),name+" walk",65);
+            Check(Trip.Line.Code!=line,"guest starts from other line at "+name);
+            // Wait for the last packet before asking the roster to move us.
+            yield return Until(()=>WestPeer(0,line,out Pose peer) && Vector3.Distance(peer.feet,place)<.05f,
+                name+" host received");
+            Check(game.MeetPeer(0),"roster meet "+name);
+            yield return Until(()=>NearWestPeer(0,line),name+" guest projection");
+            float gap=Vector3.Distance(Trip.West.Position,place);
+            Check(gap>.45f && gap<2 && game.Page==Page.Ride,name+" hall placement");
+            Mark(name+".met",gap.ToString("F2",Invariant)+" m");
+            yield return Await(name+".pair");
+        }
+
+        IEnumerator West()
+        {
+            yield return Until(()=>game.PeerCount==1,"west pair");
+            bool host=role=="host";
+            // The only route selection. Both participants stay on this trip
+            // thereafter, except for the guest's two public roster actions.
+            game.Visit(host?"M":"S","新宿",1);
+            Check(Trip.Shared && Trip.West!=null && Trip.West.OnPlatform,"west starting island");
+            Vector3 plaza=new(-119,0,-200), gate=new(-88.41f,0,-387);
+            if(!host)
+            {
+                yield return WestMeet("plaza","M",plaza);
+                yield return WestMeet("gate","S",gate);
+                yield return Until(()=>Marked("west.platform"),"host descent",65);
+                yield return Until(()=>WestPeer(0,"S",out Pose peer) && Vector3.Distance(peer.feet,new(-148.5f,-22,-443.59f))<.05f,
+                    "B5 arrival received");
+                Check(Trip.West.Hall && Trip.West.Level==1,"guest stayed at gate");
+                Mark("west.arrived","S B5");
+                yield break;
+            }
+
+            yield return Await("guest.ready");
+            int guest=int.Parse(Value("guest.ready"),Invariant);
+            yield return Until(()=>WestPeer(guest,"S",out Pose peer) && Mathf.Abs(peer.feet.y+22)<.01f,"guest on S");
+            var walk=Trip.West;
+            yield return WestLeg(-34.5f,-4,walk.Position.z);
+            yield return WestLeg(-34.5f,-4,.59f);
+            yield return WestLeg(-40,-2,.59f);
+            Check(walk.OnStairs,"M stair");
+            yield return WestLeg(-50,0,.59f);
+            yield return WestLeg(-59,0,.59f);
+            Check(walk.Hall && walk.Level==1,"M exit through gates");
+            yield return WestLeg(-119,0,.59f);
+            yield return WestLeg(plaza.x,plaza.y,plaza.z);
+            Mark("plaza.waiting");
+            yield return Await("plaza.met");
+            yield return Until(()=>NearWestPeer(guest,"M"),"plaza host projection");
+            Mark("plaza.pair","M B1");
+
+            yield return WestLeg(-119,0,-269);
+            Check(Trip.Line.Code=="M","before west rebase");
+            yield return WestLeg(-119,0,-273);
+            Check(Trip.Line.Code=="S" && Trip.West.Hall && Trip.West.Level==1,"after west rebase");
+            Mark("west.rebased","M to S");
+            yield return WestLeg(-119,0,-378);
+            yield return WestLeg(gate.x,0,-378);
+            yield return WestLeg(gate.x,gate.y,gate.z);
+            Mark("gate.waiting");
+            yield return Await("gate.met");
+            yield return Until(()=>NearWestPeer(guest,"S"),"gate host projection");
+            Mark("gate.pair","S B1");
+
+            yield return WestLeg(gate.x,0,-393);
+            yield return WestLeg(gate.x,-9,-413);
+            Check(Trip.West.OnStairs && !Trip.West.OnEscalator,"S stair lane");
+            yield return WestLeg(gate.x,-18,-434);
+            yield return WestLeg(gate.x,-18,-443.59f);
+            yield return WestLeg(-112,-18,-443.59f);
+            Check(!Trip.West.Hall && Trip.West.Level==4,"S B4 landing");
+            yield return WestLeg(-143,-20,-443.59f);
+            yield return WestLeg(-148.5f,-22,-443.59f);
+            Check(Trip.Line.Code=="S" && Trip.West.OnPlatform && !Trip.InPassage,"S island");
+            Mark("west.platform","S B5");
+            yield return Await("west.arrived");
+        }
 
         void Walk(float x,float z)
         {

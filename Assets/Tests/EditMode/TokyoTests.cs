@@ -7,7 +7,7 @@ namespace Shiosai.Tests
     public sealed class TokyoTests
     {
         TokyoNetwork network;
-        [SetUp] public void Load()=>network=new TokyoNetwork();
+        [SetUp] public void Load()=>network=new TokyoNetwork(false);
 
         [Test]
         public void SnapshotIncludesPeriodTerminiAndSpellings()
@@ -68,6 +68,7 @@ namespace Shiosai.Tests
                 Assert.That(t.Use(),Is.EqualTo(Action.Board),name);
                 int expected=t.Target;
                 int arrivalSide=t.Direction*(t.Next.SidePlatforms?-1:1);
+                if(l.Code=="S" && t.Next.Name=="新宿")arrivalSide=1;
                 Assert.That(t.Path(t.Run*.5f),Is.EqualTo(t.Distance*.5f).Within(.01f),name);
                 t.Advance(t.Dwell-t.Time-.8f);
                 Assert.That(t.DoorOpen,Is.Zero,name);
@@ -96,7 +97,13 @@ namespace Shiosai.Tests
                 t.Yaw=s>0?0:180;
                 int steps=t.Hub!=null?130:108;
                 for(int k=0;k<steps;k++)t.Walk(Vector2.up,.1f);
-                if(t.Hub==null)Assert.That(t.AtStairs,Is.True,station+l.Name);
+                if(t.West!=null && s>0)
+                {
+                    Assert.That(t.InPassage && !t.West.OnStairs,Is.True,l.Name);
+                    Assert.That(t.West.Level,Is.EqualTo(l.Code=="M"?1:4));
+                    Assert.That(t.AtStairs,Is.False,"The west route continues on foot");
+                }
+                else if(t.Hub==null)Assert.That(t.AtStairs,Is.True,station+l.Name);
                 else
                 {
                     Assert.That(t.InPassage && !t.Hub.OnStairs,Is.True,l.Name);

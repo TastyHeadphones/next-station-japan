@@ -37,6 +37,11 @@ namespace Shiosai
             if(stop.Name=="大手町")return;
             trim=tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
             paint=tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
+            if(ShinjukuIsland)
+            {
+                trim=NewLine?0x405261:0x992f25;
+                paint=NewLine?0xe1e6e5:0xf3dfb2;
+            }
             gSkin=skin;g=new ShowaMesh(skin);
             Deck();
             if(covered) Vault();else Awning();
@@ -44,6 +49,7 @@ namespace Shiosai
             if(layout.Kiosk!=0)Newsstand();
             for(int s=-1;s<=1;s+=2){ Staircase(s);Wayfinding(s); }
             if(TokyoMarunouchi)MarunouchiIsland();
+            if(ShinjukuIsland)ShinjukuFinish();
             g.Bake("Public platform • "+stop.Roman,Body);
         }
 
@@ -57,7 +63,8 @@ namespace Shiosai
         void Deck()
         {
             g.Box(mid,-.578f,0,width,1.1f,half*2,0x99948a,Cement);
-            g.Box(mid,-.026f,0,width,.052f,half*2,0xc3bbae,Terrazzo);
+            int floor=ShinjukuIsland?(NewLine?0xb3b8b7:0xd2bfa3):0xc3bbae;
+            g.Box(mid,-.026f,0,width,.052f,half*2,floor,Terrazzo);
             for(int s=-1;s<=1;s+=2)
             {
                 float edge=mid+s*(width*.5f-.2f);
@@ -108,6 +115,11 @@ namespace Shiosai
                 for(int k=0;k<5;k++)g.Tube(edge-side*.232f,.12f*k-.12f,0,half*2,.033f,Black,Steel,8);
                 for(int a=0;a<2;a++)
                     g.Tube(edge-side*(.41f+.24f*a),3.19f,0,half*2,.087f,0x685e53,Steel);
+                if(ShinjukuIsland)
+                {
+                    ShinjukuWall(edge,side);
+                    continue;
+                }
                 for(int i=-(int)(half/5.4f);i<=half/5.4f;i++)
                 {
                     float z=i*5.4f;
@@ -207,6 +219,11 @@ namespace Shiosai
                 for(int k=-1;k<=(p==0?-1:1);k+=2)
                 {
                     float x=mid+p*k;
+                    if(ShinjukuIsland)
+                    {
+                        ShinjukuPier(x,z,k,i);
+                        continue;
+                    }
                     if(TokyoMarunouchi)
                     {
                         MarunouchiPier(x,z,k,i);
@@ -274,11 +291,18 @@ namespace Shiosai
             Letter(stop.Roman,mid,1.575f,panel+s*.121f,Mathf.Min(.19f,3.24f/stop.Roman.Length),Black,yaw);
             Letter(line.Operator+"   "+line.Name,mid,1.138f,panel+s*.121f,.11f,Black,yaw);
             g.Box(mid,.103f,panel,2.962f,.206f,.114f,0x413f3e,Steel);
-            g.Box(mid,5.46f,s*half,width,3.1f,.23f,paint,Porcelain);
+            bool link=ShinjukuLink(s);
+            if(!link)g.Box(mid,5.46f,s*half,width,3.1f,.23f,paint,Porcelain);
             g.Box(mid,6.93f,s*(stair+half)/2,width,.22f,half-stair,0xe4decd,Soffit);
             for(float d=2;d<half-stair;d+=3.3f)g.Box(mid,6.738f,start+s*d,2.03f,.085f,.19f,Cream,Lamp);
             // Manned ticket controls and a zinc-edged window at the head of each flight.
             float top=start+s*12;
+            if(link && NewLine)
+            {
+                // This landing is B4. The gate line is upstairs on B1.
+                ShinjukuLanding(top);
+                return;
+            }
             if(layout.Kiosk!=0)Concourse(s,top);
             for(int j=-2;j<=2;j++)
             {
@@ -286,13 +310,15 @@ namespace Shiosai
                 g.Box(mid+j*1.175f,4.99f,top,.382f,.06f,1.19f,Aluminium,Bright);
             }
             g.Box(mid,6.02f,top,4.55f,.586f,.156f,0xffd259,Backlit);
-            Letter(Exit(s)+"   ↑",mid,6.012f,top-s*.09f,.287f,0x161817,s>0?0:180);
+            if(link)WalkLetter(top-.106f,6.02f,.235f);
+            else Letter(Exit(s)+"   ↑",mid,6.012f,top-s*.09f,.287f,0x161817,s>0?0:180);
         }
 
         string Exit(int s)
         {
             bool a=s>0;
             if(tokyo)return a?"丸の内南口   South":"丸の内北口   North";
+            if(NewLine)return a?"新線口   South":"新都心口   West";
             if(shinjuku)return a?"西口   West":"東口   East";
             return "出口   Exit";
         }
@@ -301,7 +327,8 @@ namespace Shiosai
             float stair=layout.Flight(s),z=s*(stair-.65f);
             g.Box(mid,2.554f,z,2.833f,.65f,.135f,0x292825,Steel);
             g.Box(mid,2.554f,z-s*.075f,2.78f,.581f,.033f,0xffce54,Backlit);
-            Letter("↑ "+Exit(s),mid,2.568f,z-s*.098f,.231f,Black,s>0?0:180);
+            if(ShinjukuLink(s))WalkLetter(z-.112f,2.56f,.188f);
+            else Letter("↑ "+Exit(s),mid,2.568f,z-s*.098f,.231f,Black,s>0?0:180);
             string links=Connections();
             if(layout.Kiosk!=0)ClockFace(s);
             for(int j=0;j<2;j++)
@@ -310,7 +337,7 @@ namespace Shiosai
                 if(Mathf.Abs(d)>stair-1)break;
                 float offset=width*.5f-1.68f;
                 HangingBoard(mid-offset,d,j==0,links);
-                if(TokyoMarunouchi && j==0)HangingBoard(mid+offset,d,true,links);
+                if((TokyoMarunouchi || ShinjukuIsland) && j==0)HangingBoard(mid+offset,d,true,links);
             }
         }
 
@@ -326,6 +353,11 @@ namespace Shiosai
                 g.Box(x,2.363f,d+k*.096f,2.11f,.051f,.012f,line.Colour,Enamel);
                 if(station)
                 {
+                    if(ShinjukuIsland)
+                    {
+                        ShinjukuDestination(x,d,k);
+                        continue;
+                    }
                     if(TokyoMarunouchi)
                     {
                         MarunouchiDestination(x,d,k);

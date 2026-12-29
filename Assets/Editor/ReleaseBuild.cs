@@ -16,13 +16,22 @@ namespace Shiosai.Editor
         public const string Symbol="NSJ_STEAM_RELEASE";
         const string Identity="nsj-steam.txt";
 
-        public static string RequireAppId()
+        static string ReadId(string variable)
         {
-            string value=Environment.GetEnvironmentVariable("NSJ_STEAM_APP_ID");
+            string value=Environment.GetEnvironmentVariable(variable);
             if(!uint.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out uint id) ||
                 id==0 || id==480 || id.ToString(CultureInfo.InvariantCulture)!=value)
-                throw new BuildFailedException("Set NSJ_STEAM_APP_ID to the commercial Steam App ID. Spacewar (480) is for development.");
+                throw new BuildFailedException($"Set {variable} to the assigned Steam App ID. Spacewar (480) is for development.");
             return value;
+        }
+
+        public static string RequireAppId(bool demo)
+        {
+            var full=ReadId("NSJ_STEAM_APP_ID");
+            if(!demo)return full;
+            var trial=ReadId("NSJ_STEAM_DEMO_APP_ID");
+            if(trial==full)throw new BuildFailedException("The Steam demo needs its own App ID.");
+            return trial;
         }
 
         public override void PrepareForBuild(BuildPlayerContext context)
@@ -32,7 +41,8 @@ namespace Shiosai.Editor
             if((options.options & BuildOptions.Development)!=0)
                 throw new BuildFailedException("A commercial Steam build cannot use Development Build.");
             var file=Path.GetFullPath(Path.Combine("Temp",Identity));
-            File.WriteAllText(file,RequireAppId(),Encoding.ASCII);
+            bool demo=Array.IndexOf(options.extraScriptingDefines,DesktopBuild.DemoSymbol)>=0;
+            File.WriteAllText(file,RequireAppId(demo),Encoding.ASCII);
             context.AddAdditionalPathToStreamingAssets(file,Identity);
         }
 

@@ -110,6 +110,7 @@ Shader "Showa/Station and rolling stock"
             bool mapped=_ShowaDetail>=1;
             float3 tangent=float3(0,0,1);
             float gloss=.06,roughness=.55;
+            float polishMask=1;
             float3 stains=MAP(_Concrete,uv*.274);
             float grit=dot(stains,float3(.31,.55,.14));
             c*=.916+.23*grit;
@@ -126,9 +127,19 @@ Shader "Showa/Station and rolling stock"
                 roughness=clamp(.12+.57*arm.g,.18,.67);
                 gloss=.34;
                 float seam=joints(uv/.6,float2(.0034,.0034));
-                c*=(1-.29*seam)*(.84+.16*arm.r);
+                c*=(1-.41*seam)*(.84+.16*arm.r);
                 gloss*=1-.73*seam;
                 tangent.xy*=.42;
+                // Different batches of terrazzo respond differently to polishing.
+                // The joints stay matte even where the reflected ceiling is bright.
+                if(_ShowaDetail>=2)
+                {
+                    float tile=(hash(floor(uv/.6))-.5)*(1-smoothstep(.04,.28,max(pixel.x,pixel.y)));
+                    float wear=MAP(_Concrete,uv*.41+float2(.27,.14)).r;
+                    c*=.96+.091*wear+.085*tile;
+                    roughness=clamp(roughness+.14*tile+.19*(wear-.41),.16,.76);
+                    polishMask=(1-.74*seam)*saturate(.98-.22*tile);
+                }
             }
             else if(f==11||f==31)
             {
@@ -145,9 +156,19 @@ Shader "Showa/Station and rolling stock"
                 gloss=.22;
                 tangent.xy*=.33;
                 if(f==31){
-                    float grout=joints(uv*float2(5,10),float2(.009,.018));
-                    c*=1-.27*grout;
+                    float2 cell=uv*float2(5,10);
+                    float grout=joints(cell,float2(.009,.018));
+                    c*=1-.34*grout;
                     gloss*=1-.84*grout;
+                    if(_ShowaDetail>=2)
+                    {
+                        // Bevel the glazed edges into the grout. Suppress subpixel
+                        // bevels before they can shimmer in a moving carriage.
+                        float2 edge=frac(cell+.5)-.5;
+                        float2 roll=exp2(-abs(edge)*float2(49,25));
+                        tangent.xy-=sign(edge)*roll*.23*resolved;
+                        c*=1+(hash(floor(cell))-.5)*.105*resolved;
+                    }
                 }
             }
             else if(f==12||f==30||f==29)
@@ -253,6 +274,17 @@ Shader "Showa/Station and rolling stock"
             if(f==19)ao*=1-.58*bands(abs(p.x)-.77,3);
             if(f==15)ao*=1-.33*bands(p.y-.46,9)*bands(abs(p.x)-1.19,5);
             if(f==11||f==31||f==29)ao*=.66+.34*saturate(min(abs(p.y)*1.65,abs(p.y-3.46)*2.3));
+            if(_ShowaDetail>=2 && (f==11||f==31||f==30||f==29))
+            {
+                // Split direct fluorescent light and warm bounce off the floor.
+                // The old isotropic fill lit the back of a pier as strongly as
+                // the face immediately under a tube.
+                float3 toStrip=normalize(float3(sign(p.x-st.z)*max(1.1,abs(st.z)-3.39)-(p.x-st.z),max(.23,3.13-p.y),.035));
+                float diffuse=saturate(dot(n,toStrip));
+                float foot=bands(p.y,2.25)*(1-abs(n.y));
+                float3 bounce=float3(.079,.049,.022)*bands(p.y, .91);
+                response=lerp(response,response*(.79+.48*diffuse-.24*foot)+bounce,under*atStop*(1-inside));
+            }
             if(f==18)ao*=.8+.2*saturate(abs(abs(p.x)-1.21)*3);
             float3 colour=c*response*ao;
             float3 env=lerp(_Haze.rgb,_Zenith.rgb,saturate(r.y*1.8));
@@ -307,6 +339,14 @@ Shader "Showa/Station and rolling stock"
                 float direct=lerp(saturate(.52+.48*n.y),saturate(dot(localNormal,towardLamp)),platform);
                 float3 light=white*intensity*(.81+.41*direct)*vLight;
                 light+=float3(.084,.069,.054)*(1-saturate(n.y))*saturate(height+.18);
+                if(_ShowaDetail>=2)
+                {
+                    float wall=1-abs(n.y);
+                    float collar=bands(height,2.7)+bands(q.y-ceilingY,2.9);
+                    occlusion*=1-.29*wall*collar;
+                    light*=.87+.29*saturate(pools);
+                    light+=float3(.079,.048,.026)*bands(height,1.02)*wall;
+                }
                 float3 intercept=q+d*max(0,topY-q.y)/max(.05,d.y);
                 float delta=lerp(abs(abs(intercept.z)-2.12),abs(abs(intercept.x)-lampX),platform);
                 float stripe=softBand(delta,.07+.25*roughness);
@@ -315,6 +355,37 @@ Shader "Showa/Station and rolling stock"
                 float polish=(.054+stripe*.84)*saturate(d.y*4)+.087*rim;
                 if(f==10)polish*=lerp(.68,.27,_ReflectOn);
                 colour=(c*light+white*polish*bright)*occlusion;
+            }
+            // Daylight well at Shinjuku. The public passage is shaded by the
+            // overhead slab while the helical ramp receives the open sky.
+            if(_Interchange>1.5)
+            {
+                float radial=length(i.relative.xz);
+                float opening=1-smoothstep(23,29,radial);
+                float skyMask=max(opening,smoothstep(3.4,4.5,i.relative.y));
+                float shade=.46+.54*saturate(i.relative.y*1.2+.7);
+                float sunward=saturate(dot(normalize(i.localN),normalize(float3(.56,.86,.32))));
+                float3 daylight=lerp(float3(.07,.1,.16),float3(1.08,1.19,1.37),_Day);
+                float3 skylight=c*(daylight*(.45+.32*n.y)+float3(1.03,.86,.64)*sunward*_Day*.98);
+                float3 bounce=colour*.78+c*daylight*.32*bands(radial-24,.38);
+                colour=lerp(bounce,skylight,skyMask)*shade;
+                colour+=bright*daylight*(.041+rim*.32)*saturate(r.y+.33);
+                if(f==2)colour=lerp(colour+float3(.21,.14,.06)*(1-_Day),daylight*.42,rim);
+                if(i.relative.y<.07 && n.y>.7)
+                {
+                    float ramp=smoothstep(12,15,radial)*(1-smoothstep(20,23.7,radial));
+                    float2 taxiDist=float2(abs(i.relative.x-24.61),8);
+                    for(int taxi=0;taxi<3;taxi++)
+                        taxiDist.y=min(taxiDist.y,abs(i.relative.z+11-taxi*6.32));
+                    float penumbra=length(max(taxiDist-float2(.74,1.98),0));
+                    colour+=float3(.22,.27,.33)*opening*_Day*(1-ramp)*.31;
+                    colour*=1-.53*ramp;
+                    colour*=1-.91*bands(penumbra,3);
+                }
+                if(f==12 || f==30)
+                    colour*=1+_Day*.35*opening;
+                if(f==2 && radial<27)
+                    colour=colour*.32+daylight*float3(.068,.081,.093)*smoothstep(-.02,.19,r.y);
             }
             if(f==10 && n.y>.65 && _ReflectOn>0 && abs(p.y-_ReflectY)<.04)
             {
@@ -337,7 +408,7 @@ Shader "Showa/Station and rolling stock"
                             +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc-opposite),lod).rgb);
                     }
                 }
-                colour=lerp(colour,refl,(.112+rim*.41)*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
+                colour=lerp(colour,refl,(.112+rim*.41)*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }
             if(f==2)colour+=.08*env*(1-under)+(.018+.11*rim)*tube;
             if(f==33)

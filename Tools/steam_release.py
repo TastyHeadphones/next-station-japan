@@ -71,7 +71,8 @@ def project_field(filename, field):
 def source_fingerprint():
     """Hash names and contents. Unity may touch unchanged metadata during imports."""
     digest = hashlib.sha256()
-    for directory in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs/First-journey.txt"):
+    for directory in ("Assets", "Packages", "ProjectSettings", "Licenses",
+                      "Docs/First-journey.txt", "Docs/Demo-journey.txt"):
         base = ROOT / directory
         require(base.exists(), f"Missing commercial build input {directory}")
         for path in sorted(base.rglob("*")) if base.is_dir() else [base]:
@@ -243,7 +244,6 @@ def player_identity(data, platform, version):
 
 
 def validate_player(base, platform, app_id, records, version, demo=False):
-    require(not (app_id and demo), "Offline demo cannot be staged for Steam")
     expected = {p.name for p in (ROOT / "Licenses").iterdir() if p.is_file() and not p.name.startswith(".")}
     licenses = base / "Licenses"
     require(licenses.is_dir() and {p.name for p in licenses.iterdir()} == expected, "Unexpected license directory contents")
@@ -276,27 +276,29 @@ def validate_player(base, platform, app_id, records, version, demo=False):
     assembly = data / "Managed/Shiosai.dll"
     code = assembly.read_bytes()
     require((DEMO_PREFIX in code) == demo, f"{platform} NSJ_OTEMACHI_DEMO mismatch")
-    release_identity = "nsj-steam.txt".encode("utf-16-le") in code
+    runtime_steam_check = "nsj-steam.txt".encode("utf-16-le") in code
     local_flags = [flag.encode("utf-16-le") in code for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
     require("-nsj-lab".encode("utf-16-le") not in code, "Network lab driver in player")
     if app_id:
         require(nonempty(marker).read_bytes() == app_id.encode("ascii"), f"{platform} Steam App ID mismatch")
-        require(release_identity and not any(local_flags),
-                f"{platform} must be compiled with NSJ_STEAM_RELEASE and no local transport flags")
+        # SteamRides.InitNetwork returns before SteamAPI.Init in both demos.
+        # The Steam demo's release identity is in StreamingAssets and its build receipt.
+        require(runtime_steam_check == (not demo) and not any(local_flags),
+                f"{platform} must match the NSJ_STEAM_RELEASE edition and have no local transport flags")
         receipt = json.loads((records / ("Steam" + platform + ".json")).read_text(encoding="utf-8-sig"))
         require(receipt == {"appId": app_id, "platform": platform, "version": version,
                            "unity": project_field("ProjectVersion.txt", "m_EditorVersion"),
                            "assemblySha256": checksum(assembly)},
                 f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
     else:
-        require(not release_identity and (not any(local_flags) if demo else all(local_flags)),
+        require(not runtime_steam_check and (not any(local_flags) if demo else all(local_flags)),
                 "Expected an offline demo or a full local QA build with the matching transport flags")
     require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
     if platform == MAC:
         check_mac(base / (GAME + ".app"), bool(app_id), version)
 
 
-def steam_scripts(folder, app_id, depots, version, upload=False):
+def steam_scripts(folder, app_id, depots, version, upload=False, demo=False):
     """Generate SteamPipe VDFs only. Each depot maps one complete OS-specific tree."""
     ids = [number(app_id)] + [number(value) for value in depots.values()]
     require(len(set(ids)) == len(ids), "Use distinct App and Depot IDs")
@@ -325,7 +327,7 @@ def steam_scripts(folder, app_id, depots, version, upload=False):
         (folder / f"app_{mode}.vdf").write_text(f'''"AppBuild"
 {{
     "AppID" "{app_id}"
-    "Desc" "Next Station Japan {version}"
+    "Desc" "{GAME}{' Demo' if demo else ''} {version}"
     "Preview" "{int(mode == 'preview')}"
     "ContentRoot" "../content"
     "BuildOutput" "../output"
@@ -361,6 +363,11 @@ def hashes(folder):
             for name in ("content", "scripts") for p in sorted((folder / name).rglob("*")) if p.is_file()}
 
 
+def check_demo_ids(full_app, demo_app, depots):
+    require(number(full_app) != number(demo_app), "Use a distinct App ID for the Steam demo")
+    require(full_app not in depots.values(), "Do not use the full game App ID as a demo Depot ID")
+
+
 def verify(out):
     metadata = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     edition, app, depots = metadata["edition"], metadata["appId"], metadata["depots"]
@@ -369,7 +376,10 @@ def verify(out):
     platforms = {p.name for p in content.iterdir()}
     require(platforms in ({WIN}, {WIN, MAC}) and all((content / p).is_dir() for p in platforms),
             "Unexpected platform directories")
-    if edition == "steam":
+    demo = edition in ("demo", "steam-demo")
+    if edition in ("steam", "steam-demo"):
+        if demo:
+            check_demo_ids(metadata["fullAppId"], app, depots)
         require(set(depots) == platforms, "Manifest depots do not match staged platforms")
         require(scripts.is_dir() and not scripts.is_symlink() and (scripts / "app_preview.vdf").is_file()
                 and all(p.suffix == ".vdf" and p.is_file() and not p.is_symlink() for p in scripts.iterdir()),
@@ -377,14 +387,14 @@ def verify(out):
         with tempfile.TemporaryDirectory() as tmp:
             expected = Path(tmp) / "scripts"
             steam_scripts(expected, app, {p: depots[p] for p in (WIN, MAC) if p in platforms},
-                          metadata["version"], metadata.get("uploadScript") is True)
+                          metadata["version"], metadata.get("uploadScript") is True, demo)
             require({p.name: p.read_text() for p in expected.iterdir()} == {p.name: p.read_text() for p in scripts.iterdir()},
                     "SteamPipe instructions do not match the intended IDs, build or preview mode")
     else:
         require(edition in ("demo", "local") and app is None and not depots and not scripts.exists()
                 and not scripts.is_symlink(), "Unexpected Steam configuration in a QA package")
     require(metadata["files"] == hashes(out), "Staged content or SteamPipe scripts changed")
-    archives = {archive_name(p, edition == "demo") for p in platforms}
+    archives = {archive_name(p, demo) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
             "Wrong, missing or unexpected ZIP archives")
     sums = "".join(f"{digest}  {name}\n" for name, digest in sorted(metadata["archives"].items()))
@@ -394,8 +404,8 @@ def verify(out):
 
 
 def stage(args):
-    commercial = args.command == "steam"
-    demo = args.command == "demo"
+    commercial = args.command in ("steam", "steam-demo")
+    demo = args.command in ("demo", "steam-demo")
     platforms = [WIN] if args.windows_only else [WIN, MAC]
     app = number(args.app_id) if commercial else None
     depots = {}
@@ -405,6 +415,11 @@ def stage(args):
             depots[MAC] = number(args.mac_depot)
         else:
             require(not args.mac_depot, "Remove --mac-depot when staging only Windows")
+        if demo:
+            full_app = number(os.getenv("NSJ_STEAM_APP_ID"))
+            require(app == number(os.getenv("NSJ_STEAM_DEMO_APP_ID")),
+                    "--app-id must match NSJ_STEAM_DEMO_APP_ID")
+            check_demo_ids(full_app, app, depots)
     builds, out = args.builds.resolve(), args.out.resolve()
     require(not out.exists(), f"Choose a new output folder. Already exists at {out}")
     require(not any(builds / p in out.parents for p in platforms), "Output must be outside the player folders")
@@ -426,13 +441,15 @@ def stage(args):
             validate_player(base, platform, app, records, version, demo)
             archive(package, platform, demo)
         if commercial:
-            steam_scripts(package / "scripts", app, depots, version, args.upload_script)
+            steam_scripts(package / "scripts", app, depots, version, args.upload_script, demo)
             (package / "output").mkdir()
         archives = {p.name: checksum(p) for p in sorted(package.glob("*.zip"))}
         metadata = {"version": version, "edition": args.command, "appId": app, "depots": depots, "tests": tests,
                     "archives": archives, "files": hashes(package)}
         if commercial:
             metadata.update(verification=run_info, uploadScript=args.upload_script)
+            if demo:
+                metadata["fullAppId"] = full_app
         (package / "manifest.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         (package / "SHA256SUMS").write_text("".join(f"{v}  {k}\n" for k, v in archives.items()), encoding="utf-8")
         verify(package)
@@ -450,15 +467,17 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     start = commands.add_parser("begin", help="Record commercial input fingerprint before running Unity tests")
     start.add_argument("--builds", type=Path, required=True)
-    for name in ("local", "demo", "steam", "verify"):
-        cmd = commands.add_parser(name)
+    for name in ("local", "demo", "steam", "steam-demo", "verify"):
+        # A partial flag such as --u must never opt in to writing an upload script.
+        cmd = commands.add_parser(name, allow_abbrev=name not in ("steam", "steam-demo"))
         cmd.add_argument("--out", type=Path, required=True)
         if name == "verify":
             continue
         cmd.add_argument("--builds", type=Path, required=True)
         cmd.add_argument("--windows-only", action="store_true")
-        if name == "steam":
-            cmd.add_argument("--app-id", default=os.getenv("NSJ_STEAM_APP_ID"))
+        if name in ("steam", "steam-demo"):
+            variable = "NSJ_STEAM_DEMO_APP_ID" if name == "steam-demo" else "NSJ_STEAM_APP_ID"
+            cmd.add_argument("--app-id", default=os.getenv(variable), help=f"Defaults to {variable}")
             cmd.add_argument("--windows-depot", required=True)
             cmd.add_argument("--mac-depot")
             cmd.add_argument("--upload-script", action="store_true",

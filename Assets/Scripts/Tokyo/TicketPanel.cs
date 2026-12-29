@@ -94,7 +94,7 @@ namespace Shiosai
             bool done=journal.HasStamp(t),current=TicketActive && t==CurrentTicket.Ticket;
             Write(L("tickets"),a,b+1,709,54,37,Linen,true);
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
-            Write(L("ticketTip"),a,b+61,1054,34,18,Fog);
+            Write(L(t.First.Stops[t.FirstHub].Name=="新宿"?"westTip":"ticketTip"),a,b+61,1054,34,18,Fog);
             float y=b+111;
             Box(a,y,1056,316,Linen,1,6);
             Box(a+814,y,242,316,0xeee1c5,1,5);
@@ -142,15 +142,16 @@ namespace Shiosai
             for(int i=0;i<journal.Tickets.Length;i++)
             {
                 var other=journal.Tickets[i];
-                float x=a+i*134,z=b+446;
-                var rect=R(x,z,118,110);
+                float cell=1072f/journal.Tickets.Length,w=cell-16;
+                float x=a+i*cell,z=b+446;
+                var rect=R(x,z,w,110);
                 bool active=chosenTicket==i,hover=rect.Contains(MenuPointer) && !confirmTrip;
                 int paper=active?Linen:hover?0x465155:0x2c3538;
-                Box(x,z,118,110,paper,1,4);
-                Box(x,z,59,5,other.First.Colour);
-                Box(x+59,z,59,5,other.Second.Colour);
-                InkStamp(i,x+29,z+14,60,journal.HasStamp(other)?(active?Rust:0xf48368):active?0x847a68:0x919991);
-                Center(Serial(i+1)+"    "+other.First.Code+" › "+other.Second.Code,x+3,z+73,112,33,16,active?ink:Linen);
+                Box(x,z,w,110,paper,1,4);
+                Box(x,z,w*.5f,5,other.First.Colour);
+                Box(x+w*.5f,z,w*.5f,5,other.Second.Colour);
+                InkStamp(i,x+w*.5f-30,z+14,60,journal.HasStamp(other)?(active?Rust:0xf48368):active?0x847a68:0x919991);
+                Center(Serial(i+1)+"    "+other.First.Code+" › "+other.Second.Code,x+3,z+73,w-6,33,16,active?ink:Linen);
                 if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
             }
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
@@ -187,13 +188,13 @@ namespace Shiosai
             string target=leave||Trip.Riding?aim:Route(l);
             string detail=Trip.Riding?L("ticketStops")+"   "+run.RemainingStops+"     /     "+Route(l):
                 L("direction")+"   "+Towards(l,0,run.NextDirection)+"     /     "+L("ticketRide")+"   "+aim;
-            if(walkNow)detail=Trip.Hub.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
+            if(walkNow)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
             if(run.WrongWay && !leave)
             {
                 action=L("ticketWrong");
                 target=aim;
-                detail=Trip.Riding?L("leave"):Trip.Hub==null?"R   "+L("reverse"):
-                    Trip.Hub.GuideTo(l.Code,run.NextDirection)+"   "+L("ticketOpposite");
+                detail=Trip.Riding?L("leave"):Trip.Transfer==null?"R   "+L("reverse"):
+                    Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"   "+L("ticketOpposite");
             }
             float x=width*.5f-245;
             Box(x,26,490,94,Charcoal,.89f,5);

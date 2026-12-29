@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.3
+Next Station Japan   /   Tokyo, October 1980   /   0.4.4
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -12,12 +12,25 @@ on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
 Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
 The arrow follows your view and gives an estimated walking distance.
 Follow signs around obstacles. Press H to hide the guide and all other
-indicators. There are eight journeys and you can repeat any of them.
+indicators. There are ten journeys and you can repeat any of them.
 
 Starting elsewhere, meeting a passenger or returning to the title ends
 the current ticket. Stamps you already earned are permanent.
 
-A walk between four lines
+Shinjuku West Exit    /    Tickets 09 and 10
+
+Take 09 from 中野坂上 Nakano-sakaue to 新宿 Shinjuku. Climb the stairs
+at the Ogikubo end and walk out through the west gates. Turn left.
+Keep the spiral ramp and taxi rank on your right. Walk past the shops
+to the green 新宿線 signs. Go through the second set of gates and take
+the stairs down to B4. The last flight leads to the B5 island.
+
+Board for 東大島 Higashi-ōjima. Get off at 曙橋 Akebonobashi, two stops
+away. Ticket 10 takes you back through the passage in reverse. Try the
+up escalator. The walk takes several minutes. Period photographs and
+later plans inform the reconstruction. Distances and details vary.
+
+Ōtemachi    /    A walk between four lines
 
 On the red Marunouchi platform, the train is on your right. Walk forward
 with W. Both the stairs and the gaps between the old ticket boxes are

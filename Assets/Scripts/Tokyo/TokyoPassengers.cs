@@ -38,7 +38,7 @@ namespace Shiosai
         {
             for(int i=0;i<Regulars;i++)
             {
-                people[i].Body.gameObject.SetActive(!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
+                people[i].Body.gameObject.SetActive(t.West?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24));
                 var seat=Seat(t.Line,i);
                 seat.z+=t.TrainZ;
                 people[i].Pose(seat,seat.x>0?-90:90,true,false);
@@ -48,7 +48,7 @@ namespace Shiosai
                 int index=j==0?t.Index:t.Target;
                 float z=j==0?t.FromZ:t.ToZ;
                 var stop=t.Line.Stops[index];
-                int hand=j==0?t.Side:t.Direction*(stop.SidePlatforms?-1:1);
+                int hand=j==0?t.Side:t.ApproachDirection*(stop.SidePlatforms?-1:1);
                 var layout=TokyoLayout.At(t.Line,stop);
                 for(int k=0;k<9;k++)
                 {

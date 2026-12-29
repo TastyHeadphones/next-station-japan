@@ -31,7 +31,7 @@ namespace Shiosai.Tests
                 game.Show(Page.Tickets);
                 yield return null;
                 Assert.That(game.StartTicket(0),Is.False);
-                Assert.That(game.StartTicket(9),Is.False);
+                Assert.That(game.StartTicket(11),Is.False);
                 Assert.That(game.StartTicket(1));
                 var t=game.Trip;
                 var run=game.CurrentTicket;

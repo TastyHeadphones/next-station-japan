@@ -97,6 +97,26 @@ dialog::backdrop{background:#0b282c99}
 [role=alert]{font-size:14px;font-weight:610;color:var(--copper);margin:12px 0}
 footer{padding-block:20px 32px;border-top:1px solid #bcc9c0}
 .more{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.ribbon{height:14px;border-radius:4px;background:#ecece4;overflow:hidden;display:flex;margin:18px 0 12px}
+.ribbon i{background:var(--teal)}
+.ribbon i:nth-child(2){background:#dc794a}
+.ribbon i:nth-child(3){background:#a8b3ad}
+.keys{display:flex;gap:8px 21px;flex-wrap:wrap}
+.keys span:before{content:'';display:inline-block;width:10px;height:10px;background:var(--teal);margin-right:6px;border-radius:2px}
+.keys span:nth-child(2):before{background:#dc794a}
+.keys span:nth-child(3):before{background:#a8b3ad}
+.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.counters label{min-width:0}
+@media(max-width:690px){
+nav button:last-child{grid-column:1/-1}
+.cards{max-height:520px;border-block:1px solid var(--line)}
+.cards table,.cards tr,.cards tbody{display:block}
+.cards thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.cards td,.cards td:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px;padding:4px 6px;border:0;white-space:normal}
+.cards td:first-child{background:var(--pale);padding:7px 6px;font-weight:650;color:var(--teal)}
+.cards td:before{content:attr(data-label);font-size:13px;color:var(--gray);font-weight:500}
+.cards td:last-child{margin-bottom:9px}
+}
 @media(max-width:900px){.wrap{padding-inline:17px}.grid.wide{grid-template-columns:1fr}.hero .copy{width:76%}.hero svg{width:24%}.box,.hero{padding:19px}}
 @media(max-width:690px){.grid{grid-template-columns:1fr;gap:12px}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{text-align:left;font-size:14px;padding:8px 4px}.hero .copy{width:100%}.hero svg{display:none}.hero h2{font-size:24px}.box,.hero{padding:16px}.wrap{padding-inline:13px}.line{gap:12px}.flex{gap:7px}.brand{font-size:16px}header .wrap{padding-block:14px}button{font-size:13px;padding:9px 11px}dialog{padding:17px}.chart{grid-template-columns:52px minmax(0,1fr) 70px;font-size:13px;gap:14px 6px}dl{gap:12px}dt{letter-spacing:0}dd{font-size:17px}.count{font-size:31px}.grid.fields{grid-template-columns:1fr 1fr}.fields label{font-size:13px}.fields select{font-size:15px}}
 @media(max-width:430px){.grid.fields{grid-template-columns:1fr} .hero .flex button{width:100%} .chart .scale{font-size:10px}}
@@ -118,6 +138,7 @@ footer{padding-block:20px 32px;border-top:1px solid #bcc9c0}
 <div role="status" class="status" id="status"></div>
 <nav aria-label="Study sections">
 <button data-view="overview" aria-pressed="true">Overview</button>
+<button data-view="walk" aria-pressed="false">Trips &amp; returns</button>
 <button data-view="price" aria-pressed="false">Price test</button>
 <button data-view="reach" aria-pressed="false">Demand &amp; costs</button>
 <button data-view="log" aria-pressed="false">Session log</button>
@@ -126,7 +147,7 @@ footer{padding-block:20px 32px;border-top:1px solid #bcc9c0}
 </main>
 <footer class="wrap">
 <p><strong>Private by design.</strong> No uploads, tracking, names or contact details. This tab holds your work in memory. Save a study before closing or reloading.</p>
-<p><a href="../Docs/Commercial.md">Study protocol &amp; decisions</a> · <a href="Revenue.html">Adjust the economic assumptions</a></p></footer>
+<p><a href="../Docs/Playtest.md">Observer’s guide</a> · <a href="../Docs/Commercial.md">Study decisions</a> · <a href="Revenue.html">Adjust the economic assumptions</a></p></footer>
 <dialog id="entry" aria-labelledby="entryTitle">
 <form id="sessionForm"><div class="line"><h2 id="entryTitle">Add one test session</h2><button type="button" data-close>Cancel</button></div>
 <p>Use one row per unfamiliar consenting participant. Include early exits. Choose the single most important issue. Record only a hypothetical response.</p>
@@ -137,7 +158,7 @@ footer{padding-block:20px 32px;border-top:1px solid #bcc9c0}
 </form></dialog>
 <dialog id="importer" aria-labelledby="importTitle">
 <form id="importForm"><div class="line"><h2 id="importTitle">Import a study</h2><button type="button" data-close>Cancel</button></div>
-<p>Choose a study JSON backup or a CSV from the template. Review the count before replacing the current study. CSV imports clear demand inputs.</p>
+<p>Choose a study JSON backup or a CSV from the template. CSV imports clear demand inputs and follow-up counts. Version 1 observations retain their recorded answers. New fields default to unknown.</p>
 <div class="flex buttons"><button type="button" id="template">Get blank CSV</button></div>
 <details><summary>CSV columns and allowed values</summary><p class="hint">Use a unique sheet row number from 1 to 999999. Leave out all identifiers. Use the following values exactly.</p><div id="codes"></div></details>
 <label class="buttons">Local study file<input type="file" id="upload" accept=".json,.csv" required></label>

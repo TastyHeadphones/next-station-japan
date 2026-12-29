@@ -10,7 +10,8 @@ namespace Shiosai.Editor
 {
     public static class DesktopBuild
     {
-        enum Edition { Local, Demo, Steam, Lab }
+        enum Edition { Local, Demo, Steam, Lab, SteamDemo }
+        internal const string DemoSymbol="NSJ_OTEMACHI_DEMO";
 
         [MenuItem("Shiosai/Build/macOS")]
         public static void Mac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app");
@@ -29,14 +30,18 @@ namespace Shiosai.Editor
 
         public static void SteamMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.Steam);
         public static void SteamWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Steam);
+        public static void SteamDemoMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.SteamDemo);
+        public static void SteamDemoWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.SteamDemo);
 
         static void Build(BuildTarget target,string platform,string filename,Edition edition=Edition.Local)
         {
-            bool commercial=edition==Edition.Steam, demo=edition==Edition.Demo;
+            bool commercial=edition is Edition.Steam or Edition.SteamDemo;
+            bool demo=edition is Edition.Demo or Edition.SteamDemo;
             string root=System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??
-                        (edition==Edition.Lab?"Builds/NetworkLab":commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
+                        (edition==Edition.Lab?"Builds/NetworkLab":edition==Edition.SteamDemo?"Builds/SteamDemo":
+                         commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
             string output=Path.Combine(root,platform);
-            string appId=commercial?ReleaseBuild.RequireAppId():null;
+            string appId=commercial?ReleaseBuild.RequireAppId(demo):null;
             if((commercial || demo) && Directory.Exists(output) && Directory.GetFileSystemEntries(output).Length!=0)
                 throw new BuildFailedException($"Choose a fresh NSJ_BUILD_ROOT. {output} already contains files.");
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,target))
@@ -50,9 +55,13 @@ namespace Shiosai.Editor
             Directory.CreateDirectory(output);
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
-                extraScriptingDefines=commercial?new[]{ReleaseBuild.Symbol}:
-                                      edition==Edition.Lab?new[]{"NSJ_NETWORK_LAB"}:
-                                      demo?new[]{"NSJ_OTEMACHI_DEMO"}:System.Array.Empty<string>(),
+                extraScriptingDefines=edition switch {
+                    Edition.SteamDemo=>new[]{ReleaseBuild.Symbol,DemoSymbol},
+                    Edition.Steam=>new[]{ReleaseBuild.Symbol},
+                    Edition.Lab=>new[]{"NSJ_NETWORK_LAB"},
+                    Edition.Demo=>new[]{DemoSymbol},
+                    _=>System.Array.Empty<string>()
+                },
                 target=target,locationPathName=Path.Combine(output,filename),options=BuildOptions.StrictMode
             });
             if(report.summary.result!=BuildResult.Succeeded)

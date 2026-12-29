@@ -35,7 +35,7 @@ namespace Shiosai
             Write(TokyoNetwork.Demo?"T O K Y O    1 9 8 0    /    D E M O":"T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
             float top=y+219;
             if(TicketButton(L("start"),x,top,338,52,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
-            if(TicketButton(L("tickets"),x,top+59,338,47,false,journal.TicketCount+"/8"))Show(Page.Tickets);
+            if(TicketButton(L("tickets"),x,top+59,338,47,false,journal.TicketCount+"/"+journal.Tickets.Length))Show(Page.Tickets);
             if(TicketButton(L("atlas"),x,top+113,338,47))OpenAtlas();
             if(TicketButton(L("journal"),x,top+167,338,47))Show(Page.Journal);
             if(TokyoNetwork.Demo)
@@ -108,7 +108,7 @@ namespace Shiosai
             if(t.InPassage)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
-                Write("B"+t.Hub.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
+                Write("B"+t.Transfer.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
                 Write(stop.Name+"   "+stop.Roman,46,56,312,39,23,Linen,true);
                 if(noticeUntil>Time.unscaledTime)Banner(L(notice));
                 return;
@@ -125,7 +125,7 @@ namespace Shiosai
             float bottom=height-72;
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
-            bool reverse=t.Hub==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
+            bool reverse=t.Transfer==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
             string right=(SharedClock?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);

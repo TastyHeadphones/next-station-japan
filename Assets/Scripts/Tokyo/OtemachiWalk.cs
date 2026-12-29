@@ -5,7 +5,7 @@ namespace Shiosai
 {
     // Keep the player in station coordinates through a transfer, including when
     // the rolling stock, longitudinal axis and origin change under the camera.
-    public sealed partial class OtemachiWalk
+    public sealed partial class OtemachiWalk : ITransferWalk
     {
         readonly TokyoTrip trip;
         Deck deck;

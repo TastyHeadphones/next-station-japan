@@ -10,13 +10,17 @@ const range=band=>band?band.map(pct).join(' – '):'—';
 const yes=r=>r.n?r.yes+' / '+r.n+' · '+pct(r.share):'—';
 const fieldNames={cohort:'Study group',language:'Test language',minutes:'Minutes played',transfer:'Ōtemachi transfer',expectation:'Expected role',return7:'Would return within 7 days?',issue:'Main obstacle',price:'Price shown · USD',intent:'Would buy at that price?'};
 const captions={pilot:'Pilot',demo:'Demo',ja:'Japanese',en:'English',other:'Other',solo:'Unaided',helped:'With help',missed:'Incomplete',passenger:'Passenger',driver:'Driver',unknown:'Unknown',none:'None',yes:'Yes',no:'No',unanswered:'No answer',signs:'Signs',lost:'Navigation',repeat:'Repetition',quality:'Visuals',technical:'Technical',price:'Price'};
+Object.assign(fieldNames,{start:'First activity',aid:'Used to find the platform',second:'Chose a second trip?',assigned:'Offer assigned before play · USD'});
+Object.assign(captions,{ticket:'Transfer ticket',free:'Free walk',guide:'Guide arrow',both:'Signs and arrow',neither:'Neither'});
+const formKeys=['cohort','language','expectation','assigned','start','aid','transfer','minutes','second','issue','return7','price','intent'];
 const buttonNames={collect:['Collect evidence',''],met:['Target met','met'],review:['Review experience','alert'],redesign:['Redesign','alert'],cap:['Cap spending','alert'],rethink:['Rethink pitch','alert'],higher:['Test higher price','met'],lower:['Test lower price','met'],unclear:['Inconclusive','alert']};
 const badge=code=>`<span class="badge ${buttonNames[code][1]}">${buttonNames[code][0]}</span>`;
 const track=fraction=>`<div class="track" aria-hidden="true"><i style="width:${Math.min(1,Math.max(0,fraction))*100}%"></i></div>`;
 const metric=(title,main,detail)=>`<div><dt>${title}</dt><dd>${main}<small>${detail}</small></dd></div>`;
 const rateMetric=(title,r)=>metric(title,pct(r.share),r.n?`${r.yes} of ${r.n}<br>95% interval ${range(r.ci)}`:'Awaiting observations');
 function table(label,headers,rows){
-    return `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table aria-label="${label}"><thead><tr>${headers.map(x=>'<th scope="col">'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+    const cards=['First session by activity','Navigation clues','Price response','Language mix by offer'].includes(label);
+    return `<div class="scroll${cards?' cards':''}" tabindex="0" role="region" aria-label="${label}"><table aria-label="${label}"><thead><tr>${headers.map(x=>'<th scope="col">'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map((x,i)=>'<td data-label="'+headers[i]+'">'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 }
 const route=`<svg viewBox="0 0 286 206" fill="none" aria-hidden="true">
 <path d="M38 220V147Q38 121 64 121H146Q166 121 166 98V10" stroke="#e26a42" stroke-width="9"/>
@@ -26,10 +30,10 @@ const route=`<svg viewBox="0 0 286 206" fill="none" aria-hidden="true">
 <circle cx="38" cy="172" r="11"/><circle cx="166" cy="74" r="11"/><circle cx="213" cy="120" r="11"/>
 <circle cx="85" cy="121" r="8"/><circle cx="145" cy="172" r="8"/><circle cx="82" cy="38" r="8"/><circle cx="254" cy="45" r="8"/></g></svg>`;
 function overview(m){
-    const {a,b}=m;
+    const {a,b,free}=m;
     const issueRows=model.fields.issue.map(code=>[captions[code],a.issues[code],b.issues[code],pct(b.n?b.issues[code]/b.n:null)]);
     const next=!a.n&&!b.n?['Start with the walk','Ask a first-time player to change lines at Ōtemachi by following the signs. Watch without helping. Record the result even if they stop early.']:
-        m.pilot==='collect'?['Complete the pilot','Reach 30 independent first sessions with both Japanese and English represented. Keep these separate from the larger demo study.']:
+        m.pilot==='collect'?['Complete the pilot','Observe 30 independent free walks with both Japanese and English represented. Review the ticket group separately in Trips & returns.']:
         m.pilot!=='met'?['Fix the first journey','Check whether the passenger role was clear and which signs or passages caused trouble. Repeat the pilot with new players.']:
         m.demo==='collect'?['Measure demo depth','Observe at least 200 new demo players. Include people who stop in the first few minutes.']:
         m.demo!=='met'?['Improve the demo','Review short sessions, missed transfers and complaints about repetition before spending on more traffic.']:
@@ -40,10 +44,11 @@ function overview(m){
     <div class="flex">${!demo?'<button data-action="template">Download CSV template ↓</button>':''}<button data-view="reach">Check the order gap →</button></div></div></section>
     <div class="grid">
     <section class="box"><div class="line"><h2>01 &nbsp; Navigation pilot</h2>${badge(m.pilot)}</div>
-    <div class="count">${n(a.n)} <small>/ 30 independent testers</small></div>${track(a.n/30)}
-    <p>${a.ja} in Japanese · ${a.en} in English · ${a.n-a.ja-a.en} other</p>
-    <dl>${rateMetric('Unaided transfer',a.solo)}${rateMetric('Expected passenger',a.role)}</dl>
-    <p class="hint rule">Use both Japanese and English. Aim for 80% unaided transfers and 90% expecting passenger play. Unknown roles stay in the denominator.</p></section>
+    <div class="count">${n(free.n)} <small>/ 30 free walks</small></div>${track(free.n/30)}
+    <p>${free.ja} in Japanese · ${free.en} in English · ${free.n-free.ja-free.en} other</p>
+    <dl>${rateMetric('Without guide or hint',free.withoutGuide)}${rateMetric('Expected passenger',free.role)}</dl>
+    <p class="hint rule">Aim for 80% transferring without the arrow or a hint and 90% expecting passenger play. Keep unknown navigation outcomes in the denominator. Ticket and unknown starts are separate (${a.n-free.n}).</p>
+    <button class="buttons" data-view="walk">Compare first trips →</button></section>
     <section class="box"><div class="line"><h2>02 &nbsp; Demo depth</h2>${badge(m.demo)}</div>
     <div class="count">${n(b.n)} <small>/ 200 demo players</small></div>${track(b.n/200)}
     <p>${b.early} under 10 minutes · ${b.helped} transfers with help</p>
@@ -59,24 +64,60 @@ function overview(m){
     <div class="grid">
     <section class="box"><h2>Where did people struggle?</h2><p>One main issue per participant. Check repetition before funding additional stations.</p>
     ${table('Most important issue',['Issue','Pilot','Demo','Demo share'],issueRows)}</section>
-    <section class="box"><h2>Would they come back?</h2><p>Seven-day return intent among demo respondents. Follow up separately to measure actual return.</p>
-    <dl>${rateMetric('Would return',b.revisit)}${metric('Unanswered',n(b.n-b.revisit.n),'Excluded from intent')}</dl>
+    <section class="box"><h2>Did they come back?</h2><p>Demo players’ answers and observed returns cover different groups. Follow up separately.</p>
+    <dl>${rateMetric('Would return',b.revisit)}${b.followup?rateMetric('Returned by day 7',b.followup.known):metric('Returned by day 7','—','Awaiting follow-up')}</dl>
+    <button data-view="walk">Review repeat visits →</button>
     <h3 class="rule">What this study can establish</h3>
     <p>Intervals use the Wilson score for independent responses. Small studies give wide ranges. Recruitment bias, incomplete answers and a changing build can distort the results.</p>
     <p class="note">The targets are planning choices. A positive study still requires an independent cost review, an approved store page, evidence of paid demand and real Steam group tests.</p>
     </section></div>`;
 }
+function walk(m){
+    const cohorts=[m.a,m.b];
+    const splits=cohorts.flatMap(group=>group.paths.map(p=>[captions[group.key]+' · '+captions[p.start],n(p.n),
+        yes(p.solo),n(p.helped),n(p.n-p.completed.yes),yes(p.second),n(p.n-p.second.n)]));
+    const tools=cohorts.flatMap(group=>group.paths.map(p=>[captions[group.key]+' · '+captions[p.start],...p.aids.map(yes)]));
+    return `<section class="box"><div class="line"><h2>What did they choose first?</h2><span class="badge">First session</span></div>
+    <p>Track a voluntary second trip before anyone suggests it. Count a hint from the facilitator as help. The in-game arrow is recorded separately.</p>
+    ${table('First session by activity',['Group · start','Players','Unaided','Helped','Missed','Second trip','Unobserved¹'],splits)}
+    <p class="hint rule">¹ The second-trip rate excludes unobserved choices. Missed transfers and early exits stay in the group. Players choose their own starting activity, so differences alone cannot show that tickets improve navigation.</p>
+    <details><summary>How did they find the platform?</summary>
+    <p class="hint">Each cell shows the number who transferred without a facilitator’s hint divided by everyone using those clues, including missed transfers.</p>
+    ${table('Navigation clues',['Group · start','Signs only','Arrow only','Both','Neither','Unknown'],tools)}
+    <p class="hint">Version 1 imports have unknown starts and navigation clues. Their observations remain in the full pilot or demo totals.</p></details></section>
+    <div class="grid">${cohorts.map(group=>{
+        const f=group.followup, key=group.key,values=data().followup[key];
+        const outcomes=f&&f.eligible?[f.known.yes,f.known.n-f.known.yes,f.missing]:null;
+        return `<section class="box"><div class="line"><h2>${captions[key]} · seven-day returns</h2><span class="badge">${n(group.n)} sessions</span></div>
+        <dl>${rateMetric('Would return',group.revisit)}${metric('Skipped question',n(group.n-group.revisit.n),'Excluded from intent')}</dl>
+        <h3 class="rule">Observed outcome</h3>
+        ${outcomes?`<div class="ribbon" aria-hidden="true">${outcomes.map(v=>`<i style="width:${v/f.eligible*100}%"></i>`).join('')}</div>
+        <p class="keys">${['returned','did not return','unknown'].map((word,i)=>`<span>${n(outcomes[i])} ${word}</span>`).join('')}</p>
+        <dl>${rateMetric('Returned',f.known)}${metric('Coverage',pct(f.coverage.share),n(f.known.n)+' of '+n(f.eligible)+' eligible')}</dl>
+        <p class="note">Among all eligible players the return rate could be <strong>${range(f.bounds)}</strong> depending on the missing outcomes.</p>`:
+        `<p>${f?'No completed follow-up windows yet.':'No follow-up totals entered yet.'}</p>`}
+        <form data-follow="${key}"><div class="counters">${['eligible','observed','returned'].map(k=>`<label>${k[0].toUpperCase()+k.slice(1)}<input name="${k}" type="number" min="0" max="${group.n}" step="1" value="${values[k]}" ${demo?'disabled':''}></label>`).join('')}</div>
+        <div role="alert"></div>${demo?'':`<button type="submit" class="primary buttons">Apply ${key} totals</button>`}</form>
+        </section>`;
+    }).join('')}</div>
+    <section class="box"><h2>Counting a return</h2>
+    <p>Use cumulative, anonymous group totals. Count people who agreed to follow-up and whose full seven-day window has closed as eligible. Observed includes both known returns and confirmed nonreturns. Count a return once if the person played again on a later day within that window.</p>
+    <p>Leave unconfirmed outcomes out of observed. Keep contact details and individual histories out of this study. Clear all three fields and apply to remove a group’s totals. Use Save study to keep the applied totals.</p></section>`;
+}
 function price(m){
+    const unassigned=data().rows.filter(r=>r.cohort==='demo'&&r.assigned==='none').length;
+    const unknown=data().rows.filter(r=>r.cohort==='demo'&&r.assigned==='unknown');
     const message={collect:'Recruit at least 100 yes or no responses at each price. Keep each offer separate and count people who skip the question.',
         unclear:'Neither price shows a clear advantage after accounting for contribution per order and uncertainty. Repeat the study or obtain stronger purchase evidence.',
         higher:'The higher option merits another test. Require four distinct hand-crafted station experiences and proven group play before considering $14.99.',
         lower:'The lower option merits another test. Verify the larger number of orders required to cover costs.'};
     return `<section class="box"><div class="line"><h2>Would you buy this game?</h2>${badge(m.preference)}</div>
-    <p>Randomly show one USD offer after the same demo. Let people decline or skip. Never collect payment details.</p>
+    <p>Assign one price at random before play. Show that price after the demo. Include assigned players who leave early, even if they never see their offer.</p>
     <div class="chart" aria-hidden="true"><span></span><div class="scale"><span>0%</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span></span>
     ${m.offers.map(o=>`<strong>$${o.price}</strong><div class="axis"><em></em>${o.n?`<i style="left:${100*o.ci[0]}%;width:${100*(o.ci[1]-o.ci[0])}%"></i><b style="left:${100*o.share}%"></b>`:''}</div><strong class="value">${pct(o.share)}</strong>`).join('')}</div>
     <p class="hint">Dots show yes among respondents. The bars show approximate 95% Wilson intervals.</p>
-    ${table('Price response',['Offer','Assigned','Skipped','Yes / replies','95% interval','All skips no – yes'],m.offers.map(o=>['$'+o.price,n(o.assigned),n(o.blank),yes(o),range(o.ci),range(o.missing)]))}
+    ${table('Price response',['Offer','Assigned','Shown','Unseen','Skipped','Yes / replies','95% interval','Missing range'],m.offers.map(o=>['$'+o.price,n(o.assigned),n(o.shown),n(o.unseen),n(o.blank),yes(o),range(o.ci),range(o.missing)]))}
+    <p class="hint rule">Unseen offers and skipped questions are distinct. The missing range treats both groups as all no, then all yes, among everyone assigned to each price.</p>
     <p class="note">${message[m.preference]}</p></section>
     <div class="grid"><section class="box"><h2>What would justify $14.99?</h2>
     <p>At the example margins, the higher offer needs ${pct(m.ratio)} of the $9.99 acceptance rate to match contribution per opportunity. That assumes stated intent tracks real orders similarly at both prices.</p>
@@ -84,11 +125,16 @@ function price(m){
     <p class="hint rule">The comparison multiplies each 97.5% Wilson interval by the example contribution per order. It favors a test only if these bands separate and the direction holds under both extremes of missing responses. This rule only selects the next experiment.</p></section>
     <section class="box"><h2>Check the sample</h2>
     <p>Compare language mix across offers. Balance country and genre interest during recruitment. Review invitation and completion bias before acting.</p>
-    ${table('Language mix by offer',['Offer','Japanese','English','Other'],m.offers.map(o=>{
-        const group=data().rows.filter(r=>r.price===o.price);
-        return ['$'+o.price,...model.fields.language.map(l=>group.filter(r=>r.language===l).length)];
+    ${table('Language mix by offer',['Offer','Japanese','English','Other','Unseen under 10 min'],m.offers.map(o=>{
+        const group=data().rows.filter(r=>r.assigned===o.price);
+        return ['$'+o.price,...model.fields.language.map(l=>group.filter(r=>r.language===l).length),o.earlyUnseen];
     }))}
-    <p class="hint rule">${m.b.n-m.offers.reduce((s,o)=>s+o.assigned,0)} demo players received no offer. Never count an absent offer as a decline.</p>
+    <p class="hint rule">${n(unassigned)} demo players had no assigned offer. ${n(unknown.length)} had an unknown assignment. Both groups stay outside the randomized comparison.</p>
+    ${unknown.length?`<h3 class="rule">Unknown assignments</h3><p>Recorded offers from version 1 or missing assignments remain descriptive only.</p>
+    ${table('Unknown price assignments',['Shown','Players','Yes','No','Skipped'],model.prices.map(price=>{
+        const rows=unknown.filter(r=>r.price===price);
+        return ['$'+price,n(rows.length),...['yes','no','unanswered'].map(k=>n(rows.filter(r=>r.intent===k).length))];
+    }))}`:''}
     </section></div>`;
 }
 function demand(m){
@@ -116,8 +162,8 @@ function log(){
         ...(demo?[]:[`<button data-remove="${r.row}" aria-label="Remove row ${r.row}">Remove</button>`])]);
     return `<section class="box"><div class="line"><h2>Session log · ${n(rows.length)}</h2>${demo?'':'<button id="csv">Export observations CSV</button>'}</div>
     <p>${rows.length?'Showing up to 100 recent rows. Calculations use every row.':'Use Add session for one observation or Import file for a complete study.'}</p>
-    ${table('Recent sessions',['Row','Group','Language','Minutes','Transfer','Expected','Return','Issue','Price','Buy?',...(demo?[]:['Action'])],tableRows)}
-    ${demo?'':'<p class="note">CSV contains observations only. Save study includes the applied demand inputs. To correct older rows, edit the CSV and reimport a reviewed copy.</p>'}</section>`;
+    ${table('Recent sessions',['Row','Group','Language','Minutes','Transfer','Expected','Intent to return','Issue','Shown','Buy?','Start','Navigation','Second trip','Assigned',...(demo?[]:['Action'])],tableRows)}
+    ${demo?'':'<p class="note">CSV contains observations only. Save study includes the applied demand inputs and follow-up counts. To correct older rows, edit the CSV and reimport a reviewed copy.</p>'}</section>`;
 }
 
 function render(message=''){
@@ -129,7 +175,21 @@ function render(message=''){
     el('banner').hidden=!demo;
     el('status').textContent=message;
     document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
-    el('result').innerHTML=({overview,price,reach:demand,log})[view](metrics);
+    el('result').innerHTML=({overview,walk,price,reach:demand,log})[view](metrics);
+    for(const form of document.querySelectorAll('[data-follow]'))form.onsubmit=e=>{
+        e.preventDefault();
+        if(demo)return;
+        const key=form.dataset.follow;
+        const other=document.querySelector('[data-follow]:not([data-follow="'+key+'"])');
+        const draft=Object.fromEntries(new FormData(other));
+        try{
+            live=model.validateStudy({...live,followup:{...live.followup,[key]:Object.fromEntries(new FormData(form))}});
+            render(captions[key]+' totals applied. Save the study before closing.');
+            const restored=document.querySelector('[data-follow="'+other.dataset.follow+'"]');
+            for(const [name,value] of Object.entries(draft))restored.elements[name].value=value;
+            focusTitle();
+        }catch(err){form.querySelector('[role=alert]').textContent=err.message;}
+    };
     if(view==='reach')el('reachForm').onsubmit=e=>{
         e.preventDefault();
         if(demo)return;
@@ -147,16 +207,25 @@ function download(file,text){
     const a=document.createElement('a');a.download=file;a.href=url;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-el('fields').innerHTML=Object.entries(model.fields).map(([key,values])=>
+el('fields').innerHTML=formKeys.map(key=>[key,model.fields[key]]).map(([key,values])=>
     '<label>'+fieldNames[key]+(values?
     `<select required name="${key}"><option value="">Choose…</option>${values.map(v=>'<option value="'+v+'">'+(captions[v]||'$'+v)+'</option>').join('')}</select>`:
     '<input type="number" name="minutes" min="0" max="1440" step=".01" required>')+'</label>').join('');
 el('codes').innerHTML=Object.entries(model.fields).map(([k,v])=>'<p class="hint"><strong>'+k+'</strong> '+(v?v.join(' · '):'0 to 1440, up to two decimals')+'</p>').join('');
-function syncForm(){
+function syncForm(e){
     const f=el('sessionForm').elements;
     const pilot=f.cohort.value!=='demo';
-    if(pilot)f.price.value='none';
-    f.price.disabled=pilot;
+    if(e?.target===f.cohort&&!pilot)f.assigned.value='';
+    if(pilot)f.assigned.value='none';
+    f.assigned.disabled=pilot;
+    const assigned=f.assigned.value;
+    const show=assigned!=='' && assigned!=='none';
+    if(e?.target===f.assigned&&show)f.price.value='';
+    if(!show)f.price.value='none';
+    f.price.disabled=!show;
+    for(const option of f.price.options)
+        option.disabled=!!option.value && option.value!=='none' && assigned!=='unknown' && assigned!==option.value;
+    if(f.price.selectedOptions[0]?.disabled){f.price.value='';f.intent.value='none';}
     const withoutPrice=!f.price.value||f.price.value==='none';
     f.intent.disabled=withoutPrice;
     if(withoutPrice)f.intent.value='none';
@@ -187,7 +256,7 @@ el('upload').onchange=async e=>{
         const parsed=model.load(await file.text());
         if(version!==importVersion||demo)return;
         pending=parsed;
-        el('preview').textContent='Validated '+n(parsed.rows.length)+' observations. This will replace '+n(live.rows.length)+' current rows and all applied demand inputs.';
+        el('preview').textContent='Validated '+n(parsed.rows.length)+' observations. This will replace '+n(live.rows.length)+' current rows and all applied demand and follow-up totals.';
         el('replace').disabled=false;
     }catch(err){if(version===importVersion)el('importError').textContent=err.message;}
 };
@@ -214,16 +283,18 @@ document.addEventListener('click',e=>{
         el('replace').disabled=true;el('preview').textContent='';el('importError').textContent='';
         el('importer').showModal();
     }
-    if(b.id==='save')download('demo-study.json',JSON.stringify(live,null,2));
+    if(b.id==='save')download('demo-study.json',JSON.stringify(live));
     if(b.id==='template'||b.dataset.action==='template')download('demo-template.csv',model.csv([]));
     if(b.id==='csv')download('demo-sessions.csv',model.csv(live.rows));
     if(b.dataset.remove){
         removed=b.dataset.remove;
-        el('removeText').textContent='Row '+removed+' will be removed from your study. Files already saved are unchanged.';
+        const cohort=live.rows.find(r=>r.row===removed).cohort;
+        const reset=live.followup[cohort].eligible===''?'':' This also clears '+cohort+' follow-up totals. Reconcile those counts before entering them again.';
+        el('removeText').textContent='Row '+removed+' will be removed from your study.'+reset+' Files already saved are unchanged.';
         el('remove').showModal();
     }
     if(b.id==='confirmRemove'){
-        live.rows=live.rows.filter(r=>r.row!==removed);
+        live=model.remove(live,removed);
         el('remove').close();render('Removed row '+removed+'.');focusTitle();
     }
 });

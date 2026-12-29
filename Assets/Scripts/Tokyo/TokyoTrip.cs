@@ -8,7 +8,10 @@ namespace Shiosai
     {
         public TokyoLine Line {get;private set;}
         public OtemachiWalk Hub {get;private set;}
-        public bool InPassage => Hub!=null && !Hub.OnPlatform;
+        public ShinjukuWalk West {get;private set;}
+        public ITransferWalk Transfer=>Hub!=null?Hub:West;
+        public bool InPassage => !Riding && (Hub!=null && !Hub.OnPlatform ||
+            West!=null && (West.Hall || Feet.z>0 && !West.OnPlatform));
         public int Index {get;private set;}
         public int Direction {get;private set;}
         public TokyoStop Stop => Line.Stops[Index];
@@ -22,6 +25,10 @@ namespace Shiosai
         public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?43:31;
         public int PlatformDirection {get;private set;}
         public int Side => PlatformDirection*(Stop.SidePlatforms?-1:1);
+        // Shinjuku is our western turnback. Model the arriving train crossing
+        // to track 5 before the station comes into view. Riders, new arrivals
+        // and walkers from the west gates then see one train on the same edge.
+        public int ApproachDirection => Line.Code=="S" && Next.Name=="新宿"?1:Direction;
         public TokyoLayout Layout => TokyoLayout.At(Line,Stop);
         public float Width => Layout.Width;
         public float Mid => 1.62f+Width*.5f;
@@ -48,7 +55,7 @@ namespace Shiosai
         public float Stair => Layout.Flight(Feet.z);
         public float Edge => Mathf.Abs(Feet.x)-1.62f;
         public float DoorGap => Mathf.Abs(Feet.z-Line.DoorNear(Feet.z));
-        public bool AtStairs => Hub==null && !Riding && Mathf.Abs(Feet.y-4)<.1f;
+        public bool AtStairs => Hub==null && !InPassage && !Riding && Mathf.Abs(Feet.y-4)<.1f;
 
         public TokyoTrip(TokyoLine line,int index,int direction)
         {
@@ -57,10 +64,16 @@ namespace Shiosai
             Arrive();
         }
 
+        void EnterStation()
+        {
+            Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
+            West=ShinjukuWalk.Available(Line,Stop)?new ShinjukuWalk(this):null;
+        }
+
         public void Arrive()
         {
             PlatformDirection=Direction;
-            Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
+            EnterStation();
             Time=5;Travel=TrainZ=Speed=0;
             Feet=new Vector3(Side*3.98f,0,Line.DoorNear(-Direction*5.4f)-Direction*.91f);
             Yaw=Side>0?-60:60;
@@ -71,14 +84,14 @@ namespace Shiosai
 
         public void Reverse()
         {
-            if(Riding||Hub!=null||Line.Neighbour(Index,-Direction)<0)return;
+            if(Riding||Transfer!=null||Line.Neighbour(Index,-Direction)<0)return;
             Direction=-Direction; Arrive();
         }
 
-        internal void JoinPlatform(string code,int direction)
+        internal void JoinPlatform(string code,int direction,string station="大手町")
         {
             Line=Line.Network.Line(code);
-            Index=Line.Index("大手町");
+            Index=Line.Index(station);
             Direction=PlatformDirection=direction;
             Time=5;
             Travel=TrainZ=Speed=0;
@@ -86,7 +99,7 @@ namespace Shiosai
 
         // Opposing trains run half a service interval apart. Crossing an island
         // changes the active track, preserving the visible phase of both trains.
-        internal float OppositeTime => Shared && Hub!=null?
+        internal float OppositeTime => Shared && Transfer!=null?
             Line.Timetable.Phase(Index,-Direction,lastSync):Mathf.Repeat(Time+(Wait+Dwell)*.5f,Wait+Dwell);
         internal float DoorsAt(float time) => Mathf.SmoothStep(0,1,Mathf.Min(time-.7f,Dwell-1.2f-time)/1.6f);
         internal float OffsetAt(float time,int direction)
@@ -114,6 +127,7 @@ namespace Shiosai
             {
                 service=null;
                 Hub?.Carry(dt);
+                West?.Carry(dt);
                 Time=Line.Timetable.Phase(Index,Direction,now);
                 Travel=0;
                 TrainZ=OffsetAt(Time,Direction);
@@ -179,7 +193,7 @@ namespace Shiosai
 
         public bool Advance(float dt)
         {
-            if(!Riding)Hub?.Carry(dt);
+            if(!Riding){Hub?.Carry(dt);West?.Carry(dt);}
             Time+=dt;
             if(!Moving)return false;
             float t=Time-Dwell;
@@ -193,9 +207,9 @@ namespace Shiosai
             }
             if(Time>=Dwell+Run)
             {
-                PlatformDirection=Direction;
+                PlatformDirection=ApproachDirection;
                 Index=Target;
-                Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
+                EnterStation();
                 if(Target<0)Direction=-Direction;
                 Time=Travel=TrainZ=Speed=0;
                 Journeys++;
@@ -257,10 +271,11 @@ namespace Shiosai
             }
             else
             {
+                if(West!=null && West.TryHall(p-Feet))return;
                 if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
                 if(Hub!=null){Hub.Move(p-Feet);return;}
                 p.x=Side*Mathf.Clamp(p.x*Side,1.94f,1.62f+Width-.33f);
-                p.z=Mathf.Clamp(p.z,-Half+.73f,Half-.73f);
+                p.z=Mathf.Clamp(p.z,-Half+.73f,Half-(West!=null && Feet.y>=3.99f?.1f:.73f));
                 var layout=Layout;
                 float x=p.x*Side-Mid, oldX=Feet.x*Side-Mid;
                 float depth=Mathf.Abs(p.z)-layout.Flight(p.z);
@@ -283,7 +298,7 @@ namespace Shiosai
                         else {x=oldX;p.x=Feet.x;}
                     }
                     p.y=Mathf.Clamp01(depth/8)*4;
-                    if(p.y>=4)
+                    if(p.y>=4 && !(West!=null && Line.Code=="S" && sign>0))
                     {
                         for(int i=-2;i<=2;i++)Avoid(1.175f*i,sign*(layout.Flight(p.z)+12),.37f,.77f);
                         // The ticket window and the area behind its counter.
@@ -304,6 +319,12 @@ namespace Shiosai
                         if(layout.Kiosk!=0)Avoid(0,layout.Kiosk,1.09f,2.06f);
                     }
                 }
+            }
+            if(West!=null && Line.Code=="M" && !Riding && p.y<.001f &&
+                p.x*Side>Mid+Width*.5f-2.6f)
+            {
+                p.x-=2*Side*Mid;
+                ChangeEdge();
             }
             Feet=p;
         }

@@ -9,7 +9,7 @@ import time
 
 
 def rehearse(exe, root, case):
-    original = case in ("journey", "tickets")
+    original = case in ("journey", "tickets", "west")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
@@ -20,8 +20,8 @@ def rehearse(exe, root, case):
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
-        if case == "tickets":
-            flags.append("-nsj-tickets")
+        if case in ("tickets", "west"):
+            flags.append(f"-nsj-{case}")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
         if crash:
@@ -54,8 +54,12 @@ def rehearse(exe, root, case):
             if "moving" in steps and "late" not in processes:
                 launch("late")
             if original:
-                riders = ("host", "guest") if case == "tickets" else ("host", "guest", "late")
+                riders = ("host", "guest", "late") if case == "journey" else ("host", "guest")
                 done = all(f"{role}.passed" in steps for role in riders)
+                if done and case == "west":
+                    required = {"plaza.pair", "west.rebased", "gate.pair", "west.platform", "west.arrived"}
+                    if required.difference(steps):
+                        raise RuntimeError(f"Missing west passage checks: {sorted(required.difference(steps))}")
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -98,7 +102,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
-    parser.add_argument("--case", choices=("journey", "tickets", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)

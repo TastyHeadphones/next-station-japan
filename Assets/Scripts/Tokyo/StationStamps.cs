@@ -6,12 +6,11 @@ namespace Shiosai
 {
     public sealed partial class Journey
     {
-        readonly Texture2D[] inkStamps=new Texture2D[8];
+        readonly Texture2D[] inkStamps=new Texture2D[10];
 
         void InkStamp(int index,float x,float y,float size,int ink)
         {
-            if(Event.current.type!=EventType.Repaint || size<=0)return;
-            index&=7;
+            if(Event.current.type!=EventType.Repaint || size<=0 || (uint)index>=(uint)inkStamps.Length)return;
             var mask=inkStamps[index];
             if(!mask)
             {
@@ -436,6 +435,79 @@ namespace Shiosai
             Rails(47);Block(-70,46,140,5);
         }
 
+        void WestPlaza()
+        {
+            // Department store facades above the opening in the west plaza.
+            Shape(-82,-12,-82,-40,-9,-61,-9,-12);
+            Shape(-5,-12,-5,-71,72,-48,72,-12);
+            Line(4,-1,-71,-1,-79);
+            cut=true;
+            for(int i=0;i<5;i++)
+            {
+                Line(3,-75,-36+i*6,-15,-53+i*8);
+                Line(3,2,-63+i*9,70,-43+i*6);
+            }
+            for(int i=0;i<6;i++)Line(2,8+i*11,-63+i*3,8+i*11,-14);
+            cut=false;
+            Line(4,-71,-55,-49,-55);Line(3,-61,-63,-32,-63);
+            Line(5,-93,-12,93,-12);
+            for(int i=-4;i<=4;i++)Block(i*20-3,-12,6,24);
+            // Elliptical opening and the concrete ramp curling down to parking.
+            // Three passes keep the two sides of the parapet continuous.
+            Line(4,-92,9,92,9);
+            Line(4,-91,33,91,33);Line(4,-76,42,76,42);
+            for(int i=0;i<4;i++)
+            {
+                cut=i==0 || i==2;
+                double width=i==0?18:i==1?13:i==2?9:2;
+                for(int j=0;j<=320;j++)
+                {
+                    double t=j/320.0,a=(3-2.5*t)*Math.PI,r=10+t*65;
+                    double x=Math.Cos(a)*r,y=26+Math.Sin(a)*r*.51;
+                    Disc(x,y,width*(.62+.38*t));
+                }
+                Line(2*width,0,64,65,68);
+            }
+        }
+
+        void WestTowers()
+        {
+            Disc(-51,-40,22);
+            cut=true;Block(-76,-38,50,4);Block(-72,-30,46,3);cut=false;
+            Line(3,-54,-70,-24,-70);Line(3,-76,-13,-54,-13);
+            // Three distinct silhouettes from the first generation of office towers.
+            Shape(-54,19,-54,-24,-38,-38,-25,-31,-25,19);
+            Shape(-22,19,-22,-64,4,-76,16,-64,16,19);
+            Shape(20,19,20,-49,39,-58,60,-50,60,19);
+            Block(30,-61,13,7);Line(3,36,-61,36,-70);
+            Block(65,-18,18,37);
+            cut=true;
+            for(int i=0;i<6;i++)Line(3,-51,-19+i*7,-38,-29+i*8,-29,-24+i*8);
+            for(int i=0;i<5;i++)Line(2.6,-17+i*4.5,-60-i*2,-17+i*4.5,14);
+            for(int i=0;i<8;i++)Line(2.8,7,-64+i*10,13,-59+i*9);
+            for(int i=0;i<9;i++)Line(3,24,-44+i*7,39,-51+i*8,56,-45+i*7);
+            for(int i=0;i<4;i++)Block(69,-13+i*7,10,3);
+            // A three-quarter view of a short electric train in front of the towers.
+            Shape(-90,-1,-74,-7,-32,-7,88,17,88,66,-90,78);
+            cut=false;
+            Shape(-78,46,-78,10,-72,1,-38,1,-31,9,-31,55,-70,55);
+            Shape(-27,3,30,14,30,42,-27,51);
+            Shape(34,15,88,24,88,33,34,42);
+            cut=true;
+            Block(-72,12,13,18);Block(-55,12,6,18);Block(-45,12,9,18);
+            Block(-80,34,51,5);Disc(-68,46,3.5);Disc(-40,46,3.5);
+            for(int i=0;i<5;i++)
+            {
+                double x=-22+i*10;
+                Shape(x,13+i*1.5,x+6,14+i*1.5,x+6,29,x,29);
+            }
+            Line(3,-27,37,29,33);
+            for(int i=0;i<5;i++)Block(38+i*9,22+i,5,8-i);
+            cut=false;
+            Line(5,-76,67,91,40);Line(4,-77,78,91,45);
+            for(int i=0;i<7;i++)Line(3,-39+i*14,77-i*3,-43+i*14,61-i*2.3);
+        }
+
         public byte[] Impression(int index)
         {
             switch(index)
@@ -448,6 +520,8 @@ namespace Shiosai
                 case 5:Clock();break;
                 case 6:Gate();break;
                 case 7:Pines();break;
+                case 8:WestPlaza();break;
+                case 9:WestTowers();break;
             }
             Frame();
             // Fixed pressure variation and tiny dry flecks, stable across redraws.

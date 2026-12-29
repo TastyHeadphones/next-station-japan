@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.4.4 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -22,7 +22,11 @@ English copy for the full game, based on the 0.4.3 project. The quoted passages 
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
-> Try one of eight transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+> Try one of ten transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+>
+> **Cross Shinjuku on foot**
+>
+> Leave a red train at Shinjuku and head for the West Exit. Daylight falls through a circular opening above the taxi rank. Follow the shop windows to the green signs and descend to the Shinjuku Line. On the return trip, step onto the up escalator for the long climb.
 >
 > **Head for the coast**
 >
@@ -120,6 +124,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The 0.4.4 [review gallery](Launch.md) includes a separate 35-second silent gameplay edit of ticket 09. It cuts between stages of the walk. Use this to explain what is in the full game. Preserve the distinction between the [historical evidence](ShinjukuWalk.md) and the estimated fittings and distances.
 
 The 0.4.0 [local review kit](Launch.md) contains 1920 × 1080 game captures and a silent 33-second H.264 draft. It follows a Tōzai descent, shows the green line interchange, boarding and the view through a carriage window, then opens the journal. Review and recapture from the intended release build as needed. The full-game trailer includes routes outside the offline demo. Do not use it as footage of the demo alone.
 

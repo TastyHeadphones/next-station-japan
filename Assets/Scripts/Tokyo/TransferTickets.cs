@@ -15,19 +15,19 @@ namespace Shiosai
         public int Stops=>FirstStops+SecondStops;
 
         internal TransferTicket(TokyoNetwork network,int ordinal,string id,
-            string first,string origin,string second,string destination)
+            string first,string origin,string second,string destination,string hub="大手町")
         {
             Ordinal=ordinal;
             Id=id;
             First=network.Line(first);
             Second=network.Line(second);
             Origin=First.Index(origin);
-            FirstHub=First.Index("大手町");
-            SecondHub=Second.Index("大手町");
+            FirstHub=First.Index(hub);
+            SecondHub=Second.Index(hub);
             Destination=Second.Index(destination);
             if(First==Second || Origin<0 || FirstHub<0 || SecondHub<0 || Destination<0 ||
                 Origin==FirstHub || Destination==SecondHub)
-                throw new ArgumentException("Invalid Ōtemachi itinerary "+id);
+                throw new ArgumentException("Invalid transfer itinerary "+id);
             FirstDirection=Math.Sign(FirstHub-Origin);
             SecondDirection=Math.Sign(Destination-SecondHub);
             FirstStops=Math.Abs(FirstHub-Origin);
@@ -46,9 +46,11 @@ namespace Shiosai
 
     public static class TransferTickets
     {
-        public const int Total=8;
+        public const int DemoTotal=8,Total=10;
         // Keep save keys stable even if the display order or romanization changes.
-        public static TransferTicket[] All(TokyoNetwork network)=>new TransferTicket[]{
+        public static TransferTicket[] All(TokyoNetwork network)
+        {
+            var tickets=new System.Collections.Generic.List<TransferTicket>{
             new(network,1,"nihombashi-tokyo","T","日本橋","M","東京"),
             new(network,2,"tokyo-hibiya","M","東京","C","日比谷"),
             new(network,3,"shin-ochanomizu-jimbocho","C","新御茶ノ水","I","神保町"),
@@ -57,7 +59,14 @@ namespace Shiosai
             new(network,6,"akasaka-ochanomizu","C","赤坂","M","御茶ノ水"),
             new(network,7,"korakuen-mita","M","後楽園","I","三田"),
             new(network,8,"shibakoen-kiba","I","芝公園","T","木場")
-        };
+            };
+            if(network.Line("S")!=null)
+            {
+                tickets.Add(new(network,9,"nakano-akebonobashi","M","中野坂上","S","曙橋","新宿"));
+                tickets.Add(new(network,10,"sanchome-nakano","S","新宿三丁目","M","中野坂上","新宿"));
+            }
+            return tickets.ToArray();
+        }
     }
 
     public enum TransferPhase
@@ -81,7 +90,7 @@ namespace Shiosai
         TokyoLine lastLine;
         int lastIndex,lastDirection,lastJourneys;
         bool aboard,second,detour,passage;
-        OtemachiWalk walk;
+        ITransferWalk walk;
         Vector3 site;
 
         public TransferRun(TransferTicket ticket,TokyoTrip trip)
@@ -165,7 +174,7 @@ namespace Shiosai
                     !trip.Boarding || trip.Journeys!=0 && trip.Journeys!=lastJourneys)return Interrupt();
                 if(walk!=null)
                 {
-                    if(trip.Hub!=walk || !walk.OnPlatform)return Interrupt();
+                    if(trip.Transfer!=walk || !walk.OnPlatform)return Interrupt();
                     if(trip.Line!=Ticket.Second || trip.Direction!=Ticket.SecondDirection || !passage)
                     {
                         // The wrong train still runs. Return to this interchange
@@ -183,7 +192,7 @@ namespace Shiosai
             }
             else if(walk!=null)
             {
-                if(trip.Hub!=walk)return Interrupt();
+                if(trip.Transfer!=walk)return Interrupt();
                 Vector3 next=walk.Position;
                 // Walking is capped at .39 m per input tick. Allow extra room
                 // for steps and the escalator, but reject a relocated avatar.
@@ -202,7 +211,7 @@ namespace Shiosai
 
         void BeginWalk()
         {
-            walk=trip.Hub;
+            walk=trip.Transfer;
             site=walk.Position;
             Target(Ticket.Second,Ticket.Destination);
         }

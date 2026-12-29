@@ -142,6 +142,7 @@ namespace Shiosai
                         eye.z=Mathf.Clamp(eye.z,-limit,limit);
                     }
                     else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
+                    else if(Trip.West!=null)eye=Trip.West.Camera(eye);
                     else
                     {
                         eye.x=Trip.Side*Mathf.Clamp(Trip.Side*eye.x,1.75f,Trip.Width+1.5f);
@@ -166,7 +167,7 @@ namespace Shiosai
 
         void LateUpdate()
         {
-            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
+            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
         }
     }
 }

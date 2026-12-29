@@ -27,11 +27,13 @@ namespace Shiosai
         TokyoPlatform platform,next;
         ShowaTrain train,opposite;
         OtemachiStructure complex;
+        ShinjukuHall west;
+        ShinjukuPlaza plaza;
         TokyoScenery scenery;
         readonly TokyoPassengers passengers;
         Transform lineRoot,tunnels;
         TokyoLine line;
-        int station=-1,dir,platformDirection;
+        int station=-1,dir,platformDirection,approachDirection;
         public Transform Body => train.Body;
         public bool BelowGround {get;private set;}
 
@@ -80,6 +82,8 @@ namespace Shiosai
         public void Dispose()
         {
             complex?.Dispose();
+            west?.Dispose();
+            plaza?.Dispose();
             if(mirror)mirror.targetTexture=null;
             reflection.Release(); Object.Destroy(reflection);
             Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
@@ -101,12 +105,13 @@ namespace Shiosai
             }
             if(station!=trip.Index || dir!=trip.Direction || platformDirection!=trip.PlatformDirection)
             {
-                bool adjacent=station>=0 && dir==trip.PlatformDirection && line.Neighbour(station,dir)==trip.Index;
+                bool adjacent=station>=0 && approachDirection==trip.PlatformDirection && line.Neighbour(station,dir)==trip.Index;
                 if(platform!=null)Retire(platform);
                 if(next!=null&&!adjacent)Retire(next);
                 station=trip.Index;dir=trip.Direction;platformDirection=trip.PlatformDirection;
                 platform=adjacent?next:new TokyoPlatform(lineRoot,skin,line,station,platformDirection);
-                next=new TokyoPlatform(lineRoot,skin,line,trip.Target,dir);
+                approachDirection=trip.ApproachDirection;
+                next=new TokyoPlatform(lineRoot,skin,line,trip.Target,approachDirection);
             }
             platform.Body.localPosition=Vector3.forward*trip.FromZ;
             next.Body.localPosition=Vector3.forward*trip.ToZ;
@@ -115,7 +120,20 @@ namespace Shiosai
             platform.TimeAt(hour);
             next.TimeAt(hour);
             train.Move(trip);
-            bool atTracks=!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24;
+            bool inWest=trip.West!=null && !trip.Riding;
+            if(inWest)
+            {
+                if(west==null)
+                {
+                    west=new ShinjukuHall(root,skin);
+                    plaza=new ShinjukuPlaza(west.Body,skin);
+                }
+                var walk=trip.West;
+                west.Body.SetLocalPositionAndRotation(walk.Track(Vector3.zero),Quaternion.Euler(0,-walk.Bearing,0));
+                plaza.Tick(walk.Position,hour);
+            }
+            if(west!=null)west.Body.gameObject.SetActive(inWest);
+            bool atTracks=trip.West?.Hall!=true && (!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24);
             train.Body.gameObject.SetActive(atTracks);
             bool here=trip.Hub!=null;
             float distance=here?trip.FromZ:trip.ToZ;
@@ -127,7 +145,7 @@ namespace Shiosai
             }
             if(complex!=null)complex.Body.gameObject.SetActive(visible);
             bool showOpposite=here && Mathf.Abs(distance)<150 && !trip.Moving;
-            if(here && !trip.Riding)showOpposite=true;
+            if(here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;
             if(showOpposite)
             {
                 opposite??=new ShowaTrain(lineRoot,skin,windows,line);

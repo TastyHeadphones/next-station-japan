@@ -16,9 +16,15 @@ namespace Shiosai
             return line!=null && p.stop<line.Count && line.Stops[p.stop].Name=="大手町";
         }
 
+        public static bool West(TokyoNetwork n,Pose p)
+        {
+            var line=Line(n,p);
+            return line!=null && p.stop<line.Count && ShinjukuWalk.Available(line,line.Stops[p.stop]);
+        }
+
         public static Pose Describe(TokyoTrip trip)
         {
-            var hub=trip.Riding?null:trip.Hub;
+            var hub=trip.Riding?null:trip.Transfer;
             return new Pose {
                 route=(byte)(1+trip.Line.Network.Lines.IndexOf(trip.Line)),
                 stop=(ushort)trip.Index, direction=(sbyte)trip.Direction,
@@ -31,7 +37,7 @@ namespace Shiosai
         public static bool Valid(TokyoNetwork n,Pose p,double now)
         {
             var l=Line(n,p);
-            if(l==null || p.ticket>TransferTickets.Total || p.stop>=l.Count || (p.direction!=1 && p.direction!=-1)
+            if(l==null || p.ticket>TransferTickets.Total || p.ticket>TransferTickets.DemoTotal && n.Line("S")==null || p.stop>=l.Count || (p.direction!=1 && p.direction!=-1)
                 || l.Neighbour(p.stop,p.direction)<0 || !double.IsFinite(p.arrival)
                 || !double.IsFinite(now) || !float.IsFinite(p.feet.sqrMagnitude)
                 || !float.IsFinite(p.yaw) || p.coat>=6 || p.seat is not (-1 or 1))return false;
@@ -50,6 +56,7 @@ namespace Shiosai
             }
             if(p.seat!=-1)return false;
             if(Hub(n,p))return OtemachiWalk.ValidWalker(n,p);
+            if(West(n,p))return ShinjukuWalk.ValidWalker(n,p);
             var stop=l.Stops[p.stop];
             return x>=1.8f && x<=1.7f+TokyoLayout.At(l,stop).Width && z<=l.HalfLength
                 && p.feet.y>=0 && p.feet.y<=4.01f;
@@ -64,7 +71,7 @@ namespace Shiosai
 
         public static bool Visible(TokyoNetwork n,Pose a,Pose b)
         {
-            if(!a.riding && !b.riding && Hub(n,a) && Hub(n,b))return true;
+            if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b)))return true;
             if(a.route!=b.route || a.stop!=b.stop || a.direction!=b.direction)return false;
             return !a.riding && !b.riding || SameTrain(a,b);
         }
@@ -83,6 +90,7 @@ namespace Shiosai
                 var deck=OtemachiPlan.Find(Line(n,rider).Code,rider.direction);
                 walker.feet=deck.Local(walker.feet)+Vector3.right*deck.Mid*(deck.Pair?-1:1)*rider.direction;
             }
+            else if(West(n,rider))walker.feet=ShinjukuWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
             return (rider.feet-walker.feet).sqrMagnitude<144;
         }
     }
@@ -117,6 +125,7 @@ namespace Shiosai
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
             else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
+            else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;
             ClearTicket();
             Trip=t;walkingTour=false;
             Show(Page.Ride);
@@ -139,6 +148,11 @@ namespace Shiosai
                 {
                     position=Trip.Hub.Track(position);
                     yaw-=Trip.Hub.Bearing;
+                }
+                else if(Trip.West!=null)
+                {
+                    position=Trip.West.Track(position);
+                    yaw-=Trip.West.Bearing;
                 }
                 position.z+=Trip.FromZ;
             }

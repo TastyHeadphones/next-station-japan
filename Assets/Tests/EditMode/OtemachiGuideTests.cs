@@ -17,21 +17,24 @@ namespace Shiosai.Tests
         [Test]
         public void AllTicketTransfersHaveFiniteWalkingDirectionsWithoutMovingTheRider()
         {
-            var network=new TokyoNetwork();
+            var network=new TokyoNetwork(false);
             foreach(var t in TransferTickets.All(network))
             {
                 var trip=new TokyoTrip(t.First,t.FirstHub,t.FirstDirection);
+                // A trip created at a terminal already faces the return service.
+                int direction=t.First.Neighbour(t.FirstHub,t.FirstDirection)<0?-t.FirstDirection:t.FirstDirection;
+                Assert.AreEqual(direction,trip.Direction,t.Id);
                 Vector3 start=trip.Feet;
-                string label=trip.Hub.GuideTo(t.Second.Code,t.SecondDirection);
+                string label=trip.Transfer.GuideTo(t.Second.Code,t.SecondDirection);
                 Assert.That(Metres(label),Is.InRange(10,900),t.Id);
                 int arrow=Compass.IndexOf(label[0]);
                 trip.Yaw+=90;
-                string turned=trip.Hub.GuideTo(t.Second.Code,t.SecondDirection);
+                string turned=trip.Transfer.GuideTo(t.Second.Code,t.SecondDirection);
                 Assert.AreEqual((arrow+6)%8,Compass.IndexOf(turned[0]),t.Id);
                 Assert.AreEqual(Metres(label),Metres(turned));
                 Assert.AreEqual(start,trip.Feet);
                 Assert.AreSame(t.First,trip.Line);
-                Assert.AreEqual(t.FirstDirection,trip.Direction);
+                Assert.AreEqual(direction,trip.Direction,t.Id);
             }
         }
 

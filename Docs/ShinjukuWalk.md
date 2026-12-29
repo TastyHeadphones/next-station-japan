@@ -1,0 +1,18 @@
+# Shinjuku west passage · October 1980
+
+This is a reconstruction of a walk **outside the fare gates**. The sources establish the principal landmarks and the two services. I found no dated 1980 plan covering the whole walk. The game uses fictional operator names and keeps the real place names.
+
+## Walk from 丸ノ内線 to 新宿線
+
+1. At 新宿, climb from the Marunouchi island near the **荻窪** end and leave through the west gates. The west stairs and the position of the island relative to the public passage come from a [later Metro diagram](https://www.tokyometro.jp/info/files/240509_toilet_close_shinjuku.pdf).
+2. Turn south along the station side of the west underground plaza. Keep the daylight opening to the right and the railway entrances to the left. The spiral ramp carries **cars** down to parking. Pedestrians stay on the concourse. [Sakakura’s photographs and 1966 design notes](https://www.sakakura.co.jp/works/transportation/298/) and the [published basement plan and section, PDF pp. 17 and 20](https://www.biz-lixil.com/resource/pic/column/lixileye/no04/LIXILeye_no4.pdf#page=17) show the distinction.
+3. Continue through the shopping passages towards 甲州街道. Pass the older railway entrances and use the separate **新線** gates for 新宿線. The first arcade, 新宿西口地下名店街, [opened in December 1966](https://www.odakyu.jp/company/history/). The adjoining 新宿西口地下街 [opened in March 1976](https://www.keiosc.co.jp/company/history/). Their sequence follows a [later walking guide in the reverse direction](https://noriba-navi.com/shinjuku-marunouti).
+4. Descend from the B1 gate hall to the B4 landing, then to the B5 island. These levels come from the [current operator plan](https://www.keio.co.jp/train/station/station_map/pdf/ko01_newline_shinjuku_floor_map.pdf). [Keiō’s history](https://www.keio.co.jp/company/corporate/history/part-02.html) dates the new station to October 1978 and gives its depth as 30 m.
+
+The eastbound destination in 1980 was **東大島**. The Shinjuku–Iwamotochō section opened on 16 March 1980 and through running began that day. The [municipal chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) distinguishes this from the later extension to Funabori. [The playable network](Tokyo1980.md) ends at Shinjuku on the west.
+
+## Limits of the evidence
+
+- The [Shinjuku History Museum interior photograph](https://www.regasu-shinjuku.or.jp/photodb/det.html?data_id=8211) is tentatively dated around 1969. The [Shōwakan exterior photograph](https://search.showakan.go.jp/search/photo/detail.php?id=90053906) dates to 1970. They document the setting before the new line opened. A [recollection on PDF page 14](https://www.biz-lixil.com/resource/pic/column/lixileye/no04/LIXILeye_no4.pdf#page=14) records the 1969 change from 西口地下広場 to 西口地下通路. The latter is a useful period sign label.
+- The [route data](../Assets/Resources/Tokyo1980.txt) place the Shinjuku Line station centre 174 m west and 443 m south of the Marunouchi centre, about 476 m apart at a bearing of 201° clockwise from north. The [game route](../Assets/Scripts/Tokyo/ShinjukuWalk.cs) bends around the west side, with about 492 m between gate banks along its centreline. These are gameplay measurements. The [municipal interchange study, PDF page 7](https://www.city.shinjuku.lg.jp/content/000273236.pdf#page=7) shows pedestrian routes across the plaza portion only.
+- The precise turns, gate counts, stair and escalator arrangements, shops, colours and signs remain interpretations. A dated survey or opening brochure would be needed to verify them. Modern maps also show newer connections, including the Ōedo Line, that fall outside this walk.

@@ -11,7 +11,7 @@ namespace Shiosai
         string Connections()
         {
             if(shinjuku)return line.Code switch {
-                "S"=>"丸ノ内線  中央線  山手線", "M"=>"新宿線  中央線  山手線",
+                "S" or "M"=>"中央線   山手線",
                 _=>"丸ノ内線  新宿線"
             };
             if(tokyo)return line.National?"丸ノ内線   地下鉄":"中央線   山手線   総武線";
@@ -50,7 +50,7 @@ namespace Shiosai
             for(int n=0;n<4;n++)
             {
                 float sign=n%2==0?-1:1;
-                if(TokyoMarunouchi)sign*=hand;
+                if(TokyoMarunouchi || ShinjukuIsland)sign*=hand;
                 shortHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*30);
                 longHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*360);
             }
@@ -60,6 +60,7 @@ namespace Shiosai
         {
             float z=layout.Kiosk;
             int cladding=tokyo?0x73332a:shinjuku?0x1f5448:0x19384f;
+            if(ShinjukuIsland)cladding=NewLine?0x283d53:0x85442e;
             g.Box(mid,.47f,z,1.58f,.94f,3.48f,cladding,Enamel);
             g.Box(mid,.096f,z,1.63f,.186f,3.53f,0x34352e,Steel);
             g.Box(mid,1.644f,z,.112f,1.48f,3.26f,0x574539,Timber);
@@ -115,17 +116,20 @@ namespace Shiosai
             }
             g.Box(edge-1.059f,5.721f,top-s*.116f,.927f,.385f,.04f,0xe7d7ae,Backlit);
             Letter("精 算 所",edge-1.059f,5.73f,top-s*.15f,.176f,Black,yaw);
-            float far=s*(half-.18f);
-            float span=width-2.6f;
-            float cx=mid-1.055f;
-            g.Box(cx,5.4f,far,span,2.8f,.116f,shinjuku?0x9f9b8b:paint,tokyo?Brick:Tile);
-            g.Box(cx,5.989f,far-s*.082f,span-.242f,.574f,.076f,0xf3ebce,Backlit);
-            Letter("↑   "+Connections(),cx,6,far-s*.134f,.268f,Black,yaw);
-            for(int k=-1;k<=1;k++)
+            if(!ShinjukuLink(s))
             {
-                float x=cx+k*span*.313f;
-                g.Box(x,4.916f,far-s*.094f,span*.256f,1.227f,.127f,0x413f39,Steel);
-                g.Box(x,4.916f,far-s*.167f,span*.256f-.09f,1.138f,.041f,White,Poster+((k+index+2)&3));
+                float far=s*(half-.18f);
+                float span=width-2.6f;
+                float cx=mid-1.055f;
+                g.Box(cx,5.4f,far,span,2.8f,.116f,shinjuku?0x9f9b8b:paint,tokyo?Brick:Tile);
+                g.Box(cx,5.989f,far-s*.082f,span-.242f,.574f,.076f,0xf3ebce,Backlit);
+                Letter((ShinjukuIsland?"":"↑   ")+Connections(),cx,6,far-s*.134f,.268f,Black,yaw);
+                for(int k=-1;k<=1;k++)
+                {
+                    float x=cx+k*span*.313f;
+                    g.Box(x,4.916f,far-s*.094f,span*.256f,1.227f,.127f,0x413f39,Steel);
+                    g.Box(x,4.916f,far-s*.167f,span*.256f-.09f,1.138f,.041f,White,Poster+((k+index+2)&3));
+                }
             }
             for(float p=2;p<half-Mathf.Abs(top)-1;p+=3.8f)
             {

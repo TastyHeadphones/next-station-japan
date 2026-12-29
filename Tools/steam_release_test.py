@@ -1,8 +1,11 @@
 """Offline regression checks for Steam staging. Run with python3 -B Tools/steam_release_test.py."""
 import argparse
+from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import plistlib
+import shutil
 import struct
 import tempfile
 import time
@@ -106,6 +109,7 @@ class ReleaseChecks(unittest.TestCase):
         source = self.root / "Assets/Journey.cs"
         source.write_text("v1")
         (self.root / "Docs/First-journey.txt").write_text("guide")
+        (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
         output = self.root / "Builds"
         records = output / "Verification"
         with patch.object(release, "ROOT", self.root), patch("builtins.print"):
@@ -118,9 +122,12 @@ class ReleaseChecks(unittest.TestCase):
             source.touch()
             self.assertEqual(release.commercial_run(records, ["Windows"])[0]["sourceSha256"],
                              release.source_fingerprint())
-            source.write_text("v2")
-            with self.assertRaisesRegex(release.Invalid, "changed"):
-                release.commercial_run(records, ["Windows"])
+            for path in (source, self.root / "Docs/First-journey.txt", self.root / "Docs/Demo-journey.txt"):
+                original = path.read_bytes()
+                path.write_text("v2")
+                with self.assertRaisesRegex(release.Invalid, "changed"):
+                    release.commercial_run(records, ["Windows"])
+                path.write_bytes(original)
 
     def test_stale_filtered_wrong_platform_or_post_build_tests_rejected(self):
         for mode, assembly in release.TESTS.items():
@@ -158,16 +165,20 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "lab"):
                 release.player_identity(self.root, "macOS", "0.4.10")
 
-    def test_commercial_run_to_preview_uses_only_approved_depot_files(self):
+    @contextmanager
+    def commercial_fixture(self, demo=False):
         # Synthetic fixture. No real player is rebranded, signed, launched or sent.
         for name in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs"):
             (self.root / name).mkdir()
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
         (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.1")
         (self.root / "Docs/First-journey.txt").write_text("guide")
-        builds = self.root / "Builds"
+        (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
+        builds = self.root / ("SteamDemo" if demo else "Steam")
         records, out = builds / "Verification", builds / "Preview"
-        with patch.object(release, "ROOT", self.root), patch("builtins.print"):
+        ids = {"NSJ_STEAM_APP_ID": "90000", "NSJ_STEAM_DEMO_APP_ID": "90010"}
+        app = ids["NSJ_STEAM_DEMO_APP_ID" if demo else "NSJ_STEAM_APP_ID"]
+        with patch.object(release, "ROOT", self.root), patch("builtins.print"), patch.dict(os.environ, ids):
             release.begin(builds)
             stamp = time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime())
             for mode, assembly in release.TESTS.items():
@@ -182,7 +193,7 @@ class ReleaseChecks(unittest.TestCase):
             (data / "Managed").mkdir()
             self.player_metadata(data, "0.4.1")
             (base / "Licenses").mkdir()
-            (base / "First-journey.txt").write_text("guide")
+            (base / release.guide_name(demo)).write_text("solo guide" if demo else "guide")
             for file in [base / (release.GAME + ".exe"), base / "UnityPlayer.dll",
                          base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
                          data / "Plugins/x86_64/steam_api64.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
@@ -191,14 +202,20 @@ class ReleaseChecks(unittest.TestCase):
             for name in ("Managed/Mirror.dll", "Managed/FizzySteamworks.dll", "Managed/com.rlabrecque.steamworks.net.dll",
                          "level0", "resources.assets", "boot.config"):
                 (data / name).write_bytes(b"fixture")
-            (data / "StreamingAssets/nsj-steam.txt").write_text("90000")
+            (data / "StreamingAssets/nsj-steam.txt").write_text(app)
             assembly = data / "Managed/Shiosai.dll"
-            assembly.write_bytes("nsj-steam.txt".encode("utf-16-le"))
+            assembly.write_bytes(release.DEMO_PREFIX if demo else "nsj-steam.txt".encode("utf-16-le"))
             (records / "SteamWindows.json").write_text(json.dumps({
-                "appId": "90000", "platform": "Windows", "version": "0.4.1",
+                "appId": app, "platform": "Windows", "version": "0.4.1",
                 "unity": "6000.7.0f1", "assemblySha256": release.checksum(assembly)}))
-            args = argparse.Namespace(command="steam", builds=builds, windows_only=True, out=out,
-                                      app_id="90000", windows_depot="90001", mac_depot=None, upload_script=False)
+            args = argparse.Namespace(command="steam-demo" if demo else "steam", builds=builds,
+                                      windows_only=True, out=out, app_id=app, windows_depot="90011" if demo else "90001",
+                                      mac_depot=None, upload_script=False)
+            yield args, data
+
+    def test_commercial_run_to_preview_uses_only_approved_depot_files(self):
+        with self.commercial_fixture() as (args, data):
+            builds, out = args.builds, args.out
             release.stage(args)
             release.verify(out)
             self.assertFalse((out / "scripts/app_upload.vdf").exists())
@@ -210,6 +227,114 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Unexpected depot document"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
+
+    def test_steam_demo_cli_stages_preview_then_optional_candidate(self):
+        with self.commercial_fixture(demo=True) as (args, data):
+            out = args.out
+            argv = ["steam_release.py", "steam-demo", "--builds", str(args.builds), "--windows-only",
+                    "--windows-depot", args.windows_depot, "--out", str(out)]
+            with patch("sys.argv", argv + ["--u"]), patch("sys.stderr"), self.assertRaises(SystemExit):
+                release.main()
+            self.assertFalse(out.exists())
+            with patch("sys.argv", argv):
+                release.main()
+            release.verify(out)
+            info = json.loads((out / "manifest.json").read_text())
+            self.assertEqual(("steam-demo", "90000", "90010", {"Windows": "90011"}),
+                             (info["edition"], info["fullAppId"], info["appId"], info["depots"]))
+            preview = (out / "scripts/app_preview.vdf").read_text()
+            self.assertIn('"Preview" "1"', preview)
+            self.assertIn('"AppID" "90010"', preview)
+            self.assertIn("Next Station Japan Demo 0.4.1", preview)
+            self.assertNotIn("90000", preview)
+            self.assertNotIn("SetLive", preview)
+            self.assertFalse((out / "scripts/app_upload.vdf").exists())
+            with zipfile.ZipFile(out / "Next-Station-Japan-Demo-Windows-x64.zip") as z:
+                self.assertEqual(z.read("Windows/Demo-journey.txt"), b"solo guide")
+                self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90010")
+                self.assertNotIn("Windows/First-journey.txt", z.namelist())
+            with self.assertRaisesRegex(release.Invalid, "Already exists"):
+                release.stage(args)
+            args.out = args.builds / "Candidate"
+            args.upload_script = True
+            release.stage(args)
+            with patch.dict(os.environ, {}, clear=True):
+                release.verify(args.out)
+            upload = (args.out / "scripts/app_upload.vdf").read_text()
+            self.assertEqual(preview.replace('"Preview" "1"', '"Preview" "0"'), upload)
+            info["fullAppId"] = info["appId"]
+            (out / "manifest.json").write_text(json.dumps(info))
+            with self.assertRaisesRegex(release.Invalid, "distinct"):
+                release.verify(out)
+
+    def test_steam_demo_mac_requires_separate_receipt_and_commercial_signing_checks(self):
+        with self.commercial_fixture(demo=True) as (args, source), patch.object(release, "check_mac") as signing:
+            records = args.builds / "Verification"
+            base = args.builds / "macOS"
+            app = base / (release.GAME + ".app")
+            data = app / "Contents/Resources/Data"
+            shutil.copytree(source, data)
+            self.player_metadata(data, "0.4.1", target=2)
+            (base / "Licenses").mkdir()
+            (base / "Demo-journey.txt").write_text("solo guide")
+            with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
+                release.commercial_run(records, ["Windows", "macOS"])
+            receipt = json.loads((records / "SteamWindows.json").read_text())
+            mac = records / "SteammacOS.json"
+            mac.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(release.Invalid, "receipt mismatch"):
+                release.validate_player(base, "macOS", args.app_id, records, "0.4.1", demo=True)
+            signing.assert_not_called()
+            mac.write_text(json.dumps(dict(receipt, platform="macOS")))
+            release.commercial_run(records, ["Windows", "macOS"])
+            release.validate_player(base, "macOS", args.app_id, records, "0.4.1", demo=True)
+            signing.assert_called_once_with(app, True, "0.4.1")
+
+    def test_steam_demo_requires_both_assigned_ids_and_disallows_overrides(self):
+        with self.commercial_fixture(demo=True) as (args, _):
+            for full, demo, override, depot in [
+                (None, "90010", "90010", "90011"), ("90000", None, "90010", "90011"),
+                ("480", "90010", "90010", "90011"), ("90000", "480", "480", "90011"),
+                ("90010", "90010", "90010", "90011"), ("90000", "90010", "90000", "90011"),
+                ("90000", "90010", "90010", "90000"), ("90000", "90010", "90010", "90010"),
+            ]:
+                env = {k: v for k, v in (("NSJ_STEAM_APP_ID", full), ("NSJ_STEAM_DEMO_APP_ID", demo)) if v}
+                args.app_id, args.windows_depot = override, depot
+                with self.subTest(ids=(full, demo, override, depot)), patch.dict(os.environ, env, clear=True):
+                    with self.assertRaises(release.Invalid):
+                        release.stage(args)
+                    self.assertFalse(args.out.exists())
+
+    def test_steam_demo_rejects_full_game_qa_or_mixed_builds(self):
+        with self.commercial_fixture(demo=True) as (args, data):
+            marker = data / "StreamingAssets/nsj-steam.txt"
+            code = data / "Managed/Shiosai.dll"
+            receipt = args.builds / "Verification/SteamWindows.json"
+            report = json.loads(receipt.read_text())
+            for path, bad, reason in [
+                (marker, b"90000", "App ID mismatch"),
+                (marker, b"", "Missing or empty"),
+                (receipt, json.dumps(dict(report, appId="90000")).encode(), "receipt mismatch"),
+                (code, "nsj-steam.txt".encode("utf-16-le"), "NSJ_OTEMACHI_DEMO"),
+                (code, release.DEMO_PREFIX + b"other build", "receipt mismatch"),
+                (code, release.DEMO_PREFIX + "nsj-steam.txt".encode("utf-16-le"), "NSJ_STEAM_RELEASE"),
+                (code, release.DEMO_PREFIX + "-nsj-host".encode("utf-16-le"), "NSJ_STEAM_RELEASE"),
+                (code, release.DEMO_PREFIX + "-nsj-lab".encode("utf-16-le"), "Network lab"),
+                (data.parent / "Demo-journey.txt", b"guide", "Outdated player guide"),
+            ]:
+                original = path.read_bytes()
+                path.write_bytes(bad)
+                with self.subTest(reason=reason), self.assertRaisesRegex(release.Invalid, reason):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+                path.write_bytes(original)
+            args.command = "demo"
+            with self.assertRaisesRegex(release.Invalid, "Steam identity"):
+                release.stage(args)
+            args.command = "steam-demo"
+            receipt.unlink()
+            with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
+                release.stage(args)
 
     def test_mac_version_and_executable_checked_before_running_platform_tools(self):
         (self.root / "Contents").mkdir()
