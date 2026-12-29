@@ -29,21 +29,31 @@ Choose **Transfer tickets** before starting a stamp journey. Alight at both the 
 
 Complete any of the eight transfer tickets in the offline demo to earn your first transfer stamp. Open **Transfer tickets** with **K**, then choose **Full game preview** or press **P**. If you have a transfer or a paper ticket in progress, finish that journey first.
 
-Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. The first three photographs follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. The fourth returns to Suidōbashi, where a friend waves beside the yellow train.
+Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. The three photographs follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda.
 
 ![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
 
-![A friend waves from Suidōbashi on page four of the preview](TravelTogether.png)
+Page four, **Five places to change trains**, shows one ticket per interchange. Read the middle station in each row to find the walk. The first row is playable in both editions. The full game adds four more places to change on foot. You can already ride through Tokyo Station on the Marunouchi Line in the demo.
 
-Choose **What’s included?** beneath any photograph, press **D** or use the top controller face button (**Y**). **Back**, **Esc** or controller **B** returns to the same photo. Go back once more to return to the selected ticket.
+![Five transfer examples on page four. The first row shows Tokyo to Hibiya via Ōtemachi. The four lower rows show the extra walks in the full game.](TransferGuide.png)
+
+| Ticket | Walk | What to look for | Availability |
+| --- | --- | --- | --- |
+| 02 | Ōtemachi · M → C | Green rings to track 5 | Demo and full game |
+| 09 | Shinjuku · M → S | West Exit and 新線 gates | Full game |
+| 11 | Ōchanomizu · JB → JC | Track 3 to 4 on one island | Full game |
+| 13 | Tokyo · M → JO | Escalator to the B5 platform | Full game |
+| 15 | Akasaka-mitsuke · M → G | Upper platform | Full game |
+
+From any page choose **What’s included?**, press **D** or use the top controller face button (**Y**). **Back to preview**, **Esc** or controller **B** returns to the same page. Go back once more to return to the selected ticket.
 
 The five stations on the right illustrate how the journal counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. Each earns its own service stamp. The full game offers 12 subway services, including two branches, and 17 other rail services.
 
 ![What’s included? The local stops at all five stations. The rapid stops only at Ōchanomizu and Yotsuya on this section.](TicketDetails.png)
 
-Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. The album grants no trial, additional ticket or stamp. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The originals stay in the demo. The planned private ride requires a full copy for each friend, with separate progress. The demo stays offline.
+Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The originals stay in the demo. The demo stays offline.
 
-The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. The 0.7.6 [Mac preview check](../Tools/check_journey11.py) produced 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. Their hashes match `Builds/DetailTest/Cards/report.json`. The 0.7.5 set remains under `Builds/StampTest/Cards/`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs). For 0.7.7, compare the [Mac preview check](../Tools/check_journey11.py) with `Builds/EnamelTest/Cards/report.json`. Expect 51 views at 1920 × 1080, covering the English selector plus three photos, the transfer guide and the details screen in ten languages. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

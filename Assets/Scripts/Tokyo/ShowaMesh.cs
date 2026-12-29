@@ -10,7 +10,7 @@ namespace Shiosai
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
             Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, GuidePlate=38, Paving=39, Print=40,
-            Coping=44, Map=64;
+            Coping=44, PaintedPanel=45, AlloyPanel=46, Waistband=47, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {
@@ -114,8 +114,37 @@ namespace Shiosai
         {
             int first=uv.Count;
             Box(0,.006f,0,2.72f,.015f,length,0x936f53,Vinyl);
+            DoorLayout(first,route);
+        }
+
+        // The enamel, brushed aluminium and painted belt share one projection.
+        // Feed the shader the actual bay spacing, including on adjacent trains.
+        public void CoachPanel(TokyoLine route,float x,float y,float z,float width,float height,float depth,
+            int colour,bool stripe=false)
+        {
+            int first=uv.Count;
+            int finish=stripe?Waistband:colour==0xbcbfbb?AlloyPanel:PaintedPanel;
+            Box(x,y,z,width,height,depth,colour,finish);
+            DoorLayout(first,route);
+        }
+
+        void DoorLayout(int first,TokyoLine route)
+        {
             var layout=new Vector2(-route.Door(0),route.Door(1)-route.Door(0));
             for(int j=first;j<uv.Count;j++)uv[j]=layout;
+        }
+
+        public void Sill(int side,float z,float span)
+        {
+            // A folded drip edge just below the rubber gasket. Break it at
+            // each doorway, inside the stainless reveals. The black return
+            // under the folded edge remains visible from the platform.
+            Box(side*1.486f,.882f,z,.014f,.012f,span-.106f,0x4a423a,Steel);
+            Box(side*1.493f,.897f,z,.026f,.022f,span-.096f,Nickel,Bright);
+            Box(side*1.505f,.902f,z,.008f,.009f,span-.104f,0xdbd8cb,Bright);
+            // Recessed kick strip at the bottom of each bay.
+            Box(side*1.487f,.052f,z,.016f,.023f,span-.125f,0x665f55,Steel);
+            Box(side*1.493f,.066f,z,.009f,.008f,span-.126f,Aluminium,Bright);
         }
 
         public void Handhold(float x,float z,bool moving)

@@ -288,6 +288,21 @@ namespace Shiosai
             if(!matching || limit!=SteamLobbyPolicy.Capacity || count>limit)return "incompatible";
             return count==limit?"roomFull":null;
         }
+
+        // Search filters describe the room at query time. A public selection
+        // (including a full-room retry) needs its own metadata acknowledgement
+        // before Steam may disclose the passenger's membership to that room.
+        public bool ResolveListing(double now,bool selected,
+            Func<ulong,(bool? world,int limit,int count)> inspect,out string problem)
+        {
+            ulong target=Target;
+            if(!Resolve(now,out problem))return false;
+            if(problem==null)problem=ListingProblem(selected,inspect(target));
+            return true;
+        }
+
+        public static string ListingProblem(bool selected,(bool? world,int limit,int count) listing)=>
+            CheckDestination(listing.world==selected,listing.limit,listing.count);
     }
 
     // A refusal retains only the attempted destination. A retry always goes
@@ -323,7 +338,7 @@ namespace Shiosai
     // the passenger's newer session.
     public sealed class SteamLobbyFlow
     {
-        public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online, WaitingOwner }
+        public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online, WaitingOwner, CheckingListing }
         public enum Readiness { Waiting, Ready, Unavailable, Timeout }
         public Stage State {get;private set;}
         public int Generation {get;private set;}

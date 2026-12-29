@@ -62,6 +62,8 @@ Use a separate group for this observation in 0.7.1. Keep the preview and the pri
 3. For non-openers, offer the preview after collecting the answer. Keep these observations in a separate column. Use anonymous counts only. A second exposure is useful for legibility, never spontaneous discovery.
 4. In an exploratory group of 30 finishers, revisit placement if fewer than five open it independently. Rework the explanation if fewer than half can name a paid-only experience unaided. If most people can explain the difference and still prefer another free trip, investigate the offer before spending more. Record the sample size and quote no conversion or income estimate from this exercise.
 
+The following 0.7.2 and 0.7.3 protocols cover the earlier fourth photograph. For the current fourth page use the [five-interchange guide check](#five-interchange-guide-in-077). Keep results separate across versions.
+
 ### Four-page preview in 0.7.2
 
 Use the same two-minute observation and decision rules above with **30 new finishers**. Keep this group separate from the three-page version, the price study and any shared ride. The [two screenshot reviews](Commercial.md#a-private-ride-in-the-072-preview) and the 41 automated captures count as zero participants.
@@ -110,6 +112,19 @@ Use the earlier placement checks of five unaided preview opens and 15 unaided ex
 For a 0.7.6 repeat, keep the questions unchanged and record the tested version. The first row now says **Rail services**. Wait until after the rider answers before showing the [local and rapid example](Ochanomizu.md#preview-ticket-11-in-the-demo). Count a correct explanation of the service total separately from finding the copy action. If a [changed journal closes the review](DemoStamps.md#if-the-review-closes), record the interruption separately and ask permission before restarting. Keep results from the earlier **Lines** wording separate.
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
+
+### Five-interchange guide in 0.7.7
+
+Use a fresh group of 30 first-time finishers and the same two minutes of free choice after ticket 02. Keep the controller and keyboard available. Do not point to the preview, a page number or the details button. A rider can reach the guide with one left arrow from the first photo.
+
+1. Count returns to the ticket book, preview openings, visits to **Five places to change trains**, details openings and starts of another ticket separately over all finishers. Note whether the details opened from a photograph or the guide. A page seen only after a hint goes in a separate tally.
+2. Ask “Where could you change trains on foot today? What would you gain in the full game?” Listen for Ōtemachi in both editions and four additional walks. Record how many of the [other interchanges](Ochanomizu.md#preview-ticket-11-in-the-demo) the rider can name unaided.
+3. Only after that answer, ask “What could you do at Tokyo Station in each version?” Score recognition of the demo train ride separately from the full game's walking transfer. If a rider thinks that viewing a pictured stamp unlocks a ticket or adds to the journal, count that misunderstanding separately.
+
+4. Show the [offline copy screen](DemoStamps.png) after the unaided answers. Ask “Which journal gets these stamps? What would you find if you opened the game on a different computer?” Record the recipient and the second-computer expectation separately. For this screen, the correct destination is the local offline guest on this computer. The demo keeps its stamps. A Steam account on another computer does not receive this offline copy.
+5. Before recruitment, set a minimum of 24 of 30 correct on both the free transfer and the four added walks, and 27 of 30 correct on the offline recipient and second computer. Count unanswered questions as misses. These are proposed internal thresholds for revising the wording. They do not establish willingness to pay. If either falls short, revise the relevant screen and try it with a fresh group before starting the price study.
+
+Report both guide discovery among all finishers and comprehension among unaided guide viewers, with counts and denominators. Keep prompt-assisted answers separate. These observations measure understanding of the offer. Use separate participants for price and invitation studies.
 
 ## Solo price study
 

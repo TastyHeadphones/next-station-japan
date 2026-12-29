@@ -83,7 +83,7 @@ def _compare(view, label, rect, first, second, digests=(None, None)):
     # Discount one-code rounding noise and isolated specks. Only 0.1% of
     # the strip has to respond, so subtle reflections can still pass.
     if changed * 1000 < pixels:
-        region = "platform" if label == "platform" else "floor"
+        region = "floor" if label == "carriage" else label
         raise RuntimeError(f"{view} {region} unchanged for {label}: {changed}/{pixels} pixels changed by >=2")
     result = {"mean_abs_rgb": total / (3*pixels), "changed_pixels": changed,
               "changed_fraction": changed / pixels}
@@ -105,20 +105,29 @@ def inspect_floor(folder, line):
             "detail": compare("detail", "plain", "lit")}
 
 
-def _paired_views(before, after, edge):
+def _paired_views(before, after, edge=False, livery=False):
     previous, current = [json.loads((root / "report.json").read_text()) for root in (before, after)]
     keys = [line + i for line in STRIPS for i in "01"]
-    label = "platform" if edge else "carriage"
+    label = "livery" if livery else "platform" if edge else "carriage"
     for field in ("resolution", "renderer", "method", "views"):
         if previous[field] != current[field]:
             raise RuntimeError(f"Mismatched {label} {field}")
     option, marker = ("edge", "edge=") if edge else ("saloon", "doors=")
+    if livery:
+        option, marker = "livery", "livery="
     if len(current["views"]) != len(keys) or any(not row.startswith(f"[WindowTest] {key} {marker}")
                                                  for key, row in zip(keys, current["views"])):
         raise RuntimeError(f"Expected --{option} camera records")
     changes = {}
     for key in keys:
-        if edge:
+        if livery:
+            # Face the body between the door jambs, then look along the
+            # belt line. The Marunouchi train is on the opposite side.
+            if key[1] == "0":
+                rect = (728, 560, 1320, 876)
+            else:
+                rect = (1032, 810, 1296, 1024) if key == "M1" else (240, 626, 720, 862)
+        elif edge:
             # Threshold under the nearest open door, or vents above the destination board.
             if key[1] == "0":
                 rect = (832, 520, 1088, 736)
@@ -133,7 +142,7 @@ def _paired_views(before, after, edge):
             raise RuntimeError(f"Missing {label} capture digest for {key}")
         changes[key] = {"rect_px": list(rect), **_compare(
             key, label, rect, before / (key + ".png"), after / (key + ".png"), hashes)}
-    section = "platform" if edge else "floor"
+    section = "livery" if livery else "platform" if edge else "floor"
     return {"before": previous["version"], "after": current["version"], section: changes}
 
 
@@ -145,14 +154,20 @@ def compare_platforms(before, after):
     return _paired_views(before, after, edge=True)
 
 
+def compare_liveries(before, after):
+    return _paired_views(before, after, livery=True)
+
+
 if __name__ == "__main__":
     import argparse
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Compare two --saloon or --edge capture folders")
-    parser.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
+    parser = argparse.ArgumentParser(description="Compare two --saloon, --livery or --edge capture folders")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
+    mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     args = parser.parse_args()
-    compare = compare_platforms if args.edge else compare_carriages
+    compare = compare_liveries if args.livery else compare_platforms if args.edge else compare_carriages
     print(json.dumps(compare(args.before, args.after), indent=2))

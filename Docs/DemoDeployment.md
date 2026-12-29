@@ -63,6 +63,8 @@ For 0.7.5 and later the tool requires both the compiled `OtemachiDemo` preferenc
 
 The tool also checks the absence of local host and client flags, the demo guide, the exact demo ID in `StreamingAssets/nsj-steam.txt` and each receipt's assembly hash. Demo startup skips the full game's runtime Steam ID check. Preserve the original evidence because the offline and Steam demos can have identical gameplay assemblies.
 
+For 0.7.7, check that [Demo-journey.txt](Demo-journey.txt) carries the release version and explains the [three photos and transfer guide](SteamDeployment.md#check-the-preview-resources). After earning a transfer stamp on each target, [open the preview](WindowsQA.md#check-the-demo-preview). Verify that page four lists five places to change trains and marks only Ōtemachi as available on foot in the demo. A rollback to 0.7.6 should restore that build's fourth photo and guide. Update again and check both the new page and the original stamp.
+
 ## Review and release
 
 1. Inspect the complete manifest and depot contents for private files. Give the authorized builder `scripts/app_preview.vdf` to preview in SteamCMD. Compare the resulting file list against the two platform directories. ZIP archives, build records and scripts stay outside the depots. [SteamPipe preview behavior](https://partner.steamgames.com/doc/sdk/uploading)

@@ -38,6 +38,50 @@ namespace Shiosai.Tests
 
         static Type Model(string name)=>typeof(TokyoNetwork).Assembly.GetType("Shiosai."+name,true);
 
+        [TestCase("JX",2)]
+        [TestCase("M",3)]
+        [TestCase("T",4)]
+        public void ExteriorFinishUsesTheDoorsOfItsOwnCar(string code,int doors)
+        {
+            var line=new TokyoNetwork(false).Line(code);
+            Assert.AreEqual(doors,line.Doors);
+            var type=Model("ShowaMesh");
+            var panel=(Geometry)Activator.CreateInstance(type,new object[]{null,null});
+            var uv=(List<Vector2>)typeof(Geometry).GetField("uv",Instance).GetValue(panel);
+            var colours=(List<Color32>)typeof(Geometry).GetField("colours",Instance).GetValue(panel);
+            foreach(int finish in new[]{45,46,47})
+            {
+                int first=uv.Count;
+                type.GetMethod("CoachPanel").Invoke(panel,new object[]{
+                    line,1.45f,.44f,0f,.09f,.95f,2f,finish==46?0xbcbfbb:0x802028,finish==47});
+                Assert.Greater(uv.Count,first);
+                for(int i=first;i<uv.Count;i++)
+                {
+                    Assert.AreEqual(finish,colours[i].a);
+                    for(int j=0;j<doors;j++)
+                        Assert.AreEqual(line.Door(j),-uv[i].x+j*uv[i].y,.00001f);
+                }
+            }
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void MetalReturnsStayInsideTheWindowBay(int side)
+        {
+            var type=Model("ShowaMesh");
+            var trim=(Geometry)Activator.CreateInstance(type,new object[]{null,null});
+            type.GetMethod("Sill").Invoke(trim,new object[]{side,-4f,2.2f});
+            var points=(List<Vector3>)typeof(Geometry).GetField("positions",Instance).GetValue(trim);
+            Assert.IsTrue(points.Exists(p=>p.y>.895f && side*p.x>1.5f));
+            Assert.IsTrue(points.Exists(p=>p.y<.06f));
+            foreach(var p in points)
+            {
+                Assert.That(p.x*side,Is.InRange(1.47f,1.51f));
+                Assert.That(p.y,Is.InRange(.04f,.91f));
+                Assert.Less(Mathf.Abs(p.z+4),1.055f,"Metal overlaps the door surround");
+            }
+        }
+
         sealed class Surfaces
         {
             readonly List<(Bounds bounds,int finish)> tops=new();

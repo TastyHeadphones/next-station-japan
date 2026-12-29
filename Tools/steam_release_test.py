@@ -162,7 +162,17 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Invalid shared"):
                 release.managed_payload(path)
 
-    def player_metadata(self, data, version, target=19):
+    @staticmethod
+    def preview_resources(names):
+        keys, textures = bytearray(), bytearray()
+        for name in names:
+            key = b"journey11/" + name.lower()
+            keys.extend(struct.pack("<I", len(key)) + key)
+            textures.extend(struct.pack("<I8sIII", len(name), name, 1, 1920, 1080))
+        return keys, textures
+
+    def player_metadata(self, data, version, target=19, photos=True):
+        keys, textures = self.preview_resources((b"Local", b"Crossing", b"Rapid") if photos else ())
         (self.root / "ProjectSettings").mkdir(exist_ok=True)
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
         (data / "app.info").write_text("Shiosai Works\nNext Station: Japan")
@@ -175,6 +185,7 @@ class ReleaseChecks(unittest.TestCase):
             header.extend(b"6000.7.0f1\0" + struct.pack("<I", target) + b"\0")
             if name == "globalgamemanagers":
                 header.extend(struct.pack("<I", len(version)) + version.encode())
+                header.extend(keys)
             if name.endswith(".assets"):
                 stream = name + ".resS"
                 # Two blocks in physical order 0, 16, with padding. The
@@ -184,6 +195,7 @@ class ReleaseChecks(unittest.TestCase):
                 (data / stream).write_bytes(b"x"*48)
             if name == "resources.assets":
                 header.extend(self.text_assets())
+                header.extend(textures)
             struct.pack_into(">Q", header, 24, len(header))
             (data / name).write_bytes(header)
         managed = data / "Managed"
@@ -434,6 +446,50 @@ class ReleaseChecks(unittest.TestCase):
                 '{"names":["Shiosai.dll","Shiosai.NetworkLab.dll"]}')
             with self.assertRaisesRegex(release.Invalid, "lab"):
                 release.player_identity(self.root, "macOS", "0.4.10")
+
+    def test_preview_photo_resources_and_old_fourth_photo_rollback(self):
+        names = (b"Local", b"Crossing", b"Rapid")
+        keys, textures = self.preview_resources(names)
+        old_keys, old_textures = self.preview_resources(names + (b"Together",))
+        for platform, target in (("Windows", 19), ("macOS", 2)):
+            for version in ("0.7.6", "0.7.7"):
+                self.player_metadata(self.root, version, target, photos=False)
+                index = self.root / "globalgamemanagers"
+                assets = self.root / "resources.assets"
+                header, raw = index.read_bytes(), assets.read_bytes()
+
+                def inspect(mapping, pictures):
+                    for path, original, extra in ((index, header, mapping), (assets, raw, pictures)):
+                        contents = bytearray(original + extra)
+                        struct.pack_into(">Q", contents, 24, len(contents))
+                        path.write_bytes(contents)
+                    release.player_identity(self.root, platform, version, packaged=True)
+
+                if version == "0.7.6":
+                    inspect(old_keys, old_textures)
+                    continue
+                inspect(keys, textures)
+                for name in names:
+                    missing_keys, missing_textures = self.preview_resources(n for n in names if n != name)
+                    for mapping, pictures in ((missing_keys, textures), (keys, missing_textures)):
+                        with self.subTest(platform=platform, name=name), self.assertRaisesRegex(
+                                release.Invalid, "preview photo"):
+                            inspect(mapping, pictures)
+                for mapping, pictures in ((old_keys, textures), (keys, old_textures), (keys, textures*2),
+                                          (keys, textures[:-1])):
+                    with self.assertRaisesRegex(release.Invalid, "preview photo"):
+                        inspect(mapping, pictures)
+
+    def test_demo_preview_guide_requires_matching_version_after_photo_album_change(self):
+        path = self.root / "Demo-journey.txt"
+        heading, body = guide_fixture(demo=True).split(b"\n", 1)
+        for suffix in (b"", b" / 0.7.6"):
+            path.write_bytes(heading + suffix + b"\n" + body)
+            release.check_guide(path, "0.7.6", True, False)
+            with self.assertRaisesRegex(release.Invalid, "demo guide"):
+                release.check_guide(path, "0.7.7", True, False)
+        path.write_bytes(heading + b" / 0.7.7\n" + body)
+        release.check_guide(path, "0.7.7", True, False)
 
     def test_unity_scene_and_asset_files_need_correct_lengths_and_targets(self):
         for platform, target in (("Windows", 19), ("macOS", 2)):

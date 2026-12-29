@@ -216,10 +216,14 @@ Shader "Showa/Station and rolling stock"
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
+            int shellFinish=f;
+            bool shell=shellFinish>=45 && shellFinish<=47;
+            if(shell)f=14;
             float3 axis=_Interchange+_Riverside+_CarBody>0?i.localN:n;
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
+            bool paintFace=shell && axis.x*i.relative.x>1.39;
             bool upholstery=f==15 && _CarBody>.5 && i.uv.y>1.5;
             if(upholstery)
             {
@@ -452,7 +456,42 @@ Shader "Showa/Station and rolling stock"
                     tangent.xy=grain*float2(.052,.013);
                     roughness=.31+.17*grain.x;
                 }
-                if(_CarBody>.5 && _ShowaDetail>=2 && f==14 && abs(axis.x)>.9 && abs(i.relative.x)>1.39)
+                if(paintFace && mapped)
+                {
+                    // The rail, jamb and folded bottom edge catch dust. Project
+                    // in metres on each carriage so the marks travel with it.
+                    float jamb=nearestDoor(uv.x,i.uv)-.72;
+                    float skirt=1-smoothstep(.03,.65,uv.y);
+                    float sill=bands(uv.y-.884,23)*smoothstep(.01,.18,jamb);
+                    float reveal=bands(jamb,15);
+                    float2 runoff=MAP(_ConcreteN,uv*float2(2.17,.13)).rg-.5;
+                    float dirt=saturate((skirt*.48+sill*.49+reveal*.44+.09)
+                        *(.51+grit+runoff.x*.61));
+                    c*=1-dirt*float3(.24,.28,.31);
+                    c*=1-.20*bands(uv.y-.875,120)*step(0,jamb);
+                    float alloy=shellFinish==46?1:0;
+                    gloss=.41+alloy*.17-.1*dirt;
+                    roughness=.265+.17*dirt+.1*runoff.x;
+                    if(_ShowaDetail>=2)
+                    {
+                        float2 wrinkle=MAP(_SteelN,uv*float2(.46,.23)).rg-.5;
+                        tangent.xy+=wrinkle*float2(.047,.074);
+                        tangent.x+=runoff.x*.031;
+                        // Pressed flutes below the line band stop at the doors.
+                        // Fade before their period is smaller than four pixels.
+                        float relief=alloy*smoothstep(.02,.14,jamb)*(1-smoothstep(.008,.02,pixel.y))
+                            *smoothstep(.11,.15,uv.y)*(1-smoothstep(.44,.48,uv.y));
+                        float wave=sin((uv.y-.127)*87.26646);
+                        tangent.y+=.113*relief*wave;
+                        c*=1+relief*(.042*wave-.05*saturate(-wave));
+                        float brush=MAP(_ConcreteN,uv*float2(.19,8.3)).g-.5;
+                        tangent.y+=brush*alloy*.096*resolved;
+                        roughness+=.17*brush*alloy*resolved;
+                        // Slight raised edge on the enamel stripe.
+                        if(shellFinish==47)tangent.y+=.052*resolved*(bands(uv.y-.599,102)-bands(uv.y-.775,102));
+                    }
+                }
+                else if(_CarBody>.5 && _ShowaDetail>=2 && f==14 && abs(axis.x)>.9 && abs(i.relative.x)>1.39)
                 {
                     // Small waves in the pressed skin bend strip reflections.
                     // Lower panels take more road dust than the window band.
@@ -1081,6 +1120,18 @@ Shader "Showa/Station and rolling stock"
                 probe+=float3(.36,.354,.315)*band;
                 float source=_Interchange>0?1:saturate(atStop+inside+(1-under)*_Day);
                 float pigment=1-metalWeight*.34;
+                if(paintFace && _ShowaDetail>=2)
+                {
+                    // Project the platform tubes and warm tile onto the pressed
+                    // skin. As the view turns toward the vanishing point the
+                    // reflections follow the viewer down the length of the car.
+                    float3 ray=TransformWorldToObjectDir(r,false);
+                    float reach=max(.18,abs(ray.x));
+                    float strip=softBand((3.27-uv.y)*reach-1.61*ray.y,.082+.33*roughness);
+                    float pavement=smoothstep(.03,.58,-ray.y);
+                    probe+=atStop*(float3(.73,.72,.63)*strip+float3(.21,.164,.117)*pavement);
+                    if(shellFinish==46)pigment=.87;
+                }
                 if(_CarBody>.5 && f==17 && inside>0)
                 {
                     // Project the silver fittings onto the car's own walls.

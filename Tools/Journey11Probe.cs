@@ -79,15 +79,16 @@ namespace Shiosai
             }
             yield return Tap(Key.D);
             yield return Shot("selector",0);
-            string[] photos={"Local","Crossing","Rapid","Together"};
+            string[] photos={"Local","Crossing","Rapid"};
             Check(!PreviewJourney11(-1) && !PreviewJourney11(5) && Journey11Page==0,"invalid page admitted");
             Check(Words.Codes.Length==10,"language count");
             for(int i=0;i<Words.Codes.Length;i++)
             {
                 Text.Choose(i);
                 foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid",
-                    "journeyTogether","journeyCopies","journeyDetails","journeyRoutes","journeyNetwork",
-                    "journeyDemo","journeySample","journeyPrivate","journeyExample","journeyPhotos",
+                    "journeyThrough","journeyWalk","journeyDetails","journeyRoutes","journeyNetwork",
+                    "journeyDemo","journeySample","journeyTransfers","journeyBoth","journeyFull","journeyPreviewBack",
+                    "journeyGreen","journeyWest","journeyIsland","journeyArcade","journeyUpper",
                     "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 yield return Tap(Key.P);
@@ -103,7 +104,9 @@ namespace Shiosai
                         journeyPhoto.width==1920 && journeyPhoto.height==1080,"incorrect photo "+photos[j]);
                     yield return Shot(Words.Codes[i]+"-"+photos[j],j+1);
                 }
-                var photo=journeyPhoto;
+                yield return Tap(Key.RightArrow);
+                Check(!journeyPhoto && Journey11Page==4 && PreviewJourney11(4),"expected printed transfer guide");
+                yield return Shot(Words.Codes[i]+"-Transfers",4);
                 yield return Tap(Key.D);
                 yield return Shot(Words.Codes[i]+"-Details",4,true);
                 Check(!steam && !SharedClock && !HasInvitation && !InLobby,"preview attempted online access");
@@ -111,7 +114,7 @@ namespace Shiosai
                 Unchanged(4,true);
                 yield return Tap(Key.Escape);
                 Unchanged(4);
-                Check(journeyPhoto==photo,"details lost the selected photograph");
+                Check(!journeyPhoto,"details left the transfer guide");
                 yield return Tap(Key.Enter);
                 Unchanged(4);
                 yield return Tap(Key.LeftArrow);
@@ -155,7 +158,9 @@ namespace Shiosai
             Check(Journey11Page==0 && !Journey11Details && !journeyPhoto,"guide left open on page change");
             Show(Page.Tickets);
             Unchanged(0);
-            Check(!StartTicket(11) && StartTicket(2),"demo ticket limits");
+            for(int i=1;i<5;i++)
+                Check(!StartTicket(TransferExample(i).number),"printed ticket became playable");
+            Check(StartTicket(2),"demo ticket limits");
             Show(Page.Tickets);
             var active=CurrentTicket;
             yield return Tap(Key.P);

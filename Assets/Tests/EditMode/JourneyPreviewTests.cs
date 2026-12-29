@@ -43,12 +43,11 @@ namespace Shiosai.Tests
         [Test]
         public void PreviewCountsServicePatternsInEveryLanguage()
         {
-            // Local and rapid services can share tracks. The short footer and
-            // private ride caption must use the same unit as the details page.
+            // Local and rapid services can share tracks. Use the same unit on both views.
             string[] services={"services","运营路线","маршрут","servicios","serviços",
                                "Verbindungen","dessertes","系統","połączeń","운행 계통"};
             Assert.That(services.Length,Is.EqualTo(Words.Codes.Length));
-            foreach(string key in new[]{"journeyScope","journeyRoutes","journeyTogether"})
+            foreach(string key in new[]{"journeyScope","journeyRoutes"})
             {
                 var values=Translations(key);
                 for(int i=0;i<values.Length;i++)
@@ -100,12 +99,15 @@ namespace Shiosai.Tests
             string[] device={"this device","本机","этом устройстве","este dispositivo","neste dispositivo",
                              "diesem Gerät","cet appareil","この端末","tym urządzeniu","이 기기"};
             Assert.That(device.Length,Is.EqualTo(Words.Codes.Length));
-            foreach(string key in new[]{"journeyStamps","demoImportShared"})
+            string[] login={"same computer login","同一用户","тем же пользователем","mismo usuario",
+                            "mesmo usuário","demselben Benutzerkonto","Même compte","同じユーザー",
+                            "tym samym koncie","같은 사용자"};
+            var source=Translations("demoImportShared");
+            var preview=Translations("journeyStamps");
+            for(int i=0;i<preview.Length;i++)
             {
-                var values=Translations(key);
-                for(int i=0;i<values.Length;i++)
-                    Assert.That(values[i].IndexOf(device[i],StringComparison.OrdinalIgnoreCase),
-                        Is.GreaterThanOrEqualTo(0),key+" "+Words.Codes[i]);
+                StringAssert.Contains(device[i].ToLowerInvariant(),source[i].ToLowerInvariant(),Words.Codes[i]);
+                StringAssert.Contains(login[i],preview[i],Words.Codes[i]);
             }
             foreach(var warning in Translations("demoImportWarn"))
                 StringAssert.Contains("Steam Cloud",warning);
@@ -131,22 +133,43 @@ namespace Shiosai.Tests
         }
 
         [Test]
-        public void PrivateRideScopeIncludesBothWorldsAndDistinguishesTheExample()
+        public void PrintedExamplesMatchPlayableJourneysWithoutExpandingDemoAccess()
         {
-            var network=new TokyoNetwork(false);
-            var book=new TravelJournal(network);
-            var standard=new RideScope(SampleTrip.Mode.Standard);
-            Assert.That(standard.CanJoin(true) && standard.CanJoin(false));
-            Claims("journeyTogether",network.Lines.Count,book.Tickets.Length);
-            Claims("journeyExample",book.Tickets.Single(t=>t.Id=="suidobashi-kanda").Ordinal);
-            foreach(var title in Translations("journeyPrivate"))StringAssert.Contains("Steam",title);
-            string[] coast={"Shiosai","潮彩","Сиосай","Shiosai","Shiosai","Shiosai","Shiosai","潮彩","Shiosai","시오사이"};
-            foreach(string key in new[]{"journeySample","journeyTogether"})
+            var full=TransferTickets.All(new TokyoNetwork(false));
+            var demo=TransferTickets.All(new TokyoNetwork(true));
+            string Name(TokyoStop stop)=>stop.Name+"|"+stop.Roman;
+            int[] numbers={2,9,11,13,15};
+            for(int i=0;i<numbers.Length;i++)
             {
-                var values=Translations(key);
-                Assert.That(values.Length,Is.EqualTo(coast.Length));
-                for(int i=0;i<values.Length;i++)StringAssert.Contains(coast[i],values[i],Words.Codes[i]);
+                var row=Journey.TransferExample(i);
+                var t=full.Single(ticket=>ticket.Ordinal==numbers[i]);
+                Assert.That(row.number,Is.EqualTo(t.Ordinal));
+                Assert.That(row.origin,Is.EqualTo(Name(t.First.Stops[t.Origin])));
+                Assert.That(row.hub,Is.EqualTo(Name(t.First.Stops[t.FirstHub])));
+                Assert.That(row.hub,Is.EqualTo(Name(t.Second.Stops[t.SecondHub])));
+                Assert.That(row.destination,Is.EqualTo(Name(t.Second.Stops[t.Destination])));
+                Assert.That((row.first,row.second),Is.EqualTo((t.First.Code,t.Second.Code)));
+                Assert.That((row.firstInk,row.secondInk),Is.EqualTo((t.First.Colour,t.Second.Colour)));
+                Assert.That(Translations(row.tip).Any(string.IsNullOrWhiteSpace),Is.False);
+                Assert.That(demo.Any(ticket=>ticket.Id==t.Id),Is.EqualTo(i==0));
+                Assert.That(row.number<=TransferTickets.DemoTotal,Is.EqualTo(i==0));
             }
+            Claims("journeyWalk",full.Select(t=>t.First.Stops[t.FirstHub].Name).Distinct().Count()-1);
+        }
+
+        [Test]
+        public void TransferGuideKeepsShiosaiInBothEditionsAndMakesNoSteamPromises()
+        {
+            string[] coast={"Shiosai","潮彩","Сиосай","Shiosai","Shiosai","Shiosai","Shiosai","潮彩","Shiosai","시오사이"};
+            var sample=Translations("journeySample");
+            for(int i=0;i<sample.Length;i++)StringAssert.Contains(coast[i],sample[i],Words.Codes[i]);
+            foreach(string key in new[]{"journeyTransfers","journeyWalk","journeyThrough","journeyBoth","journeyFull",
+                                        "journeyPreviewBack","journeyTickets","journeyStamps","journeySample"})
+                foreach(var translation in Translations(key))
+                {
+                    Assert.That(string.IsNullOrWhiteSpace(translation),Is.False,key);
+                    StringAssert.DoesNotContain("Steam",translation,key);
+                }
         }
     }
 }

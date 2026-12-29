@@ -174,6 +174,10 @@ The player runs silently at 1920 × 1080 with Ultra quality, a 50° field of vie
 
 In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than patches of the background. The first comparison at Low had a small difference on Chiyoda, averaging 0.57 levels per channel on a scale of 0 to 255. The same difference appeared between two captures of 0.6.2. Each of the four new Low images then matched the second 0.6.2 run byte for byte. The crop bounds, channel differences and Low checksums are in `Builds/SignalTest/Verification/Lighting.json`.
 
+### Outside the carriages
+
+In 0.7.7 the [side panels and sills](Coachwork.md) respond to the station lighting. Stand clear of the doorway and follow the length of the train. Try **Balanced** to see grime at the seams, then **High** to add relief to the alloy panels. Use **Settings → Graphics** and hold **Space** or the right trigger to compare the same scene.
+
 ### Inside the carriages
 
 Under **Settings → Graphics**, select **High** or **Ultra** and board a train at Ōtemachi. Face down the aisle, then turn towards the first seat by an open door. The wear on the floor runs both along the aisle and across each threshold. The shadows stop at the ends of the benches. Look for the shadow at the foot of each rail and the highlight on the rolled edge of the seat. The finishes and wear are artistic estimates. No photograph establishes that exact pattern in October 1980.
@@ -207,7 +211,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/DetailTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/EnamelTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -230,6 +234,19 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+**0.7.7 on the development Mac.** The hidden Metal player ran at 1280 × 720 with Busy crowds, the HUD hidden and no frame cap. Each cell gives the median and 95th percentile in milliseconds across 120 intervals after 36 warm-up frames. This test records the time between updates while panning the camera. It includes CPU scheduling and does not establish visible frame rate or sustained performance.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.86 / 2.74 | 1.17 / 1.58 | 0.85 / 1.01 | 0.84 / 1.01 |
+| Balanced | 4.02 / 4.85 | 2.18 / 3.16 | 1.48 / 1.70 | 1.37 / 1.58 |
+| High | 4.94 / 5.79 | 2.76 / 3.74 | 1.87 / 2.07 | 1.74 / 1.95 |
+| Ultra | 6.19 / 7.24 | 4.25 / 5.49 | 3.38 / 3.61 | 3.11 / 3.42 |
+
+The platform was the slowest of the four short pans at every preset. For the raw samples see `Builds/EnamelTest/Verification/Timings.json`. Test the same journey in a visible window on target hardware before setting minimum specifications.
+
+A separate capped menu test at High showed 4 FPS in the first English screenshot during concurrent builds and 57 FPS when repeated with the editors closed. These are two individual readings. They do not isolate the effect of rendering quality. Both sets of ten localized screens are in `Builds/EnamelTest/GraphicsUnderLoad` and `Builds/EnamelTest/Graphics`. Both runs restored the prior window after cancellation and timeout and retained the confirmed settings through a restart.
 
 These are 0.5.1 frame intervals in milliseconds. The native Metal test player ran hidden at 1280 × 720, with Busy crowds and the HUD hidden. Each cell gives the median and 95th percentile from 120 uncapped intervals after 36 warm-up frames.
 

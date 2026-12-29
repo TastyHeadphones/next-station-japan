@@ -33,6 +33,7 @@ namespace Shiosai
         readonly SteamLobbyFlow room=new();
         readonly SteamInvitePreview invitePreview=new();
         readonly SteamInviteCheck inviteCheck=new();
+        readonly SteamInviteCheck listingCheck=new();
         readonly List<CSteamID> matches=new();
         readonly List<IDisposable> steamCallbacks=new();
         readonly List<NetworkConnectionToClient> revoked=new();
@@ -164,6 +165,7 @@ namespace Shiosai
                 if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
                 invitePreview.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
                 inviteCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
+                listingCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
             }));
 #endif
         }
@@ -270,9 +272,10 @@ namespace Shiosai
 #endif
 
         string RideModeLabel(bool tokyo)=>tokyo?"Tokyo 1980":L("route");
-        string LobbyDescription(CSteamID id)
+        string LobbyDescription(CSteamID id,bool? offered=null)
         {
-            bool tokyo=SteamMatchmaking.GetLobbyData(id,"mode")==SteamLobbyPolicy.Mode(true);
+            // Keep the route label tied to the passenger's selection.
+            bool tokyo=offered??TokyoLobby;
             int count=SteamMatchmaking.GetNumLobbyMembers(id);
             // Give rooms a short identifier without publishing personas or account IDs.
             string code=(id.m_SteamID&0xffff).ToString("X4",CultureInfo.InvariantCulture);
@@ -292,7 +295,7 @@ namespace Shiosai
                 string who=inviter==CSteamID.Nil?"Steam":
                     PassengerName(Filter(SteamFriends.GetFriendPersonaName(inviter),inviter.m_SteamID,true));
                 return SteamInvitePreview.Matches(offeredWorld,InvitationWorld(invited))?
-                    who+"    "+LobbyDescription(invited):L("incompatible");
+                    who+"    "+LobbyDescription(invited,offeredWorld):L("incompatible");
             }
         }
 
@@ -550,7 +553,7 @@ namespace Shiosai
             for(int i=0;i<result.m_nLobbiesMatching && matches.Count<4;i++)
             {
                 CSteamID id=SteamMatchmaking.GetLobbyByIndex(i);
-                if(id.IsValid() && id.IsLobby() && SteamMatchmaking.GetLobbyData(id,"mode")==SteamLobbyPolicy.Mode(TokyoLobby))
+                if(id.IsValid() && id.IsLobby() && SteamInviteCheck.ListingProblem(TokyoLobby,Listing(id.m_SteamID))==null)
                     matches.Add(id);
             }
             status=matches.Count>0?null:"empty";
@@ -559,7 +562,43 @@ namespace Shiosai
         void Join(CSteamID id,bool? accepted=null)
         {
             if(!CanStart() || !id.IsValid() || !id.IsLobby() || lobby==id || (!accepted.HasValue && !matches.Contains(id)))return;
-            BeginJoin(id,accepted);
+            if(accepted.HasValue)BeginJoin(id,accepted);
+            else RefreshListing(id);
+        }
+
+        (bool? world,int limit,int count) Listing(ulong target)
+        {
+            var id=new CSteamID(target);
+            return (InvitationWorld(id),SteamMatchmaking.GetLobbyMemberLimit(id),SteamMatchmaking.GetNumLobbyMembers(id));
+        }
+
+        void RefreshListing(CSteamID target)
+        {
+            if(SampleTrip.Active || online || InLobby || Page!=Page.Together)return;
+            StopNetwork();
+            double now=Time.unscaledTimeAsDouble;
+            room.Enter(Stage.CheckingListing,now);
+            status="connecting";
+            // joining stays empty until a real JoinLobby request. A late
+            // membership from a cancelled earlier attempt must still be left.
+            listingCheck.Begin(target.m_SteamID,now);
+            if(!SteamMatchmaking.RequestLobbyData(target))Fail("unavailable");
+        }
+
+        void CheckListing(double now)
+        {
+            if(room.State!=Stage.CheckingListing){listingCheck.Clear();return;}
+            if(Page!=Page.Together || !SteamUser.BLoggedOn()){Fail("unavailable");return;}
+            var target=new CSteamID(listingCheck.Target);
+            if(!listingCheck.ResolveListing(now,TokyoLobby,Listing,out var problem))return;
+            if(problem!=null)
+            {
+                // Keep the ordinary retry card without entering a full lobby.
+                if(problem=="roomFull")joining=target;
+                Fail(problem);
+                return;
+            }
+            BeginJoin(target,null);
         }
 
         void BeginJoin(CSteamID id,bool? accepted)
@@ -645,7 +684,7 @@ namespace Shiosai
 #endif
             var target=new CSteamID(retryRide.Target);
             if(!CanStart() || !target.IsValid() || !target.IsLobby())return;
-            if(!retryRide.Invited){BeginJoin(target,null);return;}
+            if(!retryRide.Invited){RefreshListing(target);return;}
             invited=target;
             offeredWorld=invitedWorld;
             invitationUntil=Time.unscaledTimeAsDouble+12;
@@ -835,6 +874,7 @@ namespace Shiosai
             }
 #endif
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
+            if(listingCheck.Pending)CheckListing(now);
             if(invitePreview.Pending)CheckPreview(now);
             if(inviteCheck.Pending)CheckInvitation(now);
             else if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
@@ -899,6 +939,7 @@ namespace Shiosai
             invitedWorld=null;
             retryRide.Clear();
             matches.Clear();
+            listingCheck.Clear();
             DismissInvitation();
             joining=CSteamID.Nil;
             if(hasTransport)

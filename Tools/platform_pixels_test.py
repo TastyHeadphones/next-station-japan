@@ -7,9 +7,9 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, compare_carriages, compare_platforms, inspect_floor
+    from .platform_pixels import _unfilter, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 else:
-    from platform_pixels import _unfilter, compare_carriages, compare_platforms, inspect_floor
+    from platform_pixels import _unfilter, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 
 
 def frame(rgb, *, alpha=None, ceiling=0, speck=False):
@@ -138,6 +138,27 @@ class PlatformPixelsTests(unittest.TestCase):
             self.assertEqual(result["changed_fraction"], 1)
             self.assertEqual(result["mean_abs_rgb"], 20)
             self.assertEqual(result["rect_px"][1] > 480, key.endswith("0"))
+
+    def test_livery_checks_the_body_on_both_sides(self):
+        before, after = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "Expected --livery"):
+            compare_liveries(before, after)
+        for folder, code in [(before, 80), (after, 100)]:
+            data = frame((code, code, code), ceiling=code)
+            report = folder / "report.json"
+            meta = json.loads(report.read_text().replace("doors=4", "livery=1"))
+            for key in meta["sha256"]:
+                (folder / (key + ".png")).write_bytes(data)
+                meta["sha256"][key] = hashlib.sha256(data).hexdigest()
+            report.write_text(json.dumps(meta))
+        views = compare_liveries(before, after)["livery"]
+        self.assertEqual(len(views), 8)
+        self.assertGreater(views["M1"]["rect_px"][0], 960)
+        self.assertLess(views["C1"]["rect_px"][2], 960)
+        for result in views.values():
+            self.assertGreater(result["changed_fraction"], .25)
+        with self.assertRaisesRegex(RuntimeError, "M0 livery unchanged"):
+            compare_liveries(before, before)
 
     def test_identical_cabins_fail(self):
         before, _ = self.carriage_pair()

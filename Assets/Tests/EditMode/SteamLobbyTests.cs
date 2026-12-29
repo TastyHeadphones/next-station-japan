@@ -171,7 +171,7 @@ namespace Shiosai.Tests
             Assert.That(room.CanOfferInvitation);
             room.Enter(Stage.Idle,1);
             Assert.That(room.Current(Stage.Browsing,query),Is.False);
-            foreach(var stage in new[]{Stage.Creating,Stage.Joining,Stage.Connecting,Stage.Recovering})
+            foreach(var stage in new[]{Stage.Creating,Stage.CheckingListing,Stage.Joining,Stage.Connecting,Stage.Recovering})
             {
                 room.Enter(stage,2);
                 Assert.That(room.CanOfferInvitation,Is.False);
@@ -302,6 +302,91 @@ namespace Shiosai.Tests
 
         [TestCase(true)]
         [TestCase(false)]
+        public void PublicSelectionWaitsForTheChosenRoomAndReadsMetadataOnlyOnce(bool tokyo)
+        {
+            var check=new SteamInviteCheck();
+            int reads=0;
+            (bool?,int,int) Read(ulong id)
+            {
+                reads++;
+                Assert.AreEqual(41UL,id);
+                return (tokyo,16,15);
+            }
+            check.Begin(41,1);
+            check.Observe(42,42,true);
+            check.Observe(41,77,true);
+            Assert.IsFalse(check.ResolveListing(2,tokyo,Read,out _));
+            Assert.IsTrue(check.Pending);
+            Assert.AreEqual(0,reads);
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveListing(3,tokyo,Read,out var reason));
+            Assert.IsNull(reason);
+            Assert.IsFalse(check.ResolveListing(4,tokyo,Read,out _));
+            Assert.AreEqual(1,reads);
+        }
+
+        [TestCase("other","build","tokyo-1980",16,1,"incompatible")]
+        [TestCase("next-station-japan","old","tokyo-1980",16,1,"incompatible")]
+        [TestCase("next-station-japan","build","shiosai",16,1,"incompatible")]
+        [TestCase("next-station-japan","build",null,16,1,"incompatible")]
+        [TestCase("next-station-japan","build","tokyo-1980",2,1,"incompatible")]
+        [TestCase("next-station-japan","build","tokyo-1980",16,0,"unavailable")]
+        [TestCase("next-station-japan","build","tokyo-1980",16,16,"roomFull")]
+        public void PublicLookupRejectsAChangedListingBeforeAdmission(
+            string tag,string version,string mode,int limit,int count,string failure)
+        {
+            var check=new SteamInviteCheck();
+            Assert.IsNull(SteamInviteCheck.ListingProblem(true,(true,16,1)));
+            check.Begin(41,1);
+            check.Observe(41,41,true);
+            bool? world=SteamLobbyPolicy.InviteMode(tag,version,"build",mode);
+            Assert.IsTrue(check.ResolveListing(2,true,_=>(world,limit,count),out var reason));
+            Assert.AreEqual(failure,reason);
+            Assert.IsFalse(check.Pending);
+        }
+
+        [Test]
+        public void AFullPublicRoomRetryNeedsASeparateSuccessfulRefresh()
+        {
+            var check=new SteamInviteCheck();
+            var retry=new RideRetry();
+            check.Begin(41,0);
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveListing(1,false,_=>(false,16,16),out var reason));
+            Assert.AreEqual("roomFull",reason);
+            retry.Offer(41,false,false,1);
+            Assert.IsTrue(retry.Available(3));
+            Assert.IsFalse(retry.Invited);
+            check.Begin(retry.Target,3);
+            Assert.IsFalse(check.ResolveListing(4,false,_=>(false,16,15),out _));
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveListing(5,false,_=>(false,16,15),out reason));
+            Assert.IsNull(reason);
+        }
+
+        [Test]
+        public void CancelledClosedAndExpiredPublicLookupsNeverUseCachedCompatibility()
+        {
+            var check=new SteamInviteCheck();
+            (bool?,int,int) Cached(ulong id)=>throw new AssertionException("Read stale room data");
+            check.Begin(41,0);
+            check.Clear();
+            check.Observe(41,41,true);
+            Assert.IsFalse(check.ResolveListing(1,true,Cached,out _));
+            check.Begin(42,2);
+            check.Observe(41,41,true);
+            Assert.IsFalse(check.ResolveListing(3,true,Cached,out _));
+            check.Observe(42,0,false);
+            Assert.IsTrue(check.ResolveListing(4,true,Cached,out var reason));
+            Assert.AreEqual("rideClosed",reason);
+            check.Begin(42,5);
+            check.Observe(42,42,true);
+            Assert.IsTrue(check.ResolveListing(15,true,Cached,out reason));
+            Assert.AreEqual("timeout",reason);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
         public void InviteAndBrowseRequireSameGameBuildModeAndCapacity(bool tokyo)
         {
             string game=SteamLobbyPolicy.Tag;
@@ -338,6 +423,7 @@ namespace Shiosai.Tests
         }
 
         [TestCase(Stage.Creating)]
+        [TestCase(Stage.CheckingListing)]
         [TestCase(Stage.Joining)]
         [TestCase(Stage.Browsing)]
         public void CancelAndRetryNeverAdoptAnEarlierCompletion(Stage stage)

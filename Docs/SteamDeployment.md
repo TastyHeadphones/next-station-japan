@@ -49,7 +49,11 @@ If a dependency check fails, restore the complete output from the same build or 
 
 ### Check the first journey instructions
 
-New packages check the product heading, edition and instructions in each language-independent first journey file. Full and Playtest headings must match the player version. The demo uses the October 1980 setting instead of a version. Both depots must contain identical guide bytes. The verifier recognizes one exact legacy local guide in the 0.5.8 archive that was labelled 0.5.7 and reports a warning. The exception is restricted to reading that archive. New builds must pass the current checks.
+Each product's guide must match the edition, player version and expected menu actions. The demo heading includes both the October 1980 setting and the version from 0.7.7 onward. Older demos may omit the version. The two desktop depots must carry identical guides. The verifier recognizes one exact legacy local guide in the 0.5.8 archive that was labelled 0.5.7 and reports a warning. The exception is restricted to reading that archive. New builds must pass the current checks.
+
+### Check the preview resources
+
+All editions share the same Unity resource collection. From 0.7.7, staging and `verify` require one resource key and one 1920 × 1080 texture header each for `Journey11/Local`, `Journey11/Crossing` and `Journey11/Rapid`. The old `Journey11/Together` key and texture must both be absent. The game draws page four from station and ticket data. Older packages keep their original resources during rollback. These checks cover the serialized names and dimensions. Use the [demo preview check](WindowsQA.md#check-the-demo-preview) to confirm that each photograph and the transfer guide render in the right place.
 
 ### Check bundled text and fonts
 
@@ -100,7 +104,7 @@ Test both extracted demo players. Confirm the selector and journal offer exactly
 
 Keep the Unity company and product names (`Shiosai Works` and `Next Station: Japan`) and Mac bundle identifier (`jp.shiosai.nextstation`) consistent across both editions. Use separate install directories. Under the same disposable OS account, run the [manual stamp copy check](WindowsQA.md#copy-demo-stamps-by-hand) on Windows and macOS. Use the silent launcher for the appropriate OS. Verify that only an explicit confirmation in the full game adds the missing stamps. File checks alone cannot establish this behaviour.
 
-For 0.7.6, compare the local `Builds/DetailDemo` and `Builds/DetailTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
+For 0.7.7, compare the local `Builds/EnamelDemo` and `Builds/EnamelTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
 
 Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testing. No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
 

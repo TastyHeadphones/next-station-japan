@@ -28,7 +28,7 @@ namespace Shiosai.Tests
                     yield return null;
                     yield return null;
                     int cars=0;
-                    foreach(var mesh in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                    foreach(var mesh in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
                     {
                         if(mesh.name!="Door indicators" || !mesh.transform.parent.gameObject.activeInHierarchy)continue;
                         var lamp=mesh.transform;

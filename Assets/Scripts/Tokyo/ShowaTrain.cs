@@ -65,12 +65,12 @@ namespace Shiosai
                 for(int n=0;n<line.Doors;n++)
                 {
                     float z=line.Door(n)+part*.327f,x=s*1.379f;
-                    g.Box(x,.518f,z,.049f,1.024f,.647f,paint,Enamel);
+                    g.CoachPanel(line,x,.518f,z,.049f,1.024f,.647f,paint);
                     g.Box(x-s*.033f,.518f,z,.023f,1.023f,.635f,0xd2c7af,Ivory);
                     g.Box(x-s*.046f,.106f,z,.009f,.175f,.619f,0x8f8b80,Steel);
                     g.Box(x-s*.051f,.193f,z,.004f,.009f,.612f,Aluminium,Bright);
-                    g.Box(x+s*.031f,.686f,z,.018f,.166f,.645f,belt,Enamel);
-                    g.Box(x,1.962f,z,.054f,.168f,.64f,paint,Enamel);
+                    g.CoachPanel(line,x+s*.031f,.686f,z,.018f,.166f,.645f,belt,true);
+                    g.CoachPanel(line,x,1.962f,z,.054f,.168f,.64f,paint);
                     g.Box(x-s*.037f,1.962f,z,.022f,.168f,.642f,Cream,Ivory);
                     for(int j=-1;j<=1;j+=2)
                     {
@@ -104,10 +104,10 @@ namespace Shiosai
                 float x=1.422f*s;
                 g.Fillet(1.065f*s,2.253f,0,.402f,.471f,d,s>0?0:90,s>0?90:180,0x737676,Steel,13);
                 g.Fillet(.99f*s,2.031f,0,.35f,.379f,d,s>0?90:180,s>0?0:90,0xefe6d1,Ivory);
-                g.Box(x,2.171f,0,.113f,.285f,d,paint,Enamel);
+                g.CoachPanel(line,x,2.171f,0,.113f,.285f,d,paint);
                 g.Box(s*1.481f,2.294f,0,.041f,.052f,d,0x7e3931,Steel);
                 g.Box(x-s*.081f,2.151f,0,.078f,.218f,d,0xe5ddc6,Ivory);
-                g.Box(s*1.455f,-.04f,0,.064f,.107f,d,paint,Enamel);
+                g.CoachPanel(line,s*1.455f,-.04f,0,.064f,.107f,d,paint);
                 for(int j=0;j<line.Doors;j++)
                 {
                     float z=line.Door(j);
@@ -393,10 +393,11 @@ namespace Shiosai
         void Bay(int s,float z,float span,bool end,int a)
         {
             float x=1.436f*s;
-            g.Box(x,.443f,z,.09f,.949f,span,paint,Enamel);
-            g.Box(x,1.997f,z,.097f,.17f,span,paint,Enamel);
-            g.Box(x+s*.047f,.686f,z,.024f,.18f,span,belt,Enamel);
-            g.Box(x+s*.05f,.535f,z,.021f,.029f,span,belt,Enamel);
+            g.Sill(s,z,span);
+            g.CoachPanel(line,x,.443f,z,.09f,.949f,span,paint);
+            g.CoachPanel(line,x,1.997f,z,.097f,.17f,span,paint);
+            g.CoachPanel(line,x+s*.047f,.686f,z,.024f,.18f,span,belt,true);
+            g.CoachPanel(line,x+s*.05f,.535f,z,.021f,.029f,span,belt,true);
             g.Box(x-s*.099f,.486f,z,.045f,.963f,span,0xd7cfb9,Ivory);
             g.Box(x-s*.095f,1.997f,z,.041f,.172f,span,0xe4dcc5,Ivory);
             // Leave a solid sliding pocket between each jamb and the first
@@ -407,7 +408,7 @@ namespace Shiosai
             {
                 if(k<0?a==0:a==line.Doors)continue;
                 float centre=z+k*(span-pocket)*.5f;
-                g.Box(s*1.461f,1.422f,centre,.049f,1.056f,pocket,paint,Enamel);
+                g.CoachPanel(line,s*1.461f,1.422f,centre,.049f,1.056f,pocket,paint);
                 // On longer cars alternate the framed cards with plain
                 // pockets so one view never repeats an entire row of artwork.
                 if(k<0 && (a==line.Doors || (a+(s>0?0:1))%2==1))
@@ -432,7 +433,7 @@ namespace Shiosai
             for(int j=0;j<count;j++)
             {
                 float m=start+stride*(j+.5f);
-                g.Box(x,1.424f,m-stride*.5f,.111f,1.048f,.139f,paint,Enamel);
+                g.CoachPanel(line,x,1.424f,m-stride*.5f,.111f,1.048f,.139f,paint);
                 g.Box(x-s*.089f,1.43f,m-stride*.5f,.078f,1.013f,.161f,Cream,Ivory);
                 for(int k=-1;k<=1;k+=2)
                 {
@@ -449,7 +450,7 @@ namespace Shiosai
                 g.Box(x-s*.123f,1.516f,m,.035f,.012f,.098f,Aluminium,Bright);
                 glass.Box(x,1.431f,m,.013f,.947f,stride-.166f,Glass);
             }
-            g.Box(x,1.407f,start+clear-.04f,.122f,1.046f,.091f,paint,Enamel);
+            g.CoachPanel(line,x,1.407f,start+clear-.04f,.122f,1.046f,.091f,paint);
             g.Box(s*1.312f,.927f,z,.19f,.039f,span,Nickel,Bright);
             g.Box(s*.997f,.208f,z,.591f,.369f,span-.085f,0x8b8072,Steel);
             int straps=Mathf.RoundToInt(span/.476f);

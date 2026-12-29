@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -84,13 +84,13 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 **Keep the offer clear.** The free offline demo has four Tokyo subway services, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) include 12 subway services with two branches and 17 other rail services. Local and rapid trains count separately even where they share stations. Shiosai is separate.
 
-> Keep your demo stamps. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Check the recipient and choose which stamps to add. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
+> Keep your demo stamps. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Choose which stamps to add and check the recipient. **Offline** saves them to the guest journal on this computer. They won’t follow your Steam account to another computer. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
 
 The demo uses a [separate local profile](DemoStamps.md) shared by everyone under the same OS login. The copy excludes journey totals and trips in progress. Before publishing this wording, check both installation orders and [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy).
 
-After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a fourth photo of two passengers back at the starting station. **What’s included?** opens a [five-station example](TicketDetails.png) showing why the local and rapid count separately. Check both the fourth caption and the details screen against the actual access terms before publishing. Remove the invitation wording from both if shared rides do not ship.
+After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a guide to five places to change trains. Ōtemachi is playable on foot in both editions. The full game adds on-foot transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. The 51 Mac captures under `Builds/DetailTest/Cards/` document the selector, photographs and details in the 0.7.6 local demo. They show how the offer appears, without establishing customer understanding or Steam access.
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Review the 0.7.7 copy in `Builds/EnamelTest/Cards/` before submission, particularly each language’s transfer guide and details screen. The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 

@@ -20,7 +20,9 @@ The log describes one moment. If a route changes or evidence is ambiguous, a dev
 
 The game binds a Steam session to the account and app selected at launch. It rechecks them before processing incoming ride packets, before gameplay input and around Steam callbacks. If Steam reports a changed or missing identity, the game stops the ride and voice, skips the final cloud sync and shows a restart notice. Choose **Quit**, press **Esc** or **Enter**, or use the bottom or right face button on the controller. Relaunch from the intended Steam library. Switching back cannot unlock the old session.
 
-The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam. Repeat it with a fresh output directory using `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest`.
+The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
+
+The 0.7.7 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. Check `Builds/EnamelTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-077`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -33,6 +35,16 @@ Detection depends on the identity reported by the local Steam client. If the cli
 The game sets Steam's ICE candidate policy to **Disable** for this game process and reads back the 32-bit zero before opening a Steam group socket. This prevents direct ICE address exchange. It leaves Steam Datagram Relay available. The SDK setting uses [Steam networking configuration](https://partner.steamgames.com/doc/api/ISteamNetworkingUtils#SetConfigValue) and [Valve's ICE constants](https://github.com/ValveSoftware/GameNetworkingSockets/blob/master/include/steam/steamnetworkingtypes.h). The setting alone cannot confirm the route Steam actually selected.
 
 If **Ride unavailable or full** appears, check for **Could not disable and verify Steam ICE** in the same launch. That warning means the privacy check failed. The game refuses the Steam ride before opening a socket. Verify the packaged Steamworks library, Steam client login and matching application build. Preserve the privacy setting and report persistent failures. Without the warning, check capacity, the invite, host availability and version compatibility. After an unsuccessful handoff, verify that the current trip continues solo.
+
+## Check public ride selection in 0.7.7
+
+Selecting a public ride or retrying a full public room now asks [Steam to refresh the lobby details](https://partner.steamgames.com/doc/api/ISteamMatchmaking#RequestLobbyData) before joining. The game waits up to ten seconds for the selected lobby and checks the game, build, route, member limit and available space. This keeps an outdated result from sending the passenger into a known incompatible group. Steam [reveals the owner only after joining](https://partner.steamgames.com/doc/api/ISteamMatchmaking#GetLobbyOwner). The refresh cannot verify the host's identity or reserve a place. The game checks membership, host eligibility and compatibility again during admission.
+
+1. On two Steam accounts with `-noaudio`, host a public Tokyo ride and find it from the other account during a solo transfer ticket. Leave the results open, close the host's room, then select the old result. Check that the solo ticket survives and the player can search again. Repeat for Shiosai.
+2. Cancel during **Connecting** and verify that a late update cannot pull the passenger into the room. Search again and confirm a fresh selection works.
+3. With enough testers, fill the last place after the list appears. Check that the waiting passenger sees the full-room notice. Free one place and choose **Try again** within 90 seconds. Confirm admission and that the original passengers stay connected.
+
+[SteamLobbyTests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate changed and missing metadata, callbacks for another room or passenger, cancellation, timeouts and retries. Live accounts are needed to confirm the Steam client supplies the room details before admission.
 
 ## When nearby voice pauses in 0.7.4
 

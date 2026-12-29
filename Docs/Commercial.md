@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,21 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### A solo purchase in 0.7.7
+
+The demo now ends its preview with a [five-transfer guide](TransferGuide.png). The first row gives the free walk at Ōtemachi. The next four show transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The price test should ask whether people want to make those trips.
+
+agy and Claude each inspected the same 18 stills independently. Read their full responses, brief and numbered images in `Builds/EnamelTest/Reviews/`. The reviewers had no game session, sales data or results from the other review.
+
+| Question | agy | Claude | Decision |
+| --- | --- | --- | --- |
+| What makes the train convincing? | Chose 12, 13, 16 and 17. Pointed to seams and shading but found the passengers stiff and the windows flat. | Chose the same four, with little confidence in the two distant pairs. Saw jagged highlights above the windows. | All four were the new version. Use the close views to inspect the [finish](Coachwork.md). Check the roof reflection in motion before choosing store images. |
+| What does the buyer gain? | Identified the four extra transfers and eight new tickets. Wanted clearer line names. | Understood the demo boundary but questioned counting local and rapid services separately. Flagged the Japanese wording about 29 services. | Lead with playable journeys. Explain the count using a stopping pattern. Have a native reader check that the Japanese text clearly refers to the services in this game. |
+| What happens to stamps? | Found the local recipient unclear and wanted the demo to name the items that carry over. | Warned that a buyer could expect stamps on a second computer. | [Explain the recipient](DemoStamps.md) before copying. Verify the distinction between the local guest and a Steam profile with real accounts. |
+| What is worth charging for? | Favoured $9.99. Suggested observing completion, discovery and interest in the solo game. | Favoured $9.99 unless the extra trips make $12.99 credible. Suggested testing understanding of the paid offer and save location. | Keep $9.99 and $12.99 as competing one-time offers for the [solo study](Wayfinding.md#solo-price-study). Offer no subscription. Consider a new period or district only after measuring demand for the base game. |
+
+Neither recommended a paid launch now. Both questioned reflections near the roof and save ownership independently. These observations help choose what to test with riders. They cannot predict sales. Before the price study, [observe 30 first-time finishers](Wayfinding.md#five-interchange-guide-in-077) without pointing out the preview. Keep the count of people who never finished. An understandable offer can still be one people decline to buy.
 
 ### The platform comparison in 0.7.6
 

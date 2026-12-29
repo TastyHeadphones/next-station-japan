@@ -198,6 +198,13 @@ def guide_name(demo, playtest=False):
     return "Playtest-journey.txt" if playtest else "Demo-journey.txt" if demo else "First-journey.txt"
 
 
+def player_version(version):
+    # Use the checked player version, not the checkout, during rollback.
+    numeric = re.match(r"[0-9]+(?:\.[0-9]+)*", version)
+    require(numeric, f"Cannot check player version {version}")
+    return tuple(map(int, numeric[0].split(".")))
+
+
 def check_guide(path, version, demo, playtest, *, archived_local=False):
     """Validate the guide's own identity even if the checkout and player agree."""
     text = nonempty(path).read_text(encoding="utf-8-sig")
@@ -207,8 +214,10 @@ def check_guide(path, version, demo, playtest, *, archived_local=False):
     require(fields[0] in (GAME, "Next Station: Japan") and fields[1:2] == [subject],
             f"Wrong journey guide product in {path.name}. Expected {subject}")
     if demo:
-        # Existing solo guides carry the setting instead of a build number.
-        require(fields[2:] in (["October 1980"], ["October 1980", version]),
+        # Early demo guides carried only the setting. New ones must identify
+        # their player so an older preview guide cannot travel with a new build.
+        require(fields[2:] == ["October 1980", version] or
+                (fields[2:] == ["October 1980"] and player_version(version) < (0, 7, 7)),
                 f"Unexpected demo guide heading in {path.name}")
     elif fields[2:] != [version]:
         # Only this archived text is needed for the 0.5.8 -> 0.5.9 rollback
@@ -640,10 +649,28 @@ def font_characters(font, name):
         raise Invalid(f"Missing or truncated TrueType data in {name}") from error
 
 
-def check_player_fonts(path, packaged=False):
+def check_preview_photos(index, assets, path):
+    # The 0.7.7 fourth page is drawn in code. Check both Resources.Load
+    # keys and the actual Texture2D headers in our pinned Unity 6000.7 format.
+    for name in (b"Local", b"Crossing", b"Rapid", b"Together"):
+        key = b"journey11/" + name.lower()
+        marker = struct.pack("<I", len(name)) + name
+        count = 0 if name == b"Together" else 1
+        require(index.count(struct.pack("<I", len(key)) + key) == count and assets.count(marker) == count,
+                f"Unexpected preview photo inventory for {key.decode()} in {path}")
+        if count:
+            # Four-byte aligned name, four bytes of texture flags, width/height.
+            size = assets.index(marker) + ((len(marker) + 3) & ~3) + 4
+            require(assets[size:size+8] == struct.pack("<II", 1920, 1080),
+                    f"Expected 1920x1080 preview photo {key.decode()} in {path}")
+
+
+def check_player_fonts(path, packaged=False, *, preview_index=None):
     # In these Unity 6000.7 players the four names occupy 16 bytes. TextAsset
     # data follows immediately, dynamic Font data follows 64 bytes later.
     raw = path.read_bytes()
+    if preview_index is not None:
+        check_preview_photos(preview_index, raw, path)
 
     def asset(name):
         stem = Path(name).stem.encode("ascii")
@@ -684,7 +711,8 @@ def player_identity(data, platform, version, *, packaged=False):
     tag = version.encode()
     require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
     check_assemblies(data, platform)
-    check_player_fonts(data / "resources.assets", packaged)
+    index = (data / "globalgamemanagers").read_bytes() if player_version(version) >= (0, 7, 7) else None
+    check_player_fonts(data / "resources.assets", packaged, preview_index=index)
     return engine.decode("ascii")
 
 
@@ -734,9 +762,7 @@ def check_edition(data, platform, app_id, demo, playtest, version):
     # Use the verified player version, never the checkout's version, for rollback.
     modules = managed_modules(data)
     code = (data / "Managed/Shiosai.dll").read_bytes()
-    number_part = re.match(r"[0-9]+(?:\.[0-9]+)*", version)
-    require(number_part, f"Cannot check {platform} journal markers for player version {version}")
-    can_import = tuple(map(int, number_part[0].split("."))) >= (0, 7, 5)
+    can_import = player_version(version) >= (0, 7, 5)
     require((DEMO_PREFIX in code) == (not playtest if can_import else demo),
             f"{platform} NSJ_OTEMACHI_DEMO save prefix mismatch for {version}")
     require((DEMO_MARKER in code) == (demo and can_import),
