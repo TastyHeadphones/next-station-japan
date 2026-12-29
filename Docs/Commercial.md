@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**Current decision — fund a demo and test demand. Hold the paid launch and keep recurring billing disabled.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and ride with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.4.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -8,13 +8,44 @@
 
 | Offer | Test price in USD | Deliverable and decision |
 | --- | ---: | --- |
-| Steam demo | Free | Eight transfer tickets on the four Ōtemachi lines, an interchange stamp and a solo Shiosai journey. Show the difference between a detailed interchange and a typical station. Keep the demo available while evaluating reviews. |
-| Standard game | $9.99 to test, $14.99 conditional | One purchase. Include all launch routes, offline play, the journal, social and safety features and all available multiplayer, including hosting and joining. No ongoing fee. Each Steam participant needs access to the game. No paid queue, seat, timetable or lobby advantage. |
+| Steam demo | Free | Offline. Four complete Ōtemachi lines, eight transfer tickets, an interchange stamp, Shiosai and all 36 passenger combinations. Separate local progress. Keep this scope during evaluation. |
+| Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, both walking interchanges, ten tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
 | Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
 | Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
 | Archive Club | $2.99/month or $29.99/year | Disabled design experiment. No current signup, checkout, recurring charge, funding assumption or promised release. Both plans have the same archive access. |
 
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
+
+**Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Independent reviews of the 0.4.5 brief
+
+agy and Claude each received the same text in a separate session. The local evidence is in `Builds/PassengerTest/Reviews/` as `brief.txt`, `agy.md` and `Claude.md`. Each assessed the brief alone. Neither played the builds, inspected code, looked up market data, visited Steamworks or tested buyers. The brief described “most customization” in the demo. The implementation includes all 36 combinations. Local 16-process sessions cannot establish real Steam reliability.
+
+| Reviewer | What to try | Evidence sought and first priority |
+| --- | --- | --- |
+| agy | Try two Ōtemachi tickets with a short coastal preview. Allow a limited guest ride with a paid host if feasible. $12.99 has better unit economics than $7.99. Concentrate language spending where players show interest. | Compare actual paid upgrades within 14 days among demo installers. Keep the generous version if it sells at least as well under comparable exposure. First give paid routes distinct landmarks, views and period detail. |
+| Claude | Test about three tickets, retain Shiosai and customization, and show the Shinjuku transfer. Explore guest access to Ōtemachi and Shiosai with full-game hosting. Lean towards $12.99. | Compare first-journey completion followed by a wishlist addition within seven days. Proposed a three-percentage-point decision threshold. First verify Steam invites, Relay and voice with real accounts. |
+
+Both see a risk that the demo satisfies the most interested customers, and that buying together deters groups. Four separate $12.99 copies would total $51.96 before discounts or additional taxes. Neither review establishes lost sales. **Hold the demo change.** Test one scope change at a time, show the strongest paid journey honestly and verify group reliability before advertising it. Prioritize native review by demonstrated interest and sign off each advertised language. Keep recurring billing closed under the current no-backend constraint. Reassess the one-time Supporter Pack only after the base game proves viable.
+
+### Test the free and paid split separately
+
+Keep the [existing navigation and price study](#run-the-ōtemachi-demo-study) intact. The following is a **proposed separate experiment**. Its variants and seven-day wishlist outcome are outside the current study tool.
+
+1. **Fix the comparison before recruiting.** After approval for a public main-game page, randomly assign unfamiliar, consenting players who have yet to wishlist the game to A or B in equal proportions. Balance by language, market and railway interest. Use concurrent recruitment, one participant per household or friend group, and identical descriptions, Shinjuku footage and prompts. A has eight Ōtemachi tickets. A separate private B build would have three. Keep the same four routes, free exploration, Shiosai, customization and offline mode. Test a shorter coastal sample later only if warranted. Preserve existing public access and saves.
+2. **Count everyone assigned.** The primary rate is the share who complete at least one ticket and then report adding the base game to their wishlist within seven days. Ask once after the full window whether both happened in that order. Keep anonymous totals per arm for yes, no and unknown, including early exits, technical failures and missed follow-ups. Report confirmed yes divided by all assigned, plus the range if every unknown were a yes. Track transfer success, voluntary second trips, crashes and complaints separately. Obtain separate consent for follow-up and delete contact details on schedule. Keep Steam IDs and contact data out of the analysis. Invite keys and aggregate wishlist reports cannot verify an individual's sequence of actions.
+3. **Size the study for the decision.** At an illustrative 25% rate in each arm, 200 people per arm give an approximate 95% margin of ±8.5 percentage points on the difference. Use that size for feasibility only. With independent observations, negligible missingness and true rates of 25% and 31%, roughly 3,500 per arm would give about 80% power for a two-sided 95% interval to clear a three-point advantage. The planning calculation is `(1.96 + 0.84)² × (0.25 × 0.75 + 0.31 × 0.69) / 0.03²`. Recalculate from the pilot before authorizing recruitment. Large samples cannot correct biased recruitment.
+4. **Decide once at the planned endpoint.** Report B minus A with a 95% score interval for two independent proportions. Repeat with all unknowns counted against B and then against A. Advance B to a purchase test only if its lower bound still exceeds +3 points under the adverse assumption, transfer completion remains at least 70%, and no new serious technical or access issue appears. If the optimistic upper bound is at most +3 points, retain A. An interval spanning the threshold is inconclusive. Keep A and cap spending. A wishlist result alone never justifies restricting the demo.
+5. **Check sales only once purchases exist.** Before running a paid comparison, verify permitted, reliable attribution from each randomized demo cohort to first purchases within 14 days. Compare equal-priced concurrent cohorts, include nonbuyers and report reversals after the same follow-up window. Evaluate contribution per assigned player after support and variant costs. Only consider replacing A if B shows a credible positive incremental contribution with no material loss of play quality. If cohort attribution or comparable exposure is unavailable, report overall sales separately and leave the effect of the demo split unknown.
+
+### Can a demo passenger join a full-game host?
+
+**Unverified and disabled.** The [demo has its own App ID](DemoDeployment.md) and [skips Steam initialization](../Assets/Scripts/SteamRides.cs). A practical compatibility issue already exists. [Network messages](../Assets/Scripts/Tokyo/GroupRide.cs) use one-based route positions, and the [demo filters the line table](../Assets/Scripts/Tokyo/TokyoNetwork.cs). [Route 2](../Assets/Resources/Tokyo1980.txt) is Tōzai in the demo and Ginza in the full game. Enabling the join button alone could put passengers on different lines.
+
+First test friend pairs in one authorized [Steam Playtest](https://partner.steamgames.com/doc/features/playtest) using the same build. Observe invitations, failed joins, shared ticket completion and seven-day return. That measures social usefulness without proving cross-app access or sales. Before a separate guest trial, obtain Valve confirmation for the two actual App IDs, invites, lobby visibility, authentication, Relay and permitted ownership checks. Require a versioned common route table and tested host and guest permissions. Limit guests to the shared routes and demo stamps, keep progress separate and enforce the boundary during transfers, reconnects, departures and host changes. Test an ineligible replacement host, a host choosing Shinjuku, moderation, blocks and safe solo fallback. If these checks fail, keep the demo offline and groups full-game only.
+
+**Decisions for the owner.** Approve a maximum loss and research budget before recruiting. Choose which paid improvement to finance first, a distinctive route or live group QA. Clear the actual Steam accounts and App IDs for testing. Decide whether to fund a private three-ticket variant or guest feasibility work only after the baseline evidence is available. Approve the final regional prices and support commitments separately. Neither reviewer authorized spending or established a revenue forecast.
 
 ### Evidence and price testing
 
@@ -58,7 +89,20 @@ At the same costs and mix, $14.99 must retain about 64.5% of the $9.99 order vol
 
 In a weaker region and discount mix of 70% of list, a 25% average sale, and 14% reversals, the high-price case needs **26,180 orders** to cover the same budget. This sensitivity is why a large checkout total can still fund a loss.
 
-### Check the two review examples
+### Reconcile the 0.4.5 order counts
+
+Both reviewers divided the $205,100 target by the rounded cents supplied in the brief. The calculator retains precision through the final division and rounds the order count up. That explains the apparent disagreement with the earlier table. Use the last column for planning under these assumptions.
+
+| List price | Brief margin | Both reviewers’ orders | Unrounded contribution per order | Calculator orders |
+| --- | ---: | ---: | ---: | ---: |
+| $7.99 | $2.85 | 71,965 | $2.851062336 | 71,939 |
+| $9.99 | $3.66 | 56,039 | $3.656835136 | 56,087 |
+| $12.99 | $4.87 | 42,115 | $4.865494336 | 42,154 |
+| $14.99 | $5.67 | 36,173 | $5.671267136 | 36,165 |
+
+At $12.99 the game must keep about **75.2% of the $9.99 volume** to match contribution. This is a useful threshold for a later paid comparison. The current study retains its prespecified $14.99 versus $9.99 primary comparison. Treat any new comparison in the same data as exploratory.
+
+### Check the two 0.3.0 review examples
 
 - **agy** assumed $9.99 × 85% × 70% = $5.94405. That yields $17,832 of receipts for 3,000 orders, a $19,268 loss against $37,100 including time. Cash-only break-even is 1,195 orders at $7,100 cash cost. A $100,000 receipt goal needs 16,824 orders. A $100,000 surplus needs 23,066. The combined 15% deduction is optimistic relative to this model and the budget covers a smaller scope.
 - **Claude** approximated $6 per copy with $75,000 cost. The listed $75,100 actually requires 12,517 orders at $6 before labor or variable support. A first-week wishlist ratio cannot predict a full year. With 8,000 launch wishlists and a hypothetical 15% first-30-day conversion, only 1,200 purchases are accounted for. The $14.99 case still needs 17,333 other orders to break even. Never count those same buyers twice.
@@ -80,7 +124,7 @@ Use [Steam UTM analytics](https://partner.steamgames.com/doc/marketing/utm_analy
 
 ### Guided journeys and return play
 
-The 0.4.4 demo offers eight Ōtemachi tickets. The full build adds the walk across Shinjuku, two more tickets, the wider 29-service network and, once validated, group play. Show the [west passage](ShinjukuWalk.md) before asking about price. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
+The 0.4.5 demo retains eight Ōtemachi tickets. The full build adds the walk across Shinjuku, two more tickets, the wider 29-service network and, once validated, group play. Show the [west passage](ShinjukuWalk.md) before asking about price. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
 
 For the initial pilot, ask people to start from the title screen with no coaching. Record which they choose first, a guided ticket or free exploration. Count the second trip only if they choose it themselves. Record whether the person follows the arrow, reads station signs or needs the facilitator. For a signs-only comparison, use Start journey without a ticket. Keep these cohorts separate when reporting transfer success. A self-selected comparison cannot establish a causal effect. Invite participants back after a week without offering in-game rewards. Check whether they ask for a different interchange or simply replay the same route.
 

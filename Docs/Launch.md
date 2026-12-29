@@ -1,4 +1,4 @@
-# Next Station Japan 0.4.4 · Publisher checklist
+# Next Station Japan 0.4.5 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,13 @@
 
 | Item | Location relative to the repository |
 | --- | --- |
-| Local gallery, links to test results and downloads | `Builds/WestTest/Review.html` |
-| 35-second silent gameplay edit of ticket 09 | `Builds/WestTest/Shinjuku.mp4` |
-| Four-line offline demo, plus Shiosai | `Builds/WestDemo/Packages/` |
-| Full game for QA, including the local multiplayer transport | `Builds/WestTest/Packages/` |
-| Unity reports and local network results | `Builds/WestTest/Verification/` |
+| Local gallery, links to test results and downloads | `Builds/PassengerTest/Review.html` |
+| 22-second silent gameplay edit with the passenger editor and carriage | `Builds/PassengerTest/Passengers.mp4` |
+| 0.4.5 brief and independent reviews | `Builds/PassengerTest/Reviews/` |
+| 0.4.4 silent gameplay edit of ticket 09 | `Builds/WestTest/Shinjuku.mp4` |
+| Four-line offline demo, plus Shiosai | `Builds/PassengerDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/PassengerTest/Packages/` |
+| Unity reports and local network results | `Builds/PassengerTest/Verification/` |
 | 0.4.1 Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
 | Templates for consented observations, prices and wishlist scenarios | [Offline study](../Tools/Playtest.html), [observer guide](Playtest.md) and [study protocol](Commercial.md#run-the-ōtemachi-demo-study) |
 | Offline subscription rehearsal | [Archive Club](../Tools/ArchiveClub.html) |
@@ -18,24 +20,34 @@
 | 0.4.0 comparison of four camera positions | `Builds/SteamTest/Compare.html` |
 | 0.4.0 uncaptioned Unity game captures, including views with the normal HUD | `Builds/SteamTest/Captures/` |
 | Capsule, title, icon and hero candidates | `Builds/SteamTest/Artwork/` |
-| Common brief and original independent replies | `Builds/SteamTest/Reviews/` |
+| 0.3.0 common brief and original independent replies | `Builds/SteamTest/Reviews/` |
 
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed 158 Edit Mode and 7 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
+- Unity 6000.7.0f1 passed 175 Edit Mode and 10 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
 - All ten ticket paths passed collision-aware movement tests. The scene test used an isolated save for Nihombashi → Ōtemachi → Tokyo. It checked that the route remained unstamped on the train and was stamped after alighting. Check the walking arrow against station signs with first-time players. Its distance is an estimate.
-- Two local passengers met one metre apart in the Shinjuku taxi passage, met again at the second gate and stayed on different levels as the host reached B5. A separate two-process test used the local group transport. The guest opened a preview at Ōtemachi, chose to start at Nihombashi and retained the route after the host withdrew. It did not exercise a Steam invitation.
+- Two local passengers met one metre apart in the Shinjuku taxi passage, met again at the second gate and stayed on different levels as the host reached B5. Each process checked the other passenger’s changed face and jacket at the taxi passage and the second gate. A separate two-process test used the local group transport. The guest opened a preview at Ōtemachi, chose to start at Nihombashi and retained the route after the host withdrew. It did not exercise a Steam invitation.
 - Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, display changes and target frame rates require hardware testing.
-- Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. The group then fell to 15 successfully. This was a short headless loopback check. This does not measure Steam Relay, microphone behavior or sustained frame times.
+- Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. Both full rooms rejected a seventeenth connection, dropped to 15 after a departure and accepted a replacement. The [short loopback test](RoomTest.md) recorded 25 KCP send warnings per refused connection. It leaves Steam Relay, microphone behavior and sustained frame times untested.
 - A [three-player test](../README.md#shared-journey-rehearsal) used an isolated Mac test build. A guest received a Japanese greeting from an English-speaking host, tested mute and bilateral chat blocking, met the host in an Ōtemachi passage and lost a seat claim while staying on the train. A late guest joined the moving service and continued offline after removal. Both remaining passengers got off at Tokyo. Steam-specific membership rules still need a separate test.
 - The [handoff tests](../README.md#host-changes-and-offline-recovery) check graceful departure, forced process termination, manual reassignment, a passenger in a menu, removal propagation, retained mutes and both manual and timed return to solo. Steam lobby membership, user identities and elections are simulated. KCP clients reconnect to a real replacement host. The independent transport tests exercise stale events, cancellation and timeouts without opening Steam sockets.
-- The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes in a standalone player.
+- **Settings → My passenger** offers all 36 combinations in both editions. Play Mode covered cancel, save and reload during a ticket, retaining the camera and ticket, and mesh reuse across 16 passengers. Review the faces in motion and at normal playing distance. These are stylized models.
+- The gallery includes fresh Ōtemachi renders from one paused viewpoint. The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes in a standalone player.
 - The full and demo Steam builds used separate test IDs in isolated directories. The packaging tool checked the source fingerprint and fresh test reports before creating a Windows preview for each edition. No SteamCMD calls, uploads, publisher account changes or real billing occurred. These test builds are excluded from the playable packages.
 - Nineteen packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
-## The two commercial reviews
+## Independent commercial reviews
+
+For 0.4.5, agy and Claude reviewed the same written brief in separate sessions. Both questioned whether eight free Ōtemachi tickets and the coastal trip leave enough reason to buy. Both proposed trying a smaller demo and testing a guest option for friends. The current demo stays offline and keeps all eight tickets. The [commercial plan](Commercial.md) covers the proposed experiment, its limitations and the cost assumptions.
+
+- **agy** would prioritize station variety, compare two Ōtemachi tickets and a coastal sample against the current demo, then measure paid upgrades.
+- **Claude** would prioritize live Steam QA and test three tickets plus the coast against the current demo. The proposed wishlist measure can inform a pilot. A small difference in a pilot cannot settle the paid release decision.
+
+Both advise holding subscriptions. Neither inspected the build or measured buyer demand. Their order counts use rounded contributions. Use the full-precision [calculator](../Tools/Revenue.html) for decisions.
+
+### Earlier comparison
 
 agy and Claude independently reviewed the same 0.3.0 product brief in separate command-line sessions. The brief supplied scope, risks, budget constraints and proposed prices. Neither reviewer tested a player, inspected the current code, accessed Steamworks or surveyed customers. Their numbers are proposals to test.
 
@@ -60,7 +72,7 @@ The shared concern was repetition. Both builds contain eight guided Ōtemachi tr
 | Session | Test to record with build ID, devices, networks and result |
 | --- | --- |
 | Two separate Steam accounts | Launch from a clean library, accept and decline invites from running and closed games, discover only compatible public groups, verify private rooms stay hidden. |
-| Shared ticket | Compare the starting station and directions on both screens. Join at the origin by choice, let one passenger miss a train and recover, then finish separately. Reopen each account to verify its own stamps. |
+| Shared ticket | Compare the starting station and directions on both screens. Change both appearances and confirm they persist across the gates. Join at the origin by choice, let one passenger miss a train and recover, then finish separately. Reopen each account to verify its own stamps. |
 | Shared train | Board, sit, challenge one seat, join a moving train and meet again from another line. Compare doors at both ends of a long leg, both directions of a loop, and different Ōtemachi entrances. |
 | Real networks | Confirm the Relay path, test cross-platform joins, latency, interrupted connection, sleep, host exit, ownership change, reconnect and safe return to offline play. |
 | Transfer of control | Select a guest through Manage, confirm the old host can stay, then force an exit during a moving ride. Verify new owner readiness, seats, exclusion history, mutes, invitation privacy and camera continuity. Repeat with a removed or blocked owner and a second loss. |

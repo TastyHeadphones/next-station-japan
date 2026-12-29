@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals, Tickets }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals, Tickets, Passenger }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -17,7 +17,7 @@ namespace Shiosai
         public Words Text { get; private set; }
         public double Clock { get; private set; }
         public Line.State Train => Line.At(Clock);
-        public int Weather, Season, Hour, Coat;
+        public int Weather, Season, Hour, Coat, Style;
         public float VolumeLevel = .65f, Look = 1;
         public bool ThirdPerson, Playing;
         public Vector3 Position => Rider.World(Train);
@@ -48,7 +48,7 @@ namespace Shiosai
             Weather=Mathf.Clamp(PlayerPrefs.GetInt("Weather"),0,3);
             Season=Mathf.Clamp(PlayerPrefs.GetInt("Season"),0,3);
             Hour=Mathf.Clamp(PlayerPrefs.GetInt("Hour"),0,3);
-            Coat=Mathf.Clamp(PlayerPrefs.GetInt("Coat"),0,5);
+            LoadPassenger();
             Look=PlayerPrefs.GetFloat("Look",1f);
             VolumeLevel=PlayerPrefs.GetFloat("Sound",.64f);
             AudioListener.volume=VolumeLevel;
@@ -60,6 +60,7 @@ namespace Shiosai
             rig.Lens.FarClipPlane=400;
             Surface=new Material(Resources.Load<Shader>("Railway"));
             Pane=new Material(Resources.Load<Shader>("Pane"));
+            Tailor=new PassengerTailor();
             Signs=TMP_FontAsset.CreateFontAsset(Resources.Load<Font>("Shiosai800"));
             TMP_Settings.defaultFontAsset=Signs;
             sky=new Atmosphere(View,FindAnyObjectByType<Light>(),FindAnyObjectByType<Volume>());
@@ -110,6 +111,8 @@ namespace Shiosai
 
         public void Show(Page next)
         {
+            if(Page==Page.Passenger && next!=Page.Passenger)ClosePortrait();
+            if(Page!=Page.Passenger && next==Page.Passenger)OpenPortrait();
             if(Page==Page.Graphics && next!=Page.Graphics)CancelPreview();
             if(next==Page.Graphics)OpenGraphics();
             CloseManagement();
@@ -155,7 +158,7 @@ namespace Shiosai
                     else Show(Page.Options);
                     break;
                 case Page.Options: Save(); Show(back); break;
-                case Page.Languages: Show(Page.Options); break;
+                case Page.Passenger: case Page.Languages: Show(Page.Options); break;
             }
         }
 
@@ -195,7 +198,6 @@ namespace Shiosai
                 PlayerPrefs.SetInt("Hour",Hour);
                 PlayerPrefs.SetInt("Season",Season);
             }
-            PlayerPrefs.SetInt("Coat",Coat);
             PlayerPrefs.SetFloat("Look",Look);
             PlayerPrefs.SetFloat("Sound",VolumeLevel);
             PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
@@ -218,6 +220,7 @@ namespace Shiosai
             else if(Page==Page.Title && Press(Key.M))OpenAtlas();
             else if((Page==Page.Title || Page==Page.Ride && InTokyo) && Press(Key.K))Show(Page.Tickets);
             else if(Page==Page.Tickets)TicketKeys();
+            else if(Page==Page.Passenger)PortraitKeys();
             else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
                 Visit(selected.Code,selected.Stops[start].Name,sign);
             else if(Page==Page.Ride && online && textEnabled && Press(Key.T))Show(Page.Chat);
@@ -261,12 +264,19 @@ namespace Shiosai
             if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
             if(InTokyo)ObserveTicket();
             TickNetwork();
+            if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();
         }
 
         void UpdateView()
         {
-            if(CityVisible){CityView();return;}
+            if(CityVisible)
+            {
+                CityView();
+                Shader.SetGlobalFloat("_PassengerInside",city.BelowGround || Trip.Riding?1:0);
+                return;
+            }
+            Shader.SetGlobalFloat("_PassengerInside",Rider.Riding?1:0);
             var state=Train;
             if(!Playing) state = new Line.State(2,5);
             carriage.Update(state,Text);
@@ -309,6 +319,9 @@ namespace Shiosai
             Cursor.visible=true;
             DisposeInkStamps();
             DisposeVideo();
+            ClosePortrait();
+            Tailor?.Dispose();
+            Tailor=null;
             city?.Dispose();
             EndNetwork();
             Text?.Dispose();

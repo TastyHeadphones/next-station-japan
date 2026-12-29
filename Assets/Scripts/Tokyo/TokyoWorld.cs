@@ -59,7 +59,7 @@ namespace Shiosai
             Maps("Cloth","denim_fabric",false);
             Maps("Brick","brick_wall_001",false);
             Set("Posters","Posters");Set("Street","Street");
-            passengers=new TokyoPassengers(root,skin);
+            passengers=new TokyoPassengers(root);
             reflection=new RenderTexture(640,360,24,RenderTextureFormat.DefaultHDR)
             {
                 useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear,

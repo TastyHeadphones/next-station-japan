@@ -27,7 +27,7 @@ namespace Shiosai
             Portal();
             Escalator();
             int[] coats={0x5c5148,0x223240,0x936348,0x413e48,0x607363,0xccb18d,0x702f25};
-            for(int i=0;i<passengers.Length;i++)passengers[i]=new Commuter(hall,coats[i%coats.Length],i,indoor);
+            for(int i=0;i<passengers.Length;i++)passengers[i]=new Commuter(hall,coats[i%coats.Length],i);
         }
 
         public void Dispose()

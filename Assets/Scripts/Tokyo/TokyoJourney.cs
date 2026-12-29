@@ -12,7 +12,6 @@ namespace Shiosai
         TokyoWorld city;
         Transform original;
         Commuter visitor;
-        int visitorCoat=-1;
         bool CityVisible => InTokyo || !Playing;
         bool Overview => Page==Page.Atlas;
         TokyoLine selected;
@@ -148,14 +147,17 @@ namespace Shiosai
                         eye.x=Trip.Side*Mathf.Clamp(Trip.Side*eye.x,1.75f,Trip.Width+1.5f);
                         eye.z=Mathf.Clamp(eye.z,-Trip.Half+.22f,Trip.Half-.22f);
                     }
-                    q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
-                    if(visitorCoat!=Coat)
-                    {
-                        if(visitor!=null)Destroy(visitor.Body.gameObject);
-                        visitor=new Commuter(transform,Palette[Coat],0);
-                        visitorCoat=Coat;
-                    }
-                    visitor.Pose(Trip.Feet,Trip.Yaw,Trip.Seated,moving,Time.time<waveUntil);
+                    // Keep the player's bearing when a corner or stair rail
+                    // leaves too little space to frame the body. Resume the
+                    // shoulder view as soon as the obstruction clears.
+                    if(!Trip.Riding && (target-eye).sqrMagnitude<.55f*.55f)
+                        eye=target;
+                    else
+                        q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
+                    visitor??=new Commuter(transform,Palette[Coat],Style);
+                    visitor.Dress(Palette[Coat],Style);
+                    float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
+                    visitor.Pose(Trip.Feet,facing,Trip.Seated,moving,Time.time<waveUntil);
                 }
                 if(visitor!=null)visitor.Body.gameObject.SetActive(ThirdPerson&&(target-eye).sqrMagnitude>.16f);
                 rig.transform.SetPositionAndRotation(eye,q);

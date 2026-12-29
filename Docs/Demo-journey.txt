@@ -56,6 +56,13 @@ Try Ōtemachi on foot from the title screen. Walk to all four platforms
 without boarding to earn the interchange stamp. J opens your journal.
 The demo uses its own save, separate from the full game.
 
+Open Settings → My passenger to pick an appearance and jacket colour.
+Use left and right to change your look and up and down for the jacket.
+Q and E turn the model. Space shows a close-up. With a gamepad, use
+the cursor to choose a portrait and the bumpers to turn. Apply saves
+the look on this device. Cancel keeps your previous appearance.
+Press Tab during a ride to see your passenger.
+
 Open Settings → Graphics to see the four quality presets. Select Apply
 to keep your changes or Cancel to restore the previous view. Display mode
 changes revert after 15 seconds unless you confirm.

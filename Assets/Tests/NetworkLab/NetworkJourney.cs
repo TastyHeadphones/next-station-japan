@@ -77,7 +77,12 @@ namespace Shiosai.NetworkLab
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
-            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)yield return West();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)
+            {
+                int originalStyle=game.Style,originalCoat=game.Coat;
+                try {yield return West();}
+                finally {game.Style=originalStyle;game.Coat=originalCoat;}
+            }
             else if(role=="late")yield return Late();
             else
             {
@@ -131,9 +136,11 @@ namespace Shiosai.NetworkLab
 
         // Read the actual pose accepted by the receiving client. Markers only
         // coordinate steps. A stale avatar or an offline placement cannot pass.
-        bool WestPeer(int id,string line,out Pose pose)
+        bool WestPeer(int id,string line,out Pose pose)=>WestPeer(id,line,out pose,out _);
+        bool WestPeer(int id,string line,out Pose pose,out Commuter model)
         {
             pose=default;
+            model=null;
             var peers=(IDictionary)typeof(Journey).GetField("peers",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game);
             var peer=peers[id];
             if(peer==null || !game.Online || !Trip.Shared || game.PeerCount!=1)return false;
@@ -141,8 +148,56 @@ namespace Shiosai.NetworkLab
             if(!(bool)type.GetField("Visible").GetValue(peer) ||
                 Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>1.5f)return false;
             pose=(Pose)type.GetField("Pose").GetValue(peer);
+            model=(Commuter)type.GetField("Model").GetValue(peer);
             return pose.id==id && TokyoPresence.Line(game.Network1980,pose)?.Code==line &&
                 TokyoPresence.West(game.Network1980,pose) && TokyoPresence.Valid(game.Network1980,pose,game.RailTime);
+        }
+
+        // Inspect the remote scene object itself. The change must reach the
+        // existing passenger, including the mesh and per-renderer fabric dye.
+        Commuter passenger;
+        Mesh head;
+        Color dye;
+        IEnumerator WestAppearance(int peer,string line,bool changed,bool gate=false)
+        {
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            int style=changed?(host?5:4):(host?2:0);
+            int coat=changed?(host?4:5):(host?3:1);
+            yield return Until(()=>WestPeer(peer,line,out Pose p) && p.style==style && p.coat==coat,
+                "receive "+other+" style "+style+" coat "+coat);
+            Check(WestPeer(peer,line,out _,out Commuter model) && model!=null &&
+                model.Body && model.Body.gameObject.activeInHierarchy,"visible "+other+" model");
+            var jacket=model.Body.Find("Hips/Jacket");
+            var renderer=jacket.GetComponent<MeshRenderer>();
+            var mesh=jacket.Find("Head").GetComponent<MeshFilter>().sharedMesh;
+            Check(renderer.enabled && mesh && mesh.name=="Head • "+style,"remote "+other+" head mesh");
+            var props=new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(props);
+            Color actual=props.GetColor("_Jacket");
+            var palette=(int[])typeof(Journey).GetField("Palette",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
+            Color expected=Geometry.Paint(palette[coat]);
+            Check(actual==expected,"remote "+other+" jacket "+actual+" expected "+expected);
+            if(changed)
+            {
+                Check(passenger==model && passenger.Body==model.Body,"preserve passenger while changing appearance");
+                Check(gate?mesh==head && actual==dye:mesh!=head && actual!=dye,
+                    gate?"appearance survived line change":"new head and coat on existing passenger");
+            }
+            passenger=model;head=mesh;dye=actual;
+            // Do not move on or replace the initial outfit until both clients
+            // have independently inspected the peer's model for this step.
+            string phase=gate?".gateLook":changed?".changedLook":".firstLook";
+            Mark(role+phase,other+" style "+style+" coat "+coat);
+            yield return Await(other+phase);
+        }
+
+        IEnumerator ChangeAtPlaza(int peer)
+        {
+            yield return WestAppearance(peer,"M",false);
+            game.Style=role=="host"?4:5;
+            game.Coat=role=="host"?5:4;
+            yield return WestAppearance(peer,"M",true);
         }
 
         // Walk every step in the active camera frame, including the change of
@@ -202,6 +257,8 @@ namespace Shiosai.NetworkLab
         {
             yield return Until(()=>game.PeerCount==1,"west pair");
             bool host=role=="host";
+            game.Style=host?0:2;
+            game.Coat=host?1:3;
             // The only route selection. Both participants stay on this trip
             // thereafter, except for the guest's two public roster actions.
             game.Visit(host?"M":"S","新宿",1);
@@ -210,7 +267,9 @@ namespace Shiosai.NetworkLab
             if(!host)
             {
                 yield return WestMeet("plaza","M",plaza);
+                yield return ChangeAtPlaza(0);
                 yield return WestMeet("gate","S",gate);
+                yield return WestAppearance(0,"S",true,true);
                 yield return Until(()=>Marked("west.platform"),"host descent",65);
                 yield return Until(()=>WestPeer(0,"S",out Pose peer) && Vector3.Distance(peer.feet,new(-148.5f,-22,-443.59f))<.05f,
                     "B5 arrival received");
@@ -236,6 +295,7 @@ namespace Shiosai.NetworkLab
             yield return Await("plaza.met");
             yield return Until(()=>NearWestPeer(guest,"M"),"plaza host projection");
             Mark("plaza.pair","M B1");
+            yield return ChangeAtPlaza(guest);
 
             yield return WestLeg(-119,0,-269);
             Check(Trip.Line.Code=="M","before west rebase");
@@ -249,6 +309,7 @@ namespace Shiosai.NetworkLab
             yield return Await("gate.met");
             yield return Until(()=>NearWestPeer(guest,"S"),"gate host projection");
             Mark("gate.pair","S B1");
+            yield return WestAppearance(guest,"S",true,true);
 
             yield return WestLeg(gate.x,0,-393);
             yield return WestLeg(gate.x,-9,-413);

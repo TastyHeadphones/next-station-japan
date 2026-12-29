@@ -8,7 +8,7 @@ import tempfile
 import time
 
 
-def rehearse(exe, root, case):
+def rehearse(exe, root, case, port=27831):
     original = case in ("journey", "tickets", "west")
     first = "host" if original else "first"
     departed = False
@@ -29,11 +29,13 @@ def rehearse(exe, root, case):
         processes[role] = subprocess.Popen([
             str(exe), "-batchmode", "-noaudio", "-nographics", "-nsj-offline", *flags,
             "-nsj-lab" if original else "-nsj-handoff", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
-            *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            "-nsj-lab-port", str(port), *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
     def check(role, proc, finishing=False):
         log = root / f"{role}.log"
         data = log.read_text(errors="replace") if log.exists() else ""
+        if finishing and port != 27831 and f"Shiosai lab port {port}" not in data.splitlines():
+            raise RuntimeError(f"{role} did not confirm UDP port {port}")
         if ("Exception:" in data or "Assertion failed" in data or
                 (proc.poll() is not None and (not finishing or proc.returncode))):
             raise RuntimeError(f"{role} failed\n{data[-2500:]}")
@@ -60,6 +62,16 @@ def rehearse(exe, root, case):
                     required = {"plaza.pair", "west.rebased", "gate.pair", "west.platform", "west.arrived"}
                     if required.difference(steps):
                         raise RuntimeError(f"Missing west passage checks: {sorted(required.difference(steps))}")
+                    # Each observer reports the other passenger's verified
+                    # remote pose, head mesh and jacket, never its own choices.
+                    for observer, initial, changed in (
+                        ("host", "guest style 2 coat 3", "guest style 5 coat 4"),
+                        ("guest", "host style 0 coat 1", "host style 4 coat 5"),
+                    ):
+                        for phase, expected in (("firstLook", initial), ("changedLook", changed), ("gateLook", changed)):
+                            key = f"{observer}.{phase}"
+                            if steps.get(key, {}).get("value") != expected:
+                                raise RuntimeError(f"Missing or unexpected {key}, expected {expected}")
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -102,19 +114,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error("Lab port must be between 1024 and 65535")
     exe = args.exe.resolve(strict=True)
     data = exe.parents[1] / "Resources/Data" if sys.platform == "darwin" else exe.with_name(exe.stem + "_Data")
     if not (data / "Managed/Shiosai.NetworkLab.dll").is_file():
         sys.exit("This test requires the dedicated LabMac or LabWindows build.")
     with tempfile.TemporaryDirectory() as temp:
-        result = rehearse(exe, Path(temp), args.case)
+        result = rehearse(exe, Path(temp), args.case, args.port)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps({"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
-                                          "steps": result}, indent=2, ensure_ascii=False) + "\n")
+                                          "port": args.port, "steps": result}, indent=2, ensure_ascii=False) + "\n")
     print(f"Passed {args.case}")
 
 

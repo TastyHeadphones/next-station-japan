@@ -22,7 +22,7 @@ namespace Shiosai
         public Vector3 feet;
         public float yaw;
         public bool riding,wave,walking;
-        public byte coat;
+        public byte coat,style;
     }
     public struct Introduction : NetworkMessage { public int id; public string name; public ulong user; }
     public struct Goodbye : NetworkMessage { public int id; }
@@ -177,7 +177,7 @@ namespace Shiosai
         {
             p.id=c.connectionId;
             if(!Accept(p.id,moveAfter,.032f) || !float.IsFinite(p.yaw) || !float.IsFinite(p.feet.sqrMagnitude)
-                || p.coat>=6) return;
+                || p.coat>=6 || p.style>=PassengerTailor.Styles) return;
             if(positions.TryGetValue(p.id,out var previous) && !Newer(p.sequence,previous.sequence))return;
             if(Game.InTokyo)
             {

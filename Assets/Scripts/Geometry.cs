@@ -19,6 +19,8 @@ namespace Shiosai
         readonly List<Color32> colours = new();
         readonly List<int> triangles = new();
         public static Material Surface, Pane;
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        internal static PassengerTailor Tailor;
         public static TMP_FontAsset Signs;
         public static Color32 Paint(int c, int finish = 255) => new((byte)(c>>16),(byte)(c>>8),(byte)c,(byte)finish);
         public static Transform Root(string name, Transform parent = null, Vector3 position = default)
@@ -51,6 +53,17 @@ namespace Shiosai
         public Transform Bake(string name, Transform parent, Vector3 origin = default, bool glass = false)
         {
             Transform t = Root(name,parent,origin);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = FinishMesh(name);
+            t.gameObject.AddComponent<GeneratedMesh>();
+            var r = t.gameObject.AddComponent<MeshRenderer>();
+            r.sharedMaterial = glass ? glazing ?? Pane : material ?? Surface;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            if (glass) r.shadowCastingMode = ShadowCastingMode.Off;
+            return t;
+        }
+
+        internal Mesh FinishMesh(string name)
+        {
             var mesh = new Mesh { name = name };
             if (positions.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(positions);
@@ -59,14 +72,16 @@ namespace Shiosai
             if(uv!=null){ mesh.SetUVs(0,uv); uv.Clear(); }
             mesh.SetTriangles(triangles,0);
             mesh.UploadMeshData(true);
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            t.gameObject.AddComponent<GeneratedMesh>();
-            var r = t.gameObject.AddComponent<MeshRenderer>();
-            r.sharedMaterial = glass ? glazing ?? Pane : material ?? Surface;
-            r.lightProbeUsage = LightProbeUsage.Off;
-            if (glass) r.shadowCastingMode = ShadowCastingMode.Off;
             positions.Clear(); normals.Clear(); colours.Clear(); triangles.Clear();
-            return t;
+            return mesh;
+        }
+
+        public void SoftFace(Vector3 a,Vector3 b,Vector3 c,Vector3 d,
+            Vector3 na,Vector3 nb,Vector3 nc,Vector3 nd,int col,int finish=0)
+        {
+            int i=positions.Count;
+            Face(a,b,c,d,col,finish);
+            normals[i]=na;normals[i+1]=nb;normals[i+2]=nc;normals[i+3]=nd;
         }
 
         public void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int col, int finish = 0)

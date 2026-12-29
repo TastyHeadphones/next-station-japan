@@ -36,7 +36,7 @@ namespace Shiosai
                 for(int i=0;i<count;i++)
                 {
                     int n=crowd.Count;
-                    var person=new Commuter(Body,coats[n%coats.Length],n+3,finish);
+                    var person=new Commuter(Body,coats[n%coats.Length],n+3);
                     float offset=(i%3-1)*1.32f+.33f;
                     if(a.y==Floor(2) && i%3==1)offset=.69f;
                     Vector3 lane=Vector3.Cross(Vector3.up,(b-a).normalized)*offset;

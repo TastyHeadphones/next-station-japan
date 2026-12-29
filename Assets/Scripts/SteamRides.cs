@@ -134,6 +134,12 @@ namespace Shiosai
             {
                 var kcp=go.AddComponent<kcp2k.KcpTransport>();
                 kcp.Port=27831;
+#if NSJ_NETWORK_LAB
+                // Isolate simultaneous loopback rehearsals on the same machine.
+                if(ushort.TryParse(Arg("-nsj-lab-port"),NumberStyles.None,CultureInfo.InvariantCulture,out ushort port)
+                   && port>=1024)kcp.Port=port;
+                Debug.Log("Shiosai lab port "+kcp.Port.ToString(CultureInfo.InvariantCulture));
+#endif
                 kcp.MaximizeSocketBuffers=false;
             }
             else

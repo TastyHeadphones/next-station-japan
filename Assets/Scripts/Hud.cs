@@ -77,6 +77,7 @@ namespace Shiosai
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
             if(Page==Page.Title) Title();
             else if(Page==Page.Graphics) VideoPanel();
+            else if(Page==Page.Passenger) PassengerPanel();
             else if(Page==Page.Signals)Signals();
             else if(Page==Page.Journal) Journal();
             else if(Page==Page.Tickets) TicketPanel();
@@ -131,7 +132,7 @@ namespace Shiosai
                 if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!SharedClock))Season=(Season+1)%4;
                 if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
                 if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
-                if(Row("coat","",x,y+384)) Coat=(Coat+1)%6;
+                if(Row("myPassenger","",x,y+384)) Show(Page.Passenger);
                 Box(x+407,y+395,34,34,Palette[Coat],1,17);
                 if(Button(L("graphics"),x,y+448,492,54))Show(Page.Graphics);
             }

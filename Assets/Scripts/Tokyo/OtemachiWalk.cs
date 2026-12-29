@@ -119,9 +119,11 @@ namespace Shiosai
         // Shorten the third person boom at an inside corner or a stair rail.
         internal Vector3 Camera(Vector3 eye)
         {
-            var p=Position;
+            // Trace from the head. Tracing from the feet pulls the lens
+            // toward the floor when a pillar shortens the camera arm.
+            var p=Position+Vector3.up*1.609f;
             var end=Station(eye);
-            Vector3 result=trip.Feet+Vector3.up*1.75f;
+            Vector3 result=trip.Feet+Vector3.up*1.609f;
             for(int i=1;i<=16;i++)
             {
                 var q=Vector3.Lerp(p,end,i/16f);

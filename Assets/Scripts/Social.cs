@@ -13,6 +13,7 @@ namespace Shiosai
             public Introduction Info;
             public Commuter Model;
             public Pose Pose;
+            public readonly PassengerMotion Motion=new();
             public bool Seen,Muted,Blocked,Visible;
             public float SeenAt;
             public Voice Voice;
@@ -38,7 +39,7 @@ namespace Shiosai
             Pose pose=InTokyo?TokyoPresence.Describe(Trip):new Pose {
                 feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
             };
-            pose.walking=moving;pose.coat=(byte)Coat;pose.wave=waveUntil>Time.time;
+            pose.walking=moving;pose.coat=(byte)Coat;pose.style=(byte)Style;pose.wave=waveUntil>Time.time;
             if(InTokyo && TicketActive)pose.ticket=(byte)CurrentTicket.Ticket.Ordinal;
             pose.sequence=++poseSequence;
             return pose;
@@ -107,7 +108,7 @@ namespace Shiosai
             foreach(var p in peers.Values)
             {
                 if(!p.Seen||p.Model==null)continue;
-                var pose=p.Pose;
+                var pose=p.Motion.Sample(p.Pose,Time.unscaledTimeAsDouble);
                 Vector3 position=default;
                 float yaw=0;
                 bool show=!p.Blocked && Time.unscaledTime-p.SeenAt<4 && Project(pose,out position,out yaw);
@@ -115,12 +116,14 @@ namespace Shiosai
                 if(!show)
                 {
                     if(p.Voice!=null){p.Voice.Dispose();p.Voice=null;}
+                    // Retain arrival times while off camera so stale gestures
+                    // expire even if this peer returns during a packet gap.
+                    if(p.Blocked || Time.unscaledTime-p.SeenAt>=4)p.Motion.Clear();
                     p.Visible=false;
                     continue;
                 }
-                if(!p.Visible || (p.Display-position).sqrMagnitude>16)p.Display=position;
+                p.Display=position;
                 p.Visible=true;
-                p.Display=Vector3.Lerp(p.Display,position,1-Mathf.Exp(-Time.deltaTime*17));
                 if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
                 p.Model.Pose(p.Display,yaw,pose.seat>=0,pose.walking,pose.wave);
                 p.Voice?.Move(p.Display,p.Muted || !voiceEnabled);
@@ -140,17 +143,18 @@ namespace Shiosai
 
         public void See(Pose pose)
         {
-            if(!peers.TryGetValue(pose.id,out var p) || pose.coat>=Palette.Length ||
+            if(!peers.TryGetValue(pose.id,out var p) || pose.coat>=Palette.Length || pose.style>=PassengerTailor.Styles ||
                 !float.IsFinite(pose.feet.sqrMagnitude) || !float.IsFinite(pose.yaw) ||
                 p.Seen && !RideSession.Newer(pose.sequence,p.Pose.sequence))return;
             if(InTokyo && !TokyoPresence.Valid(Network1980,pose,RailTime))return;
             if(!InTokyo && (pose.ticket!=0 || pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
-            if(!p.Seen||pose.coat!=p.Pose.coat)
+            if(!p.Seen)
             {
-                if(p.Model!=null)Destroy(p.Model.Body.gameObject);
-                p.Model=new Commuter(transform,Palette[pose.coat],(int)(p.Info.user%9));
+                p.Model=new Commuter(transform,Palette[pose.coat],pose.style);
                 Debug.Log("Shiosai avatar synchronized");
             }
+            else p.Model.Dress(Palette[pose.coat],pose.style);
+            p.Motion.Push(pose,Time.unscaledTimeAsDouble);
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
             p.SeenAt=Time.unscaledTime;
             if(p.Blocked)p.Model.Body.gameObject.SetActive(false);

@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.4 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.4.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -17,6 +17,8 @@ English copy for the full game, based on the 0.4.4 project. The quoted passages 
 > Walk between the Marunouchi, Tōzai, Chiyoda and Mita lines without opening a route menu. Look for the Japanese and English signs overhead, check your position on the wall maps and cross the platform to catch a train going the other way. On the Marunouchi Line, take the bridge at either end.
 >
 > **Take the long way home**
+>
+> Choose one of six passengers and pick a jacket colour. Turn your passenger to see the details, try a wave or see how they look seated by the window.
 >
 > Step through the open doors, walk down the aisle and take a seat. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
 >
@@ -124,6 +126,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The 0.4.5 [review gallery](Launch.md) includes a silent 22-second edit of passenger customization and real-time gameplay. All 36 combinations are available in the demo and full game. Use the English and Japanese captures for local review. The passengers remain stylized. Avoid advertising photographic realism.
 
 The 0.4.4 [review gallery](Launch.md) includes a separate 35-second silent gameplay edit of ticket 09. It cuts between stages of the walk. Use this to explain what is in the full game. Preserve the distinction between the [historical evidence](ShinjukuWalk.md) and the estimated fittings and distances.
 

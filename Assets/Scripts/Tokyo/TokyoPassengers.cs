@@ -9,11 +9,11 @@ namespace Shiosai
         readonly Commuter[] people=new Commuter[22];
         const int Regulars=4;
 
-        public TokyoPassengers(Transform root,Material material)
+        public TokyoPassengers(Transform root)
         {
             int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
             for(int i=0;i<people.Length;i++)
-                people[i]=new Commuter(root,colours[i%colours.Length],i<Regulars?i*2+1:i,material);
+                people[i]=new Commuter(root,colours[i%colours.Length],i<Regulars?i*2+1:i);
         }
 
         static Vector3 Seat(TokyoLine l,int i)

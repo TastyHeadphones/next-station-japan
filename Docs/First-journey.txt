@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.4
+Next Station Japan   /   Tokyo, October 1980   /   0.4.5
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -87,6 +87,13 @@ Choose Other journeys for the shorter Shiosai line, tickets and gates.
 
 From Travel journal choose Ōtemachi on foot. Visit all four lines before
 boarding to keep a separate stamp. The four rings mark your progress.
+
+Open Settings → My passenger to pick an appearance and jacket colour.
+Use left and right to change your look and up and down for the jacket.
+Q and E turn the model. Space shows a close-up. With a gamepad, use
+the cursor to choose a portrait and the bumpers to turn. Apply saves
+the look on this device. Cancel keeps your previous appearance.
+Press Tab during a ride to see your passenger.
 
 Settings → Graphics previews four presets. Arrows fine-tune render scale,
 anti-aliasing, surface detail, shadows, floor reflections, bloom and frame
