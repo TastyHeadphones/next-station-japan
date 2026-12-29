@@ -102,6 +102,15 @@ In 0.5.4, the hidden Mac test player again recorded 120 intervals per preset and
 | High | 7.14 / 14.52 | 3.31 / 8.92 |
 | Ultra | 9.07 / 15.80 | 5.55 / 9.71 |
 
+In 0.5.5, the same hidden 1280 × 720 Metal player also boarded two moving trains. These four views used Busy crowds, an uncapped frame rate, a 36-frame warm-up and 120 intervals per cell. Each cell gives the median and 95th percentile in milliseconds. Background work differed between runs. The timings include the full preset and cannot isolate the cost of the mirror or predict visible performance. See `Builds/WindowTest/Verification/Frames.json`.
+
+| Preset | Red platform | Chiyoda passage | Red train window | Yamanote night rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.72 / 2.44 | 1.01 / 1.61 | 0.81 / 0.92 | 0.82 / 0.99 |
+| Balanced | 3.84 / 4.59 | 2.02 / 3.07 | 1.42 / 1.59 | 1.29 / 1.48 |
+| High | 4.62 / 5.83 | 2.63 / 3.83 | 1.77 / 1.96 | 1.62 / 1.81 |
+| Ultra | 5.90 / 7.46 | 4.02 / 5.30 | 3.24 / 3.44 | 2.95 / 3.20 |
+
 ## Implementation and checks
 
 [OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.

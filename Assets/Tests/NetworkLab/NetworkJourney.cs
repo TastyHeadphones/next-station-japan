@@ -546,27 +546,59 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>!Trip.Seated,"seat contention");
             Check(Trip.Riding && game.Online,"guest still onboard");
             Mark("denied");
-            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
-            bool Holding(bool visible)
-            {
-                var peer=peers[0];
-                if(peer==null)return false;
-                var type=peer.GetType();
-                var pose=(Pose)type.GetField("Pose").GetValue(peer);
-                var model=(Commuter)type.GetField("Model").GetValue(peer);
-                if(!pose.riding || pose.seat!=1 || pose.reading!=visible ||
-                    !model.Body.gameObject.activeInHierarchy || !Trip.Riding)return false;
-                var paper=model.Body.Find("Pocket guide");
-                if(!paper || paper.gameObject.activeInHierarchy!=visible)return false;
-                var props=new MaterialPropertyBlock();
-                paper.GetComponent<MeshRenderer>().GetPropertyBlock(props);
-                return Trip.Line.Code=="M" && props.GetVector("_Rows")==new Vector4(0,3,4,8);
-            }
-            yield return Until(()=>Holding(true),"host map visible to guest");
+            // The host keeps B down until guest.reading. Check the same
+            // replicated reader before, during and after a local block.
+            yield return Until(()=>ReaderState(true,true),"host and paper on carriage layer");
+            Mark("guest.reader.aboard","body 28 guide 28");
+            Check(game.SetBlocked(0,true),"block seated reader");
+            yield return Until(()=>ReaderState(true,true,true),"blocked reader and paper both hidden");
+            Mark("guest.reader.blocked","hidden");
+            Check(game.SetBlocked(0,false),"unblock seated reader");
+            yield return Until(()=>ReaderState(true,true),"same reader restored on carriage layer");
             Mark("guest.reading","M 0 3 4 8");
-            yield return Until(()=>Holding(false),"host folded the map");
+            yield return Until(()=>ReaderState(true,false),"host folded the map");
             Mark("guest.folded","seated");
             yield return Until(()=>Marked("pair") && game.PeerCount==1,"still paired",70);
+        }
+
+        Commuter reader;
+        bool ReaderState(bool aboard,bool reading,bool blocked=false)
+        {
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            var peer=peers[0];
+            if(peer==null || !game.Online || !Trip.Shared || Trip.Riding!=aboard || Trip.Line.Code!="M")return false;
+            var type=peer.GetType();
+            var pose=(Pose)type.GetField("Pose").GetValue(peer);
+            var model=(Commuter)type.GetField("Model").GetValue(peer);
+            if(model==null || !model.Body || reader!=null && reader!=model ||
+                (bool)type.GetField("Blocked").GetValue(peer)!=blocked ||
+                (bool)type.GetField("Visible").GetValue(peer)==blocked ||
+                Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>1.5f ||
+                pose.id!=0 || pose.riding!=aboard || pose.seat!=(aboard?1:-1) || pose.reading!=reading ||
+                TokyoPresence.Line(game.Network1980,pose)!=Trip.Line || pose.stop!=Trip.Index ||
+                (aboard?!TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),pose):Trip.Stop.Name!="東京") ||
+                model.Body.gameObject.activeInHierarchy==blocked)return false;
+
+            // Inspect all ten articulated meshes under Hips, including both
+            // hands, sleeves and legs. The separate floor shadow is excluded.
+            var hips=model.Body.Find("Hips");
+            var paper=model.Body.Find("Pocket guide");
+            if(!hips || !hips.Find("Jacket/Head") || !paper)return false;
+            int layer=aboard?28:0;
+            var body=hips.GetComponentsInChildren<MeshRenderer>(true);
+            if(body.Length<10)return false;
+            foreach(var part in body)
+                if(part.gameObject.activeInHierarchy==blocked || !blocked && (!part.enabled ||
+                    part.gameObject.layer!=layer || !part.GetComponent<MeshFilter>().sharedMesh))return false;
+            var page=paper.GetComponent<MeshRenderer>();
+            if(!page || paper.gameObject.activeInHierarchy!=(reading && !blocked))return false;
+            if(blocked)return true;
+            if(!page.enabled || paper.gameObject.layer!=layer || !paper.GetComponent<MeshFilter>().sharedMesh)return false;
+            var props=new MaterialPropertyBlock();
+            page.GetPropertyBlock(props);
+            if(props.GetVector("_Rows")!=new Vector4(0,3,4,8))return false;
+            reader=model;
+            return true;
         }
 
         IEnumerator Late()
@@ -591,6 +623,11 @@ namespace Shiosai.NetworkLab
             Trip.Walk(Vector2.up,Trip.Line.DoorNear(Trip.Feet.z)-Trip.Feet.z);
             Check(Trip.Use()==Action.Leave && !Trip.Riding,"exit");
             Mark(role+".arrived",Trip.Stop.Name);
+            if(role=="guest")
+            {
+                yield return Until(()=>ReaderState(false,false),"same host and folded guide off carriage layer");
+                Mark("guest.reader.platform","body 0 guide 0");
+            }
         }
     }
 }

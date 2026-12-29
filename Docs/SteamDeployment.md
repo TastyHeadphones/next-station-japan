@@ -43,6 +43,14 @@ Staging and `verify` check the serialized scene and resource lengths, target pla
 
 If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
 
+### Check bundled text and fonts
+
+Every packaging mode checks both Shiosai font weights in the player's `resources.assets` before archiving it. Each font must supply a nonzero glyph with a nonempty outline for every non-whitespace character in `Passenger.txt`, `Tokyo1980.txt` and the ten language selector labels. Installed fonts cannot fill gaps during this check. Staging also compares both text files and both TrueType files with the checkout. Standalone `verify` repeats the coverage check using the packaged files.
+
+The font check uses only the Python standard library. The reader expects this project's Unity 6000.7 dynamic font layout and the shared Unicode and Windows format 4 character map produced by [fonts.py](../Tools/fonts.py). Revisit it when changing font formats or adding characters beyond the Basic Multilingual Plane. Inspect the rendered menus and signs on both platforms for typography and clipping. Player names and free-form chat can contain additional characters.
+
+For missing glyphs, use a Python environment with fontTools and run `python3 Tools/fonts.py FONT_DIRECTORY` from the repository root. Supply the original variable fonts named `Manrope.ttf`, `NotoSansJP.ttf`, `NotoSansSC.ttf` and `NotoSansKR.ttf`. Run `python3 Tools/fonts.py --check` for a source check of the passenger and route tables. Rebuild every affected player before staging again.
+
 ### Offline Ōtemachi demo
 
 Use `DemoWindows` and `DemoMac` for a separate QA build. These methods set `NSJ_OTEMACHI_DEMO` for the player only, default to `Builds/Demo` and copy [Demo-journey.txt](Demo-journey.txt). Use a fresh build root. The following example runs the shared project tests, builds both players and produces local archives. For Windows alone, omit the Mac build and add `--windows-only` to the demo packaging command.

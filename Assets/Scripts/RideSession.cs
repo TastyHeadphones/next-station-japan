@@ -38,6 +38,7 @@ namespace Shiosai
         readonly Dictionary<int, Pose> positions=new();
         readonly Dictionary<int, Introduction> members=new();
         readonly RidePrivacyPolicy privacy=new();
+        internal readonly SteamArrivalQueue Arrivals=new();
         CompanionPairs companions;
         RideRosterRefresh roster;
         readonly Dictionary<int, float> chatAfter=new();
@@ -53,7 +54,7 @@ namespace Shiosai
             autoCreatePlayer=false;
             // Bounded space to deliver a reliable refusal after the last seat
             // is taken. Neither the game nor the Steam lobby admits an extra player.
-            maxConnections=SteamLobbyPolicy.Capacity+2;
+            maxConnections=SteamLobbyPolicy.Capacity+SteamArrivalQueue.Slots;
             dontDestroyOnLoad=false;
             transport=GetComponent<Transport>();
             sendRate=30;
@@ -63,6 +64,7 @@ namespace Shiosai
         public override void OnStartServer()
         {
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
+            Arrivals.Clear();
             privacy.Clear();
             companions=new CompanionPairs(privacy,SendCompanion);
             roster=new RideRosterRefresh();
@@ -94,6 +96,7 @@ namespace Shiosai
             // new consent even when the same two passengers reconnect.
             companions=null;
             roster=null;
+            Arrivals.Clear();
             privacy.Clear();
             base.OnStopServer();
         }
@@ -170,8 +173,21 @@ namespace Shiosai
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
         {
-            int id=connection.connectionId;
             var info=Game.Identity(connection);
+            if(info.user==0 && Game.WaitForMembership(connection))return;
+            Admit(connection,info);
+        }
+
+        internal void RetryAdmission(NetworkConnectionToClient connection)
+        {
+            if(!NetworkServer.active || !NetworkServer.connections.TryGetValue(connection.connectionId,out var current) ||
+                current!=connection || connection.isAuthenticated || connection.isReady)return;
+            Admit(connection,Game.Identity(connection));
+        }
+
+        void Admit(NetworkConnectionToClient connection,Introduction info)
+        {
+            int id=connection.connectionId;
             if(info.user==0 || Game.Excluded.Contains(Game.RoomId,info.user) || id!=0 && Game.Excluded.Full) {connection.Disconnect(); return;}
             foreach(var member in members.Values)
                 if(member.user==info.user){connection.Disconnect();return;}
@@ -184,6 +200,7 @@ namespace Shiosai
                 StartCoroutine(DisconnectAfterNotice(connection));
                 return;
             }
+            connection.isAuthenticated=true;
             if(id==0)host=info.user;
             connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
                 sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
@@ -230,6 +247,7 @@ namespace Shiosai
 
         public override void OnServerDisconnect(NetworkConnectionToClient connection)
         {
+            Arrivals.Forget(connection);
             Depart(connection.connectionId);
             base.OnServerDisconnect(connection);
         }

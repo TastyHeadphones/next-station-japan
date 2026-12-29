@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.5.4 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.5.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -138,6 +138,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+Use [the yellow local](LocalSun.jpg) and [the night ride](AfterDark.jpg) in full-game material. The [river view](BridgeWindow.jpg) and [subway window](CarriageGlass.jpg) are available in the demo too. In `Builds/WindowTest/Windows.mp4` the first 15 seconds show the demo routes and the final 10 show paid routes. Show the train entering daylight before the arch so viewers can distinguish the river from the reflected cabin. The blue-green jacket belongs to the player. Show an outfit change in any future trailer that cuts between similar reflections.
 
 The [Akasaka-mitsuke stairwell](AkasakaStairs.jpg) and `Builds/AkasakaTest/Akasaka.mp4` show a full-game transfer. Try the uninterrupted 20-second walk from track 3 to the red train on track 2. The train interiors, stair placement and finishes are artistic interpretations. Keep the two-level transfer and [Tokyo Station displays](CameraShop.jpg) out of demo screenshots.
 

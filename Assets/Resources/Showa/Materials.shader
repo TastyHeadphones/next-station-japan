@@ -58,7 +58,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_TubeMap); float4 _TubeRect;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
-        float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
+        float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
         float _CarBody,_KandaTunnel,_KandaOrigin,_Riverside;
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
@@ -110,6 +110,57 @@ Shader "Showa/Station and rolling stock"
             float footprint=min(1.5,fwidth(x));
             float filtered=width+footprint*.36;
             return exp2(-abs(x)/filtered)*width/filtered;
+        }
+        // Match the rows, frame spacing and projecting shop boards of
+        // each printed facade. Seed by bay, never by a scrolling world axis.
+        float3 OccupiedRooms(int block,float2 uv,float3 paint)
+        {
+            float2 t=float2(.014,.986)+uv*float2(.972,-.972);
+            float row=0,column=0,span=0,glass=0,board=0;
+            if(block==0)
+            {
+                row=(t.y-.116)*6.06;
+                column=(t.x-.026)*17;
+                span=.307;
+                glass=step(.025,t.x)*step(t.x,.972);
+            }
+            else if(block==1)
+            {
+                row=(t.y-.177)*4.08;
+                column=(t.x-.115)*10.45;
+                span=.287;
+                glass=step(.112,t.x)*step(t.x,.884);
+                board=step(t.x,.086)*step(.17,t.y)*step(t.y,.463)
+                    +step(.913,t.x)*step(.2,t.y)*step(t.y,.46)
+                    +step(.903,t.x)*step(.66,t.y)*step(t.y,.914);
+            }
+            else if(block==2)
+            {
+                row=(t.y-.184)*4.85;
+                column=(t.x+.03)*6;
+                span=.261;
+                glass=step(.062,t.x)*step(t.x,.96)*step(row,3.31);
+                // Laundry and balcony rails remain silhouettes.
+                glass*=1-smoothstep(.086,.236,max(paint.r,paint.b));
+            }
+            else
+            {
+                row=(t.y-.363)*2.02;
+                column=t.x*9;
+                span=.134;
+                glass=step(.04,t.x)*step(t.x,.983)*step(.265,t.y);
+                board=step(.519,t.y)*step(t.y,.624);
+            }
+            float2 cell=float2(column,row+.5);
+            float2 delta=abs(frac(cell)-.5);
+            float2 pixel=max(fwidth(cell),.009);
+            float2 aperture=saturate((float2(.441,span)-delta)/pixel+.5);
+            float seed=hash(float2(floor(cell.x*.5),floor(cell.y))+float2(block*17,23.47));
+            float lit=step(block==0?.52:.31,seed)*glass*aperture.x*aperture.y;
+            float lamp=saturate((.021-abs(frac(cell.y)-.542+span))/pixel.y+.5);
+            float3 tint=lerp(float3(.89,.44,.176),float3(.634,.856,1),step(.688,seed));
+            float3 interior=paint*2.3+.055+.12*frac(seed*41)+.19*(1-frac(cell.y))+.94*lamp;
+            return .8*paint*float3(1,.835,.634)*board+lit*tint*interior;
         }
         half4 Frag(V i):SV_Target
         {
@@ -591,6 +642,7 @@ Shader "Showa/Station and rolling stock"
             {
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                 rc=saturate(rc+tangent.xy*.009+(grit-.36)*.0021);
+                rc.y=1-rc.y;
                 float lod=.56+roughness*2.86;
                 if(_TubeRect.z>0)lod+=.35;
                 float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,lod).rgb;
@@ -674,6 +726,7 @@ Shader "Showa/Station and rolling stock"
                         sin(pool.x*2.31-pool.y*1.14+_Time.y*1.45)*.27;
                     float2 offset=float2(a.x*.024+drift*.002,b.y*.043+wave*.036+drift*.009);
                     float2 rc=saturate(uvWater+offset);
+                    rc.y=1-rc.y;
                     float3 image=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,1.2).rgb;
                     if(_ShowaDetail>1)
                     {
@@ -683,6 +736,11 @@ Shader "Showa/Station and rolling stock"
                     colour=lerp(colour,image*float3(.51,.69,.57)+c*.21,fade*(.53+.29*rim));
                 }
                 colour+=pow(saturate(dot(reflected,sun.direction)),65)*sun.color*.69;
+            }
+            if(f>=24 && f<=27 && abs(axis.y)<.5)
+            {
+                float dusk=1-smoothstep(.05,.36,_Solar.y)*_Day;
+                colour+=OccupiedRooms(f-24,i.uv,c)*dusk;
             }
             if(f==6 || f==4 || f==16)colour=lerp(colour,float3(.69,.73,.79),_Snow*saturate(n.y)*.81);
             colour=pow(max(.00001,colour),1.065);

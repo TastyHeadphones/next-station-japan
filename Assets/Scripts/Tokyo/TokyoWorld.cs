@@ -10,9 +10,16 @@ namespace Shiosai
         readonly Material skin,coach,windows,trees;
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
+        readonly SaloonReflection panes;
+        public bool ReflectPassenger=>panes.Enabled;
+        public void ReflectWindows(TokyoTrip trip,Transform passenger)
+        {
+            panes.Draw(train?.CarAt(trip.Feet.z),passenger);
+        }
         bool reflectionsEnabled;
         public void ReflectionQuality(int level)
         {
+            panes.Quality(level);
             reflectionsEnabled=level>0 && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
             int target=level switch {1=>480,2=>960,_=>1440};
             if(reflectionsEnabled && reflection.width==target)return;
@@ -47,6 +54,7 @@ namespace Shiosai
         {
             this.view=view;
             root=Root("東京 • 昭和55年",parent);
+            panes=new SaloonReflection(root,view);
             skin=new Material(Resources.Load<Shader>("Showa/Materials"));
             trees=new Material(Resources.Load<Shader>("Showa/Foliage"));
             trees.SetTexture("_Trees",Resources.Load<Texture2D>("Showa/Trees"));
@@ -85,11 +93,13 @@ namespace Shiosai
         public void SetVisible(bool value)
         {
             root.gameObject.SetActive(value);
+            if(!value)panes.Hide();
             if(!value)Shader.SetGlobalFloat("_ReflectOn",0);
         }
 
         public void Dispose()
         {
+            panes.Release();
             river?.Dispose();
             complex?.Dispose();
             west?.Dispose();
@@ -136,7 +146,7 @@ namespace Shiosai
                 if(lineRoot){lineRoot.gameObject.SetActive(false);Object.Destroy(lineRoot.gameObject);}
                 line=trip.Line;
                 lineRoot=Root(line.Name,root);
-                train=new ShowaTrain(lineRoot,coach,windows,line);
+                train=new ShowaTrain(lineRoot,coach,windows,line,true);
                 opposite=null;
                 tunnels=Root("Alignment",lineRoot);
                 scenery=new TokyoScenery(tunnels,skin,trees,line);
@@ -185,7 +195,11 @@ namespace Shiosai
             train.Body.gameObject.SetActive(atTracks);
             bool here=trip.Hub!=null;
             float distance=here?trip.FromZ:trip.ToZ;
-            bool visible=(here || trip.Next.Name=="大手町") && Mathf.Abs(distance)<395;
+            // The distant B2 interchange crosses the simplified straight
+            // running bore. Retire it once the rider has cleared the platform
+            // end, using the actual car position in a long formation.
+            bool visible=(here || trip.Next.Name=="大手町") && Mathf.Abs(distance)<395 &&
+                (!trip.Riding || Mathf.Abs(distance-trip.Feet.z)<OtemachiPlan.Find(line.Code,dir).Half+70);
             if(visible)
             {
                 complex??=new OtemachiStructure(root,skin,line.Network);
@@ -224,6 +238,19 @@ namespace Shiosai
             Shader.SetGlobalVector("_Showa",new Vector4(trip.TrainZ,line.Cars*line.CarLength*.5f,BelowGround?1:0,line.CarLength));
         }
 
+        // Rain and snow follow the rider even when the train itself stays
+        // at the origin and the city scrolls past the windows.
+        public void Shelter(TokyoTrip trip)
+        {
+            if(BelowGround)return;
+            float z=trip.Feet.z-trip.TrainZ;
+            var car=train.CarAt(z);
+            Shader.SetGlobalMatrix("_RainCar",car.worldToLocalMatrix);
+            Shader.SetGlobalVector("_RainConsist",new Vector4(line.Centre(line.Car(z)),line.Cars*line.CarLength*.5f,0,0));
+            Shader.SetGlobalVector("_CanopyA",platform.Canopy);
+            Shader.SetGlobalVector("_CanopyB",next.Canopy);
+        }
+
         static void Retire(TokyoPlatform old)
         {
             old.Body.gameObject.SetActive(false);Object.Destroy(old.Body.gameObject);
@@ -233,6 +260,7 @@ namespace Shiosai
         // enabled only near a boarding area, and has no audio listener.
         public void Reflect(bool active,float floor)
         {
+            panes.Hide();
             Shader.SetGlobalFloat("_ReflectOn",0);
             if(!reflectionsEnabled || !active || !root.gameObject.activeSelf || view.transform.position.y<floor+.1f)return;
             mirror.CopyFrom(view);
@@ -243,15 +271,18 @@ namespace Shiosai
             Vector3 pos=view.transform.position;
             pos.y=2*floor-pos.y;
             Shader.SetGlobalFloat("_ReflectY",floor);
-            mirror.transform.SetPositionAndRotation(pos,view.transform.rotation);
-            Matrix4x4 matrix=view.worldToCameraMatrix*Matrix4x4.Translate(new(0,floor*2,0))*Matrix4x4.Scale(new(1,-1,1));
-            mirror.worldToCameraMatrix=matrix;
+            // Keep winding intact on Metal. The floor and river shaders
+            // undo the vertical flip in this right-handed camera.
+            var look=Quaternion.LookRotation(Vector3.Reflect(view.transform.forward,Vector3.up),
+                -Vector3.Reflect(view.transform.up,Vector3.up));
+            mirror.transform.SetPositionAndRotation(pos,look);
+            mirror.ResetWorldToCameraMatrix();
+            mirror.ResetProjectionMatrix();
+            Matrix4x4 matrix=mirror.worldToCameraMatrix;
             Vector3 n=matrix.MultiplyVector(Vector3.up).normalized;
             Vector3 p=matrix.MultiplyPoint(new(0,floor+.045f,0));
             mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new(n.x,n.y,n.z,-Vector3.Dot(p,n)));
-            bool saved=GL.invertCulling;
-            try { GL.invertCulling=!saved;mirror.Render(); }
-            finally { GL.invertCulling=saved; }
+            mirror.Render();
             Shader.SetGlobalFloat("_ReflectOn",1);
         }
     }

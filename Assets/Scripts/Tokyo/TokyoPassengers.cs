@@ -17,6 +17,7 @@ namespace Shiosai
             {
                 int profile=i<Regulars?i+i/PerCar:i-Regulars+4;
                 people[i]=new Commuter(root,colours[profile%colours.Length],profile);
+                if(i<Regulars)people[i].InSaloon(true);
             }
         }
 

@@ -21,6 +21,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = "Next Station Japan"
+# Words.Names lives in the managed assembly, outside both translation tables.
+LANGUAGE_LABELS = ("English", "简体中文", "Русский", "Español", "Português (BR)",
+                   "Deutsch", "Français", "日本語", "Polski", "한국어")
 DEMO_PREFIX = "OtemachiDemo".encode("utf-16-le")
 PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
@@ -337,6 +340,96 @@ def check_assemblies(data, platform):
             f"Missing {platform} Mirror startup registration")
 
 
+def font_characters(font, name):
+    """Read the exact TrueType subset produced by Tools/fonts.py without OS fallback."""
+    def valid(condition):
+        require(condition, f"Invalid or unsupported {name} font. Rebuild with Tools/fonts.py.")
+
+    def word(data, offset):
+        return struct.unpack_from(">H", data, offset)[0]
+
+    try:
+        valid(font[:4] == b"\x00\x01\x00\x00")
+        tables = {}
+        for i in range(word(font, 4)):
+            tag, _, start, size = struct.unpack_from(">4sIII", font, 12 + 16*i)
+            valid(start + size <= len(font) and tag not in tables)
+            tables[tag] = font[start:start+size]
+
+        # FontBuilder shares one BMP format-4 subtable between Unicode and
+        # Windows. Refuse a new layout until both maps have been reviewed.
+        cmap = tables[b"cmap"]
+        valid(struct.unpack_from(">4H", cmap) == (0, 2, 0, 3))
+        offset = struct.unpack_from(">I", cmap, 8)[0]
+        valid(offset >= 20 and struct.unpack_from(">2HI", cmap, 12) == (3, 1, offset))
+        sub = cmap[offset:]
+        valid(word(sub, 0) == 4 and word(sub, 2) == len(sub))
+        n = word(sub, 6) // 2
+        valid(n and word(sub, 6) == 2*n and 16 + 8*n <= len(sub) and word(sub, 12 + 2*n) == 0xffff)
+        # A mapping to glyph zero (.notdef) or an empty outline provides no
+        # visible character. Ignore blank spacing glyphs when checking text.
+        total = word(tables[b"maxp"], 4)
+        mode = word(tables[b"head"], 50)
+        valid(mode in (0, 1))
+        loca = struct.unpack(">" + str(total+1) + ("I" if mode else "H"), tables[b"loca"])
+        if not mode:
+            loca = [v*2 for v in loca]
+        glyf = tables[b"glyf"]
+        result = set()
+        previous = -1
+        for i in range(n):
+            end = word(sub, 14 + 2*i)
+            start = word(sub, 16 + 2*n + 2*i)
+            delta = word(sub, 16 + 4*n + 2*i)
+            field = 16 + 6*n + 2*i
+            distance = word(sub, field)
+            valid(previous < start <= end)
+            valid(not distance or (distance % 2 == 0 and field + distance >= 16 + 8*n))
+            previous = end
+            for cp in range(start, end+1):
+                value = word(sub, field + distance + 2*(cp-start)) if distance else cp
+                if distance and not value:
+                    continue
+                glyph = (value + delta) & 0xffff
+                valid(glyph < total)
+                start_byte, end_byte = loca[glyph:glyph+2]
+                valid(start_byte <= end_byte <= len(glyf))
+                if glyph and end_byte >= start_byte+10 and word(glyf, start_byte):
+                    result.add(chr(cp))
+        return result
+    except (KeyError, struct.error) as error:
+        raise Invalid(f"Missing or truncated TrueType data in {name}") from error
+
+
+def check_player_fonts(path, packaged=False):
+    # In these Unity 6000.7 players the four names occupy 16 bytes. TextAsset
+    # data follows immediately, dynamic Font data follows 64 bytes later.
+    raw = path.read_bytes()
+
+    def asset(name):
+        stem = Path(name).stem.encode("ascii")
+        marker = struct.pack("<I", len(stem)) + stem
+        pos = raw.find(marker)
+        require(pos >= 0 and raw.find(marker, pos+1) < 0, f"Missing or duplicate {name} in {path}")
+        at = pos + (80 if name.endswith(".ttf") else 16)
+        require(at+4 <= len(raw), f"Missing size of {name} in {path}")
+        size = struct.unpack_from("<I", raw, at)[0]
+        content = raw[at+4:at+4+size]
+        require(size and len(content) == size, f"Incomplete {name} in {path}")
+        if not packaged:
+            require(content == (ROOT / "Assets/Resources" / name).read_bytes(), f"Outdated {name} in {path}")
+        return content
+
+    text = set("".join(LANGUAGE_LABELS).replace(" ", ""))
+    for name in ("Passenger.txt", "Tokyo1980.txt"):
+        table = asset(name).decode("utf-8-sig")
+        require(table.strip(), f"Empty {name} in {path}")
+        text.update(c for c in table if not c.isspace())
+    for name in ("Shiosai550.ttf", "Shiosai800.ttf"):
+        missing = sorted(text - font_characters(asset(name), name))
+        require(not missing, f"{name} missing glyphs {''.join(missing)} in {path}. Regenerate fonts and rebuild.")
+
+
 def player_identity(data, platform, version, *, packaged=False):
     require((data / "app.info").read_text(encoding="utf-8").splitlines() == ["Shiosai Works", "Next Station: Japan"],
             f"Unexpected {platform} product or company")
@@ -352,6 +445,7 @@ def player_identity(data, platform, version, *, packaged=False):
     tag = version.encode()
     require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
     check_assemblies(data, platform)
+    check_player_fonts(data / "resources.assets", packaged)
 
 
 def player_data(base, platform):

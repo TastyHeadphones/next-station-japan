@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.4 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,26 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Window review for 0.5.5
+
+agy and Claude independently reviewed the same five game captures and a short product description. Neither played the build. Both preferred testing **$9.99 once per player**, deferring the membership and checking whether the paid routes offer enough after a generous demo. The brief, five numbered images and separate reports are under `Builds/WindowTest/Reviews/`.
+
+| Reviewer | First image | Concern to check with players |
+| --- | --- | --- |
+| agy | [Light over the river](BridgeWindow.jpg) | Stiff shoulders and clothing stand out in the reflections. The outdoor platform looks sparse. |
+| Claude | [Yellow local](LocalSun.jpg), then [night rain](AfterDark.jpg) | The arch reflected in the river could look like a graphics error. The player's reflected coat was mistaken for a repeated commuter. |
+
+**A separate end-of-demo study.** Recruit consenting players for the same demo session. Include early stops. Count invitations, declines and technical failures separately. At session end, randomly assign each participant who opts in to one card, balancing within language and completed stamps (0, 1–7, 8). Keep the first-stamp study below separate. Showing both offers to a participant would make the second decision harder to interpret.
+
+| End card | English | Japanese |
+| --- | --- | --- |
+| Additional routes and transfers | [Routes](../Tools/NextTrip.html#routes) | [追加路線](../Tools/NextTrip.html#routes-ja) |
+| Weather and lighting on a full-game line | [Night rain](../Tools/NextTrip.html#weather) | [雨の夜](../Tools/NextTrip.html#weather-ja) |
+
+Each card offers the same proposed price and opens the same description. The weather card explains that the demo already has these visual effects. The pages operate offline without saving responses or requesting payment. Test all eight links with `node Tools/test_next_trip_browser.cjs "/path/to/Chrome"`.
+
+Record anonymous totals manually with permission. For the primary comparison use players who finished eight stamps. Divide first clicks on **Explore the full game** by all assigned players in each group, including closes and declines at the card. Report technical failures alongside those totals. Present partial runs separately. Decide the sample size and minimum meaningful difference in advance. The test compares two combinations of copy and imagery. It cannot isolate a single feature or estimate sales. If neither draws interest, ask what players expected to do next before adding content. Repeat a promising result with a real store destination and permission to measure the specific action before relying on it for spending decisions.
 
 ### Akasaka-mitsuke review for 0.5.4
 

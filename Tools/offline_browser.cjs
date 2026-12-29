@@ -10,9 +10,18 @@ const assert=require('node:assert/strict');
 const browser=process.argv[2];
 if(!browser || !fs.existsSync(browser))throw Error('Pass the path to a local Chrome or Chromium executable');
 
-module.exports=(exercise,name,files,prefix,captureDir)=>{
-    const tmp=fs.mkdtempSync(path.join(tmpdir(),prefix+'-qa-'));
+module.exports=(exercise,name,files,prefix,captureDir,images=[])=>{
+    const root=fs.mkdtempSync(path.join(tmpdir(),prefix+'-qa-'));
+    const tmp=path.join(root,'Tools');
     try {
+        fs.mkdirSync(tmp);
+        if(images.length){
+            fs.mkdirSync(path.join(root,'Docs'));
+            for(const image of images){
+                assert.equal(path.basename(image),image);
+                fs.copyFileSync(path.join(__dirname,'../Docs',image),path.join(root,'Docs',image));
+            }
+        }
         for(const file of files){
             fs.copyFileSync(path.join(__dirname,file),path.join(tmp,file));
         }
@@ -41,6 +50,6 @@ module.exports=(exercise,name,files,prefix,captureDir)=>{
             console.log('Passed offline browser scenarios at '+width+'px');
         }
     }finally{
-        fs.rmSync(tmp,{recursive:true,force:true});
+        fs.rmSync(root,{recursive:true,force:true});
     }
 };

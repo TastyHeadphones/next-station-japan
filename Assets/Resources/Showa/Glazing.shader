@@ -8,11 +8,14 @@ Shader "Showa/Laminated glass"
         Blend SrcAlpha OneMinusSrcAlpha
         ZWrite Off
         HLSLPROGRAM
+        #pragma target 3.5
         #pragma vertex Vert
         #pragma fragment Frag
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
         float4 _Haze,_Zenith,_Showa;
-        float _Wet,_ShowaDetail;
+        float _Wet,_Snow,_ShowaDetail,_Day,_SaloonSide;
+        TEXTURE2D(_SaloonImage); SAMPLER(sampler_SaloonImage);
         struct V {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float3 local:TEXCOORD2;};
         V Vert(float3 p:POSITION,float3 n:NORMAL)
         {
@@ -40,43 +43,81 @@ Shader "Showa/Laminated glass"
             float width=.049+min(.25,fwidth(light.x)*.4);
             float ceiling=exp2(-abs(abs(light.x)-.766)/width)*smoothstep(.04,.13,r.y)*(.049/width);
             ceiling*=.85+.15*cos(light.z*2.6);
-            // A few larger beads slide independently over stationary droplets.
-            // Both use the pane frame so the glass can move relative to the street.
-            float drop=0,trail=0;
+            // Stationary drops stay with the sash. A small number coalesce
+            // into heavier beads and leave narrow moving trails on the glass.
+            float drop=0,trail=0,shine=0;
+            float2 slope=0;
             if(_Wet>.01 && _Showa.z<.5)
             {
-                float2 uv=i.local.zy*float2(51,42);
+                float2 uv=i.local.zy*float2(41,34);
                 float2 tile=floor(uv);
                 float seed=hash(tile);
-                float2 centre=.27+.46*float2(hash(tile+14.21),hash(tile+57.83));
-                float2 beadOffset=frac(uv)-centre;
-                float radius=lerp(.045,.178,seed*seed);
+                float2 centre=.22+.56*float2(hash(tile+14.21),hash(tile+57.83));
+                float2 d=(frac(uv)-centre)*float2(1.23,.92);
+                float size=lerp(.038,.189,pow(seed,4));
                 float pixel=length(fwidth(uv));
-                float bead=length(beadOffset*float2(1.19,.87));
-                float mask=1-smoothstep(radius*.48,radius+pixel*.57,bead);
-                drop=mask*step(.58,seed)*(1-smoothstep(.18,.92,pixel))*(.21+.79*saturate(beadOffset.y*14+.4));
+                float mask=(1-smoothstep(size*.64,size+pixel*.64,length(d)))*
+                    step(.37,seed)*(1-smoothstep(.13,.76,pixel));
+                drop=mask;
+                slope=d/size*mask;
                 if(_ShowaDetail>=2)
                 {
                     float lane=floor(i.local.z*12);
                     float key=hash(float2(lane,7));
-                    float phase=_Time.y*(.15+.19*key)+key*9;
-                    float y=frac(i.local.y*1.6+phase);
+                    float phase=_Time.y*(.13+.21*key)+key*9;
+                    float y=frac(i.local.y*1.6+phase+.043*sin(phase*13));
                     float x=frac(i.local.z*12)-.5+.24*sin(lane*711)+.026*sin(i.local.y*54+lane);
-                    float drip=length(float2(x,y*4-.32));
+                    float2 bead=float2(x,(y-.104)*4.9);
                     float edgeWidth=min(.09,pixel*.16);
-                    float active=smoothstep(.42,.81,key)*(1-smoothstep(.35,1.35,pixel));
-                    trail=(1-smoothstep(.002,.029+edgeWidth,abs(x)))*smoothstep(.079,.104,y)
-                        *(1-smoothstep(.1,.44,y))*active;
-                    drop+=(1-smoothstep(.019,.056+edgeWidth,drip))*active*.81;
+                    float active=smoothstep(.43,.79,key)*(1-smoothstep(.35,1.35,pixel));
+                    trail=(1-smoothstep(.003,.025+edgeWidth,abs(x)))*smoothstep(.095,.12,y)
+                        *(1-smoothstep(.128,.44,y))*active;
+                    float weight=(1-smoothstep(.043,.065+edgeWidth,length(bead)))*active;
+                    slope=lerp(slope,bead/.063,weight)+float2(trail*x*31,0);
+                    drop=max(weight,drop*(1-trail));
                 }
+                // Diffuse light on the lower lip and a pinpoint at the crown.
+                shine=drop*(.027+.44*smoothstep(.33,.91,-slope.y)
+                    +.75*smoothstep(.5,.86,slope.y)*saturate(1-abs(slope.x)*3));
+                shine*=.29+.71*_Day;
                 drop*=_Wet;
             }
             float3 tint=lerp(float3(.061,.089,.096),sky*.72+.053,(1-inside)*saturate(.6+edge));
             float halo=exp2(-abs(r.y-.21)*8);
             tint+=float3(.22,.236,.229)*halo*(1-inside);
             tint+=float3(.29,.27,.22)*opposing*inside*lerp(.4,1,_Showa.z)+
-                float3(1.14,1.1,.92)*ceiling*(.4+.6*inside)+drop*.87+trail*.29;
-            float alpha=.079+fresnel*.61+.145*ceiling+.37*drop+.14*trail;
+                float3(1.14,1.1,.92)*ceiling*(.4+.6*inside)+shine*1.7+trail*.063;
+            float alpha=.079+fresnel*.61+.145*ceiling+.26*drop+.09*trail;
+            float localX=TransformWorldToObjectDir(normal).x;
+            float side=saturate(-localX*_SaloonSide)*inside;
+            if(side>0)
+            {
+                float2 uv=GetNormalizedScreenSpaceUV(i.pos);
+                uv.x=1-uv.x;
+                float3 image=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv,.55).rgb;
+                if(_ShowaDetail>=2)
+                {
+                    // Slight displacement of the fainter second glass surface.
+                    float2 shift=TransformWorldToViewDir(normal).xy*.0037;
+                    float3 rear=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv+shift,1.43).rgb;
+                    image=lerp(image,rear,.29);
+                }
+                float reflectance=(.097+.25*pow(edge,3))*lerp(.51,1,max(_Showa.z,1-_Day));
+                float a=saturate(.081+reflectance+.15*drop+.05*trail);
+                float3 body=image*float3(.91,.994,1.02)*reflectance;
+                body+=float3(.0015,.0024,.0026)+shine*.57+trail*.024;
+                tint=lerp(tint,body/a,side);
+                alpha=lerp(alpha,a,side);
+            }
+            if(_ShowaDetail>=2 && _Wet>.01 && inside>0 && _Showa.z<.5 && drop+trail>.005)
+            {
+                float2 uv=GetNormalizedScreenSpaceUV(i.pos);
+                float3 refracted=SampleSceneColor(uv+float2(sign(localX)*slope.x,-slope.y)*float2(.017,.031));
+                float lens=saturate(drop+.37*trail);
+                float a=alpha+(1-alpha)*lens;
+                tint=(tint*alpha+refracted*(1-alpha)*lens)/a;
+                alpha=a;
+            }
             return half4(tint,saturate(alpha));
         }
         ENDHLSL

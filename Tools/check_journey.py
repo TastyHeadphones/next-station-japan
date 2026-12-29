@@ -88,6 +88,20 @@ def save_views(root, destination, case="platform"):
     return digests
 
 
+def verify_reader(steps):
+    """Require the guest's remote renderer observations from the three-player lab."""
+    expected = {
+        "guest.reader.aboard": "body 28 guide 28",
+        "guest.reader.blocked": "hidden",
+        "guest.reading": "M 0 3 4 8",
+        "guest.folded": "seated",
+        "guest.reader.platform": "body 0 guide 0",
+    }
+    for key, value in expected.items():
+        if steps.get(key, {}).get("value") != value:
+            raise RuntimeError(f"Missing or unexpected remote reader check {key}, expected {value}")
+
+
 def verify_river(steps):
     # Check the opposite passenger in each observer's coordinate frame.
     # The two lines face opposite ways, so both projected Z and yaw flip.
@@ -390,9 +404,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
                 riders = ("host", "guest", "late") if case == "journey" else ("host", "guest")
                 done = all(f"{role}.passed" in steps for role in riders)
                 if done and case == "journey":
-                    if (steps.get("guest.reading", {}).get("value") != "M 0 3 4 8" or
-                            steps.get("guest.folded", {}).get("value") != "seated"):
-                        raise RuntimeError("Guest did not see the host raise and fold the correct route guide")
+                    verify_reader(steps)
                 if done and case == "west":
                     required = {"plaza.pair", "west.rebased", "gate.pair", "west.platform", "west.arrived"}
                     if required.difference(steps):

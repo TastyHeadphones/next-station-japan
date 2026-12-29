@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.5.4
+Next Station Japan   /   Tokyo, October 1980   /   0.5.5
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -137,9 +137,12 @@ the look on this device. Cancel keeps your previous appearance.
 Press Tab during a ride to see your passenger.
 
 Settings → Graphics previews four presets. Arrows fine-tune render scale,
-anti-aliasing, surface detail, shadows, floor reflections, bloom and frame
+anti-aliasing, surface detail, shadows, reflections, bloom and frame
 rate. Apply keeps your preferences. Cancel restores the previous view.
 Confirm changes to windowed or borderless display within 15 seconds.
+Look out a side window as you leave Ōtemachi on the Marunouchi Line.
+Set Reflections to Off in Graphics to skip the extra camera views for
+windows, polished floors and water.
 Station crowds adjusts background foot traffic. Try Busy at Ōtemachi
 or Light for a quieter walk. Seated commuters remain in the car.
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
+using Mirror;
 using Steamworks;
 
 namespace Shiosai
@@ -18,6 +19,57 @@ namespace Shiosai
         bool Ready(ulong user);
         void SetReady(bool ready);
         bool Transfer(ulong user);
+    }
+
+    // A Steam socket can connect before the host sees the corresponding
+    // LobbyChatUpdate. Wait only on the original socket, never a numeric
+    // connection ID which might be assigned again after a host change.
+    public sealed class SteamArrivalQueue
+    {
+        public enum Result { Refuse, Wait, Verify }
+        public const int Slots=2;
+        const double Grace=4;
+        readonly Dictionary<NetworkConnectionToClient,(IRideDirectory directory,ulong room,ulong owner,ulong user,double until)>
+            waiting=new();
+
+        public bool Pending(NetworkConnectionToClient client)=>waiting.ContainsKey(client);
+        public void Forget(NetworkConnectionToClient client)=>waiting.Remove(client);
+        public void Clear()=>waiting.Clear();
+
+        static bool Eligible(IRideDirectory directory,ulong owner,ulong user,ulong room,
+            RideExclusions excluded,Func<ulong,bool> ignored)=>
+            room!=0 && owner!=0 && owner==directory.Owner && owner==directory.Self && directory.Contains(owner) &&
+            user!=0 && user!=owner && !excluded.Full && !excluded.Contains(room,user) && !ignored(user);
+
+        public bool Begin(NetworkConnectionToClient client,IRideDirectory directory,ulong room,
+            RideExclusions excluded,Func<ulong,bool> ignored,double now)
+        {
+            if(directory==null || client.connectionId==0 || !client.isAuthenticated || client.isReady || !double.IsFinite(now) ||
+                waiting.Count>=Slots || Pending(client))return false;
+            ulong user=directory.Identify(client.address),owner=directory.Self;
+            if(!Eligible(directory,owner,user,room,excluded,ignored) || directory.Contains(user))return false;
+            foreach(var prior in waiting.Values)if(prior.user==user)return false;
+            // Mirror authenticates immediately without an authenticator. Hold
+            // all game messages and Ready until the usual admission succeeds.
+            client.isAuthenticated=false;
+            waiting.Add(client,(directory,room,owner,user,now+Grace));
+            return true;
+        }
+
+        public Result Poll(NetworkConnectionToClient client,IRideDirectory directory,ulong room,
+            RideExclusions excluded,Func<ulong,bool> ignored,double now)
+        {
+            if(!waiting.TryGetValue(client,out var guest))return Result.Refuse;
+            bool valid=now<guest.until && double.IsFinite(now) && directory==guest.directory && room==guest.room &&
+                !client.isAuthenticated && !client.isReady &&
+                directory.Identify(client.address)==guest.user &&
+                Eligible(directory,guest.owner,guest.user,room,excluded,ignored);
+            if(valid && !directory.Contains(guest.user))return Result.Wait;
+            waiting.Remove(client);
+            // A match only authorizes another normal admission attempt.
+            // Capacity, duplicate identities and moderation are checked again.
+            return valid?Result.Verify:Result.Refuse;
+        }
     }
 
     // A reliable introduction and Steam's own membership cache can arrive in
@@ -107,8 +159,12 @@ namespace Shiosai
                 if(SteamMatchmaking.GetLobbyMemberByIndex(lobby,i)==id)return true;
             return false;
         }
-        public ulong Identify(string address)=>ulong.TryParse(address,NumberStyles.None,
-            CultureInfo.InvariantCulture,out ulong user)?user:0;
+        public ulong Identify(string address)
+        {
+            if(!ulong.TryParse(address,NumberStyles.None,CultureInfo.InvariantCulture,out ulong user))return 0;
+            var id=new CSteamID(user);
+            return id.IsValid() && id.BIndividualAccount()?user:0;
+        }
         public string Address(ulong user)=>user.ToString(CultureInfo.InvariantCulture);
         public bool Ready(ulong user)=>SteamMatchmaking.GetLobbyMemberData(lobby,new CSteamID(user),Listening)=="1";
         public void SetReady(bool ready)=>SteamMatchmaking.SetLobbyMemberData(lobby,Listening,ready?"1":"0");

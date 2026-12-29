@@ -1,22 +1,24 @@
-# Next Station Japan 0.5.4 · Publisher checklist
+# Next Station Japan 0.5.5 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-For the new [Akasaka-mitsuke walk](Akasaka.md), press **K** in the full build and choose ticket 15 or 16. Try a [passenger’s pocket guide](Passengers.md) on the first Tokyo journey. Sit by a window, hold **B** on a keyboard or **D-pad Up** on a controller, then release to put the diagram away. In the full build, try ticket 13 and watch commuters pass through Tokyo Station’s B1 ticket gates and ride the escalators down to B4.
+Try [the carriage window](Glass.md) in either edition. Face a side window after departing Ōtemachi and use **Settings → Graphics → Reflections** to adjust the live image. For the [Akasaka-mitsuke walk](Akasaka.md), press **K** in the full build and choose ticket 15 or 16. Try a [passenger’s pocket guide](Passengers.md) on the first Tokyo journey. Sit by a window, hold **B** on a keyboard or **D-pad Up** on a controller, then release to put the diagram away. In the full build, try ticket 13 and watch commuters pass through Tokyo Station’s B1 ticket gates and ride the escalators down to B4.
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/AkasakaTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/AkasakaDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/WindowTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/WindowDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
-| 0.5.4 local gallery and packages | `Builds/AkasakaTest/Review.html` |
+| 0.5.5 local gallery and packages | `Builds/WindowTest/Review.html` |
+| 0.5.5 silent window preview, 25 seconds | `Builds/WindowTest/Windows.mp4` |
+| 0.5.5 independent review files | `Builds/WindowTest/Reviews/agy.md` and `Builds/WindowTest/Reviews/Claude.md` |
+| Unity reports, silent startup and local network checks | `Builds/WindowTest/Verification/` |
+| End-of-demo study | [Extra routes](../Tools/NextTrip.html#routes) or [Night rain](../Tools/NextTrip.html#weather) and the [study instructions](Commercial.md#window-review-for-055) |
 | 0.5.4 silent transfer preview, 20 seconds | `Builds/AkasakaTest/Akasaka.mp4` |
-| 0.5.4 independent review files | `Builds/AkasakaTest/Reviews/agy.md` and `Builds/AkasakaTest/Reviews/Claude.md` |
-| Unity reports, silent startup and local network checks | `Builds/AkasakaTest/Verification/` |
 | Offline pilot after the first demo stamp | [Two floors](../Tools/NextTrip.html#walk) or [Extra services](../Tools/NextTrip.html#rail) and [study instructions](Commercial.md#akasaka-mitsuke-review-for-054) |
 | 0.5.3 passenger gallery, guide and independent reviews | `Builds/PassengerMapTest/Review.html` |
 | 0.5.2 Tokyo comparisons, ticket screens and review sequences | `Builds/CentralTest/Review.html` |
@@ -56,12 +58,14 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed **460 Edit Mode and 28 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
+- Unity 6000.7.0f1 passed **473 Edit Mode and 31 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view.
+- The [window checks](Glass.md) covered all four reflection levels and every car on three services in rain or snow. In the three-player rehearsal, blocking the reader hid both the avatar and the paper guide. The guest restored them and saw them return to the platform layer in Tokyo.
+- Thirteen [arrival tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) cover delayed Steam lobby membership, a changed owner or room, duplicate identities, exclusions and timeouts. Real Steam callbacks and reconnects still need verification.
 - The [pocket guide](Passengers.md) shows the current Tokyo line first and three other lines available in that edition. Tests checked every line in both editions. A virtual keyboard and controller exercised opening, releasing, pausing and standing up. In the local three-player ride the guest saw the host raise and fold the Marunouchi guide while staying seated. Use matching 0.5.4 players with **protocol 17** for all shared rides.
 - At Tokyo Station, tests checked traffic in both directions through the B1 gates, clearance from walls and other commuters, and shoe positions on moving escalator treads. Check recognition and readability at ordinary viewing distances, with **Station crowds** at both Normal and Busy.
-- The [font check](../ASSETS.md#font-rebuild) verified all 1,350 distinct non-space characters from the passenger and route tables in both font files. The previous pair lacked nine. Inspect the ten translations in context with fluent players.
+- The [source font check](../ASSETS.md#font-rebuild) verified 1,348 passenger and route characters. [Packaging](SteamDeployment.md#check-bundled-text-and-fonts) separately checks both embedded weights against the shipped tables and language selector. Inspect the ten translations in context with fluent players.
 - The [carriage test](Carriages.md) used a virtual keyboard in Play Mode. Holding Z restored a seated passenger’s eye position at 21°, releasing it restored the aisle camera, and pausing cleared the zoom. The ticket, seat and saved field of view were preserved. The ten graphics menus and forty ticket captures came from a [native Mac test player](../Tools/check_mac_window.py). The player resized from 1280 × 720 to 960 × 540 and restored the initial size on both timeout and cancellation. The first run retained 1024 × 576, Busy foot traffic and a 70° field of view through restart. On the final run the player saved the same size with Light foot traffic and 74° and loaded those settings after restart. Check borderless mode, scaling, focus loss, switching monitors and Windows behaviour on target hardware.
-- The optional [frame interval sample](Otemachi.md#sample-frame-intervals) covered 960 rendered frames at 1280 × 720 in a hidden Mac player. In the 0.5.4 run, the busy red platform measured 14.52 ms at High and 15.80 ms at Ultra at the 95th percentile. Earlier runs exceeded 16.7 ms. Background load varied. Profile on a visible display before recommending a preset.
+- The [Mac frame sample](Otemachi.md#sample-frame-intervals) covered 1,920 intervals across four views and four presets. At Ultra, the red train window measured 3.44 ms at the 95th percentile and the rainy Yamanote window measured 3.20 ms. The player was hidden at 1280 × 720. Profile in visible windows on target machines before recommending hardware.
 - New [lighting tests](Otemachi.md#lighting-and-reflections) verify five platform meshes, two halls and twelve flights. They confirm that the same light maps and reflection target survive changing lines. Inspect the graphics gallery, including sunlight on the river and reflective floors, on target GPUs. Check for shimmer and missing reflections during rapid turns.
 - The [network delay test](Companions.md#testing-network-delay) passed 32 pairing observations with a simulated one-in-25 loss schedule. The room refresh tests use simulated Steam membership delays. Neither test exercises Steam Datagram Relay.
 - The [relay and voice safeguards](Voice.md) have synthetic tests. Steam group connections require direct ICE to be disabled and the setting verified before a socket opens. Voice requires mutual consent, stops on focus loss and discards residual capture after release. Confirm the actual Steam route separately with sound off, then test speech only on authorized audio hardware.
@@ -83,9 +87,11 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 - The 0.4.6 gallery includes Ōchanomizu renders from one paused viewpoint. The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes on Windows.
 - The Steam game, Steam demo and Playtest used separate synthetic IDs in isolated directories. Both desktop players for each edition built with zero errors and zero warnings. The packaging tool checked startup scenes, assemblies and streamed textures. It compared ZIP entries to depot files, including digests and executable bits. Automated tests rejected candidates that diverged from the reviewed preview. The tool checked the source fingerprint and fresh test reports before creating a Windows preview for each edition. No SteamCMD calls, uploads, publisher account changes or real billing occurred. These test builds are excluded from the playable packages.
 - The revenue, pair observation, demo study and subscription pages passed offline browser scenarios at 320, 375, 860 and 1280 pixels. Review the [refund mix and final-term calculations](Commercial.md#what-demand-must-support) using actual costs before deciding on a price. The subscription simulation keeps a cancelled payment pending until the result is known and tracks renewal separately from a charge reversal.
-- The local tools passed **40 packaging tests, 11 capacity tests and 9 loopback relay tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
+- The local tools passed **44 packaging tests, 11 capacity tests and 9 loopback relay tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+For 0.5.5 both reviewers recommended testing $9.99 once and questioned the incremental value after the free demo. agy highlighted stiff passengers. Claude found the bridge reflection ambiguous. Both want a behavioral comparison between paid route coverage and scenery. The [end-of-demo study](Commercial.md#window-review-for-055) offers both cards in English and Japanese. No players have been surveyed.
 
 For 0.5.4 both reviewers chose [the central stair between two trains](AkasakaStairs.jpg). agy favoured $9.99. Claude recommended testing $12.99 against that baseline. Both advised holding subscriptions. Use the [two optional prompts](Commercial.md#akasaka-mitsuke-review-for-054) after a demo transfer to learn which journey interests people. The offline pilot cannot establish willingness to pay.
 

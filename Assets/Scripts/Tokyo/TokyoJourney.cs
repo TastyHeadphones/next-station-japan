@@ -158,9 +158,10 @@ namespace Shiosai
                     else
                         q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
                 }
-                if(reading || Shoulder)
+                if(reading || Shoulder || Trip.Riding && city.ReflectPassenger)
                 {
                     visitor??=new Commuter(transform,Palette[Coat],Style);
+                    visitor.InSaloon(Trip.Riding);
                     visitor.Dress(Palette[Coat],Style);
                     float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
                     var feet=Trip.Feet;
@@ -183,7 +184,8 @@ namespace Shiosai
                 }
                 rig.transform.SetPositionAndRotation(eye,q);
             }
-            sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock);
+            sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock,Trip);
+            if(sky.Weather!=0)city.Shelter(Trip);
             if(!Silent)
             {
                 AudioListener.volume=VolumeLevel;
@@ -193,8 +195,10 @@ namespace Shiosai
 
         void LateUpdate()
         {
-            if(city!=null && CityVisible && city.WaterVisible)city.Reflect(true,city.WaterLevel);
-            else if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Central!=null?!Trip.Central.OnStairs:Trip.Akasaka!=null?Trip.Akasaka.OnPlatform:Trip.Feet.y<.2f),Trip.Feet.y);
+            if(city==null)return;
+            if(CityVisible && city.WaterVisible)city.Reflect(true,city.WaterLevel);
+            else city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Central!=null?!Trip.Central.OnStairs:Trip.Akasaka!=null?Trip.Akasaka.OnPlatform:Trip.Feet.y<.2f),Trip.Feet.y);
+            if(InTokyo && Trip.Riding && !ReadingMap)city.ReflectWindows(Trip,visitor?.Body);
         }
     }
 }

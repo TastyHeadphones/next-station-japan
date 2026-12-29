@@ -15,13 +15,16 @@ namespace Shiosai
         readonly float length;
         readonly Transform leading,trailing;
         readonly Transform[] cars;
+        public Transform CarAt(float z)=>cars[line.Car(z)];
+        readonly bool playerTrain;
         bool curved;
         readonly List<Transform> leaves=new();
         readonly TextMeshPro[] destination=new TextMeshPro[2];
         int direction;
 
-        public ShowaTrain(Transform parent,Material skin,Material panes,TokyoLine route)
+        public ShowaTrain(Transform parent,Material skin,Material panes,TokyoLine route,bool playerTrain=false)
         {
+            this.playerTrain=playerTrain;
             line=route;length=line.CarLength;
             Body=Root(line.Operator+" • "+line.Name,parent);
             g=new ShowaMesh(skin,panes); glass=new ShowaMesh(skin,panes);
@@ -78,6 +81,7 @@ namespace Shiosai
                     g.Box(x-s*.056f,.891f,z-part*.18f,.007f,.159f,.009f,Aluminium,Bright);
                 }
                 var door=g.Bake("Sliding doors",car);
+                if(playerTrain)door.gameObject.layer=SaloonReflection.Layer;
                 glass.Bake("Door lights",door,default,true);
             }
 
@@ -183,7 +187,8 @@ namespace Shiosai
                 g.Box(0,4.13f,-1,1.929f,.055f,.119f,Black);
             }
             SaloonDetails(d);
-            g.Bake("Enamel body and upholstered saloon",car);
+            var shell=g.Bake("Enamel body and upholstered saloon",car);
+            if(playerTrain)shell.gameObject.layer=SaloonReflection.Layer;
             glass.Bake("Window lights",car,default,true);
         }
 

@@ -61,6 +61,16 @@ namespace Shiosai
             Dress(colour,style%PassengerTailor.Styles);
         }
 
+        bool saloon;
+        internal void InSaloon(bool riding)
+        {
+            if(saloon==riding || portrait)return;
+            saloon=riding;
+            int layer=riding?SaloonReflection.Layer:0;
+            for(int i=0;i<count;i++)cloth[i].gameObject.layer=layer;
+            if(guide)guide.gameObject.layer=layer;
+        }
+
         Transform guide;
         TokyoLine mapLine;
         bool eyesOnly;
@@ -83,6 +93,7 @@ namespace Shiosai
             if(!guide)
             {
                 guide=Root("Pocket guide",Body);
+                if(saloon)guide.gameObject.layer=SaloonReflection.Layer;
                 guide.gameObject.AddComponent<MeshFilter>().sharedMesh=Tailor.Guide;
                 guide.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Tailor.Cloth;
             }

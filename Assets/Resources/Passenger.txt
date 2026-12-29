@@ -127,7 +127,7 @@ custom|Custom|自定义|Свой|Personalizado|Personalizada|Benutzerdefiniert|P
 renderScale|Render scale|渲染比例|Масштаб рендера|Escala de renderizado|Escala de renderização|Renderauflösung|Échelle de rendu|レンダリング倍率|Skala renderowania|렌더링 배율
 smooth|Anti-aliasing|抗锯齿|Сглаживание|Suavizado de bordes|Suavização de bordas|Kantenglättung|Anticrénelage|アンチエイリアス|Wygładzanie krawędzi|안티앨리어싱
 shadows|Shadows|阴影|Тени|Sombras|Sombras|Schatten|Ombres|影|Cienie|그림자
-reflection|Floor reflections|地面反射|Отражения на полу|Reflejos en el suelo|Reflexos no piso|Bodenreflexionen|Reflets au sol|床の映り込み|Odbicia na podłodze|바닥 반사
+reflection|Reflections|反射|Отражения|Reflejos|Reflexos|Spiegelungen|Reflets|映り込み|Odbicia|반사
 materials|Surface detail|表面细节|Детализация поверхностей|Detalle de superficies|Detalhes das superfícies|Oberflächendetails|Détail des surfaces|表面の精細度|Szczegóły powierzchni|표면 세부 묘사
 glow|Bloom|泛光|Свечение|Resplandor|Brilho difuso|Bloom|Halo lumineux|ブルーム|Poświata|블룸
 frameLimit|Frame rate|帧率|Частота кадров|Fotogramas por segundo|Taxa de quadros|Bildrate|Images par seconde|フレームレート|Liczba klatek na sekundę|프레임 속도

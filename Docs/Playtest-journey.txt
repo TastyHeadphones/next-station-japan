@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.4
+Next Station Japan   /   Steam Playtest   /   0.5.5
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -62,6 +62,9 @@ At Ōtemachi, try facing one another from the two red platforms. Wait
 for an unobstructed view between trains. One person can board while
 the other watches from across the tracks. Look for the same jacket
 through a door or window. Compare what you see during departure.
+Look out a side window as you leave Ōtemachi on the Marunouchi Line.
+Set Reflections to Off in Graphics to skip the extra camera views for
+windows, polished floors and water.
 Changing Station crowds in Graphics affects background commuters
 only. Keep voice off unless everyone has agreed to test it.
 

@@ -32,6 +32,7 @@ namespace Shiosai
         readonly List<CSteamID> matches=new();
         readonly List<IDisposable> steamCallbacks=new();
         readonly List<NetworkConnectionToClient> revoked=new();
+        readonly List<NetworkConnectionToClient> arrivals=new(SteamArrivalQueue.Slots);
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
         bool pendingRemoval,invitedJoin,fullNotice;
@@ -615,6 +616,10 @@ namespace Shiosai
             else Begin();
         }
 
+        internal bool WaitForMembership(NetworkConnectionToClient client)=>
+            steam && Hosting && !pendingRemoval && !leaving && directory!=null && directory.Self==roomOwner &&
+            net.Arrivals.Begin(client,directory,RoomId,Excluded,IsIgnored,Time.unscaledTimeAsDouble);
+
         public Introduction Identity(NetworkConnectionToClient c)
         {
             int id=c.connectionId;
@@ -660,6 +665,8 @@ namespace Shiosai
         void LobbyChanged(LobbyChatUpdate_t update)
         {
             if(!InLobby || update.m_ulSteamIDLobby!=lobby.m_SteamID)return;
+            if((update.m_rgfChatMemberStateChange & (uint)EChatMemberStateChange.k_EChatMemberStateChangeEntered)!=0)
+                checkOwnerAt=0;
             const EChatMemberStateChange gone=EChatMemberStateChange.k_EChatMemberStateChangeLeft |
                 EChatMemberStateChange.k_EChatMemberStateChangeDisconnected |
                 EChatMemberStateChange.k_EChatMemberStateChangeKicked |
@@ -697,13 +704,24 @@ namespace Shiosai
                 if(!peer.Blocked && SteamIgnored(peer.Info.user))ApplyFilter(peer,peer.Muted,true);
             if(!NetworkServer.active)return;
             revoked.Clear();
+            arrivals.Clear();
             foreach(var client in NetworkServer.connections.Values)
             {
                 if(client.connectionId==0)continue;
+                if(steam && net.Arrivals.Pending(client))
+                {
+                    var result=net.Arrivals.Poll(client,directory,RoomId,Excluded,IsIgnored,now);
+                    if(result==SteamArrivalQueue.Result.Verify)arrivals.Add(client);
+                    else if(result==SteamArrivalQueue.Result.Refuse)revoked.Add(client);
+                    continue;
+                }
                 var user=directory.Identify(client.address);
                 if(user==0 || !directory.Contains(user) || IsIgnored(user))revoked.Add(client);
             }
             foreach(var client in revoked)client.Disconnect();
+            // Disconnects and admission can change Mirror's live collection.
+            foreach(var client in arrivals)net.RetryAdmission(client);
+            arrivals.Clear();
             if(steam)net.RefreshSteamRoster(directory,now);
         }
 

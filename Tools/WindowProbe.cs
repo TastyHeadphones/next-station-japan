@@ -42,8 +42,6 @@ namespace Shiosai
                 Application.Quit(1);
                 yield break;
             }
-            Hour=1;
-            Weather=Season=0;
             const int count=120;
             var values=new int[count];
             int draws=0;
@@ -54,17 +52,32 @@ namespace Shiosai
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering+=OnFrame;
             try
             {
-                foreach(string route in new[]{"M","C"})
+                foreach(string route in new[]{"M","C","Tunnel","Rain"})
                 {
                     for(int level=0;level<4;level++)
                     {
-                        Visit(route,"大手町");
+                        bool rain=route=="Rain";
+                        bool aboard=rain || route=="Tunnel";
+                        Hour=rain?2:1;
+                        Weather=Season=rain?1:0;
+                        Visit(aboard?(rain?"JY":"M"):route,rain?"新宿":"大手町");
+                        if(aboard)
+                        {
+                            if(Trip.Use()!=Action.Board)
+                            {
+                                Debug.LogError("Could not board for timing check");
+                                Application.Quit(1);
+                                yield break;
+                            }
+                            Trip.Advance(Trip.Dwell-Trip.Time+Trip.Run*.4f);
+                        }
                         hidden=true;
                         var settings=VideoSettings.Preset(level,5);
                         settings.crowd=1;
                         ApplyVideo(settings);
-                        Trip.Feet=route=="M"?new Vector3(-5.68f,0,-5.5f):new Vector3(-26,5.28f,1);
-                        float yaw=route=="M"?54:-89;
+                        Trip.Feet=aboard?new Vector3(.55f,0,rain?-5.084f:-5.85f):
+                            route=="M"?new Vector3(-5.68f,0,-5.5f):new Vector3(-26,5.28f,1);
+                        float yaw=aboard?90:route=="M"?54:-89;
                         Trip.Pitch=4;
                         Trip.Yaw=yaw;
                         for(int k=0;k<36;k++)yield return null;
@@ -78,12 +91,14 @@ namespace Shiosai
                             values[i]=(int)Math.Round((now-previous)*1000000);
                             previous=now;
                         }
-                        if(draws-before<count || !Silent || !InTokyo || Trip.Hub==null || Page!=Page.Ride ||
+                        bool location=aboard?Trip.Riding && Trip.Moving && Trip.Speed>0:Trip.Hub!=null;
+                        bool mirror=Shader.GetGlobalFloat(aboard?"_SaloonSide":"_ReflectOn")!=0;
+                        if(draws-before<count || !Silent || !InTokyo || !location || Page!=Page.Ride ||
                            Video.Quality!=level || Video.CrowdLimit!=36 || Screen.width!=1280 || Screen.height!=720 ||
                            QualitySettings.vSyncCount!=0 || Application.targetFrameRate!=-1 ||
-                           (level==0)!=(Shader.GetGlobalFloat("_ReflectOn")==0))
+                           mirror!=(level>0))
                         {
-                            Debug.LogError($"Timing check failed for {route} {level} with {draws-before} renders, preset {Video.Quality}, rate {Application.targetFrameRate}, mirror {Shader.GetGlobalFloat("_ReflectOn")}");
+                            Debug.LogError($"Timing check failed for {route} {level} with {draws-before} renders, preset {Video.Quality}, rate {Application.targetFrameRate}, mirror {mirror}, location {location}");
                             Application.Quit(1);
                             yield break;
                         }

@@ -71,6 +71,8 @@ def check(app, log, options, expected):
 
 
 def frame_summary(lines):
+    views = {'M': 'Marunouchi platform', 'C': 'Chiyoda passage',
+             'Tunnel': 'Marunouchi window', 'Rain': 'Yamanote window in rain'}
     results = []
     for line in lines:
         if not line.startswith('[WindowFrames] '):
@@ -78,11 +80,11 @@ def frame_summary(lines):
         _, route, level, draws, numbers = line.split()
         values = [int(t) for t in numbers.split(',')]
         key = len(results)
-        if (key >= 8 or route != ('M' if key < 4 else 'C') or int(level) != key % 4 or
+        if (key >= 4 * len(views) or route != tuple(views)[key // 4] or int(level) != key % 4 or
                 int(draws) < 120 or len(values) != 120 or min(values) <= 0):
             raise RuntimeError('Unexpected frame data')
         results.append({
-            'view': 'Marunouchi platform' if route == 'M' else 'Chiyoda passage',
+            'view': views[route],
             'preset': ('Low', 'Balanced', 'High', 'Ultra')[int(level)],
             'cameraRenders': int(draws),
             'meanFps': round(1e6 / statistics.mean(values), 2),
@@ -91,7 +93,7 @@ def frame_summary(lines):
             'over33ms': sum(t > 1e6 / 30 for t in values),
             'intervalsUs': values,
         })
-    if len(results) != 8:
+    if len(results) != 4 * len(views):
         raise RuntimeError('Missing frame observations')
     return results
 
@@ -103,7 +105,7 @@ def main():
     parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
     parser.add_argument('--tickets', type=Path, help='New folder for tickets 13 through 16 in all ten languages')
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
-    parser.add_argument('--timings', type=Path, help='New JSON path for an optional two-view frame interval sample')
+    parser.add_argument('--timings', type=Path, help='New JSON path for an optional four-view frame interval sample')
     args = parser.parse_args()
     if args.tickets and (args.tickets.exists() or args.tickets in (args.report, args.menus, args.portraits, args.timings)):
         parser.error('Choose a separate new ticket capture folder')

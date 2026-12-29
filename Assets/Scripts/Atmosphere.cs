@@ -33,6 +33,7 @@ namespace Shiosai
         readonly ParticleSystem drops;
         readonly Material sky;
         int weather = -1;
+        float relativeSpeed;
         public static readonly string[] Skies = {"clear","rain","snow","change"};
         public static readonly string[] Seasons = {"summer","autumn","winter","spring"};
         public static readonly string[] Hours = {"sunset","day","night","dawn"};
@@ -79,7 +80,7 @@ namespace Shiosai
             renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
 
-        public void Set(Vector3 eye,float carZ, float hour, int mode,int season, double clock)
+        public void Set(Vector3 eye,float carZ, float hour, int mode,int season, double clock,TokyoTrip train=null)
         {
             Shader.SetGlobalFloat("_CarZ",carZ);
             float phase=(hour-6)*Mathf.PI/12;
@@ -118,7 +119,20 @@ namespace Shiosai
                 r.velocityScale=.015f;
                 if(now!=0)drops.Play();
             }
-            drops.transform.position=eye+Vector3.up*8;
+            Shader.SetGlobalFloat("_TokyoRain",train!=null?1:0);
+            float speed=train is {Riding:true}?train.Speed*train.Direction:0;
+            if(speed!=relativeSpeed)
+            {
+                relativeSpeed=speed;
+                var velocity=drops.velocityOverLifetime;
+                velocity.space=ParticleSystemSimulationSpace.World;
+                velocity.z=-speed;
+                velocity.enabled=speed!=0;
+            }
+            // Centre the falling sheet on the eye when the drops reach it.
+            // At full speed snow drifts much further than rain before arrival.
+            float offset=speed*8/(now==2?3:13);
+            drops.transform.position=eye+new Vector3(0,8,offset);
         }
     }
 }

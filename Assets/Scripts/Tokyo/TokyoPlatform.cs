@@ -25,6 +25,16 @@ namespace Shiosai
         bool TokyoMarunouchi => tokyo && line.Code=="M";
         readonly int trim,paint;
         public Vector2 Detail => new(layout.Posts,AkasakaWalk.Available(line,stop)?-10:Sobu?-2*CentralWalk.Split:layout.Kiosk==0?1000:layout.Kiosk);
+        public Vector4 Canopy
+        {
+            get
+            {
+                if(covered)return Vector4.zero;
+                if(KandaWalk.Available(line,stop))
+                    return new Vector4(hand*(KandaWalk.Island-KandaWalk.Inner),Body.localPosition.z,4.86f,64);
+                return new Vector4(mid*hand+Shift,Body.localPosition.z,width*.5f+.25f,layout.North);
+            }
+        }
         public Vector4 Light => new(Body.localPosition.z,half,mid*hand+Shift,covered?1:0);
         public TokyoPlatform(Transform parent,Material skin,TokyoLine line,int index,int direction,bool paired=false)
         {
