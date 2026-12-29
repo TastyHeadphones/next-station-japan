@@ -74,6 +74,61 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator StationBoardsFaceBothApproachesAndNameTheTrackUnderneath()
+        {
+            var game=Object.FindAnyObjectByType<Journey>();
+            game.Visit("C","大手町",1);
+            game.Show(Page.Options);
+            yield return null;
+            var station=GameObject.Find("大手町 • 昭和55年");
+            Assert.IsNotNull(station);
+            int housings=0,platforms=0,wallNumbers=0;
+            foreach(Transform deck in station.transform)
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                var line=game.Network1980.Line(code);
+                if(deck.name!=line.Name)continue;
+                platforms++;
+                int count=0;
+                foreach(Transform lightbox in deck)
+                {
+                    if(lightbox.name=="大手町")
+                    {
+                        // Each wall sits on the other side of its rail.
+                        // On the paired platforms the wall is behind the rider.
+                        var hand=lightbox.localPosition.x>0?1:-1;
+                        int way=InterchangeTrack.Number(line,line.Index("大手町"),-hand);
+                        Assert.IsNotNull(lightbox.Find(way.ToString()),"Number beside station name on "+code);
+                        wallNumbers++;
+                        continue;
+                    }
+                    if(lightbox.name!="番線")continue;
+                    int sign=lightbox.localPosition.x>0?1:-1;
+                    int direction=code=="M"?sign:-sign;
+                    int track=InterchangeTrack.Number(line,line.Index("大手町"),direction);
+                    string destination=line.Stops[direction>0?line.Count-1:0].Roman;
+                    int faces=0;
+                    foreach(Transform face in lightbox)
+                    {
+                        if(face.name!="行先")continue;
+                        Assert.IsNotNull(face.Find(track.ToString()));
+                        Assert.IsNotNull(face.Find(destination));
+                        Assert.IsNotNull(face.Find(line.Direction(0,direction)+"方面"));
+                        Assert.That(Vector3.Dot(face.forward,lightbox.forward),Is.EqualTo(faces==0?1:-1).Within(.001f));
+                        faces++;
+                    }
+                    Assert.AreEqual(2,faces);
+                    count++;
+                }
+                Assert.AreEqual(code=="M"?5:16,count,code);
+                housings+=count;
+            }
+            Assert.AreEqual(5,platforms);
+            Assert.AreEqual(58,housings);
+            Assert.AreEqual(96,wallNumbers);
+        }
+
+        [UnityTest]
         public IEnumerator ShoulderCameraDipsUnderTheTransferBoardOnBothPlatforms()
         {
             var game=Object.FindAnyObjectByType<Journey>();

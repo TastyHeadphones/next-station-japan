@@ -41,6 +41,14 @@ Try **K → 02**. Take the Marunouchi train from Tokyo toward Ikebukuro. Step of
 
 The [printed diagram](../Assets/Resources/Showa/StationPlan.png) is an original schematic of the playable station. It separates the B1 passages, B2 platforms and B3 Tōzai island for readability. The [route](../Assets/Scripts/Tokyo/OtemachiGuide.cs) follows the station’s connected passages and stairs. The remaining distance uses the model’s dimensions. See [historical records](#what-the-historical-record-supports) for the measurements and limits of the reconstruction.
 
+### Read the platform signs
+
+On this Mac, open **Signs** in `Builds/IslandTest/Review.html` to compare the same viewpoint in 0.6.8 and 0.6.9. Choose **Chiyoda** or **Marunouchi** and drag the divider.
+
+At the foot of the Chiyoda stairs, look up the length of the island. The suspended signs over the two edges carry different numbers. Look for **5 · 代々木上原 Yoyogi-uehara** to reach Hibiya. Turn around and the other face of the same sign still names that train. If you are looking across the rails, check the smaller number beside the station name.
+
+The game has 58 double-sided lightboxes and 96 wall plates across four lines. Each lightbox has a metal case, suspension rods, an illuminated face and a ring in the line colour. The [scene test](../Assets/Tests/PlayMode/PassengerStairTests.cs) checks the two faces against the adjacent track and checks the number on each wall. The [spacing test](../Assets/Tests/EditMode/OtemachiGuideTests.cs) covers stair clearances and the nominal angular height of the number from two door positions. The count, dimensions, finishes and spacing are design estimates. These tests establish consistency with the game map. They cannot verify the exact 1980 installation.
+
 ### Check the boarding instructions
 
 Use the train on the side named by your ticket. A departing train can still be in sight when the clock starts counting down to the next arrival. Check the meeting card too if you are waiting for a companion.
@@ -57,7 +65,7 @@ Use the train on the side named by your ticket. A departing train can still be i
 
 **Watch the side lamps.** The red lenses light when the doors begin to move apart. They go dark once the doors close fully. The [Japan Private Railway Association’s explanation of 車側灯](https://www.mintetsu.or.jp/knowledge/term/16378.html) describes the underlying signal. The individual housings, positions and number of lamps on these fictional cars are artistic choices. A red lamp can stay on during closing. Only use **Board train** as the cue to get on.
 
-The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/GuideTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
+The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/IslandTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
 
 To reproduce the [silent Mac check](../Tools/check_boarding.py), use a new capture directory.
 
@@ -165,7 +173,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/GuideTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/IslandTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

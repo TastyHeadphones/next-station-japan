@@ -7,6 +7,45 @@ namespace Shiosai.Tests
     {
         const string Compass="↑↗→↘↓↙←↖";
 
+        [TestCase("M",58f,36f,-36f)]
+        [TestCase("C",105f,77f,-77f)]
+        [TestCase("I",85f,57f,-57f)]
+        [TestCase("T",105f,76f,-36f)]
+        public void TrackBoardsRepeatAlongBothEdgesWithoutIntersectingStairSigns(string code,float half,
+            float north,float south)
+        {
+            var points=new System.Collections.Generic.List<float>(OtemachiBoard.Destinations(code));
+            points.Sort();
+            float previous=-half;
+            foreach(float z in points)
+            {
+                Assert.That(z,Is.InRange(-half+1,half-1));
+                Assert.That(z-previous,Is.InRange(1f,28f));
+                Assert.Greater(Mathf.Abs(z-(north-.88f)),1);
+                Assert.Greater(Mathf.Abs(z-(south+.88f)),1);
+                if(code=="C")Assert.Greater(Mathf.Abs(z+21.88f),1);
+                previous=z;
+            }
+            Assert.That(half-previous,Is.InRange(1f,23f));
+        }
+
+        [TestCase(-72.33f)]
+        [TestCase(-67.67f)]
+        public void ChiyodaDoorNumberSpansAtLeastOneAndAQuarterDegreesBothWays(float door)
+        {
+            var boards=new System.Collections.Generic.List<float>(OtemachiBoard.Destinations("C"));
+            foreach(int facing in new[]{1,-1})
+                Assert.IsTrue(boards.Exists(z=>
+                {
+                    float forward=(z-door)*facing;
+                    if(forward<=3)return false;
+                    // Nominal 354 mm type on the lightbox, viewed from the platform at standing eye height.
+                    const float aboveEye=2.48f+.008f-1.62f;
+                    float span=Mathf.Atan2(aboveEye+.177f,forward)-Mathf.Atan2(aboveEye-.177f,forward);
+                    return span*Mathf.Rad2Deg>=1.25f;
+                }), $"Door {door}, facing {facing}");
+        }
+
         [Test]
         public void UpperLineSignsHaveOneHousingAndOneArrowPerDestination()
         {

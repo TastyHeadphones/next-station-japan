@@ -102,7 +102,8 @@ namespace Shiosai.NetworkLab
             {
                 bool open=expected==PlatformCue.Board;
                 string code=Words.Codes[game.Text.Current];
-                Check(HudVisible() && game.ShowTrainClock && code==(host?"en":"ja") && game.TicketPlatform==expected &&
+                Check(HudVisible() && game.ShowTrainClock && game.CompanionStatusKey=="pairReady" &&
+                    code==(host?"en":"ja") && game.TicketPlatform==expected &&
                     Trip.Hub==hub && Trip.Shared && hub.OnPlatform && !Trip.Riding && Trip.Direction==1 &&
                     Trip.Line.Code=="C" && Trip.Stop.Name=="大手町" && game.ConnectionTrack==5 && ticket.BoardingTrack==5 &&
                     Trip.Moving!=open && Trip.Boarding==open && (Trip.Prompt==Action.Board)==open &&
@@ -218,7 +219,25 @@ namespace Shiosai.NetworkLab
             yield return CompanionFrame("second-open",Page.Ride);
             CheckDoor("open",PlatformCue.Board);
             yield return Until(()=>Marked(other+".study.open"),"both saw the open doors");
-            Check(Trip.Use()==Action.Board,"board Chiyoda train");
+            // Let one passenger board first and keep the other in the
+            // doorway until both independent screens show the split.
+            if(host)Check(Trip.Use()==Action.Board,"host boards first");
+            string status=host?"pairOutside":"pairOnTrain";
+            yield return Until(()=>game.CompanionStatusKey==status && Trip.Riding==host &&
+                partner().riding!=host && Trip.Boarding,"one passenger inside",12);
+            yield return CompanionFrame("second-one",Page.Ride);
+            Check(HudVisible() && game.CompanionStatusKey==status && Trip.Boarding &&
+                Trip.Riding==host && partner().riding!=host && journal.TicketCount==0,"one on board");
+            Mark(role+".study.one",status);
+            yield return Until(()=>Marked(other+".study.one"),"both see one passenger aboard",10);
+            if(!host)Check(Trip.Use()==Action.Board,"guest follows");
+            yield return Until(()=>game.CompanionStatusKey=="pairAboard" &&
+                game.Connection==DepartureCue.Together && Trip.Riding && partner().riding &&
+                Trip.Boarding,"both passengers inside",12);
+            yield return CompanionFrame("second-both",Page.Ride);
+            Check(HudVisible() && game.CompanionStatusKey=="pairAboard" && Trip.Boarding &&
+                Trip.Riding && partner().riding && journal.TicketCount==0,"together before doors close");
+            Mark(role+".study.both",game.CompanionStatusKey);
             Mark(role+".study.service",Trip.RunStart.ToString("F3",Invariant));
             yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",70);
             yield return Confirm("train",TransferPhase.RideSecond,"大手町");

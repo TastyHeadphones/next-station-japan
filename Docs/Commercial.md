@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.9 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,16 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Boarding together in 0.6.9
+
+agy and Claude independently read the same eleven English host screenshots. Each followed the transfer to Chiyoda track 5, distinguished the accelerated clock from the real countdown and placed both riders correctly before, during and after boarding. Both saw the absence of a transfer deadline. Claude was less certain about that rule once the timer returned. Neither reviewer played the game, observed customers or saw the final stamp. See the [local files](Launch.md#whats-available-locally) for the questions, screenshots and separate responses.
+
+**What still gets in the way?** Both read the triangular marker as pointing left while P02 was outside the right window. The [frame and explanation](Companions.md#change-at-ōtemachi-on-ticket-02) show why to check the shape at oblique angles. agy questioned whether riders could undo boarding and recover from separation. Claude questioned which destination completes the ticket. During the [first ride study](Wayfinding.md#can-friends-tell-who-boarded), record uncertainty about a friend and an actual split separately. Let people finish the journey before asking how they recognized their stop.
+
+**Which price to test?** Both chose the solo path from free demo to full game and suggested testing $12.99 first. Test that as the alternative to the existing $9.99 baseline. Show each participant only their assigned offer and keep any price already registered for a cohort. The private pair test answers different questions about meeting, boarding and playing again. Neither interest in the demo nor stated intent counts as a sale.
+
+**What would change that decision?** Both reviewers put the cutoff near 77% of the lower price’s order volume for equal traffic. Dividing $9.99 by $12.99 gives 76.9% for gross revenue with the same sales mix. The earlier [cost example](#reconcile-the-045-order-counts) gives 75.2% for contribution under its own assumptions. Recalculate with [actual costs and mature refunds](PriceDecision.md) before using either. Keep the base game playable offline with one purchase. Hold recurring offers until there is evidence of repeat use over months, reliable new material and enough revenue to cover delivery and support.
 
 ### The walk to Chiyoda in 0.6.8
 

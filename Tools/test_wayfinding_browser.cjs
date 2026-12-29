@@ -24,7 +24,7 @@ async function exercise(){
   click('ready');click('plan');
   ok(JSON.parse(await saved.text()).rows.length===0,'No sample observations');
   assign();fit();
-  ok(!by('split')&&!by('answer0')&&!by('deadline1')&&!by('hud1'),'Solo observation');
+  ok(!by('split')&&!by('answer0')&&!by('deadline1')&&!by('hud1')&&!by('contact')&&!by('departure'),'Solo observation');
   click('walkPause');ok(!by('deadline0').value&&!by('hud0').value,'Pause leaves both unknown');
   set('deadline0','limit');set('deadline0','');
   const v1=JSON.parse(await save());
@@ -51,9 +51,17 @@ async function exercise(){
   set('time0',35);set('time1',51);click('early');click('help');fit();
   ok(!by('deadline0').value&&!by('deadline1').value,'Help and elapsed time do not imply a deadline');
   set('deadline0','clock');set('hud0','compact');set('deadline1','none');set('hud1','full');
+  click('split');
+  const v2=JSON.parse(await save());
+  v2.version='nsj-wayfinding/2';delete v2.rows[0].contact;delete v2.rows[0].departure;
+  click('clear');await load(JSON.stringify(v2));
+  ok(!by('contact').value&&!by('departure').value&&by('split').getAttribute('aria-pressed')==='true',
+    'Earlier split cannot identify the platform or what was voiced');
+  set('contact','waiting');set('departure','opposite');
   const live=await save();click('clear');await load(live);
   ok(by('deadline0').value==='clock'&&by('deadline1').value==='none'&&by('hud0').value==='compact'&&
-    by('hud1').value==='full','Each observer selection restored');fit();
+    by('hud1').value==='full'&&by('contact').value==='waiting'&&by('departure').value==='opposite',
+    'Each observer selection restored');fit();
   ok(!by('question0')&&!document.body.innerText.includes('12.99'),'No price during observation');
   finish();ok(by('question0').hidden&&!by('answer0').value,'No price without permission');
   by('question0').closest('details').open=true;click('allow0');set('answer0','yes');fit();
@@ -63,17 +71,27 @@ async function exercise(){
   ok(metric('Walk observations')==='2 / 2'&&metric('Raised a walking deadline')==='1'&&
     metric('Linked to a timer')==='1'&&metric('No sign observed')==='1'&&by('stats').innerText.includes('Compact 1 · Full 1'),
     'Distinct rider observations in totals');
+  ok(metric('Voiced concern at C')==='1 / 1'&&metric('Split at C')==='1 / 1'&&
+    metric('Friends departed apart')==='1'&&metric('Boarded wrong train at C')==='1'&&
+    metric('On opposite trains')==='1'&&metric('Departure unknown')==='0','One split and wrong boarding per pair');
   const earlier=await save();click('withdraw');await load(earlier);
   ok(by('message').className==='error','Reject stale export');
   const gone=await save();
   ok(!gone.includes('prices')&&!gone.includes('early')&&!gone.includes('seconds')&&
-    !gone.includes('deadline')&&!gone.includes('hud'),'Erase both');
+    !gone.includes('deadline')&&!gone.includes('hud')&&!gone.includes('contact')&&!gone.includes('departure'),'Erase both');
   for(let j=1;j<20;j++){
     assign();
+    if(j===3){
+      ok(metric('Voiced concern at C')==='—'&&metric('Split at C')==='—','No observations are not zero concerns');
+      set('contact','lost');set('departure','together');
+    }
+    if(j===4){set('contact','none');set('departure','alone');}
     if(j===2){set('out','join');click('verified');click('lock');}
     else{finish();click('close');}
   }
   ok(by('stats').innerText.includes('18 / 20')&&by('stats').innerText.includes('0 / 40'),'Keep withdrawals and missed starts');
+  ok(metric('Voiced concern at C')==='1 / 20'&&metric('Split at C')==='1 / 20'&&metric('Contact unknown')==='18'&&
+    metric('Departure unknown')==='18'&&metric('Error-free')==='17 / 20','Keep all pairs in both denominators');
   fit();click('stop');ok(!by('halt').hidden,'Hold overrides counts');
   const stop=await save();click('clear');await load(stop);ok(!by('halt').hidden,'Persistent hold');
   click('clear');ok(!by('entry').textContent&&!by('stats').textContent,'No retained observation');

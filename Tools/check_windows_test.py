@@ -71,6 +71,13 @@ class Package(unittest.TestCase):
         with self.assertRaises(Invalid):
             qa.unpack(archive(link), manifest_files("Windows/link"), self.root)
 
+    def test_file_directory_alias_rejected_before_any_extraction(self):
+        names = ("Windows/Game_Data/map", "Windows/Game_Data/MAP/copy")
+        for order in (names, names[::-1]):
+            with self.subTest(order=order), self.assertRaisesRegex(Invalid, "Conflicting Windows path"):
+                qa.unpack(archive(*order), manifest_files(*order), self.root)
+            self.assertEqual(list(self.root.iterdir()), [])
+
     def test_mismatched_content(self):
         with self.assertRaises(Invalid):
             qa.unpack(archive(), {"content/Windows/a.exe": "bad"}, self.root)

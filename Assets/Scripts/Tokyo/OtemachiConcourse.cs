@@ -18,6 +18,28 @@ namespace Shiosai
             Origin=new(x,0,z);Yaw=yaw;Routes=routes;Arrows=arrows;
             BackRoutes=backRoutes;BackArrows=backArrows;
         }
+        // Metres from each platform centre. Leave the transverse transfer
+        // boards at the stair mouths clear. Heights are deck relative.
+        public static IEnumerable<float> Destinations(string code)
+        {
+            if(code=="M")
+            {
+                yield return -43.7f;
+                yield return -20.2f;
+                yield return 3.9f;
+                yield return 25.6f;
+                yield return 46.8f;
+                yield break;
+            }
+            for(int s=-1;s<=1;s+=2)
+            {
+                yield return s*5.9f;
+                yield return s*32.51f;
+                yield return s*59.4f;
+                yield return s*(code=="I"?78.3f:83.7f);
+            }
+        }
+
         public static IEnumerable<OtemachiBoard> Upper()
         {
             // East, west, south and north are 90, -90, 180 and 0 degrees.

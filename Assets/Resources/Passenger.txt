@@ -260,6 +260,12 @@ paperVia|Tokyo on the Ogikubo train|乘荻洼方向列车到东京|До Токи
 paperSkip|Board now, skip window|直接上车，不去窗口|Сесть сразу, минуя кассу|Subir sin pasar por taquilla|Embarcar sem ir à bilheteria|Ohne Schalter einsteigen|Monter sans passer au guichet|窓口に寄らず乗車|Wsiądź bez wizyty w kasie|매표 창구를 건너뛰고 승차
 pairJoin|Join your companion|和同伴一起上车|К спутнику в поезд|Sube con tu acompañante|Embarque com sua dupla|Mit einsteigen|Rejoignez votre ami|同行者の電車に乗る|Wsiądź do osoby z pary|동행과 함께 승차
 pairDoor|Walk to an open door|走到打开的车门前|Подойдите к открытой двери|Acércate a una puerta abierta|Vá até uma porta aberta|Zur offenen Tür gehen|Approchez-vous d’une porte ouverte|開いているドアへ|Podejdź do otwartych drzwi|열린 문으로 이동
+pairOnTrain|Companion on this train|同伴已上这班车|Попутчик в этом поезде|Tu compañero está en este tren|Companhia neste trem|Begleitung in diesem Zug|Partenaire dans ce train|同行者はこの列車に乗車中|Towarzysz w tym pociągu|일행이 이 열차에 탑승함
+pairWalking|Companion transferring|同伴正在换乘|Попутчик на пересадке|Tu compañero está en transbordo|Companhia em transferência|Begleitung steigt um|Partenaire en correspondance|同行者は乗り換え中|Towarzysz się przesiada|일행 환승 중
+pairAhead|Companion ahead|同伴在前方|Попутчик впереди|Tu compañero va delante|Companhia à frente|Begleitung voraus|Partenaire devant vous|同行者は先に移動中|Towarzysz jest z przodu|일행이 앞에 있음
+pairSeparate|On different trains|各自在不同列车上|В разных поездах|En trenes distintos|Em trens diferentes|In verschiedenen Zügen|Dans des trains différents|別々の列車に乗車中|W różnych pociągach|서로 다른 열차에 탑승함
+pairRiding|Companion aboard|同伴在车上|Попутчик в поезде|Tu compañero está a bordo|Companhia a bordo|Begleitung im Zug|Partenaire à bord|同行者は乗車中|Towarzysz jest w pociągu|일행이 열차에 탑승함
+noTimeLimit|No time limit|不限时|Без спешки|Sin límite de tiempo|Sem limite de tempo|Ohne Zeitlimit|Sans limite de temps|時間制限なし|Bez limitu czasu|시간제한 없음
 pairReady|Both on the platform|两人都已到站台|Оба на платформе|Ambos en el andén|Ambos na plataforma|Beide am Bahnsteig|Tous les deux sur le quai|二人ともホームに到着|Obie osoby na peronie|두 사람 모두 승강장에 도착
 pairOutside|Companion on platform|同伴还在站台|Спутник на платформе|Tu acompañante está en el andén|Sua dupla está na plataforma|Begleitung am Bahnsteig|Votre ami est sur le quai|同行者はホームにいます|Druga osoba jest na peronie|동행은 승강장에 있어요
 pairNext|Take the next train|乘下一班车|Садитесь на следующий поезд|Toma el siguiente tren|Pegue o próximo trem|Nächsten Zug nehmen|Prenez le prochain train|次の電車に乗る|Wsiądź do następnego pociągu|다음 열차에 승차

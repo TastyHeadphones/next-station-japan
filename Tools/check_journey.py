@@ -78,7 +78,7 @@ def verify_png(path, companion=False, *, dimensions=None):
 
 SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
                 "second-empty", "second-incoming",
-                "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
+                "second-open", "second-one", "second-both", "second-train", "second-through", "second-through-later", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
@@ -612,6 +612,10 @@ def verify_sample_hud(steps):
         if read("study.doors") != "ok":
             raise RuntimeError("Missing shared track 5 door opening")
         check_cue("open", "Board", "1", 10, 43)
+        if read("study.one") != ("pairOutside" if role == "host" else "pairOnTrain"):
+            raise RuntimeError("Wrong platform or train status for "+role)
+        if read("study.both") != "pairAboard":
+            raise RuntimeError("Missing shared carriage confirmation for "+role)
         service = float(read("study.service"))
         read("study.train")
         # Chiyoda, 543 m to Nijubashimae and 785 m to Hibiya. Both legs

@@ -1,8 +1,9 @@
 'use strict';
 (function(){
-const version='nsj-wayfinding/2';
+const version='nsj-wayfinding/3';
 const oldFields=['phase','events','seconds','out','again','place','prices'];
 const fields=[...oldFields,'deadline','hud'];
+const pairFields=[...fields,'contact','departure'];
 const checks={
   first:'Wrong train from Tokyo',turn:'Backtracked on B1',edge:'Chose track 6 side',
   wrong:'Boarded wrong train at C',early:'Off at Nijūbashimae',miss:'Missed a required stop',
@@ -20,6 +21,12 @@ const places={tokyo:'Tokyo',m:'First ride / exit',hall:'Transfer passage',island
 const answers={yes:'Yes',no:'No',unsure:'Unsure',skip:'Prefer not to answer'};
 const deadlines={clock:'Linked to a timer',limit:'Deadline only',none:'No sign observed'};
 const layouts={compact:'Compact',full:'Full',hidden:'Hidden'};
+const contacts={lost:'Unsure where friend is',waiting:'Waiting, friend aboard',none:'No concern voiced'};
+const departures={together:'Aboard the same train',alone:'Only one aboard',opposite:'On opposite trains'};
+// A witnessed departure can confirm a journey-wide event. Keep manual
+// marks independent so correcting the departure never erases earlier issues.
+const observed=(r,event)=>r.events.includes(event)||
+  event==='split'&&['alone','opposite'].includes(r.departure)||event==='wrong'&&r.departure==='opposite';
 const owns=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key);
 function requireThat(ok,why='Invalid worksheet. Use an unchanged Wayfinding JSON file.'){
   if(!ok)throw Error(why);
@@ -38,7 +45,7 @@ function validate(d){
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   d.rows.forEach((r,i)=>{
     if(r?.phase==='withdrawn'){requireThat(shape(r,['phase']));return;}
-    requireThat(shape(r,fields)&&
+    requireThat(shape(r,pair(d)?pairFields:fields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
     requireThat(Array.isArray(r.events)&&r.events.length===new Set(r.events).size&&
       r.events.every(e=>owns(checks,e)&&(pair(d)||e!=='split')));
@@ -46,6 +53,7 @@ function validate(d){
     requireThat(r.seconds.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=1200),'Use whole platform seconds from 0 to 1200 or leave blank.');
     requireThat(r.prices.every(v=>v===null||owns(answers,v)));
     requireThat(r.deadline.every(v=>v===null||owns(deadlines,v))&&r.hud.every(v=>v===null||owns(layouts,v)));
+    if(pair(d))requireThat((r.contact===null||owns(contacts,r.contact))&&(r.departure===null||owns(departures,r.departure)));
     if(r.phase==='live'){
       requireThat(r.out===null&&r.again===null&&r.place===null&&r.prices.every(v=>v===null));
       return;
@@ -53,7 +61,7 @@ function validate(d){
     requireThat(owns(outcomes,r.out)&&(pair(d)||!['one','join'].includes(r.out)),'Choose an observed session outcome.');
     requireThat(needPlace(r.out)?owns(places,r.place):r.place===null,'Choose where the attempt ended.');
     requireThat(r.out==='finish'?owns(replay,r.again)&&(pair(d)||r.again!=='one'):r.again===null,'Choose the second ride outcome or mark it unknown.');
-    if(didNotStart(r.out))requireThat(!r.events.length&&[...r.seconds,...r.deadline,...r.hud].every(n=>n===null),
+    if(didNotStart(r.out))requireThat(!r.events.length&&!r.contact&&!r.departure&&[...r.seconds,...r.deadline,...r.hud].every(n=>n===null),
       'No-start records cannot include journey observations.');
     if(!priceEligible(d,r))requireThat(r.phase==='closed'&&r.prices.every(v=>v===null));
   });
@@ -68,7 +76,7 @@ function change(current,action,i,key,value){
   if(action==='assign'){
     requireThat(i===true&&!d.rows.some(pending)&&d.rows.length<target(d),'Confirm consent and finish the current session first.');
     d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d),
-      deadline:blanks(d),hud:blanks(d)});
+      deadline:blanks(d),hud:blanks(d),...(pair(d)?{contact:null,departure:null}:{})});
   }else{
     requireThat(Number.isInteger(i)&&i>=0&&i<d.rows.length);
     const r={...d.rows[i]};
@@ -78,6 +86,7 @@ function change(current,action,i,key,value){
       d.rows[i]=r;
       if(r.phase==='live'){
         if(action==='mark')r.events=r.events.includes(key)?r.events.filter(e=>e!==key):[...r.events,key];
+        else if(action==='contact'||action==='departure')r[action]=key;
         else if(action==='time'||action==='deadline'||action==='hud'){
           requireThat(Number.isInteger(key)&&key>=0&&key<people(d));
           const field=action==='time'?'seconds':action;
@@ -101,14 +110,16 @@ const dump=d=>JSON.stringify(validate(d),null,2)+'\n';
 function load(text,current){
   requireThat(typeof text==='string'&&text.length<=24576);
   let d;try{d=JSON.parse(text);}catch{throw Error('Unreadable JSON. The current worksheet is unchanged.');}
-  // The first worksheet never asked about the walk or the HUD. Preserve
-  // erased slots and never interpret old marks or waits as rider answers.
-  if(d?.version==='nsj-wayfinding/1'){
+  // Earlier files only marked splits across the whole trip. Do not
+  // infer a platform or a rider's words from those marks or the timers.
+  if(d?.version==='nsj-wayfinding/1'||d?.version==='nsj-wayfinding/2'){
+    const first=d.version==='nsj-wayfinding/1';
     requireThat(Array.isArray(d.rows)&&d.rows.length<=target(d));
     for(const r of d.rows){
       if(r?.phase==='withdrawn')continue;
-      requireThat(shape(r,oldFields));
-      r.deadline=blanks(d);r.hud=blanks(d);
+      requireThat(shape(r,first?oldFields:fields));
+      if(first){r.deadline=blanks(d);r.hud=blanks(d);}
+      if(pair(d)){r.contact=null;r.departure=null;}
     }
     d.version=version;
   }
@@ -131,7 +142,8 @@ function report(d){
   const tally=(dict,fn)=>Object.fromEntries(Object.keys(dict).map(k=>[k,count(r=>fn(r,k))]));
   const withdrawal=all.filter(r=>r.phase==='withdrawn').length;
   const out=tally(outcomes,(r,k)=>r.out===k);
-  const clean=r=>r.out==='finish'&&!r.events.some(e=>errors.includes(e));
+  const clean=r=>r.out==='finish'&&!errors.some(e=>observed(r,e));
+  const pairs=(dict,field)=>({...tally(dict,(r,k)=>r[field]===k),unknown:n-count(r=>r[field]!==null)});
   // The walk and platform wait are per rider. They do not change the
   // original assignment-level definition of an error-free finish.
   function riders(dict,field){
@@ -145,7 +157,8 @@ function report(d){
   const complete=n===target(d)&&!all.some(pending)&&!d.stop;
   return {n,complete,pending:all.filter(pending).length,withdrawal,closed:closed.length,
     unknown:n-closed.length+out.lost,started:closed.length-out.none-out.join-out.lost,
-    out,clean:count(clean),events:tally(checks,(r,k)=>r.events.includes(k)),places:tally(places,(r,k)=>r.place===k),
+    out,clean:count(clean),events:tally(checks,observed),places:tally(places,(r,k)=>r.place===k),
+    ...(pair(d)?{contact:pairs(contacts,'contact'),departure:pairs(departures,'departure')}:{}),
     replay:tally(replay,(r,k)=>r.again===k),cleanReplay:count(r=>clean(r)&&r.again==='other'),
     deadline:riders(deadlines,'deadline'),hud:riders(layouts,'hud'),
     timed:times.length,median:times.length?(times[mid]+times[Math.floor((times.length-1)/2)])/2:null,
@@ -187,6 +200,12 @@ function dashboard(){
     '</p><p>Includes all assigned riders. A deadline remark alone does not change the error-free count.</p>'+
     '<h3>Platform wait per rider</h3><dl>'+share('Timed riders',s.timed,assigned)+item('Median to first boarding',s.timed?s.median+' s':'—')+
     '</dl><p>Includes normal dwell and wrong trains. Missing times are excluded from the median.</p>'+
+    (pairs?'<h3>Chiyoda · per pair</h3><dl>'+
+      share('Voiced concern at C',s.contact.lost+s.contact.waiting,s.n>s.contact.unknown?s.n:0)+
+      list(contacts,s.contact)+item('Contact unknown',s.contact.unknown)+
+      share('Split at C',s.departure.alone+s.departure.opposite,s.n>s.departure.unknown?s.n:0)+
+      list(departures,s.departure)+item('Departure unknown',s.departure.unknown)+
+      '</dl><p>First departure carrying either rider. Fractions give confirmed cases among all assigned pairs. A dash means no observation. Remarks alone do not count as errors. Journey-wide splits can happen elsewhere.</p>':'')+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
     list(replay,{...s.replay,other:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
   if(s.complete&&pairs){
@@ -216,6 +235,12 @@ function live(r){
     '<h3 class="rule">Chiyoda island · real seconds</h3><p>Start on reaching the platform. Stop at first boarding on either side. Cancel if unobserved or unfinished. Manual entry is optional.</p>'+
     r.seconds.map((t,i)=>'<div class="clock"><label for="time'+i+'">Rider '+(i?'B':'A')+' · s</label><input type="number" min="0" max="1200" step="1" id="time'+i+'" value="'+(t??'')+'" placeholder="—">'+
       '<output aria-live="off" id="watch'+i+'">–:–</output><button id="start'+i+'">At C</button><button id="board'+i+'" disabled>Boarded</button><button id="cancel'+i+'" disabled>Cancel</button></div>').join('')+
+    (duo?'<h3 class="rule">Chiyoda · staying together</h3>'+
+      '<p>Watch both screens from the first arrival on the island until a train leaves with either rider aboard. Leave unclear observations unknown.</p>'+
+      '<div class="walk pair"><label>What either rider voiced<select id="contact">'+options(contacts,[],'Unknown')+'</select></label>'+
+      '<label>At that first departure<select id="departure">'+options(departures,[],'Unknown')+'</select></label></div>'+
+      '<p>Count only spontaneous remarks about a friend’s location or boarding. Prefer “Waiting” if they said they were waiting for a friend you saw aboard. Choose “No concern” only after hearing the full interval.</p>'+
+      '<p>One aboard or opposite trains counts as a split. Opposite trains also counts as wrong boarding. Repeat marks count once.</p>':'')+
     '<h3 class="rule">Close the observation</h3><p>20 minutes from the task. A finish requires a Hibiya stamp'+(duo?' for both friends':'')+'. Use interrupted if you missed part of the attempt.</p>'+
     '<label>First trip<select id="out">'+options({...outcomes,finish:duo?'Both reached Hibiya':outcomes.finish},duo?[]:['one','join'])+'</select></label>'+
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
@@ -259,6 +284,11 @@ function bindLive(){
   document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{
     update('mark',b.id);b.setAttribute('aria-pressed',current().events.includes(b.id));
   });
+  if(pair(data))for(const field of ['contact','departure']){
+    const select=by(field);
+    select.value=current()[field]??'';
+    select.onchange=()=>update(field,select.value||null);
+  }
   current().seconds.forEach((_,i)=>{
     for(const field of ['deadline','hud']){
       const select=by(field+i);
@@ -371,7 +401,7 @@ by('save').onclick=()=>{
   const link=document.createElement('a'),url=URL.createObjectURL(new Blob([dump(data)],{type:'application/json'}));
   link.href=url;link.download='wayfinding-'+data.mode+'.json';document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
-  message('Export requested. Check the download. Only locked endpoints are saved. Live marks, walk observations and entered seconds are included.');
+  message('Export requested. Check the download. Only locked endpoints are saved. Live marks, observations and entered seconds are included.');
 };
 by('restore').onclick=()=>by('file').click();
 by('file').onchange=async e=>{

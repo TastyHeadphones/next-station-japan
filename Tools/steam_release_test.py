@@ -259,6 +259,39 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaises(release.Invalid):
             release.copy_player(source, self.root / "second", "Windows")
 
+    @unittest.skipIf(os.name == "nt", "These source names cannot be created on Windows")
+    def test_cross_built_steam_player_rejects_nonportable_names(self):
+        with self.commercial_fixture() as (args, data):
+            for name in ("aux.bin", "user.log ", "old.", "save:extra", "COM1 .bak2"):
+                path = data / name
+                path.write_bytes(b"extra")
+                with self.subTest(name=name), self.assertRaisesRegex(release.Invalid, "Unsafe Windows path"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+                path.unlink()
+            release.stage(args)
+            # Standalone verification must also reject a package made with
+            # an older tool, even when its manifest and archive hashes match.
+            (args.out / "content/Windows" / data.name / "aux.bin").write_bytes(b"extra")
+            release.archive(args.out, release.WIN)
+            archive = release.archive_name(release.WIN, False)
+            manifest = args.out / "manifest.json"
+            info = json.loads(manifest.read_text())
+            info["files"] = release.hashes(args.out)
+            digest = release.checksum(args.out / archive)
+            info["archives"][archive] = digest
+            manifest.write_text(json.dumps(info))
+            (args.out / "SHA256SUMS").write_text(f"{digest}  {archive}\n")
+            with self.assertRaisesRegex(release.Invalid, "Unsafe Windows path"):
+                release.verify(args.out)
+
+    def test_windows_file_and_directory_aliases_rejected_on_any_host(self):
+        release.check_windows_paths(["Data/Mono-1.0/A.dll", "Data/Mono-1.0/B.dll", "Data/AUXiliary.dat"])
+        for names in (["Data/Foo", "Data/FOO"], ["Data/ROM", "Data/rom/1"],
+                      ["Data/rom/1", "Data/ROM"], ["Data/A", "data/B"]):
+            with self.subTest(names=names), self.assertRaisesRegex(release.Invalid, "Conflicting Windows path"):
+                release.check_windows_paths(names)
+
     def test_windows_installs_need_app_local_dependencies_and_no_stray_plugins(self):
         with self.commercial_fixture() as (args, data):
             base = data.parent

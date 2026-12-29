@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.6.8
+## A first trip for two in 0.6.9
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -37,7 +37,13 @@ Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi*
 
 **Local passenger numbers.** In local tests your number is next to the room count. Use the other number to recognize your companion above their head and in the group list. The host assigns short labels such as P01 and P02. A returning anonymous connection can receive a different label. The [label tests](../Assets/Tests/EditMode/RideLabelsTests.cs) cover 16 people, replacements, name collisions and host changes. Labels apply only inside the local room. Steam sessions keep Steam names.
 
-**Your ticket has no transfer deadline.** The clock returns when you reach the right track. If a train is leaving, take the next one. In Compact the extra boarding card disappears when your ticket already gives the same instruction. Your companion’s name, direction and distance remain visible while they are nearby.
+**Your ticket has no transfer deadline.** The train countdown returns when you reach the right track. The ×10 beside the station clock refers to the simulated time of day. Each second of the countdown is a real second.
+
+While you share this ticket, look under your companion’s name in either layout. **Both on the platform** means neither of you has boarded. When one steps inside, that person sees **Companion on platform**. The other sees **Companion on this train** while the train is still at their door. Wait for **On the same train** on both screens. If you miss the train, follow the meeting instructions.
+
+**A marker to watch in this build.** In the picture below, P02 is ahead and to the right. Look through the right-hand window for the blue jacket. A corner of the small rotating triangle can look like a left arrow. Use the line of text under the name to check who is aboard. During a trial, let riders interpret the marker themselves before explaining it.
+
+![The first passenger checks the companion status from the train at Ōtemachi](OneAboard.png)
 
 **Read the departure timer before boarding.** The time of day advances ten times as fast as wall time. Train countdowns use elapsed seconds. While the train is stopped, the bar under **Departs in** shrinks and turns orange-red with fewer than five seconds left. The doors close before zero. If they shut between you, the person left behind should take the next train. **Arrives in** counts down to the arriving train or, aboard, to your next stop.
 
@@ -110,7 +116,7 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.6.8, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+For 0.6.9, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 

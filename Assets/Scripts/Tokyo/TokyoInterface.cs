@@ -243,7 +243,9 @@ namespace Shiosai
             if(walking)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
-                Write((t.Kanda==null?"B":"")+t.Transfer.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
+                string label=(t.Kanda==null?"B":"")+t.Transfer.Level+"F    "+L("switch");
+                if(GuidingTransfer)label+="    ·    "+L("noTimeLimit");
+                Write(label,46,32,312,29,16,Brass,true);
                 Write(stop.Name+"   "+stop.Roman,46,56,312,39,23,Linen,true);
                 if(noticeUntil>Time.unscaledTime)Banner(L(notice));
                 return;
@@ -257,8 +259,12 @@ namespace Shiosai
             Write(stop.Name+"   "+stop.Roman,46,CompactHud?52:62,317,45,CompactHud?23:25,Linen,true);
             Box(width-237,26,211,h,Charcoal,.88f,5);
             int lower=CompactHud?62:73;
-            Write(LocalTime,width-219,CompactHud?28:34,92,39,23,Linen,true);
-            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-143,CompactHud?28:34,100,39,16,Fog);
+            // Only the simulated time of day is accelerated. Keep the
+            // multiplier beside the clock, clear of the real-time countdown.
+            int clockY=CompactHud?28:34;
+            Write(LocalTime,width-222,clockY,63,39,21,Linen,true);
+            Write("×"+DayRate,width-156,clockY,29,39,13,Fog,true);
+            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-125,clockY,85,39,16,Fog);
             Write(L(t.Moving?"arr":"dep"),width-219,lower,112,32,16,Linen);
             Right(Seconds(t.Remaining),width-107,lower,63,32,17,Brass);
             if(!t.Moving)

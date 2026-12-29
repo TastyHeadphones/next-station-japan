@@ -46,6 +46,9 @@ WINDOWS_NATIVE = {
     "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll", "vcruntime140.dll", "vcruntime140_1.dll",
     "vcruntime140_threads.dll",
 }
+# The pinned Windows player and its portable QA kit use ASCII paths.
+WINDOWS_COMPONENT = re.compile(r"[A-Za-z0-9_. -]{1,255}")
+WINDOWS_DEVICE = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])", re.I)
 TESTS = {"EditMode": "Shiosai.Edit.dll", "PlayMode": "Shiosai.Play.dll"}
 BANNED = {".key", ".pem", ".p12", ".pfx", ".pdb", ".log", ".vdf", ".dmp", ".mdb", ".zip", ".env",
           ".ppk", ".jks", ".kdbx", ".keystore", ".cer", ".csr", ".mobileprovision", ".gpg", ".asc",
@@ -249,6 +252,10 @@ def copy_player(source, destination, platform, demo=False, playtest=False):
         target = destination / item.name
         if item.is_dir():
             check_tree(item)
+            if platform == WIN:
+                # A case-insensitive staging volume could otherwise merge
+                # two distinct source paths before we inspect the copy.
+                check_windows_paths(p.relative_to(source).as_posix() for p in item.rglob("*") if p.is_file())
             if platform == MAC and item.suffix == ".app":
                 run("/usr/bin/ditto", item, target)
             else:
@@ -327,10 +334,34 @@ def win64(path, engine):
             require(image.find(version) >= 0, f"Windows Unity engine mismatch in {path}")
 
 
+def check_windows_paths(names):
+    """Validate slash-separated file names before copying, staging or extracting."""
+    root = {}
+    for name in names:
+        seen = root
+        parts = name.split("/")
+        unsafe = f"Unsafe Windows path {name!r}"
+        conflict = f"Conflicting Windows path {name!r}"
+        for i, part in enumerate(parts, 1):
+            require(WINDOWS_COMPONENT.fullmatch(part) and not part.endswith((" ", "."))
+                    and not WINDOWS_DEVICE.fullmatch(part.split(".")[0].rstrip()), unsafe)
+            # Directories may repeat with identical spelling. Files must
+            # never alias another file or a directory, in either order.
+            key = part.lower()
+            if i == len(parts):
+                require(key not in seen, conflict)
+                seen[key] = (part, None)
+            else:
+                spelling, seen = seen.setdefault(key, (part, {}))
+                require(spelling == part and seen is not None, conflict)
+
+
 def check_windows(base, engine):
     managed = player_data(base, WIN) / "Managed"
-    actual = {p.relative_to(base).as_posix() for p in base.rglob("*")
-              if p.is_file() and p.suffix.lower() in (".dll", ".exe") and p.parent != managed}
+    files = [p for p in base.rglob("*") if p.is_file()]
+    check_windows_paths(p.relative_to(base).as_posix() for p in files)
+    actual = {p.relative_to(base).as_posix() for p in files
+              if p.suffix.lower() in (".dll", ".exe") and p.parent != managed}
     missing, extra = WINDOWS_NATIVE - actual, actual - WINDOWS_NATIVE
     require(not missing, f"Missing Windows native files: {', '.join(sorted(missing))}")
     require(not extra, f"Unexpected Windows native files: {', '.join(sorted(extra))}")

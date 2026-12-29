@@ -14,20 +14,18 @@ namespace Shiosai
     // extra position messages, saved pair state or changes to train times.
     public static class CompanionDeparture
     {
-        // Presentation only. Keep the actual connection intact for prompts,
-        // consent and holds, even when the ticket already gives this action.
-        public static DepartureCue CompactCue(DepartureCue cue,PlatformCue ticketDoor,bool ticketVisible)=>cue switch
+        // The companion strip confirms who is aboard. Leave the door action
+        // to the local prompt in both layouts. Never suppress a split or hold.
+        public static DepartureCue DetailCue(DepartureCue cue,PlatformCue ticketDoor,bool compactTicket)=>cue switch
         {
-            _ when !ticketVisible=>cue,
-            // Board can also mean catching up with someone a train ahead.
-            Board when ticketDoor==PlatformCue.Board=>None,
-            ApproachDoor when ticketDoor==PlatformCue.Approach=>None,
-            GetOff=>None,
+            Board or JoinTrain or Together or WaitDoors or OnboardWait=>None,
+            ApproachDoor when compactTicket && ticketDoor==PlatformCue.Approach=>None,
+            GetOff when compactTicket=>None,
             _=>cue
         };
 
         public static bool ShowCountdown(DepartureCue cue,bool stationClock,bool nextService)=>
-            (cue is WaitDoors or NextService or Board or JoinTrain or ApproachDoor or OnboardWait) &&
+            (cue is NextService or ApproachDoor) &&
             (!stationClock || cue==NextService && nextService);
 
         enum Where { Unknown, Start, FirstTrain, Changing, Onward, SecondTrain }
@@ -115,8 +113,13 @@ namespace Shiosai
             return arrival.Value>departure+.5;
         }
 
-        public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer)
+        public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer)=>Read(trip,run,peer,out _);
+
+        // A rider catching up alone also receives Board. Classify the two
+        // actual poses before reducing them to an instruction for one person.
+        public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer,out string status)
         {
+            status=null;
             if(trip==null || !trip.Shared || run==null || run.WrongWay ||
                 run.Phase is TransferPhase.Complete or TransferPhase.Interrupted ||
                 peer.ticket!=run.Ticket.Ordinal || !TokyoPresence.Valid(trip.Line.Network,peer,trip.SyncSeconds))
@@ -126,6 +129,17 @@ namespace Shiosai
             var here=Locate(route,me,trip.SyncSeconds);
             var there=Locate(route,peer,trip.SyncSeconds);
             if(here==Where.Unknown || there==Where.Unknown)return None;
+            bool together=me.riding && here==there &&
+                Math.Abs(OriginTime(route,here==Where.SecondTrain,me)-OriginTime(route,here==Where.SecondTrain,peer))<.2;
+            status=there switch
+            {
+                Where.Changing=>"pairWalking",
+                Where.Start or Where.Onward=>here==there?"pairReady":"pairOutside",
+                _ when me.riding=>together?"pairAboard":"pairSeparate",
+                _ when here==Where.Changing || here==Where.Onward && there==Where.FirstTrain=>"pairRiding",
+                _ when !trip.Moving && TokyoPresence.SameTrain(me,peer)=>"pairOnTrain",
+                _=>"pairAhead"
+            };
             if(here==Where.Start || here==Where.Onward)
             {
                 bool first=here==Where.Start;
@@ -149,8 +163,7 @@ namespace Shiosai
             bool second=here==Where.SecondTrain;
             if(second && there==Where.Changing && trip.Index==route.SecondHub && trip.Boarding)
                 return OnboardWait;
-            if(here==there && Math.Abs(OriginTime(route,second,me)-OriginTime(route,second,peer))<.2)
-                return Together;
+            if(together)return Together;
             if(trip.Boarding && there==(second?Where.Onward:Where.Start) && TokyoPresence.SameTrain(me,peer))
                 return OnboardWait;
             return second || there==Where.SecondTrain?FinishApart:Regroup;
@@ -172,8 +185,22 @@ namespace Shiosai
             return true;
         }
 
-        public DepartureCue Connection=>ConnectionPeer(out var pose)?
-            CompanionDeparture.Read(Trip,CurrentTicket,pose):None;
+        DepartureCue ReadConnection(out string status)
+        {
+            status=null;
+            return ConnectionPeer(out var pose)?CompanionDeparture.Read(Trip,CurrentTicket,pose,out status):None;
+        }
+
+        public DepartureCue Connection=>ReadConnection(out _);
+        public string CompanionStatusKey
+        {
+            get
+            {
+                if(Page!=Page.Ride || hidden || ViewingPlan || TakingPicture)return null;
+                ReadConnection(out var status);
+                return status;
+            }
+        }
         public int CompanionArrival=>ConnectionPeer(out var pose)?
             CompanionDeparture.ArrivalSeconds(Trip,CurrentTicket,pose):-1;
         public bool LetTrainPass=>ConnectionPeer(out var pose) &&
@@ -239,36 +266,26 @@ namespace Shiosai
             // displaced by a notice, microphone, receipt or paper map.
             bool ticket=CompactHud && !ReadingMap && !recording && noticeUntil<=Time.unscaledTime &&
                 receiptUntil<=Time.unscaledTime;
-            cue=CompanionDeparture.CompactCue(cue,ticket?run.PlatformInstruction(cue):PlatformCue.None,ticket);
+            cue=CompanionDeparture.DetailCue(cue,ticket?run.PlatformInstruction(cue):PlatformCue.None,ticket);
             if(cue==None)return;
             bool next=cue==NextService && !Trip.Moving && Trip.Time>Trip.Dwell*.5f;
             bool timetable=CompanionDeparture.ShowCountdown(cue,CompactHud && ShowTrainClock,next);
             string station=Call(t.Second.Stops[finish?t.Destination:t.SecondHub]);
             string key=cue switch
             {
-                Together=>"pairAboard", JoinTrain=>"pairJoin", ApproachDoor=>"pairDoor", Board=>"board",
-                WaitDoors=>"pairReady", OnboardWait=>"pairOutside", NextService=>"pairNext",
+                ApproachDoor=>"pairDoor", NextService=>"pairNext",
                 GetOff=>"leave",_=>"pairMeet"
             };
             string act=L(key);
-            if(cue is Board or JoinTrain)act=(UnityEngine.InputSystem.Gamepad.current==null?"E":"A")+"    "+act;
-            int ink=cue is Together or Board or JoinTrain or WaitDoors?Mint:Brass;
-            if(ticket && !timetable && cue is Together or JoinTrain or WaitDoors or OnboardWait)
-            {
-                Box(x,y,321,37,Charcoal,.95f,5);
-                Center(act,x+10,y,301,37,17,ink);
-                return;
-            }
             string detail=cue switch
             {
-                Together=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
                 NextService=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
                 FinishApart or GetOff=>station,
                 _=>Route(line)+"   →   "+Towards(line,Trip.Index,Trip.Direction)
             };
             Box(x,y,321,75,Charcoal,.95f,5);
             Box(x,y+8,4,59,line.Colour);
-            Write(act,x+14,y+4,timetable?222:294,34,18,ink,true);
+            Write(act,x+14,y+4,timetable?222:294,34,18,Brass,true);
             Write(detail,x+14,y+37,294,29,16,Linen);
             if(cue==NextService && !second)
             {

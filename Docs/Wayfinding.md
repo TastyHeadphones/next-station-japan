@@ -1,6 +1,6 @@
 # Can a first-time passenger find Hibiya?
 
-Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.8 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
+Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.9 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
 
 The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
 
@@ -37,7 +37,18 @@ For each rider, mark **Compact**, **Full** or **Hidden** as seen when they step 
 | Makes neither remark during the entire observed segment | No sign observed |
 | No clear observation, including a missed exit or an interrupted walk with no remark | Unknown |
 
-If both remarks occur, select **Linked to a timer**. Walking quickly, hesitating or losing the way tells you nothing on its own about a perceived deadline. Keep those observations separate. A remark about the train leaving track 5 after the walk belongs outside this field. Observe whether the rider waits, moves to the other edge or asks for help. A remark by itself leaves the error-free count unchanged. Read the number observed beside the number assigned before interpreting the result. The worksheet imports older version 1 exports with both fields unknown and saves version 2. Keep the original backup.
+If both remarks occur, select **Linked to a timer**. Walking quickly, hesitating or losing the way tells you nothing on its own about a perceived deadline. Keep those observations separate. A remark about the train leaving track 5 after the walk belongs outside this field. Observe whether the rider waits, moves to the other edge or asks for help. A remark by itself leaves the error-free count unchanged. Read the number observed beside the number assigned before interpreting the result.
+
+### Can friends tell who boarded?
+
+The [0.6.8 reviews](Commercial.md#the-walk-to-chiyoda-in-068) raised this question from stills. In the private pair study, watch both screens from the first rider’s arrival on the Chiyoda island until a train **leaves with either friend aboard**. Ignore empty departures. Keep timing each rider’s first entry as before. Make two optional selections for the pair.
+
+- **What either rider voiced** covers a spontaneous question or statement about losing track of the friend or being unsure whether they boarded. Choose **Waiting, friend aboard** in preference to general uncertainty if someone says they are waiting for a friend you can already see aboard. Choose **No concern voiced** only after hearing the entire interval. Never prompt or infer confusion from the marker, a still image, silence during a short excerpt or a long wait.
+- **At that first departure** record whether both were on the same train, just one was aboard or each was aboard a train on a different side. A shared departure may still be on the wrong side. Mark any wrong boarding even if corrected before departure. Mark a split elsewhere on the route using **Friends departed apart**. Keep the observed first departure even if the pair reunites.
+
+Leave each uncertain field **Unknown** independently, including the departure if neither rides. A solo departure or opposite trains counts once as a split. Opposite trains also counts once as a wrong boarding. The worksheet combines these with any matching manual marks. A remark alone leaves the error-free result unchanged.
+
+Read each confirmed count against **all assigned pairs** and check its unknown count. A dash means no observations. The two counts can refer to different pairs. They cannot establish why anyone split or whether a cue caused an improvement.
 
 ## Optional question after play
 
@@ -51,7 +62,9 @@ Only the pair study offers a price question after behavior is locked. Give both 
 
 ## Protect the record
 
-Export after every session. **Export JSON** saves marked events and entered times. Stop or cancel clocks first. Lock the endpoint before switching assignments or closing. There is no autosave. Restore validates the file and asks before replacement. A fresh tab cannot identify stale backups. Store the newest file privately outside version control.
+Export after every session. **Export JSON** saves marked events, selections about the walk and platform, and entered times. Stop or cancel clocks first. Lock the endpoint before switching assignments or closing. There is no autosave. Restore validates the file and asks before replacement. A fresh tab cannot identify stale backups. Store the newest file privately outside version control.
+
+The worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. Keep those studies separate from new assignments.
 
 If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
 

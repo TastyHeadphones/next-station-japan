@@ -172,6 +172,8 @@ class SampleTests(unittest.TestCase):
                     ("study.wait", 300.25, language+" 5 Wait 0 37.988"),
                     ("study.incoming", 316, language+" 5 Arriving 0 23.74"),
                     ("study.open", 340.75, language+" 5 Board 1 40.488"),
+                    ("study.one", 340.85, "pairOutside" if role == "host" else "pairOnTrain"),
+                    ("study.both", 340.98, "pairAboard"),
                     ("study.service", 341, "2350.343"),
                     ("study.train", 390, "C 大手町 RideSecond stamps=0"),
                     ("study.through", 444, "C 二重橋前 RideSecond stamps=0"),
@@ -266,7 +268,15 @@ class SampleTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             journey.verify_sample_arrival({**self.steps, "host.study.hall.ko": bad})
 
-    def test_sample_requires_35_unique_native_frames(self):
+    def test_doorway_wait_requires_complementary_then_matching_status(self):
+        self.arrival()
+        for role, invalid in (("guest", "pairOutside"), ("host", "pairOnTrain")):
+            for phase, value in (("one", invalid), ("both", "pairReady")):
+                key = role+".study."+phase
+                with self.subTest(key=key), self.assertRaises(RuntimeError):
+                    journey.verify_sample_arrival({**self.steps, key: dict(self.steps[key], value=value)})
+
+    def test_sample_requires_39_unique_native_frames(self):
         def chunk(kind, data):
             return struct.pack(">I", len(data))+kind+data+struct.pack(">I", zlib.crc32(kind+data))
         def png(n, w=1280):
@@ -278,19 +288,19 @@ class SampleTests(unittest.TestCase):
         views.mkdir()
         phases = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
                   "second-empty", "second-incoming",
-                  "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
+                  "second-open", "second-one", "second-both", "second-train", "second-through", "second-through-later", "second-arrival")
         names = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
         names.update(f"second-hall-{code}-host.png" for code in journey.TICKET_LANGUAGES)
         for n, name in enumerate(sorted(names)):
             (views/name).write_bytes(png(n))
         saved = journey.save_views(self.root, self.root/"captures", "sample")
         self.assertEqual(set(saved), names)
-        self.assertEqual(len(set(saved.values())), 35)
+        self.assertEqual(len(set(saved.values())), 39)
         for role in ("host", "guest"):
             path = views/f"second-open-{role}.png"
             content = path.read_bytes()
             path.unlink()
-            with self.assertRaisesRegex(RuntimeError, "35"):
+            with self.assertRaisesRegex(RuntimeError, "39"):
                 journey.save_views(self.root, self.root/"bad", "sample")
             path.write_bytes(content)
         later = views/"second-through-later-guest.png"
@@ -301,7 +311,7 @@ class SampleTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "format"):
             journey.save_views(self.root, self.root/"bad", "sample")
         (views/"second-hall-zh-Hans-host.png").unlink()
-        with self.assertRaisesRegex(RuntimeError, "35"):
+        with self.assertRaisesRegex(RuntimeError, "39"):
             journey.save_views(self.root, self.root/"bad", "sample")
 
     def test_two_matching_passengers_on_same_service_and_correct_transfer(self):

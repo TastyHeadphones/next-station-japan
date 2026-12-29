@@ -21,9 +21,6 @@ WIN = release.WIN
 require = release.require
 FLAGS = ("-noaudio", "-nsj-offline", "-screen-fullscreen", "0",
          "-screen-width", "1280", "-screen-height", "720")
-# The pinned player emits portable ASCII names, regular files and no directory entries.
-COMPONENT = re.compile(r"[A-Za-z0-9_. -]+")
-DEVICE = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])", re.I)
 
 
 def unpack(stream, files, root):
@@ -35,17 +32,14 @@ def unpack(stream, files, root):
         entries = z.infolist()
         require(len(entries) <= 4096 and sum(e.file_size for e in entries) <= 2**31,
                 "Unexpected Windows ZIP size")
-        seen = set()
+        release.check_windows_paths(entry.filename for entry in entries)
         for entry in entries:
             name = entry.filename
             parts = name.split("/")
             require(name == entry.orig_filename and parts[0] == WIN and len(parts) > 1
-                    and name.lower() not in seen and not entry.flag_bits & 1
-                    and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG)
-                    and all(COMPONENT.fullmatch(p) and not p.endswith((" ", "."))
-                            and not DEVICE.fullmatch(p.split(".")[0].rstrip()) for p in parts),
-                    "Unsafe or duplicate Windows archive path")
-            seen.add(name.lower())
+                    and not entry.flag_bits & 1
+                    and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG),
+                    "Unsafe Windows archive entry")
             if name == launcher:
                 continue  # Verified separately. Launch the real executable, never the shell.
             require(name in expected, "Unlisted Windows archive member")

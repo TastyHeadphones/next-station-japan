@@ -44,26 +44,40 @@ namespace Shiosai
                 Write(L("pairSignal"),x+15,y+37,290,32,16,Brass);
                 return;
             }
-            var departure=Connection;
-            if(departure!=DepartureCue.None)DepartureBoard(departure,x,y+81);
+            var departure=ReadConnection(out var status);
+            float boardY=y+81;
+            if(status!=null)
+            {
+                int colour=status is "pairReady" or "pairAboard" or "pairOnTrain"?Mint:
+                    status is "pairWalking" or "pairRiding"?Linen:Brass;
+                Box(x,boardY,321,37,Charcoal,.95f,5);
+                Box(x,boardY+6,4,25,colour);
+                Center(L(status),x+10,boardY,301,37,17,colour);
+                boardY+=41;
+            }
+            if(departure!=DepartureCue.None)DepartureBoard(departure,x,boardY);
             string cue=departure==DepartureCue.None?PairCue(p):null;
             if(cue!=null)
             {
                 Box(x,y+81,321,37,Charcoal,.95f,5);
                 Center(cue,x+10,y+81,301,37,17,Brass);
             }
+            // A hall inherits the last platform's route in the pose. Give
+            // its station instead of naming a line the walker has left.
+            string location=status=="pairWalking"?Call(CurrentTicket.Ticket.First.Stops[CurrentTicket.Ticket.FirstHub]):
+                CompanionLocation(p);
             // A receding platform and train use different moving frames.
             // Once separated, use the service location instead of a bearing.
             if(!CompanionVisible || departure is DepartureCue.NextService or DepartureCue.Regroup or DepartureCue.FinishApart)
             {
-                Write(CompanionLocation(p),x+15,y+37,290,32,16,ink,true);
+                Write(location,x+15,y+37,290,32,16,ink,true);
                 return;
             }
             var bearing=new CompanionBearing(p.Display-MyFeet,View.transform.eulerAngles.y);
             string distance=bearing.Metres+" m";
             string level=bearing.Level>0?L("companionUp"):bearing.Level<0?L("companionDown"):null;
             Write(distance,x+49,y+36,87,33,19,ink,true);
-            Right(level??CompanionLocation(p),x+130,y+37,175,33,15,Fog);
+            Right(level??location,x+130,y+37,175,33,15,Fog);
             // The wedge turns around the player's view, including behind them.
             var matrix=GUI.matrix;
             GUIUtility.RotateAroundPivot(bearing.Degrees,new Vector2(x+25,y+52)*scale);
@@ -72,7 +86,7 @@ namespace Shiosai
             Vector3 point=View.WorldToViewportPoint(p.Display+Vector3.up*(p.Pose.seat>=0?1.55f:1.98f));
             if(point.z<.2f || point.x<.02f || point.x>.98f || point.y<.03f || point.y>.97f)return;
             float center=point.x*width,top=(1-point.y)*height;
-            if(top<155 || top>height-130 || top<399 && (center<548 || center>width-449) ||
+            if(top<155 || top>height-130 || top<399 && center<548 || top<465 && center>width-449 ||
                 NameOverTicket(center,top-35))return;
             float left=Mathf.Clamp(center-99,10,width-208);
             Box(left,top-35,198,32,Charcoal,.91f,5);

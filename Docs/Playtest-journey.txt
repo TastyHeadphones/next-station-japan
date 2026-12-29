@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.6.8
+Next Station Japan   /   Steam Playtest   /   0.6.9
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -32,6 +32,8 @@ Open Settings → Ride HUD (Tokyo) to switch between Compact and Full.
 Compact is the default. Your choice is saved on this device.
 In both modes, the train countdown stays hidden during a guided walk
 until you reach the correct platform edge for your train.
+The ×10 next to the time of day applies to the station clock.
+Countdowns use real seconds. You can take the next train on this ticket.
 
 The following suggestions are for the standard Playtest.
 

@@ -252,6 +252,51 @@ namespace Shiosai
             }
         }
 
+        // A destination belongs to the track, regardless of which way the
+        // passenger faces. The sign frame, lip and clips share one housing.
+        void TrackLightbox(Transform platform,Vector3 centre,float ceiling,TokyoLine line,int direction)
+        {
+            var mount=Root("番線",platform,centre);
+            int track=InterchangeTrack.Number(line,line.Index("大手町"),direction);
+            string heading=line.Direction(0,direction)+"方面";
+            string roman=line.Stops[direction>0?line.Count-1:0].Roman;
+            var position=Body.InverseTransformPoint(mount.position);
+            var half=Mathf.Abs(Body.InverseTransformDirection(mount.right).x)>.5f?
+                new Vector3(1.025f,0,.12f):new Vector3(.12f,0,1.025f);
+            signs.Add((position,half));
+            var box=new ShowaMesh(finish);
+            float hang=ceiling-centre.y;
+            for(int end=-1;end<=1;end+=2)
+            {
+                float x=end*.746f;
+                box.Box(x,hang*.5f,0,.033f,hang,.042f,Nickel,Steel);
+                box.Box(x,hang-.015f,0,.146f,.03f,.12f,Charcoal,Steel);
+                box.Box(x,.296f,0,.111f,.038f,.102f,Aluminium,Bright);
+            }
+            box.Box(0,0,0,2.05f,.568f,.152f,0x494842,Steel);
+            box.Box(0,0,0,2.024f,.548f,.166f,Nickel,Bright);
+            box.Box(0,0,0,2.002f,.529f,.17f,Charcoal,Enamel);
+            box.Bake("灯箱",mount);
+            for(int side=0;side<2;side++)
+            {
+                var face=Root("行先",mount);
+                face.localRotation=Quaternion.Euler(0,180*side,0);
+                box.Box(0,0,-.085f,1.987f,.506f,.014f,0xfff9e6,Backlit);
+                box.Box(-.789f,0,-.093f,.409f,.506f,.011f,0x191c1a,Enamel);
+                Label(face,track.ToString(),-.789f,.008f,-.108f,.354f,White);
+                box.Tube(-.369f,0,-.093f,.013f,.144f,line.Colour,Enamel,40);
+                box.Tube(-.369f,0,-.101f,.009f,.089f,White,Backlit,36);
+                Label(face,heading,.384f,.084f,-.102f,Mathf.Min(.178f,1.126f/heading.Length),Black);
+                Label(face,roman,.384f,-.116f,-.102f,Mathf.Min(.131f,1.72f/roman.Length),Charcoal);
+                for(int end=-1;end<=1;end+=2)
+                {
+                    box.Box(end*.879f,-.272f,-.078f,.087f,.026f,.039f,Aluminium,Bright);
+                    box.Tube(end*.879f,-.272f,-.097f,.007f,.008f,Charcoal,Steel,8);
+                }
+                box.Bake("番線",face);
+            }
+        }
+
         // A recessed wall board faces its track. Each side reads in travel order.
         void StationBoard(Transform parent,TokyoLine line,float x,float z,int hand)
         {
@@ -270,6 +315,14 @@ namespace Shiosai
                 string next=line.Stops[index-hand*s].Name;
                 Label(board,s<0?"← "+next:next+" →",s*1.069f,-.353f,-.117f,.122f,Black);
             }
+            // The wall marker stays visible across an empty track even when
+            // the nearest suspended board is behind the passenger.
+            int number=InterchangeTrack.Number(line,index,-hand);
+            mesh.Box(-2.115f,0,0,.677f,.738f,.084f,0x474945,Steel);
+            mesh.Box(-2.115f,0,-.046f,.645f,.704f,.02f,Nickel,Bright);
+            mesh.Box(-2.115f,0,-.059f,.603f,.666f,.014f,Charcoal,Enamel);
+            mesh.Box(-2.115f,-.295f,-.069f,.603f,.076f,.012f,line.Colour,Enamel);
+            Label(board,number.ToString(),-2.115f,.04f,-.083f,.456f,White);
             mesh.Bake("駅名標",board);
         }
 
@@ -428,14 +481,8 @@ namespace Shiosai
             {
                 if(d.Pair && s!=sign)continue;
                 int direction=d.Pair?sign:-s;
-                int num=InterchangeTrack.Number(line,line.Index("大手町"),direction);
-                string dest=line.Direction(0,direction);
-                for(int k=-1;k<=1;k+=2)
-                {
-                    float z=k*(d.Pair?20.2f:32.51f);
-                    Sign(parent,new(s*(w-.97f),0,z),k<0?180:0,d.Code,num.ToString(),dest+"方面",
-                        line.Stops[direction>0?line.Count-1:0].Roman,h,"大手町   Ōtemachi");
-                }
+                foreach(float z in OtemachiBoard.Destinations(d.Code))
+                    TrackLightbox(parent,new(s*(w-1.16f),2.48f,z),h,line,direction);
             }
             if(d.Pair)
             {

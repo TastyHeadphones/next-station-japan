@@ -32,13 +32,21 @@ namespace Shiosai.Tests
             Assert.That(badge.width,Is.GreaterThanOrEqualTo(124));
         }
 
-        [TestCase(Board,PlatformCue.Board,None)]
-        [TestCase(Board,PlatformCue.None,Board)]
+        [TestCase(Board)]
+        [TestCase(JoinTrain)]
+        [TestCase(WaitDoors)]
+        [TestCase(Together)]
+        [TestCase(OnboardWait)]
+        public void StatusDoesNotRepeatTheDoorActionInEitherLayout(DepartureCue cue)
+        {
+            Assert.That(CompanionDeparture.DetailCue(cue,PlatformCue.Board,true),Is.EqualTo(None));
+            Assert.That(CompanionDeparture.DetailCue(cue,PlatformCue.None,false),Is.EqualTo(None));
+            Assert.That(CompanionDeparture.ShowCountdown(cue,false,false),Is.False);
+        }
+
         [TestCase(ApproachDoor,PlatformCue.Approach,None)]
         [TestCase(ApproachDoor,PlatformCue.None,ApproachDoor)]
         [TestCase(GetOff,PlatformCue.None,None)]
-        [TestCase(JoinTrain,PlatformCue.Board,JoinTrain)]
-        [TestCase(OnboardWait,PlatformCue.None,OnboardWait)]
         [TestCase(WaitHere,PlatformCue.Hold,WaitHere)]
         [TestCase(NextService,PlatformCue.Departing,NextService)]
         [TestCase(Regroup,PlatformCue.None,Regroup)]
@@ -46,15 +54,11 @@ namespace Shiosai.Tests
         [TestCase(FinishApart,PlatformCue.None,FinishApart)]
         public void OnlyCollapseTheActionAlreadyPrintedOnTheTicket(DepartureCue cue,PlatformCue door,DepartureCue compact)
         {
-            Assert.That(CompanionDeparture.CompactCue(cue,door,true),Is.EqualTo(compact));
-            Assert.That(CompanionDeparture.CompactCue(cue,door,false),Is.EqualTo(cue));
+            Assert.That(CompanionDeparture.DetailCue(cue,door,true),Is.EqualTo(compact));
+            Assert.That(CompanionDeparture.DetailCue(cue,door,false),Is.EqualTo(cue));
         }
 
-        [TestCase(Board)]
-        [TestCase(WaitDoors)]
-        [TestCase(JoinTrain)]
         [TestCase(ApproachDoor)]
-        [TestCase(OnboardWait)]
         [TestCase(NextService)]
         public void KeepADifferentTrainCountdownEvenWithTheStationClock(DepartureCue cue)
         {

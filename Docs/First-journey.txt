@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.6.8
+Next Station Japan   /   Tokyo, October 1980   /   0.6.9
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -19,6 +19,8 @@ Open Settings → Ride HUD (Tokyo) to switch between Compact and Full.
 Compact is the default. Your choice is saved on this device.
 In both modes, the train countdown stays hidden during a guided walk
 until you reach the correct platform edge for your train.
+The ×10 next to the time of day applies to the station clock.
+Countdowns use real seconds. You can take the next train on this ticket.
 
 One stop with a paper ticket
 

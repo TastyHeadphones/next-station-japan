@@ -174,7 +174,20 @@ namespace Shiosai.Tests
                     Assert.That(game.Connection,Is.EqualTo(expected?DepartureCue.Board:DepartureCue.None));
                     Assert.That(game.ConnectionTrack,Is.EqualTo(expected?4:0));
                     Assert.That(game.CompanionArrival,Is.EqualTo(-1));
+                    Assert.That(game.CompanionStatusKey,Is.EqualTo(expected?"pairReady":null));
                 }
+                Visible(true);
+                bool compact=game.CompactHud;
+                game.CompactHud=!compact;
+                Visible(true);
+                Publish(11,true);
+                Assert.That(game.CompanionStatusKey,Is.EqualTo("pairOnTrain"));
+                game.CompactHud=compact;
+                Assert.That(game.CompanionStatusKey,Is.EqualTo("pairOnTrain"));
+                Publish(11);
+                Field("hidden").SetValue(game,true);
+                Assert.That(game.CompanionStatusKey,Is.Null);
+                Field("hidden").SetValue(game,false);
                 Visible(true);
                 rider.GetType().GetField("SeenAt").SetValue(rider,Time.unscaledTime-1.6f);
                 Visible(false);

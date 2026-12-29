@@ -78,7 +78,8 @@ namespace Shiosai
         }
 
         public Vector3 Position => Rider.World(Train);
-        public float TimeOfDay => (Atmosphere.Start[Hour] + (float)(Clock/360.0)) % 24;
+        const int DayRate=10;
+        public float TimeOfDay => (Atmosphere.Start[Hour] + (float)(Clock*DayRate/3600.0)) % 24;
         public Camera View { get; private set; }
         public Transform Car => carriage.Body;
         public int Wait => Mathf.CeilToInt(Line.NextTrain(Clock,Rider.Station,out _));
