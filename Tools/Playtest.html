@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Demo study · Next Station Japan</title>
+<style>
+:root{--ink:#143136;--teal:#006451;--gray:#516466;--paper:#fffdf7;--line:#ccd4cd;--copper:#9f3e23;--cream:#ffe2a5;--pale:#e0f0e7}
+*{box-sizing:border-box}
+body{margin:0;background:#edf0e9;color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1190px;margin:auto;padding-inline:32px}
+header{background:var(--ink);color:white;border-top:5px solid #d8623e}
+header .wrap,.line,.flex,.brand,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .wrap,.line{justify-content:space-between}
+header .wrap{padding-block:20px}
+.brand{font-weight:710;font-size:17px;gap:14px}
+.mark{width:27px;height:27px;border-radius:100%;border:6px solid var(--cream);position:relative}
+.mark:before{content:"";position:absolute;left:-10px;top:4px;width:13px;height:6px;background:var(--cream)}
+header small,.eyebrow,dt,th{font:600 11px/1.6 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.065em}
+header small{color:#cee8df;font-size:12px}
+main{padding-block:28px}
+h1,h2,h3,dl,dd,p{margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.05em;line-height:1.18}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.02em}
+h3{font-size:16px;line-height:1.35}
+p{color:var(--gray);font-size:14px;max-width:80ch}
+p+p,h2+p,h3+p,h1+p{margin-top:6px}
+strong{color:var(--ink)}
+a,summary{color:var(--teal);text-underline-offset:3px}
+button,a,summary{cursor:pointer}
+button,input,select{font:inherit;color:var(--ink);border-radius:6px;border:1px solid #90a29c;padding:9px 13px;min-height:42px;background:var(--paper)}
+button,summary{font-size:14px;font-weight:650}
+button:hover{background:#e0eee7}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover{background:#064c42}
+button:disabled{opacity:.5;cursor:default}
+button.light{background:transparent;border-color:#b7c4bd}
+:focus-visible{outline:3px solid #c45d2b;outline-offset:3px}
+[hidden]{display:none!important}
+#banner{background:#ffe1a2;border-left:6px solid #a94c23;border-radius:5px;padding:12px 17px;margin:0 0 18px}
+#banner p{color:#4a3c22}
+nav{margin:22px 0 18px;border-bottom:1px solid #b6c6bb;gap:8px}
+nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;font-size:15px}
+nav button[aria-pressed=true]{color:var(--teal);border-color:currentColor}
+.box,.hero{padding:23px;border-radius:10px;border:1px solid var(--line);background:var(--paper);min-width:0}
+.hero{background:var(--ink);color:white;position:relative;overflow:hidden;border-color:var(--ink);padding:26px}
+.hero h2{font-size:29px;letter-spacing:-.032em}
+.hero p{color:#d2e4df;margin-top:10px}
+.hero .eyebrow{color:#ffd68a;margin-bottom:7px}
+.hero .flex{margin-top:20px}
+.hero .copy{width:71%;position:relative;z-index:1}
+.hero svg{position:absolute;right:0;bottom:0;width:30%;max-height:100%}
+.grid{display:grid;gap:17px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.wide{grid-template-columns:minmax(0,1.72fr) minmax(288px,1fr);align-items:start}
+.stack{min-width:0}.stack>*+*{margin-top:17px}
+.badge{display:inline-block;background:#e7eceb;color:#3a5356;font-size:12px;font-weight:660;padding:4px 9px;border-radius:5px}
+.met{color:#005449;background:#dbefe6}
+.alert{color:#87351d;background:#ffe6d5}
+.count{font-size:36px;font-weight:680;letter-spacing:-.035em;line-height:1.2;margin-block:11px 4px}
+.count small{font-size:15px;letter-spacing:0;color:var(--gray)}
+.track{display:block;position:relative;height:8px;background:#e2e7e2;border-radius:4px;overflow:hidden;margin:11px 0}
+.track i{display:block;height:100%;background:#288677}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:17px 0}
+dt{color:#425d5c}
+dd{font-weight:690;font-size:20px}
+dd small,.hint,footer p{font-size:13px;color:var(--gray);display:block;font-weight:400}
+.rule{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.note{margin-top:14px;padding:12px 15px;background:#f2f1e7;border-left:3px solid #9a825d;color:#4b4d40;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap}
+th,td{padding:11px 8px;border-bottom:1px solid var(--line)}
+th{color:#435a59}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+tr:last-child td{border-bottom:none}
+.scroll{overflow:auto;margin-top:15px;max-height:460px}
+.scroll th{background:var(--paper);position:sticky;top:0}
+.loss{color:var(--copper)}
+.gain{color:var(--teal)}
+.chart{display:grid;grid-template-columns:65px minmax(0,1fr) 90px;align-items:center;gap:16px 10px;margin:22px 0;font-size:14px}
+.chart .scale{display:flex;justify-content:space-between;color:var(--gray);font-size:12px}
+.chart .value{text-align:right}
+.axis{height:24px;position:relative;background:repeating-linear-gradient(to right,#d5ddd6 0,#d5ddd6 1px,transparent 1px,transparent 25%);border-right:1px solid #d5ddd6}
+.axis i,.axis b{position:absolute;top:9px;height:6px;background:#8bc8b4;border-radius:4px}
+.axis b{width:14px;height:14px;border:2px solid var(--paper);top:5px;background:var(--teal);border-radius:50%;transform:translateX(-50%)}
+.axis em{position:absolute;top:12px;width:100%;height:1px;background:#d6dcd5}
+label{font-size:14px;font-weight:600;display:block}
+input:not([type=checkbox]),select{display:block;width:100%;font-size:16px;font-weight:450;margin-top:5px;padding:8px 10px;min-width:0}
+label.consent{display:flex;align-items:flex-start;gap:10px;margin:17px 0;font-size:13px;font-weight:500}
+input[type=checkbox]{width:19px;height:19px;min-height:0;flex-shrink:0;margin:2px 0;accent-color:var(--teal)}
+form .grid,.buttons,details{margin-top:16px}
+summary{margin-bottom:9px}
+dialog{border:0;background:var(--paper);color:var(--ink);border-radius:10px;max-width:min(610px,95vw);max-height:93svh;padding:24px;width:100%}
+dialog::backdrop{background:#0b282c99}
+.status{margin-top:14px;padding:11px 14px;border-left:4px solid var(--teal);background:var(--pale)}
+.status:empty,[role=alert]:empty{display:none}
+[role=alert]{font-size:14px;font-weight:610;color:var(--copper);margin:12px 0}
+footer{padding-block:20px 32px;border-top:1px solid #bcc9c0}
+.more{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+@media(max-width:900px){.wrap{padding-inline:17px}.grid.wide{grid-template-columns:1fr}.hero .copy{width:76%}.hero svg{width:24%}.box,.hero{padding:19px}}
+@media(max-width:690px){.grid{grid-template-columns:1fr;gap:12px}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{text-align:left;font-size:14px;padding:8px 4px}.hero .copy{width:100%}.hero svg{display:none}.hero h2{font-size:24px}.box,.hero{padding:16px}.wrap{padding-inline:13px}.line{gap:12px}.flex{gap:7px}.brand{font-size:16px}header .wrap{padding-block:14px}button{font-size:13px;padding:9px 11px}dialog{padding:17px}.chart{grid-template-columns:52px minmax(0,1fr) 70px;font-size:13px;gap:14px 6px}dl{gap:12px}dt{letter-spacing:0}dd{font-size:17px}.count{font-size:31px}.grid.fields{grid-template-columns:1fr 1fr}.fields label{font-size:13px}.fields select{font-size:15px}}
+@media(max-width:430px){.grid.fields{grid-template-columns:1fr} .hero .flex button{width:100%} .chart .scale{font-size:10px}}
+@media print{button,nav,footer,.status,#actions{display:none}.box,.hero,#banner{break-inside:avoid}.scroll{max-height:none}.hero,.hero p,.hero .eyebrow{background:white;color:black}.hero svg{display:none}.hero .copy{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><i class="mark" aria-hidden="true"></i>Next Station Japan</div><small>Ōtemachi &nbsp; / &nbsp; Offline research</small></div></header>
+<main class="wrap">
+<div class="line" id="banner" hidden><div><strong>Example only · Synthetic sessions</strong><p>Read-only demonstration. Your own study is kept separate.</p></div><button id="back">Back to my study</button></div>
+<div class="line">
+<div><h1 id="title" tabindex="-1">Demo study</h1><p id="subtitle">No observations loaded.</p></div>
+<div class="flex" id="actions">
+<button id="example" class="light">View example</button>
+<button id="import">Import file</button>
+<button id="save">Save study</button>
+<button id="add" class="primary">Add session</button>
+</div></div>
+<div role="status" class="status" id="status"></div>
+<nav aria-label="Study sections">
+<button data-view="overview" aria-pressed="true">Overview</button>
+<button data-view="price" aria-pressed="false">Price test</button>
+<button data-view="reach" aria-pressed="false">Demand &amp; costs</button>
+<button data-view="log" aria-pressed="false">Session log</button>
+</nav>
+<div id="result" class="stack"><p>Keep PlaytestModel.js and Playtest.js beside this page and enable local JavaScript.</p></div>
+</main>
+<footer class="wrap">
+<p><strong>Private by design.</strong> No uploads, tracking, names or contact details. This tab holds your work in memory. Save a study before closing or reloading.</p>
+<p><a href="../Docs/Commercial.md">Study protocol &amp; decisions</a> · <a href="Revenue.html">Adjust the economic assumptions</a></p></footer>
+<dialog id="entry" aria-labelledby="entryTitle">
+<form id="sessionForm"><div class="line"><h2 id="entryTitle">Add one test session</h2><button type="button" data-close>Cancel</button></div>
+<p>Use one row per unfamiliar consenting participant. Include early exits. Choose the single most important issue. Record only a hypothetical response.</p>
+<div class="grid fields" id="fields"></div>
+<label class="consent"><input type="checkbox" required>I have permission to record this anonymous observation. This tester has not been counted already.</label>
+<div id="entryError" role="alert"></div>
+<button class="primary" type="submit">Add observation</button>
+</form></dialog>
+<dialog id="importer" aria-labelledby="importTitle">
+<form id="importForm"><div class="line"><h2 id="importTitle">Import a study</h2><button type="button" data-close>Cancel</button></div>
+<p>Choose a study JSON backup or a CSV from the template. Review the count before replacing the current study. CSV imports clear demand inputs.</p>
+<div class="flex buttons"><button type="button" id="template">Get blank CSV</button></div>
+<details><summary>CSV columns and allowed values</summary><p class="hint">Use a unique sheet row number from 1 to 999999. Leave out all identifiers. Use the following values exactly.</p><div id="codes"></div></details>
+<label class="buttons">Local study file<input type="file" id="upload" accept=".json,.csv" required></label>
+<div id="preview" class="status"></div>
+<label class="consent"><input type="checkbox" required>These are independent, opt-in observations with no personal data. Each tester appears once.</label>
+<div id="importError" role="alert"></div>
+<button type="submit" id="replace" class="primary" disabled>Replace current study</button>
+</form></dialog>
+<dialog id="remove" aria-labelledby="removeTitle">
+<h2 id="removeTitle">Remove this observation?</h2>
+<p id="removeText"></p>
+<div class="flex buttons"><button type="button" data-close>Cancel</button><button type="button" id="confirmRemove">Remove row</button></div>
+</dialog>
+<script src="PlaytestModel.js"></script><script src="Playtest.js"></script>
+</body></html>

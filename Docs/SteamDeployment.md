@@ -19,13 +19,15 @@ Leave the sample ID 480 for development. Exclude `steam_appid.txt` from shipping
 
 Use the Unity editor pinned in [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt) with both desktop Mono modules and Python 3.9 or newer. Close any other editor using this checkout first. The examples use a macOS builder. Supply your own Steamworks IDs in the shell. They are numeric identifiers. Keep account passwords, Steam Guard codes, certificates and publisher keys out of the project.
 
-For QA run the local `Windows` and `Mac` methods from the [README](../README.md#automated-tests-and-builds). Put Unity's two XML reports in `$NSJ_BUILD_ROOT/Verification`. Validate and package those local players with the following commands. Choose a new output folder each run.
+For QA run the local `Windows` and `Mac` methods from the [README](../README.md#automated-tests-and-builds). Put Unity's `EditMode.xml` and `PlayMode.xml` in `$NSJ_BUILD_ROOT/Verification`. Validate and package those local players with the following commands. Choose a new output folder each run.
 
 ```sh
 python3 -B Tools/steam_release_test.py
 python3 -B Tools/steam_release.py local --builds "$NSJ_BUILD_ROOT" --out "$NSJ_BUILD_ROOT/Packages"
 python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Packages"
 ```
+
+The local command expects the full game's loopback test switches. All packaging modes reject the separate network lab player, including a leftover `Shiosai.NetworkLab.dll` or registration in Unity's assembly list. Keep the lab in its own output root. All modes check the selected project version against the actual player data and require matching current guides and license files. Regenerate outdated players before staging. An existing package can still be checked against its own recorded contents with `verify`.
 
 ### Offline Ōtemachi demo
 
@@ -60,7 +62,7 @@ No Steam demo App ID or signup has been configured. Keep these ZIPs for local te
 
 ### Commercial release
 
-For a **commercial** candidate, start from a clean revision and a fresh output root. Update the bundle version and player guide together. Set `NSJ_STEAM_APP_ID`, `NSJ_WINDOWS_DEPOT` and `NSJ_MAC_DEPOT` to the assigned values. Run this block in a fresh shell script from the repository root.
+For a **commercial** candidate, finish package restoration and any Unity import changes first, then start from a clean revision and a fresh output root. Update the bundle version and player guide together. Set `NSJ_STEAM_APP_ID`, `NSJ_WINDOWS_DEPOT` and `NSJ_MAC_DEPOT` to the assigned values. Run this block in a fresh shell script from the repository root.
 
 ```sh
 set -eu
@@ -69,8 +71,8 @@ set -eu
 : "${NSJ_MAC_DEPOT:?Set the Mac depot ID}"
 UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
 export NSJ_STEAM_APP_ID
-export NSJ_BUILD_ROOT="$PWD/Builds/Steam-$(git rev-parse --short HEAD)"
-mkdir -p "$NSJ_BUILD_ROOT/Verification"
+export NSJ_BUILD_ROOT="$PWD/Builds/Steam-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
+python3 -B Tools/steam_release.py begin --builds "$NSJ_BUILD_ROOT"
 for suite in EditMode PlayMode; do
   "$UNITY" -batchmode -noaudio -nsj-offline -projectPath "$PWD" \
     -runTests -testPlatform "$suite" -testFilter Shiosai \
@@ -85,11 +87,13 @@ done
   -logFile "$NSJ_BUILD_ROOT/macOS.log"
 ```
 
+`begin` records the UTC start time and a digest of the file names and contents in `Assets`, `Packages`, `ProjectSettings`, `Licenses` and `Docs/First-journey.txt` in `Verification/SteamRun.json`. It refuses an old player or previous verification records. Keep the builder clock synchronized. Commercial staging checks the digest again and requires the XML test windows to fall between this start and the first build receipt's modification time. Preserve the original files and timestamps. If a test fails, an import rewrites source files or a receipt is missing, resolve the cause and start a fresh run. Local and demo staging accept the shared test reports without this commercial freshness check.
+
 [ReleaseBuild.cs](../Assets/Editor/ReleaseBuild.cs) uses a [per-build define](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/BuildPlayerOptions-extraScriptingDefines.html) named `NSJ_STEAM_RELEASE` and adds `nsj-steam.txt` via [Unity's StreamingAssets build callback](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html). Commercial builds disable the local host and client switches. Preserve each `Verification/Steam*.json` receipt alongside the build folders. The receipt binds the expected ID, platform, project version, Unity version and gameplay assembly digest. This detects accidental build mixing. It does not authenticate an account, prove a purchase or establish which Git revision the XML tests exercised.
 
 ## Sign and verify on the target systems
 
-On Windows, have the publisher sign and timestamp the Windows player using its release process. Verify the publisher and signature on a clean PC. The local PE check confirms x64 headers only. Check the final installed game's launch, save path, Steam Overlay, controller navigation, frame pacing and clean uninstall on each supported system.
+On Windows, have the publisher sign and timestamp the Windows player using its release process. Verify the publisher and signature on a clean PC. Staging checks x64 PE headers on the game launcher, UnityPlayer, Mono, Burst and Steam libraries. It cannot verify the Windows publisher signature. Check the final installed game's launch, save path, Steam Overlay, controller navigation, frame pacing and clean uninstall on each supported system.
 
 On macOS, Valve requires new releases to be 64-bit and notarized. Review [Valve's Mac guidance](https://partner.steamgames.com/doc/store/application/platforms) with [Unity's signing instructions](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/apple-mac/macos-delivery/macos-building-notarization/macoscodesigning). A local ad hoc signature is insufficient. The [entitlement template](../Steam/macOS.entitlements) is specific to the Steam build. Review it against the actual Unity Mono runtime, Steam Overlay and [microphone access](https://developer.apple.com/documentation/BundleResources/Entitlements/com.apple.security.device.audio-input). Keep the hardened runtime enabled and limit exceptions to those the game requires. [Apple hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime)
 
@@ -97,7 +101,9 @@ Sign nested libraries, native plug-ins and bundles first, then the outer app, us
 
 ## Stage SteamPipe
 
-In the same shell environment, point `NSJ_BUILD_ROOT` at the signed output. Staging verifies both nonempty passing Unity test assemblies, the app identity and receipts, licenses, guide, compatible native libraries, required player data and absence of development artifacts. The Mac checks include the bundle identifier, executable bit, arm64 binaries, signature, Developer ID, Steam and microphone entitlements, stapled ticket and Gatekeeper assessment. It rejects suspicious files and symlinks. Review every included file independently.
+In the same shell environment, point `NSJ_BUILD_ROOT` at the signed output. Staging verifies both nonempty passing Unity test assemblies, the app identity and receipts, licenses, guide, native libraries and required player data. The Mac checks include the bundle identifier and version, executable name and permissions, arm64 binaries, signature, Developer ID, Steam and microphone entitlements, stapled ticket and Gatekeeper assessment.
+
+The version and target checks use the serialized metadata and Mono assembly literals observed in this project's pinned Unity release. Recheck these assumptions on engine upgrades. Staging rejects links, unexpected documents and common credential, lab and debugging files. Review the complete manifest and the actual contents for private material before transfer. File names cannot detect secrets embedded in an otherwise allowed file. The test window, local digests and receipts guard against accidental mixups. They do not authenticate a build or test run. Keep the builder and the original evidence under publisher control.
 
 ```sh
 python3 -B Tools/steam_release.py steam --builds "$NSJ_BUILD_ROOT" \
@@ -106,7 +112,7 @@ python3 -B Tools/steam_release.py steam --builds "$NSJ_BUILD_ROOT" \
 python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
 ```
 
-The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, `scripts/app_preview.vdf`, ZIP archives, `manifest.json` and `SHA256SUMS`. The ZIPs and verification files sit outside the depot mappings. The optional `--windows-only` flag omits the Mac depot. Omit `--mac-depot` in that case. This option can validate a Windows candidate independently and gives no evidence of macOS readiness.
+The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, `scripts/app_preview.vdf`, ZIP archives, `manifest.json` and `SHA256SUMS`. The ZIPs and verification files sit outside the depot mappings. The `verify` command checks the expected platform and ZIP sets, checksums and SteamPipe instructions against the manifest, including preview mode and any explicitly requested upload script. The optional `--windows-only` flag omits the Mac depot. Omit `--mac-depot` in that case. This option can validate a Windows candidate independently and gives no evidence of macOS readiness.
 
 1. Have the authorized builder install the Steamworks SDK ContentBuilder tools separately. Sign in to SteamCMD interactively outside the checkout. Run `run_app_build` with the absolute path to `scripts/app_preview.vdf`. Preview mode writes its file manifest and logs to `output/`. Verify the install paths and depot assignments against both the local manifests and Steamworks. [Valve SteamPipe documentation](https://partner.steamgames.com/doc/sdk/uploading)
 2. To prepare a real upload, rerun the staging command with `--upload-script` and a fresh output path ending in `Candidate`. Compare the two sets of `content/` checksums. Recheck `verify --out "$NSJ_BUILD_ROOT/Candidate"`. Only this explicit mode also generates `scripts/app_upload.vdf`. Neither VDF selects a live branch. The builder can then run `run_app_build` on the upload VDF to transfer the reviewed content.

@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using Mirror;
+using UnityEngine;
+using Stage=Shiosai.SteamLobbyFlow.Stage;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        IRideDirectory directory;
+        ulong roomOwner;
+        readonly HashSet<ulong> mutedInGroup=new();
+        internal readonly RideExclusions Excluded=new();
+        internal ulong RoomId=>lobby.m_SteamID;
+        public bool Recovering=>joinedOnce && !online && room.Pending;
+        public bool SharedClock=>online || Recovering;
+        public bool Hosting=>online && NetworkServer.active;
+        public bool IsMuted(int id)=>peers.TryGetValue(id,out var p) && p.Muted;
+        bool CanLead(ulong user)=>user!=0 && directory.Contains(user) &&
+            !IsIgnored(user) && !Excluded.Contains(RoomId,user);
+
+        // A replacement host may still be disconnecting from its old server.
+        // Allow time to publish readiness, without consuming a transport retry.
+        void ConnectToOwner()
+        {
+            if(directory==null || online || room.State==Stage.Connecting)return;
+            double now=Time.unscaledTimeAsDouble;
+            ulong owner=directory.Owner,self=directory.Self;
+            bool hosting=self==owner;
+            if(!directory.Contains(self) || self==0 || Excluded.Contains(RoomId,self))
+            {Fail("lost");return;}
+            if(Recovering && (owner==0 || !directory.Contains(owner) || !hosting && !directory.Ready(owner)
+                || net.mode!=NetworkManagerMode.Offline || NetworkClient.active || NetworkServer.active))
+            {
+                if(!room.WaitForOwner(now))Fail("timeout");
+                return;
+            }
+            if(!CanLead(owner) || hosting && !joinedOnce && room.State!=Stage.Creating)
+            {Fail("unavailable");return;}
+            if(joinedOnce && InLobby && (!Compatible(lobby,out bool tokyo) || tokyo!=TokyoLobby))
+            {Fail("incompatible");return;}
+            roomOwner=owner;
+            bool showProgress=Page==Page.Together;
+            if(!joinedOnce)PrepareRide(hosting);
+            if(showProgress && Page!=Page.Together)Show(Page.Together);
+            room.Enter(Stage.Connecting,now);
+            checkOwnerAt=0;
+            status="connecting";
+            if(hosting)net.StartHost();
+            else
+            {
+                net.networkAddress=directory.Address(owner);
+                net.StartClient();
+            }
+        }
+
+        internal bool AcceptWelcome(Welcome message)
+        {
+            if(leaving || pendingRemoval || room.State!=Stage.Connecting)return false;
+            if(directory!=null && (roomOwner!=directory.Owner || !CanLead(roomOwner) ||
+                !directory.Contains(directory.Self) || message.host!=roomOwner || message.user!=directory.Self))
+                return false;
+            if(!Excluded.Merge(message.exclusions) || Excluded.Contains(RoomId,message.user) ||
+                Excluded.Contains(RoomId,message.host))
+            {pendingRemoval=true;return false;}
+            return true;
+        }
+
+        void PassRoom()
+        {
+            if(directory==null || !Hosting || directory.Owner!=directory.Self)return;
+            directory.SetReady(false);
+            // Do not choose a connection that never finished the handshake.
+            foreach(var p in peers.Values)
+            {
+                if(!p.Seen || p.Blocked || Time.unscaledTime-p.SeenAt>4 || !CanLead(p.Info.user))continue;
+                if(directory.Transfer(p.Info.user))break;
+            }
+        }
+
+        void BeginRecovery()
+        {
+            online=false;
+            ClearPeers();
+            if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
+            if(pendingRemoval || directory==null || !joinedOnce || !room.Recover(Time.unscaledTimeAsDouble))
+            {
+                pendingRemoval=true;
+                return;
+            }
+            status="reconnecting";
+        }
+
+        void RetryConnection()
+        {
+            StopTransport();
+            BeginRecovery();
+        }
+
+        void RecoveryHud()
+        {
+            if(!Recovering || Page!=Page.Ride)return;
+            float x=(width-480)*.5f;
+            Box(x,24,480,54,Navy,.97f,8);
+            Center(L("reconnecting")+"    "+room.Retries+" / 2",x+15,24,450,54,18,Mint);
+        }
+
+        public void LeaveGroup()
+        {
+            StopNetwork();
+            if(Playing)Show(Page.Ride);
+        }
+    }
+}

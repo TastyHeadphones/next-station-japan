@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.1
+Next Station Japan   /   Tokyo, October 1980   /   0.4.2
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -77,3 +77,9 @@ Press A to select, B or Start to go back. Use the bumpers or triggers
 above a route or station list to scroll. During a ride, use the left stick
 to move, the right stick to look, A to interact and Y to change camera.
 Use the right bumper for quick chat and the left bumper to wave.
+
+Look for Host beside the passenger leading the group. As host, select
+Manage next to a passenger to transfer hosting or confirm a removal.
+If a connection drops, your timetable keeps running as the group tries
+to reconnect. Choose Continue offline in Travel together to stop retrying.
+Mutes carry over during recovery. Voice needs to be enabled again.

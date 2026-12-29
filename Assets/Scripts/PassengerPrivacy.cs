@@ -60,6 +60,8 @@ namespace Shiosai
         public bool SetMuted(int id,bool mute)
         {
             if(!online || !peers.TryGetValue(id,out var p))return false;
+            if(mute)mutedInGroup.Add(p.Info.user);
+            else mutedInGroup.Remove(p.Info.user);
             ApplyFilter(p,mute,p.Blocked);
             return true;
         }

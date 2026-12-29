@@ -89,6 +89,7 @@ namespace Shiosai
                 NetworkHud();
             }
             else Menu();
+            RecoveryHud();
             EndMenuPad();
         }
 
@@ -124,9 +125,9 @@ namespace Shiosai
             if(Page==Page.Options)
             {
                 if(Row("language",Words.Names[Text.Current],x,y)) Show(Page.Languages);
-                if(Row("time",L(Atmosphere.Hours[Hour]),x,y+64,!online))Hour=(Hour+1)%4;
-                if(Row("weather",L(Atmosphere.Skies[Weather]),x,y+128,!online))Weather=(Weather+1)%4;
-                if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!online))Season=(Season+1)%4;
+                if(Row("time",L(Atmosphere.Hours[Hour]),x,y+64,!SharedClock))Hour=(Hour+1)%4;
+                if(Row("weather",L(Atmosphere.Skies[Weather]),x,y+128,!SharedClock))Weather=(Weather+1)%4;
+                if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!SharedClock))Season=(Season+1)%4;
                 if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
                 if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
                 if(Row("coat","",x,y+384)) Coat=(Coat+1)%6;
@@ -180,7 +181,7 @@ namespace Shiosai
             if(Rider.Prompt(state)==Action.None && (!train || Rider.Seat<0))
             {
                 string hint=L(!Rider.Ticket?"find":!Rider.Inside?"gate":!train?"platform":"relax");
-                if(waiting && Rider.Inside) hint=(online?"":"[ F ]    ")+L("wait");
+                if(waiting && Rider.Inside) hint=(SharedClock?"":"[ F ]    ")+L("wait");
                 Box(29,bottom,417,53,Navy,.91f,12);
                 Box(43,bottom+17,5,19,Mint,1,3);
                 Write(hint,63,bottom,366,53,18,Paper,true);

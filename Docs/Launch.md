@@ -1,4 +1,4 @@
-# Next Station Japan 0.4.1 · Publisher checklist
+# Next Station Japan 0.4.2 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,12 @@
 
 | Item | Location relative to the repository |
 | --- | --- |
-| Local gallery, links to test results and downloads | `Builds/GroupTest/Review.html` |
-| Four-line offline demo, plus Shiosai | `Builds/GroupDemo/Packages/` |
-| Full game for QA, including the local multiplayer transport | `Builds/GroupTest/Packages/` |
-| Unity reports and local network results | `Builds/GroupTest/Verification/` |
-| New Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
+| Local gallery, links to test results and downloads | `Builds/RecoveryTest/Review.html` |
+| Four-line offline demo, plus Shiosai | `Builds/RecoveryDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/RecoveryTest/Packages/` |
+| Unity reports and local network results | `Builds/RecoveryTest/Verification/` |
+| 0.4.1 Ōtemachi, camera control and quick chat captures | `Builds/GroupTest/Captures/` |
+| Consented tester observations, price tests and wishlist scenarios | [Offline study](../Tools/Playtest.html) and [study protocol](Commercial.md#run-the-ōtemachi-demo-study) |
 | Offline subscription rehearsal | [Archive Club](../Tools/ArchiveClub.html) |
 | 0.4.0 preview footage, 33 seconds, silent | `Builds/SteamTest/Passenger-trailer.mp4` |
 | 0.4.0 comparison of four camera positions | `Builds/SteamTest/Compare.html` |
@@ -22,13 +23,14 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed 97 Edit Mode and 5 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
+- Unity 6000.7.0f1 passed 103 Edit Mode and 5 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
 - Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, display changes and target frame rates require hardware testing.
-- Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. The group then fell to 15 successfully. This was a short headless loopback check. It provides no internet, Steam Relay, host migration, microphone, audio or long-session performance evidence.
+- Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. The group then fell to 15 successfully. This was a short headless loopback check. This does not measure Steam Relay, microphone behavior or sustained frame times.
 - A [three-player test](../README.md#shared-journey-rehearsal) used an isolated Mac test build. A guest received a Japanese greeting from an English-speaking host, tested mute and bilateral chat blocking, met the host in an Ōtemachi passage and lost a seat claim while staying on the train. A late guest joined the moving service and continued offline after removal. Both remaining passengers got off at Tokyo. Steam-specific membership rules still need a separate test.
-- In Unity Play Mode a virtual gamepad opened Graphics and selected Ultra, 70° field of view, zero sway and +0.2 EV. Cancelling restored the prior settings. Repeat on a physical controller and verify display changes in a standalone player.
-- In the previous 0.4.0 check, the commercial code path compiled on both desktop targets using an isolated dummy identifier. The Windows packaging tool emitted local preview configuration. No SteamCMD calls, uploads, publisher account changes or real billing occurred. The dummy build is excluded from the playable packages.
-- Ten packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. A release would require an actual supported, authorized service and further testing.
+- The [handoff tests](../README.md#host-changes-and-offline-recovery) check graceful departure, forced process termination, manual reassignment, a passenger in a menu, removal propagation, retained mutes and both manual and timed return to solo. Steam lobby membership, user identities and elections are simulated. KCP clients reconnect to a real replacement host. The independent transport tests exercise stale events, cancellation and timeouts without opening Steam sockets.
+- In the 0.4.1 Unity Play Mode run a virtual gamepad opened Graphics and selected Ultra, 70° field of view, zero sway and +0.2 EV. Cancelling restored the prior settings. Repeat on a physical controller and verify display changes in a standalone player.
+- The 0.4.2 commercial code path compiled on both desktop targets using an isolated dummy identifier. The Windows packaging tool checked the source fingerprint and fresh test reports and emitted a local preview configuration. No SteamCMD calls, uploads, publisher account changes or real billing occurred. The dummy build is excluded from the playable packages.
+- Fifteen packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## The two commercial reviews
 
@@ -57,6 +59,7 @@ The shared concern was repetition. This iteration adds a walkable goal, journal 
 | Two separate Steam accounts | Launch from a clean library, accept and decline invites from running and closed games, discover only compatible public groups, verify private rooms stay hidden. |
 | Shared train | Board, sit, challenge one seat, join a moving train and meet again from another line. Compare doors at both ends of a long leg, both directions of a loop, and different Ōtemachi entrances. |
 | Real networks | Confirm the Relay path, test cross-platform joins, latency, interrupted connection, sleep, host exit, ownership change, reconnect and safe return to offline play. |
+| Transfer of control | Select a guest through Manage, confirm the old host can stay, then force an exit during a moving ride. Verify new owner readiness, seats, exclusion history, mutes, invitation privacy and camera continuity. Repeat with a removed or blocked owner and a second loss. |
 | Full room | Exercise 4, 8 and 16 active people. Check the 17th is refused gracefully. Record frame times, peak memory and host bandwidth during a long trip and several line changes. |
 | Privacy and moderation | Confirm voice is off at entry. Test opt-in and focus loss on separate authorized audio hardware. Verify proximity boundaries, overlay, chat-off, mute, bilateral blocks, removal, unblock after a host block, and account switching. Confirm stale identity filters cannot apply to a new guest. |
 | Saves and recovery | Verify Cloud and local saves with two devices, different accounts, network loss, incompatible builds and offline starts. Confirm demo saves remain separate. |

@@ -20,7 +20,7 @@ namespace Shiosai
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
         bool pendingRemoval,invitedJoin;
-        CSteamID lobby,roomOwner,joining,invited,inviter;
+        CSteamID lobby,joining,invited,inviter;
         RideSession net;
         SteamLobbyLog steamLog;
         string status;
@@ -93,6 +93,9 @@ namespace Shiosai
             steamCallbacks.Add(Steamworks.Callback<LobbyKicked_t>.Create(
                 m=>{if(InLobby && m.m_ulSteamIDLobby==lobby.m_SteamID)pendingRemoval=true;}));
             steamCallbacks.Add(Steamworks.Callback<LobbyChatUpdate_t>.Create(LobbyChanged));
+            steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(m=>{
+                if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
+            }));
             if(Cloud && SteamRemoteStorage.GetFileSize(CloudFile)==8)
             {
                 byte[] data=new byte[8];
@@ -269,6 +272,7 @@ namespace Shiosai
             if(!current){if(ok && id!=lobby)SteamMatchmaking.LeaveLobby(id);return;}
             if(!ok){Fail("unavailable");return;}
             lobby=id;
+            directory=new SteamRideDirectory(id);
             if(!SteamMatchmaking.SetLobbyJoinable(lobby,false)){Fail("unavailable");return;}
             ConnectToOwner();
         }
@@ -337,36 +341,12 @@ namespace Shiosai
                 return;
             }
             lobby=id;
+            directory=new SteamRideDirectory(id);
             joining=CSteamID.Nil;
             if(!Compatible(id,out bool tokyo) || (!invitedJoin && tokyo!=TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
             ConnectToOwner();
-        }
-
-        void ConnectToOwner()
-        {
-            if(!steam || !InLobby || online || room.State==Stage.Connecting)return;
-            roomOwner=SteamMatchmaking.GetLobbyOwner(lobby);
-            if(!roomOwner.IsValid() || !roomOwner.BIndividualAccount() || IsIgnored(roomOwner.m_SteamID))
-            {Fail("unavailable");return;}
-            bool hosting=roomOwner==SteamUser.GetSteamID();
-            if(hosting && !joinedOnce && room.State!=Stage.Creating){Fail("unavailable");return;}
-            if(joinedOnce && (!Compatible(lobby,out bool tokyo) || tokyo!=TokyoLobby))
-            {Fail("incompatible");return;}
-            bool showProgress=Page==Page.Together;
-            // A guest elected owner needs to anchor the solo train's current
-            // position before issuing the first timetable to reconnecting guests.
-            PrepareRide(hosting);
-            if(showProgress && Page!=Page.Together)Show(Page.Together);
-            room.Enter(Stage.Connecting,Time.unscaledTimeAsDouble);
-            status="connecting";
-            if(hosting)net.StartHost();
-            else
-            {
-                net.networkAddress=roomOwner.m_SteamID.ToString(CultureInfo.InvariantCulture);
-                net.StartClient();
-            }
         }
 
         void Fail(string reason)
@@ -378,41 +358,28 @@ namespace Shiosai
             Say(status,6);
         }
 
-        bool Member(CSteamID user)
-        {
-            int count=SteamMatchmaking.GetNumLobbyMembers(lobby);
-            if(count<1 || count>SteamLobbyPolicy.Capacity)return false;
-            for(int i=0;i<count;i++)
-                if(SteamMatchmaking.GetLobbyMemberByIndex(lobby,i)==user)return true;
-            return false;
-        }
-
         public Introduction Identity(NetworkConnectionToClient c)
         {
             int id=c.connectionId;
-            if(localTest)return new Introduction{id=id,user=(ulong)(uint)id+1,name="Passenger "+(uint)id};
-            if(!steam || !InLobby || SteamMatchmaking.GetLobbyOwner(lobby)!=SteamUser.GetSteamID())return default;
-            var user=SteamUser.GetSteamID();
-            if(id!=0)
-            {
-                if(!ulong.TryParse(c.address,NumberStyles.None,CultureInfo.InvariantCulture,out ulong raw))return default;
-                user=new CSteamID(raw);
-                if(!user.IsValid() || !user.BIndividualAccount() || user==SteamUser.GetSteamID() ||
-                    IsIgnored(raw) || !Member(user))return default;
-            }
-            string name=PassengerName(id==0?SteamFriends.GetPersonaName():SteamFriends.GetFriendPersonaName(user));
-            return new Introduction{id=id,user=user.m_SteamID,name=name};
+            if(localTest && directory==null)
+                return new Introduction{id=id,user=(ulong)(uint)id+1,name="Passenger "+(uint)id};
+            if(directory==null || directory.Owner!=directory.Self || !directory.Contains(directory.Self))return default;
+            ulong user=id==0?directory.Self:directory.Identify(c.address);
+            if(user==0 || id!=0 && (user==directory.Self || !directory.Contains(user) || IsIgnored(user)))return default;
+            string name=steam?PassengerName(id==0?SteamFriends.GetPersonaName():
+                SteamFriends.GetFriendPersonaName(new CSteamID(user))):"Passenger "+(uint)id;
+            return new Introduction{id=id,user=user,name=name};
         }
 
         public void Connected()
         {
-            if(leaving || room.State!=Stage.Connecting)return;
-            if(steam && NetworkServer.active && (!net.transport.ServerActive() || !PublishLobby())){pendingRemoval=true;return;}
-            if(joinedOnce && InTokyo && Trip.Riding && !Trip.Shared)
+            if(leaving || pendingRemoval || room.State!=Stage.Connecting)return;
+            if(NetworkServer.active)
             {
-                var c=Trip.Line.Timetable;
-                Trip.AnchorRun(c.Arrival(Trip.Index,Trip.Direction,RailTime-Trip.Time+c.Interval*.5));
+                if(!net.transport.ServerActive() || steam && !PublishLobby()){pendingRemoval=true;return;}
+                directory?.SetReady(true);
             }
+            bool recovered=joinedOnce;
             online=joinedOnce=true;
             room.Enter(Stage.Online,Time.unscaledTimeAsDouble);
             status=null;
@@ -420,7 +387,8 @@ namespace Shiosai
             checkOwnerAt=0;
             Rider.Occupied=SeatBusy;
             SendConsent();
-            Show(Page.Ride);
+            if(!recovered || Page==Page.Together)Show(Page.Ride);
+            if(recovered)Say(NetworkServer.active?"nowHosting":"rejoined");
             Debug.Log("Shiosai joined • "+(NetworkServer.active?"host":"guest"));
         }
 
@@ -429,16 +397,7 @@ namespace Shiosai
         public void Disconnected()
         {
             if(leaving || (room.State!=Stage.Online && room.State!=Stage.Connecting))return;
-            online=false;
-            ClearPeers();
-            if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
-            if(pendingRemoval)return;
-            if(InLobby && room.Recover(Time.unscaledTimeAsDouble))
-            {
-                status="connecting";
-                Say(status);
-            }
-            else pendingRemoval=true;
+            BeginRecovery();
         }
 
         void LobbyChanged(LobbyChatUpdate_t update)
@@ -456,32 +415,25 @@ namespace Shiosai
         void CheckMembership(double now)
         {
             checkOwnerAt=now+1;
-            var owner=SteamMatchmaking.GetLobbyOwner(lobby);
-            if(!owner.IsValid() || !Member(SteamUser.GetSteamID()) || IsIgnored(owner.m_SteamID))
-            {Fail("lost");return;}
+            if(!directory.Contains(directory.Self)){Fail("lost");return;}
+            ulong owner=directory.Owner;
             if(owner!=roomOwner)
             {
-                StopTransport();
-                Disconnected();
+                if(owner!=0 && (IsIgnored(owner) || Excluded.Contains(RoomId,owner))){Fail("lost");return;}
+                RetryConnection();
                 return;
             }
+            if(!CanLead(owner)){Fail("lost");return;}
+            if(!online)return;
             foreach(var peer in peers.Values)
-            {
-                if(peer.Blocked || !SteamIgnored(peer.Info.user))continue;
-                peer.Blocked=true;
-                SendFilter(peer);
-                peer.Voice?.Dispose();
-                peer.Voice=null;
-                lines.Clear();
-            }
+                if(!peer.Blocked && SteamIgnored(peer.Info.user))ApplyFilter(peer,peer.Muted,true);
             if(!NetworkServer.active)return;
             revoked.Clear();
             foreach(var client in NetworkServer.connections.Values)
             {
                 if(client.connectionId==0)continue;
-                if(!ulong.TryParse(client.address,NumberStyles.None,CultureInfo.InvariantCulture,out ulong user)
-                    || !Member(new CSteamID(user)) || IsIgnored(user))
-                    revoked.Add(client);
+                var user=directory.Identify(client.address);
+                if(user==0 || !directory.Contains(user) || IsIgnored(user))revoked.Add(client);
             }
             foreach(var client in revoked)client.Disconnect();
         }
@@ -496,10 +448,12 @@ namespace Shiosai
             double now=Time.unscaledTimeAsDouble;
             if(pendingRemoval){Fail("lost");return;}
             if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
-            if(online && InLobby && now>=checkOwnerAt)CheckMembership(now);
+            if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
+            if(room.State==Stage.Recovering && NetworkServer.active)StopTransport();
             if(room.Due(now))
             {
                 if(room.State==Stage.Recovering)ConnectToOwner();
+                else if(room.State==Stage.Connecting && joinedOnce)RetryConnection();
                 else Fail("timeout");
             }
             if(!online || !NetworkClient.isConnected)return;
@@ -525,7 +479,6 @@ namespace Shiosai
                 else if(NetworkClient.active)net.StopClient();
             }
             online=false;
-            ClearPeers();
             leaving=false;
         }
 
@@ -540,18 +493,28 @@ namespace Shiosai
                 activeSearch=null;
             }
             bool hasTransport=room.State is Stage.Online or Stage.Connecting or Stage.Recovering;
+            if(Hosting && directory!=null && directory.Owner==directory.Self)
+            {
+                if(steam && InLobby)SteamMatchmaking.SetLobbyJoinable(lobby,false);
+                if(!pendingRemoval)PassRoom();
+            }
             room.Enter(Stage.Idle,Time.unscaledTimeAsDouble);
             status=null;
             joinedOnce=pendingRemoval=false;
             matches.Clear();
             invited=inviter=joining=CSteamID.Nil;
-            if(steam && InLobby && SteamMatchmaking.GetLobbyOwner(lobby)==SteamUser.GetSteamID())
-                SteamMatchmaking.SetLobbyJoinable(lobby,false);
-            if(hasTransport)StopTransport();
-            else if(!steam)voiceEnabled=false;
-            if(net)net.Removed.Clear();
+            if(hasTransport)
+            {
+                StopTransport();
+                ClearPeers();
+                Trip?.LeaveGroup();
+            }
+            voiceEnabled=false;
+            Excluded.Clear();
+            mutedInGroup.Clear();
+            directory=null;
             if(steam && InLobby)SteamMatchmaking.LeaveLobby(lobby);
-            lobby=roomOwner=CSteamID.Nil;
+            lobby=CSteamID.Nil;roomOwner=0;
         }
 
         partial void EndNetwork()

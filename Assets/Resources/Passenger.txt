@@ -147,3 +147,12 @@ goodbye|See you later!|回头见！|До встречи!|¡Hasta luego!|Até mai
 fieldOfView|Field of view|视野角度|Угол обзора|Campo de visión|Campo de visão|Sichtfeld|Champ de vision|視野角|Pole widzenia|시야각
 cameraMotion|Camera sway|镜头晃动|Качание камеры|Balanceo de cámara|Balanço da câmera|Kamerawackeln|Balancement|カメラの揺れ|Kołysanie kamery|카메라 흔들림
 exposure|Exposure|曝光|Экспозиция|Exposición|Exposição|Belichtung|Exposition|露出|Ekspozycja|노출
+reconnecting|Reconnecting to the group…|正在重新连接团队…|Возвращаемся в группу…|Reconectando con el grupo…|Reconectando ao grupo…|Gruppe wird wieder verbunden…|Reconnexion au groupe…|グループに再接続中…|Ponowne łączenie z grupą…|그룹에 다시 연결하는 중…
+staySolo|Continue offline|继续离线游玩|Продолжить без сети|Seguir sin conexión|Continuar offline|Offline weiterspielen|Continuer hors ligne|オフラインで続ける|Kontynuuj offline|오프라인으로 계속
+nowHosting|You are now hosting this ride.|你已成为本次旅程的房主。|Теперь вы ведёте группу.|Ahora eres el anfitrión del viaje.|Agora você é o anfitrião da viagem.|Du leitest jetzt die Gruppe.|Vous hébergez maintenant ce trajet.|あなたが新しいホストです。|Teraz prowadzisz grupę.|이제 이 여정의 호스트입니다.
+rejoined|Reconnected to the group.|已重新连接团队。|Вы снова в группе.|Te has reconectado al grupo.|Você voltou ao grupo.|Wieder mit der Gruppe verbunden.|Vous avez rejoint le groupe.|グループに再接続しました。|Ponownie połączono z grupą.|그룹에 다시 연결되었습니다.
+hostRole|Host|房主|Хозяин|Anfitrión|Anfitrião|Gastgeber|Hôte|ホスト|Gospodarz|호스트
+manage|Manage|管理|Действия|Gestionar|Gerenciar|Verwalten|Gérer|管理|Opcje|관리
+giveHost|Make host|移交房主|Назначить хозяином|Ceder el rol de anfitrión|Transferir liderança|Zum Gastgeber machen|Désigner comme hôte|ホストを交代|Przekaż prowadzenie|호스트 넘기기
+givingHost|You'll stay in the group as a passenger.|你将以乘客身份留在群组中。|Вы останетесь в группе как пассажир.|Seguirás en el grupo como pasajero.|Você continuará no grupo como passageiro.|Du bleibst als Fahrgast in der Gruppe.|Vous resterez dans le groupe comme passager.|交代後も乗客としてグループに残ります。|Pozostaniesz w grupie jako pasażer.|승객으로 그룹에 남게 됩니다.
+removing|They won't be able to rejoin this group.|该乘客将无法再次加入此群组。|Пассажир не сможет вернуться в эту группу.|No podrá volver a unirse a este grupo.|A pessoa não poderá voltar a este grupo.|Eine Rückkehr in diese Gruppe ist dann gesperrt.|Le retour dans ce groupe sera bloqué.|この乗客は同じグループに再参加できません。|Ta osoba nie będzie mogła wrócić do tej grupy.|이 승객은 이 그룹에 다시 참여할 수 없습니다.

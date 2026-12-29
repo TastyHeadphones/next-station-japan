@@ -2,7 +2,10 @@
 import argparse
 import json
 from pathlib import Path
+import plistlib
+import struct
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -15,6 +18,14 @@ class ReleaseChecks(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+
+    def player_metadata(self, data, version, target=19):
+        (self.root / "ProjectSettings").mkdir(exist_ok=True)
+        (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
+        (data / "app.info").write_text("Shiosai Works\nNext Station: Japan")
+        (data / "globalgamemanagers").write_bytes(
+            b"\0"*48 + b"6000.7.0f1\0" + struct.pack("<I", target) + struct.pack("<I", len(version)) + version.encode())
+        (data / "ScriptingAssemblies.json").write_text('{"names":["Shiosai.dll"]}')
 
     def test_no_sample_blank_or_vdf_injection_ids(self):
         for value in ("", "0", "480", "0480", "4294967296", "-1", " 123", None, "123\n", '123"{}'):
@@ -54,7 +65,9 @@ class ReleaseChecks(unittest.TestCase):
     def test_nested_development_files_and_links_block_staging(self):
         data = self.root / "player"
         data.mkdir()
-        for file in ["STEAM_APPID.TXT", "foo.PDB", "password.pfx", ".env", "config.vdf", "ssfn111"]:
+        for file in ["STEAM_APPID.TXT", "foo.PDB", "password.pfx", ".env", "config.vdf", "ssfn111",
+                     "SteamGuard.bin", "credentials.ini", "loginusers.vdf", "publisher-api_key.txt", "id_ed25519",
+                     "Shiosai.NetworkLab.dll", "SHIOSAI.EDIT.DLL", "settings.json", ".netrc", "SteamCMD"]:
             bad = data / file
             bad.touch()
             with self.assertRaises(release.Invalid):
@@ -87,6 +100,127 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaises(release.Invalid):
                 release.test_records(self.root)
 
+    def test_commercial_start_fingerprints_sources_and_requires_fresh_root(self):
+        for name in ["Assets", "Packages", "ProjectSettings", "Licenses", "Docs"]:
+            (self.root / name).mkdir()
+        source = self.root / "Assets/Journey.cs"
+        source.write_text("v1")
+        (self.root / "Docs/First-journey.txt").write_text("guide")
+        output = self.root / "Builds"
+        records = output / "Verification"
+        with patch.object(release, "ROOT", self.root), patch("builtins.print"):
+            release.begin(output)
+            with self.assertRaisesRegex(release.Invalid, "fresh"):
+                release.begin(output)
+            with self.assertRaisesRegex(release.Invalid, "receipt"):
+                release.commercial_run(records, ["Windows"])
+            (records / "SteamWindows.json").write_text("{}")
+            source.touch()
+            self.assertEqual(release.commercial_run(records, ["Windows"])[0]["sourceSha256"],
+                             release.source_fingerprint())
+            source.write_text("v2")
+            with self.assertRaisesRegex(release.Invalid, "changed"):
+                release.commercial_run(records, ["Windows"])
+
+    def test_stale_filtered_wrong_platform_or_post_build_tests_rejected(self):
+        for mode, assembly in release.TESTS.items():
+            xml = ('<test-run result="Passed" passed="1" total="1" failed="0" skipped="0" inconclusive="0" '
+                   'start-time="2025-01-01 00:00:00Z" end-time="2025-01-01 00:00:05Z">'
+                   f'<test-suite type="Assembly" name="{assembly}" testcasecount="1">'
+                   f'<properties><property name="platform" value="{mode}"/></properties>'
+                   '<test-case result="Passed"/></test-suite></test-run>')
+            (self.root / f"{mode}.xml").write_text(xml)
+        start = 1735689600
+        release.test_records(self.root, (start, start + 5))
+        for window in ((start + 1, start + 10), (start - 1, start + 4)):
+            with self.assertRaisesRegex(release.Invalid, "Stale"):
+                release.test_records(self.root, window)
+        for bad in (xml.replace('testcasecount="1"', 'testcasecount="2"'),
+                    xml.replace('value="PlayMode"', 'value="EditMode"')):
+            (self.root / "PlayMode.xml").write_text(bad)
+            with self.assertRaises(release.Invalid):
+                release.test_records(self.root)
+
+    def test_serialized_version_engine_platform_and_lab_registration(self):
+        with patch.object(release, "ROOT", self.root):
+            self.player_metadata(self.root, "0.4.10")
+            release.player_identity(self.root, "Windows", "0.4.10")
+            with self.assertRaisesRegex(release.Invalid, "does not match"):
+                release.player_identity(self.root, "Windows", "0.4.1")
+            with self.assertRaisesRegex(release.Invalid, "build target"):
+                release.player_identity(self.root, "macOS", "0.4.10")
+            (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.1f1")
+            with self.assertRaisesRegex(release.Invalid, "Unity version"):
+                release.player_identity(self.root, "Windows", "0.4.10")
+            self.player_metadata(self.root, "0.4.10", 2)
+            (self.root / "ScriptingAssemblies.json").write_text(
+                '{"names":["Shiosai.dll","Shiosai.NetworkLab.dll"]}')
+            with self.assertRaisesRegex(release.Invalid, "lab"):
+                release.player_identity(self.root, "macOS", "0.4.10")
+
+    def test_commercial_run_to_preview_uses_only_approved_depot_files(self):
+        # Synthetic fixture. No real player is rebranded, signed, launched or sent.
+        for name in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs"):
+            (self.root / name).mkdir()
+        (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
+        (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.1")
+        (self.root / "Docs/First-journey.txt").write_text("guide")
+        builds = self.root / "Builds"
+        records, out = builds / "Verification", builds / "Preview"
+        with patch.object(release, "ROOT", self.root), patch("builtins.print"):
+            release.begin(builds)
+            stamp = time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime())
+            for mode, assembly in release.TESTS.items():
+                (records / f"{mode}.xml").write_text(
+                    f'<test-run start-time="{stamp}" end-time="{stamp}" result="Passed" passed="1" total="1" '
+                    f'failed="0" skipped="0" inconclusive="0"><test-suite type="Assembly" name="{assembly}">'
+                    f'<properties><property name="platform" value="{mode}"/></properties>'
+                    '<test-case result="Passed"/></test-suite></test-run>')
+            base = builds / "Windows"
+            data = base / (release.GAME + "_Data")
+            (data / "StreamingAssets").mkdir(parents=True)
+            (data / "Managed").mkdir()
+            self.player_metadata(data, "0.4.1")
+            (base / "Licenses").mkdir()
+            (base / "First-journey.txt").write_text("guide")
+            for file in [base / (release.GAME + ".exe"), base / "UnityPlayer.dll",
+                         base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
+                         data / "Plugins/x86_64/steam_api64.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(b"MZ" + b"\0"*58 + struct.pack("<I", 64) + b"PE\0\0\x64\x86")
+            for name in ("Managed/Mirror.dll", "Managed/FizzySteamworks.dll", "Managed/com.rlabrecque.steamworks.net.dll",
+                         "level0", "resources.assets", "boot.config"):
+                (data / name).write_bytes(b"fixture")
+            (data / "StreamingAssets/nsj-steam.txt").write_text("90000")
+            assembly = data / "Managed/Shiosai.dll"
+            assembly.write_bytes("nsj-steam.txt".encode("utf-16-le"))
+            (records / "SteamWindows.json").write_text(json.dumps({
+                "appId": "90000", "platform": "Windows", "version": "0.4.1",
+                "unity": "6000.7.0f1", "assemblySha256": release.checksum(assembly)}))
+            args = argparse.Namespace(command="steam", builds=builds, windows_only=True, out=out,
+                                      app_id="90000", windows_depot="90001", mac_depot=None, upload_script=False)
+            release.stage(args)
+            release.verify(out)
+            self.assertFalse((out / "scripts/app_upload.vdf").exists())
+            self.assertFalse(any((out / "content").rglob("*.xml")))
+            self.assertEqual(json.loads((out / "manifest.json").read_text())["verification"]["sourceSha256"],
+                             release.source_fingerprint())
+            args.out = builds / "Rejected"
+            (data / "StreamingAssets/personal.txt").write_text("unrelated notes")
+            with self.assertRaisesRegex(release.Invalid, "Unexpected depot document"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_mac_version_and_executable_checked_before_running_platform_tools(self):
+        (self.root / "Contents").mkdir()
+        info = {"NSMicrophoneUsageDescription": "Optional voice", "CFBundleIdentifier": "jp.shiosai.nextstation",
+                "CFBundleExecutable": "../unexpected", "CFBundleShortVersionString": "0.4.0"}
+        (self.root / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+        with self.assertRaisesRegex(release.Invalid, "version"):
+            release.check_mac(self.root, False, "0.4.1")
+        with self.assertRaisesRegex(release.Invalid, "executable"):
+            release.check_mac(self.root, False, "0.4.0")
+
     def test_commercial_receipt_and_identity_bind_the_game_assembly(self):
         with patch.object(release, "ROOT", self.root), patch.object(release, "win64"):
             (self.root / "Licenses").mkdir()
@@ -102,6 +236,7 @@ class ReleaseChecks(unittest.TestCase):
                          "Managed/com.rlabrecque.steamworks.net.dll", "globalgamemanagers", "level0",
                          "resources.assets", "boot.config"):
                 (data / name).write_bytes(b"placeholder")
+            self.player_metadata(data, "1.0")
             marker = data / "StreamingAssets/nsj-steam.txt"
             marker.write_text("480")
             with self.assertRaises(release.Invalid):
@@ -124,6 +259,13 @@ class ReleaseChecks(unittest.TestCase):
             (self.root / "SteamWindows.json").write_text(json.dumps(receipt))
             with self.assertRaisesRegex(release.Invalid, "NSJ_OTEMACHI_DEMO"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
+            marker.unlink()
+            for identity in ["nsj-steam.txt", "-nsj-host", "-nsj-host-nsj-client-nsj-tokyo-nsj-lab"]:
+                mixed.write_bytes(identity.encode("utf-16-le"))
+                with self.assertRaisesRegex(release.Invalid, "offline|lab"):
+                    release.validate_player(self.root, "Windows", None, self.root, "1.0")
+            mixed.write_bytes("-nsj-host-nsj-client-nsj-tokyo".encode("utf-16-le"))
+            release.validate_player(self.root, "Windows", None, self.root, "1.0")
 
     def test_demo_staging_requires_offline_runtime_and_matching_guide(self):
         base = self.root / "Windows"
@@ -143,6 +285,8 @@ class ReleaseChecks(unittest.TestCase):
         (self.root / "Licenses").mkdir()
         (self.root / "ProjectSettings").mkdir()
         (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.0")
+        self.player_metadata(data, "0.4.0")
+        (base / "Licenses").mkdir()
         (self.root / "Docs").mkdir()
         (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
         guide = base / "Demo-journey.txt"
@@ -174,11 +318,16 @@ class ReleaseChecks(unittest.TestCase):
                 release.stage(args)
 
     def test_changed_or_added_content_fails_verification(self):
-        (self.root / "content").mkdir()
-        content = self.root / "content/game"
+        (self.root / "content/Windows").mkdir(parents=True)
+        content = self.root / "content/Windows/game"
         content.write_bytes(b"original")
         release.steam_scripts(self.root / "scripts", "90000", {"Windows": "90001"}, "1.0")
-        report = {"appId": "90000", "files": release.hashes(self.root), "archives": {}}
+        release.archive(self.root, "Windows")
+        name = release.archive_name("Windows", False)
+        digest = release.checksum(self.root / name)
+        (self.root / "SHA256SUMS").write_text(f"{digest}  {name}\n")
+        report = {"appId": "90000", "depots": {"Windows": "90001"}, "version": "1.0", "edition": "steam",
+                  "files": release.hashes(self.root), "archives": {name: digest}}
         (self.root / "manifest.json").write_text(json.dumps(report))
         release.verify(self.root)
         content.write_bytes(b"replacement")
@@ -187,6 +336,15 @@ class ReleaseChecks(unittest.TestCase):
         content.write_bytes(b"original")
         (self.root / "scripts/extra.vdf").write_text("change")
         with self.assertRaises(release.Invalid):
+            release.verify(self.root)
+        (self.root / "scripts/extra.vdf").unlink()
+        (self.root / "leftover.zip").write_text("unexpected")
+        with self.assertRaisesRegex(release.Invalid, "ZIP archives"):
+            release.verify(self.root)
+        (self.root / "leftover.zip").unlink()
+        report["appId"] = "90002"
+        (self.root / "manifest.json").write_text(json.dumps(report))
+        with self.assertRaisesRegex(release.Invalid, "SteamPipe instructions"):
             release.verify(self.root)
 
 

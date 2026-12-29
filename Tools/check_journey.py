@@ -8,16 +8,25 @@ import tempfile
 import time
 
 
-def rehearse(exe, root):
+def rehearse(exe, root, case):
+    original = case == "journey"
+    first = "host" if original else "first"
+    departed = False
+    crash = case.endswith("-crash")
     started = time.monotonic()
     processes = {}
     steps = {}
 
     def launch(role):
-        transport = ["-nsj-host"] if role == "host" else ["-nsj-client", "127.0.0.1"]
+        transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
+        flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
+        if case == "shiosai-swap":
+            flags.append("-nsj-swap")
+        if crash:
+            flags.append("-nsj-abrupt")
         processes[role] = subprocess.Popen([
-            str(exe), "-batchmode", "-noaudio", "-nographics", "-nsj-offline", "-nsj-tokyo",
-            "-nsj-lab", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
+            str(exe), "-batchmode", "-noaudio", "-nographics", "-nsj-offline", *flags,
+            "-nsj-lab" if original else "-nsj-handoff", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
             *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
     def check(role, proc, finishing=False):
@@ -28,7 +37,7 @@ def rehearse(exe, root):
             raise RuntimeError(f"{role} failed\n{data[-2500:]}")
 
     try:
-        launch("host")
+        launch(first)
         while time.monotonic() - started < 180:
             for role, proc in processes.items():
                 check(role, proc)
@@ -42,8 +51,28 @@ def rehearse(exe, root):
                 launch("guest")
             if "moving" in steps and "late" not in processes:
                 launch("late")
-            if all(f"{role}.passed" in steps for role in ("host", "guest", "late")):
-                (root / "all.passed").touch()
+            if original:
+                done = all(f"{role}.passed" in steps for role in ("host", "guest", "late"))
+            elif case == "shiosai-swap":
+                if "first.id" in steps and "next" not in processes:
+                    launch("next")
+                done = all(r+".finished" in steps for r in ("first", "next"))
+            else:
+                for before, after in (("first", "next"), ("next", "rider"), ("rider", "removed")):
+                    if before+".id" in steps and after not in processes:
+                        launch(after)
+                if crash and "kill" in steps and not departed:
+                    # Interrupt the real host without a goodbye. Only the election
+                    # result is provided externally, as Steam would do online.
+                    host = processes.pop(first)
+                    host.kill()
+                    host.wait(timeout=10)
+                    departed = True
+                    (root / "elected").touch()
+                done = all(role+".finished" in steps for role in ("next", "rider", "removed"))
+                done = done and (departed if crash else "first.finished" in steps)
+            if done:
+                (root / ("all.passed" if original else "finished")).touch()
                 for role, proc in processes.items():
                     proc.wait(timeout=12)
                     check(role, proc, True)
@@ -66,18 +95,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--case", choices=("journey", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+                        default="journey")
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)
     data = exe.parents[1] / "Resources/Data" if sys.platform == "darwin" else exe.with_name(exe.stem + "_Data")
     if not (data / "Managed/Shiosai.NetworkLab.dll").is_file():
         sys.exit("This test requires the dedicated LabMac or LabWindows build.")
     with tempfile.TemporaryDirectory() as temp:
-        result = rehearse(exe, Path(temp))
+        result = rehearse(exe, Path(temp), args.case)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps({"platform": sys.platform, "transport": "KCP loopback",
+        args.report.write_text(json.dumps({"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                                           "steps": result}, indent=2, ensure_ascii=False) + "\n")
-    print("Three-player group journey passed")
+    print(f"Passed {args.case}")
 
 
 if __name__ == "__main__":

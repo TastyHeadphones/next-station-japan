@@ -97,8 +97,8 @@ namespace Shiosai
         }
         internal void ChangeEdge()
         {
-            Direction=PlatformDirection=-Direction;
             Time=OppositeTime;
+            Direction=PlatformDirection=-Direction;
             TrainZ=OffsetAt(Time,Direction);
             Speed=0;
         }

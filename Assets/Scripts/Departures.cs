@@ -24,7 +24,7 @@ namespace Shiosai
 
         public void WaitFor(int row)
         {
-            if(online || Rider.Riding || !Rider.Inside || row<0 || row>=5)return;
+            if(SharedClock || Rider.Riding || !Rider.Inside || row<0 || row>=5)return;
             Clock=System.Math.Max(Clock,CallAt(Clock,Rider.Station,row,out _)+2.7);
             Show(Page.Ride);
         }
@@ -32,7 +32,7 @@ namespace Shiosai
         void Departures(float x,float y)
         {
             int station=Rider.Riding?Train.Trip.To:Rider.Station;
-            bool canWait=Rider.Inside && !Rider.Riding && !online;
+            bool canWait=Rider.Inside && !Rider.Riding && !SharedClock;
             Write(L("route"),x,y,208,39,21,Mint,true);
             Right(LocalTime,x+272,y,212,39,21);
             for(int i=0;i<3;i++)

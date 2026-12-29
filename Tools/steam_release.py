@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate and package Next Station desktop builds locally. Never invokes SteamCMD."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -20,7 +22,12 @@ GAME = "Next Station Japan"
 DEMO_PREFIX = "OtemachiDemo".encode("utf-16-le")
 WIN, MAC = "Windows", "macOS"
 TESTS = {"EditMode": "Shiosai.Edit.dll", "PlayMode": "Shiosai.Play.dll"}
-BANNED = {".key", ".pem", ".p12", ".pfx", ".pdb", ".log", ".vdf", ".dmp", ".mdb", ".zip"}
+BANNED = {".key", ".pem", ".p12", ".pfx", ".pdb", ".log", ".vdf", ".dmp", ".mdb", ".zip", ".env",
+          ".ppk", ".jks", ".kdbx", ".keystore", ".cer", ".csr", ".mobileprovision", ".gpg", ".asc",
+          ".bat", ".cmd", ".ps1", ".sh", ".cs", ".7z", ".tar", ".gz", ".bak", ".db", ".sqlite",
+          ".p8", ".keychain", ".keychain-db", ".toml", ".csv", ".yaml", ".yml", ".properties"}
+PRIVATE_NAME = re.compile(r"(^|[._-])(credentials?|passwords?|secrets?|tokens?|apikey|api[_-]key|"
+                          r"id_rsa|id_ed25519|steamguard|loginusers|accountconfig)([._-]|$)")
 
 
 class Invalid(ValueError):
@@ -61,18 +68,69 @@ def project_field(filename, field):
     return match[1]
 
 
-def test_records(records):
+def source_fingerprint():
+    """Hash names and contents. Unity may touch unchanged metadata during imports."""
+    digest = hashlib.sha256()
+    for directory in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs/First-journey.txt"):
+        base = ROOT / directory
+        require(base.exists(), f"Missing commercial build input {directory}")
+        for path in sorted(base.rglob("*")) if base.is_dir() else [base]:
+            require(not path.is_symlink(), f"Unsupported linked input {path}")
+            if path.is_file() and path.name != ".DS_Store":
+                digest.update(path.relative_to(ROOT).as_posix().encode("utf-8") + b"\0")
+                digest.update(bytes.fromhex(checksum(path)))
+    return digest.hexdigest()
+
+
+def begin(builds):
+    records = builds / "Verification"
+    require(not any((builds / platform).exists() for platform in (WIN, MAC)) and
+            not records.is_symlink() and (not records.exists() or not any(records.iterdir())),
+            "Choose a fresh commercial build root without previous players or verification records")
+    records.mkdir(parents=True, exist_ok=True)
+    run_info = {"sourceSha256": source_fingerprint(), "started": int(time.time())}
+    with (records / "SteamRun.json").open("x", encoding="utf-8") as f:
+        json.dump(run_info, f, indent=2)
+    print("Recorded commercial inputs. Run both Unity test suites before building.")
+
+
+def commercial_run(records, platforms):
+    marker = records / "SteamRun.json"
+    require(marker.is_file() and not marker.is_symlink(), "Run begin before commercial tests and builds")
+    info = json.loads(marker.read_text(encoding="utf-8"))
+    require(type(info.get("started")) is int and 0 < info["started"] <= time.time()
+            and info.get("sourceSha256") == source_fingerprint(),
+            "Commercial inputs changed since begin. Start a fresh run.")
+    receipts = [records / ("Steam" + platform + ".json") for platform in platforms]
+    require(all(p.is_file() and not p.is_symlink() for p in receipts), "Missing commercial build receipt")
+    return info, min(int(p.stat().st_mtime) for p in receipts)
+
+
+def test_records(records, window=None):
     results = {}
+    require(not records.is_symlink(), "Do not link verification directories")
     for mode, assembly in TESTS.items():
         path = records / f"{mode}.xml"
+        require(not path.is_symlink(), f"Do not link test reports: {path}")
         xml = ET.parse(path).getroot()
         suite = xml.find(f".//test-suite[@type='Assembly'][@name='{assembly}']")
         cases = list(suite.iter("test-case")) if suite is not None else []
+        declared = xml.findall(".//property[@name='platform']")
         require(xml.tag == "test-run" and xml.get("result") == "Passed" and cases
+                and len(xml.findall(".//test-suite[@type='Assembly']")) == 1
+                and len(xml.findall(".//test-case")) == len(cases)
+                and all(p.get("value") == mode for p in declared)
+                and suite.get("result", "Passed") == "Passed"
+                and int(suite.get("testcasecount", len(cases))) == len(cases)
                 and all(c.get("result") == "Passed" for c in cases)
                 and int(xml.get("passed", -1)) == int(xml.get("total", -1)) == len(cases)
                 and all(xml.get(k) == "0" for k in ("failed", "skipped", "inconclusive")),
                 f"Expected a nonempty passing {assembly} run without skipped cases in {path}")
+        if window:
+            def stamp(name):
+                return datetime.strptime(xml.get(name, ""), "%Y-%m-%d %H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+            require(declared and window[0] <= stamp("start-time") <= stamp("end-time") <= min(window[1], time.time()),
+                    f"Stale or out-of-order {mode} evidence. Run begin, tests, then commercial builds.")
         results[mode] = {"passed": len(cases), "sha256": checksum(path)}
     return results
 
@@ -82,8 +140,17 @@ def check_tree(root):
     for path in root.rglob("*"):
         name = path.name.lower()
         require(not path.is_symlink() and (path.is_dir() or path.is_file()), f"Unexpected link or special file {path}")
-        require(not name.startswith((".env", ".git", "ssfn")) and "backupthisfolder" not in name
-                and name not in {"steam_appid.txt", "config.vdf", "player-prev.log"}
+        if path.suffix.lower() in {".txt", ".md"}:
+            require(path.parent.name == "Licenses" or
+                    (name == "steamworks.net.txt" and path.parent.name == "Plugins") or
+                    (name == "nsj-steam.txt" and path.parent.name == "StreamingAssets") or
+                    (name in {"first-journey.txt", "demo-journey.txt"} and path.parent.name in (WIN, MAC)),
+                    f"Unexpected depot document {path}")
+        require(not name.startswith((".env", ".git", "ssfn", ".ssh", ".aws", ".netrc", ".npmrc", "steam_appid"))
+                and not PRIVATE_NAME.search(name) and "backupthisfolder" not in name
+                and not (name.startswith("shiosai.") and name != "shiosai.dll" and name.endswith(".dll"))
+                and name not in {"networklab", "nunit.framework.dll", "unityeditor.dll", "steamcmd"}
+                and (path.suffix.lower() != ".json" or name in {"runtimeinitializeonloads.json", "scriptingassemblies.json"})
                 and path.suffix.lower() not in BANNED and not any(ord(c) < 32 for c in name),
                 f"Forbidden depot content {path}")
 
@@ -134,15 +201,17 @@ def check_mac(app, commercial, version):
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     require(info.get("NSMicrophoneUsageDescription"), "Missing macOS microphone description")
     require(info.get("CFBundleIdentifier") == "jp.shiosai.nextstation", "Unexpected Mac bundle identifier")
+    require(info.get("CFBundleShortVersionString") == version, "Mac version does not match the project")
+    require(info.get("CFBundleExecutable") == "Next Station: Japan", "Unexpected Mac executable")
     binary = nonempty(app / "Contents/MacOS" / info["CFBundleExecutable"])
     require(os.access(binary, os.X_OK), "Missing Mac executable bit")
     for file in [binary, app / "Contents/PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
-                 app / "Contents/Frameworks/UnityPlayer.dylib"]:
+                 app / "Contents/Frameworks/UnityPlayer.dylib", app / "Contents/Frameworks/libmonobdwgc-2.0.dylib",
+                 app / "Contents/PlugIns/lib_burst_generated.bundle"]:
         require("arm64" in run("/usr/bin/lipo", "-archs", nonempty(file)).decode().split(),
                 f"Apple silicon support missing in {file}")
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
     if commercial:
-        require(info.get("CFBundleShortVersionString") == version, "Mac version does not match the project")
         run("/usr/bin/codesign", "--verify", "--strict", "-R=anchor apple generic and "
             "certificate leaf[field.1.2.840.113635.100.6.1.13] exists", app)
         ent = plistlib.loads(run("/usr/bin/codesign", "--display", "--entitlements", "-", "--xml", app))
@@ -154,37 +223,65 @@ def check_mac(app, commercial, version):
         run("/usr/sbin/spctl", "--assess", "--type", "execute", app)
 
 
+def player_identity(data, platform, version):
+    require((data / "app.info").read_text(encoding="utf-8").splitlines() == ["Shiosai Works", "Next Station: Japan"],
+            f"Unexpected {platform} product or company")
+    # A consistency check for the pinned Unity 6000.7 Mono serialization. The
+    # header contains the engine string and BuildTarget. The PlayerSettings
+    # version is a length-prefixed UTF-8 string near the product name.
+    with (data / "globalgamemanagers").open("rb") as game:
+        header = game.read(4096)
+    engine = project_field("ProjectVersion.txt", "m_EditorVersion").encode()
+    target = 19 if platform == WIN else 2
+    require(engine + b"\0" + struct.pack("<I", target) in header[:100],
+            f"Unexpected Unity version or build target for {platform}")
+    tag = version.encode()
+    require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
+    names = json.loads((data / "ScriptingAssemblies.json").read_text(encoding="utf-8"))["names"]
+    require("Shiosai.dll" in names and not any(n.lower().startswith("shiosai.") and n != "Shiosai.dll" for n in names),
+            f"Unexpected Shiosai test or lab assembly registered for {platform}")
+
+
 def validate_player(base, platform, app_id, records, version, demo=False):
     require(not (app_id and demo), "Offline demo cannot be staged for Steam")
-    for source in (ROOT / "Licenses").iterdir():
-        if source.is_file() and not source.name.startswith("."):
-            target = nonempty(base / "Licenses" / source.name)
-            require(checksum(target) == checksum(source), f"Outdated license {source.name}")
+    expected = {p.name for p in (ROOT / "Licenses").iterdir() if p.is_file() and not p.name.startswith(".")}
+    licenses = base / "Licenses"
+    require(licenses.is_dir() and {p.name for p in licenses.iterdir()} == expected, "Unexpected license directory contents")
+    for name in expected:
+        require(checksum(nonempty(licenses / name)) == checksum(ROOT / "Licenses" / name), f"Outdated license {name}")
     guide = nonempty(base / guide_name(demo))
     if platform == WIN:
         data = base / (GAME + "_Data")
-        for path in [base / (GAME + ".exe"), base / "UnityPlayer.dll", data / "Plugins/x86_64/steam_api64.dll"]:
+        for path in [base / (GAME + ".exe"), base / "UnityPlayer.dll", data / "Plugins/x86_64/steam_api64.dll",
+                     base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
             win64(path)
     else:
         data = base / (GAME + ".app/Contents/Resources/Data")
     for filename in ["Managed/Shiosai.dll", "Managed/Mirror.dll", "Managed/FizzySteamworks.dll",
                      "Managed/com.rlabrecque.steamworks.net.dll", "globalgamemanagers", "level0", "resources.assets"]:
         nonempty(data / filename)
-    require(not any((data / "Managed").glob("Shiosai.*.dll")), "Test assembly found in player")
+    player_identity(data, platform, version)
+    require(all(p.is_file() and p.suffix.lower() == ".dll" for p in (data / "Managed").iterdir()),
+            f"Unexpected file in {platform} managed assemblies")
     boot = (data / "boot.config").read_text()
-    require(not re.search(r"^(?:wait-for-native-debugger|player-connection-debug|player-connection-enable)=[1-9]", boot, re.M),
+    require(not re.search(r"^\s*(?:wait-for-native-debugger|player-connection-debug|player-connection-enable|"
+                          r"wait-for-managed-debugger|connect-to-profiler)\s*=\s*(?:[1-9]|true)", boot, re.M | re.I),
             "Unexpected player debugger or development connection")
     marker = data / "StreamingAssets/nsj-steam.txt"
+    if marker.parent.exists():
+        require(set(marker.parent.iterdir()) == ({marker} if app_id else set()),
+                f"Unexpected {platform} StreamingAssets contents or Steam identity")
     # In Mono builds the demo-only PlayerPrefs prefix is a UTF-16 literal.
     # Check the runtime even if someone copied a guide and ID from another build.
     assembly = data / "Managed/Shiosai.dll"
     code = assembly.read_bytes()
     require((DEMO_PREFIX in code) == demo, f"{platform} NSJ_OTEMACHI_DEMO mismatch")
     release_identity = "nsj-steam.txt".encode("utf-16-le") in code
-    local_transport = any(flag.encode("utf-16-le") in code for flag in ("-nsj-host", "-nsj-client"))
+    local_flags = [flag.encode("utf-16-le") in code for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
+    require("-nsj-lab".encode("utf-16-le") not in code, "Network lab driver in player")
     if app_id:
         require(nonempty(marker).read_bytes() == app_id.encode("ascii"), f"{platform} Steam App ID mismatch")
-        require(release_identity and not local_transport,
+        require(release_identity and not any(local_flags),
                 f"{platform} must be compiled with NSJ_STEAM_RELEASE and no local transport flags")
         receipt = json.loads((records / ("Steam" + platform + ".json")).read_text(encoding="utf-8-sig"))
         require(receipt == {"appId": app_id, "platform": platform, "version": version,
@@ -192,11 +289,9 @@ def validate_player(base, platform, app_id, records, version, demo=False):
                            "assemblySha256": checksum(assembly)},
                 f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
     else:
-        require(not marker.exists(), "Commercial build supplied to local QA command")
-        if demo:
-            require(not release_identity and not local_transport, "Demo must be offline without local transport flags")
-    if app_id or demo:
-        require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
+        require(not release_identity and (not any(local_flags) if demo else all(local_flags)),
+                "Expected an offline demo or a full local QA build with the matching transport flags")
+    require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
     if platform == MAC:
         check_mac(base / (GAME + ".app"), bool(app_id), version)
 
@@ -242,11 +337,14 @@ def steam_scripts(folder, app_id, depots, version, upload=False):
 ''', encoding="utf-8")
 
 
-def archive(folder, platform, demo=False):
+def archive_name(platform, demo):
     prefix = "Next-Station-Japan-Demo-" if demo else "Next-Station-Japan-"
-    name = prefix + ("Windows-x64" if platform == WIN else "macOS") + ".zip"
+    return prefix + ("Windows-x64" if platform == WIN else "macOS") + ".zip"
+
+
+def archive(folder, platform, demo=False):
     root = folder / "content"
-    path = folder / name
+    path = folder / archive_name(platform, demo)
     if platform == MAC:
         run("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", root / platform, path)
     else:
@@ -265,15 +363,34 @@ def hashes(folder):
 
 def verify(out):
     metadata = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    check_tree(out / "content")
-    if metadata["appId"]:
-        scripts = out / "scripts"
+    edition, app, depots = metadata["edition"], metadata["appId"], metadata["depots"]
+    content, scripts = out / "content", out / "scripts"
+    check_tree(content)
+    platforms = {p.name for p in content.iterdir()}
+    require(platforms in ({WIN}, {WIN, MAC}) and all((content / p).is_dir() for p in platforms),
+            "Unexpected platform directories")
+    if edition == "steam":
+        require(set(depots) == platforms, "Manifest depots do not match staged platforms")
         require(scripts.is_dir() and not scripts.is_symlink() and (scripts / "app_preview.vdf").is_file()
                 and all(p.suffix == ".vdf" and p.is_file() and not p.is_symlink() for p in scripts.iterdir()),
                 "Unexpected SteamPipe script directory contents")
+        with tempfile.TemporaryDirectory() as tmp:
+            expected = Path(tmp) / "scripts"
+            steam_scripts(expected, app, {p: depots[p] for p in (WIN, MAC) if p in platforms},
+                          metadata["version"], metadata.get("uploadScript") is True)
+            require({p.name: p.read_text() for p in expected.iterdir()} == {p.name: p.read_text() for p in scripts.iterdir()},
+                    "SteamPipe instructions do not match the intended IDs, build or preview mode")
+    else:
+        require(edition in ("demo", "local") and app is None and not depots and not scripts.exists()
+                and not scripts.is_symlink(), "Unexpected Steam configuration in a QA package")
     require(metadata["files"] == hashes(out), "Staged content or SteamPipe scripts changed")
+    archives = {archive_name(p, edition == "demo") for p in platforms}
+    require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
+            "Wrong, missing or unexpected ZIP archives")
+    sums = "".join(f"{digest}  {name}\n" for name, digest in sorted(metadata["archives"].items()))
+    require((out / "SHA256SUMS").read_text(encoding="utf-8") == sums, "Archive checksum list changed")
     for name, digest in metadata["archives"].items():
-        require(checksum(out / name) == digest, f"Archive changed {name}")
+        require(not (out / name).is_symlink() and checksum(out / name) == digest, f"Archive changed {name}")
 
 
 def stage(args):
@@ -295,7 +412,11 @@ def stage(args):
         require(sys.platform == "darwin", "Use macOS to preserve and assess the app bundle")
     version = project_field("ProjectSettings.asset", "bundleVersion")
     records = builds / "Verification"
-    tests = test_records(records)
+    if commercial:
+        run_info, last = commercial_run(records, platforms)
+        tests = test_records(records, (run_info["started"], last))
+    else:
+        tests = test_records(records)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".stage-", dir=out.parent) as tmp:
         package = Path(tmp) / "package"
@@ -310,6 +431,8 @@ def stage(args):
         archives = {p.name: checksum(p) for p in sorted(package.glob("*.zip"))}
         metadata = {"version": version, "edition": args.command, "appId": app, "depots": depots, "tests": tests,
                     "archives": archives, "files": hashes(package)}
+        if commercial:
+            metadata.update(verification=run_info, uploadScript=args.upload_script)
         (package / "manifest.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         (package / "SHA256SUMS").write_text("".join(f"{v}  {k}\n" for k, v in archives.items()), encoding="utf-8")
         verify(package)
@@ -325,6 +448,8 @@ def stage(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser("begin", help="Record commercial input fingerprint before running Unity tests")
+    start.add_argument("--builds", type=Path, required=True)
     for name in ("local", "demo", "steam", "verify"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--out", type=Path, required=True)
@@ -340,7 +465,9 @@ def main():
                              help="Also write app_upload.vdf. You must run SteamCMD separately.")
     args = parser.parse_args()
     try:
-        if args.command == "verify":
+        if args.command == "begin":
+            begin(args.builds.resolve())
+        elif args.command == "verify":
             verify(args.out)
             print("Content, scripts and archive checksums match.")
         else:

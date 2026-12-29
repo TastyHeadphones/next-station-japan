@@ -62,10 +62,13 @@ namespace Shiosai
 
         public void Meet(Introduction m)
         {
-            if(net.LocalId==m.id || peers.ContainsKey(m.id))return;
+            if(net.LocalId==m.id || peers.ContainsKey(m.id) || m.user==0 ||
+                peers.Count>=SteamLobbyPolicy.Capacity-1)return;
+            foreach(var other in peers.Values)if(other.Info.user==m.user)return;
+            if(steam)m.name=PassengerName(SteamFriends.GetFriendPersonaName(new CSteamID(m.user)));
             m.name=Filter(m.name,m.user,true);
             if(m.name.Length>24)m.name=m.name.Substring(0,24);
-            peers[m.id]=new Peer {Info=m,Blocked=steam && IsIgnored(m.user)};
+            peers[m.id]=new Peer {Info=m,Muted=mutedInGroup.Contains(m.user),Blocked=steam && IsIgnored(m.user)};
             SendFilter(peers[m.id]);
             Debug.Log("Shiosai peer joined • count "+peers.Count);
         }
@@ -80,9 +83,9 @@ namespace Shiosai
 
         void ClearPeers()
         {
+            CloseManagement();
             if(recording && steam)SteamUser.StopVoiceRecording();
             recording=false;draft="";focusChat=true;nextChat=lastChat=0;
-            Trip?.LeaveGroup();
             voiceEnabled=false;
             if(Rider!=null)Rider.Occupied=_=>false;
             foreach(int id in new List<int>(peers.Keys))Forget(id);
@@ -210,6 +213,13 @@ namespace Shiosai
                 if(Button(L("decline"),x,y+204,492,58))AnswerInvite(false);
                 return;
             }
+            if(Recovering)
+            {
+                Center(L("reconnecting")+"    "+room.Retries+" / 2",x,y+80,492,70,22,Mint);
+                if(Button(L("staySolo"),x,y+210,492,58,true))LeaveGroup();
+                return;
+            }
+            if(managed!=null){GroupManagement(x,y);return;}
             if(safetyOpen){SafetyPanel(x,y);return;}
             if(!online)
             {
@@ -245,11 +255,11 @@ namespace Shiosai
             else
             {
                 if(InLobby && Button(L("invite"),x,y,492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
-                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / 16",x,y+55,349,38,18,Mint,true);
+                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / 16"+(Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
                 int pages=Mathf.Max(1,(peers.Count+4)/5);
                 if(rosterPage>=pages)rosterPage=0;
                 if(pages>1 && Button((rosterPage+1)+" / "+pages,x+361,y+52,131,43))rosterPage=(rosterPage+1)%pages;
-                int index=0,kick=-1;
+                int index=0;
                 foreach(var pair in peers)
                 {
                     int row=index++-rosterPage*5;
@@ -258,7 +268,7 @@ namespace Shiosai
                     Peer p=pair.Value;
                     bool ignored=steam && SteamIgnored(p.Info.user);
                     if(ignored&&!p.Blocked)ApplyFilter(p,p.Muted,true);
-                    Write(p.Info.name,x,top,140,24,16);
+                    Write(p.Info.name,x,top,140,24,16,pair.Key==0?Mint:Paper);
                     var line=TokyoPresence.Line(Network1980,p.Pose);
                     bool meet=InTokyo && p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 && line!=null;
                     if(meet)
@@ -269,9 +279,9 @@ namespace Shiosai
                     }
                     if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))SetMuted(pair.Key,!p.Muted);
                     if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))SetBlocked(pair.Key,!p.Blocked);
-                    if(NetworkServer.active && Button(L("kick"),x+382,top,110,45,false,""))kick=pair.Key;
+                    if(pair.Key==0)Center(L("hostRole"),x+382,top,110,45,15,Mint);
+                    else if(Hosting && Button(L("manage"),x+382,top,110,45,false,""))managed=p;
                 }
-                if(kick!=-1)net.Remove(kick);
                 if(InTokyo)Write(L("meet"),x,y+402,492,34,16,Fog);
             }
             if(steam && Button(L("safety"),x,y+449,online?237:492,51,false))
@@ -281,8 +291,7 @@ namespace Shiosai
             }
             if(online && Button(L("disconnect"),x+245,y+449,247,51))
             {
-                StopNetwork();
-                Show(Page.Ride);
+                LeaveGroup();
             }
         }
 

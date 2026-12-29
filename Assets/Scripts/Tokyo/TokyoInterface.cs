@@ -123,7 +123,7 @@ namespace Shiosai
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
             bool reverse=t.Hub==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
-            string right=(online?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
+            string right=(SharedClock?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);
             Center("•",width/2-13,height/2-15,26,31,15);

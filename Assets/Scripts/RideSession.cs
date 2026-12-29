@@ -7,8 +7,9 @@ namespace Shiosai
 {
     // Compact messages keep the train deterministic. Only the host publishes the
     // timetable, assigns peer IDs and resolves conflicting seat requests.
-    public struct Welcome : NetworkMessage { public int id; public Schedule sync; public Pose anchor; }
+    public struct Welcome : NetworkMessage { public int id; public ulong user,host; public string exclusions; public Schedule sync; public Pose anchor; }
     public struct RemovedNotice : NetworkMessage { }
+    public struct ExclusionNotice : NetworkMessage { public string token; }
     public struct Schedule : NetworkMessage { public double time,railEpoch; public ushort version; public byte weather,season,hour; }
     public struct Pose : NetworkMessage
     {
@@ -39,7 +40,7 @@ namespace Shiosai
         readonly Dictionary<int, float> chatAfter=new();
         readonly Dictionary<int, float> moveAfter=new();
         readonly Dictionary<int, float> voiceAfter=new();
-        public readonly HashSet<ulong> Removed=new();
+        ulong host;
         readonly Dictionary<int,float> lastSeen=new();
         readonly Dictionary<int,float> blockedUntil=new();
         float nextClock;
@@ -76,7 +77,7 @@ namespace Shiosai
         {
             NetworkClient.RegisterHandler<Welcome>(m=>
             {
-                if(m.sync.version!=RailClock.Protocol || (m.anchor.route!=0)!=Game.InTokyo ||
+                if(!Game.AcceptWelcome(m) || m.sync.version!=RailClock.Protocol || (m.anchor.route!=0)!=Game.InTokyo ||
                     !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season))
                 {
                     NetworkClient.Disconnect();
@@ -87,6 +88,10 @@ namespace Shiosai
                 bool recovering=Game.RecoveringSession;
                 Game.Connected();
                 if(!recovering && !NetworkServer.active && Game.InTokyo)Game.MeetPassenger(m.anchor);
+            });
+            NetworkClient.RegisterHandler<ExclusionNotice>(m=>
+            {
+                if(m.token?.Length!=32 || !Game.Excluded.Merge(m.token))NetworkClient.Disconnect();
             });
             NetworkClient.RegisterHandler<RemovedNotice>(_=>Game.RemovedByHost());
             NetworkClient.RegisterHandler<Schedule>(Game.Sync);
@@ -102,10 +107,12 @@ namespace Shiosai
         {
             int id=connection.connectionId;
             var info=Game.Identity(connection);
-            if(info.user==0 || Removed.Contains(info.user)) {connection.Disconnect(); return;}
+            if(info.user==0 || Game.Excluded.Contains(Game.RoomId,info.user) || id!=0 && Game.Excluded.Full) {connection.Disconnect(); return;}
             foreach(var member in members.Values)
                 if(member.user==info.user){connection.Disconnect();return;}
-            connection.Send(new Welcome{id=id,sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
+            if(id==0)host=info.user;
+            connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
+                sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
             foreach(var other in members.Values) connection.Send(other);
             members[id]=info;
             privacy.Join(id,info.user);
@@ -132,7 +139,8 @@ namespace Shiosai
             if(NetworkServer.active && id!=0 && members.TryGetValue(id,out var user)
                 && NetworkServer.connections.TryGetValue(id,out var connection))
             {
-                Removed.Add(user.user);
+                string token=RideExclusions.Fingerprint(Game.RoomId,user.user);
+                if(Game.Excluded.Merge(token))NetworkServer.SendToAll(new ExclusionNotice{token=token});
                 privacy.Leave(id);
                 members.Remove(id);
                 positions.Remove(id);

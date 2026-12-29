@@ -41,7 +41,7 @@ namespace Shiosai
 
         public void Visit(string route,string stop,int direction=1)
         {
-            if(online && !InTokyo)return;
+            if(SharedClock && !InTokyo)return;
             var line=Network1980.Line(route);
             int index=line?.Index(stop)??-1;
             if(index<0)return;
@@ -52,7 +52,7 @@ namespace Shiosai
             InTokyo=Playing=true;ThirdPerson=hidden=false;
             original.gameObject.SetActive(false);
             city.SetVisible(true);
-            if(online)Trip.SyncTo(RailTime);
+            if(SharedClock)Trip.SyncTo(RailTime);
             else Clock=0;
             noticeUntil=0;
             Show(Page.Ride);
@@ -74,7 +74,7 @@ namespace Shiosai
             if(Press(Key.H))hidden=!hidden;
             if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true)ThirdPerson=!ThirdPerson;
             if(Press(Key.G)||pad?.leftShoulder.wasPressedThisFrame==true)waveUntil=Time.time+2.5f;
-            if(!online && (Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true))Trip.Skip();
+            if(!SharedClock && (Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true))Trip.Skip();
             if(Press(Key.R))Trip.Reverse();
             Vector2 mouse=Mouse.current?.delta.ReadValue()??Vector2.zero;
             var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
@@ -108,7 +108,7 @@ namespace Shiosai
                 Rider.Journeys++;Trip.Journeys=0;
                 Save();Say(stamped?"newStamp":"complete");
             }
-            if(!online)Trip.Advance(dt);
+            if(!SharedClock)Trip.Advance(dt);
             TrackPlatforms();
         }
 

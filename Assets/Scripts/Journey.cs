@@ -111,9 +111,10 @@ namespace Shiosai
         {
             if(Page==Page.Graphics && next!=Page.Graphics)CancelPreview();
             if(next==Page.Graphics)OpenGraphics();
+            CloseManagement();
             safetyOpen=false;
             if(next==Page.Board || next==Page.Journal)back=Page;
-            if(next==Page.Together && !HasInvitation && !online)
+            if(next==Page.Together && !HasInvitation && !SharedClock)
             {
                 TokyoLobby=InTokyo || !Playing && Page!=Page.Other;
                 matches.Clear();
@@ -139,8 +140,10 @@ namespace Shiosai
                 case Page.Atlas: Show(prior); break;
                 case Page.Other: Show(Page.Title); break;
                 case Page.Together:
+                    if(managed!=null){CloseManagement();break;}
                     if(safetyOpen){safetyOpen=false;break;}
-                    CancelConnection();Show(back);break;
+                    if(!Recovering)CancelConnection();
+                    Show(back);break;
                 case Page.Graphics:
                     if(displayDeadline>0)RevertDisplay();
                     else Show(Page.Options);
@@ -158,7 +161,7 @@ namespace Shiosai
 
         public void SkipWait()
         {
-            if(!online && !Rider.Riding && Rider.Inside && Wait>0)
+            if(!SharedClock && !Rider.Riding && Rider.Inside && Wait>0)
                 Clock+=Line.NextTrain(Clock,Rider.Station,out _)+2.5;
         }
 
@@ -180,7 +183,7 @@ namespace Shiosai
 
         void Save()
         {
-            if(!online)
+            if(!SharedClock)
             {
                 PlayerPrefs.SetInt("Weather",Weather);
                 PlayerPrefs.SetInt("Hour",Hour);
@@ -201,7 +204,7 @@ namespace Shiosai
             float dt=Time.deltaTime;
             var pad=Gamepad.current;
             MenuPadTick(pad);
-            if(Playing && (online || Page==Page.Ride)) Clock+=dt;
+            if(Playing && (SharedClock || Page==Page.Ride)) Clock+=dt;
             moving=false;
             if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();
             else if(Page==Page.Board && (Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true))Back();
@@ -247,7 +250,7 @@ namespace Shiosai
                     if(moving) step+=d*4.15f;
                 }
             }
-            if(InTokyo && online)Trip.SyncTo(RailTime,dt);
+            if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
             TickNetwork();
             UpdateView();
         }

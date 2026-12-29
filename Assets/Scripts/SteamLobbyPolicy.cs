@@ -69,12 +69,21 @@ namespace Shiosai
             return Generation;
         }
 
+        double ownerDeadline;
+        public bool WaitForOwner(double now)
+        {
+            if(!Due(now) || State!=Stage.Recovering || now>=ownerDeadline)return false;
+            Deadline=Math.Min(ownerDeadline,now+.25);
+            return true;
+        }
+
         public bool Recover(double now)
         {
             if(State==Stage.Recovering)return true;
             if((State!=Stage.Connecting && State!=Stage.Online) || Retries>=2)return false;
             Retries++;
             Enter(Stage.Recovering,now);
+            ownerDeadline=Deadline+12;
             return true;
         }
     }
