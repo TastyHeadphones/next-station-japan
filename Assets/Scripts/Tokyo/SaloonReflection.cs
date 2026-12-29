@@ -5,13 +5,15 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    // One offscreen view of the occupied train. Glass and station meshes stay
-    // out of this pass, so we can't sample a pane inside its own reflection.
+    // Share a single offscreen image between the two faces of the glass.
+    // The oblique near plane keeps the carriage out of the platform view.
     internal sealed class SaloonReflection
     {
         public const int Layer=28;
         static readonly int Image=Shader.PropertyToID("_SaloonImage");
         static readonly int Side=Shader.PropertyToID("_SaloonSide");
+        static readonly int Plane=Shader.PropertyToID("_PlatformPane");
+        static readonly int Amount=Shader.PropertyToID("_PlatformAmount");
         readonly Transform root;
         readonly Camera view;
         Camera lens;
@@ -35,7 +37,13 @@ namespace Shiosai
             width=size;
         }
 
-        public void Hide()=>Shader.SetGlobalFloat(Side,0);
+        public void Hide()
+        {
+            Shader.SetGlobalFloat(Side,0);
+            Shader.SetGlobalFloat(Amount,0);
+        }
+
+        public bool PlatformEnabled=>width>=832;
         public void Release()
         {
             Hide();
@@ -66,7 +74,7 @@ namespace Shiosai
             };
         }
 
-        public void Draw(Transform car,Transform passenger)
+        public void Draw(Transform car,Transform passenger,int platformSide=0)
         {
             Hide();
             if(!Enabled || !car || !car.gameObject.activeInHierarchy)return;
@@ -74,12 +82,14 @@ namespace Shiosai
             // Both panes recede to the edge of the image along the aisle.
             // Fade in a single pass on the side being looked at.
             if(Mathf.Abs(bearing)<.12f)return;
-            float side=Mathf.Sign(bearing);
-            var inward=car.right*-side;
-            var point=car.position-inward*1.4295f;
+            bool outside=platformSide!=0;
+            float side=outside?platformSide:Mathf.Sign(bearing);
+            if(outside && (!PlatformEnabled || bearing*side>=0))return;
+            var inward=car.right*(outside?side:-side);
+            var point=car.position+car.right*(side*(outside?1.4425f:1.4295f));
             var eye=view.transform.position;
             float distance=Vector3.Dot(eye-point,inward);
-            if(distance<.09f)return;
+            if(distance<.09f || outside && distance>=6)return;
             Allocate();
 
             lens.CopyFrom(view);
@@ -87,10 +97,10 @@ namespace Shiosai
             lens.targetTexture=target;
             lens.aspect=view.aspect;
             lens.allowMSAA=false;
-            lens.cullingMask=1<<Layer;
+            lens.cullingMask=outside?view.cullingMask & ~(1<<Layer):1<<Layer;
             lens.clearFlags=CameraClearFlags.SolidColor;
             lens.backgroundColor=Color.black;
-            lens.farClipPlane=20;
+            lens.farClipPlane=outside?36:20;
             // Reflect the eye and both viewing axes in this car's pane.
             // Keep the camera right-handed and flip X when sampling. Relying
             // on GL.invertCulling here can show the inside of passenger heads
@@ -108,6 +118,9 @@ namespace Shiosai
             bool hidden=passenger && !passenger.gameObject.activeSelf;
             try
             {
+                // A second train can be visible across the island. Never
+                // let it read the texture currently bound for writing.
+                Shader.SetGlobalTexture(Image,Texture2D.blackTexture);
                 if(hidden)passenger.gameObject.SetActive(true);
                 lens.Render();
             }
@@ -116,7 +129,13 @@ namespace Shiosai
                 if(hidden)passenger.gameObject.SetActive(false);
             }
             Shader.SetGlobalTexture(Image,target);
-            Shader.SetGlobalFloat(Side,side*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.53f,Mathf.Abs(bearing))));
+            float strength=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.53f,Mathf.Abs(bearing)));
+            if(outside)
+            {
+                Shader.SetGlobalVector(Plane,new Vector4(inward.x,inward.y,inward.z,-Vector3.Dot(point,inward)));
+                Shader.SetGlobalFloat(Amount,strength*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(3,6,distance))));
+            }
+            else Shader.SetGlobalFloat(Side,side*strength);
         }
     }
 }

@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.8 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -84,13 +84,13 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 **Keep the offer clear.** The free offline demo has four Tokyo subway services, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) include 12 subway services with two branches and 17 other rail services. Local and rapid trains count separately even where they share stations. Shiosai is separate.
 
-> Keep your demo stamps. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Choose which stamps to add and check the recipient. **Offline** saves them to the guest journal on this computer. They won’t follow your Steam account to another computer. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
+> Keep your demo stamps. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Select only your own stamps and check who receives them. Everyone with the same computer login shares the **Offline guest** journal. Those stamps stay on this computer. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
 
 The demo uses a [separate local profile](DemoStamps.md) shared by everyone under the same OS login. The copy excludes journey totals and trips in progress. Before publishing this wording, check both installation orders and [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy).
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a guide to five places to change trains. Ōtemachi is playable on foot in both editions. The full game adds on-foot transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Review the 0.7.7 copy in `Builds/EnamelTest/Cards/` before submission, particularly each language’s transfer guide and details screen. The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Review the 0.7.8 copy in `Builds/SatinTest/Cards/` before submission, particularly each language’s transfer guide and details screen. The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 
@@ -160,6 +160,8 @@ The original images linked below are framing references. Their resolution falls 
 5. [Chūō Rapid](Chuo1980.png) from a window above ground.
 6. [Shiosai carriage](Tide728.png) on the coastal journey.
 7. If approved, two consenting test passengers waving on the same platform. Keep names and chat out of the frame.
+
+**Footage to evaluate** · The [26-second motion study](Coachwork.md#watch-in-motion) shows the Tōzai stairs, Chiyoda and Mita trains and a Marunouchi boarding. It uses a scripted passenger at Ultra with a fixed time step. The cuts between lines do not show the actual transfer. Keep it for internal review. For the store, record the uninterrupted walk and normal frame pacing on the intended player hardware.
 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 

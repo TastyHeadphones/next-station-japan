@@ -22,7 +22,7 @@ The game binds a Steam session to the account and app selected at launch. It rec
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.7 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. Check `Builds/EnamelTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-077`.
+The 0.7.8 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. Check `Builds/SatinTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-078`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -36,7 +36,7 @@ The game sets Steam's ICE candidate policy to **Disable** for this game process 
 
 If **Ride unavailable or full** appears, check for **Could not disable and verify Steam ICE** in the same launch. That warning means the privacy check failed. The game refuses the Steam ride before opening a socket. Verify the packaged Steamworks library, Steam client login and matching application build. Preserve the privacy setting and report persistent failures. Without the warning, check capacity, the invite, host availability and version compatibility. After an unsuccessful handoff, verify that the current trip continues solo.
 
-## Check public ride selection in 0.7.7
+## Check public ride selection in 0.7.8
 
 Selecting a public ride or retrying a full public room now asks [Steam to refresh the lobby details](https://partner.steamgames.com/doc/api/ISteamMatchmaking#RequestLobbyData) before joining. The game waits up to ten seconds for the selected lobby and checks the game, build, route, member limit and available space. This keeps an outdated result from sending the passenger into a known incompatible group. Steam [reveals the owner only after joining](https://partner.steamgames.com/doc/api/ISteamMatchmaking#GetLobbyOwner). The refresh cannot verify the host's identity or reserve a place. The game checks membership, host eligibility and compatibility again during admission.
 

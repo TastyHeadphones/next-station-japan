@@ -98,6 +98,27 @@ namespace Shiosai.NetworkLab
                     Trip.Dwell,Trip.Remaining,Trip.Run,game.Text[departed?"arr":"dep"]));
             }
 
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            float PeerAge()
+            {
+                var peer=peers[id];
+                return peer==null?float.PositiveInfinity:
+                    Time.unscaledTime-(float)peer.GetType().GetField("SeenAt").GetValue(peer);
+            }
+            string DoorState(string phase)
+            {
+                var p=peers[id]!=null?partner():default;
+                return $"track 5 {phase} {role} frame={Time.frameCount} lang={Words.Codes[game.Text.Current]} "+
+                    $"online={game.Online} shared={Trip.Shared} page={game.Page} hud={HudVisible()} clock={game.ShowTrainClock} "+
+                    $"pair={game.CompanionStatus} visible={game.CompanionVisible} lost={game.CompanionSignalLost} "+
+                    $"age={PeerAge():F3} status={game.CompanionStatusKey??"-"} peerTicket={p.ticket} peerAboard={p.riding} "+
+                    $"run={Trip.RunStart:F3} peerRun={p.arrival:F3} stop={Trip.Line.Code}/{Trip.Stop.Name}/{Trip.Direction} "+
+                    $"platform={hub.OnPlatform} riding={Trip.Riding} remaining={Trip.Remaining:F3} moving={Trip.Moving} "+
+                    $"boarding={Trip.Boarding} gap={Trip.DoorGap:F2} prompt={Trip.Prompt} hidden={game.SuppressDoorPrompt} "+
+                    $"cue={Trip.AtPlatform}/{game.TicketPlatform}/{game.Connection} track={game.ConnectionTrack}/{ticket.BoardingTrack} "+
+                    $"ticket={ticket.Phase} wrongWay={ticket.WrongWay} stamps={journal.TicketCount}";
+            }
+
             void CheckDoor(string phase,PlatformCue expected)
             {
                 bool open=expected==PlatformCue.Board;
@@ -108,9 +129,60 @@ namespace Shiosai.NetworkLab
                     Trip.Line.Code=="C" && Trip.Stop.Name=="大手町" && game.ConnectionTrack==5 && ticket.BoardingTrack==5 &&
                     Trip.Moving!=open && Trip.Boarding==open && (Trip.Prompt==Action.Board)==open &&
                     !game.SuppressDoorPrompt && ticket.Phase==TransferPhase.BoardSecond &&
-                    !ticket.WrongWay && journal.TicketCount==0,"track 5 "+phase);
+                    !ticket.WrongWay && journal.TicketCount==0,DoorState(phase));
+                if(open)
+                {
+                    var peer=partner();
+                    float age=PeerAge();
+                    Check(peer.id==id && peer.ticket==2 && TokyoPresence.OnPlatform(network,peer) &&
+                        TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),peer) && age>=0 && age<1.5f &&
+                        game.Connection==DepartureCue.Board && Trip.Remaining>=10,DoorState("open partner"));
+                    Mark(role+".study.ready",string.Format(Invariant,"{0:F3} {1:F3} {2:F8}",Trip.RunStart,peer.arrival,age));
+                }
                 Mark(role+".study."+phase,string.Format(Invariant,"{0} {1} {2} {3} {4:F3}",
                     code,game.ConnectionTrack,game.TicketPlatform,Trip.Prompt==Action.Board?1:0,Trip.Remaining));
+            }
+
+            IEnumerator Opening(double arrival)
+            {
+                // A shared file only confirms the host's doors. On a busy
+                // machine the next pose may still describe the previous run.
+                // Wait for that packet, never for a particular HUD result.
+                float end=Time.realtimeSinceStartup+(host?160:165);
+                bool reported=false;
+                while(true)
+                {
+                    if(!game.Online || game.CompanionStatus!=CompanionState.Paired || game.CompanionId!=id ||
+                        Time.realtimeSinceStartup>=end || Trip.RunStart>arrival+.01 ||
+                        Trip.RunStart>=arrival-.01 && Trip.Time>=Trip.Dwell-10)
+                        Check(false,DoorState("missed opening"));
+                    if(Trip.Boarding && System.Math.Abs(Trip.RunStart-arrival)<.01)
+                    {
+                        float age=PeerAge();
+                        if(age>=1.5f)
+                        {
+                            Check(game.CompanionSignalLost && game.TicketPlatform==PlatformCue.Hold &&
+                                game.SuppressDoorPrompt && game.CanBoardSeparately && game.CompanionStatusKey==null,
+                                DoorState("unexpected stale prompt"));
+                        }
+                        else if(age>=0 && TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),partner()) &&
+                            (host || Marked("study.doors")))break;
+                        if(!reported)
+                        {
+                            Debug.Log("Journey lab waiting • "+DoorState("opening"));
+                            reported=true;
+                        }
+                    }
+                    yield return null;
+                }
+                if(host)Mark("study.doors");
+                Trip.Yaw=-90;
+                Trip.Pitch=6;
+                // As in ClockView, check the very frame that IMGUI drew. A
+                // later Update could receive another pose or expire this one.
+                var capture=CompanionFrame("second-open",Page.Ride);
+                while(capture.MoveNext())yield return capture.Current;
+                CheckDoor("open",PlatformCue.Board);
             }
 
             IEnumerator Confirm(string phase,TransferPhase expected,string stop)
@@ -207,17 +279,9 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>Trip.AtPlatform==PlatformCue.Arriving && Trip.Remaining<24,"approaching train",45);
             yield return CompanionFrame("second-incoming",Page.Ride);
             CheckDoor("incoming",PlatformCue.Arriving);
+            double expectedArrival=Trip.RunStart+Trip.Line.Timetable.Interval;
             yield return Until(()=>Marked(other+".study.incoming"),"both passengers see the next train");
-            if(host)
-            {
-                yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-10,"Chiyoda doors open",160);
-                Mark("study.doors");
-            }
-            else yield return Until(()=>Marked("study.doors") && Trip.Boarding,"same opening",165);
-            Trip.Yaw=-90;
-            Trip.Pitch=6;
-            yield return CompanionFrame("second-open",Page.Ride);
-            CheckDoor("open",PlatformCue.Board);
+            yield return Opening(expectedArrival);
             yield return Until(()=>Marked(other+".study.open"),"both saw the open doors");
             // Let one passenger board first and keep the other in the
             // doorway until both independent screens show the split.

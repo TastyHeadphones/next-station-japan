@@ -171,6 +171,7 @@ class SampleTests(unittest.TestCase):
                     ("study.leaving", 300.1, language+" 5 Departing 0 78.6"),
                     ("study.wait", 300.25, language+" 5 Wait 0 37.988"),
                     ("study.incoming", 316, language+" 5 Arriving 0 23.74"),
+                    ("study.ready", 340, "2350.343 2350.343 0.07500000"),
                     ("study.open", 340.75, language+" 5 Board 1 40.488"),
                     ("study.one", 340.85, "pairOutside" if role == "host" else "pairOnTrain"),
                     ("study.both", 340.98, "pairAboard"),
@@ -215,6 +216,23 @@ class SampleTests(unittest.TestCase):
                 for value in (*wrong, *(prefix+" "+t for t in timers)):
                     with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
                         journey.verify_sample_arrival({**self.steps, key: dict(original, value=value)})
+
+    def test_track_five_requires_fresh_poses_on_the_service_both_board(self):
+        self.arrival()
+        for role in ("host", "guest"):
+            key = role+".study.ready"
+            with self.subTest(missing=key), self.assertRaisesRegex(RuntimeError, key):
+                journey.verify_sample_arrival({k: v for k, v in self.steps.items() if k != key})
+            for value in ("2350.343 2224.000 0.00000000", "2224.000 2224.000 0.00000000",
+                          "2350.343 2350.343 1.50000000", "2350.343 2350.343 -0.10000000",
+                          "2350.343 2350.343 nan", "2350.343 2350.343", "2350.343"):
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(RuntimeError, "track 5"):
+                    journey.verify_sample_arrival({**self.steps, key: dict(self.steps[key], value=value)})
+            for when in (338, 342):
+                with self.subTest(key=key, seconds=when), self.assertRaisesRegex(RuntimeError, "timing"):
+                    journey.verify_sample_arrival({**self.steps, key: dict(self.steps[key], seconds=when)})
+            self.steps[key]["value"] = "2350.343 2350.343 1.49999999"
+        journey.verify_sample_arrival(self.steps)
 
     def test_track_five_cues_bracket_the_shared_door_signal_before_boarding(self):
         self.arrival()

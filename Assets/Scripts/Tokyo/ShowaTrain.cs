@@ -433,12 +433,13 @@ namespace Shiosai
             for(int j=0;j<count;j++)
             {
                 float m=start+stride*(j+.5f);
+                g.WindowSeal(s,m,stride);
                 g.CoachPanel(line,x,1.424f,m-stride*.5f,.111f,1.048f,.139f,paint);
                 g.Box(x-s*.089f,1.43f,m-stride*.5f,.078f,1.013f,.161f,Cream,Ivory);
                 for(int k=-1;k<=1;k+=2)
                 {
-                    g.Box(x,1.435f,m+k*(stride/2-.071f),.153f,1.035f,.062f,Black,Enamel);
-                    g.Box(x,1.425f+k*.496f,m,.153f,.068f,stride-.066f,Black,Enamel);
+                    g.Box(x,1.435f,m+k*(stride/2-.071f),.135f,1.035f,.062f,Black,Rubber);
+                    g.Box(x,1.425f+k*.496f,m,.135f,.068f,stride-.066f,Black,Rubber);
                     g.Box(x-s*.075f,1.434f,m+k*(stride/2-.101f),.042f,.975f,.024f,Aluminium,Bright);
                     g.Box(x-s*.089f,1.427f+k*.465f,m,.035f,.033f,stride-.168f,Nickel,Bright);
                     g.Box(x+s*.068f,1.427f+k*.461f,m,.021f,.021f,stride-.188f,Nickel,Bright);

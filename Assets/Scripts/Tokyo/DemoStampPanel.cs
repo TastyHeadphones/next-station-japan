@@ -150,7 +150,7 @@ namespace Shiosai
             Right(L("demoImportNew"),x+750,y+24,216,44,18,Teal);
             Write(L("demoImportShared"),x+36,y+79,414,39,19,Ink,true);
             Center("→",x+475,y+79,54,39,26,Rust);
-            Right(L("demoImportProfile")+"   ·   "+demoRecipient,x+546,y+79,421,39,19,Ink);
+            Right(steam?"Steam   ·   "+demoRecipient:demoRecipient,x+546,y+79,421,39,19,Ink);
             Explanation(L("demoImportTip"),x+45,y+124,914,59,Ink);
             Box(x+34,y+193,936,316,Tan,1,5);
             int index=0;
@@ -158,7 +158,7 @@ namespace Shiosai
             {
                 float top=y+203+row*60;
                 if(row!=0)Box(x+55,top-3,893,1,0xcabea6);
-                string key=row switch {0=>"services",1=>"tickets",2=>"tour",3=>"demoImportPaper",_=>"route"};
+                string key=row switch {0=>"demoImportServices",1=>"tickets",2=>"tour",3=>"demoImportPaper",_=>"route"};
                 Write(L(key),x+55,top+1,245,51,19,Ink,true);
                 int slot=0,count=0;
                 while(index<plan.Count && plan.Marks[index].Row==row)
@@ -172,18 +172,22 @@ namespace Shiosai
                     Box(a,b,63,43,selected?Teal:0xb4a583,1,5);
                     if(!selected)Box(a+2,b+2,59,39,Linen,1,4);
                     if(over)Box(a+6,b+38,51,3,selected?Brass:Rust);
+                    // One-off marks already have a translated row label. Only
+                    // the other rows need a service code or a ticket number.
+                    bool single=row is 2 or 3;
+                    float check=single?a+16:a;
                     if(selected)
                     {
                         // Keep a checkmark legible even without colour or a symbol font.
-                        for(int k=0;k<6;k++)Box(a+6+k,b+21+k,2.7f,2.7f,Paper);
-                        for(int k=0;k<11;k++)Box(a+11+k,b+26-k,2.7f,2.7f,Paper);
+                        for(int k=0;k<6;k++)Box(check+6+k,b+21+k,2.7f,2.7f,Paper);
+                        for(int k=0;k<11;k++)Box(check+11+k,b+26-k,2.7f,2.7f,Paper);
                     }
                     else
                     {
-                        Box(a+8,b+15,14,14,Ink,1,2);
-                        Box(a+10,b+17,10,10,Linen,1,1);
+                        Box(check+8,b+15,14,14,Ink,1,2);
+                        Box(check+10,b+17,10,10,Linen,1,1);
                     }
-                    Center(item.Label,a+22,b,36,43,20,selected?Paper:Ink);
+                    if(!single)Center(item.Label,a+22,b,36,43,20,selected?Paper:Ink);
                     if(MenuButton(area,GUIContent.none,GUIStyle.none))ToggleDemoStamp(index);
                     slot++;index++;
                 }

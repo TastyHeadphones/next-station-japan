@@ -164,7 +164,7 @@ namespace Shiosai
                     else
                         q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
                 }
-                if(reading || Shoulder || Trip.Riding && city.ReflectPassenger)
+                if(reading || Shoulder || city.ReflectPassenger(Trip))
                 {
                     visitor??=new Commuter(transform,Palette[Coat],Style);
                     visitor.InSaloon(Trip.Riding);
@@ -209,7 +209,8 @@ namespace Shiosai
                 Trip.West?.Hall!=true && Trip.Central?.Hall!=true)
                 city.Reflect(false,0);
             else city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Central!=null?!Trip.Central.OnStairs:Trip.Akasaka!=null?Trip.Akasaka.OnPlatform:Trip.Feet.y<.2f),Trip.Feet.y);
-            if(InTokyo && Trip.Riding && !ReadingMap)city.ReflectWindows(Trip,visitor?.Body);
+            if(InTokyo && CityVisible && !ReadingMap && city.ReflectPassenger(Trip))
+                city.ReflectWindows(Trip,visitor?.Body);
         }
     }
 }

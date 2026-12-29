@@ -25,11 +25,118 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-reel")>=0)
+            {
+                game.StartCoroutine(game.PlatformReel(args[at+1]));
+                return;
+            }
             bool livery=Array.IndexOf(args,"-nsj-livery")>=0;
             game.StartCoroutine(livery || Array.IndexOf(args,"-nsj-edge")>=0?game.EdgeViews(args[at+1],livery):
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // A short motion study. Each shot starts at an authored eye position
+        // in the ordinary player. All movement uses the passenger walk and
+        // boarding code. There is no audio or interpolation between stills.
+        IEnumerator PlatformReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.angleStep=-2;
+            settings.crowd=1;
+            ApplyVideo(settings);
+            int number=0;
+            var end=new WaitForEndOfFrame();
+            foreach(string line in new[]{"T","C","I","M"})
+            {
+                Visit(line,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                // Board through a middle door, clear of the gangway.
+                float door=Trip.Line.DoorNear(line=="M"?-9f:-5.4f);
+                if(line=="T")
+                {
+                    Trip.Feet=new Vector3(Trip.Mid+.94f,0,-33);
+                    Trip.Yaw=180;
+                    Trip.Walk(Vector2.up,14.95f);
+                }
+                else
+                {
+                    Trip.Feet=new Vector3(line=="M"?-2.55f:3.37f,0,door-(line=="M"?5.65f:3.94f));
+                    float advance=line=="I"?Trip.Dwell+3.3f-Trip.Time:line=="M"?8:0;
+                    Trip.Advance(advance);
+                    Clock+=advance;
+                }
+                int count=line=="T"?240:line=="M"?300:120;
+                for(int i=-12;i<count;i++)
+                {
+                    float f=Mathf.Max(0,i);
+                    float Sweep(float a,float b)=>Mathf.SmoothStep(0,1,(f-a)/(b-a));
+                    void Forward(float metres)
+                    {
+                        if(i<=0)return;
+                        Trip.Yaw=0;
+                        Trip.Walk(Vector2.up,metres);
+                    }
+                    switch(line)
+                    {
+                        case "T":
+                            Forward(.062f);
+                            Trip.Pitch=9+11*Sweep(0,62)-18*Sweep(108,207);
+                            Trip.Yaw=37*Sweep(168,242);
+                            break;
+                        case "C":
+                            Forward(.021f);
+                            Trip.Pitch=6+6*Sweep(6,116);
+                            Trip.Yaw=-17-40*Sweep(-12,133);
+                            break;
+                        case "I":
+                            Trip.Pitch=4;
+                            Trip.Yaw=-45+32*Sweep(-10,132);
+                            break;
+                        case "M":
+                            if(i==165 && Trip.Use()!=Action.Board)
+                                throw new InvalidOperationException("Missed the Marunouchi door at "+Trip.Feet);
+                            if(!Trip.Riding)
+                            {
+                                Forward(.032f);
+                                Trip.Yaw=18+49*Sweep(31,169);
+                                Trip.Pitch=6+5*Sweep(0,106)-4*Sweep(126,165);
+                            }
+                            else
+                            {
+                                Forward(.018f);
+                                Trip.Yaw=4-45*Sweep(207,314);
+                                Trip.Pitch=5+12*Sweep(192,303);
+                            }
+                            break;
+                    }
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || Screen.width!=1920 || Screen.height!=1080 || !Silent ||
+                       online || Trip.Line.Code!=line || Video.Quality!=3 || ThirdPerson)
+                        throw new InvalidOperationException("Changed reel settings");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    if(i==0 || i==count-1 || i==165)
+                        Debug.Log($"[WindowTest] Reel {number} {line} eye={View.transform.position:F3} aboard={Trip.Riding}");
+                    number++;
+                }
+                if(line=="T" && (!Trip.Hub.OnPlatform || Trip.Feet.z< -35))
+                    throw new InvalidOperationException("Stair descent incomplete");
+            }
+            Debug.Log($"[WindowTest] PASS-Reel {Application.version} {number}");
+            Application.Quit(0);
         }
 
         IEnumerator EdgeViews(string folder,bool livery)

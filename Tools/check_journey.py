@@ -699,12 +699,22 @@ def verify_sample_hud(steps):
         check_cue("incoming", "Arriving", "0", 14, 24)
         if read("study.doors") != "ok":
             raise RuntimeError("Missing shared track 5 door opening")
+        # The door marker comes from the host alone. Require each passenger's
+        # own view of the other walker on the new service at the captured frame.
+        ready = read("study.ready")
+        if not re.fullmatch(r"[0-9]+\.[0-9]{3} [0-9]+\.[0-9]{3} [0-9]+\.[0-9]{8}", ready):
+            raise RuntimeError("Malformed track 5 partner evidence for "+role)
+        local_run, peer_run, age = map(float, ready.split())
+        if not (math.isfinite(local_run) and local_run == peer_run and 0 <= age < 1.5):
+            raise RuntimeError("Stale or mismatched track 5 partner for "+role)
         check_cue("open", "Board", "1", 10, 43)
         if read("study.one") != ("pairOutside" if role == "host" else "pairOnTrain"):
             raise RuntimeError("Wrong platform or train status for "+role)
         if read("study.both") != "pairAboard":
             raise RuntimeError("Missing shared carriage confirmation for "+role)
         service = float(read("study.service"))
+        if service != local_run:
+            raise RuntimeError("Boarded a different service after the track 5 view for "+role)
         read("study.train")
         # Chiyoda, 543 m to Nijubashimae and 785 m to Hibiya. Both legs
         # reach cruising speed. The 43 s hub dwell precedes the first leg.

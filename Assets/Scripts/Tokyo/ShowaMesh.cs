@@ -10,7 +10,7 @@ namespace Shiosai
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
             Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, GuidePlate=38, Paving=39, Print=40,
-            Coping=44, PaintedPanel=45, AlloyPanel=46, Waistband=47, Map=64;
+            Coping=44, PaintedPanel=45, AlloyPanel=46, Waistband=47, Rubber=48, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {
@@ -20,6 +20,37 @@ namespace Shiosai
 
         public void Tube(float x,float y,float z,float length,float radius,int col,int finish=Bright,int sides=14)
             => Rod(new(x,y,z-length/2),new(x,y,z+length/2),radius,col,finish,sides);
+
+        // Continuous gasket with a rounded aperture and a pressed metal
+        // retaining strip. Mirror Z with X to keep both sides front-facing.
+        public void WindowSeal(int side,float centre,float span)
+        {
+            const int quarter=5;
+            Vector3 Point(int i,float inset,float x)
+            {
+                int quadrant=i/quarter;
+                float a=(quadrant+(i%quarter)/(quarter-1f))*Mathf.PI*.5f;
+                float y=(quadrant<2?1:-1)*.415f+(.101f-inset)*Mathf.Sin(a);
+                float z=(quadrant==0||quadrant==3?1:-1)*(span*.5f-.143f)+(.101f-inset)*Mathf.Cos(a);
+                return new(side*x,1.427f+y,centre+side*z);
+            }
+            void Lip(float outer,float front,float inner,float back,int tint,int finish)
+            {
+                var a=Point(4*quarter-1,outer,front);
+                var b=Point(4*quarter-1,inner,back);
+                for(int i=0;i<4*quarter;i++)
+                {
+                    var c=Point(i,inner,back);
+                    var d=Point(i,outer,front);
+                    Face(a,b,c,d,tint,finish);
+                    a=d;b=c;
+                }
+            }
+            Lip(0,1.501f,.012f,1.519f,0x393934,Rubber);
+            Lip(.012f,1.519f,.039f,1.519f,0x292a27,Rubber);
+            Lip(.039f,1.519f,.049f,1.515f,Nickel,Bright);
+            Lip(.049f,1.515f,.064f,1.486f,0x333432,Rubber);
+        }
 
         // The first UV runs inland from the track on both faces of an island.
         // Keep the painted line and the stone flush so their edges never fight.

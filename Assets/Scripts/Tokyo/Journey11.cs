@@ -170,6 +170,17 @@ namespace Shiosai
             _=>throw new System.ArgumentOutOfRangeException(nameof(row))
         };
 
+        // These are the service names printed on the changed-to trains.
+        // The demo can show their names without loading the full network.
+        public static (string name,string roman) PreviewService(string code)=>code switch {
+            "C"=>("千代田線","Chiyoda"),
+            "S"=>("新宿線","Shinjuku"),
+            "JC"=>("中央線 快速","Chūō Rapid"),
+            "JO"=>("横須賀・総武快速線","Yokosuka / Sōbu Rapid"),
+            "G"=>("銀座線","Ginza"),
+            _=>throw new System.ArgumentOutOfRangeException(nameof(code))
+        };
+
         void Journey11Transfers(float x,float y)
         {
             if(Event.current.type!=EventType.Repaint)return;
@@ -206,11 +217,14 @@ namespace Shiosai
                 Stop(433,t.hub,true);
                 Segment(646,t.second,t.secondInk);
                 Stop(740,t.destination);
-                Box(x+994,cy-35,239,33,stripe,1,3);
-                Center(Serial(t.number),x+996,cy-35,48,33,20,Linen);
-                Box(x+1045,cy-29,1,21,Linen,.6f);
-                Center(L(both?"journeyBoth":"journeyFull"),x+1052,cy-35,174,33,17,Linen);
-                Center(L(t.tip),x+994,cy+4,239,36,18,ink);
+                Box(x+994,cy-43,239,32,stripe,1,3);
+                Center(Serial(t.number),x+996,cy-43,48,32,20,Linen);
+                Box(x+1045,cy-37,1,20,Linen,.6f);
+                Center(L(both?"journeyBoth":"journeyFull"),x+1052,cy-43,174,32,17,Linen);
+                var service=PreviewService(t.second);
+                string line=Text.Current is 1 or 7?service.name:service.roman;
+                Center(t.second+" · "+line,x+994,cy-9,239,28,17,ink);
+                Center(L(t.tip),x+994,cy+18,239,27,17,muted,false);
             }
             Box(x+24,y+600,928,2,rule);
             Center(L("journeyThrough"),x+24,y+602,928,61,21,ink,false);
@@ -220,18 +234,20 @@ namespace Shiosai
         void Journey11Guide(float x,float y)
         {
             const int ink=0x293536, muted=0x635744, rule=0xd9c9a8, stub=0xeee1c5;
-            void Section(float top,string heading,string first,string second=null)
+            void Section(float top,string heading,string first,string second,string third=null,string fourth=null)
             {
                 Box(x+24,y+top,928,2,rule);
-                Box(x+24,y+top+22,7,27,Rust);
-                Write(L(heading),x+47,y+top+13,894,44,26,ink,true);
-                Write(L(first),x+47,y+top+59,894,40,22,ink);
-                if(second!=null)Write(L(second),x+47,y+top+98,894,40,22,ink);
+                Box(x+24,y+top+15,7,25,Rust);
+                Write(L(heading),x+47,y+top+6,894,40,25,ink,true);
+                Write(L(first),x+47,y+top+48,894,32,21,ink);
+                Write(L(second),x+47,y+top+81,894,32,21,ink);
+                if(third!=null)Write(L(third),x+47,y+top+114,894,32,21,ink);
+                if(fourth!=null)Write(L(fourth),x+47,y+top+147,894,32,21,ink);
             }
-            Section(72,"journeyDemo","journeySample","journeyStamps");
-            Section(230,"journeyRoutes","journeyNetwork","journeyOverlap");
-            Section(388,"tickets","journeyTickets");
-            Section(506,"journeyTransfers","journeyWalk","journeyThrough");
+            Section(72,"journeyDemo","journeySample","journeyCoast");
+            Section(197,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
+            Section(355,"journeyTransfers","journeyWalk","journeyThrough");
+            Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
 
             // The two selectable services share the end stops of this section.
             // Print only this short example without loading a full TokyoNetwork.

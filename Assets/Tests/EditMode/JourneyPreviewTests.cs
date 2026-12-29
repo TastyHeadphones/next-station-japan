@@ -51,7 +51,8 @@ namespace Shiosai.Tests
             {
                 var values=Translations(key);
                 for(int i=0;i<values.Length;i++)
-                    StringAssert.Contains(services[i],values[i],key+" "+Words.Codes[i]);
+                    Assert.That(values[i].IndexOf(services[i],StringComparison.OrdinalIgnoreCase),
+                        Is.GreaterThanOrEqualTo(0),key+" "+Words.Codes[i]);
             }
         }
 
@@ -64,7 +65,7 @@ namespace Shiosai.Tests
                               "Verbindung","desserte","系統","połącz","운행 계통"};
             Assert.That(service.Length,Is.EqualTo(Words.Codes.Length));
             var lines=Translations("lines");
-            foreach(string key in new[]{"services","journalTip","newStamp","journeySample","journeyNetwork"})
+            foreach(string key in new[]{"services","demoImportServices","journalTip","newStamp","journeySample","journeyNetwork"})
             {
                 var values=Translations(key);
                 for(int i=0;i<values.Length;i++)
@@ -96,18 +97,24 @@ namespace Shiosai.Tests
         [Test]
         public void StampCopyIdentifiesThisDeviceAndDisclosesCloudSync()
         {
-            string[] device={"this device","本机","этом устройстве","este dispositivo","neste dispositivo",
-                             "diesem Gerät","cet appareil","この端末","tym urządzeniu","이 기기"};
-            Assert.That(device.Length,Is.EqualTo(Words.Codes.Length));
-            string[] login={"same computer login","同一用户","тем же пользователем","mismo usuario",
-                            "mesmo usuário","demselben Benutzerkonto","Même compte","同じユーザー",
+            string[] device={"This computer","本机","ПК","este equipo","deste computador",
+                             "diesem PC","cet ordinateur","このパソコン","tego komputera","이 컴퓨터"};
+            string[] login={"same computer and user login","同一用户","тем же пользователем","mismo usuario",
+                            "mesmo usuário","demselben Benutzerkonto","Même compte utilisateur","同じユーザー",
                             "tym samym koncie","같은 사용자"};
+            string[] guest={"Offline guest","离线访客","Офлайн-гость","Invitado sin conexión","Visitante offline",
+                            "Offline-Gast","Invité hors ligne","オフラインのゲスト","Gość offline","오프라인 게스트"};
             var source=Translations("demoImportShared");
             var preview=Translations("journeyStamps");
+            var destination=Translations("demoImportOffline");
+            var local=Translations("journeyStampLocal");
             for(int i=0;i<preview.Length;i++)
             {
-                StringAssert.Contains(device[i].ToLowerInvariant(),source[i].ToLowerInvariant(),Words.Codes[i]);
+                StringAssert.Contains(device[i],source[i],Words.Codes[i]);
                 StringAssert.Contains(login[i],preview[i],Words.Codes[i]);
+                StringAssert.Contains(guest[i],destination[i],Words.Codes[i]);
+                StringAssert.DoesNotContain("Steam",destination[i],Words.Codes[i]);
+                StringAssert.DoesNotContain("Steam",local[i],Words.Codes[i]);
             }
             foreach(var warning in Translations("demoImportWarn"))
                 StringAssert.Contains("Steam Cloud",warning);
@@ -151,20 +158,68 @@ namespace Shiosai.Tests
                 Assert.That((row.first,row.second),Is.EqualTo((t.First.Code,t.Second.Code)));
                 Assert.That((row.firstInk,row.secondInk),Is.EqualTo((t.First.Colour,t.Second.Colour)));
                 Assert.That(Translations(row.tip).Any(string.IsNullOrWhiteSpace),Is.False);
+                Assert.That(Journey.PreviewService(row.second),Is.EqualTo((t.Second.Name,t.Second.Roman)));
                 Assert.That(demo.Any(ticket=>ticket.Id==t.Id),Is.EqualTo(i==0));
                 Assert.That(row.number<=TransferTickets.DemoTotal,Is.EqualTo(i==0));
             }
-            Claims("journeyWalk",full.Select(t=>t.First.Stops[t.FirstHub].Name).Distinct().Count()-1);
+            int Hubs(TransferTicket[] tickets)=>tickets.Select(t=>t.First.Stops[t.FirstHub].Name).Distinct().Count();
+            Claims("journeyTransfers",Hubs(demo),Hubs(full));
+            Claims("journeyWalk",Hubs(full)-Hubs(demo));
+        }
+
+        [Test]
+        public void ListedStampCountsMatchTheFiveEligibleGroups()
+        {
+            var demo=new TokyoNetwork(true);
+            var target=new TravelJournal(new TokyoNetwork(false));
+            string source=string.Join(",",demo.Lines.Select(line=>line.Code)
+                .Concat(TransferTickets.All(demo).Select(ticket=>"@T"+ticket.Id)))+",@O,@P";
+            var plan=DemoStampPlan.Preview(target,0,slot=>slot==0?source:null,7);
+            int[] counts=plan.Marks.GroupBy(item=>item.Row).OrderBy(group=>group.Key)
+                             .Select(group=>group.Count()).ToArray();
+            Assert.That(counts,Is.EqualTo(new[]{demo.Lines.Count,TransferTickets.DemoTotal,1,1,3}));
+            Claims("journeyStampKinds",counts[0],counts[1],counts[4]);
+        }
+
+        [Test]
+        public void PreviewAndCopyLabelsFitWithoutTinyType()
+        {
+            // The UI can shrink individual labels to fit. Check a minimum
+            // legible width against the shipped faces, including the longest translation.
+            var regular=Resources.Load<Font>("Shiosai550");
+            var bold=Resources.Load<Font>("Shiosai800");
+            void Fits(string key,Font font,int size,float width)
+            {
+                var style=new GUIStyle{font=font,fontSize=size,wordWrap=false};
+                var strings=Translations(key);
+                for(int i=0;i<strings.Length;i++)
+                    Assert.That(style.CalcSize(new GUIContent(strings[i])).x,Is.LessThanOrEqualTo(width),
+                        key+" "+Words.Codes[i]);
+            }
+            foreach(string key in new[]{"journeyCoast","journeyStamps","journeyStampKinds",
+                                        "journeyStampLocal","journeyStampLimits"})
+                Fits(key,regular,16,894);
+            Fits("journeyTransfers",bold,18,670);
+            Fits("journeyScope",regular,16,580);
+            Fits("demoImportServices",bold,16,245);
+            Fits("demoImportShared",bold,16,414);
+            Fits("demoImportOffline",bold,16,421);
+            var wrap=new GUIStyle{font=regular,fontSize=17,wordWrap=true};
+            foreach(var line in Translations("demoImportLocal"))
+                Assert.That(wrap.CalcHeight(new GUIContent(line),914),Is.LessThanOrEqualTo(77),line);
         }
 
         [Test]
         public void TransferGuideKeepsShiosaiInBothEditionsAndMakesNoSteamPromises()
         {
             string[] coast={"Shiosai","潮彩","Сиосай","Shiosai","Shiosai","Shiosai","Shiosai","潮彩","Shiosai","시오사이"};
-            var sample=Translations("journeySample");
+            var sample=Translations("journeyCoast");
+            StringAssert.DoesNotContain("全29",Translations("journeyRoutes")[7]);
+            StringAssert.DoesNotContain("新線",Translations("journeyWest")[0]);
             for(int i=0;i<sample.Length;i++)StringAssert.Contains(coast[i],sample[i],Words.Codes[i]);
             foreach(string key in new[]{"journeyTransfers","journeyWalk","journeyThrough","journeyBoth","journeyFull",
-                                        "journeyPreviewBack","journeyTickets","journeyStamps","journeySample"})
+                                        "journeyPreviewBack","journeyTickets","journeyStamps","journeySample",
+                                        "journeyCoast","journeyStampKinds","journeyStampLocal","journeyStampLimits"})
                 foreach(var translation in Translations(key))
                 {
                     Assert.That(string.IsNullOrWhiteSpace(translation),Is.False,key);

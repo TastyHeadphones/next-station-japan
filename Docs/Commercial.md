@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -18,9 +18,21 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
 
+### Independent reviews of 0.7.8
+
+**Keep testing a one-time purchase.** agy and Claude independently reviewed the same 18 images with the build order hidden. Find the brief, both unedited assessments and the numbered images in `Builds/SatinTest/Reviews/` on the development Mac. They saw the demo and guest journal, with no access to Steam, sales figures, moving footage or each other's answers.
+
+| Issue | agy | Claude | Next test |
+| --- | --- | --- | --- |
+| Which carriage looks more convincing? | Chose 11, 14, 16 and 17. Repeated saloons and flat metal still stand out. | Chose the same four, narrowly on 11. The earlier red paint reflected more of the lights. | These four are the current build. The broken streak in 15 and 18 belongs to 0.7.7. Show the [new motion study](Coachwork.md#watch-in-motion) to riders. Ask whether the reflection in the blue seats looks like a person standing on the platform. Both reviewers noticed hands that looked detached in 14. |
+| What is worth owning? | Understood the counts but questioned the extra variety beyond the first eight tickets. | Understood that only Ōtemachi offers a walking transfer in the demo. Asked who owns progress on a shared device. | Show a whole extra journey. Test whether players can identify what belongs to the offline guest and what will still be there on a second computer. No Steam Cloud claim follows from a guest save. |
+| Is the product ready? | Hold the paid release. Test $9.99 first and compare $12.99. | Conditional support for a single purchase once visual and save issues are resolved. Did not choose a price. | Keep the [archive](#feasibility-and-operating-limits) disabled. Compare prices only once the demo is clear. Use paid expansion costs only after the base game shows repeat use. |
+
+Claude suggested an unaided comprehension test and agy a fixed-window demo study with explicit purchase intent and a wishlist target. Use the existing [30-finisher check](Wayfinding.md#five-interchange-guide-in-078) before the separate [price study](Wayfinding.md). Count everyone who starts and record how many never finish. Keep wishlist movement, stated intent and completed orders separate. Reviewer choices give no estimate of demand or earnings.
+
 ### A solo purchase in 0.7.7
 
-The demo now ends its preview with a [five-transfer guide](TransferGuide.png). The first row gives the free walk at Ōtemachi. The next four show transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The price test should ask whether people want to make those trips.
+The 0.7.7 demo ended its preview with a five-transfer guide. The first row gives the free walk at Ōtemachi. The next four show transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The price test should ask whether people want to make those trips.
 
 agy and Claude each inspected the same 18 stills independently. Read their full responses, brief and numbered images in `Builds/EnamelTest/Reviews/`. The reviewers had no game session, sales data or results from the other review.
 
@@ -31,7 +43,7 @@ agy and Claude each inspected the same 18 stills independently. Read their full 
 | What happens to stamps? | Found the local recipient unclear and wanted the demo to name the items that carry over. | Warned that a buyer could expect stamps on a second computer. | [Explain the recipient](DemoStamps.md) before copying. Verify the distinction between the local guest and a Steam profile with real accounts. |
 | What is worth charging for? | Favoured $9.99. Suggested observing completion, discovery and interest in the solo game. | Favoured $9.99 unless the extra trips make $12.99 credible. Suggested testing understanding of the paid offer and save location. | Keep $9.99 and $12.99 as competing one-time offers for the [solo study](Wayfinding.md#solo-price-study). Offer no subscription. Consider a new period or district only after measuring demand for the base game. |
 
-Neither recommended a paid launch now. Both questioned reflections near the roof and save ownership independently. These observations help choose what to test with riders. They cannot predict sales. Before the price study, [observe 30 first-time finishers](Wayfinding.md#five-interchange-guide-in-077) without pointing out the preview. Keep the count of people who never finished. An understandable offer can still be one people decline to buy.
+Neither recommended a paid launch now. Both questioned reflections near the roof and save ownership independently. These observations help choose what to test with riders. They cannot predict sales. Before the price study, [observe 30 first-time finishers](Wayfinding.md#five-interchange-guide-in-078) without pointing out the preview. Keep the count of people who never finished. An understandable offer can still be one people decline to buy.
 
 ### The platform comparison in 0.7.6
 

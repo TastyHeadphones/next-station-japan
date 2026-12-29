@@ -47,6 +47,12 @@ Staging and `verify` check the serialized scene and resource lengths, target pla
 
 If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
 
+### Verify an archived Mac player
+
+Preview review and the [rollback rehearsal](InstallRehearsal.md) both run `verify`. For a Mac depot it checks the app identifier, version, executable name and Unity version in `Info.plist`. It also checks the arm64 image in the launcher, Unity and Mono libraries, Steam plug-in and Burst bundle, including the slice inside a universal binary. This catches missing executables, swapped libraries and truncated segments even when the archive checksums were regenerated. Recheck these assumptions if the native build layout changes.
+
+These checks read the files offline. Keep the signing, notarization and Gatekeeper checks at staging, and launch the installed build on a clean Mac before approving it.
+
 ### Check the first journey instructions
 
 Each product's guide must match the edition, player version and expected menu actions. The demo heading includes both the October 1980 setting and the version from 0.7.7 onward. Older demos may omit the version. The two desktop depots must carry identical guides. The verifier recognizes one exact legacy local guide in the 0.5.8 archive that was labelled 0.5.7 and reports a warning. The exception is restricted to reading that archive. New builds must pass the current checks.
@@ -104,7 +110,7 @@ Test both extracted demo players. Confirm the selector and journal offer exactly
 
 Keep the Unity company and product names (`Shiosai Works` and `Next Station: Japan`) and Mac bundle identifier (`jp.shiosai.nextstation`) consistent across both editions. Use separate install directories. Under the same disposable OS account, run the [manual stamp copy check](WindowsQA.md#copy-demo-stamps-by-hand) on Windows and macOS. Use the silent launcher for the appropriate OS. Verify that only an explicit confirmation in the full game adds the missing stamps. File checks alone cannot establish this behaviour.
 
-For 0.7.7, compare the local `Builds/EnamelDemo` and `Builds/EnamelTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
+For 0.7.8, compare the local `Builds/SatinDemo` and `Builds/SatinTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Tokyo rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
 
 Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testing. No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
 

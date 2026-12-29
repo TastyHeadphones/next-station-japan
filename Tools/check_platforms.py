@@ -1,9 +1,11 @@
 """Compare four quality presets and isolated lighting changes at Ōtemachi on Mac."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -110,11 +112,34 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
+def publish_reel(app, folder, log, options, encoder, output):
+    """A muted visual QA reel. The capture step does not measure real-time frame rate."""
+    records = window.check(app, log, [*options, "-nsj-reel"], "PASS-Reel")
+    match = re.fullmatch(r"\[WindowTest\] PASS-Reel ([\w.-]+) 780", records[-1])
+    if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(780)}:
+        raise RuntimeError("Incomplete platform reel")
+    if not any("Reel 645 M " in entry and entry.endswith("aboard=True") for entry in records):
+        raise RuntimeError("Missing boarding action")
+    # Explicit video input only. The output has no audio stream.
+    movie = folder.parent / "Otemachi.mp4"
+    subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-framerate", "30",
+                    "-i", folder / "%04d.jpg", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-crf", "16", "-preset", "fast", "-movflags", "+faststart", movie], check=True)
+    report = {"version": match[1], "resolution": "1920 × 1080", "frames": 780,
+              "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
+              "method": "Fixed-step offline player, scripted walk, cuts between platforms.",
+              "records": records, "sha256": hashlib.sha256(movie.read_bytes()).hexdigest()}
+    output.mkdir(parents=True)
+    shutil.copyfile(movie, output / movie.name)
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
     scenes = parser.add_mutually_exclusive_group()
+    scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
     scenes.add_argument("--livery", action="store_true", help="Compare the paintwork and window line of each train")
@@ -135,7 +160,10 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        if args.walkers or args.saloon or args.edge or args.livery:
+        if args.reel:
+            publish_reel(app, folder, log, options, args.reel, args.captures)
+            print(args.captures / "Otemachi.mp4")
+        elif args.walkers or args.saloon or args.edge or args.livery:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
             publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery)

@@ -1422,6 +1422,106 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaisesRegex(release.Invalid, "executable"):
             release.check_mac(self.root, False, "0.4.0")
 
+    def mac_metadata(self, app, version="0.4.1"):
+        # Synthetic, non-runnable load commands. No Apple tools or signatures.
+        contents = app / "Contents"
+        contents.mkdir(parents=True, exist_ok=True)
+        (contents / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleIdentifier": "jp.shiosai.nextstation", "CFBundleShortVersionString": version,
+            "CFBundleExecutable": "Next Station: Japan", "CFBundlePackageType": "APPL",
+            "CFBundleGetInfoString": "Unity Player version 6000.7.0f1 (fixture)"}))
+        for relative in release.MAC_NATIVE:
+            path = contents / relative
+            path.parent.mkdir(exist_ok=True, parents=True)
+            main = path.name == "Next Station: Japan"
+            load = struct.pack("<II16s16xQQ16x", 0x19, 72, b"__TEXT", 0, 512)
+            load += struct.pack("<II16s16xQQ16x", 0x19, 72, b"__LINKEDIT", 512, 128)
+            load += struct.pack("<III12x", 0x32, 24, 1)
+            if main:
+                load += struct.pack("<IIQQ", 0x80000028, 24, 384, 0)
+            else:
+                name = b"/tmp/generated.bundle" if path.suffix == ".bundle" else b"@loader_path/" + path.name.encode()
+                load += struct.pack("<III12x64s", 13, 88, 24, name)
+            header = struct.pack("<6I8x", 0xfeedfacf, 0x100000c, 0, 2 if main else 6, 4, len(load))
+            image = (header + load).ljust(640, b"\0")
+            if path.name == "libsteam_api.dylib":
+                # Universal plug-in, Intel first, then Apple silicon.
+                fat = struct.pack(">II", 0xcafebabe, 2)
+                fat += struct.pack(">IIIII", 0x1000007, 3, 64, 64, 6)
+                fat += struct.pack(">IIIII", 0x100000c, 0, 128, len(image), 6)
+                image = fat.ljust(128, b"\0") + image
+            path.write_bytes(image)
+            if main:
+                path.chmod(0o755)
+
+    def test_mac_payload_requires_complete_and_correct_arm64_images(self):
+        self.mac_metadata(self.root)
+        def inspect():
+            release.check_mac_payload(self.root, "0.4.1", "6000.7.0f1")
+        inspect()
+        with self.assertRaisesRegex(release.Invalid, "engine"):
+            release.check_mac_payload(self.root, "0.4.1", "6000.7.9f1")
+        for relative in release.MAC_NATIVE:
+            path = self.root / "Contents" / relative
+            image = path.read_bytes()
+            path.unlink()
+            with self.subTest(missing=relative), self.assertRaisesRegex(release.Invalid, "Missing"):
+                inspect()
+            start = 128 if image.startswith(b"\xca\xfe\xba\xbe") else 0
+            for pos, value in ((4, 0x1000007), (12, 1), (36, 0), (32 + 144 + 8, 2)):
+                invalid = bytearray(image)
+                struct.pack_into("<I", invalid, start + pos, value)
+                path.write_bytes(invalid)
+                with self.subTest(file=relative, offset=pos), self.assertRaisesRegex(release.Invalid, "arm64"):
+                    inspect()
+            path.write_bytes(image[:-1])
+            with self.assertRaisesRegex(release.Invalid, "arm64"):
+                inspect()
+            path.write_bytes(image)
+        frameworks = self.root / "Contents/Frameworks"
+        shutil.copyfile(frameworks / "UnityPlayer.dylib", frameworks / "libmonobdwgc-2.0.dylib")
+        with self.assertRaisesRegex(release.Invalid, "arm64"):
+            inspect()
+
+    def test_rehashed_mac_preview_with_unity_data_but_no_player_is_rejected(self):
+        with self.commercial_fixture() as (args, source):
+            release.stage(args)
+            out = args.out
+            base = out / "content/macOS"
+            data = release.player_data(base, release.MAC)
+            shutil.copytree(source, data)
+            self.player_metadata(data, "0.4.1", 2)
+            shutil.copy2(out / "content/Windows/First-journey.txt", base)
+            manifest = out / "manifest.json"
+            meta = json.loads(manifest.read_text())
+            meta["depots"][release.MAC] = "90002"
+            shutil.rmtree(out / "scripts")
+            release.steam_scripts(out / "scripts", meta["appId"], meta["depots"], meta["version"])
+
+            def repack():
+                path = out / release.archive_name(release.MAC, False)
+                with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                    for file in base.rglob("*"):
+                        if file.is_file():
+                            z.write(file, file.relative_to(out / "content").as_posix())
+                meta["files"] = release.hashes(out)
+                meta["archives"][path.name] = release.checksum(path)
+                manifest.write_text(json.dumps(meta))
+                (out / "SHA256SUMS").write_text("".join(
+                    f"{sha}  {name}\n" for name, sha in sorted(meta["archives"].items())))
+
+            repack()
+            with self.assertRaisesRegex(release.Invalid, "Info.plist"):
+                release.review_preview(out)
+            app = base / (release.GAME + ".app")
+            self.mac_metadata(app)
+            repack()
+            release.review_preview(out)
+            (app / "Contents/MacOS/Next Station: Japan").unlink()
+            repack()
+            with self.assertRaisesRegex(release.Invalid, "Missing.*Next Station"):
+                release.verify(out)
+
     def test_commercial_receipt_and_identity_bind_the_game_assembly(self):
         self.native_metadata(self.root)
         with patch.object(release, "ROOT", self.root):
@@ -1476,10 +1576,8 @@ class ReleaseChecks(unittest.TestCase):
                 shutil.copytree(data, mac)
                 self.player_metadata(mac, "0.4.1", target=2)
                 (base / "Licenses").mkdir()
+                self.mac_metadata(base / (release.GAME + ".app"))
                 binary = base / (release.GAME + ".app/Contents/MacOS/Next Station: Japan")
-                binary.parent.mkdir()
-                binary.write_bytes(b"fixture")
-                binary.chmod(0o755)
             for demo in (False, True):
                 args.command = "demo" if demo else "local"
                 args.out = args.builds / ("Test & check ! " + args.command)

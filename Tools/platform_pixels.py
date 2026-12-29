@@ -155,7 +155,26 @@ def compare_platforms(before, after):
 
 
 def compare_liveries(before, after):
-    return _paired_views(before, after, livery=True)
+    report = _paired_views(before, after, livery=True)
+    # These small patches contain only the painted header and the alloy
+    # between the window and the door. Keep the existing sill checks too.
+    # Jump counts describe high-frequency contrast, not a realism score.
+    headers = {}
+    for key in ("M1", "T1", "C1", "I1"):
+        rect = (950, 31, 1042, 114) if key == "M1" else (502, 174, 644, 256)
+        images = []
+        for folder in (before, after):
+            digest = json.loads((folder / "report.json").read_text())["sha256"][key]
+            rgb = _strip(folder / (key + ".png"), rect, digest)
+            width = rect[2]-rect[0]
+            codes = [2*r + 7*g + b for r, g, b in zip(rgb[::3], rgb[1::3], rgb[2::3])]
+            jumps = [abs(v-u) for i, (u, v) in enumerate(zip(codes, codes[1:]), 1) if i % width]
+            images.append({"brightness": _brightness(rgb),
+                           "mean_horizontal_step": sum(jumps)/(10*len(jumps)),
+                           "steps_ge_5": sum(d >= 50 for d in jumps)})
+        headers[key] = {"rect_px": list(rect), "before": images[0], "after": images[1]}
+    report["headers"] = headers
+    return report
 
 
 if __name__ == "__main__":

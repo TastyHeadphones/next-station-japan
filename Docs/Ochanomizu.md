@@ -33,7 +33,7 @@ Turn the pages with the on-screen arrows, **←** and **→**, or the controller
 
 ![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
 
-Page four, **Five places to change trains**, shows one ticket per interchange. Read the middle station in each row to find the walk. The first row is playable in both editions. The full game adds four more places to change on foot. You can already ride through Tokyo Station on the Marunouchi Line in the demo.
+Page four, **Change trains on foot**, shows one ticket per interchange. Read the middle station in each row to find the walk. The first row is playable in both editions. The full game adds four more places to change on foot. You can already ride through Tokyo Station on the Marunouchi Line in the demo. The right side names the onward line. At Ōtemachi look for **C · Chiyoda**, then follow the green rings toward track 5.
 
 ![Five transfer examples on page four. The first row shows Tokyo to Hibiya via Ōtemachi. The four lower rows show the extra walks in the full game.](TransferGuide.png)
 
@@ -53,7 +53,7 @@ The five stations on the right illustrate how the journal counts [29 Tokyo servi
 
 Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The originals stay in the demo. The demo stays offline.
 
-The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs). For 0.7.7, compare the [Mac preview check](../Tools/check_journey11.py) with `Builds/EnamelTest/Cards/report.json`. Expect 51 views at 1920 × 1080, covering the English selector plus three photos, the transfer guide and the details screen in ten languages. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs). For 0.7.8, compare the [Mac preview check](../Tools/check_journey11.py) with `Builds/SatinTest/Cards/report.json`. Expect 51 views at 1920 × 1080, covering the English selector plus three photos, the transfer guide and the details screen in ten languages. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

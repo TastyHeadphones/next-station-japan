@@ -118,12 +118,16 @@ namespace Shiosai
                         }
                         bool location=aboard?Trip.Riding && Trip.Moving && Trip.Speed>0:Trip.Hub!=null;
                         bool mirror=Shader.GetGlobalFloat(aboard?"_SaloonSide":"_ReflectOn")!=0;
+                        // This pan looks into the near Marunouchi windows. The
+                        // other three poses must never inherit a platform image.
+                        bool platformGlass=Shader.GetGlobalFloat("_PlatformAmount")>0;
                         if(draws-before<count || !Silent || !InTokyo || !location || Page!=Page.Ride ||
                            Video.Quality!=level || Video.CrowdLimit!=36 || Screen.width!=1280 || Screen.height!=720 ||
                            QualitySettings.vSyncCount!=0 || Application.targetFrameRate!=-1 ||
+                           platformGlass!=(route=="M" && level>=2) ||
                            (pairs?(LensDistance!=settings.FocusMetres || Time.timeScale!=0):mirror!=(level>0)))
                         {
-                            Debug.LogError($"Timing check failed for {route} {level} with {draws-before} renders, preset {Video.Quality}, rate {Application.targetFrameRate}, mirror {mirror}, location {location}");
+                            Debug.LogError($"Timing check failed for {route} {level} with {draws-before} renders, preset {Video.Quality}, rate {Application.targetFrameRate}, mirror {mirror}, platform glass {platformGlass}, location {location}");
                             Application.Quit(1);
                             yield break;
                         }

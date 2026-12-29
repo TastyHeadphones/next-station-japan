@@ -119,6 +119,7 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 | Original Marunouchi lighting | An October 1956 engineering article documents the Ōtemachi installation. Figure 20 shows continuous rows at the ticket hall, figure 21 shows the platform and figure 22 covers an entrance staircase. It reports 220 lux on the platform under both ceiling heights. [Mitsubishi Electric technical journal, p. 678, figures 20–22](https://www.giho.mitsubishielectric.co.jp/giho/pdf/1956/5610.pdf#page=40) |
 | Chiyoda and connecting passages | The [Chiyoda construction history](https://metroarchive.jp/ebook_chiyodasen/) pp. 559 and 679–680, figure 79 and photo 12, describes a 210 m island 7.4–10 m wide, stairs at the ends and centre, and escalators. The model uses a constant 9.34 m width, derived from the reported area of 1,961.8 m². It uses the documented 5 m Ōtemachi Building passage, 8.2 m link toward Tōzai and roughly 5.6 m north–south concourse. The location and upward direction of the single working escalator are design choices. |
 | Tōzai | The [Tōzai construction history](https://metroarchive.jp/ebook_tozaisen/index_h5.html) pp. 563–564 and 575–576 records a B3 island, B2 circulation, the former bank connection, lacquered tubular columns, aluminium ceiling treatments and granite steps. The game represents the interchange portion of the longer promenade. The [station photo archive](https://metroarchive.jp/otemachi/) includes records from the Tōzai and Chiyoda openings. |
+| Ōte opening | [Figure 11, left diagram on p. 87](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf#page=7) labels the opening at 大手町 大手口 as 500 cm wide. This diagram plots where people looked for directions. The 560 cm annotation on the right belongs to Sukiyabashi. The five-metre measurement applies only at the opening. Its precise alignment to the playable passage is unresolved. |
 | Tōzai west exit | Okuyama and colleagues published [the survey method and observation areas on p. 83](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf/-char/ja#page=3) in 1984. They worked from plans at 1∶200 with entrances, signs and ticket offices marked. [Figures 4–5 on p. 84](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf/-char/ja#page=4) show how pedestrians moved through area 7. Use these for the [west hall comparison](StationCrowds.md#west-hall-comparison). The original plans and survey paths are absent from the game assets. |
 | Tōzai promenade | Tatsuya Edakubo’s [2019 account and annotated section from the Tōzai construction history](https://danro.bar/12743561-2/) show why the passage between the ticket halls dips beneath the Marunouchi tunnel and rises again. The section establishes the crossing. The article’s photographs show the renovated passage. |
 | Mita | The [municipal chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) and the Chiyoda history establish the service and connection. The [current municipal station diagram](https://www.kotsu.metro.tokyo.jp/subway/stations/otemachi.html) provides a later cross-check on the island and levels. Its length, stairs, colours, ticket lanes and fixtures in this model have the least period evidence. |
@@ -176,7 +177,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ### Outside the carriages
 
-In 0.7.7 the [side panels and sills](Coachwork.md) respond to the station lighting. Stand clear of the doorway and follow the length of the train. Try **Balanced** to see grime at the seams, then **High** to add relief to the alloy panels. Use **Settings → Graphics** and hold **Space** or the right trigger to compare the same scene.
+In 0.7.8, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
 
 ### Inside the carriages
 
@@ -211,7 +212,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/EnamelTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/SatinTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -234,6 +235,17 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+**0.7.8 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.89 / 2.76 | 1.17 / 1.59 | 0.85 / 0.98 | 0.85 / 1.01 |
+| Balanced | 4.12 / 4.95 | 2.24 / 3.28 | 1.48 / 1.69 | 1.39 / 1.55 |
+| High | 5.67 / 6.50 | 2.75 / 3.73 | 1.89 / 2.10 | 1.72 / 1.95 |
+| Ultra | 7.30 / 8.77 | 4.28 / 5.57 | 3.41 / 3.64 | 3.20 / 4.27 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/SatinTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 70° field of view through a restart.
 
 **0.7.7 on the development Mac.** The hidden Metal player ran at 1280 × 720 with Busy crowds, the HUD hidden and no frame cap. Each cell gives the median and 95th percentile in milliseconds across 120 intervals after 36 warm-up frames. This test records the time between updates while panning the camera. It includes CPU scheduling and does not establish visible frame rate or sustained performance.
 

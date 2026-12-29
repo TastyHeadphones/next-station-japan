@@ -62,7 +62,7 @@ Use a separate group for this observation in 0.7.1. Keep the preview and the pri
 3. For non-openers, offer the preview after collecting the answer. Keep these observations in a separate column. Use anonymous counts only. A second exposure is useful for legibility, never spontaneous discovery.
 4. In an exploratory group of 30 finishers, revisit placement if fewer than five open it independently. Rework the explanation if fewer than half can name a paid-only experience unaided. If most people can explain the difference and still prefer another free trip, investigate the offer before spending more. Record the sample size and quote no conversion or income estimate from this exercise.
 
-The following 0.7.2 and 0.7.3 protocols cover the earlier fourth photograph. For the current fourth page use the [five-interchange guide check](#five-interchange-guide-in-077). Keep results separate across versions.
+The following 0.7.2 and 0.7.3 protocols cover the earlier fourth photograph. For the current fourth page use the [five-interchange guide check](#five-interchange-guide-in-078). Keep results separate across versions.
 
 ### Four-page preview in 0.7.2
 
@@ -113,11 +113,11 @@ For a 0.7.6 repeat, keep the questions unchanged and record the tested version. 
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
-### Five-interchange guide in 0.7.7
+### Five-interchange guide in 0.7.8
 
 Use a fresh group of 30 first-time finishers and the same two minutes of free choice after ticket 02. Keep the controller and keyboard available. Do not point to the preview, a page number or the details button. A rider can reach the guide with one left arrow from the first photo.
 
-1. Count returns to the ticket book, preview openings, visits to **Five places to change trains**, details openings and starts of another ticket separately over all finishers. Note whether the details opened from a photograph or the guide. A page seen only after a hint goes in a separate tally.
+1. Count returns to the ticket book, preview openings, visits to **Change trains on foot**, details openings and starts of another ticket separately over all finishers. Note whether the details opened from a photograph or the guide. A page seen only after a hint goes in a separate tally.
 2. Ask “Where could you change trains on foot today? What would you gain in the full game?” Listen for Ōtemachi in both editions and four additional walks. Record how many of the [other interchanges](Ochanomizu.md#preview-ticket-11-in-the-demo) the rider can name unaided.
 3. Only after that answer, ask “What could you do at Tokyo Station in each version?” Score recognition of the demo train ride separately from the full game's walking transfer. If a rider thinks that viewing a pictured stamp unlocks a ticket or adds to the journal, count that misunderstanding separately.
 

@@ -41,12 +41,12 @@ Compare matching filenames across versions. The original sets in `Builds/Portrai
 
 In the eight matched floor samples, the 95th percentile of brightness fell from 159–169 to 109–116 on a 0–255 scale. These values describe the captured pixels. The floor became darker overall as well. Check visibility in motion on a real display. The [comparison tool](../Tools/platform_pixels.py) reports changed pixels and nearest-rank percentiles using 20% red, 70% green and 10% blue. See `Builds/PortraitTest/Verification/CarriagePixels.json`. The separate analysis in `Coach.json` reproduced all 48 percentile values and sampled panel shadows and rail contrast.
 
-## Repeat the comparison in 0.7.7
+## Repeat the comparison in 0.7.8
 
-Pair the 0.7.3 reference in `Builds/EnamelTest/Earlier` with the 0.7.7 views in `Builds/EnamelTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/EnamelTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
+Pair the 0.7.3 reference in `Builds/SatinTest/Earlier` with the 0.7.8 views in `Builds/SatinTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/SatinTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
 
-The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/EnamelTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.6 and 0.7.7.
+The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/SatinTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.7 and 0.7.8.
 
 ```sh
-python3 -B Tools/platform_pixels.py Builds/EnamelTest/Earlier Builds/EnamelTest/Saloon
+python3 -B Tools/platform_pixels.py Builds/SatinTest/Earlier Builds/SatinTest/Saloon
 ```

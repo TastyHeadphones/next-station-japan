@@ -103,6 +103,48 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlatformImageFollowsTheNearGlassAndReleasesOnBoarding()
+        {
+            if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)Assert.Ignore("Requires a graphics device");
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                game.Visit(code,"大手町");
+                game.Show(Page.Options);
+                var trip=game.Trip;
+                int side=trip.Side;
+                trip.Yaw=-90*side;
+                game.ApplyVideo(VideoSettings.Preset(2));
+                for(int n=0;n<5;n++)yield return null;
+                Assert.That(Shader.GetGlobalFloat("_PlatformAmount"),Is.GreaterThan(.9f),code);
+                var plane=Shader.GetGlobalVector("_PlatformPane");
+                Assert.AreEqual(side,plane.x,.001f);
+                Assert.AreEqual(-1.4425f,plane.w,.001f);
+                Assert.That(Shader.GetGlobalFloat("_SaloonSide"),Is.Zero);
+                var camera=GameObject.Find("Carriage glass").GetComponent<Camera>();
+                Assert.That(camera.cullingMask & (1<<28),Is.Zero);
+                Assert.IsNull(camera.GetComponent<AudioListener>());
+                CheckImage(camera.targetTexture);
+                trip.Yaw=90*side;
+                for(int n=0;n<4;n++)yield return null;
+                Assert.That(Shader.GetGlobalFloat("_PlatformAmount"),Is.Zero);
+                game.ApplyVideo(VideoSettings.Preset(1));
+                trip.Yaw=-90*side;
+                for(int n=0;n<4;n++)yield return null;
+                Assert.That(Shader.GetGlobalFloat("_PlatformAmount"),Is.Zero);
+                game.ApplyVideo(VideoSettings.Preset(3));
+                for(int n=0;n<4;n++)yield return null;
+                Assert.That(Shader.GetGlobalFloat("_PlatformAmount"),Is.GreaterThan(.9f));
+                Assert.That(trip.Use(),Is.EqualTo(Action.Board));
+                for(int n=0;n<4;n++)yield return null;
+                Assert.That(Shader.GetGlobalFloat("_PlatformAmount"),Is.Zero);
+                Assert.AreEqual(1<<28,camera.cullingMask);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator OtemachiPassageClearsTheRunningTunnelAndAlightingClearsTheMirror()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

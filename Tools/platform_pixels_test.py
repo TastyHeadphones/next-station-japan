@@ -151,7 +151,14 @@ class PlatformPixelsTests(unittest.TestCase):
                 (folder / (key + ".png")).write_bytes(data)
                 meta["sha256"][key] = hashlib.sha256(data).hexdigest()
             report.write_text(json.dumps(meta))
-        views = compare_liveries(before, after)["livery"]
+        report = compare_liveries(before, after)
+        views = report["livery"]
+        self.assertEqual(set(report["headers"]), {"M1", "C1", "T1", "I1"})
+        for patch in report["headers"].values():
+            self.assertEqual(patch["before"]["brightness"]["p50"], 80)
+            self.assertEqual(patch["after"]["brightness"]["p50"], 100)
+            self.assertEqual(patch["after"]["mean_horizontal_step"], 0)
+            self.assertEqual(patch["before"]["steps_ge_5"], 0)
         self.assertEqual(len(views), 8)
         self.assertGreater(views["M1"]["rect_px"][0], 960)
         self.assertLess(views["C1"]["rect_px"][2], 960)

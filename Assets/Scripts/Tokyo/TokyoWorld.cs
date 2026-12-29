@@ -11,12 +11,14 @@ namespace Shiosai
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
         readonly SaloonReflection panes;
-        public bool ReflectPassenger=>panes.Enabled;
+        public bool ReflectPassenger(TokyoTrip trip)=>trip.Riding?panes.Enabled:
+            panes.PlatformEnabled && trip.Hub!=null && trip.Hub.OnPlatform &&
+            Mathf.Abs(trip.TrainZ)<trip.Half+trip.Line.Cars*trip.Line.CarLength*.5f;
         public Vector3 UnderSigns(Vector3 eye)=>complex!=null && complex.Body.gameObject.activeInHierarchy
             ?complex.UnderSigns(eye):eye;
         public void ReflectWindows(TokyoTrip trip,Transform passenger)
         {
-            panes.Draw(train?.CarAt(trip.Feet.z),passenger);
+            panes.Draw(train?.CarAt(trip.Feet.z-trip.TrainZ),passenger,trip.Riding?0:trip.Side);
         }
         bool reflectionsEnabled;
         public void ReflectionQuality(int level)

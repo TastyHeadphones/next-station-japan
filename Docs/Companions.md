@@ -4,9 +4,9 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.7.7
+## A first trip for two in 0.7.8
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.7.7 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.7.8 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -14,7 +14,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 **If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately. If Steam has no passenger count yet, stay in the current ride and retry the invitation.
 
-**Joining a public ride instead?** In standard mode, choose **Find public ride**. The game [checks the room again](Voice.md#check-public-ride-selection-in-077) when you select it. If the last place has gone, choose **Try again** within 90 seconds when a place opens. A search result doesn’t reserve a seat.
+**Joining a public ride instead?** In standard mode, choose **Find public ride**. The game [checks the room again](Voice.md#check-public-ride-selection-in-078) when you select it. If the last place has gone, choose **Try again** within 90 seconds when a place opens. A search result doesn’t reserve a seat.
 
 Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the party controls at the bottom left. The centre ticket tells you which train to board. If a friend is behind or ahead, the companion panel can still tell you to wait, catch up or meet at another station. Full keeps a separate card and more keyboard hints. Each player chooses their own display.
 
@@ -194,7 +194,7 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
-For the 0.7.7 repeat, compare the 41 views and prints in `Builds/EnamelTest/Bench` with the hashes in `Builds/EnamelTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. The separate `BenchImpaired.json` records a headless rehearsal with delayed and dropped packets. It exercised seating without rendering the cards. Both riders agreed on adjacent seats with a 70 ms one-way delay, 20 ms jitter and 133 dropped packets in each direction. These tests use a local network.
+For the 0.7.8 repeat, compare the 41 views and prints in `Builds/SatinTest/Bench` with the hashes in `Builds/SatinTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. The separate `BenchImpaired.json` records a headless rehearsal with delayed and dropped packets. It exercised seating without rendering the cards. Both riders agreed on adjacent seats with a 70 ms one-way delay, 20 ms jitter and 132 guest-to-host and 133 host-to-guest packets dropped. These tests use a local network.
 
 The 0.7.6 repeat saved 41 views and prints in `Builds/DetailTest/Bench`. Their hashes match `Builds/DetailTest/Verification/Bench.json`. Compare the two saved cards with each passenger’s own shutter prompt. The 0.7.5 results are under `Builds/StampTest`. The earlier run is described below.
 

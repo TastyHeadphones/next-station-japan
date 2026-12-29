@@ -66,6 +66,26 @@ namespace Shiosai.Tests
 
         [TestCase(-1)]
         [TestCase(1)]
+        public void WindowLipFacesOutwardAndLeavesTheApertureClear(int side)
+        {
+            var type=Model("ShowaMesh");
+            var trim=(Geometry)Activator.CreateInstance(type,new object[]{null,null});
+            type.GetMethod("WindowSeal").Invoke(trim,new object[]{side,-3f,1.2f});
+            var points=(List<Vector3>)typeof(Geometry).GetField("positions",Instance).GetValue(trim);
+            var normals=(List<Vector3>)typeof(Geometry).GetField("normals",Instance).GetValue(trim);
+            Assert.Greater(points.Count,0);
+            for(int i=0;i<points.Count;i++)
+            {
+                var p=points[i];
+                Assert.That(p.x*side,Is.InRange(1.48f,1.52f));
+                Assert.That(normals[i].x*side,Is.GreaterThan(.1f),"Inverted or degenerate face");
+                Assert.Less(Mathf.Abs(p.z+3),.56f);
+                Assert.IsTrue(Mathf.Abs(p.z+3)>.44f || Mathf.Abs(p.y-1.427f)>.41f);
+            }
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
         public void MetalReturnsStayInsideTheWindowBay(int side)
         {
             var type=Model("ShowaMesh");

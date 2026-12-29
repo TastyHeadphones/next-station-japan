@@ -98,6 +98,9 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
         TEXTURE2D(_TubeMap); float4 _TubeRect,_PlatformSection;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
+        TEXTURE2D(_SaloonImage); SAMPLER(sampler_SaloonImage);
+        float4 _PlatformPane;
+        float _PlatformAmount;
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
         float _KandaTunnel,_KandaOrigin,_Riverside;
@@ -224,6 +227,7 @@ Shader "Showa/Station and rolling stock"
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
             bool paintFace=shell && axis.x*i.relative.x>1.39;
+            bool coachSide=_CarBody>.5 && axis.x*i.relative.x>1.36;
             bool upholstery=f==15 && _CarBody>.5 && i.uv.y>1.5;
             if(upholstery)
             {
@@ -644,6 +648,10 @@ Shader "Showa/Station and rolling stock"
             float3 perturb=u*tangent.x+w*tangent.y;
             n=normalize(n+(_Interchange+_Riverside+_CarBody>0?TransformObjectToWorldDir(perturb,false):perturb));
             float3 r=reflect(-v,n);
+            // The clear coat spans the fine grain below it. Project ceiling
+            // lights with the panel normal or every scratch splits the tube.
+            float3 coatRay=reflect(-v,normalize(i.n));
+            float3 lampRay=coachSide?coatRay:r;
             float rim=pow(1-saturate(dot(n,v)),3);
             float4 st=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_Station0:_Station1;
             float localZ=p.z-st.x;
@@ -762,10 +770,10 @@ Shader "Showa/Station and rolling stock"
             float bright=(gloss+.09*rim)*(1.12-.54*roughness);
             if(f==39)bright*=.29+.71*film;
             float top=lerp(3.13,2.31,inside);
-            float3 hit=p+r*max(0,top-p.y)/max(.04,r.y);
+            float3 hit=p+lampRay*max(0,top-p.y)/max(.04,lampRay.y);
             float strip=lerp(abs(abs(hit.x-centreX)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
-            float fluorescent=softBand(strip,.055+.146*roughness)*(1-.49*smoothstep(.42,.5,abs(frac((hit.z-st.x)/2.7)-.5)));
-            float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
+            float fluorescent=softBand(strip,coachSide?.23:.055+.146*roughness)*(1-.49*smoothstep(.42,.5,abs(frac((hit.z-st.x)/2.7)-.5)));
+            float specular=saturate(lampRay.y*6)*(fluorescent*(coachSide?.24:1.38)+.09)*max(atStop,inside);
             if(_CarBody>.5 && inside>0)
             {
                 // Reflected lights must stay attached to the coach even as the
@@ -1076,10 +1084,12 @@ Shader "Showa/Station and rolling stock"
                     }
                 }
                 float fresnel=(.112+rim*.41);
-                if(_TubeRect.z>0 && _ShowaDetail>=2)fresnel=.118+rim*.42;
+                if(_TubeRect.z>0 && _ShowaDetail>=2)fresnel=.084+rim*.29;
                 if(f==39)fresnel=.065+.39*rim;
                 colour=lerp(colour,refl,fresnel*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }
+            // Carbon rubber is diffuse apart from a soft grazing lobe.
+            if(f==48)colour+=float3(.031,.037,.041)*(.06+rim*.85+.19*saturate(n.y))*ambientOcclusion;
             if(f==2)colour+=.08*env*(1-under)+(.018+.11*rim)*tube;
             if(f==33)
             {
@@ -1115,7 +1125,8 @@ Shader "Showa/Station and rolling stock"
                 // Preserve the base pigment on enamel, give bare metal contrast.
                 float metalWeight=f==17?.86:f==13?.57:.16;
                 float skyward=smoothstep(-.15,.49,r.y);
-                float band=softBand(r.y-.21,.038+roughness*.13);
+                float band=softBand(lampRay.y-.21,coachSide?.14:.038+roughness*.13);
+                if(coachSide)band*=.37;
                 float3 probe=lerp(float3(.052,.041,.032),float3(.19,.213,.223),skyward);
                 probe+=float3(.36,.354,.315)*band;
                 float source=_Interchange>0?1:saturate(atStop+inside+(1-under)*_Day);
@@ -1125,11 +1136,23 @@ Shader "Showa/Station and rolling stock"
                     // Project the platform tubes and warm tile onto the pressed
                     // skin. As the view turns toward the vanishing point the
                     // reflections follow the viewer down the length of the car.
-                    float3 ray=TransformWorldToObjectDir(r,false);
+                    float3 ray=TransformWorldToObjectDir(coatRay,false);
                     float reach=max(.18,abs(ray.x));
-                    float strip=softBand((3.27-uv.y)*reach-1.61*ray.y,.082+.33*roughness);
+                    float strip=softBand((3.27-uv.y)*reach-1.61*ray.y,.22);
                     float pavement=smoothstep(.03,.58,-ray.y);
-                    probe+=atStop*(float3(.73,.72,.63)*strip+float3(.21,.164,.117)*pavement);
+                    probe+=atStop*(float3(.42,.41,.36)*strip+float3(.21,.164,.117)*pavement);
+                    if(_PlatformAmount>0 && abs(dot(float4(i.p,1),_PlatformPane))<.09 &&
+                        dot(i.n,_PlatformPane.xyz)>.98)
+                    {
+                        // Reuse the glass image at a coarser mip for brushed
+                        // aluminium and lacquer. Back off in the dirtier skirt.
+                        float2 rc=GetNormalizedScreenSpaceUV(i.clip);
+                        rc.x=1-rc.x;
+                        float sheen=shellFinish==46?.53:.38;
+                        float blur=(shellFinish==46?4.35:3.41)+2*roughness;
+                        float3 scene=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,rc,blur).rgb;
+                        probe=lerp(probe,.034+min(scene,.94)*.88,_PlatformAmount*sheen);
+                    }
                     if(shellFinish==46)pigment=.87;
                 }
                 if(_CarBody>.5 && f==17 && inside>0)

@@ -15,6 +15,8 @@ Shader "Showa/Laminated glass"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
         float4 _Haze,_Zenith,_Showa;
         float _Wet,_Snow,_ShowaDetail,_Day,_SaloonSide;
+        float4 _PlatformPane;
+        float _PlatformAmount;
         TEXTURE2D(_SaloonImage); SAMPLER(sampler_SaloonImage);
         struct V {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float3 local:TEXCOORD2;};
         V Vert(float3 p:POSITION,float3 n:NORMAL)
@@ -89,6 +91,25 @@ Shader "Showa/Laminated glass"
                 float3(1.14,1.1,.92)*ceiling*(.4+.6*inside)+shine*1.7+trail*.063;
             float alpha=.079+fresnel*.61+.145*ceiling+.26*drop+.09*trail;
             float localX=TransformWorldToObjectDir(normal).x;
+            // The moving leaf sits 72 mm behind the fixed sash. Only apply
+            // this image to the near glass, never to the opposite train.
+            if(_PlatformAmount>0 && abs(dot(float4(i.p,1),_PlatformPane))<.09 &&
+                dot(normal,_PlatformPane.xyz)>.98)
+            {
+                float2 uv=GetNormalizedScreenSpaceUV(i.pos);
+                uv.x=1-uv.x;
+                float3 primary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv,.54).rgb;
+                float2 shift=TransformWorldToViewDir(normal).xy*.004;
+                float3 secondary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv+shift,1.23).rgb;
+                float3 reflected=lerp(primary,secondary,.26)*float3(.78,.94,.96);
+                // Preserve transmission through both faces even at a grazing
+                // angle. A faint green cast collects by the meeting rail.
+                float gasket=exp2(-abs(i.local.y-1.477)*45);
+                float a=.177+.51*fresnel+.046*gasket;
+                float3 body=reflected*(.079+.57*fresnel)+float3(.002,.005,.005);
+                tint=lerp(tint,body/a,_PlatformAmount);
+                alpha=lerp(alpha,a,_PlatformAmount);
+            }
             float side=saturate(-localX*_SaloonSide)*inside;
             if(side>0)
             {

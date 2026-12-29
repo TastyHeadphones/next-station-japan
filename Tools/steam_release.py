@@ -32,6 +32,10 @@ PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
                 "steam-playtest": "NSJ_STEAM_PLAYTEST_APP_ID"}
 WIN, MAC = "Windows", "macOS"
+MAC_EXECUTABLE = "Next Station: Japan"
+MAC_NATIVE = ("MacOS/" + MAC_EXECUTABLE, "PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
+              "Frameworks/UnityPlayer.dylib", "Frameworks/libmonobdwgc-2.0.dylib",
+              "PlugIns/lib_burst_generated.bundle")
 DEPOT_VARIABLE = {
     "steam": {WIN: "NSJ_WINDOWS_DEPOT", MAC: "NSJ_MAC_DEPOT"},
     "steam-demo": {WIN: "NSJ_DEMO_WINDOWS_DEPOT", MAC: "NSJ_DEMO_MAC_DEPOT"},
@@ -406,17 +410,90 @@ def check_mac_languages(app, info, demo):
                 f"Incorrect or missing Mac localization for {code}")
 
 
-def check_mac(app, commercial, version, demo=False):
-    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    require(info.get("CFBundleIdentifier") == "jp.shiosai.nextstation", "Unexpected Mac bundle identifier")
+def mac_info(app, version):
+    info = plistlib.loads(nonempty(app / "Contents/Info.plist").read_bytes())
+    require(isinstance(info, dict) and info.get("CFBundleIdentifier") == "jp.shiosai.nextstation",
+            "Unexpected Mac bundle identifier")
     require(info.get("CFBundleShortVersionString") == version, "Mac version does not match the project")
-    require(info.get("CFBundleExecutable") == "Next Station: Japan", "Unexpected Mac executable")
+    require(info.get("CFBundleExecutable") == MAC_EXECUTABLE, "Unexpected Mac executable")
+    return info
+
+
+def check_mac_image(path):
+    """Check the loadable arm64 slice without running lipo, codesign or the player."""
+    problem = f"Invalid or incomplete Mac arm64 image in {path}"
+    arm64 = 0x0100000C
+    with nonempty(path).open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as image:
+        base, size = 0, len(image)
+        # Universal binaries (currently the Steam plug-in) use big-endian
+        # slice tables. Segment offsets below are relative to the slice.
+        if image[:4] in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+            entry = struct.Struct(">IIIII" if image[3] == 0xbe else ">IIQQII")
+            require(size >= 8, problem)
+            count = struct.unpack_from(">I", image, 4)[0]
+            table = 8 + count * entry.size
+            require(0 < count <= 64 and table <= size, problem)
+            found = []
+            for i in range(count):
+                cpu, _, offset, length, *_ = entry.unpack_from(image, 8 + i * entry.size)
+                require(table <= offset and length > 0 and offset + length <= size, problem)
+                if cpu == arm64:
+                    found.append((offset, length))
+            require(len(found) == 1, problem)
+            base, size = found[0]
+
+        require(size >= 32, problem)
+        magic, cpu, _, kind, count, length = struct.unpack_from("<6I", image, base)
+        main = path.name == MAC_EXECUTABLE
+        require(magic == 0xfeedfacf and cpu == arm64 and kind == (2 if main else 6)
+                and 8 * count <= length <= size - 32, problem)
+        cursor, end = base + 32, base + 32 + length
+        text = link = identity = mac = False
+        for _ in range(count):
+            require(cursor + 8 <= end, problem)
+            command, span = struct.unpack_from("<II", image, cursor)
+            require(span >= 8 and span % 8 == 0 and cursor + span <= end, problem)
+            if command == 0x19:  # LC_SEGMENT_64
+                require(span >= 72, problem)
+                name = image[cursor+8:cursor+24].rstrip(b"\0")
+                start, length = struct.unpack_from("<QQ", image, cursor + 40)
+                require(start + length <= size, problem)
+                if name == b"__TEXT":
+                    text = start == 0 and length >= end - base
+                if name == b"__LINKEDIT":
+                    link = start >= end - base and length > 0
+            elif command == 0x32:  # LC_BUILD_VERSION, PLATFORM_MACOS
+                mac = span >= 24 and struct.unpack_from("<I", image, cursor + 8)[0] == 1
+            elif main and command == 0x80000028:  # LC_MAIN
+                identity = span >= 24 and 0 < struct.unpack_from("<Q", image, cursor + 8)[0] < size
+            elif not main and command == 0x0d:  # LC_ID_DYLIB
+                require(span >= 24, problem)
+                offset = struct.unpack_from("<I", image, cursor + 8)[0]
+                require(24 <= offset < span, problem)
+                name = image[cursor+offset:cursor+span].split(b"\0", 1)[0].split(b"/")[-1]
+                # Burst embeds a generated temporary filename in its install name.
+                identity = name.endswith(b".bundle") if path.suffix == ".bundle" else name == path.name.encode()
+            cursor += span
+        require(cursor == end and text and link and mac and identity, problem)
+
+
+def check_mac_payload(app, version, engine):
+    """Portable verification for a reviewed preview or an archived rollback."""
+    info = mac_info(app, version)
+    require(info.get("CFBundlePackageType") == "APPL" and
+            str(info.get("CFBundleGetInfoString", "")).startswith(f"Unity Player version {engine} ("),
+            "Mac app type or Unity engine mismatch")
+    for relative in MAC_NATIVE:
+        check_mac_image(app / "Contents" / relative)
+
+
+def check_mac(app, commercial, version, demo=False):
+    info = mac_info(app, version)
     check_mac_languages(app, info, demo)
     binary = nonempty(app / "Contents/MacOS" / info["CFBundleExecutable"])
     require(os.access(binary, os.X_OK), "Missing Mac executable bit")
-    for file in [binary, app / "Contents/PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
-                 app / "Contents/Frameworks/UnityPlayer.dylib", app / "Contents/Frameworks/libmonobdwgc-2.0.dylib",
-                 app / "Contents/PlugIns/lib_burst_generated.bundle"]:
+    for relative in MAC_NATIVE:
+        file = app / "Contents" / relative
         require("arm64" in run("/usr/bin/lipo", "-archs", nonempty(file)).decode().split(),
                 f"Apple silicon support missing in {file}")
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
@@ -934,7 +1011,7 @@ def check_archive(path, platform, files, qa):
                     if os.name == "posix":
                         require(mode & 0o111 == source.stat().st_mode & 0o111,
                                 f"ZIP executable bits differ from depot for {name}")
-                    if name == f"macOS/{GAME}.app/Contents/MacOS/Next Station: Japan":
+                    if name == f"macOS/{GAME}.app/Contents/MacOS/{MAC_EXECUTABLE}":
                         require(mode & stat.S_IXUSR, "Mac player lost execute permission")
                 with z.open(entry) as f:
                     require(stream_checksum(f) == expected[name], f"ZIP data differs from depot for {name}")
@@ -1043,6 +1120,8 @@ def verify(out, reviewed_preview=None):
         engine = player_identity(data, platform, metadata["version"], packaged=True)
         if platform == WIN:
             check_windows(base, engine)
+        else:
+            check_mac_payload(base / (GAME + ".app"), metadata["version"], engine)
         modules[platform] = check_edition(data, platform, app, demo, playtest, metadata["version"])
     if MAC in platforms:
         check_paired_players(content, modules)

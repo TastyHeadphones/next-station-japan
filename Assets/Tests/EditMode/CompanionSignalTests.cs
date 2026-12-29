@@ -127,6 +127,76 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void TrackFiveDisplaysSoloChoiceUntilTheOtherDoorReportsAgain()
+        {
+            route=journal.Tickets[1];
+            trip=Origin(route);
+            Set("Trip",trip);
+            Set("CurrentTicket",new TransferRun(route,trip));
+            Use(Action.Board);
+            trip.SyncTo(trip.RunStart+route.First.Timetable.Duration(route.Origin,route.FirstDirection)+5);
+            game.CurrentTicket.Observe(trip);
+            Use(Action.Leave);
+            Assert.AreEqual(TransferPhase.Walk,game.CurrentTicket.Phase);
+            var hub=trip.Hub;
+            void Walk(float x,float z)
+            {
+                Vector3 step=new Vector3(x,hub.Position.y,z)-hub.Position;
+                trip.Yaw=Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg-hub.Bearing;
+                int ticks=Mathf.CeilToInt(step.magnitude/.17f);
+                for(int i=0;i<ticks;i++)
+                {
+                    trip.Walk(Vector2.up,step.magnitude/ticks);
+                    game.CurrentTicket.Observe(trip);
+                }
+            }
+            Walk(205.88f,hub.Position.z);
+            Walk(205.88f,183);
+            Walk(172,183);
+            Walk(30,183);
+            Walk(30,96);
+            Walk(.61f,96);
+            Walk(.61f,75.7f);
+            Walk(3.52f,75.7f);
+            Walk(3.52f,67.67f);
+            Assert.AreEqual(TransferPhase.BoardSecond,game.CurrentTicket.Phase);
+            Assert.AreEqual(5,game.CurrentTicket.BoardingTrack);
+
+            // The local doors open before we receive the host's next pose.
+            double arrival=trip.RunStart+trip.Line.Timetable.Interval;
+            trip.SyncTo(arrival-10);
+            var peer=TokyoPresence.Describe(trip);
+            peer.feet.z=72.33f;
+            peer.ticket=2;
+            Assert.IsTrue(TokyoPresence.OnPlatform(game.Network1980,peer));
+            Peer("Pose",peer);
+            Peer("Seen",true);
+            Age(0);
+            Assert.AreEqual(PlatformCue.Arriving,game.TicketPlatform);
+            trip.SyncTo(arrival+3);
+            Age(13);
+            Assert.IsFalse(TokyoPresence.SameTrain(TokyoPresence.Describe(trip),peer));
+            Assert.AreEqual(Action.Board,trip.Prompt);
+            Assert.IsTrue(game.CompanionSignalLost);
+            Assert.IsNull(game.CompanionStatusKey);
+            Assert.IsTrue(game.CanBoardSeparately);
+            Assert.IsTrue(game.SuppressDoorPrompt);
+            Assert.AreEqual(PlatformCue.Hold,game.TicketPlatform);
+
+            peer.arrival=arrival;
+            Peer("Pose",peer);
+            Age(0);
+            Assert.IsTrue(TokyoPresence.SameTrain(TokyoPresence.Describe(trip),peer));
+            Assert.IsFalse(game.CompanionSignalLost);
+            Assert.AreEqual("pairReady",game.CompanionStatusKey);
+            Assert.AreEqual(5,game.ConnectionTrack);
+            Assert.AreEqual(DepartureCue.Board,game.Connection);
+            Assert.AreEqual(PlatformCue.Board,game.TicketPlatform);
+            Assert.IsFalse(game.CanBoardSeparately);
+            Assert.IsFalse(game.SuppressDoorPrompt);
+        }
+
+        [Test]
         public void LostSignalCannotTrapThePassengerOrSuppressAScheduledExit()
         {
             Publish(11);
