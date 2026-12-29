@@ -38,6 +38,7 @@ def run(work, unity, output):
     if records[:-1] != ['[WindowTest] Doors '+step+' verified' for step in STEPS]:
         raise RuntimeError('Missing or unexpected boarding observation')
     expected = {f'door{step}-{code}.png' for step in STEPS for code in CODES}
+    expected.update(f'{mode}-{code}.png' for mode in ('transfer', 'full') for code in CODES)
     expected.update(f'{view}{n}-en.png' for view in ('near', 'correct') for n in (2, 5))
     expected.update(f'{direction}-en.png' for direction in ('west', 'east', 'south'))
     hashes = {p.name: verify_png(p, True) for p in sorted(images.glob('*.png'))}
@@ -51,7 +52,7 @@ def run(work, unity, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--captures', type=Path, required=True, help='New local folder for 77 PNGs and report')
+    parser.add_argument('--captures', type=Path, required=True, help='New local folder for 97 PNGs and report')
     parser.add_argument('--unity', type=Path)
     args = parser.parse_args()
     if sys.platform != 'darwin' or args.captures.exists():

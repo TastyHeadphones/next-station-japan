@@ -12,6 +12,9 @@ namespace Shiosai
         const int Mint=0x83f2d2, Paper=0xfffdf5, Navy=0x0b2232, Fog=0xcbdadc;
         float width,height,scale;
         bool resetFocus;
+        // This is a local display preference. Older installs have no entry.
+        const string RideHudKey="CompactHud";
+        public bool CompactHud { get; set; }=true;
         readonly string[] verbs = {"","buy","enter","exit","board","leave","sit","stand","stamp"};
         string L(string key) => Text[key];
         string NameAt(int index) => Text.Station(index);
@@ -20,6 +23,7 @@ namespace Shiosai
         string LocalTime => TimeSpan.FromHours(TimeOfDay).ToString(@"hh\:mm");
         void PrepareHud()
         {
+            CompactHud=PlayerPrefs.GetInt(RideHudKey,1)!=0;
             body=Resources.Load<Font>("Shiosai550");
             display=Resources.Load<Font>("Shiosai800");
             shade=new Texture2D(128,1,TextureFormat.RGBA32,false,false);
@@ -159,17 +163,26 @@ namespace Shiosai
             }
             if(Page==Page.Options)
             {
-                if(Row("language",Words.Names[Text.Current],x,y)) Show(Page.Languages);
-                if(Row("time",L(Atmosphere.Hours[Hour]),x,y+64,!SharedClock))Hour=(Hour+1)%4;
-                if(Row("weather",L(Atmosphere.Skies[Weather]),x,y+128,!SharedClock))Weather=(Weather+1)%4;
-                if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!SharedClock))Season=(Season+1)%4;
-                if(Silent)SilentRow("volume",x,y+256);
-                else if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))
+                // Eight rows above Graphics. The default gamepad cursor lands
+                // on Ride HUD, clear of the sound control in either launch mode.
+                const int step=56;
+                if(Row(L("language"),Words.Names[Text.Current],x,y)) Show(Page.Languages);
+                if(Row(L("time"),L(Atmosphere.Hours[Hour]),x,y+step,!SharedClock))Hour=(Hour+1)%4;
+                if(Row(L("weather"),L(Atmosphere.Skies[Weather]),x,y+2*step,!SharedClock))Weather=(Weather+1)%4;
+                if(Row(L("season"),L(Atmosphere.Seasons[Season]),x,y+3*step,!SharedClock))Season=(Season+1)%4;
+                if(Row(L("rideHud"),L(CompactHud?"hudCompact":"hudFull"),x,y+4*step))
+                {
+                    CompactHud=!CompactHud;
+                    PlayerPrefs.SetInt(RideHudKey,CompactHud?1:0);
+                    PlayerPrefs.Save();
+                }
+                if(Silent)SilentRow("volume",x,y+5*step,50);
+                else if(Row(L("volume"),Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+5*step))
                     VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
-                if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
-                if(Row("myPassenger","",x,y+384)) Show(Page.Passenger);
-                Box(x+407,y+395,34,34,Palette[Coat],1,17);
-                if(Button(L("graphics"),x,y+448,492,54))Show(Page.Graphics);
+                if(Row(L("look"),Look.ToString("F2")+"×",x,y+6*step)) Look=Look>=2 ? .5f:Look+.25f;
+                if(Row(L("myPassenger"),"",x,y+7*step)) Show(Page.Passenger);
+                Box(x+407,y+7*step+8,34,34,Palette[Coat],1,17);
+                if(Button(L("graphics"),x,y+8*step,492,54))Show(Page.Graphics);
             }
             if(Page==Page.Languages)
                 for(int i=0;i<10;i++)
@@ -179,17 +192,19 @@ namespace Shiosai
             if(Page!=Page.Pause && Button(L("back"),x,y+519,492,53,false,"‹")) Back();
         }
 
-        void SilentRow(string key,float x,float y)
+        void SilentRow(string key,float x,float y,float h=54)
         {
-            Box(x,y,492,54,Navy,.92f,13);
-            Write(L(key),x+21,y,300,54,20,Fog,true);
-            Right(L("off"),x+329,y,142,54,18,Fog);
+            Box(x,y,492,h,Navy,.92f,13);
+            Write(L(key),x+21,y,300,h,20,Fog,true);
+            Right(L("off"),x+329,y,142,h,18,Fog);
         }
 
-        bool Row(string key,string value,float x,float y,bool enabled=true)
+        bool Row(string label,string value,float x,float y,bool enabled=true)
         {
-            bool pressed=Button(L(key),x,y,492,54,false,enabled?"›":"");
-            Right(value,x+235,y,206,54,18,enabled?Mint:Fog);
+            bool pressed=Button("",x,y,492,50,false,enabled?"›":"");
+            // Fit translated labels and values independently.
+            Write(label,x+21,y,string.IsNullOrEmpty(value)?372:206,50,21,Paper,true);
+            Right(value,x+235,y,206,50,18,enabled?Mint:Fog);
             return enabled && pressed;
         }
 

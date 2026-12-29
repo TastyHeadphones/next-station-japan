@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.6.7
+## A first trip for two in 0.6.8
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -13,6 +13,8 @@ Two people can agree to see each other’s direction and distance during a group
 3. **Both** — Start transfer ticket **02**. Hosting from the title in **Private trip for two** starts it for the host. The guest can choose **Host’s ticket 02 → Start journey**. On a standard Tokyo ride, each person can use **K → 02 → Start journey**. Check that both screens show 東京 Tokyo on the red Marunouchi Line. Stay on the platform until you find each other.
 
 **If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place.
+
+Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the party controls at the bottom left. The centre ticket tells you which train to board. If a friend is behind or ahead, the companion panel can still tell you to wait, catch up or meet at another station. Full keeps a separate card and more keyboard hints. Each player chooses their own display.
 
 ### Find each other
 
@@ -35,7 +37,11 @@ Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi*
 
 **Local passenger numbers.** In local tests your number is next to the room count. Use the other number to recognize your companion above their head and in the group list. The host assigns short labels such as P01 and P02. A returning anonymous connection can receive a different label. The [label tests](../Assets/Tests/EditMode/RideLabelsTests.cs) cover 16 people, replacements, name collisions and host changes. Labels apply only inside the local room. Steam sessions keep Steam names.
 
+**Your ticket has no transfer deadline.** The clock returns when you reach the right track. If a train is leaving, take the next one. In Compact the extra boarding card disappears when your ticket already gives the same instruction. Your companion’s name, direction and distance remain visible while they are nearby.
+
 **Read the departure timer before boarding.** The time of day advances ten times as fast as wall time. Train countdowns use elapsed seconds. While the train is stopped, the bar under **Departs in** shrinks and turns orange-red with fewer than five seconds left. The doors close before zero. If they shut between you, the person left behind should take the next train. **Arrives in** counts down to the arriving train or, aboard, to your next stop.
+
+In Steam sessions a name may arrive after the player. [Roster checks](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover delayed names, changes, and a seat reused by a different account. On two Steam accounts, confirm the group list and companion panel both refresh without reconnecting. Repeat with text filtering enabled and with a blocked passenger. This live check remains open.
 
 ## Start on the same platform
 
@@ -104,7 +110,7 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.6.7, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+For 0.6.8, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 

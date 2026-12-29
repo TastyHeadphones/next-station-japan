@@ -34,7 +34,7 @@ namespace Shiosai.NetworkLab
                         language.SetValue(game.Text,index);
                         yield return null;
                         yield return CompanionFrame(n==0?"second-hall":"second-hall-"+code,Page.Ride);
-                        Check(HudVisible() && game.Text.Current==index && game.Connection==DepartureCue.Change &&
+                        Check(HudVisible() && game.GuidingTransfer && !game.ShowTrainClock && game.Text.Current==index && game.Connection==DepartureCue.Change &&
                             game.ConnectionTrack==5 && Trip.InPassage && Trip.Hub.Level==1 &&
                             ticket.Phase==TransferPhase.Walk && journal.TicketCount==0,"meeting board "+code);
                         Mark(role+".study.hall."+code,game.Text["pairMeet"]);
@@ -86,7 +86,7 @@ namespace Shiosai.NetworkLab
                 string code=Words.Codes[game.Text.Current];
                 string text=(string)formatter.Invoke(null,new object[]{Trip.Remaining});
                 double now=game.RailTime;
-                Check(HudVisible() && code==(host?"en":"ja") && ticket.Phase==TransferPhase.RideSecond &&
+                Check(HudVisible() && game.ShowTrainClock && code==(host?"en":"ja") && ticket.Phase==TransferPhase.RideSecond &&
                     game.CurrentTicket==ticket && Trip.Stop.Name=="二重橋前" && Trip.Next.Name=="日比谷" &&
                     Trip.Line.Code=="C" && Trip.Direction==1 && Trip.Shared && Trip.Riding &&
                     Trip.RunStart==dwellStart && Trip.Dwell==31 && Trip.Moving==departed &&
@@ -102,7 +102,7 @@ namespace Shiosai.NetworkLab
             {
                 bool open=expected==PlatformCue.Board;
                 string code=Words.Codes[game.Text.Current];
-                Check(HudVisible() && code==(host?"en":"ja") && game.TicketPlatform==expected &&
+                Check(HudVisible() && game.ShowTrainClock && code==(host?"en":"ja") && game.TicketPlatform==expected &&
                     Trip.Hub==hub && Trip.Shared && hub.OnPlatform && !Trip.Riding && Trip.Direction==1 &&
                     Trip.Line.Code=="C" && Trip.Stop.Name=="大手町" && game.ConnectionTrack==5 && ticket.BoardingTrack==5 &&
                     Trip.Moving!=open && Trip.Boarding==open && (Trip.Prompt==Action.Board)==open &&
@@ -180,6 +180,8 @@ namespace Shiosai.NetworkLab
                     $"blocked at {actual} on the way to {x}, {z}");
             }
 
+            Check(game.CompactHud && game.GuidingTransfer && !game.ShowTrainClock &&
+                !Trip.InPassage && hub.OnPlatform,"no deadline for the transfer after alighting");
             // Follow the printed route through the building passage and
             // take the north Chiyoda stairs, rather than the south detour.
             yield return WalkTo(205.88f,hub.Position.z);

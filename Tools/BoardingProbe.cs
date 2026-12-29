@@ -68,7 +68,7 @@ namespace Shiosai
 
             IEnumerator Doors(PlatformCue cue)
             {
-                Check(TicketPlatform==cue && CurrentTicket.BoardingTrack==5 && !CurrentTicket.WrongWay &&
+                Check(ShowTrainClock && TicketPlatform==cue && CurrentTicket.BoardingTrack==5 && !CurrentTicket.WrongWay &&
                     !Trip.InPassage && !Trip.Riding && !Trip.Shared && Trip.Line.Code=="C","state "+cue);
                 for(int i=0;i<Words.Codes.Length;i++)
                 {
@@ -107,7 +107,23 @@ namespace Shiosai
                 }
                 Check(Trip.Use()==Action.Leave,"leave");
                 ObserveTicket();
-                Check(CurrentTicket.NeedsTransferWalk,"transfer");
+                Check(GuidingTransfer && !ShowTrainClock && !Trip.InPassage,"transfer");
+                if(n==2)
+                {
+                    bool original=CompactHud;
+                    for(int i=0;i<Words.Codes.Length;i++)
+                    {
+                        Text.Choose(i);
+                        CompactHud=true;
+                        yield return Frame("transfer");
+                        Check(!ShowTrainClock && GuidingTransfer && Page==Page.Ride,"compact transfer");
+                        CompactHud=false;
+                        yield return Frame("full");
+                        Check(!ShowTrainClock && GuidingTransfer && Page==Page.Ride,"full transfer");
+                    }
+                    Text.Choose(0);
+                    CompactHud=original;
+                }
                 var p=Trip.Hub.Position;
                 if(n==2)
                 {
@@ -130,9 +146,9 @@ namespace Shiosai
                 yield return Frame("near"+n);
                 Check(ViewingPlan && stationPlan!=null && trail.Count>1 && trail[0]==Trip.Hub.PlanPosition &&
                     (trail[0]-trail[^1]).magnitude<26 && CurrentTicket.WrongWay &&
-                    CurrentTicket.NeedsTransferWalk && TicketPlatform==PlatformCue.None,"wrong edge");
+                    GuidingTransfer && !ShowTrainClock && TicketPlatform==PlatformCue.None,"wrong edge");
                 Walk(sign*3.52f,25);Walk(-sign*3.52f,25);
-                Check(!CurrentTicket.WrongWay && !CurrentTicket.NeedsTransferWalk &&
+                Check(!CurrentTicket.WrongWay && !GuidingTransfer && ShowTrainClock &&
                     CurrentTicket.BoardingTrack==(n==2?5:6),"right edge");
                 yield return Frame("correct"+n);
                 ProbePlan=false;

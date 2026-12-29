@@ -91,6 +91,28 @@ namespace Shiosai
             };
         }
 
+        public static string PassengerName(string raw)
+        {
+            string name=RideSession.Clean(raw);
+            if(name.Length==0 || name=="[unknown]")return "Passenger";
+            return name.Length>24?name.Substring(0,24):name;
+        }
+
+        // Steam can supply the first display name after the reliable
+        // introduction. A connection ID can be reused after a handoff.
+        public static bool RefreshPersona(ref Introduction passenger,PersonaStateChange_t change,
+            Func<CSteamID,string> lookup,Func<string,ulong,bool,string> filter)
+        {
+            const EPersonaChange nameFlags=EPersonaChange.k_EPersonaChangeName |
+                EPersonaChange.k_EPersonaChangeNameFirstSet;
+            ulong user=change.m_ulSteamID;
+            if(user==0 || passenger.user!=user || (change.m_nChangeFlags & nameFlags)==0)return false;
+            string name=lookup(new CSteamID(user));
+            if(string.IsNullOrWhiteSpace(name) || name=="[unknown]")return false;
+            passenger.name=PassengerName(filter(PassengerName(name),user,true));
+            return true;
+        }
+
         public static bool ReleaseAppMatches(byte[] configured,uint active)
         {
             if(active==0 || active==480 || configured==null || configured.Length>10)return false;

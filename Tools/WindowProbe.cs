@@ -137,6 +137,19 @@ namespace Shiosai
             Application.Quit(0);
         }
 
+        bool pressHudRow;
+
+        // Use the real menu cursor and the row's ordinary button handler in
+        // this hidden window. Never synthesize host keyboard or pointer input.
+        void ProbeHudRow()
+        {
+            if(!pressHudRow || Page!=Page.Options || Event.current.type!=EventType.Layout)return;
+            pressHudRow=false;
+            menuPad.Enter(Page,MenuCanvas,true);
+            menuPad.Tick(MenuCanvas,.02f,Vector2.zero,Vector2.zero,0,true,false);
+            dispatchPad=true;
+        }
+
         IEnumerator NativeWindowTest(bool restart)
         {
             yield return new WaitForSecondsRealtime(1.5f);
@@ -148,6 +161,28 @@ namespace Shiosai
             }
             void Fail(string step){Report("FAIL "+step);Application.Quit(1);}
             Show(Page.Options);
+            if(restart && (CompactHud || PlayerPrefs.GetInt(RideHudKey,1)!=0))
+            {
+                Fail("full HUD after restart");
+                yield break;
+            }
+            // Always change the preference before quitting. A previous
+            // interrupted trial may already have saved the full layout.
+            if(!restart && !CompactHud)
+            {
+                pressHudRow=true;
+                yield return new WaitForEndOfFrame();
+                if(!CompactHud){Fail("reset HUD");yield break;}
+            }
+            pressHudRow=true;
+            yield return new WaitForEndOfFrame();
+            if(pressHudRow || Page!=Page.Options || CompactHud!=restart ||
+                PlayerPrefs.GetInt(RideHudKey,-1)!=(restart?1:0))
+            {
+                Fail("HUD selection");
+                yield break;
+            }
+            Report(restart?"Full HUD loaded, Compact restored":"Full HUD selected");
             Show(Page.Graphics);
             var before=ReadDisplay();
             var original=new Vector2Int(1280,720);

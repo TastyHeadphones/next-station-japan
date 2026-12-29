@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.6.8
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -19,6 +19,11 @@ platform. When a train leaves, the clock counts down to the next one.
 Red lamps come on as the doors slide open. Walk to a doorway and press
 E or A when Board train appears. Stay aboard at Nijūbashimae and get
 off at Hibiya.
+
+Open Settings → Ride HUD (Tokyo) to switch between Compact and Full.
+Compact is the default. Your choice is saved on this device.
+In both modes, the train countdown stays hidden during a guided walk
+until you reach the correct platform edge for your train.
 
 One stop with a paper ticket
 

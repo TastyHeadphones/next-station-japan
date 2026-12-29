@@ -175,6 +175,53 @@ namespace Shiosai
             Write(L("complete")+"     "+Rider.Journeys,x,y+512,452,43,17,Fog);
         }
 
+        // From alighting through the last platform crossing, the local
+        // timetable belongs to a different service than the one we want.
+        public bool GuidingTransfer=>InTokyo && Trip is {Riding:false,Transfer:not null} &&
+            TicketActive && CurrentTicket.NeedsTransferWalk;
+        public bool ShowTrainClock=>InTokyo && Trip!=null && !ReadingMap && !Trip.InPassage && !GuidingTransfer;
+
+        void CityShortcuts(bool walking)
+        {
+            float bottom=height-72;
+            var t=Trip;
+            bool pad=UnityEngine.InputSystem.Gamepad.current!=null;
+            bool reverse=t.Transfer==null && !t.Riding && t.Line.Neighbour(t.Index,-t.Direction)>=0;
+            if(CompactHud)
+            {
+                // Leave the lower left to the party bar and the centre
+                // to contextual actions and the unfolded paper ticket.
+                float space=Mathf.Min(422,width*.5f-264);
+                if(!online)
+                {
+                    Box(26,bottom,space,46,Charcoal,.83f,4);
+                    Center("M   "+L("atlas")+"      "+(pad?"C / L3":"C")+"   "+L(Printing?"printing":"album")+
+                        "      ESC   "+L("menu"),37,bottom,space-22,46,16,Linen,false);
+                }
+                string keys=t.Hub!=null && !t.Riding && !recording?(pad?"N / D-pad ↓":"N")+"   "+L("holdPlan"):
+                    t.Seated?(pad?"B / D-pad ↑":"B")+"   "+L("holdMap"):"TAB   "+L("camera");
+                if(reverse)keys+="      R   "+L("reverse");
+                if(!walking && !SharedClock)keys+="      F   "+L("advance");
+                else if(online)keys+="      ESC   "+L("menu");
+                Box(width-26-space,bottom,space,46,Charcoal,.83f,4);
+                Center(keys,width-15-space,bottom,space-22,46,16,Linen,false);
+                return;
+            }
+            if(t.Hub!=null && !t.Riding)PlanHint();
+            if(t.InPassage)return;
+            Box(26,bottom,572,46,Charcoal,.83f,4);
+            Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
+            CameraHint(606,bottom,192,46,false);
+            string right=(SharedClock || walking?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
+            Box(width-445,bottom,419,46,Charcoal,.83f,4);
+            Center(right,width-433,bottom,395,46,16,Linen,false);
+            if(t.Riding && t.Seated)
+            {
+                Box(width-445,bottom-52,419,42,Charcoal,.88f,5);
+                Center((pad?"B  /  D-pad ↑":"B")+"    "+L("holdMap"),width-439,bottom-52,407,42,17,Linen,true);
+            }
+        }
+
         void CityHud()
         {
             var t=Trip;
@@ -190,8 +237,10 @@ namespace Shiosai
             }
             TicketHud();
             FareHud();
-            if(t.Hub!=null && !t.Riding){WalkHud();PlanHint();}
-            if(t.InPassage)
+            if(t.Hub!=null && !t.Riding && (!CompactHud || !TicketActive || walkingTour))WalkHud();
+            bool walking=!ShowTrainClock;
+            CityShortcuts(walking);
+            if(walking)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
                 Write((t.Kanda==null?"B":"")+t.Transfer.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
@@ -199,36 +248,25 @@ namespace Shiosai
                 if(noticeUntil>Time.unscaledTime)Banner(L(notice));
                 return;
             }
-            Box(26,26,352,94,Charcoal,.88f,5);
-            Box(26,26,7,94,l.Colour);
+            int h=CompactHud?76:94;
+            Box(26,26,352,h,Charcoal,.88f,5);
+            Box(26,26,7,h,l.Colour);
             string heading=t.Moving && t.Riding?L("next")+"   /   "+Route(l):
                 Route(l)+"    →    "+Towards(l,t.Index,t.Direction);
-            Write(heading,47,36,314,30,16,Brass,true);
-            Write(stop.Name+"   "+stop.Roman,46,62,317,45,25,Linen,true);
-            Box(width-237,26,211,94,Charcoal,.88f,5);
-            Write(LocalTime,width-219,34,102,39,23,Linen,true);
-            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-143,34,100,39,16,Fog);
-            Write(L(t.Moving?"arr":"dep"),width-219,73,115,32,16,Linen);
-            Right(Seconds(t.Remaining),width-119,73,75,32,17,Brass);
+            Write(heading,47,CompactHud?30:36,314,30,16,Brass,true);
+            Write(stop.Name+"   "+stop.Roman,46,CompactHud?52:62,317,45,CompactHud?23:25,Linen,true);
+            Box(width-237,26,211,h,Charcoal,.88f,5);
+            int lower=CompactHud?62:73;
+            Write(LocalTime,width-219,CompactHud?28:34,92,39,23,Linen,true);
+            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-143,CompactHud?28:34,100,39,16,Fog);
+            Write(L(t.Moving?"arr":"dep"),width-219,lower,112,32,16,Linen);
+            Right(Seconds(t.Remaining),width-107,lower,63,32,17,Brass);
             if(!t.Moving)
             {
                 // Show the full stop shrinking to zero, including when
                 // successive stations have the same scheduled dwell.
-                Box(width-225,114,187,3,Dim,.42f);
-                Box(width-225,114,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
-            }
-            float bottom=height-72;
-            Box(26,bottom,572,46,Charcoal,.83f,4);
-            Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
-            CameraHint(606,bottom,192,46,false);
-            bool reverse=t.Transfer==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
-            string right=(SharedClock?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
-            Box(width-445,bottom,419,46,Charcoal,.83f,4);
-            Center(right,width-433,bottom,395,46,16,Linen,false);
-            if(t.Riding && t.Seated)
-            {
-                Box(width-445,bottom-52,419,42,Charcoal,.88f,5);
-                Center((UnityEngine.InputSystem.Gamepad.current==null?"B":"B  /  D-pad ↑")+"    "+L("holdMap"),width-439,bottom-52,407,42,17,Linen,true);
+                Box(width-225,20+h,187,3,Dim,.42f);
+                Box(width-225,20+h,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
             }
             Center("•",width/2-13,height/2-15,26,31,15);
             var act=t.Prompt;
@@ -240,7 +278,7 @@ namespace Shiosai
                 // for waiting next to the doorway, without an action key.
                 if(act==Action.Board && LetTrainPass)
                 {
-                    float x=width*.5f-184,y=height-158;
+                    float x=width*.5f-184,y=height-(CompactHud?82:158);
                     Box(x,y,368,56,Charcoal,.95f,5);
                     Box(x,y+7,5,42,Trip.Line.Colour);
                     Center(L("pairHold"),x+10,y,348,56,19,Brass);
@@ -250,7 +288,7 @@ namespace Shiosai
             if(act==Action.Board && receiptUntil>Time.unscaledTime)prompt=null;
             if(prompt!=null && !(Fare?.Phase==CounterJourney.Step.Stamped && reveal>Time.unscaledTime && act==Action.Board))
             {
-                float x=width*.5f-144,y=height-158;
+                float x=width*.5f-144,y=height-(CompactHud?82:158);
                 Box(x,y,288,56,Charcoal,.93f,4);
                 Box(x+9,y+9,38,38,Linen,1,3);
                 Center(UnityEngine.InputSystem.Gamepad.current==null?"E":"E / A",x+9,y+9,38,38,19,Charcoal);

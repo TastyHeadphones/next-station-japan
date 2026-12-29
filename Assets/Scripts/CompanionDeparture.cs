@@ -14,6 +14,22 @@ namespace Shiosai
     // extra position messages, saved pair state or changes to train times.
     public static class CompanionDeparture
     {
+        // Presentation only. Keep the actual connection intact for prompts,
+        // consent and holds, even when the ticket already gives this action.
+        public static DepartureCue CompactCue(DepartureCue cue,PlatformCue ticketDoor,bool ticketVisible)=>cue switch
+        {
+            _ when !ticketVisible=>cue,
+            // Board can also mean catching up with someone a train ahead.
+            Board when ticketDoor==PlatformCue.Board=>None,
+            ApproachDoor when ticketDoor==PlatformCue.Approach=>None,
+            GetOff=>None,
+            _=>cue
+        };
+
+        public static bool ShowCountdown(DepartureCue cue,bool stationClock,bool nextService)=>
+            (cue is WaitDoors or NextService or Board or JoinTrain or ApproachDoor or OnboardWait) &&
+            (!stationClock || cue==NextService && nextService);
+
         enum Where { Unknown, Start, FirstTrain, Changing, Onward, SecondTrain }
         static Where Locate(TransferTicket route,Pose p,double now)
         {
@@ -219,7 +235,14 @@ namespace Shiosai
                 cue==NextService && run.Phase==TransferPhase.BoardSecond;
             bool second=run.Phase is TransferPhase.Walk or TransferPhase.BoardSecond || finish;
             var line=second?t.Second:t.First;
-            bool timetable=cue is WaitDoors or NextService or Board or JoinTrain or ApproachDoor or OnboardWait;
+            // Keep the standalone directions if the ticket is temporarily
+            // displaced by a notice, microphone, receipt or paper map.
+            bool ticket=CompactHud && !ReadingMap && !recording && noticeUntil<=Time.unscaledTime &&
+                receiptUntil<=Time.unscaledTime;
+            cue=CompanionDeparture.CompactCue(cue,ticket?run.PlatformInstruction(cue):PlatformCue.None,ticket);
+            if(cue==None)return;
+            bool next=cue==NextService && !Trip.Moving && Trip.Time>Trip.Dwell*.5f;
+            bool timetable=CompanionDeparture.ShowCountdown(cue,CompactHud && ShowTrainClock,next);
             string station=Call(t.Second.Stops[finish?t.Destination:t.SecondHub]);
             string key=cue switch
             {
@@ -229,6 +252,13 @@ namespace Shiosai
             };
             string act=L(key);
             if(cue is Board or JoinTrain)act=(UnityEngine.InputSystem.Gamepad.current==null?"E":"A")+"    "+act;
+            int ink=cue is Together or Board or JoinTrain or WaitDoors?Mint:Brass;
+            if(ticket && !timetable && cue is Together or JoinTrain or WaitDoors or OnboardWait)
+            {
+                Box(x,y,321,37,Charcoal,.95f,5);
+                Center(act,x+10,y,301,37,17,ink);
+                return;
+            }
             string detail=cue switch
             {
                 Together=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
@@ -236,7 +266,6 @@ namespace Shiosai
                 FinishApart or GetOff=>station,
                 _=>Route(line)+"   →   "+Towards(line,Trip.Index,Trip.Direction)
             };
-            int ink=cue is Together or Board or JoinTrain or WaitDoors?Mint:Brass;
             Box(x,y,321,75,Charcoal,.95f,5);
             Box(x,y+8,4,59,line.Colour);
             Write(act,x+14,y+4,timetable?222:294,34,18,ink,true);
@@ -257,7 +286,6 @@ namespace Shiosai
             if(!timetable)return;
             // After the doors shut, count down to the next service even
             // during the final seconds before this one starts moving.
-            bool next=cue==NextService && !Trip.Moving && Trip.Time>Trip.Dwell*.5f;
             float remaining=next?(float)line.Timetable.Interval-Trip.Time:Trip.Remaining;
             string time=Seconds(remaining);
             Box(x+242,y+9,68,27,0x27383a,1,3);

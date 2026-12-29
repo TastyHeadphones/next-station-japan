@@ -27,6 +27,9 @@ day|Daytime|白天|День|Día|Dia|Tag|Journée|昼|Dzień|낮
 night|Night|夜晚|Ночь|Noche|Noite|Nacht|Nuit|夜|Noc|밤
 dawn|Dawn|清晨|Рассвет|Amanecer|Amanhecer|Morgen|Aube|朝|Świt|새벽
 volume|Sound|音量|Звук|Sonido|Som|Ton|Son|音量|Dźwięk|소리
+rideHud|Ride HUD (Tokyo)|东京乘车界面|Интерфейс Токио|HUD de Tokio|HUD de Tóquio|Fahrtanzeige (Tokio)|Affichage à Tokyo|東京の乗車表示|HUD w Tokio|도쿄 승차 화면
+hudCompact|Compact|简洁|Компактный|Compacto|Compacto|Kompakt|Compact|簡易|Kompaktowy|간략
+hudFull|Full|完整|Полный|Completo|Completo|Vollständig|Complet|詳細|Pełny|전체
 look|Look sensitivity|视角灵敏度|Чувствительность|Sensibilidad|Sensibilidade|Empfindlichkeit|Sensibilité|視点感度|Czułość|시점 감도
 coat|Jacket|外套|Куртка|Chaqueta|Casaco|Jacke|Veste|上着|Kurtka|재킷
 local|Local|普通|Обычный|Local|Parador|Nahverkehr|Omnibus|普通|Osobowy|보통

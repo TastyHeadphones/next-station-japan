@@ -50,6 +50,8 @@ input[type=checkbox]{flex:none;margin:0;width:22px;height:22px;min-height:22px;a
 .tiles button:before{content:'+';font:600 16px/1 ui-monospace,monospace;color:var(--green)}
 .tiles button[aria-pressed=true]{color:#74280d;background:#ffeadb;border-color:#ab4b23}
 .tiles button[aria-pressed=true]:before{content:'✓';color:inherit}
+.walk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin-top:10px}
+.walk label{margin:0}
 .clock{gap:6px;margin-top:10px}
 .clock label{margin:0;font-size:13px}.clock input{width:82px;font-variant-numeric:tabular-nums}
 .clock output{font:bold 17px ui-monospace,monospace;min-width:51px}
@@ -86,6 +88,7 @@ dl>div.key{color:var(--green);font-weight:680}
 <p>Read only the task. Give everyone the same controls and 20 minutes from the task. Let them use the game’s signs, map and HUD. Never suggest another trip.</p>
 <p class="callout">“Use ticket 02 to travel from Tokyo to Hibiya. You may stop at any time.”</p>
 <p>Record wrong boardings even if corrected. Time at the island includes normal train waits. A long wait alone cannot show confusion.</p>
+<p>Watch each rider from stepping off the Marunouchi train at Ōtemachi to the B1 stairs. Record their HUD layout and any spontaneous mention of a walking deadline. Do not ask about time.</p>
 <p class="note">Keep all assignments, including failed starts. Use results to improve navigation. They cannot establish sales or justify release.</p></aside>
 </section>
 <section id="study" hidden>

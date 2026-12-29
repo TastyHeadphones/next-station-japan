@@ -38,6 +38,16 @@ def configure(work):
         path.write_text(text)
 
 
+def install_hud_trial(work):
+    # Inject only in the test player. The launcher does not take desktop focus.
+    hud = work / 'Assets/Scripts/Hud.cs'
+    start = '            BeginMenuPad();'
+    source = hud.read_text()
+    if source.count(start) != 1:
+        raise RuntimeError('Menu dispatch changed')
+    hud.write_text(source.replace(start, start + '\n#if UNITY_STANDALONE_OSX && !UNITY_EDITOR\n            ProbeHudRow();\n#endif'))
+
+
 def build(work, unity):
     log = work / 'editor.log'
     result = subprocess.run([unity, '-batchmode', '-noaudio', '-nsj-offline', '-quit',
@@ -182,6 +192,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nsj-window-') as folder:
         work = Path(folder)
         configure(work)
+        install_hud_trial(work)
         app = build(work, unity)
         if args.counter:
             check_counter(app, work, args.counter)

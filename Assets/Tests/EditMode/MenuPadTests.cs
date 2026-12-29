@@ -113,6 +113,24 @@ namespace Shiosai.Tests
             Assert.AreEqual(0,pad.Scroll(Deck));
         }
 
+        [TestCase(1280,800)]
+        [TestCase(1280,720)]
+        [TestCase(1920,1080)]
+        [TestCase(3440,1440)]
+        public void OptionsCursorSelectsRideHudOnceWithoutChangingSound(int w,int h)
+        {
+            Rect view=new(0,0,w,h);
+            float s=Mathf.Min(w/1330f,h/820f);
+            Rect Row(int i)=>new(view.center.x-246*s,view.center.y+(56*i-252)*s,492*s,50*s);
+            pad.Enter(Page.Options,view,true);
+            Assert.IsFalse(pad.Select(Row(4)),"Opening Settings must not change the HUD.");
+            pad.Tick(view,.016f,Vector2.zero,Vector2.zero,0,true,false);
+            Assert.IsFalse(Row(3).Contains(pad.Position),"Season");
+            Assert.IsFalse(Row(5).Contains(pad.Position),"Sound");
+            Assert.IsTrue(pad.Select(Row(4)));
+            Assert.IsFalse(pad.Select(Row(4)),"Ignore a second GUI pass.");
+        }
+
         [Test]
         public void OptionsCanReachGraphicsArrowApplyAndCancelAtDeckSize()
         {

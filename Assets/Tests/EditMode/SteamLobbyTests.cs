@@ -1,11 +1,54 @@
 using System.Text;
 using NUnit.Framework;
+using Steamworks;
 using Stage=Shiosai.SteamLobbyFlow.Stage;
 
 namespace Shiosai.Tests
 {
     public sealed class SteamLobbyTests
     {
+        [TestCase(EPersonaChange.k_EPersonaChangeNameFirstSet)]
+        [TestCase(EPersonaChange.k_EPersonaChangeName | EPersonaChange.k_EPersonaChangeAvatar)]
+        public void DelayedSteamNamesRefreshTheAdmittedPassengerThroughTheNameFilter(EPersonaChange flags)
+        {
+            var rider=new Introduction{id=7,user=12,name=SteamLobbyPolicy.PassengerName("[unknown]")};
+            Assert.AreEqual("Passenger",rider.name);
+            var change=new PersonaStateChange_t {m_ulSteamID=12,m_nChangeFlags=flags};
+            string Read(CSteamID id)
+            {
+                Assert.AreEqual(12UL,id.m_SteamID);
+                return "<紅>\n\u202e葉";
+            }
+            string Filter(string value,ulong user,bool isName)
+            {
+                Assert.AreEqual("紅葉",value);
+                Assert.AreEqual(12UL,user);
+                Assert.IsTrue(isName);
+                return "<Aki>\n"+new string('a',40);
+            }
+            Assert.IsTrue(SteamLobbyPolicy.RefreshPersona(ref rider,change,Read,Filter));
+            Assert.AreEqual("Aki"+new string('a',21),rider.name);
+            Assert.AreEqual(7,rider.id);
+            Assert.AreEqual(12UL,rider.user);
+        }
+
+        [Test]
+        public void ReusedConnectionAndUnrelatedSteamEventsCannotRenameARider()
+        {
+            var rider=new Introduction{id=7,user=19,name="Ren"};
+            var change=new PersonaStateChange_t {m_ulSteamID=12,m_nChangeFlags=EPersonaChange.k_EPersonaChangeName};
+            string Read(CSteamID id)=>throw new AssertionException("Unexpected account lookup");
+            string Filter(string value,ulong user,bool isName)=>throw new AssertionException("Unexpected filter call");
+            Assert.IsFalse(SteamLobbyPolicy.RefreshPersona(ref rider,change,Read,Filter));
+            change.m_ulSteamID=19;
+            change.m_nChangeFlags=EPersonaChange.k_EPersonaChangeGamePlayed;
+            Assert.IsFalse(SteamLobbyPolicy.RefreshPersona(ref rider,change,Read,Filter));
+            change.m_nChangeFlags=EPersonaChange.k_EPersonaChangeNameFirstSet;
+            foreach(var missing in new[]{"","[unknown]","  "})
+                Assert.IsFalse(SteamLobbyPolicy.RefreshPersona(ref rider,change,_=>missing,Filter));
+            Assert.AreEqual("Ren",rider.name);
+        }
+
         [TestCase(SampleTrip.Mode.Standard,true,true,true)]
         [TestCase(SampleTrip.Mode.Alone,false,false,false)]
         [TestCase(SampleTrip.Mode.Together,false,false,true)]

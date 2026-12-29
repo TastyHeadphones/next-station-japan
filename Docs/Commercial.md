@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,16 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### The walk to Chiyoda in 0.6.8
+
+agy and Claude separately inspected nine English host screenshots from the local two-person trip. Both followed the correct route to Hibiya, walked straight at the B1 junction, distinguished the opposite train and chose the right moment to board. Both understood the two passenger labels. Neither played the game or reviewed a human trial. Keep the original brief, frames and responses with the local [review files](Launch.md#whats-available-locally).
+
+**Does the walk have a deadline?** Both saw that the clock disappeared after alighting. agy inferred that later services were possible. Claude inferred a hidden deadline from the departing train. The ticket actually remains valid on later services. The time of day advances ten times as fast as the train countdown. The [first ride worksheet](Wayfinding.md) now distinguishes explicit remarks about walking deadlines from hesitation and requests for help. Keep this information out of the spoken task.
+
+**Can the pair tell who boarded?** Both flagged the missing confirmation of the other person’s status at the open door. agy also questioned how to distinguish the two platform edges when the signs are out of view. Check whether a pair boards opposite trains, waits for the other person needlessly or boards separately. The companion’s name and distance alone cannot establish which train they have taken.
+
+**What to sell.** Both suggested testing $9.99 for a single purchase of the 29-service game and keeping the four-line sample free. Claude assumed a second copy was required for every journey. All sixteen transfers can be completed alone. The [store draft](StorePage.md) now makes solo play explicit. agy would reconsider the offer if players stopped after one or two rides because the walks or waits felt repetitive. Claude would test whether $12.99 performs comparably, including willingness to buy from both friends. Keep a registered price fixed for its cohort. Neither assessment validates revenue. Hold recurring content until there is evidence of sustained return play and demand for more routes.
 
 ### Recognizing two trains in 0.6.7
 

@@ -57,7 +57,7 @@ Use the train on the side named by your ticket. A departing train can still be i
 
 **Watch the side lamps.** The red lenses light when the doors begin to move apart. They go dark once the doors close fully. The [Japan Private Railway Association’s explanation of 車側灯](https://www.mintetsu.or.jp/knowledge/term/16378.html) describes the underlying signal. The individual housings, positions and number of lamps on these fictional cars are artistic choices. A red lamp can stay on during closing. Only use **Board train** as the cue to get on.
 
-The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/TrainTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
+The [track tests](../Assets/Tests/EditMode/OtemachiTrackTests.cs) compare the signed distance to the two train ends with each platform on both timetables. In [Play Mode](../Assets/Tests/PlayMode/CarriageTests.cs) the test inspects the actual door transforms and lit faces on each car, including the side that opens. The local Mac video in `Builds/GuideTest/Track5.mp4` cuts from the B1 junction to track 5 and skips parts of the wait. All 720 frames were rendered in the silent game with scripted input at Ultra.
 
 To reproduce the [silent Mac check](../Tools/check_boarding.py), use a new capture directory.
 
@@ -65,7 +65,15 @@ To reproduce the [silent Mac check](../Tools/check_boarding.py), use a new captu
 python3 -B Tools/check_boarding.py --captures /tmp/nsj-boarding-views
 ```
 
-The [test player](../Tools/BoardingProbe.cs) walks to the wrong edge of the Chiyoda island on tickets 02 and 05, checks the map and crosses around a column. It stops the solo timetable at seven moments on ticket 02 to capture all ten languages. Check the resulting 77 images for legibility, including the three views from the B1 junction. Looking west, Chiyoda and Mita are straight ahead. Look east for Marunouchi or south for Tōzai. The separate [two-passenger rehearsal](SteamPlaytest.md#reproduce-the-local-admission-test) uses the running timetable and the north stairs.
+The [test player](../Tools/BoardingProbe.cs) walks to the wrong edge of the Chiyoda island on tickets 02 and 05, checks the map and crosses around a column. It stops the solo timetable at seven moments on ticket 02 to capture all ten languages. It also captures the moment after alighting in both display modes for each language. Check the resulting 97 images for legibility, including the three views from the B1 junction. Looking west, Chiyoda and Mita are straight ahead. Look east for Marunouchi or south for Tōzai. The separate [two-passenger rehearsal](SteamPlaytest.md#reproduce-the-local-admission-test) uses the running timetable and the north stairs.
+
+## Read the transfer on foot
+
+Open **Settings → Ride HUD (Tokyo)**. Compact keeps the next step near the top of the screen and the interaction key by your feet. Full adds the numbered ticket and more controls. **H** hides both layouts. The separate **Graphics** menu controls image quality.
+
+![Two local passengers making the change from the Marunouchi Line to track 5](Transfer.png)
+
+On ticket 02, stepping off the Marunouchi train starts the walk. The arrow points toward your next turn. The gold distance is your route to the track. The smaller green distance on the companion panel is the distance to your partner. Walk at your own pace. The train clock disappears on the way to track 5, even if you first step onto the track 6 side. Trains continue to run. When you reach the correct edge, the clock shows the train serving it.
 
 ## Walk the interchange
 
@@ -94,6 +102,7 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 | --- | --- |
 | Passage connections and sight lines | [Fukushima, Araki and Kawada, pp. 76–78](https://www.jstage.jst.go.jp/article/aijsaxx/317/0/317_KJ00003749465/_pdf#page=2) show seven candidate study locations in figure 1. The researchers chose locations 3, 4 and 7 at Ōtemachi and surveyed sign positions, orientations and visibility. Section 2-5 dates their experiments to December 1978. The published overview helps check connections. The detailed working drawings at 1:250 scale are absent, so the B1 faces and their wording remain estimates. |
 | Four-line signage | The [Public Works Research Institute report 1333, p. 91](https://thesis.pwri.go.jp/files/doken_shiryou_1333_00.pdf#page=95) records an interview about finding the four lines. The next topic on that page describes the Yūrakuchō Line. We excluded those design rules as evidence for the Ōtemachi installation. |
+| Width of the former bank passage | The transport ministry’s [Ōtemachi Tower plans, pp. 26–27](https://www.mlit.go.jp/toshi/content/001351569.pdf#page=2) identify the Tōzai–Marunouchi transfer route and record its widening from 4 to 8 m. The long segment in [the game](../Assets/Scripts/Tokyo/OtemachiPlan.cs) is 5.6 m wide. The report does not establish the extent of the 4 m section in October 1980. The 5.6 m dimension reported for the Chiyoda concourse below is a separate measurement. |
 | Former Fuji Bank junction | Araki, Sugimoto and Tsutiya published their [study of sign recognition](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_article/-char/en) in 1982. [Figure 10, p. 85 and section 3-2, p. 86](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_pdf/-char/ja#page=7) document a 55 m section with a plan and 17 views from September 1977. The model follows the side branch, offset, central handrail, intermediate landing and concentration of signs near decisions. Individual photo locations and steps are approximate. |
 | Marunouchi | The [Marunouchi construction history, lower volume](https://metroarchive.jp/ebook_marunouchi_ge/) pp. 211, 214–215 and 221, especially photos 15 and 16, informed the two facing platforms, 4.8 m structural height, exposed beams, brown column finishes, wall seats, steel sign frames, ticket windows and Tokyo-end announcement booth. |
 | Original Marunouchi lighting | An October 1956 engineering article documents the Ōtemachi installation. Figure 20 shows continuous rows at the ticket hall, figure 21 shows the platform and figure 22 covers an entrance staircase. It reports 220 lux on the platform under both ceiling heights. [Mitsubishi Electric technical journal, p. 678, figures 20–22](https://www.giho.mitsubishielectric.co.jp/giho/pdf/1956/5610.pdf#page=40) |
@@ -156,7 +165,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/TrainTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/GuideTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

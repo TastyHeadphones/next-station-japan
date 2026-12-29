@@ -46,6 +46,62 @@ test('direction, exits, external help and recovery remain visible after a succes
     assert.equal(d.events[k],1);assert.equal(d.clean,1);assert.equal(d.replay.other,0);
   }
 });
+test('pauses, backtracking, help and real platform time never imply a walking deadline',()=>{
+  let d=assign(plan('solo'));
+  for(const event of ['turn','help','walkPause','railPause'])d=flag(d,event);
+  d=lock(change(d,'time',0,0,112));
+  assert.deepEqual(report(d).deadline,{clock:0,limit:0,none:0,unknown:1});
+  assert.deepEqual(report(d).hud,{compact:0,full:0,hidden:0,unknown:1});
+  d=assign(d);
+  d=change(d,'hud',1,0,'hidden');
+  d=change(change(d,'deadline',1,0,'clock'),'deadline',1,0,null);
+  assert.throws(()=>change(d,'deadline',1,1,'clock'));
+  assert.throws(()=>lock(d,'none'));
+  d=lock(change(d,'deadline',1,0,'limit'));
+  const s=report(d);
+  assert.equal(s.clean,1);assert.equal(s.events.help,1);assert.equal(s.events.turn,1);
+  assert.deepEqual(s.deadline,{clock:0,limit:1,none:0,unknown:1});
+  assert.equal(s.hud.hidden,1);
+});
+test('each rider has one independent reason and layout, erased together on withdrawal',()=>{
+  let d=assign(plan('pair'));
+  d=change(change(d,'deadline',0,0,'limit'),'deadline',0,0,'clock');
+  d=change(d,'deadline',0,1,'none');
+  d=change(change(d,'hud',0,0,'compact'),'hud',0,1,'full');
+  assert.deepEqual(load(dump(d)),d);
+  assert.throws(()=>lock(d,'join'));
+  d=lock(d);
+  assert.throws(()=>change(d,'deadline',0,1,'clock'));
+  assert.throws(()=>change(d,'hud',0,0,null));
+  assert.equal(report(d).deadline.unknown,2);
+  d=close(d);
+  d=lock(assign(d),'join');
+  const s=report(load(dump(d)));
+  assert.deepEqual(s.deadline,{clock:1,limit:0,none:1,unknown:2});
+  assert.deepEqual(s.hud,{compact:1,full:1,hidden:0,unknown:2});
+  assert.equal(s.clean,1);assert.equal(s.cleanReplay,1);
+  assert.ok(Object.values(s.events).every(n=>n===0));
+  const gone=change(d,'withdraw',0);
+  assert.deepEqual(gone.rows[0],{phase:'withdrawn'});
+  assert.equal(report(gone).deadline.unknown,4);assert.equal(report(gone).hud.unknown,4);
+  assert.throws(()=>load(dump(d),gone));
+});
+test('v1 files preserve locked, live and erased observations with genuinely unknown walk fields',()=>{
+  const v1={version:'nsj-wayfinding/1',mode:'pair',stop:false,rows:[
+    {phase:'closed',events:['help','walkPause'],seconds:[23,48],out:'finish',again:'other',place:null,prices:['no',null]},
+    {phase:'withdrawn'},
+    {phase:'live',events:['turn'],seconds:[null,null],out:null,again:null,place:null,prices:[null,null]}
+  ]};
+  const text=JSON.stringify(v1),d=load(text);
+  assert.equal(d.version,'nsj-wayfinding/2');
+  assert.deepEqual(d.rows[0],{...v1.rows[0],deadline:[null,null],hud:[null,null]});
+  assert.deepEqual(d.rows[1],{phase:'withdrawn'});
+  assert.equal(report(d).deadline.unknown,6);assert.equal(report(d).median,35.5);
+  assert.deepEqual(load(dump(d)),d);assert.deepEqual(load(text,d),d);
+  assert.throws(()=>load(text,change(d,'deadline',2,0,'clock')));
+  v1.rows[0].deadline=['none','none'];
+  assert.throws(()=>load(JSON.stringify(v1)));
+});
 test('two riders count once for the journey, independently for time and optional stated acceptance',()=>{
   let d=plan('pair');
   for(let i=0;i<20;i++){
@@ -87,7 +143,9 @@ test('recall, safety stop and invalid backups cannot restore an erased rider',()
   const live=assign(plan('pair'));
   for(const mutate of [d=>d.name='text',d=>d.rows[0].alias='text',d=>d.rows[0].events=['wrong','wrong'],
     d=>d.rows[0].events=['toString'],d=>d.rows[0].seconds[1]=1201,d=>d.rows[0].prices[0]='yes',
-    d=>d.rows[0].out='finish',d=>d.rows.push(d.rows[0]),d=>d.version=0]){
+    d=>d.rows[0].out='finish',d=>d.rows.push(d.rows[0]),d=>d.version=0,
+    d=>d.rows[0].deadline=['none'],d=>d.rows[0].hud=['compact','full','hidden'],
+    d=>d.rows[0].deadline[0]='toString',d=>d.rows[0].hud[1]='free text',d=>delete d.rows[0].hud]){
     const raw=JSON.parse(dump(live));mutate(raw);assert.throws(()=>load(JSON.stringify(raw)));
   }
   for(const bad of ['{','null','{}',' '.repeat(24577)])assert.throws(()=>load(bad));

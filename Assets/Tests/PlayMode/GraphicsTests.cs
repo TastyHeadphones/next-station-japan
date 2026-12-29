@@ -15,9 +15,12 @@ namespace Shiosai.Tests
             yield return null;
             var game=Object.FindAnyObjectByType<Journey>();
             var before=game.Video;
+            bool savedHud=PlayerPrefs.GetInt("CompactHud",1)!=0;
+            Assert.That(game.CompactHud,Is.EqualTo(savedHud));
             game.Visit("M","大手町");
             var trip=game.Trip;
             game.Show(Page.Options);
+            game.CompactHud=!savedHud;
             game.Show(Page.Graphics);
             float time=trip.Time;
             for(int level=0;level<4;level++)
@@ -49,6 +52,9 @@ namespace Shiosai.Tests
             yield return null;
             Assert.That(game.View.fieldOfView,Is.EqualTo(before.FieldOfView).Within(.1f));
             Assert.That(game.Video,Is.EqualTo(before));
+            Assert.That(game.CompactHud,Is.EqualTo(!savedHud),"Cancelling a graphics preview must leave Ride HUD alone.");
+            Assert.That(PlayerPrefs.GetInt("CompactHud",1)!=0,Is.EqualTo(savedHud));
+            game.CompactHud=savedHud;
             Assert.That(game.Trip.Hub.OnPlatform);
             game.Home();
             yield return null;

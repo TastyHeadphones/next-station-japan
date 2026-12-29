@@ -1,10 +1,10 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.6.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.6.8 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
-> Tokyo, October 1980. Follow the signs through Ōtemachi, change between four subway lines on foot and find a seat by the window. Explore the city by rail at your own pace in this first-person passenger simulator.
+> Tokyo, October 1980. Follow the signs through Ōtemachi, change between four subway lines on foot and find a seat by the window. Explore the city solo, offline and at your own pace in this first-person passenger simulator.
 
 ## About this game
 
@@ -20,6 +20,8 @@ English copy for the full game, based on the 0.6.3 project. The quoted passages 
 >
 > Walk between the Marunouchi, Tōzai, Chiyoda and Mita lines without opening a route menu. Look for the Japanese and English signs overhead, check your position on the wall maps and cross the platform to catch a train going the other way. On the Marunouchi Line, take the bridge at either end.
 >
+> On your way to Hibiya, follow the green rings to Chiyoda track 5. Take your time on the walk. Your ticket works on the next train too.
+>
 > **Take the long way home**
 >
 > Choose one of six passengers and pick a jacket colour. Turn your passenger to see the details, try a wave or see how they look seated by the window.
@@ -30,7 +32,7 @@ English copy for the full game, based on the 0.6.3 project. The quoted passages 
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
-> Try one of sixteen transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+> You can complete all sixteen transfer tickets on your own. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
 >
 > **Two lines on two floors**
 >

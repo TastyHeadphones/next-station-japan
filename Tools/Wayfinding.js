@@ -1,6 +1,8 @@
 'use strict';
 (function(){
-const version='nsj-wayfinding/1';
+const version='nsj-wayfinding/2';
+const oldFields=['phase','events','seconds','out','again','place','prices'];
+const fields=[...oldFields,'deadline','hud'];
 const checks={
   first:'Wrong train from Tokyo',turn:'Backtracked on B1',edge:'Chose track 6 side',
   wrong:'Boarded wrong train at C',early:'Off at Nijūbashimae',miss:'Missed a required stop',
@@ -16,6 +18,8 @@ const replay={other:'Different ticket, unprompted',same:'Same ticket, unprompted
 const places={tokyo:'Tokyo',m:'First ride / exit',hall:'Transfer passage',island:'Chiyoda platform',
   c:'Onward ride / exit',unknown:'Unclear'};
 const answers={yes:'Yes',no:'No',unsure:'Unsure',skip:'Prefer not to answer'};
+const deadlines={clock:'Linked to a timer',limit:'Deadline only',none:'No sign observed'};
+const layouts={compact:'Compact',full:'Full',hidden:'Hidden'};
 const owns=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key);
 function requireThat(ok,why='Invalid worksheet. Use an unchanged Wayfinding JSON file.'){
   if(!ok)throw Error(why);
@@ -34,13 +38,14 @@ function validate(d){
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   d.rows.forEach((r,i)=>{
     if(r?.phase==='withdrawn'){requireThat(shape(r,['phase']));return;}
-    requireThat(shape(r,['phase','events','seconds','out','again','place','prices'])&&
+    requireThat(shape(r,fields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
     requireThat(Array.isArray(r.events)&&r.events.length===new Set(r.events).size&&
       r.events.every(e=>owns(checks,e)&&(pair(d)||e!=='split')));
-    for(const k of ['seconds','prices'])requireThat(Array.isArray(r[k])&&r[k].length===people(d));
+    for(const k of ['seconds','prices','deadline','hud'])requireThat(Array.isArray(r[k])&&r[k].length===people(d));
     requireThat(r.seconds.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=1200),'Use whole platform seconds from 0 to 1200 or leave blank.');
     requireThat(r.prices.every(v=>v===null||owns(answers,v)));
+    requireThat(r.deadline.every(v=>v===null||owns(deadlines,v))&&r.hud.every(v=>v===null||owns(layouts,v)));
     if(r.phase==='live'){
       requireThat(r.out===null&&r.again===null&&r.place===null&&r.prices.every(v=>v===null));
       return;
@@ -48,7 +53,8 @@ function validate(d){
     requireThat(owns(outcomes,r.out)&&(pair(d)||!['one','join'].includes(r.out)),'Choose an observed session outcome.');
     requireThat(needPlace(r.out)?owns(places,r.place):r.place===null,'Choose where the attempt ended.');
     requireThat(r.out==='finish'?owns(replay,r.again)&&(pair(d)||r.again!=='one'):r.again===null,'Choose the second ride outcome or mark it unknown.');
-    if(didNotStart(r.out))requireThat(!r.events.length&&r.seconds.every(n=>n===null),'No-start records cannot include journey observations.');
+    if(didNotStart(r.out))requireThat(!r.events.length&&[...r.seconds,...r.deadline,...r.hud].every(n=>n===null),
+      'No-start records cannot include journey observations.');
     if(!priceEligible(d,r))requireThat(r.phase==='closed'&&r.prices.every(v=>v===null));
   });
   return d;
@@ -61,7 +67,8 @@ function change(current,action,i,key,value){
   requireThat(!d.stop||action==='withdraw','Study stopped.');
   if(action==='assign'){
     requireThat(i===true&&!d.rows.some(pending)&&d.rows.length<target(d),'Confirm consent and finish the current session first.');
-    d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d)});
+    d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d),
+      deadline:blanks(d),hud:blanks(d)});
   }else{
     requireThat(Number.isInteger(i)&&i>=0&&i<d.rows.length);
     const r={...d.rows[i]};
@@ -71,9 +78,10 @@ function change(current,action,i,key,value){
       d.rows[i]=r;
       if(r.phase==='live'){
         if(action==='mark')r.events=r.events.includes(key)?r.events.filter(e=>e!==key):[...r.events,key];
-        else if(action==='time'){
+        else if(action==='time'||action==='deadline'||action==='hud'){
           requireThat(Number.isInteger(key)&&key>=0&&key<people(d));
-          r.seconds=r.seconds.with(key,value);
+          const field=action==='time'?'seconds':action;
+          r[field]=r[field].with(key,value);
         }else{
           requireThat(action==='lock'&&key?.verified===true,'Confirm the observation before locking it.');
           r.out=key.out;r.place=key.place??null;r.again=key.again??null;
@@ -93,6 +101,17 @@ const dump=d=>JSON.stringify(validate(d),null,2)+'\n';
 function load(text,current){
   requireThat(typeof text==='string'&&text.length<=24576);
   let d;try{d=JSON.parse(text);}catch{throw Error('Unreadable JSON. The current worksheet is unchanged.');}
+  // The first worksheet never asked about the walk or the HUD. Preserve
+  // erased slots and never interpret old marks or waits as rider answers.
+  if(d?.version==='nsj-wayfinding/1'){
+    requireThat(Array.isArray(d.rows)&&d.rows.length<=target(d));
+    for(const r of d.rows){
+      if(r?.phase==='withdrawn')continue;
+      requireThat(shape(r,oldFields));
+      r.deadline=blanks(d);r.hud=blanks(d);
+    }
+    d.version=version;
+  }
   validate(d);
   if(current){
     validate(current);
@@ -113,7 +132,13 @@ function report(d){
   const withdrawal=all.filter(r=>r.phase==='withdrawn').length;
   const out=tally(outcomes,(r,k)=>r.out===k);
   const clean=r=>r.out==='finish'&&!r.events.some(e=>errors.includes(e));
-  // Time coverage is per passenger. Every behavioral outcome counts once per assignment.
+  // The walk and platform wait are per rider. They do not change the
+  // original assignment-level definition of an error-free finish.
+  function riders(dict,field){
+    const observed=closed.flatMap(r=>r[field]).filter(v=>v!==null);
+    const totals=Object.fromEntries(Object.keys(dict).map(k=>[k,observed.filter(v=>v===k).length]));
+    return {...totals,unknown:people(d)*n-observed.length};
+  }
   const times=closed.flatMap(r=>r.seconds).filter(n=>n!==null).sort((a,b)=>a-b),mid=Math.floor(times.length/2);
   const prices=closed.flatMap(r=>r.prices);
   const answered=k=>prices.filter(v=>v===k).length;
@@ -122,6 +147,7 @@ function report(d){
     unknown:n-closed.length+out.lost,started:closed.length-out.none-out.join-out.lost,
     out,clean:count(clean),events:tally(checks,(r,k)=>r.events.includes(k)),places:tally(places,(r,k)=>r.place===k),
     replay:tally(replay,(r,k)=>r.again===k),cleanReplay:count(r=>clean(r)&&r.again==='other'),
+    deadline:riders(deadlines,'deadline'),hud:riders(layouts,'hud'),
     timed:times.length,median:times.length?(times[mid]+times[Math.floor((times.length-1)/2)])/2:null,
     yes:answered('yes'),no:answered('no'),unsure:answered('unsure'),skip:answered('skip'),
     missing:people(d)*n-prices.filter(Boolean).length,both:count(r=>pair(d)&&r.prices.every(v=>v==='yes'))};
@@ -130,7 +156,7 @@ const api={plan,change,dump,load,report};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 
 const by=id=>document.getElementById(id);
-const options=(dict,omit=[])=>'<option value="">Choose…</option>'+Object.entries(dict)
+const options=(dict,omit=[],empty='Choose…')=>'<option value="">'+empty+'</option>'+Object.entries(dict)
   .filter(([k])=>!omit.includes(k)).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
 const unit=()=>pair(data)?'pair':'rider';
 let data=null,index=0,timer;
@@ -142,6 +168,7 @@ function message(text='',error=false){
 }
 function dashboard(){
   const s=report(data),assigned=s.n*people(data),pairs=pair(data);
+  const covered=assigned-s.deadline.unknown;
   by('progress').textContent=s.n+' / '+target(data)+' '+unit()+'s assigned';
   const item=(k,n,key=false)=>'<div'+(key?' class="key"':'')+'><dt>'+k+'</dt><dd>'+n+'</dd></div>';
   const share=(k,n,total=s.n)=>item(k,total?n+' / '+total:'—',true);
@@ -153,6 +180,11 @@ function dashboard(){
   if(s.closed)html+='<h3>First journey</h3><p>One mark per '+unit()+' per issue. Rows can overlap.</p><dl>'+
     (list(checks,s.events)||item('Issues marked','0'))+'</dl>'+
     (list(places,s.places)?'<h3>Unfinished journeys ended at</h3><dl>'+list(places,s.places)+'</dl>':'')+
+    '<h3>Walk from M · per rider</h3><dl>'+share('Walk observations',covered,assigned)+
+    item('Raised a walking deadline',covered?s.deadline.clock+s.deadline.limit:'—')+
+    list(deadlines,s.deadline)+item('Unknown or unobserved',s.deadline.unknown)+'</dl>'+
+    '<p>HUD at exit · Compact '+s.hud.compact+' · Full '+s.hud.full+' · Hidden '+s.hud.hidden+' · Unknown '+s.hud.unknown+
+    '</p><p>Includes all assigned riders. A deadline remark alone does not change the error-free count.</p>'+
     '<h3>Platform wait per rider</h3><dl>'+share('Timed riders',s.timed,assigned)+item('Median to first boarding',s.timed?s.median+' s':'—')+
     '</dl><p>Includes normal dwell and wrong trains. Missing times are excluded from the median.</p>'+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
@@ -176,6 +208,11 @@ function live(r){
     '<p>Count each issue once'+(duo?' if either rider encounters it':'')+'. Exclude required waits from hesitation.</p>'+
     '<div class="tiles">'+Object.entries(checks).filter(([k])=>duo||k!=='split').map(([k,label])=>
       '<button id="'+k+'" data-event="'+k+'" aria-pressed="'+r.events.includes(k)+'">'+label+'</button>').join('')+'</div>'+
+    '<h3 class="rule">Ōtemachi · M exit to the B1 stairs</h3>'+
+    '<p>Only count a spontaneous question or comment about a deadline for the walk itself. Use “Linked to a timer” if they cited a countdown or “Deadline only” if they mentioned no timer. Never prompt.</p>'+
+    '<p>A pause, a rush for a train or a request for help alone is insufficient. Choose “No sign observed” only if you watched the whole stretch and heard no concern. Leave uncertain cases unknown.</p>'+
+    r.deadline.map((_,i)=>'<div class="walk"><label>Rider '+(i?'B':'A')+' · Walking deadline<select id="deadline'+i+'">'+
+      options(deadlines,[],'Unknown')+'</select></label><label>Rider '+(i?'B':'A')+' · HUD at M exit<select id="hud'+i+'">'+options(layouts,[],'Unknown')+'</select></label></div>').join('')+
     '<h3 class="rule">Chiyoda island · real seconds</h3><p>Start on reaching the platform. Stop at first boarding on either side. Cancel if unobserved or unfinished. Manual entry is optional.</p>'+
     r.seconds.map((t,i)=>'<div class="clock"><label for="time'+i+'">Rider '+(i?'B':'A')+' · s</label><input type="number" min="0" max="1200" step="1" id="time'+i+'" value="'+(t??'')+'" placeholder="—">'+
       '<output aria-live="off" id="watch'+i+'">–:–</output><button id="start'+i+'">At C</button><button id="board'+i+'" disabled>Boarded</button><button id="cancel'+i+'" disabled>Cancel</button></div>').join('')+
@@ -183,7 +220,7 @@ function live(r){
     '<label>First trip<select id="out">'+options({...outcomes,finish:duo?'Both reached Hibiya':outcomes.finish},duo?[]:['one','join'])+'</select></label>'+
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
     '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+'<select id="again">'+options(replay,duo?[]:['one'])+'</select></label>'+
-    '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Blank marks mean no observed issue. I recorded any interruption or missing replay opportunity.</label>'+
+    '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Unticked issues mean no observed issue. I kept unclear rider observations unknown and recorded any interruptions or missing replay opportunities.</label>'+
     '<button id="lock" class="primary" disabled>Lock observation</button>';
 }
 function followup(r){
@@ -223,6 +260,11 @@ function bindLive(){
     update('mark',b.id);b.setAttribute('aria-pressed',current().events.includes(b.id));
   });
   current().seconds.forEach((_,i)=>{
+    for(const field of ['deadline','hud']){
+      const select=by(field+i);
+      select.value=current()[field][i]??'';
+      select.onchange=()=>update(field,i,select.value||null);
+    }
     const input=by('time'+i);
     input.oninput=()=>{
       if(input.validity.valid)update('time',i,input.value===''?null:input.valueAsNumber);
@@ -329,7 +371,7 @@ by('save').onclick=()=>{
   const link=document.createElement('a'),url=URL.createObjectURL(new Blob([dump(data)],{type:'application/json'}));
   link.href=url;link.download='wayfinding-'+data.mode+'.json';document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
-  message('Export requested. Check the download. Only locked endpoints are saved. Live marks and entered seconds are included.');
+  message('Export requested. Check the download. Only locked endpoints are saved. Live marks, walk observations and entered seconds are included.');
 };
 by('restore').onclick=()=>by('file').click();
 by('file').onchange=async e=>{

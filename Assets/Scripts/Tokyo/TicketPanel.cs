@@ -236,17 +236,30 @@ namespace Shiosai
             int number=run.BoardingTrack;
             if(number>0)
             {
-                if(walkNow)target=TrackText(number)+"   /   "+target;
+                if(walkNow)
+                {
+                    target=" /   "+TrackText(number);
+                    detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+Route(l)+"   →   "+Towards(l,0,run.NextDirection);
+                }
                 else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
             }
             float x=width*.5f-245;
+            int ink=run.WrongWay || door is PlatformCue.Closing or PlatformCue.Departing?Brass:door==PlatformCue.Board?Mint:Linen;
+            string title=target.Length==0?action:action+"    "+target;
+            if(CompactHud)
+            {
+                Box(x,26,490,76,Charcoal,.91f,5);
+                Box(x,26,7,76,l.Colour);
+                Write(title,x+22,30,451,35,21,ink,true);
+                Write(detail,x+22,63,451,31,17,Brass);
+                return;
+            }
             Box(x,26,490,94,Charcoal,.89f,5);
             Box(x+12,38,67,70,Linen,1,3);
             Box(x+12,38,67,6,l.Colour);
             Center("K",x+16,45,59,23,14,Charcoal);
             Center(Serial(t.Ordinal),x+16,65,59,35,24,Rust);
-            int ink=run.WrongWay || door is PlatformCue.Closing or PlatformCue.Departing?Brass:door==PlatformCue.Board?Mint:Linen;
-            Write(target.Length==0?action:action+"    "+target,x+95,35,377,36,21,ink,true);
+            Write(title,x+95,35,377,36,21,ink,true);
             Write(detail,x+95,72,377,33,17,Brass);
             int riders=TicketRiders(t.Ordinal);
             if(riders>1)

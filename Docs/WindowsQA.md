@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-The 0.6.7 full build passed the archive check in `Builds/TrainTest/Verification/WindowsPackage.json`. That report records `package-only` and `windowsGameplayVerified: false`. To test the player on Windows, use the matching `Builds/TrainTest/WindowsQA` kit or prepare a new one below.
+The 0.6.8 full build passed the archive check in `Builds/GuideTest/Verification/WindowsPackage.json`. That report records `package-only` and `windowsGameplayVerified: false`. To test the player on Windows, use the matching `Builds/GuideTest/WindowsQA` kit or prepare a new one below.
 
 ## Prepare the kit
 
 Run this from the repository root. Replace the example package directory with the current candidate from [Steam deployment](SteamDeployment.md). Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/TrainTest/Packages --kit Builds/WindowsQA-067 --report Builds/WindowsPackage-067.json
-python3 -B Tools/check_windows.py --packages Builds/TrainDemo/Packages --kit Builds/WindowsDemoQA-067 --report Builds/WindowsDemoPackage-067.json
+python3 -B Tools/check_windows.py --packages Builds/GuideTest/Packages --kit Builds/WindowsQA-068 --report Builds/WindowsPackage-068.json
+python3 -B Tools/check_windows.py --packages Builds/GuideDemo/Packages --kit Builds/WindowsDemoQA-068 --report Builds/WindowsDemoPackage-068.json
 ```
 
-The first command prepares the 0.6.7 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.6.8 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 

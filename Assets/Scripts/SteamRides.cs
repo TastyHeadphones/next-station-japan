@@ -142,6 +142,7 @@ namespace Shiosai
             // It never installs matchmaking callbacks or a network transport.
             if(SampleTrip.Solo)return;
             steamLog=new SteamLobbyLog();
+            steamCallbacks.Add(Steamworks.Callback<PersonaStateChange_t>.Create(PersonaChanged));
             steamCallbacks.Add(Steamworks.Callback<GameLobbyJoinRequested_t>.Create(
                 m=>OfferInvitation(m.m_steamIDLobby,m.m_steamIDFriend)));
             steamCallbacks.Add(Steamworks.Callback<NewUrlLaunchParameters_t>.Create(_=>OfferSteamLaunch()));
@@ -283,11 +284,18 @@ namespace Shiosai
             }
         }
 
-        static string PassengerName(string raw)
+        static string PassengerName(string raw)=>SteamLobbyPolicy.PassengerName(raw);
+
+        void PersonaChanged(PersonaStateChange_t change)
         {
-            string name=RideSession.Clean(raw??"");
-            if(string.IsNullOrWhiteSpace(name))return "Passenger";
-            return name.Length>24?name.Substring(0,24):name;
+            if(!online || !InLobby || pendingRemoval || directory==null)return;
+            foreach(var peer in peers.Values)
+            {
+                if(peer.Info.user!=change.m_ulSteamID)continue;
+                if(!peer.Blocked && directory.Contains(peer.Info.user))
+                    SteamLobbyPolicy.RefreshPersona(ref peer.Info,change,SteamFriends.GetFriendPersonaName,Filter);
+                return;
+            }
         }
 
         bool SteamIgnored(ulong raw)

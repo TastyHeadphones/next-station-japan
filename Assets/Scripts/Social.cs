@@ -6,6 +6,21 @@ using Steamworks;
 
 namespace Shiosai
 {
+    public static class SocialHud
+    {
+        // Leave a gutter beside the 450-wide action prompt at narrow aspects.
+        public static Rect Controls(float width,float height)=>
+            new(26,height-72,Mathf.Min(512,width*.5f-225-12-26),46);
+
+        // Station banners sometimes replace the ticket while the mic is held.
+        public static Rect Recording(float width,bool tokyo)
+        {
+            float right=width-(tokyo?237:276)-10;
+            float left=Mathf.Max(width*.5f+255,right-206);
+            return new Rect(left,26,right-left,41);
+        }
+    }
+
     public sealed partial class Journey
     {
         sealed class Peer
@@ -413,13 +428,41 @@ namespace Shiosai
             }
         }
 
+        void CompactSocialControls(string room,bool talk)
+        {
+            var r=SocialHud.Controls(width,height);
+            Box(r.x,r.y,r.width,r.height,Charcoal,.9f,5);
+            float left=r.x+64;
+            Box(left,r.y+8,1,30,Fog,.45f);
+            if(localLabel!=null)Center(localLabel,r.x+3,r.y+1,58,22,16,Mint);
+            Center(room,r.x+3,r.y+(localLabel==null?0:22),58,localLabel==null?46:22,15,Linen);
+            float right=r.xMax;
+            if(!HasInvitation && !Recovering)
+            {
+                float w=r.width*.34f;
+                right-=w;
+                Box(right,r.y+8,1,30,Fog,.45f);
+                Center("P  /  R3",right+6,r.y+1,w-12,22,15,Mint);
+                Center(L("companion"),right+6,r.y+22,w-12,22,15,Linen);
+            }
+            float span=right-left-14;
+            if(textEnabled)Center("T  "+L("chat")+"     Q  "+L("quick"),left+7,r.y+1,span,22,15,Mint);
+            string gesture="G  "+L("wave")+(talk?"     V  "+L("talk"):"");
+            Center(gesture,left+7,r.y+(textEnabled?22:0),span,textEnabled?22:46,15,recording?Geometry.Coral:Linen);
+        }
+
+        // World-space nameplates draw after the ticket and station banner.
+        bool NameOverTicket(float center,float top)=>InTokyo && Page==Page.Ride && top<227 &&
+            Mathf.Abs(center-width*.5f)<345 && (TicketActive || receiptUntil>Time.unscaledTime);
+
         partial void NetworkHud()
         {
             if(!online)return;
             if(recording)
             {
-                Box(width/2-103,26,206,41,Rust,.96f,5);
-                Center("●   "+L("voice"),width/2-94,26,188,41,16,Linen);
+                var r=SocialHud.Recording(width,InTokyo);
+                Box(r.x,r.y,r.width,r.height,Rust,.96f,5);
+                Center("●   "+L("voice"),r.x+8,r.y,r.width-16,r.height,16,Linen);
             }
             if(hidden && Page!=Page.Chat)return;
             foreach(var p in peers.Values)
@@ -431,20 +474,30 @@ namespace Shiosai
                 var screen=View.WorldToViewportPoint(pos+Vector3.up*(p.Pose.seat>=0?1.56f:1.94f));
                 if(screen.z<.14f)continue;
                 float x=screen.x*width-88, y=(1-screen.y)*height;
+                if(y<123 || y>height-136 || NameOverTicket(x+88,y))continue;
                 Box(x,y,176,30,Navy,.82f,10);
                 Center(p.Info.name,x+9,y,158,30,15);
             }
             CompanionHud();
-            string controls=(peers.Count+1)+"/"+SteamLobbyPolicy.Capacity+(localLabel==null?"":"    "+localLabel)+
-                (textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
-            Box(29,201,418,43,Navy,.92f,12);
-            if(!hidden && Page==Page.Ride && companion.State==CompanionState.None)
-            {
-                Box(29,250,223,37,Navy,.88f,9);
-                Center("P  /  R3    "+L("companion"),38,250,205,37,15,Linen);
-            }
-            Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
             bool editing=Page==Page.Chat;
+            bool talk=!Silent && steam && voiceEnabled;
+            string room=(peers.Count+1)+"/"+SteamLobbyPolicy.Capacity;
+            if(CompactHud && InTokyo)
+            {
+                if(Page==Page.Ride)CompactSocialControls(room,talk);
+            }
+            else
+            {
+                string controls=room+(localLabel==null?"":"    "+localLabel)+
+                    (textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(talk?"     V  "+L("talk"):"");
+                Box(29,201,418,43,Navy,.92f,12);
+                if(Page==Page.Ride && companion.State==CompanionState.None)
+                {
+                    Box(29,250,223,37,Navy,.88f,9);
+                    Center("P  /  R3    "+L("companion"),38,250,205,37,15,Linen);
+                }
+                Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
+            }
             if(lastChat>Time.unscaledTime || editing)
             {
                 float top=height-186-lines.Count*34;

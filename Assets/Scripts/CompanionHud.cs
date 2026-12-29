@@ -30,8 +30,9 @@ namespace Shiosai
             Box(x,y,321,77,Charcoal,.93f,6);
             Box(x,y+7,4,63,ink);
             CoatMark(p,x+15,y+14,19);
-            Write(p.Info.name,x+42,y+6,185,34,18,Linen,true);
-            Right("P  /  R3",x+232,y+7,74,31,14,Fog);
+            bool shortcut=(!CompactHud || !InTokyo) && !HasInvitation && !Recovering;
+            Write(p.Info.name,x+42,y+6,shortcut?185:264,34,18,Linen,true);
+            if(shortcut)Right("P  /  R3",x+232,y+7,74,31,14,Fog);
             if(!paired)
             {
                 Write(L(companion.State==CompanionState.Received?"companionAsked":"companionSent"),x+15,y+36,290,33,16,ink,true);
@@ -71,7 +72,8 @@ namespace Shiosai
             Vector3 point=View.WorldToViewportPoint(p.Display+Vector3.up*(p.Pose.seat>=0?1.55f:1.98f));
             if(point.z<.2f || point.x<.02f || point.x>.98f || point.y<.03f || point.y>.97f)return;
             float center=point.x*width,top=(1-point.y)*height;
-            if(top<155 || top>height-130 || top<399 && (center<548 || center>width-449))return;
+            if(top<155 || top>height-130 || top<399 && (center<548 || center>width-449) ||
+                NameOverTicket(center,top-35))return;
             float left=Mathf.Clamp(center-99,10,width-208);
             Box(left,top-35,198,32,Charcoal,.91f,5);
             Center(p.Info.name,left+9,top-35,180,32,16,Mint);

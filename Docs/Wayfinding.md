@@ -1,10 +1,10 @@
 # Can a first-time passenger find Hibiya?
 
-Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.6 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
+Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.8 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
 
 The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
 
-The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. The timer at that point belongs to the Marunouchi train. The later wait on Chiyoda track 5 is part of the trip.
+The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. In 0.6.8 both layouts hide the first train’s countdown on the walk, including on the opposite edge at Chiyoda. The later wait on track 5 is part of the trip. Keep the build with the study plan and mark the HUD separately for each rider. Keep earlier results separate. Check whether riders understand the difference between the gold route distance and the green distance to their companion without being told.
 
 ## Before recruiting
 
@@ -25,6 +25,19 @@ Keep these cohorts separate from the [free-walk study](Playtest.md), invitation 
 4. On reaching the Chiyoda island, press **At C** separately for each rider. Press **Boarded** at first entry into either train. Include mandatory waits. Cancel unfinished clocks or enter observed whole seconds manually. Record hesitation separately for an unexplained navigation stop of at least 10 seconds. Exclude scheduled waits, waiting for a friend and interruptions. Record boredom only if voiced spontaneously.
 5. Check the route privately. Ride M from Tokyo toward Ikebukuro, leave at Ōtemachi and walk to C track 5 toward Yoyogi-uehara. Exiting at Nijūbashimae is early. A finish requires a Hibiya stamp for every rider within the limit. If just one finishes, select **Only one finished** and record where the other stopped. For an incomplete attempt select the endpoint and last location. Keep a failed invitation separate from a no-show.
 6. After a finish, leave five minutes of optional play without suggesting a second trip. Count a new route only after boarding on a different ticket. Both friends must board voluntarily. Distinguish same-route replay, just one volunteer, prompting and no replay. If the opportunity was cut short or uncertain, mark it unknown. Verify all marks and **Lock observation**.
+
+### Check the transfer display without prompting
+
+For each rider, mark **Compact**, **Full** or **Hidden** as seen when they step off at Ōtemachi. If uncertain, leave **Unknown**. Observe from that exit until the B1 stairs. Do not ask about the clock or suggest that the walk is timed.
+
+| What the rider says spontaneously | Walking deadline |
+| --- | --- |
+| Links a deadline for walking to a timer on screen | Linked to a timer |
+| Asks or says the walk has a time limit without citing a timer | Deadline only |
+| Makes neither remark during the entire observed segment | No sign observed |
+| No clear observation, including a missed exit or an interrupted walk with no remark | Unknown |
+
+If both remarks occur, select **Linked to a timer**. Walking quickly, hesitating or losing the way tells you nothing on its own about a perceived deadline. Keep those observations separate. A remark about the train leaving track 5 after the walk belongs outside this field. Observe whether the rider waits, moves to the other edge or asks for help. A remark by itself leaves the error-free count unchanged. Read the number observed beside the number assigned before interpreting the result. The worksheet imports older version 1 exports with both fields unknown and saves version 2. Keep the original backup.
 
 ## Optional question after play
 
