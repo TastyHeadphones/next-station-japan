@@ -10,6 +10,8 @@ Start at 大手町 on the Marunouchi Line. With the train to your right, walk fo
 
 For a longer ride use the Chūō Rapid heading west from 御茶ノ水. Watch the cutting and the bridge from a window. The Yamanote runs continuously around its circuit. A train at the end of an open line reverses direction. At Ōtemachi, cross the island or use the end bridges to change direction. **R** selects the other direction at other intermediate stations.
 
+For the three views of the Kanda River choose the Marunouchi service toward 淡路町, or either national railway service heading east from 御茶ノ水. In the full build, tickets 11 and 12 connect the yellow local with the orange rapid across either island. The footbridges reach the opposite direction. See the [station and bridge sources](Ochanomizu.md).
+
 In the full build, change between 丸ノ内線 and 新宿線 at **新宿** on foot. Ticket 09 starts at 中野坂上, before 西新宿 was added. Follow 西口 through the two gate halls and past the taxi rank. Ticket 10 starts at 新宿三丁目 on the Shinjuku Line and takes the route the other way. See the [platform records](Shinjuku.md) and [west passage evidence](ShinjukuWalk.md). The playable route turns back on track 5 at Shinjuku, with the crossover implied outside the station.
 
 ![Line and stop selector with the connections from Tokyo](Atlas1980.png)

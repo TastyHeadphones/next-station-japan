@@ -25,7 +25,7 @@ namespace Shiosai
         public TokyoPlatform(Transform parent,Material skin,TokyoLine line,int index,int direction)
         {
             this.line=line;this.index=index;stop=line.Stops[index];
-            hand=direction*(stop.SidePlatforms?-1:1);
+            hand=KandaWalk.Available(line,stop)?KandaWalk.PlatformSide(line.Code,direction):direction*(stop.SidePlatforms?-1:1);
             Body=Root(stop.Name+" • "+line.Name,parent);
             Body.localScale=new Vector3(hand,1,1);
             layout=TokyoLayout.At(line,stop);
@@ -34,7 +34,7 @@ namespace Shiosai
             half=stop.Name=="大手町"?OtemachiPlan.Find(line.Code,direction).Half:line.HalfLength;
             covered=!stop.Daylight;
             tokyo=stop.Name=="東京";shinjuku=stop.Name=="新宿";
-            if(stop.Name=="大手町")return;
+            if(stop.Name=="大手町" || KandaWalk.Available(line,stop))return;
             trim=tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
             paint=tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
             if(ShinjukuIsland)
@@ -182,7 +182,7 @@ namespace Shiosai
         void Awning()
         {
             float stair=layout.North;
-            if(line.National && (tokyo || shinjuku || stop.Name=="御茶ノ水" || stop.Name=="上野"))
+            if(line.National && (tokyo || shinjuku || stop.Name=="上野"))
             {
                 // The neighbouring island and its platform canopy are scenery.
                 SecondTrack(-3.68f);

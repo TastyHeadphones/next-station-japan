@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.4.5 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
+**0.4.6 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
 
 ![The central stairs and up escalator at Ōtemachi](Docs/OtemachiChiyoda.png)
 
@@ -16,11 +16,19 @@ Extract the whole package and keep the player, data and Licenses folder together
 4. **M** opens the optional line selector. Try the Chūō Rapid from 御茶ノ水 toward 四ツ谷 or either direction of the Yamanote loop.
 5. Press **J** to open the travel journal. Ride at least one stop and get off to stamp that line. Choose **Ōtemachi on foot** for a separate stamp. Reach the four platforms during a single visit, without boarding or changing location through a menu. The coloured circles show your progress. Selecting a journal ticket or another passenger starts a new visit.
 
-[Tokyo 1980 route and research notes](Docs/Tokyo1980.md) give the 29 service patterns, data source, reconstruction limits, screenshots and regeneration steps. Seven subway stops at Tokyo, Shinjuku and Ōtemachi have individual layouts. The other stations use shared designs. The operators, advertisements and rolling stock are fictional. The signs use real place names. Distances, finishes, scenery and schedules are estimates.
+[Tokyo 1980 route and research notes](Docs/Tokyo1980.md) give the 29 service patterns, data source, reconstruction limits, screenshots and regeneration steps. Seven subway stops at Tokyo, Shinjuku and Ōtemachi have individual layouts. The two national railway services at Ōchanomizu share a purpose-built station. Most other stations use shared designs. The operators, advertisements and rolling stock are fictional. The signs use real place names. Distances, finishes, scenery and schedules are estimates.
 
 ![A Tōzai commuter train at Ōtemachi](Docs/Otemachi1980.png)
 
 ![Passenger view inside a Marunouchi train](Docs/Carriage1980.png)
+
+## Ōchanomizu and the Kanda River
+
+![Local and rapid trains at the same island platform in Unity](Docs/Ochanomizu.png)
+
+In the full game, press **K** and choose **11**. Ride the yellow local from 水道橋 to 御茶ノ水, step across the island from track 3 to 4, and take the orange rapid to 神田. Ticket **12** takes the westbound pair via tracks 2 and 1. To reverse direction, climb either end stair, cross the footbridge and walk down to the other island. You can do the whole transfer without opening a menu.
+
+The demo includes the river view from the **Marunouchi Line**. Start at 御茶ノ水 toward 淡路町 and face right. In the short gap between tunnels, the stone arch of Hijiribashi reflects in the river. Look left for the elevated yellow trains. Use **Settings → Graphics** to adjust reflections and viewing angle. The [three window views and historical sources](Docs/Ochanomizu.md) explain the estimates and the separate subway stop.
 
 ## Shinjuku West Exit
 
@@ -32,7 +40,7 @@ The [platforms](Docs/Shinjuku.md) and [public passage](Docs/ShinjukuWalk.md) dra
 
 ## Transfer tickets
 
-Choose **Transfer tickets** or press **K**. The first eight journeys are in both builds. Two more take you across Shinjuku in the full game. Try **01** first. Board the Tōzai train for Nakano at 日本橋 Nihombashi, get off at 大手町 Ōtemachi, walk to the red Marunouchi platform for Ogikubo and ride one stop to 東京 Tokyo. Get off for the train stamp. Visit the [Tokyo platform notes](Docs/TokyoPlatform.md) for the historical sources behind its tilework, opal lights, destination boards and postwar station relief.
+Choose **Transfer tickets** or press **K**. The first eight journeys are in both builds. The full game adds two through Shinjuku and two at Ōchanomizu. Try **01** first. Board the Tōzai train for Nakano at 日本橋 Nihombashi, get off at 大手町 Ōtemachi, walk to the red Marunouchi platform for Ogikubo and ride one stop to 東京 Tokyo. Get off for the train stamp. Visit the [Tokyo platform notes](Docs/TokyoPlatform.md) for the historical sources behind its tilework, opal lights, destination boards and postwar station relief.
 
 ![A stamped ticket for Nihombashi to Tokyo and the eight illustrated designs](Docs/Tickets.png)
 
@@ -109,7 +117,7 @@ Camera controls include **Natural**, **Daylight film**, **Tungsten film** and **
 
 Open **Settings → Graphics** from the title or pause menu. Use the presets as starting points, then choose individual settings with the arrows. Changes preview against your current view. **Apply** saves to this device. **Cancel** or Esc restores your previous choices. **Defaults** selects High at 60 FPS. Windowed and borderless display changes in the desktop player require confirmation within 15 seconds. The editor retains its Game view dimensions.
 
-| Preset | Internal scale | Edges | Main shadow map | Floor reflection |
+| Preset | Internal scale | Edges | Main shadow map | Floor or river reflection |
 | --- | ---: | --- | --- | --- |
 | Low | 80% | FXAA | Off | Off |
 | Balanced | 100% | MSAA 2× | 1024 | 480 × 270 |
@@ -169,7 +177,7 @@ To exercise the upper limit, use `--capacity --hold 7` with and without `--tokyo
 
 ### Shared journey rehearsal
 
-In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi or Shinjuku this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. Version 0.4.5 uses protocol 10. Everyone needs the same build.
+In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku or the Ōchanomizu national railway station this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. Version 0.4.6 uses protocol 11. Everyone needs the same build.
 
 A separate test player runs a three-process rehearsal over loopback. The lab uses UDP 27831 by default. For simultaneous rehearsals give each command its own free UDP port with `--port`, for example `--port 28421`. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -184,6 +192,8 @@ python3 -B Tools/check_journey.py \
 ```
 
 For Windows, use `StandaloneWindows64`, `LabWindows` and `Windows/Next Station Japan.exe`. The lab assembly is included only with `NSJ_NETWORK_LAB`. Packaging rejects it. The rehearsal checks localized delivery, rate limiting, mute and block, a rendezvous in the transfer hall, one contested seat, boarding a moving service through a late join, host removal, offline continuation and two arrivals at Tokyo. It uses the same transport and passenger code as local QA. Its local files coordinate steps and record observations. They never synchronize train or passenger state.
+
+Run the command with `--case river` to check two passengers changing trains in opposite directions across Ōchanomizu tracks 3 and 4. Each process verifies positions and headings in the station and the other train’s coordinate system.
 
 Run the same lab command with `--case west` and a separate output file for the Shinjuku walk. At the taxi passage both players change their appearance. Each process verifies the other passenger’s face and jacket there and again at the second gate.
 
@@ -200,6 +210,7 @@ Use the previous lab command with `--case` to run a specific migration scenario.
 | `shiosai-swap` | The host nominates the other passenger and stays seated. Chat works in both directions after the role swap. |
 | `shiosai` and `tokyo` | The original host leaves. Check the new authority, a prior removal, a retained mute, uninterrupted time in the pause menu, and a deliberate return to solo after a second departure. |
 | `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. |
+| `river` | Two passengers walk across the island and observe each other before, during and after the change from JC to JB or vice versa. |
 | `west` | Two passengers meet at the taxi plaza and again at the Shinjuku Line gates. The host descends to B5 while the guest waits upstairs. |
 | `tickets` | Two players preview and start a host’s ticket. The host puts it away while the guest keeps going. |
 | `journey` | Original English and Japanese three-passenger journey through Ōtemachi to Tokyo. |
@@ -213,7 +224,7 @@ In the Shiosai cases the passenger retains a purchased ticket, fare balance and 
 3. Check that the train, doors, time and weather agree across players. Repeat the seating, text and moderation tests. On machines set up for audio testing, verify push-to-talk within and beyond 12 m, voice muting, and stopping capture on focus loss. Verify the relay path using Steam networking diagnostics on separate networks.
 4. On Tokyo services, compare carriage position when joining a moving host. Ride different trains, then select a passenger in the roster. Verify that joining a seated passenger puts you on your feet. Walk to the same passage from different lines. Both passengers should see each other. Group clocks continue when menus are open.
 5. Disconnect a guest, then transfer hosting to another passenger. Check lobby ownership, chat, existing blocks and voice opt-in. Repeat with a forced host exit and a stale invitation. Verify that no surviving guest loses their ticket or changes trains. Test the timeout and **Continue offline**, then accept a new invitation.
-6. With Steam Cloud configured, collect stamps, exit, and sign in with the same account on a second machine. Verify `shiosai-passport-v1.bin` (8 bytes, union of station stamps and maximum trip count) and `tokyo-journal-v1.txt` (line codes and Ōtemachi walk). Check a different Steam account sees its own saves. Guest saves remain separate. Cloud writes are disabled for 480.
+6. With Steam Cloud configured, collect stamps, exit, and sign in with the same account on a second machine. Verify `shiosai-passport-v1.bin` (8 bytes, union of station stamps and maximum trip count) and `tokyo-journal-v1.txt` (line codes, Ōtemachi walk and ticket stamps). Check a different Steam account sees its own saves. Guest saves remain separate. App ID 480 has separate local saves and no Cloud writes. The [Cloud guide](Docs/Cloud.md) covers retries, unreadable files, preserving newer progress and the two-machine test.
 
 The host counts toward the 16-player limit and relays messages. Voice is off at the start of a session. In **Chat & privacy** opt in to proximity voice or disable text. Muting stops incoming text and voice. Blocking also hides that avatar locally and stops text and voice both ways. A host block can disconnect a guest, and blocking the host can leave the group. Undo local blocks in **Chat & privacy**. Steam-level blocks stay in Steam. Use **Manage → Remove** and confirm to remove a passenger. The host sends a lobby-scoped exclusion fingerprint over the group connection. Members who received it keep the exclusion through a handoff. The list expires when leaving the group. It is a peer-enforced measure. A modified host, a simultaneous crash before delivery, or a new lobby can defeat it. At 128 exclusions the host closes admission to further guests for that group. See [the online testing checklist](Docs/Launch.md) before enabling these claims in the store.
 
@@ -233,7 +244,7 @@ do
 done
 ```
 
-The 175 Edit Mode tests cover ten complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Ten Play Mode tests load the actual scene. They exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
+The 254 Edit Mode tests cover twelve complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Eleven Play Mode tests load the actual scene. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -277,8 +288,8 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. Use the [full game workflow](Docs/SteamDeployment.md) for multiplayer.
 
-Version 0.4.5 passed 175 Edit Mode and 10 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version 0.4.6 passed 254 Edit Mode and 11 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. The full rooms refused an extra guest, handled a departure and synchronized a replacement. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 
-Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. All four Ōtemachi lines and both Shinjuku subway platforms connect on foot. Tokyo transfers elsewhere use the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.
+Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. You can walk between all four Ōtemachi lines, both Shinjuku subway platforms and the two Ōchanomizu national railway islands within their respective stations. Other transfers, including between the national railway and the subway at Ōchanomizu, use the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.

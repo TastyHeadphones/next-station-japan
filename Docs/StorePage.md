@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.4.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -24,7 +24,11 @@ English copy for the full game, based on the 0.4.5 project. The quoted passages 
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
-> Try one of ten transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+> Try one of twelve transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+>
+> **See the river from three lines**
+>
+> At Ochanomizu, step off the yellow local and walk across the platform to the orange rapid. Take the footbridge to travel the other way. For another view, ride the red subway toward Awajicho and look for the arch of Hijiribashi in the few seconds of daylight between tunnels.
 >
 > **Cross Shinjuku on foot**
 >
@@ -126,6 +130,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The 0.4.6 [review gallery](Launch.md) includes a silent 30-second film. It cuts between the platform, stairs and three carriage windows. Only the subway ride is in the demo. Review the [evidence and estimated details](Ochanomizu.md) before describing the scene.
 
 The 0.4.5 [review gallery](Launch.md) includes a silent 22-second edit of passenger customization and real-time gameplay. All 36 combinations are available in the demo and full game. Use the English and Japanese captures for local review. The passengers remain stylized. Avoid advertising photographic realism.
 

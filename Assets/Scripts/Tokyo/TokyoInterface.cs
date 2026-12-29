@@ -108,7 +108,7 @@ namespace Shiosai
             if(t.InPassage)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
-                Write("B"+t.Transfer.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
+                Write((t.Kanda==null?"B":"")+t.Transfer.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
                 Write(stop.Name+"   "+stop.Roman,46,56,312,39,23,Linen,true);
                 if(noticeUntil>Time.unscaledTime)Banner(L(notice));
                 return;

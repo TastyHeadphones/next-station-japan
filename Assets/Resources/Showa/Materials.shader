@@ -21,6 +21,7 @@ Shader "Showa/Station and rolling stock"
     _Street("Facade",2D)="white"{}
     [HideInInspector] _ContactMap("Local occlusion",2D)="white"{}
     [HideInInspector] _ContactRect("Local bounds",Vector)=(0,0,0,0)
+    [HideInInspector] _Riverside("Kanda daylight",Float)=0
     [HideInInspector] _Interchange("Station interiors",Float)=0
     [HideInInspector] _Cull("Cull",Float)=2
     [HideInInspector] _BaseMap("Base",2D)="white"{}
@@ -52,6 +53,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
+        float _KandaTunnel,_KandaOrigin,_Riverside;
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
@@ -99,7 +101,7 @@ Shader "Showa/Station and rolling stock"
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
-            float3 axis=_Interchange>0?i.localN:n;
+            float3 axis=_Interchange+_Riverside>0?i.localN:n;
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
@@ -230,7 +232,7 @@ Shader "Showa/Station and rolling stock"
             }
             tangent.xy*=.12+.88*resolved;
             float3 perturb=u*tangent.x+w*tangent.y;
-            n=normalize(n+(_Interchange>0?TransformObjectToWorldDir(perturb,false):perturb));
+            n=normalize(n+(_Interchange+_Riverside>0?TransformObjectToWorldDir(perturb,false):perturb));
             float3 r=reflect(-v,n);
             float rim=pow(1-saturate(dot(n,v)),3);
             float4 st=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_Station0:_Station1;
@@ -238,6 +240,12 @@ Shader "Showa/Station and rolling stock"
             float atStop=1-smoothstep(st.y-2,st.y+3,abs(localZ));
             float inside=(1-smoothstep(1.27,1.51,abs(p.x)))*step(-.05,p.y)*step(p.y,2.52)*step(abs(p.z-_Showa.x),_Showa.y);
             float under=lerp(_Showa.z,st.w,atStop);
+            if(_KandaTunnel>.5)
+            {
+                float portal=p.z-_KandaOrigin;
+                float open=smoothstep(102,108,portal)*(1-smoothstep(143,149,portal));
+                under=(1-open)*step(p.y,3.79)*step(abs(p.x-1.96*sign(p.x)),5.9);
+            }
             float deck=abs(p.x-st.z);
             float2 detail=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_StationDetail.xy:_StationDetail.zw;
             float nearLamp=abs(deck-max(1.1,abs(st.z)-3.39));
@@ -296,6 +304,44 @@ Shader "Showa/Station and rolling stock"
             float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
             specular+=pow(saturate(dot(r,sun.direction)),lerp(148,22,roughness))*(1-under)*sun.shadowAttenuation*1.6;
             colour+=bright*(colourTemp*specular+env*(.12+rim*.31)*(1-under))*ao;
+            if(_Riverside>.5)
+            {
+                // Kanda site coordinates stay fixed when the observer changes
+                // trains. Roof shade, lamp pools and the tide mark follow them.
+                float3 q=i.relative;
+                float bay=abs(abs(q.x)-8.26);
+                float canopy=(1-smoothstep(62,65,abs(q.z)))*(1-smoothstep(3.55,5.05,bay))*step(q.y,3.5);
+                float row=bands(bay-2.87,.94)*(.85+.15*cos(q.z*2.0944+3.142));
+                float3 tubes=float3(.68,.79,.71)*canopy*(.14+.53*row)*(.67+.33*n.y);
+                float3 sunlight=outside*lerp(1,.41,canopy);
+                float3 skyBounce=lerp(float3(.023,.031,.047),float3(.061,.058,.047),_Day);
+                float contact=1;
+                if(q.y<.25 && abs(q.z)<64 && bay<4.79)
+                {
+                    float2 delta=float2(bay,abs(frac(q.z/6+.5)-.5)*6);
+                    contact=1-.76*bands(length(max(delta-.29,0)),2.49);
+                    contact*=1-.41*bands(bay-4.76,1.84);
+                    if(f==12 && _ShowaDetail>0)
+                    {
+                        float stain=MAP(_Concrete,q.xz*.077).r;
+                        float seam=joints(q.xz*float2(.83,.5),float2(.003,.002));
+                        c*=(.75+.66*stain)*(1-.39*seam);
+                    }
+                }
+                float3 albedo=c;
+                if(f==12 && q.x<-17.7 && q.y<7.5 && abs(n.y)<.47)
+                {
+                    float2 masonry=q.zy*float2(.81,1.57);
+                    masonry.x+=.5*fmod(floor(masonry.y),2);
+                    float chip=hash(floor(masonry));
+                    float mortar=joints(masonry,float2(.013,.021));
+                    albedo*=lerp(.62+chip*.49,.37,mortar);
+                    float wetEdge=1-smoothstep(-10.2,-8.4,q.y+grit*.72);
+                    albedo*=lerp(float3(1,1,1),float3(.18,.29,.19),wetEdge);
+                }
+                float3 illum=(sunlight+skyBounce+tubes)*contact*ambientOcclusion;
+                colour=albedo*illum+bright*(env*(.086+.27*rim)+specular*.44)*contact;
+            }
             // Every wing rotates when the passenger changes train axes. Keep the
             // ceramic UVs, lamp pools and ambient fill fixed to each local room.
             if(_Interchange>0)
@@ -462,11 +508,27 @@ Shader "Showa/Station and rolling stock"
                 float bank=smoothstep(.23,.41,reflected.y+wave);
                 float3 waterSky=lerp(_Haze.rgb,_Zenith.rgb,saturate(reflected.y));
                 colour=lerp(c*.27,waterSky,saturate(.072+rim*.46+.22*wave)*(.24+.76*bank));
+                if(_ReflectOn>0 && abs(p.y-_ReflectY)<.04)
+                {
+                    float2 uvWater=GetNormalizedScreenSpaceUV(i.clip);
+                    float drift=sin(pool.x*4+pool.y*.78+_Time.y*2.41)*.5+
+                        sin(pool.x*2.31-pool.y*1.14+_Time.y*1.45)*.27;
+                    float2 offset=float2(a.x*.024+drift*.002,b.y*.043+wave*.036+drift*.009);
+                    float2 rc=saturate(uvWater+offset);
+                    float3 image=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,1.2).rgb;
+                    if(_ShowaDetail>1)
+                    {
+                        image=.62*image+.38*SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc+offset*.55),2.2).rgb;
+                    }
+                    float fade=smoothstep(0,.05,min(min(rc.x,1-rc.x),min(rc.y,1-rc.y)));
+                    colour=lerp(colour,image*float3(.51,.69,.57)+c*.21,fade*(.53+.29*rim));
+                }
                 colour+=pow(saturate(dot(reflected,sun.direction)),65)*sun.color*.69;
             }
             if(f==6 || f==4 || f==16)colour=lerp(colour,float3(.69,.73,.79),_Snow*saturate(n.y)*.81);
             colour=pow(max(.00001,colour),1.065);
-            float fog=1-exp(-dist*lerp(.005+_Wet*.004,.0046,under));
+            float density=lerp(.005,.00265,_Riverside);
+            float fog=1-exp(-dist*lerp(density+_Wet*.004,.0046,under));
             return float4(lerp(colour,lerp(_Haze.rgb,float3(.026,.033,.037),under),fog),1);
         }
         ENDHLSL

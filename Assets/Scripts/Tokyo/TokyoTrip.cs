@@ -9,8 +9,11 @@ namespace Shiosai
         public TokyoLine Line {get;private set;}
         public OtemachiWalk Hub {get;private set;}
         public ShinjukuWalk West {get;private set;}
-        public ITransferWalk Transfer=>Hub!=null?Hub:West;
+        public KandaWalk Kanda {get;private set;}
+        public ITransferWalk Transfer=>Hub!=null?Hub:West!=null?West:Kanda;
+        internal double SyncSeconds=>lastSync;
         public bool InPassage => !Riding && (Hub!=null && !Hub.OnPlatform ||
+            Kanda!=null && !Kanda.OnPlatform ||
             West!=null && (West.Hall || Feet.z>0 && !West.OnPlatform));
         public int Index {get;private set;}
         public int Direction {get;private set;}
@@ -24,7 +27,9 @@ namespace Shiosai
         public float TrainZ {get;private set;}
         public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?43:31;
         public int PlatformDirection {get;private set;}
-        public int Side => PlatformDirection*(Stop.SidePlatforms?-1:1);
+        public int Side => SideAt(Stop,PlatformDirection);
+        public int SideAt(TokyoStop s,int sign)=>KandaWalk.Available(Line,s)?
+            KandaWalk.PlatformSide(Line.Code,sign):sign*(s.SidePlatforms?-1:1);
         // Shinjuku is our western turnback. Model the arriving train crossing
         // to track 5 before the station comes into view. Riders, new arrivals
         // and walkers from the west gates then see one train on the same edge.
@@ -67,6 +72,7 @@ namespace Shiosai
         void EnterStation()
         {
             Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
+            Kanda=KandaWalk.Available(Line,Stop)?new KandaWalk(this):null;
             West=ShinjukuWalk.Available(Line,Stop)?new ShinjukuWalk(this):null;
         }
 
@@ -108,6 +114,14 @@ namespace Shiosai
             float part=Mathf.Min(t,Wait-t);
             return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
         }
+        internal void KandaEdge(string code,int sign)
+        {
+            float time=Kanda.TimeFor(code,sign);
+            JoinPlatform(code,sign,"御茶ノ水");
+            Time=time;
+            TrainZ=OffsetAt(time,sign);
+        }
+
         internal void ChangeEdge()
         {
             Time=OppositeTime;
@@ -273,6 +287,7 @@ namespace Shiosai
             {
                 if(West!=null && West.TryHall(p-Feet))return;
                 if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
+                if(Kanda!=null){Kanda.Move(p-Feet);return;}
                 if(Hub!=null){Hub.Move(p-Feet);return;}
                 p.x=Side*Mathf.Clamp(p.x*Side,1.94f,1.62f+Width-.33f);
                 p.z=Mathf.Clamp(p.z,-Half+.73f,Half-(West!=null && Feet.y>=3.99f?.1f:.73f));

@@ -27,6 +27,9 @@ namespace Shiosai
         TokyoPlatform platform,next;
         ShowaTrain train,opposite;
         OtemachiStructure complex;
+        KandaScene river;
+        public bool WaterVisible {get;private set;}
+        public float WaterLevel=>river?.Surface??0;
         ShinjukuHall west;
         ShinjukuPlaza plaza;
         TokyoScenery scenery;
@@ -81,6 +84,7 @@ namespace Shiosai
 
         public void Dispose()
         {
+            river?.Dispose();
             complex?.Dispose();
             west?.Dispose();
             plaza?.Dispose();
@@ -89,7 +93,7 @@ namespace Shiosai
             Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
         }
 
-        public void Update(TokyoTrip trip,float hour)
+        public void Update(TokyoTrip trip,float hour,double clock)
         {
             if(line!=trip.Line)
             {
@@ -157,7 +161,17 @@ namespace Shiosai
             // the infinite straight bore used between the active pair of stops.
             tunnels.gameObject.SetActive(!trip.InPassage);
             if(!trip.InPassage)scenery.Move(trip);
-            BelowGround=TokyoScenery.Underground(trip,trip.Travel);
+            bool water=KandaScene.InRange(trip);
+            if(water)
+            {
+                river??=new KandaScene(root,skin,trees,windows,line.Network,reflection);
+                river.Place(trip,hour,clock,train);
+            }
+            if(river!=null)river.Body.gameObject.SetActive(water);
+            BelowGround=KandaRail.Metro(trip)?!KandaScene.OpenCut(trip):TokyoScenery.Underground(trip,trip.Travel);
+            WaterVisible=water && !BelowGround && (trip.Riding || trip.Kanda!=null && trip.Feet.y<.1f);
+            Shader.SetGlobalFloat("_KandaTunnel",water && KandaRail.Metro(trip)?1:0);
+            Shader.SetGlobalFloat("_KandaOrigin",water?KandaRail.StationZ(trip):0);
             Shader.SetGlobalVector("_StationDetail",new Vector4(platform.Detail.x,platform.Detail.y,next.Detail.x,next.Detail.y));
             Shader.SetGlobalVector("_Station0",platform.Light);
             Shader.SetGlobalVector("_Station1",next.Light);
@@ -178,7 +192,7 @@ namespace Shiosai
             mirror.CopyFrom(view);
             mirror.enabled=false;mirror.targetTexture=reflection;
             mirror.allowMSAA=false;
-            mirror.farClipPlane=105;
+            mirror.farClipPlane=WaterVisible?200:105;
             mirror.aspect=view.aspect;
             Vector3 pos=view.transform.position;
             pos.y=2*floor-pos.y;

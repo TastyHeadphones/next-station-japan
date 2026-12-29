@@ -8,8 +8,30 @@ import tempfile
 import time
 
 
+def verify_river(steps):
+    # Check the opposite passenger in each observer's coordinate frame.
+    # The two lines face opposite ways, so both projected Z and yaw flip.
+    for phase, host_x, guest_x, crossed in (
+        ("banks", -11.50, -5.00, False),
+        ("meeting", -8.80, -7.72, False),
+        ("cross", -6.20, -10.32, True),
+        ("across", -5.00, -11.50, True),
+    ):
+        for observer, x, yaw, on_rapid in (
+            ("host", guest_x, -90, not crossed),
+            ("guest", host_x, 90, crossed),
+        ):
+            key = f"{observer}.river.{phase}"
+            track = "JB 3" if on_rapid else "JC 4"
+            expected = (f"{track} x={x:.2f} z=2.00 yaw={yaw} "
+                        f"viewZ={-2 if on_rapid else 2:.2f} viewYaw={-yaw if on_rapid else yaw}")
+            observed = steps.get(key, {}).get("value")
+            if observed != expected:
+                raise RuntimeError(f"Unexpected {key}: {observed!r}, expected {expected}")
+
+
 def rehearse(exe, root, case, port=27831):
-    original = case in ("journey", "tickets", "west")
+    original = case in ("journey", "tickets", "west", "river")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
@@ -20,7 +42,7 @@ def rehearse(exe, root, case, port=27831):
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
-        if case in ("tickets", "west"):
+        if case in ("tickets", "west", "river"):
             flags.append(f"-nsj-{case}")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
@@ -72,6 +94,8 @@ def rehearse(exe, root, case, port=27831):
                             key = f"{observer}.{phase}"
                             if steps.get(key, {}).get("value") != expected:
                                 raise RuntimeError(f"Missing or unexpected {key}, expected {expected}")
+                if done and case == "river":
+                    verify_river(steps)
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -115,7 +139,7 @@ def main():
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:

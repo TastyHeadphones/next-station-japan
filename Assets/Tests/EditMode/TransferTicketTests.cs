@@ -177,7 +177,7 @@ namespace Shiosai.Tests
             var demo=TransferTickets.All(new TokyoNetwork(true));
             Assert.That(all.Length,Is.EqualTo(TransferTickets.Total));
             Assert.That(demo.Length,Is.EqualTo(TransferTickets.DemoTotal));
-            Assert.That(all.Length,Is.EqualTo(10));
+            Assert.That(all.Length,Is.EqualTo(12));
             Assert.That(demo.Length,Is.EqualTo(8));
             var ids=new HashSet<string>();
             var inbound=new HashSet<string>();
@@ -190,7 +190,7 @@ namespace Shiosai.Tests
                 Assert.That(t.FirstStops,Is.Positive);
                 Assert.That(t.SecondStops,Is.Positive);
                 Assert.That(t.Stops,Is.EqualTo(t.FirstStops+t.SecondStops));
-                string hub=i<demo.Length?"大手町":"新宿";
+                string hub=i<demo.Length?"大手町":i<10?"新宿":"御茶ノ水";
                 Assert.That(t.First.Stops[t.FirstHub].Name,Is.EqualTo(hub));
                 Assert.That(t.Second.Stops[t.SecondHub].Name,Is.EqualTo(hub));
                 if(i>=demo.Length)continue;
@@ -205,6 +205,27 @@ namespace Shiosai.Tests
             Assert.That(all[1].Metres,Is.EqualTo(563+543+785));
             Assert.That(all[8].Metres,Is.EqualTo(1770+768+1495));
             Assert.That(all[9].Metres,Is.EqualTo(768+1770));
+        }
+
+        [TestCase(11,-1,"神田")]
+        [TestCase(12,1,"四ツ谷")]
+        public void BothOchanomizuCrossPlatformChangesEarnTheirStamp(int number,int island,string to)
+        {
+            Start(number);
+            ToHub();
+            var walk=trip.Kanda;
+            Assert.That(walk,Is.Not.Null);
+            Walk(island*11.9f,walk.Position.z);
+            Assert.That(trip.Transfer,Is.SameAs(walk));
+            Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
+            Assert.That(run.WrongWay,Is.False);
+            Assert.That(journal.Stamp(run),Is.False);
+            Board();
+            Arrive(ticket.SecondStops);
+            Assert.That(trip.Stop.Name,Is.EqualTo(to));
+            Finish();
+            Assert.That(journal.Stamp(run));
+            Assert.That(journal.Stamp(run),Is.False);
         }
 
         [TestCase(9,"中野坂上","曙橋")]

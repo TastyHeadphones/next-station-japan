@@ -6,7 +6,7 @@ namespace Shiosai
 {
     public sealed partial class Journey
     {
-        readonly Texture2D[] inkStamps=new Texture2D[10];
+        readonly Texture2D[] inkStamps=new Texture2D[TransferTickets.Total];
 
         void InkStamp(int index,float x,float y,float size,int ink)
         {
@@ -140,8 +140,8 @@ namespace Shiosai
                     G(5,0,5,1);G(0,1.5,10,1.5);G(1.5,3.5,8.5,3.5,8.5,6,1.5,6,1.5,3.5);
                     G(5,6,5,10,4,10);G(2,7.5,0,9.5);G(8,7.5,10,9.5);break;
                 case '乗':
-                    G(1,1,9,0);G(0,3,10,3);G(2,3,2,6);G(8,3,8,6);G(0,6,10,6);
-                    G(5,1,5,10);G(0,10,5,6,10,10);break;
+                    G(1,.9,9,0);G(0,2.6,10,2.6);G(2,2.6,2,6.4);G(8,2.6,8,6.4);
+                    G(1,4.5,9,4.5);G(0,6.4,10,6.4);G(5,1,5,10);G(0,10,5,6.4,10,10);break;
                 case '車':
                     G(5,0,5,10);G(0,1,10,1);G(1,3,9,3,9,7,1,7,1,3);G(1,5,9,5);G(0,9,10,9);break;
                 case '記':
@@ -508,6 +508,103 @@ namespace Shiosai
             for(int i=0;i<7;i++)Line(3,-39+i*14,77-i*3,-43+i*14,61-i*2.3);
         }
 
+        void Hijiri()
+        {
+            // Dome of Nikolai-do above the river, behind the open spandrels.
+            Line(3,10,-78,10,-64);Line(3,5,-74,15,-74);
+            Disc(10,-48,16);Block(-6,-48,32,14);Block(-10,-51,40,4);
+            cut=true;
+            Line(2.5,9,-62,5,-58,4,-54);Line(2.5,12,-62,16,-58,17,-54);
+            for(int i=-1;i<=1;i++)Block(8+i*8,-44,4,8);
+            cut=false;
+            Shape(35,-34,35,-46,42,-57,49,-46,49,-34);
+            cut=true;Block(40,-45,4,9);cut=false;
+            Line(3,-60,-49,-28,-49);Line(3,-46,-57,-15,-57);
+            Line(3,-39,-42,-17,-42);
+            Line(3,-86,-32,86,-32);
+            for(int i=-7;i<=7;i++)Block(i*10-1.5,-32,3,9);
+            Block(-94,-25,188,7);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Block(s*76-6,-34,12,70);Block(s*76-9,33,18,8);
+                for(int i=0;i<4;i++)
+                {
+                    double x=31+i*11;
+                    Line(4,s*(x-5),-16,s*(x-5),-14+i*i*1.65);
+                    Shape(s*(x-6),-20,s*(x+6),-20,s*(x+6),-9,s*x,-15,s*(x-6),-9);
+                }
+            }
+            for(int i=0;i<=160;i++)
+            {
+                double a=i*Math.PI/160;
+                Disc(70*Math.Cos(a),37-54*Math.Sin(a),4.6);
+            }
+            // Marunouchi cars and the parallel girders over the water.
+            for(int i=-1;i<=1;i++)
+            {
+                int x=i*36;
+                Block(x-16,7,32,18);
+                cut=true;
+                for(int j=-1;j<=1;j++)Block(x+j*10-3.5,10,7,7);
+                Block(x-16,20,32,2.5);
+                cut=false;
+            }
+            Line(5,-78,31,78,31);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Block(s*31-5,32,10,14);
+                Line(3,s*20,33,s*28,40);Line(3,s*42,33,s*34,40);
+                Line(4,s*11,47,s*57,47);
+                Line(3,s*34,54,s*66,54);
+                Line(3,s*15,61,s*45,61);
+            }
+            Line(4,-21,54,19,54);Line(4,-39,69,17,69);Line(3,-9,76,23,76);
+        }
+
+        void Matsuzumi()
+        {
+            // Upper and lower chords and the open triangular web over the road.
+            Line(3,38,-59,72,-59);Line(3,47,-50,79,-50);
+            for(int i=0;i<12;i++)
+            {
+                double t=i/12.0,u=(i+1)/12.0,v=(t+u)/2;
+                double x=t*147-87,z=u*147-87;
+                double a=17+t*17-315*t*(1-t),b=17+u*17-315*u*(1-u);
+                double d=17+v*17-315*v*(1-v);
+                Line(4,x,a,z,b);
+                Line(3,x,a+14,z,b+14);
+                Line(3,x,a+13,(x+z)/2,d,z,b+13);
+                if(i>0)Line(3,x,a+14,x,19+21*t);
+            }
+            // Sōbu train approaching the east abutment.
+            cut=true;
+            Shape(-89,1,13,-21,63,-21,91,0,91,44,10,44,-89,24);
+            cut=false;
+            Shape(-90,5,-45,-3,-45,21,-90,17);
+            Shape(-41,-4,11,-15,11,30,-41,22);
+            Shape(15,31,15,-8,22,-16,59,-16,66,-8,66,31);
+            cut=true;
+            for(int i=0;i<5;i++)
+            {
+                Block(-85+i*8,8-i,5,6+i);
+                double x=-37+i*9.5;
+                Shape(x,2-i*1.6,x+6,1-i*1.6,x+6,14,x,14);
+            }
+            Block(20,-1,18,16);Block(42,-1,19,16);
+            Block(32,-12,17,7);
+            Disc(24,-8,3);Disc(57,-8,3);
+            Disc(24,24,3);Disc(57,24,3);Block(34,21,13,6);
+            cut=false;
+            Line(3,46,11,53,3);Line(2,53,12,58,6);
+            Block(21,31,10,8);Block(51,31,10,10);
+            Line(8,-93,23,86,45);
+            Line(3,-93,30,86,54);
+            for(int i=-4;i<=3;i++)Line(4,i*21,34+i*2.5,i*21-10,41+i*3);
+            Block(-60,35,14,35);Block(22,48,21,43);
+            Line(4,-61,37,-32,41,-47,53);Line(5,3,47,24,64);
+            Line(3,-32,61,-13,61);Line(3,-21,70,9,70);
+        }
+
         public byte[] Impression(int index)
         {
             switch(index)
@@ -522,6 +619,9 @@ namespace Shiosai
                 case 7:Pines();break;
                 case 8:WestPlaza();break;
                 case 9:WestTowers();break;
+                case 10:Hijiri();break;
+                case 11:Matsuzumi();break;
+                default:throw new ArgumentOutOfRangeException(nameof(index));
             }
             Frame();
             // Fixed pressure variation and tiny dry flecks, stable across redraws.

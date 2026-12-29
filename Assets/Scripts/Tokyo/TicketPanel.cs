@@ -94,7 +94,7 @@ namespace Shiosai
             bool done=journal.HasStamp(t),current=TicketActive && t==CurrentTicket.Ticket;
             Write(L("tickets"),a,b+1,709,54,37,Linen,true);
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
-            Write(L(t.First.Stops[t.FirstHub].Name=="新宿"?"westTip":"ticketTip"),a,b+61,1054,34,18,Fog);
+            Write(L(t.First.Stops[t.FirstHub].Name switch {"新宿"=>"westTip","御茶ノ水"=>"riverTip",_=>"ticketTip"}),a,b+61,1054,34,18,Fog);
             float y=b+111;
             Box(a,y,1056,316,Linen,1,6);
             Box(a+814,y,242,316,0xeee1c5,1,5);
@@ -151,7 +151,7 @@ namespace Shiosai
                 Box(x,z,w*.5f,5,other.First.Colour);
                 Box(x+w*.5f,z,w*.5f,5,other.Second.Colour);
                 InkStamp(i,x+w*.5f-30,z+14,60,journal.HasStamp(other)?(active?Rust:0xf48368):active?0x847a68:0x919991);
-                Center(Serial(i+1)+"    "+other.First.Code+" › "+other.Second.Code,x+3,z+73,w-6,33,16,active?ink:Linen);
+                Center(Serial(i+1)+"  "+other.First.Code+"›"+other.Second.Code,x+1,z+73,w-2,33,journal.Tickets.Length>10?13:16,active?ink:Linen);
                 if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
             }
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";

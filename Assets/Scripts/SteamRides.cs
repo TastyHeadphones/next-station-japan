@@ -12,7 +12,20 @@ namespace Shiosai
 {
     public sealed partial class Journey
     {
-        const string CloudFile="shiosai-passport-v1.bin";
+        sealed class SteamCache : IProgressStore
+        {
+            public ulong User=>SteamUser.GetSteamID().m_SteamID;
+            public uint App=>SteamUtils.GetAppID().m_AppId;
+            public bool Available=>SteamUser.BLoggedOn() && SteamRemoteStorage.IsCloudEnabledForAccount()
+                && SteamRemoteStorage.IsCloudEnabledForApp();
+            public bool Exists(string name)=>SteamRemoteStorage.FileExists(name);
+            public int Size(string name)=>SteamRemoteStorage.GetFileSize(name);
+            public int Read(string name,byte[] data)=>SteamRemoteStorage.FileRead(name,data,data.Length);
+            public bool Write(string name,byte[] data)=>SteamRemoteStorage.FileWrite(name,data,data.Length);
+        }
+        CloudProgress progress;
+        public ProgressSyncState PassportSync=>progress?.Passport??ProgressSyncState.Unavailable;
+        public ProgressSyncState JournalSync=>progress?.Journal??ProgressSyncState.Unavailable;
         readonly SteamLobbyFlow room=new();
         readonly List<CSteamID> matches=new();
         readonly List<IDisposable> steamCallbacks=new();
@@ -35,8 +48,6 @@ namespace Shiosai
         bool InLobby=>lobby!=CSteamID.Nil;
         bool HasInvitation=>invited!=CSteamID.Nil;
         string BuildTag=>SteamLobbyPolicy.Build(Application.version,RailClock.Protocol);
-        bool Cloud=>steam && SteamUtils.GetAppID().m_AppId!=480 && SteamRemoteStorage.IsCloudEnabledForAccount()
-                                && SteamRemoteStorage.IsCloudEnabledForApp();
 
         string Arg(string flag)
         {
@@ -82,7 +93,18 @@ namespace Shiosai
                 Debug.LogWarning("Steam unavailable. Continuing offline.");
                 return;
             }
-            profilePrefix="Steam."+SteamUser.GetSteamID().m_SteamID.ToString(CultureInfo.InvariantCulture)+".";
+            ulong owner=SteamUser.GetSteamID().m_SteamID;
+            if(owner==0)
+            {
+                SteamAPI.Shutdown();
+                steam=false;
+                return;
+            }
+            uint app=SteamUtils.GetAppID().m_AppId;
+            string prefix=app is 0 or 480?"SteamTest."+app.ToString(CultureInfo.InvariantCulture)+".":"Steam.";
+            profilePrefix=prefix+owner.ToString(CultureInfo.InvariantCulture)+".";
+            if(app!=0 && app!=480)
+                progress=new CloudProgress(new SteamCache(),owner,app,SaveMergedProgress,Debug.LogWarning);
             LoadSafety();
             steamCallbacks.Add(Steamworks.Callback<GameOverlayActivated_t>.Create(
                 m=>overlayActive=m.m_bActive!=0));
@@ -96,25 +118,25 @@ namespace Shiosai
             steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(m=>{
                 if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
             }));
-            if(Cloud && SteamRemoteStorage.GetFileSize(CloudFile)==8)
-            {
-                byte[] data=new byte[8];
-                if(SteamRemoteStorage.FileRead(CloudFile,data,8)==8)
-                {
-                    PlayerPrefs.SetInt(Profile("Stamps"),(PlayerPrefs.GetInt(Profile("Stamps"))|BitConverter.ToInt32(data,0))&7);
-                    PlayerPrefs.SetInt(Profile("Journeys"),Math.Max(PlayerPrefs.GetInt(Profile("Journeys")),BitConverter.ToInt32(data,4)));
-                }
-            }
 #endif
+        }
+
+        // Persist merged values without re-entering Save() or StoreJournal().
+        void SaveMergedProgress(string file)
+        {
+            if(file==CloudProgress.PassportFile)
+            {
+                PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
+                PlayerPrefs.SetInt(Profile("Journeys"),Rider.Journeys);
+            }
+            else PlayerPrefs.SetString(journalKey,journal.Export());
+            PlayerPrefs.Save();
         }
 
         partial void SaveCloud()
         {
-            if(!Cloud) return;
-            var data=new byte[8];
-            BitConverter.GetBytes(Rider.Stamps).CopyTo(data,0);
-            BitConverter.GetBytes(Rider.Journeys).CopyTo(data,4);
-            if(!SteamRemoteStorage.FileWrite(CloudFile,data,8)) Debug.LogWarning("Passport saved locally. Steam Cloud write failed.");
+            progress?.RequestPassport();
+            progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble);
         }
 
         partial void PrepareTokyoRide(bool hosting);
@@ -452,6 +474,7 @@ namespace Shiosai
                 if(!online && drain)TickVoice();
             }
             double now=Time.unscaledTimeAsDouble;
+            progress?.Tick(Rider,journal,now);
             if(pendingRemoval){Fail("lost");return;}
             if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
@@ -525,6 +548,8 @@ namespace Shiosai
 
         partial void EndNetwork()
         {
+            progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble,true);
+            progress=null;
             StopNetwork();
             if(!steam)return;
             foreach(var callback in steamCallbacks)callback.Dispose();

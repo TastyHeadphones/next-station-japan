@@ -1,0 +1,349 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using NUnit.Framework;
+
+namespace Shiosai.Tests
+{
+    public sealed class CloudProgressTests
+    {
+        const string Pass="shiosai-passport-v1.bin", Book="tokyo-journal-v1.txt";
+        sealed class MemoryStore : IProgressStore
+        {
+            public ulong User {get;set;}=73;
+            public uint App {get;set;}=742;
+            public bool Available {get;set;}=true;
+            public readonly Dictionary<string,byte[]> Files=new();
+            public int Reads,Attempts;
+            public string Short,ThrowRead,FailWrite,ThrowWrite;
+            public System.Action<string> AfterRead;
+            public bool Exists(string name)=>Files.ContainsKey(name);
+            public int Size(string name)=>Files.TryGetValue(name,out var data)?data.Length:0;
+            public int Read(string name,byte[] data)
+            {
+                Reads++;
+                if(name==ThrowRead)throw new IOException("Sensitive detail");
+                int n=data.Length-(Short==name?1:0);
+                Array.Copy(Files[name],data,n);
+                AfterRead?.Invoke(name);
+                return n;
+            }
+            public bool Write(string name,byte[] data)
+            {
+                Attempts++;
+                if(name==ThrowWrite)throw new IOException("Sensitive detail");
+                if(name==FailWrite)return false;
+                Files[name]=(byte[])data.Clone();
+                return true;
+            }
+            public string Journal
+            {
+                get=>Encoding.ASCII.GetString(Files[Book]);
+                set=>Files[Book]=Encoding.ASCII.GetBytes(value);
+            }
+        }
+
+        readonly List<string> warnings=new(),saves=new();
+        MemoryStore store;
+        CloudProgress sync;
+        Passenger rider;
+        TravelJournal journal;
+        TokyoNetwork network;
+
+        [SetUp]
+        public void SetUp()
+        {
+            warnings.Clear();saves.Clear();
+            store=new MemoryStore();
+            rider=new Passenger();
+            network=new TokyoNetwork(false);
+            journal=new TravelJournal(network);
+            sync=new CloudProgress(store,store.User,store.App,saves.Add,warnings.Add);
+        }
+
+        void Tick(double now=0,bool shutdown=false)=>sync.Tick(rider,journal,now,shutdown);
+
+        static byte[] Passport(int stamps,int journeys)
+        {
+            byte[] bytes=new byte[8];
+            BitConverter.GetBytes(stamps).CopyTo(bytes,0);
+            BitConverter.GetBytes(journeys).CopyTo(bytes,4);
+            return bytes;
+        }
+
+        [Test]
+        public void DowngradeKeepsTheNewerLocalJournalAndRecoversKnownGains()
+        {
+            // Simulate a reader unaware of a line in the original record.
+            const string newer="M,S,@O";
+            string[] local={newer,null,null};
+            var limited=new TravelJournal(new TokyoNetwork(true));
+            int slot=limited.LoadLocal(i=>local[i]);
+            Assert.That(slot,Is.EqualTo(1));
+            Assert.That(limited.Export(),Is.EqualTo("M,@O"));
+            limited.Merge("T");
+            local[slot]=limited.Export();
+            Assert.That(local[0],Is.EqualTo(newer));
+            var restart=new TravelJournal(new TokyoNetwork(true));
+            Assert.That(restart.LoadLocal(i=>local[i]),Is.EqualTo(1));
+            Assert.That(restart.Export(),Is.EqualTo("M,T,@O"));
+            Assert.That(journal.LoadLocal(i=>local[i]),Is.Zero);
+            Assert.That(journal.Export(),Is.EqualTo("M,S,T,@O"));
+        }
+
+        [Test]
+        public void ALocalMergeFromCloudAlsoPreservesOpaquePreferenceSlots()
+        {
+            string[] local={"M,@Tfuture-ticket",new string('T',513),null};
+            int slot=journal.LoadLocal(i=>local[i]);
+            Assert.That(slot,Is.EqualTo(2));
+            store.Journal="C";
+            sync=new CloudProgress(store,store.User,store.App,
+                name=>{if(name==Book)local[slot]=journal.Export();},warnings.Add);
+            Tick();
+            Assert.That(local[0],Is.EqualTo("M,@Tfuture-ticket"));
+            Assert.That(local[1].Length,Is.EqualTo(513));
+            Assert.That(local[2],Is.EqualTo("C,M"));
+            Assert.That(store.Journal,Is.EqualTo("C,M"));
+        }
+
+        [Test]
+        public void StartupMergesBothWaysAndRetainsTheLiveJournal()
+        {
+            rider.Stamps=1;rider.Journeys=5;
+            store.Files[Pass]=Passport(4,12);
+            journal.Merge("M,@Tnihombashi-tokyo");
+            var ticket=journal.Tickets[0];
+            store.Journal="@O,T,@Ttokyo-hibiya,T";
+            Tick();
+            Assert.That(rider.Stamps,Is.EqualTo(5));
+            Assert.That(rider.Journeys,Is.EqualTo(12));
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(5,12)));
+            Assert.That(journal.Tickets[0],Is.SameAs(ticket));
+            Assert.That(journal.Export(),Is.EqualTo("M,T,@O,@Tnihombashi-tokyo,@Ttokyo-hibiya"));
+            Assert.That(store.Journal,Is.EqualTo(journal.Export()));
+            Assert.That(saves,Is.EquivalentTo(new[]{Pass,Book}));
+            Assert.That(store.Attempts,Is.EqualTo(2));
+            Assert.That(sync.Passport,Is.EqualTo(ProgressSyncState.Current));
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.Current));
+            int reads=store.Reads;
+            Tick(120);
+            Assert.That(store.Reads,Is.EqualTo(reads));
+            Tick(121,true);
+            Assert.That(store.Attempts,Is.EqualTo(2));
+        }
+
+        [Test]
+        public void EveryKnownStampFitsAndAnOldPassportMergesWithoutAddingCountsTwice()
+        {
+            foreach(var line in network.Lines)journal.Merge(line.Code);
+            foreach(var ticket in journal.Tickets)journal.Merge("@T"+ticket.Id);
+            journal.CompleteWalk();
+            rider.Journeys=20;
+            store.Files[Pass]=Passport(2,18);
+            Tick();
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(2,20)));
+            Assert.That(store.Journal.Length,Is.LessThanOrEqualTo(512));
+            journal=new TravelJournal(network);
+            sync=new CloudProgress(store,store.User,store.App,saves.Add,warnings.Add);
+            Tick();
+            Assert.That(journal.Walked,Is.True);
+            Assert.That(journal.Count,Is.EqualTo(network.Lines.Count));
+            Assert.That(journal.TicketCount,Is.EqualTo(journal.Tickets.Length));
+            Assert.That(store.Attempts,Is.EqualTo(2));
+        }
+
+        [Test]
+        public void FreshReadBeforeSaveProtectsNewerRemoteEntries()
+        {
+            Tick();
+            Assert.That(store.Attempts,Is.Zero);
+            rider.Stamps=1;rider.Journeys=6;
+            journal.Merge("C");
+            store.Files[Pass]=Passport(2,13);
+            store.Journal="T";
+            sync.RequestPassport();sync.RequestJournal();
+            Tick(1);
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(3,13)));
+            Assert.That(store.Journal,Is.EqualTo("C,T"));
+            Assert.That(saves.Count,Is.EqualTo(2));
+        }
+
+        [TestCase(Pass)]
+        [TestCase(Book)]
+        public void ShortReadDoesNotAuthorizeAWriteOrAnAccidentalRecreation(string file)
+        {
+            rider.Stamps=2;
+            journal.Merge("C");
+            store.Files[Pass]=Passport(1,5);
+            store.Journal="M,T";
+            store.Short=file;
+            var original=store.Files[file];
+            Tick();
+            Assert.That(store.Files[file],Is.SameAs(original));
+            Assert.That(store.Attempts,Is.EqualTo(1),"Healthy sibling still reconciles");
+            Assert.That(warnings.Count,Is.EqualTo(1));
+            store.Short=null;
+            store.Files.Remove(file);
+            Tick(5);
+            Assert.That(store.Files.ContainsKey(file),Is.False);
+            store.Files[file]=original;
+            Tick(15);
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(3,5)));
+            Assert.That(store.Journal,Is.EqualTo("C,M,T"));
+        }
+
+        [TestCase(-1,1)]
+        [TestCase(8,1)]
+        [TestCase(1,-1)]
+        [TestCase(1,100000001)]
+        public void InvalidPassportIsPreserved(int marks,int trips)
+        {
+            var invalid=Passport(marks,trips);
+            store.Files[Pass]=invalid;
+            rider.Journeys=12;
+            Tick();
+            Assert.That(store.Files[Pass],Is.SameAs(invalid));
+            Assert.That(sync.Passport,Is.EqualTo(ProgressSyncState.Unverified));
+            Assert.That(rider.Journeys,Is.EqualTo(12));
+            Assert.That(rider.Stamps,Is.Zero);
+        }
+
+        [TestCase("")]
+        [TestCase("M,,T")]
+        [TestCase("M,@Tfuture-stamp")]
+        [TestCase("T,new-line")]
+        [TestCase("T,?")]
+        public void UnknownJournalIsNeverPartiallyAppliedOrRewritten(string value)
+        {
+            journal.Merge("C");
+            store.Journal=value;
+            var original=store.Files[Book];
+            Tick();
+            Tick(1,true);
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.Unverified));
+            Assert.That(store.Files[Book],Is.SameAs(original));
+            Assert.That(journal.Export(),Is.EqualTo("C"));
+            Assert.That(warnings.Count,Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WrongSizesAreRejectedBeforeReadingAndNonAsciiIsOpaque()
+        {
+            store.Files[Pass]=new byte[9];
+            store.Files[Book]=new byte[513];
+            rider.Journeys=1;journal.Merge("M");
+            Tick();
+            Assert.That(store.Reads,Is.Zero);
+            store.Files[Pass]=new byte[7];
+            store.Files[Book]=new byte[]{84,44,255};
+            Tick(5);
+            Assert.That(store.Attempts,Is.Zero);
+            Assert.That(journal.Export(),Is.EqualTo("M"));
+        }
+
+        [Test]
+        public void DisabledCloudRetainsChangesAndRetriesWithoutAnotherSave()
+        {
+            store.Available=false;
+            Tick();
+            rider.Stamps=2;journal.Merge("M");
+            sync.RequestPassport();sync.RequestJournal();
+            store.Available=true;
+            Tick(4);
+            Assert.That(store.Attempts,Is.Zero);
+            Tick(5);
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(2,0)));
+            Assert.That(store.Journal,Is.EqualTo("M"));
+        }
+
+        [TestCase(0,742)]
+        [TestCase(73,0)]
+        [TestCase(73,480)]
+        [TestCase(74,742)]
+        [TestCase(73,743)]
+        public void NeverUseAnotherAccountAppOrDevelopmentApp(int user,int app)
+        {
+            store.User=(ulong)user;store.App=(uint)app;
+            if(user==0 || app==0 || app==480)
+                sync=new CloudProgress(store,store.User,store.App,saves.Add,warnings.Add);
+            store.Files[Pass]=Passport(1,8);
+            store.Journal="M";journal.Merge("T");
+            Tick();
+            Tick(100,true);
+            Assert.That(store.Reads,Is.Zero);
+            Assert.That(store.Attempts,Is.Zero);
+            Assert.That(sync.Passport,Is.EqualTo(ProgressSyncState.Unavailable));
+        }
+
+        [Test]
+        public void SwitchingIdentityDuringReadDoesNotMixProfiles()
+        {
+            store.Files[Pass]=Passport(1,11);
+            store.AfterRead=_=>store.User=99;
+            rider.Stamps=2;
+            Tick();
+            Assert.That(rider.Stamps,Is.EqualTo(2));
+            Assert.That(store.Attempts,Is.Zero);
+            Assert.That(saves,Is.Empty);
+        }
+
+        [Test]
+        public void AConcurrentSameLengthEditIsMergedOnRetry()
+        {
+            store.Journal="T";journal.Merge("M");
+            store.AfterRead=name=>{if(name==Book)store.Journal="C";};
+            Tick();
+            Assert.That(store.Attempts,Is.Zero);
+            Assert.That(store.Journal,Is.EqualTo("C"));
+            Assert.That(journal.Export(),Is.EqualTo("M,T"));
+            store.AfterRead=null;
+            Tick(5);
+            Assert.That(store.Journal,Is.EqualTo("C,M,T"));
+        }
+
+        [Test]
+        public void WriteFailureBacksOffAndRereadsBeforeShutdownRetry()
+        {
+            store.FailWrite=Pass;store.ThrowWrite=Book;
+            rider.Stamps=1;journal.Merge("M");
+            Tick();
+            Assert.That(sync.Passport,Is.EqualTo(ProgressSyncState.WriteFailure));
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.WriteFailure));
+            Assert.That(warnings.Count,Is.EqualTo(2));
+            Assert.That(string.Join(",",warnings),Does.Not.Contain("Sensitive"));
+            sync.RequestPassport();sync.RequestJournal();
+            Tick(1);
+            Assert.That(store.Attempts,Is.EqualTo(2));
+            store.FailWrite=store.ThrowWrite=null;
+            store.Files[Pass]=Passport(4,12);
+            store.Journal="T";
+            Tick(2,true);
+            Assert.That(store.Files[Pass],Is.EqualTo(Passport(5,12)));
+            Assert.That(store.Journal,Is.EqualTo("M,T"));
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.Current));
+        }
+
+        [Test]
+        public void ReadExceptionAndLocalPersistenceFailureDoNotAuthorizeReplacement()
+        {
+            store.ThrowRead=Book;
+            store.Journal="M";
+            journal.Merge("T");
+            bool localFailure=true;
+            sync=new CloudProgress(store,store.User,store.App,
+                name=>{if(localFailure)throw new IOException();saves.Add(name);},warnings.Add);
+            Tick();
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.Unverified));
+            store.ThrowRead=null;
+            Tick(5);
+            Assert.That(sync.Journal,Is.EqualTo(ProgressSyncState.LocalFailure));
+            Assert.That(store.Attempts,Is.Zero);
+            localFailure=false;
+            Tick(15);
+            Assert.That(store.Journal,Is.EqualTo("M,T"));
+            Assert.That(saves,Is.EquivalentTo(new[]{Book}));
+        }
+    }
+}

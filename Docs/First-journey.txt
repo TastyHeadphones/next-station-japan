@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.4.5
+Next Station Japan   /   Tokyo, October 1980   /   0.4.6
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -12,10 +12,22 @@ on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
 Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
 The arrow follows your view and gives an estimated walking distance.
 Follow signs around obstacles. Press H to hide the guide and all other
-indicators. There are ten journeys and you can repeat any of them.
+indicators. There are twelve journeys and you can repeat any of them.
 
 Starting elsewhere, meeting a passenger or returning to the title ends
 the current ticket. Stamps you already earned are permanent.
+
+Ōchanomizu    /    Tickets 11 and 12
+
+Arrive on the yellow local from 水道橋 Suidōbashi for 11, or from
+秋葉原 Akihabara for 12. Step off at 御茶ノ水 Ochanomizu and cross
+the same platform to the orange rapid. Take 11 to 神田 Kanda or
+12 to 四ツ谷 Yotsuya. Both end stairways lead to the other island
+if you want to reverse direction on a separate trip.
+
+For another view of the river, start at 御茶ノ水 on the Marunouchi
+Line toward 淡路町 Awajichō. Look right for the stone arch when
+you emerge from the tunnel. The train is outside for a few seconds.
 
 Shinjuku West Exit    /    Tickets 09 and 10
 

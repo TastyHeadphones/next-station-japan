@@ -2,9 +2,10 @@ Next Station: Japan   /   Ōtemachi offline demo   /   October 1980
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
-four Tokyo services and the fictional Shiosai Line. The separate
-Shinjuku West Exit walk and transfer tickets 09 and 10 are available
-in the full build.
+four Tokyo services and the fictional Shiosai Line. Try the Marunouchi
+Line from 御茶ノ水 Ochanomizu to 淡路町 Awajichō. Look right for the
+stone arch as you cross the Kanda River. The full build adds the
+Shinjuku West Exit walk, Ochanomizu islands and tickets 09 to 12.
 
 Take the first transfer ticket
 

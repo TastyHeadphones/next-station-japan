@@ -239,7 +239,10 @@ namespace Shiosai
         {
             float p=trip.Travel;
             int low=Mathf.Min(trip.Index,trip.Target);
-            bool bridge=line.Code=="M" && low==5 || line.Code=="JC" && low==2 || line.Code=="JB" && low==16;
+            bool area=KandaScene.InRange(trip);
+            bool subway=KandaRail.Metro(trip);
+            float station=area?KandaRail.StationZ(trip):0;
+            bool bridge=line.Code=="JB" && low==16 && !area;
             float bridgeAt=line.Code=="M"?126:245;
             float bridgeZ=trip.Direction*((trip.Index==low?bridgeAt:trip.Distance-bridgeAt)-p);
             crossing.gameObject.SetActive(bridge&&Mathf.Abs(bridgeZ)<320);
@@ -250,11 +253,23 @@ namespace Shiosai
                 float d=(middle+i-Count/2)*Length;
                 int j=(middle+i)%Count;
                 float z=trip.Direction*(d-p);
-                bool tunnel=Underground(trip,d);
+                bool special=area && !subway && Mathf.Abs(z-station)<399;
+                bool tunnel=!special && (subway || Underground(trip,d));
                 bool river=IsRiver(trip,d) && Mathf.Min(Mathf.Abs(d),Mathf.Abs(d-trip.Distance))>trip.Half+Length*.5f;
                 var position=new Vector3(0,0,z);
-                tracks[j].localPosition=position;
-                streets[j].gameObject.SetActive(!tunnel&&!river);
+                if(special||subway)river=false;
+                // Preserve the two tunnel approaches on the same tiles as
+                // the bridge ends. Only the open span has its own track bed.
+                float left=z-Length*.5f,right=z+Length*.5f;
+                if(area && subway && left<station+KandaRail.South && right>station+KandaRail.North)
+                {
+                    if(left<station+KandaRail.North)right=station+KandaRail.North;
+                    else left=station+KandaRail.South;
+                }
+                tracks[j].gameObject.SetActive(!special && right>left);
+                tracks[j].localPosition=Vector3.forward*((left+right)*.5f);
+                tracks[j].localScale=new(1,1,(right-left)/Length);
+                streets[j].gameObject.SetActive(!special&&!tunnel&&!river);
                 banks[j].gameObject.SetActive(river);
                 if(river)banks[j].localPosition=position;
                 if(!tunnel)streets[j].localPosition=position;
@@ -267,6 +282,19 @@ namespace Shiosai
                     {
                         if(d<c)b=Mathf.Min(b,c-half);
                         else a=Mathf.Max(a,c+half);
+                    }
+                }
+                if(area && subway)
+                {
+                    // Clip at the actual river walls in either direction rather
+                    // than snapping the opening to the 48 m recycling grid.
+                    float lo=p+trip.Direction*(station+KandaRail.North);
+                    float hi=p+trip.Direction*(station+KandaRail.South);
+                    if(lo>hi)(lo,hi)=(hi,lo);
+                    if(a<hi && b>lo)
+                    {
+                        if(a<lo)b=lo;
+                        else a=hi;
                     }
                 }
                 bores[j].gameObject.SetActive(tunnel&&b>a);

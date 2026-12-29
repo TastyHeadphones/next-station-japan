@@ -1,0 +1,58 @@
+# 御茶ノ水 · Ōchanomizu and the Kanda River
+
+![The Kanda River seen through a Marunouchi car window, captured in Unity](Kanda.png)
+
+## Three views from the train
+
+In **Lines & stations**, choose **御茶ノ水 · Ochanomizu**. For a first look, try **Daytime**, **Clear** and **Autumn** in **Settings**. Take a window seat and let the train run at normal speed. The subway crosses the river in just a few seconds.
+
+| Line | Ride | Where to look |
+| --- | --- | --- |
+| JC · Chūō Rapid | Track 4 toward 神田 Kanda and 東京 Tokyo | Look left as the local line climbs across your path. Beyond the station roof, look for the high arch of 聖橋. |
+| JB · Chūō–Sōbu Local | Track 3 toward 秋葉原 Akihabara | Watch the tracks separate, then follow the curve over the river and through the green steel arch above the road. |
+| M · Marunouchi | Toward 淡路町 Awajichō and 荻窪 Ogikubo | Look right just after departure for Hijiribashi, or left toward the Sōbu crossing. Ride back toward 池袋 Ikebukuro for the reverse view. |
+
+**The demo includes the M crossing.** The rapid and local trains you see from the subway are scenery in the demo. The full network lets you ride both and walk between their platforms. The M station is across the river. Use **Lines & stations** to switch between the national railway and subway here. The outside walk between them is beyond the playable station.
+
+## Change trains on foot
+
+The two island platforms each serve one direction. For a same-direction change, step off and walk across the island to the opposite edge. For a reversal, take either staircase marked **聖橋口** at the east end or **御茶ノ水橋口** at the west end. Cross the covered footbridge and descend to the other island.
+
+| Full-game transfer ticket | First ride | Change at 御茶ノ水 | Final stop |
+| --- | --- | --- | --- |
+| 11 · Hijiribashi stamp | JB from 水道橋 Suidōbashi | Track 3 → 4 | JC to 神田 Kanda |
+| 12 · Matsuzumichō stamp | JB from 秋葉原 Akihabara | Track 2 → 1 | JC to 四ツ谷 Yotsuya |
+
+Choose **Transfer tickets** before starting a stamp journey. Alight at both the interchange and the printed destination. The tracks follow the [documented platform directions](https://stationjr.nengu.jp/JR_higashinihon/st0025.html). JC, JB and M are guide abbreviations. The [October 1980 network](Tokyo1980.md) uses fictional company names and modified trains.
+
+## Reading the photographs
+
+The strongest evidence for the station itself comes from a [February 1973 photographic series](https://dagashi.wpx.jp/rail/rail44.html). Compare the [river-side rapid track](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu01.jpg), [red train against the arch](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu03.jpg) and [enclosed stair and footbridge](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu04.jpg). The views of the [platform roofs](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu05.jpg) and [street behind them](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu06.jpg) informed the narrow building fronts, rooftop lettering and aerials. The 1983 office headquarters and 2013 redevelopment are absent.
+
+[Meiji University's station history](https://www.meiji.ac.jp/koho/meiji/mkmht000000n13hi-att/mkmht000000n13wt.pdf) traces the relocated station to the 1932 extension. [Shōwakan's February 1934 catalogue entry](https://search.showakan.go.jp/search/photo/detail.php?id=90021853) places the platforms beside Hijiribashi. Its [June 1964 entry](https://search.showakan.go.jp/search/photo/detail.php?id=90050816) identifies the Sōbu train above the subway when looking east. The [spring 1974 photographs](https://dagashi.wpx.jp/rail/rail58.html) show the rapid and local departing side by side.
+
+## Five bridges
+
+**聖橋 · Hijiribashi, east of the platforms.** The little openings above the big arch are part of Mamoru Yamada and Katsutake Naruse's 1927 design. The river arch is concrete. Steel girders carry the road over the railway behind concrete facing. The model uses plain mortar because the scored stone finish, revised balustrades and decorative lighting came in 1989–91. [CFK restoration history](https://www.cfk.co.jp/topics/473), [original elevation and sections](https://www.cfk.co.jp/application/files/2315/5022/1291/2.jpg), [finish comparison](https://www.cfk.co.jp/application/files/8415/5022/8749/2.jpg).
+
+The model keeps the 36.3 m arch and 22 m deck width. Published total lengths differ. [JSCE](https://www.jsce.or.jp/branch/kanto/04_isan/h29/h29_1.html) gives 79.3 m, [Nihon University](https://www.civil.cst.nihon-u.ac.jp/civil-engineering/am0845/) gives 92.47 m and [Chiyoda's inventory](https://www.city.chiyoda.lg.jp/documents/4200/44-hijiribashi-r707.pdf#page=2) includes the side sections. Both road decks in the game span 73 m between the model banks and have short approach ramps.
+
+**お茶の水橋 · Ochanomizu-bashi, west of the platforms.** This 1931 green steel bridge has an 80 m overall length, a 22 m width and a 30.48 m central span. Its [engineering record](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/G7-015.htm) and [drawing](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/Draw/G7-015.jpg) inform the rigid frame and roadway. The model uses [seven girders at 3.505 m spacing](https://www.kougiken.jp/04_seika/pdfsystem/30_koukyou/30_03.pdf#page=51). Compare the [archival river view](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/Photo/G7-015-2.jpg) and [later municipal photographs](https://www.city.chiyoda.lg.jp/koho/machizukuri/kekan/documents/43ochanomizubashi.pdf).
+
+**丸ノ内線 · The low subway crossing.** The shallow tunnel meets the river valley here. Two tracks emerge between the banks on a 36 m steel through box girder. The sides sit below window level, giving passengers a brief view. [Metro archive construction record](https://metroarchive.jp/pic_year/year1950/50n22-001.html), [bridge profile](https://www.doboku-watching.com/index.php?kijiId=2102), [Institute of Technologists structural notes](https://www.iot.ac.jp/building/ohgaki/%E6%9D%B1%E4%BA%AC%E3%81%AE%E6%A9%8B/).
+
+**神田川橋梁 · The high Sōbu crossing.** In [Kiichiro Yoshimoto's 1984 view from Shōheibashi](https://kiichiroyoshimoto.jp/?p=3413), the steel legs spread like 八 toward opposite banks, leaving the channel open. The original 56 m bridge crosses at [27°30′](https://www.doboku-watching.com/index.php?Kiji_Detail=&kijiId=1005). The model adapts the [1932 bridge layout](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/Draw/G4-010.jpg) and [pier drawing](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/Draw/G4-010-1.jpg) to a wider, simplified channel.
+
+**松住町架道橋 · Matsuzumichō.** The next span toward Akihabara crosses the road. Its triangular steel web distinguishes this 1932 tied arch from Hijiribashi's open concrete arches. The game rounds the published 71.96 m span to 72 m. [Towa Engineering](https://towa-ce.co.jp/704/), [JSCE record](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/A2-004.htm), [archival photograph](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/Photo/A2-004-1.jpg).
+
+## The two banks
+
+Across the river, Tokyo Medical and Dental University's wards and laboratories follow the [campus location](https://www.tmd.ac.jp/med/mzoo/jsp82/ochanomizu.html) and [faculty history](https://www.tmd.ac.jp/archive-tmdu/kouhou/igakubu_A3.pdf#page=13). The eight-storey ward opened in 1959, further clinical buildings followed in the 1960s and the second treatment building was completed in 1978. East of the bridge, the trees partly hide the dark walls and sweeping roof of 湯島聖堂, Yushima Seidō. Its main hall was rebuilt in 1935. [Reconstruction history](https://www.kobelco-kenki.co.jp/news/kpress/archive/vol263/monuments.html), [1993 repair study and elevation](https://jtccm.or.jp/sites/default/files/books_pdf/1993/Vol29%2CNo10%2C1993.pdf#page=13).
+
+On the station side, look for the dome and bell tower of ニコライ堂, Nikolai-dō. [Shōwakan's September 1964 catalogue](https://search.showakan.go.jp/search/photo/detail.php?id=90050903) records the distant view from the bridge. [Cultural Heritage Online](https://online.bunka.go.jp/db/heritages/detail/584577) dates the restoration to 1929. The [Japan Travel Bureau Foundation](https://tabi.jtb.or.jp/res/130120-) describes the building's form.
+
+## Where the reconstruction is approximate
+
+The scene uses one model of the valley for all three lines. The two 208 × 9.6 m islands, 4 m footbridge rises, canopy bays, signs, clocks and stair positions are gameplay estimates. No complete October 1980 station survey or dated photographic inventory was available. Track gradients, river width, bridge approaches, fittings, paint, street plots and sight lines vary from the historical site. The model straightens the subway crossing and lengthens the Sōbu approach. Passing train timings are simulated.
+
+The season setting changes foliage colours while the rail network stays in October 1980. Weather and light are player choices. Shop fronts, adverts, vehicles and stamp illustrations are original interpretations. The buildings are exterior scenery. No reference photographs are bundled as game textures.

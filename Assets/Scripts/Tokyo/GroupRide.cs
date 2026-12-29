@@ -22,6 +22,12 @@ namespace Shiosai
             return line!=null && p.stop<line.Count && ShinjukuWalk.Available(line,line.Stops[p.stop]);
         }
 
+        public static bool River(TokyoNetwork n,Pose p)
+        {
+            var line=Line(n,p);
+            return line!=null && p.stop<line.Count && KandaWalk.Available(line,line.Stops[p.stop]);
+        }
+
         public static Pose Describe(TokyoTrip trip)
         {
             var hub=trip.Riding?null:trip.Transfer;
@@ -56,6 +62,7 @@ namespace Shiosai
             }
             if(p.seat!=-1)return false;
             if(Hub(n,p))return OtemachiWalk.ValidWalker(n,p);
+            if(River(n,p))return KandaWalk.ValidWalker(l,p);
             if(West(n,p))return ShinjukuWalk.ValidWalker(n,p);
             var stop=l.Stops[p.stop];
             return x>=1.8f && x<=1.7f+TokyoLayout.At(l,stop).Width && z<=l.HalfLength
@@ -71,7 +78,7 @@ namespace Shiosai
 
         public static bool Visible(TokyoNetwork n,Pose a,Pose b)
         {
-            if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b)))return true;
+            if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b) || River(n,a) && River(n,b)))return true;
             if(a.route!=b.route || a.stop!=b.stop || a.direction!=b.direction)return false;
             return !a.riding && !b.riding || SameTrain(a,b);
         }
@@ -90,6 +97,7 @@ namespace Shiosai
                 var deck=OtemachiPlan.Find(Line(n,rider).Code,rider.direction);
                 walker.feet=deck.Local(walker.feet)+Vector3.right*deck.Mid*(deck.Pair?-1:1)*rider.direction;
             }
+            else if(River(n,rider))walker.feet=KandaWalk.Track(Line(n,rider).Code,rider.direction,walker.feet);
             else if(West(n,rider))walker.feet=ShinjukuWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
             return (rider.feet-walker.feet).sqrMagnitude<144;
         }
@@ -125,6 +133,7 @@ namespace Shiosai
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
             else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
+            else if(!anchor.riding && t.Kanda!=null && !t.Kanda.Meet(anchor))return;
             else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;
             ClearTicket();
             Trip=t;walkingTour=false;
@@ -141,13 +150,23 @@ namespace Shiosai
                 return p.route==0;
             }
             if(!TokyoPresence.Visible(Network1980,TokyoPresence.Describe(Trip),p))return false;
-            if(p.riding)position.z+=Trip.TrainZ;
+            if(p.riding)
+            {
+                if(Trip.Line.Code=="JB" && KandaScene.InRange(Trip))
+                    yaw+=KandaScene.CarPoint(Trip,ref position,position.z).eulerAngles.y;
+                else position.z+=Trip.TrainZ;
+            }
             else
             {
                 if(Trip.Hub!=null)
                 {
                     position=Trip.Hub.Track(position);
                     yaw-=Trip.Hub.Bearing;
+                }
+                else if(Trip.Kanda!=null)
+                {
+                    position=Trip.Kanda.Local(position);
+                    yaw-=Trip.Kanda.Bearing;
                 }
                 else if(Trip.West!=null)
                 {

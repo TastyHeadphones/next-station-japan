@@ -14,6 +14,8 @@ namespace Shiosai
         readonly int paint,belt,seat;
         readonly float length;
         readonly Transform leading,trailing;
+        readonly Transform[] cars;
+        bool curved;
         readonly List<Transform> leaves=new();
         readonly TextMeshPro[] destination=new TextMeshPro[2];
         int direction;
@@ -33,14 +35,17 @@ namespace Shiosai
             seat=line.Small?0x8c3134:0x274f72;
             var prototype=Root("Car 1",Body);
             Shell(prototype);
+            cars=new Transform[line.Cars];
             for(int i=0;i<line.Cars;i++)
             {
                 Transform car=i==0?prototype:Object.Instantiate(prototype,Body);
+                cars[i]=car;
                 car.name="Car "+(i+1);
                 car.localPosition=new(0,0,line.Centre(i));
                 for(int k=0;k<4;k++)leaves.Add(car.GetChild(k));
             }
             leading=Cab(1);trailing=Cab(-1);
+            g=glass=null; // The meshes are uploaded. Drop staging buffers for parked trains.
         }
 
         void Shell(Transform car)
@@ -369,10 +374,41 @@ namespace Shiosai
             g.Tube(s*.279f,.822f,z+s*.085f,.012f,.013f,Black);
             Headlamp(s,z);
             int yaw=s<0?0:180;
-            destination[s>0?1:0]=Label(Body,"",-.826f*s,2.12f,z+s*.079f,.187f,0xffedc0,yaw);
-            Label(Body,"  ３７  ",.826f*s,2.12f,z+s*.079f,.202f,0xffedbe,yaw);
-            Label(Body,line.Small?"５１８":"３６２",0,.384f,z+s*.08f,.13f,Cream,yaw);
-            return g.Bake("Cab • route blinds",Body);
+            var cab=g.Bake("Cab • route blinds",Body);
+            destination[s>0?1:0]=Label(cab,"",-.826f*s,2.12f,z+s*.079f,.187f,0xffedc0,yaw);
+            Label(cab,"  ３７  ",.826f*s,2.12f,z+s*.079f,.202f,0xffedbe,yaw);
+            Label(cab,line.Small?"５１８":"３６２",0,.384f,z+s*.08f,.13f,Cream,yaw);
+            return cab;
+        }
+
+        // Articulate the visible formation on the Sōbu climb. Camera and
+        // collision coordinates stay tangent to the car the player occupies.
+        public void AlignLocal(Transform site,float centre,int sign)
+        {
+            float lane=KandaWalk.Rail("JB",sign);
+            void Place(Transform item,float z,bool end)
+            {
+                float d=centre+z;
+                var p=site.TransformPoint(KandaRail.Local(d,lane));
+                var forward=site.TransformDirection(KandaRail.Local(d+1,lane)-KandaRail.Local(d-1,lane));
+                var rot=Quaternion.LookRotation(forward);
+                if(end)
+                {
+                    p-=rot*new Vector3(0,0,z);
+                    if(direction<0)rot*=Quaternion.Euler(0,180,0);
+                }
+                item.SetPositionAndRotation(p,rot);
+            }
+            for(int i=0;i<cars.Length;i++)Place(cars[i],line.Centre(i),false);
+            Place(leading,line.Centre(direction>0?line.Cars-1:0),true);
+            Place(trailing,line.Centre(direction>0?0:line.Cars-1),true);
+            curved=true;
+        }
+
+        internal void ShowService(TokyoTrip trip,float time,Vector3 p,float angle)
+        {
+            Body.SetLocalPositionAndRotation(p,Quaternion.Euler(0,angle,0));
+            Operate(trip,trip.Direction,time,trip.Side);
         }
 
         public void Move(TokyoTrip trip,bool opposite=false)
@@ -382,6 +418,19 @@ namespace Shiosai
             float z=opposite?trip.OffsetAt(time,service):trip.TrainZ;
             float x=opposite?(trip.Stop.SidePlatforms?trip.Direction*3.92f:trip.Side*trip.Mid*2):0;
             Body.localPosition=new(x,0,z);
+            if(curved && !KandaScene.InRange(trip))
+            {
+                for(int i=0;i<cars.Length;i++)
+                    cars[i].SetLocalPositionAndRotation(Vector3.forward*line.Centre(i),Quaternion.identity);
+                leading.localPosition=trailing.localPosition=Vector3.zero;
+                direction=0;
+                curved=false;
+            }
+            Operate(trip,service,time,opposite?-trip.Side:trip.Side);
+        }
+
+        void Operate(TokyoTrip trip,int service,float time,int edge)
+        {
             if(direction!=service)
             {
                 direction=service;
@@ -395,7 +444,7 @@ namespace Shiosai
             for(int i=0;i<leaves.Count;i++)
             {
                 int side=(i%4<2?-1:1);
-                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*((opposite?-trip.Side:trip.Side)==side?trip.DoorsAt(time):0));
+                leaves[i].localPosition=Vector3.forward*((i%2==0?-1:1)*.665f*(edge==side?trip.DoorsAt(time):0));
             }
         }
     }

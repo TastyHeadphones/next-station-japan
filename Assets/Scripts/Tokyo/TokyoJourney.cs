@@ -116,7 +116,7 @@ namespace Shiosai
 
         void CityView()
         {
-            city.Update(Trip,TimeOfDay);
+            city.Update(Trip,TimeOfDay,Clock);
             bool title=!InTokyo;
             if(title)
             {
@@ -142,6 +142,7 @@ namespace Shiosai
                     }
                     else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
                     else if(Trip.West!=null)eye=Trip.West.Camera(eye);
+                    else if(Trip.Kanda!=null)eye=Trip.Kanda.Camera(eye);
                     else
                     {
                         eye.x=Trip.Side*Mathf.Clamp(Trip.Side*eye.x,1.75f,Trip.Width+1.5f);
@@ -157,9 +158,12 @@ namespace Shiosai
                     visitor??=new Commuter(transform,Palette[Coat],Style);
                     visitor.Dress(Palette[Coat],Style);
                     float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
-                    visitor.Pose(Trip.Feet,facing,Trip.Seated,moving,Time.time<waveUntil);
+                    var feet=Trip.Feet;
+                    if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
+                    visitor.Pose(feet,facing,Trip.Seated,moving,Time.time<waveUntil);
                 }
                 if(visitor!=null)visitor.Body.gameObject.SetActive(ThirdPerson&&(target-eye).sqrMagnitude>.16f);
+                if(Trip.Riding)q=KandaScene.CarPoint(Trip,ref eye,Trip.Feet.z)*q;
                 rig.transform.SetPositionAndRotation(eye,q);
             }
             sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock);
@@ -169,7 +173,8 @@ namespace Shiosai
 
         void LateUpdate()
         {
-            if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
+            if(city!=null && CityVisible && city.WaterVisible)city.Reflect(true,city.WaterLevel);
+            else if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
         }
     }
 }

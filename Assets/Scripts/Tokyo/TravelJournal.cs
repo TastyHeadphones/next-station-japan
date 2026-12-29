@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Steamworks;
 
 namespace Shiosai
 {
@@ -47,36 +46,71 @@ namespace Shiosai
                 }
                 else if(network.Line(code)!=null)entries.Add(code);
         }
+
+        bool Understood(string saved,out HashSet<string> remote)
+        {
+            remote=null;
+            if(string.IsNullOrEmpty(saved) || saved.Length>512)return false;
+            remote=new HashSet<string>(saved.Split(','),StringComparer.Ordinal);
+            foreach(string code in remote)
+            {
+                if(code=="@O" || network.Line(code)!=null)continue;
+                if(!code.StartsWith("@T",StringComparison.Ordinal) ||
+                    !Array.Exists(Tickets,t=>"@T"+t.Id==code))return false;
+            }
+            return true;
+        }
+
+        // Preserve a newer local journal across a downgrade. Read contiguous
+        // slots through the first unused one. Write only to an understood or
+        // unused slot. A compatible player can union them back into slot zero.
+        public int LoadLocal(Func<int,string> read)
+        {
+            int writable=-1;
+            for(int index=0;;index++)
+            {
+                string saved=read(index);
+                if(string.IsNullOrEmpty(saved))return writable<0?index:writable;
+                Merge(saved);
+                if(writable<0 && Understood(saved,out _))writable=index;
+            }
+        }
+
+        // Unlike the tolerant legacy importer, a cloud replacement needs to
+        // understand every token. Never partially apply an opaque future save.
+        internal bool MergeCloud(string saved,out bool missingLocal)
+        {
+            missingLocal=false;
+            if(!Understood(saved,out var remote))return false;
+            foreach(string code in Export().Split(','))
+                if(code.Length>0 && !remote.Contains(code))missingLocal=true;
+            Merge(saved);
+            return true;
+        }
     }
 
     public sealed partial class Journey
     {
-        const string JournalKey="TokyoJournal1",JournalFile="tokyo-journal-v1.txt";
+        string journalKey;
+        string LocalJournalKey(int index)=>Profile(index==0?"TokyoJournal1":
+            "TokyoJournal1."+index.ToString(System.Globalization.CultureInfo.InvariantCulture));
         TravelJournal journal;
         int journalPage;
 
         void LoadJournal()
         {
             journal=new TravelJournal(Network1980);
-            journal.Merge(PlayerPrefs.GetString(Profile(JournalKey)));
-            if(!Cloud)return;
-            int size=SteamRemoteStorage.GetFileSize(JournalFile);
-            if(size<=0 || size>512)return;
-            var bytes=new byte[size];
-            if(SteamRemoteStorage.FileRead(JournalFile,bytes,size)!=size)return;
-            journal.Merge(System.Text.Encoding.ASCII.GetString(bytes));
-            PlayerPrefs.SetString(Profile(JournalKey),journal.Export());
-            PlayerPrefs.Save();
+            int slot=journal.LoadLocal(i=>PlayerPrefs.GetString(LocalJournalKey(i)));
+            journalKey=LocalJournalKey(slot);
+            // Both the passenger and journal now exist in the correct profile.
+            progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble);
         }
 
         void StoreJournal()
         {
-            var codes=journal.Export();
-            PlayerPrefs.SetString(Profile(JournalKey),codes);
-            PlayerPrefs.Save();
-            if(!Cloud)return;
-            var bytes=System.Text.Encoding.ASCII.GetBytes(codes);
-            SteamRemoteStorage.FileWrite(JournalFile,bytes,bytes.Length);
+            SaveMergedProgress(CloudProgress.JournalFile);
+            progress?.RequestJournal();
+            progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble);
         }
 
         (int start,int direction) SuggestedRide(TokyoLine line)

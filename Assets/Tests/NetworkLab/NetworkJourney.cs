@@ -77,6 +77,7 @@ namespace Shiosai.NetworkLab
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)
             {
                 int originalStyle=game.Style,originalCoat=game.Coat;
@@ -133,6 +134,101 @@ namespace Shiosai.NetworkLab
 
         bool NetworkVoice()=>(bool)typeof(Journey).GetField("voiceEnabled",
             BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game);
+
+        // The two views of the north island disagree on both X and Z. Derive
+        // the expected coordinates independently of KandaWalk.Local/Track.
+        static Vector3 RiverFrame(bool rapid,float stationX)=>
+            rapid?new(-14.68f-stationX,0,-2):new(stationX+1.84f,0,2);
+
+        IEnumerator RiverLeg(Vector3 target,float heading)
+        {
+            var walk=Trip.Kanda;
+            Trip.Yaw=heading-walk.Bearing;
+            Vector3 origin=walk.Position;
+            float distance=Vector3.Distance(origin,target);
+            int steps=Mathf.Max(1,Mathf.CeilToInt(distance/.14f));
+            var pace=new WaitForSecondsRealtime(.03f);
+            for(int i=1;i<=steps;i++)
+            {
+                // Leave the yaw untouched during a change of reference frame.
+                // The game itself must turn the local axes under both walkers.
+                Trip.Walk(Vector2.up,distance/steps);
+                Check(game.Online && Trip.Shared && !Trip.Riding && Trip.Kanda==walk &&
+                    Vector3.Distance(walk.Position,Vector3.Lerp(origin,target,(float)i/steps))<.01f &&
+                    Mathf.Abs(Mathf.DeltaAngle(Trip.Yaw+walk.Bearing,heading))<.1f,
+                    "river step or bearing at "+walk.Position+" toward "+target);
+                yield return pace;
+            }
+        }
+
+        bool RiverObserved(int id,bool rapid,float otherX,float heading,out string evidence)
+        {
+            evidence=null;
+            var peers=(IDictionary)typeof(Journey).GetField("peers",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game);
+            var peer=peers[id];
+            if(peer==null || !game.Online || !Trip.Shared || game.PeerCount!=1)return false;
+            var type=peer.GetType();
+            if(!(bool)type.GetField("Visible").GetValue(peer) ||
+               Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>1)return false;
+            var received=(Pose)type.GetField("Pose").GetValue(peer);
+            var model=(Commuter)type.GetField("Model").GetValue(peer);
+            var network=game.Network1980;
+            var line=TokyoPresence.Line(network,received);
+            if(received.id!=id || received.riding || received.direction!=(rapid?1:-1) ||
+               line?.Code!=(rapid?"JB":"JC") || !TokyoPresence.River(network,received) ||
+               !TokyoPresence.Valid(network,received,game.RailTime) ||
+               !TokyoPresence.Nearby(network,TokyoPresence.Describe(Trip),received,game.RailTime) ||
+               Vector3.Distance(received.feet,new(otherX,0,2))>.003f ||
+               Mathf.Abs(Mathf.DeltaAngle(received.yaw,heading))>.1f)return false;
+
+            // Check the interpolated body after it catches up as well as the
+            // authoritative projection. Never infer visibility from a marker.
+            Vector3 expected=RiverFrame(rapid,otherX);
+            if(model==null || !model.Body || !model.Body.gameObject.activeInHierarchy ||
+               Vector3.Distance(game.World(received),expected)>.003f ||
+               Vector3.Distance(model.Body.position,expected)>.003f ||
+               Mathf.Abs(Mathf.DeltaAngle(model.Body.eulerAngles.y,heading-(rapid?180:0)))>.1f)return false;
+            evidence=string.Format(Invariant,"{0} {1} x={2:F2} z={3:F2} yaw={4} viewZ={5:F2} viewYaw={6}",
+                line.Code,KandaWalk.Number(line.Code,received.direction),received.feet.x,received.feet.z,
+                Mathf.RoundToInt(Mathf.DeltaAngle(0,received.yaw)),model.Body.position.z,
+                Mathf.RoundToInt(Mathf.DeltaAngle(0,model.Body.eulerAngles.y)));
+            return true;
+        }
+
+        IEnumerator River()
+        {
+            yield return Until(()=>game.PeerCount==1,"river pair");
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            yield return Await(other+".ready");
+            int id=int.Parse(Value(other+".ready"),Invariant);
+            game.Visit(host?"JC":"JB","御茶ノ水",host?-1:1);
+            Check(Trip.Kanda!=null && Trip.Shared && Trip.Kanda.OnPlatform,"river starting platform");
+            // Start at different edges and leave the row of pillars at Z=0
+            // clear. No timetable waiting, boarding, roster warps or teleports.
+            yield return RiverLeg(new(Trip.Kanda.Position.x,0,2),0);
+            float[] rapidPath={-11.5f,-8.80f,-6.20f,-5f};
+            float[] localPath={-5f,-7.72f,-10.32f,-11.5f};
+            string[] phases={"banks","meeting","cross","across"};
+            for(int i=0;i<phases.Length;i++)
+            {
+                bool rapid=host==(i<2);
+                float x=(host?rapidPath:localPath)[i],otherX=(host?localPath:rapidPath)[i];
+                float heading=host?90:-90;
+                yield return RiverLeg(new(x,0,2),i==0?-heading:heading);
+                if(i==0)Trip.Yaw=heading-Trip.Kanda.Bearing;
+                Check(Trip.Line.Code==(rapid?"JC":"JB") && Trip.Direction==(rapid?-1:1) &&
+                    Trip.Kanda.Bearing==(rapid?180:0) && Vector3.Distance(Trip.Feet,RiverFrame(rapid,x))<.01f &&
+                    TokyoPresence.Valid(game.Network1980,TokyoPresence.Describe(Trip),game.RailTime),
+                    "river local frame "+phases[i]);
+                string observed=null;
+                yield return Until(()=>RiverObserved(id,rapid,otherX,-heading,out observed),
+                    "remote island pose and projected avatar "+phases[i]);
+                string suffix=".river."+phases[i];
+                Mark(role+suffix,observed);
+                yield return Await(other+suffix);
+            }
+        }
 
         // Read the actual pose accepted by the receiving client. Markers only
         // coordinate steps. A stale avatar or an offline placement cannot pass.
