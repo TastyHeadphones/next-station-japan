@@ -139,6 +139,34 @@ namespace Shiosai
                 yield break;
             }
             var args=Environment.GetCommandLineArgs();
+            int tickets=Array.IndexOf(args,"-nsj-ticket-screens");
+            if(tickets>=0)
+            {
+                int previous=Text.Current;
+                Show(Page.Tickets);
+                for(int i=0;i<Words.Codes.Length;i++)
+                {
+                    Text.Choose(i);
+                    for(int n=13;n<=14;n++)
+                    {
+                        chosenTicket=n-1;
+                        if(journal.Tickets[chosenTicket].Ordinal!=n) {Fail("ticket number");yield break;}
+                        yield return null;
+                        yield return new WaitForEndOfFrame();
+                        var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                        if(!frame || frame.width!=original.x || frame.height!=original.y)
+                        {
+                            Fail("ticket resolution");
+                            yield break;
+                        }
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(args[tickets+1],n+"-"+i+".png"),frame.EncodeToPNG());
+                        Destroy(frame);
+                    }
+                }
+                Text.Choose(previous);
+                Show(Page.Graphics);
+                Report("Tickets");
+            }
             int portraits=Array.IndexOf(args,"-nsj-portraits");
             if(portraits>=0)
             {

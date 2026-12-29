@@ -6,6 +6,87 @@ namespace Shiosai.Tests
 {
     public sealed class SteamLobbyTests
     {
+        [Test]
+        public void SteamUrlLaunchOnlyOffersASingleLobby()
+        {
+            Assert.That(SteamLobbyPolicy.LaunchLobby(" +connect_lobby  109775241234567890 "),
+                Is.EqualTo(109775241234567890UL));
+            foreach(string rejected in new[]{null,"","+connect_lobby","+connect_lobby -2",
+                "+connect_lobby +2","+connect_lobby 0","+connect_lobby 18446744073709551616",
+                "+connect_lobby 4 -nsj-host","-nsj-client 127.0.0.1","+connect_lobby 4 +connect_lobby 5",
+                "+connect_lobby 4"+new string(' ',256)})
+                Assert.That(SteamLobbyPolicy.LaunchLobby(rejected),Is.Zero,rejected);
+        }
+
+        [Test]
+        public void InvitationCanSupersedeSearchWithoutInterruptingAdmissionOrRecovery()
+        {
+            var room=new SteamLobbyFlow();
+            Assert.That(room.CanOfferInvitation);
+            int query=room.Enter(Stage.Browsing,0);
+            Assert.That(room.CanOfferInvitation);
+            room.Enter(Stage.Idle,1);
+            Assert.That(room.Current(Stage.Browsing,query),Is.False);
+            foreach(var stage in new[]{Stage.Creating,Stage.Joining,Stage.Connecting,Stage.Recovering})
+            {
+                room.Enter(stage,2);
+                Assert.That(room.CanOfferInvitation,Is.False);
+            }
+            room.Enter(Stage.Online,3);
+            Assert.That(room.CanOfferInvitation);
+        }
+
+        [Test]
+        public void SwitchingGroupsAwaitsTheAcceptedLobbyAndIgnoresMemberCallbacks()
+        {
+            var check=new SteamInviteCheck();
+            check.Observe(27,27,true);
+            check.Begin(27,10);
+            check.Observe(19,19,true);
+            check.Observe(27,4,true);
+            Assert.That(check.Resolve(11,out _),Is.False);
+            Assert.That(check.Pending);
+            check.Observe(27,27,true);
+            Assert.That(check.Resolve(12,out var problem));
+            Assert.That(problem,Is.Null);
+            Assert.That(check.Pending,Is.False);
+            Assert.That(check.Resolve(13,out _),Is.False);
+        }
+
+        [Test]
+        public void CancelHostChangeOrExpiredSwitchCanNeverActOnALateResponse()
+        {
+            var check=new SteamInviteCheck();
+            check.Begin(11,0);
+            check.Clear();
+            check.Observe(11,11,true);
+            Assert.That(check.Resolve(1,out _),Is.False);
+            check.Begin(12,2);
+            check.Observe(11,11,true);
+            Assert.That(check.Resolve(11.99,out _),Is.False);
+            check.Observe(12,12,true);
+            Assert.That(check.Resolve(12,out var problem));
+            Assert.That(problem,Is.EqualTo("timeout"));
+            Assert.That(check.Pending,Is.False);
+            check.Begin(13,15);
+            check.Observe(13,13,false);
+            Assert.That(check.Resolve(16,out problem));
+            Assert.That(problem,Is.EqualTo("rideClosed"));
+        }
+
+        [TestCase(true,16,1,null)]
+        [TestCase(true,16,15,null)]
+        [TestCase(true,16,16,"roomFull")]
+        [TestCase(true,16,0,"rideClosed")]
+        [TestCase(true,0,0,"rideClosed")]
+        [TestCase(true,16,17,"incompatible")]
+        [TestCase(true,32,1,"incompatible")]
+        [TestCase(false,16,1,"incompatible")]
+        public void UnavailableDestinationPreservesCurrentRide(bool matching,int limit,int count,string reason)
+        {
+            Assert.That(SteamInviteCheck.CheckDestination(matching,limit,count),Is.EqualTo(reason));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void InviteAndBrowseRequireSameGameBuildModeAndCapacity(bool tokyo)

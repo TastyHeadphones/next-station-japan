@@ -79,7 +79,7 @@ namespace Shiosai
         public void Place(TokyoTrip t,float hour,int crowdLimit)
         {
             var line=t.Line;
-            bool atTracks=t.West?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
+            bool atTracks=t.West?.Hall!=true && t.Central?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
             bool curved=atTracks && line.Code=="JB" && KandaScene.InRange(t);
             // A rolling window reuses distant passengers. A visible car keeps
             // its models and clothes as the passenger walks through a gangway.

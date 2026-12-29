@@ -137,6 +137,7 @@ namespace Shiosai
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
                     if(Trip.Riding)eye=TokyoCarCamera.Resolve(Trip,target,eye);
                     else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
+                    else if(Trip.Central!=null)eye=Trip.Central.Camera(eye);
                     else if(Trip.West!=null)eye=Trip.West.Camera(eye);
                     else if(Trip.Kanda!=null)eye=Trip.Kanda.Camera(eye);
                     else
@@ -173,7 +174,7 @@ namespace Shiosai
         void LateUpdate()
         {
             if(city!=null && CityVisible && city.WaterVisible)city.Reflect(true,city.WaterLevel);
-            else if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
+            else if(city!=null)city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Central!=null?!Trip.Central.OnStairs:Trip.Feet.y<.2f),Trip.Feet.y);
         }
     }
 }

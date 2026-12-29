@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.1
+Next Station Japan   /   Steam Playtest   /   0.5.2
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -22,10 +22,20 @@ A first trip for two
 6. Try the coast from Other journeys in another session. To test a change
    of host, open Travel together and use Manage, then Make host.
 
+Another meeting point
+
+Choose 13 and 14 separately. Both journeys change trains at 東京 Tokyo.
+Follow the signs and meet under the large 4 / 1 board at B4. Wave,
+then finish your own journey. Each person should get a different stamp.
+
 WASD walks, mouse looks around, E interacts. Tab switches camera.
 Esc opens the menu. Shared trains keep moving while menus are open.
-If a group is full, try again after a passenger leaves. A retry requests
-a fresh admission. It does not reserve a place.
+If a full group turns you away while you are travelling solo, choose
+Try again when a seat opens, within 90 seconds of the refusal. Retrying does not reserve a place.
+
+If you accept another invitation during a group ride, the game checks
+for space first. A failed check keeps you with your group. A successful
+check leaves your group before you join. The last place can still go.
 
 Voice is off when you join. Under Chat & privacy you can turn chat off.
 Mute or block unwanted contact. Hosts can remove passengers with Manage.

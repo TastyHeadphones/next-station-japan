@@ -89,6 +89,7 @@ namespace Shiosai
         void BeginRecovery()
         {
             online=false;
+            DismissInvitation();
             ClearPeers();
             if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
             if(pendingRemoval || directory==null || !joinedOnce || !room.Recover(Time.unscaledTimeAsDouble))

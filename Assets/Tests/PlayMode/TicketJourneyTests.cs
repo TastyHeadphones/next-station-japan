@@ -31,7 +31,14 @@ namespace Shiosai.Tests
                 game.Show(Page.Tickets);
                 yield return null;
                 Assert.That(game.StartTicket(0),Is.False);
-                Assert.That(game.StartTicket(13),Is.False);
+                int last=TokyoNetwork.Demo?TransferTickets.DemoTotal:TransferTickets.Total;
+                Assert.That(game.StartTicket(last+1),Is.False);
+                Assert.That(game.StartTicket(last));
+                Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(last));
+                game.Show(Page.Tickets);
+                yield return null;
+                Assert.That(game.StartTicket(last+1),Is.False);
+                Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(last));
                 Assert.That(game.StartTicket(1));
                 var t=game.Trip;
                 var run=game.CurrentTicket;

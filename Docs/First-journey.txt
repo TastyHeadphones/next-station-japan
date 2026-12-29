@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.5.1
+Next Station Japan   /   Tokyo, October 1980   /   0.5.2
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -12,10 +12,23 @@ on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
 Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
 The arrow follows your view and gives an estimated walking distance.
 Follow signs around obstacles. Press H to hide the guide and all other
-indicators. There are twelve journeys and you can repeat any of them.
+indicators. There are fourteen journeys and you can repeat any of them.
 
 Starting elsewhere, meeting a passenger or returning to the title ends
 the current ticket. Stamps you already earned are permanent.
+
+Tokyo Station    /    Tickets 13 and 14
+
+From 大手町 Otemachi take 13 to 東京 Tokyo. Use the south stairs for
+横須賀線 Yokosuka. Pass the gates and turn left along the arcade.
+After the second gates, turn left again. Use the centre stairs or
+the descending escalator to B4. Turn right for track 1. Walk down
+to B5 and board for 新橋 Shimbashi. Track 4 serves 千葉 Chiba.
+
+For 14, start at 新日本橋 Shin-nihombashi. Get off on track 1 at
+東京 Tokyo. Follow 丸ノ内線 Marunouchi up through B4 and B1. Take
+the arcade to the subway, then descend to B2 for 銀座 Ginza.
+All ticket gates here are open for the transfer.
 
 Ōchanomizu    /    Tickets 11 and 12
 

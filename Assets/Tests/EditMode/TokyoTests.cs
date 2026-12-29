@@ -104,6 +104,12 @@ namespace Shiosai.Tests
                     Assert.That(t.West.Level,Is.EqualTo(l.Code=="M"?1:4));
                     Assert.That(t.AtStairs,Is.False,"The west route continues on foot");
                 }
+                else if(t.Central!=null && s>0)
+                {
+                    Assert.IsTrue(t.InPassage);
+                    Assert.IsFalse(t.AtStairs);
+                    Assert.AreEqual(1,t.Central.Level);
+                }
                 else if(t.Hub==null)Assert.That(t.AtStairs,Is.True,station+l.Name);
                 else
                 {

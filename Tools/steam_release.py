@@ -50,12 +50,16 @@ def number(value):
     return value
 
 
-def checksum(path):
+def stream_checksum(f):
     digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            digest.update(chunk)
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+        digest.update(chunk)
     return digest.hexdigest()
+
+
+def checksum(path):
+    with path.open("rb") as f:
+        return stream_checksum(f)
 
 
 def run(*args):
@@ -410,8 +414,58 @@ def archive(folder, platform, demo=False, playtest=False, *, qa=False):
         entry.external_attr = (stat.S_IFREG | mode) << 16
         with zipfile.ZipFile(path, "a") as z:
             z.writestr(entry, script)
+
+
+def check_archive(path, platform, files, qa):
+    """Compare the ZIP against the independently verified depot without extracting it."""
+    root = path.parent / "content"
+    expected = {name.removeprefix("content/"): digest for name, digest in files.items()
+                if name.startswith(f"content/{platform}/")}
+    directories = {platform} | {p.relative_to(root).as_posix()
+                                for p in (root / platform).rglob("*") if p.is_dir()}
+    # ditto stores resource forks and extended attributes as AppleDouble
+    # sidecars. Allow these only for paths that belong to this Mac depot.
+    sidecars = set()
+    if platform == MAC:
+        for name in directories | expected.keys():
+            prefix, _, leaf = name.rpartition("/")
+            sidecars.add(f"__MACOSX/{prefix}/._{leaf}" if prefix else f"__MACOSX/._{leaf}")
+        directories |= {"__MACOSX"} | {"__MACOSX/" + name for name in directories}
+    seen = set()
     with zipfile.ZipFile(path) as z:
-        require(z.testzip() is None, f"Archive integrity failure {path}")
+        if qa:
+            check_qa_launcher(z, platform)
+        for entry in z.infolist():
+            name = entry.filename
+            mode = entry.external_attr >> 16
+            require(name == entry.orig_filename and name not in seen and not entry.flag_bits & 1
+                    and stat.S_IFMT(mode) in (0, stat.S_IFDIR if entry.is_dir() else stat.S_IFREG),
+                    f"Duplicate, linked or invalid ZIP entry {name}")
+            seen.add(name)
+            if entry.is_dir():
+                require(name[:-1] in directories and not entry.file_size, f"Unexpected ZIP directory {name}")
+                with z.open(entry) as f:
+                    f.read(1)  # Also require a matching local header and valid CRC.
+            elif name in sidecars:
+                with z.open(entry) as f:
+                    require(f.read(8) == b"\x00\x05\x16\x07\x00\x02\x00\x00", f"Invalid AppleDouble entry {name}")
+                    stream_checksum(f)  # Finish the CRC check, including the metadata.
+            elif qa and name == qa_launcher(platform)[0]:
+                continue
+            else:
+                require(name in expected, f"Unexpected ZIP file {name}")
+                source = root / name
+                require(entry.file_size == source.stat().st_size, f"ZIP size differs from depot for {name}")
+                if platform == MAC:
+                    if os.name == "posix":
+                        require(mode & 0o111 == source.stat().st_mode & 0o111,
+                                f"ZIP executable bits differ from depot for {name}")
+                    if name == f"macOS/{GAME}.app/Contents/MacOS/Next Station: Japan":
+                        require(mode & stat.S_IXUSR, "Mac player lost execute permission")
+                with z.open(entry) as f:
+                    require(stream_checksum(f) == expected[name], f"ZIP data differs from depot for {name}")
+    missing = expected.keys() - seen
+    require(not missing, f"Missing {platform} ZIP file {min(missing, default='')}")
 
 
 def hashes(folder):
@@ -432,7 +486,30 @@ def check_playtest_ids(full_app, app, demo_app, depots):
     require(set(ids).isdisjoint(depots.values()), "Do not use any App ID as a Playtest Depot ID")
 
 
-def verify(out):
+def payload_digest(metadata):
+    """Commit to the exact SteamPipe inputs and test run, omitting the extra upload VDF.
+
+    ZIP containers can have different timestamps or Mac metadata on restaging.
+    Their payloads are checked separately against the same depot files.
+    """
+    payload = {k: metadata[k] for k in ("version", "edition", "appId", "depots", "tests", "verification")}
+    payload["fullAppId"] = metadata.get("fullAppId")
+    payload["files"] = {k: v for k, v in metadata["files"].items() if k != "scripts/app_upload.vdf"}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def review_preview(path):
+    manifest = path / "manifest.json"
+    require(manifest.is_file() and not manifest.is_symlink(),
+            f"Missing reviewed preview in {path}. Stage a preview first or supply --reviewed-preview.")
+    digest = checksum(manifest)
+    preview = verify(path)
+    require(preview["edition"] in APP_VARIABLE and preview.get("uploadScript") is False
+            and checksum(manifest) == digest, "Use an unchanged preview-only Steam package")
+    return {"manifestSha256": digest, "payloadSha256": payload_digest(preview)}
+
+
+def verify(out, reviewed_preview=None):
     metadata = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     edition, app, depots = metadata["edition"], metadata["appId"], metadata["depots"]
     content, scripts = out / "content", out / "scripts"
@@ -475,10 +552,20 @@ def verify(out):
     require((out / "SHA256SUMS").read_text(encoding="utf-8") == sums, "Archive checksum list changed")
     for name, digest in metadata["archives"].items():
         require(not (out / name).is_symlink() and checksum(out / name) == digest, f"Archive changed {name}")
-    if edition in ("demo", "local"):
-        for platform in platforms:
-            with zipfile.ZipFile(out / archive_name(platform, demo)) as z:
-                check_qa_launcher(z, platform)
+    for platform in platforms:
+        check_archive(out / archive_name(platform, demo, playtest), platform, metadata["files"],
+                      edition in ("demo", "local"))
+    if edition in APP_VARIABLE and metadata.get("uploadScript") is True:
+        review = metadata.get("reviewedPreview")
+        require(isinstance(review, dict) and re.fullmatch("[0-9a-f]{64}", str(review.get("manifestSha256")))
+                and review.get("payloadSha256") == payload_digest(metadata),
+                "Candidate differs from reviewed preview. Check IDs, version, test run and depot files.")
+        if reviewed_preview is not None:
+            require(review == review_preview(reviewed_preview), "Candidate is bound to a different preview manifest")
+    else:
+        require(reviewed_preview is None and "reviewedPreview" not in metadata,
+                "--reviewed-preview applies only to an upload candidate")
+    return metadata
 
 
 def stage(args):
@@ -506,6 +593,12 @@ def stage(args):
     builds, out = args.builds.resolve(), args.out.resolve()
     require(not out.exists(), f"Choose a new output folder. Already exists at {out}")
     require(not any(builds / p in out.parents for p in platforms), "Output must be outside the player folders")
+    preview = getattr(args, "reviewed_preview", None)
+    require(preview is None or (commercial and args.upload_script), "--reviewed-preview requires --upload-script")
+    if commercial and args.upload_script:
+        preview = (preview or builds / "Preview").resolve()
+        require(preview not in out.parents, "Do not put the candidate inside the reviewed preview")
+        review = review_preview(preview)
     if MAC in platforms:
         require(sys.platform == "darwin", "Use macOS to preserve and assess the app bundle")
     version = project_field("ProjectSettings.asset", "bundleVersion")
@@ -531,6 +624,8 @@ def stage(args):
                     "archives": archives, "files": hashes(package)}
         if commercial:
             metadata.update(verification=run_info, uploadScript=args.upload_script)
+            if args.upload_script:
+                metadata["reviewedPreview"] = review
             if demo or playtest:
                 metadata["fullAppId"] = full_app
             if playtest:
@@ -554,8 +649,11 @@ def main():
     start.add_argument("--builds", type=Path, required=True)
     for name in ("local", "demo", *APP_VARIABLE, "verify"):
         # A partial flag such as --u must never opt in to writing an upload script.
-        cmd = commands.add_parser(name, allow_abbrev=name not in APP_VARIABLE)
+        cmd = commands.add_parser(name, allow_abbrev=name in ("local", "demo"))
         cmd.add_argument("--out", type=Path, required=True)
+        if name in APP_VARIABLE or name == "verify":
+            cmd.add_argument("--reviewed-preview", type=Path,
+                             help="Match an upload candidate to this preview package. Staging defaults to BUILDS/Preview.")
         if name == "verify":
             continue
         cmd.add_argument("--builds", type=Path, required=True)
@@ -566,14 +664,14 @@ def main():
             cmd.add_argument("--windows-depot", required=True)
             cmd.add_argument("--mac-depot")
             cmd.add_argument("--upload-script", action="store_true",
-                             help="Also write app_upload.vdf. You must run SteamCMD separately.")
+                             help="Also write app_upload.vdf after matching the preview. SteamCMD is separate.")
     args = parser.parse_args()
     try:
         if args.command == "begin":
             begin(args.builds.resolve())
         elif args.command == "verify":
-            verify(args.out)
-            print("Content, scripts and archive checksums match.")
+            verify(args.out, args.reviewed_preview)
+            print("Content, scripts, archive checksums and ZIP contents match.")
         else:
             stage(args)
     except (ValueError, OSError, ET.ParseError, KeyError, struct.error, zipfile.BadZipFile, plistlib.InvalidFileException) as e:

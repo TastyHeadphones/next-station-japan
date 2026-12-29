@@ -19,8 +19,9 @@ namespace Shiosai
             Rect area=R(x,y,w,h);
             bool hover=area.Contains(MenuPointer);
             Box(x,y,w,h,primary?(hover?0xda4e36:Rust):(hover?0x343e41:Charcoal),primary?1:.91f,4);
-            Write(label,x+20,y,w-(end==""?40:63),h,20,Linen,true);
-            Right(end,x+w-42,y,26,h,23,primary?Linen:Brass);
+            float slot=end.Length>1?62:26;
+            Write(label,x+20,y,w-(end==""?40:37+slot),h,20,Linen,true);
+            Right(end,x+w-16-slot,y,slot,h,end.Length>1?17:23,primary?Linen:Brass);
             return MenuButton(area,GUIContent.none,GUIStyle.none);
         }
 

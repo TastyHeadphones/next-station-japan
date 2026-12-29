@@ -123,7 +123,8 @@ namespace Shiosai
                 float cx=mid-1.055f;
                 g.Box(cx,5.4f,far,span,2.8f,.116f,shinjuku?0x9f9b8b:paint,tokyo?Brick:Tile);
                 g.Box(cx,5.989f,far-s*.082f,span-.242f,.574f,.076f,0xf3ebce,Backlit);
-                Letter((ShinjukuIsland?"":"↑   ")+Connections(),cx,6,far-s*.134f,.268f,Black,yaw);
+                string name=Central && s>0?"←   横須賀線   総武線   Yokosuka   Sobu":(ShinjukuIsland?"":"↑   ")+Connections();
+                Letter(name,cx,6,far-s*.134f,.268f,Black,yaw);
                 for(int k=-1;k<=1;k++)
                 {
                     float x=cx+k*span*.313f;
@@ -135,7 +136,7 @@ namespace Shiosai
             {
                 float a=top+s*p;
                 g.Box(mid,6.69f,a,width-.2f,.207f,.329f,paint,Plaster);
-                g.Box(mid-width*.5f+.16f,5.474f,a,.19f,2.957f,.327f,trim,Tile);
+                if(!Central || s<0 || a<47.8f || a>56.2f)g.Box(mid-width*.5f+.16f,5.474f,a,.19f,2.957f,.327f,trim,Tile);
                 g.Box(mid-1.722f,6.537f,a,2.11f,.082f,.183f,Cream,Lamp);
             }
         }

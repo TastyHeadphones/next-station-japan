@@ -288,6 +288,16 @@ Shader "Showa/Station and rolling stock"
             }
             float deck=abs(p.x-st.z);
             float2 detail=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_StationDetail.xy:_StationDetail.zw;
+            // A negative marker encodes the centre spacing of Tokyo's paired
+            // underground islands. Shade the nearer one from the same service.
+            float centreX=st.z;
+            if(detail.y< -16)
+            {
+                float other=st.z-sign(st.z)*detail.y;
+                if(abs(p.x-other)<deck)centreX=other;
+                deck=abs(p.x-centreX);
+                detail.y=1000;
+            }
             float nearLamp=abs(deck-max(1.1,abs(st.z)-3.39));
             float station=atStop*(.14+.81*bands(nearLamp, .48)+.23*bands(deck,.65));
             float tube=.90+.1*cos(localZ*2.327);
@@ -335,7 +345,7 @@ Shader "Showa/Station and rolling stock"
                 // Split direct fluorescent light and warm bounce off the floor.
                 // The old isotropic fill lit the back of a pier as strongly as
                 // the face immediately under a tube.
-                float3 toStrip=normalize(float3(sign(p.x-st.z)*max(1.1,abs(st.z)-3.39)-(p.x-st.z),max(.23,3.13-p.y),.035));
+                float3 toStrip=normalize(float3(sign(p.x-centreX)*max(1.1,abs(st.z)-3.39)-(p.x-centreX),max(.23,3.13-p.y),.035));
                 float diffuse=saturate(dot(n,toStrip));
                 float foot=bands(p.y,2.25)*(1-abs(n.y));
                 float3 bounce=float3(.079,.049,.022)*bands(p.y, .91);
@@ -347,7 +357,7 @@ Shader "Showa/Station and rolling stock"
             float bright=(gloss+.09*rim)*(1.12-.54*roughness);
             float top=lerp(3.13,2.31,inside);
             float3 hit=p+r*max(0,top-p.y)/max(.04,r.y);
-            float strip=lerp(abs(abs(hit.x-st.z)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
+            float strip=lerp(abs(abs(hit.x-centreX)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
             float fluorescent=softBand(strip,.055+.146*roughness)*(1-.49*smoothstep(.42,.5,abs(frac((hit.z-st.x)/2.7)-.5)));
             float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
             if(_CarBody>.5 && inside>0)

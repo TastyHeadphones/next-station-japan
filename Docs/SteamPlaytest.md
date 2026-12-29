@@ -2,7 +2,7 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** The 0.5.1 rehearsal uses synthetic IDs to build both desktop players and stage a Windows preview. The local evidence belongs in `Builds/LightingTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
+**Local rehearsal only.** The 0.5.2 rehearsal uses synthetic IDs to build both desktop players and stage a Windows preview. The local evidence belongs in `Builds/CentralTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
 ## Separate access from invitations
 
@@ -61,7 +61,7 @@ python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
 
 For Windows alone, omit the Mac variable check and build, then replace `--mac-depot` and its value with `--windows-only`. This leaves Mac distribution checks outstanding.
 
-Check `Preview/manifest.json` for `steam-playtest`, the Playtest `appId`, the base `fullAppId` and the intended depots. Inspect `scripts/app_preview.vdf` and the staged contents. Only an authorized publisher should proceed through [SteamPipe preview and private distribution](SteamDeployment.md#stage-steampipe) on the **Playtest app**. Generating an upload script requires an explicit `--upload-script` and a fresh output directory.
+Check `Preview/manifest.json` for `steam-playtest`, the Playtest `appId`, the base `fullAppId` and the intended depots. Inspect `scripts/app_preview.vdf` and the staged contents. Only an authorized publisher should proceed through [SteamPipe preview and private distribution](SteamDeployment.md#stage-steampipe) on the **Playtest app**. Generating an upload script requires `--upload-script`, a fresh output directory and the [matching preview](SteamDeployment.md#match-a-candidate-to-its-reviewed-preview) in `$NSJ_BUILD_ROOT/Preview` or at `--reviewed-preview PATH`. Recheck with `python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Candidate" --reviewed-preview "$NSJ_BUILD_ROOT/Preview"` when using those folder names.
 
 ## Verify real access before inviting testers
 

@@ -29,6 +29,7 @@ namespace Shiosai
                     case ("大手町","I"): return new(9.5f,57,57,0,0,2,1);
                 }
             }
+            if(stop.Name=="東京" && line.Code=="JO")return new(10.8f,62,19,1.65f,0,1,4);
             float flight=line.HalfLength*.56f;
             bool hub=stop.Name is "新宿" or "東京";
             return new(stop.SidePlatforms?6.5f:line.Width,flight,flight,hub?1.52f:0,hub?13.5f:0);

@@ -15,7 +15,7 @@ namespace Shiosai
             if(!mask)
             {
                 const int n=StationDie.Side;
-                byte[] alpha=new StationDie().Impression(index);
+                byte[] alpha=StationDie.Impression(index);
                 var pixels=new Color32[n*n];
                 for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(255,255,255,alpha[i]);
                 mask=new Texture2D(n,n,TextureFormat.RGBA32,true){
@@ -36,7 +36,7 @@ namespace Shiosai
 
     // Original one-colour printing plates. All dimensions are in a 256-unit
     // circle with its origin at the centre. Positive y runs down the paper.
-    sealed class StationDie
+    public sealed class StationDie
     {
         public const int Side=512;
         const int Half=Side/2;
@@ -605,7 +605,104 @@ namespace Shiosai
             Line(3,-32,61,-13,61);Line(3,-21,70,9,70);
         }
 
-        public byte[] Impression(int index)
+        void Shimbashi()
+        {
+            // Setting sun behind the preserved tank locomotive on the plaza.
+            Disc(-10,-55,21);
+            cut=true;Block(-36,-53,52,4);Block(-36,-45,52,3);cut=false;
+            Line(3,-57,-60,-30,-60);Line(3,-65,-52,-43,-52);
+            Line(3,22,-68,49,-68);Line(3,31,-60,63,-60);
+            // Dome, chimney, smokebox, water tank and the cab overhang.
+            Block(-69,-2,143,18);Block(-57,-23,118,25);
+            Block(-53,-34,11,14);Block(-56,-37,17,6);
+            Disc(-20,-25,9);Block(-29,-25,18,9);
+            Disc(5,-25,6);Block(-1,-25,12,9);
+            Block(20,-39,35,43);Block(16,-45,44,7);
+            Block(55,-19,16,24);
+            Line(4,-65,-17,-65,0);Ring(-65,-19,5,3);
+            Line(3,-74,5,-74,21,-66,21,-66,9);
+            cut=true;
+            Block(26,-34,10,14);Block(40,-34,10,14);
+            Line(3,-52,-16,-35,-16);Line(3,-47,-20,-47,-4);
+            Line(3,-29,-16,14,-16,14,4,-29,4,-29,-16);
+            for(int i=0;i<6;i++)Disc(-23+i*6,-9,1.4);
+            Line(3,22,-10,52,-10);Block(60,-13,11,4);
+            Block(-69,9,144,3);
+            cut=false;
+            // Three spoked drivers, leading truck and trailing bogie.
+            foreach(int x in new[]{-58,46,65})Ring(x,33,8,4);
+            for(int x=-32;x<=26;x+=29)
+            {
+                Ring(x,28,13,4);
+                for(int i=0;i<4;i++)
+                {
+                    double a=i*Math.PI/4,dx=Math.Cos(a)*11,dy=Math.Sin(a)*11;
+                    Line(2.6,x-dx,28-dy,x+dx,28+dy);
+                }
+                Disc(x,28,4);
+            }
+            Block(-66,14,21,10);Block(37,14,37,11);
+            cut=true;Line(8,-54,21,-34,32,24,32);cut=false;
+            Line(3.5,-54,21,-34,32,24,32);
+            Block(-78,43,156,6);
+            for(int i=-3;i<=3;i++)Block(i*20-6,49,12,7);
+            Block(-74,56,148,5);
+            Line(4,-39,70,39,70);Line(3,-21,78,21,78);
+        }
+
+        void Ginza()
+        {
+            // Ginza 4-chome. Lantern and clock above the curved stone corner.
+            Shape(-19,-65,-14,-75,0,-81,14,-75,19,-65);
+            Block(-24,-65,48,5);Block(-20,-61,40,44);
+            Block(-24,-27,48,6);Block(-27,-18,54,7);
+            cut=true;
+            for(int i=-1;i<=1;i++)Block(i*7-1.5,-74,3,7);
+            Disc(0,-44,14);cut=false;
+            for(int i=0;i<12;i++)
+            {
+                double t=i*Math.PI/6;
+                Disc(11.5*Math.Cos(t),-44+11.5*Math.Sin(t),1.25);
+            }
+            Line(3,-6,-48,0,-44,8,-49);Disc(0,-44,2.4);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Line(3,side*34,-45,side*73,-45);
+                Line(3,side*47,-37,side*81,-37);
+                Line(3,side*35,-52,side*52,-52);
+                // Floor bands and window openings foreshorten towards the sides.
+                Shape(0,-12,side*18,-11,side*88,5,side*88,44,side*18,53,0,54);
+                Line(4,0,-12,side*18,-11,side*88,5);
+                cut=true;
+                for(int floor=0;floor<4;floor++)
+                {
+                    double y=-5+floor*11;
+                    for(int bay=0;bay<6;bay++)
+                    {
+                        double x=7+bay*16-bay*bay*.6,h=(x<18?0:x-18)*.18;
+                        double top=y+h*(1-floor*.22);
+                        Block(side*x-5+bay*.42,top,10-bay*.84,7-bay*.5);
+                    }
+                }
+                Line(3,0,38,side*18,38,side*82,36);
+                cut=false;
+                // The diagonal zebra stripes lead up to the shopfronts.
+                for(int i=0;i<3;i++)
+                {
+                    int x=5+17*i;
+                    Shape(side*x,59,side*(x+10),59,side*(x+28),92,side*(x+10),92);
+                }
+            }
+            cut=true;
+            for(int i=-3;i<=3;i++)Block(i*14-4,43,8,12);
+            cut=false;
+        }
+
+        // A fresh plate keeps the ink independent of the order of display.
+        StationDie(){}
+        public static byte[] Impression(int index)=>new StationDie().Print(index);
+
+        byte[] Print(int index)
         {
             switch(index)
             {
@@ -621,6 +718,8 @@ namespace Shiosai
                 case 9:WestTowers();break;
                 case 10:Hijiri();break;
                 case 11:Matsuzumi();break;
+                case 12:Shimbashi();break;
+                case 13:Ginza();break;
                 default:throw new ArgumentOutOfRangeException(nameof(index));
             }
             Frame();

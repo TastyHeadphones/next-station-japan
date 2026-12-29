@@ -22,6 +22,12 @@ namespace Shiosai
             return line!=null && p.stop<line.Count && ShinjukuWalk.Available(line,line.Stops[p.stop]);
         }
 
+        public static bool Central(TokyoNetwork n,Pose p)
+        {
+            var line=Line(n,p);
+            return line!=null && p.stop<line.Count && CentralWalk.Available(line,line.Stops[p.stop]);
+        }
+
         public static bool River(TokyoNetwork n,Pose p)
         {
             var line=Line(n,p);
@@ -63,6 +69,7 @@ namespace Shiosai
             if(p.seat!=-1)return false;
             if(Hub(n,p))return OtemachiWalk.ValidWalker(n,p);
             if(River(n,p))return KandaWalk.ValidWalker(l,p);
+            if(Central(n,p))return CentralWalk.ValidWalker(l,p);
             if(West(n,p))return ShinjukuWalk.ValidWalker(n,p);
             var stop=l.Stops[p.stop];
             return x>=1.8f && x<=1.7f+TokyoLayout.At(l,stop).Width && z<=l.HalfLength
@@ -80,7 +87,8 @@ namespace Shiosai
         // resolved separately, against the viewer's actual rendered services.
         public static bool Visible(TokyoNetwork n,Pose a,Pose b)
         {
-            if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b) || River(n,a) && River(n,b)))return true;
+            if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b) || River(n,a) && River(n,b) ||
+                Central(n,a) && Central(n,b)))return true;
             if(a.route!=b.route || a.stop!=b.stop || a.direction!=b.direction)return false;
             return !a.riding && !b.riding || SameTrain(a,b);
         }
@@ -138,6 +146,7 @@ namespace Shiosai
             {
                 if(viewer.Hub!=null)position=viewer.Hub.Track(position);
                 else if(viewer.Kanda!=null)position=viewer.Kanda.Local(position);
+                else if(viewer.Central!=null)position=viewer.Central.Track(position);
                 else if(viewer.West!=null)position=viewer.West.Track(position);
                 yaw-=viewer.Transfer?.Bearing??0;
                 position.z+=viewer.FromZ;
@@ -160,6 +169,7 @@ namespace Shiosai
                 walker.feet=deck.Local(walker.feet)+Vector3.right*deck.Mid*(deck.Pair?-1:1)*rider.direction;
             }
             else if(River(n,rider))walker.feet=KandaWalk.Track(Line(n,rider).Code,rider.direction,walker.feet);
+            else if(Central(n,rider))walker.feet=CentralWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
             else if(West(n,rider))walker.feet=ShinjukuWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
             return (rider.feet-walker.feet).sqrMagnitude<144;
         }
@@ -195,6 +205,7 @@ namespace Shiosai
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
             else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
+            else if(!anchor.riding && t.Central!=null && !t.Central.Meet(anchor))return;
             else if(!anchor.riding && t.Kanda!=null && !t.Kanda.Meet(anchor))return;
             else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;
             ClearTicket();

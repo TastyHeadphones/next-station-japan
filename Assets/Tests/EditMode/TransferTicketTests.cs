@@ -177,7 +177,7 @@ namespace Shiosai.Tests
             var demo=TransferTickets.All(new TokyoNetwork(true));
             Assert.That(all.Length,Is.EqualTo(TransferTickets.Total));
             Assert.That(demo.Length,Is.EqualTo(TransferTickets.DemoTotal));
-            Assert.That(all.Length,Is.EqualTo(12));
+            Assert.That(all.Length,Is.EqualTo(14));
             Assert.That(demo.Length,Is.EqualTo(8));
             var ids=new HashSet<string>();
             var inbound=new HashSet<string>();
@@ -190,7 +190,7 @@ namespace Shiosai.Tests
                 Assert.That(t.FirstStops,Is.Positive);
                 Assert.That(t.SecondStops,Is.Positive);
                 Assert.That(t.Stops,Is.EqualTo(t.FirstStops+t.SecondStops));
-                string hub=i<demo.Length?"大手町":i<10?"新宿":"御茶ノ水";
+                string hub=i<demo.Length?"大手町":i<10?"新宿":i<12?"御茶ノ水":"東京";
                 Assert.That(t.First.Stops[t.FirstHub].Name,Is.EqualTo(hub));
                 Assert.That(t.Second.Stops[t.SecondHub].Name,Is.EqualTo(hub));
                 if(i>=demo.Length)continue;
@@ -205,6 +205,27 @@ namespace Shiosai.Tests
             Assert.That(all[1].Metres,Is.EqualTo(563+543+785));
             Assert.That(all[8].Metres,Is.EqualTo(1770+768+1495));
             Assert.That(all[9].Metres,Is.EqualTo(768+1770));
+        }
+
+        [TestCase(13,"otemachi-shimbashi","M","大手町","JO","新橋",563+1861)]
+        [TestCase(14,"shin-nihombashi-ginza","JO","新日本橋","M","銀座",1235+1069)]
+        public void TokyoTicketsBeginOneStopAwayAndRequireBothLegs(int number,string id,string first,
+            string origin,string second,string destination,int metres)
+        {
+            Start(number);
+            Assert.That(ticket.Id,Is.EqualTo(id));
+            Assert.That(trip.Line.Code,Is.EqualTo(first));
+            Assert.That(trip.Stop.Name,Is.EqualTo(origin));
+            Assert.That(ticket.Second.Code,Is.EqualTo(second));
+            Assert.That(ticket.Second.Stops[ticket.Destination].Name,Is.EqualTo(destination));
+            Assert.That(ticket.FirstDirection,Is.EqualTo(1));
+            Assert.That(ticket.SecondDirection,Is.EqualTo(1));
+            Assert.That(ticket.Stops,Is.EqualTo(2));
+            Assert.That(ticket.Metres,Is.EqualTo(metres));
+            Assert.That(run.NextLine.Stops[run.NextIndex].Name,Is.EqualTo("東京"));
+            Assert.That(run.NextDirection,Is.EqualTo(1));
+            Assert.That(run.RemainingStops,Is.EqualTo(1));
+            Assert.That(journal.Stamp(run),Is.False);
         }
 
         [TestCase(11,-1,"神田")]

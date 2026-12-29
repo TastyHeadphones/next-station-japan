@@ -13,6 +13,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
+import warnings
 import zipfile
 
 import steam_release as release
@@ -243,6 +244,79 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Unexpected depot document"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
+
+    def test_candidate_requires_reviewed_preview_with_same_depots_player_and_evidence(self):
+        with self.commercial_fixture() as (args, data):
+            preview = args.out
+            args.upload_script = True
+            args.out = args.builds / "Candidate"
+            with self.assertRaisesRegex(release.Invalid, "Missing reviewed preview"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+            release.stage(argparse.Namespace(**dict(vars(args), upload_script=False, out=preview)))
+            for target in ("depot", "scene", "evidence"):
+                with self.subTest(target=target):
+                    if target == "depot":
+                        args.windows_depot = "90003"
+                    else:
+                        path = data / "level0" if target == "scene" else args.builds / "Verification/EditMode.xml"
+                        original = path.read_bytes()
+                        path.write_bytes(b"another game scene" if target == "scene" else original + b"\n")
+                    with self.assertRaisesRegex(release.Invalid, "differs from reviewed preview"):
+                        release.stage(args)
+                    self.assertFalse(args.out.exists())
+                    if target == "depot":
+                        args.windows_depot = "90001"
+                    else:
+                        path.write_bytes(original)
+            # A different ZIP modification timestamp is fine if the payload is unchanged.
+            os.utime(data / "level0", (1_700_000_000, 1_700_000_000))
+            release.stage(args)
+            report = release.verify(args.out, preview)
+            self.assertEqual(report["reviewedPreview"]["manifestSha256"], release.checksum(preview / "manifest.json"))
+            self.assertNotEqual(report["archives"], release.verify(preview)["archives"])
+            with self.assertRaisesRegex(release.Invalid, "preview-only"):
+                release.verify(args.out, args.out)
+            with self.assertRaisesRegex(release.Invalid, "only to an upload candidate"):
+                release.verify(preview, preview)
+            # Retain the same pass count but substitute evidence after staging.
+            report["tests"]["EditMode"]["sha256"] = "f"*64
+            (args.out / "manifest.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(release.Invalid, "differs from reviewed preview"):
+                release.verify(args.out)
+
+    def test_custom_preview_path_cli_checks_reviewed_files_and_exact_manifest(self):
+        with self.commercial_fixture() as (args, _):
+            args.out = args.builds / "Publisher review"
+            release.stage(args)
+            candidate = args.builds / "Candidate"
+            review = ["--reviewed-preview", str(args.out)]
+            stage = ["steam_release.py", "steam", "--builds", str(args.builds), "--windows-only",
+                     "--windows-depot", args.windows_depot, "--out", str(candidate), *review]
+            with patch("sys.argv", stage), patch("sys.stderr"), self.assertRaises(SystemExit):
+                release.main()
+            self.assertFalse(candidate.exists())
+            with patch("sys.argv", stage + ["--upload-script"]):
+                release.main()
+            with patch("sys.argv", ["steam_release.py", "verify", "--out", str(candidate), *review]):
+                release.main()
+            path = args.out / "manifest.json"
+            path.write_bytes(path.read_bytes() + b"\n")
+            with self.assertRaisesRegex(release.Invalid, "different preview manifest"):
+                release.verify(candidate, args.out)
+            (args.out / "content/Windows/UnityPlayer.dll").write_bytes(b"changed after review")
+            with self.assertRaisesRegex(release.Invalid, "Staged content"):
+                release.verify(candidate, args.out)
+
+    def test_candidate_cannot_be_staged_inside_the_preview(self):
+        with self.commercial_fixture() as (args, _):
+            release.stage(args)
+            preview = args.out
+            args.out = preview / "content/Windows/Candidate"
+            args.upload_script = True
+            with self.assertRaisesRegex(release.Invalid, "inside the reviewed preview"):
+                release.stage(args)
+            release.verify(preview)
 
     def test_playtest_preview_and_explicit_candidate_are_separate(self):
         with self.commercial_fixture(playtest=True) as (args, data):
@@ -636,6 +710,71 @@ class ReleaseChecks(unittest.TestCase):
             (args.out / "SHA256SUMS").write_text(f"{digest}  {path.name}\n")
             with self.assertRaisesRegex(release.Invalid, "QA launcher"):
                 release.verify(args.out)
+
+    def test_rehashed_zip_must_match_the_depot_entry_by_entry(self):
+        with self.commercial_fixture() as (args, data):
+            release.stage(args)
+            path = args.out / release.archive_name("Windows", False)
+            manifest = args.out / "manifest.json"
+            metadata = json.loads(manifest.read_text())
+            with zipfile.ZipFile(path) as z:
+                original = {entry.filename: z.read(entry) for entry in z.infolist()}
+            scene = f"Windows/{data.name}/level0"
+            link = zipfile.ZipInfo(scene)
+            link.create_system = 3
+            link.external_attr = (stat.S_IFLNK | 0o777) << 16
+            for label, replacement, error in [
+                ("missing", [], "Missing Windows ZIP file"),
+                ("different bytes", [(scene, b"x"*len(original[scene]))], "ZIP data differs"),
+                ("duplicate", [(scene, original[scene])]*2, "Duplicate"),
+                ("link", [(link, original[scene])], "linked"),
+                ("QA script", [("Windows/Start-silent.cmd", b"bad")], "Unexpected ZIP file"),
+                ("traversal", [("../Windows/other", b"bad")], "Unexpected ZIP file"),
+                ("foreign platform", [("macOS/game", b"bad")], "Unexpected ZIP file"),
+            ]:
+                with self.subTest(label=label), warnings.catch_warnings():
+                    warnings.filterwarnings("ignore", "Duplicate name", UserWarning)
+                    with zipfile.ZipFile(path, "w") as z:
+                        for name, payload in original.items():
+                            if name != scene:
+                                z.writestr(name, payload)
+                        for name, payload in replacement:
+                            z.writestr(name, payload)
+                    digest = release.checksum(path)
+                    metadata["archives"][path.name] = digest
+                    manifest.write_text(json.dumps(metadata))
+                    (args.out / "SHA256SUMS").write_text(f"{digest}  {path.name}\n")
+                    with self.assertRaisesRegex(release.Invalid, error):
+                        release.verify(args.out)
+
+    def test_mac_zip_preserves_executable_and_only_allows_matching_appledouble(self):
+        root = self.root / "content"
+        folder = "macOS/Next Station Japan.app/Contents/MacOS/"
+        binary = folder + "Next Station: Japan"
+        (root / folder).mkdir(parents=True)
+        (root / binary).write_bytes(b"binary")
+        (root / binary).chmod(0o755)
+        files = release.hashes(self.root)
+        path = self.root / release.archive_name("macOS", False)
+        magic = b"\x00\x05\x16\x07\x00\x02\x00\x00"
+        def write(mode=0o755, sidecar="Next Station: Japan", metadata=magic):
+            with zipfile.ZipFile(path, "w") as z:
+                info = zipfile.ZipInfo(binary)
+                info.create_system = 3
+                info.external_attr = (stat.S_IFREG | mode) << 16
+                z.writestr(info, b"binary")
+                z.writestr("__MACOSX/" + folder + "._" + sidecar, metadata)
+        write()
+        release.check_archive(path, release.MAC, files, False)
+        write(mode=0o644)
+        with self.assertRaisesRegex(release.Invalid, "execut"):
+            release.check_archive(path, release.MAC, files, False)
+        write(sidecar="missing")
+        with self.assertRaisesRegex(release.Invalid, "Unexpected ZIP file"):
+            release.check_archive(path, release.MAC, files, False)
+        write(metadata=b"not a sidecar")
+        with self.assertRaisesRegex(release.Invalid, "Invalid AppleDouble"):
+            release.check_archive(path, release.MAC, files, False)
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS ZIPs require ditto")
     def test_commercial_mac_archives_remain_free_of_launchers(self):

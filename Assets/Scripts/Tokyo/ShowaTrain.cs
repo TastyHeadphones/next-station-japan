@@ -505,6 +505,7 @@ namespace Shiosai
             float time=opposite?trip.OppositeTime:trip.Time;
             float z=opposite?trip.OffsetAt(time,service):trip.TrainZ;
             float x=opposite?(trip.Stop.SidePlatforms?trip.Direction*3.92f:trip.Side*trip.Mid*2):0;
+            if(opposite && trip.Central!=null && line.Code=="JO")x+=trip.Side*2*CentralWalk.Split;
             Body.localPosition=new(x,0,z);
             if(curved && !KandaScene.InRange(trip))
             {

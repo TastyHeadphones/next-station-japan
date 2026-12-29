@@ -2,7 +2,7 @@
 
 On a southbound train from Ōtemachi the platform at 東京 is to the right. The next stop is 銀座. The other track serves 大手町 and 池袋. Look along the centre aisle for the double-sided **東 京 / TOKYO** case, then towards the south stair for the newsstand. At either stair, walk along the outside wall to see a relief of the postwar surface station.
 
-The playable area includes the island, its two stair flights and the existing ticket-control landings. The surface station and its transfer passages are outside this model. Signs naming connecting lines describe the interchange. The game has no continuous walking route to those platforms at 東京.
+The subway island, two stairs and ticket-control landings are in both editions. In the full build the south stairs connect to the [underground Yokosuka and Sōbu platforms](TokyoCentral.md) via the B1 shops and B4 gallery. The surface terminal and remaining lines are outside this walk.
 
 ## Historical evidence
 

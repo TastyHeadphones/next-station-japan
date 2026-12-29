@@ -62,7 +62,7 @@ This is a selection of metropolitan services. Long-distance operations, the Shin
 
 | Place | Specific details | References |
 | --- | --- | --- |
-| 東京 | Marunouchi island with paired tiled posts, north and south stairs, cream and burgundy finishes and transfers to the surface and underground national services | [Current station guide](https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html), [Marunouchi construction archive](https://metroarchive.jp/ebook_marunouchi_ge/), [area history](https://tokyo-omy.jp/pdf/MARUNOUCHI_The_First_Hundred_Years_jp.pdf#page=65) |
+| 東京 | Marunouchi island with paired tiled posts, north and south stairs, cream and burgundy finishes and a walk to the two underground national railway islands in the full build | [Current station guide](https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html), [Marunouchi construction archive](https://metroarchive.jp/ebook_marunouchi_ge/), [area history](https://tokyo-omy.jp/pdf/MARUNOUCHI_The_First_Hundred_Years_jp.pdf#page=65) |
 | 新宿 | Separate Marunouchi and Shinjuku islands, different train lengths and stair positions, east and west directions, gate banks, columns and advertising recesses | [Metro station guide](https://www.tokyometro.jp/station/shinjuku/index.html), [Shinjuku Line platform description](https://ekitabi.sakura.ne.jp/koei/tshinjuku/shinjuku.htm) |
 | 大手町 | Two facing Marunouchi platforms and three islands for Tōzai, Chiyoda and Mita. [Walking routes and historical sources](Otemachi.md) | [Archive](https://metroarchive.jp/otemachi/), [present-day guide](https://www.tokyometro.jp/station/otemachi/yardmap/index_print.html), [later Tōzai improvements](https://www.tokyometro.jp/safety/customer/service/pdf/tozai_line_panph_2013.pdf#page=4) |
 
@@ -70,7 +70,7 @@ This is a selection of metropolitan services. Long-distance operations, the Shin
 
 ![Shinjuku on the Marunouchi Line](Shinjuku1980.png)
 
-The historical material and contemporary diagrams establish useful landmarks. The present-day guides include later construction. Exact 1980 survey dimensions, platform numbers over time, stair and passage locations, tile colours, advertisements and finishes have not been verified against a complete set of period plans. Some directions are simplified. At Ōtemachi there are continuous walking routes between the four lines. Transfers elsewhere use the line selector. Complete street exits remain outside the reconstruction. Other stations share modular side or island designs. Platform types and daylight transitions outside the hubs need further checking.
+The historical material and contemporary diagrams establish useful landmarks. The present-day guides include later construction. Exact 1980 survey dimensions, platform numbers over time, stair and passage locations, tile colours, advertisements and finishes have not been verified against a complete set of period plans. Some directions are simplified. At Ōtemachi there are continuous walking routes between the four lines. The full build adds walks at [Shinjuku](ShinjukuWalk.md), [Ōchanomizu](Ochanomizu.md) and [Tokyo](TokyoCentral.md). Other transfers use the line selector. Complete street exits remain outside the reconstruction. Other stations share modular side or island designs. Platform types and daylight transitions outside the hubs need further checking.
 
 ## Train and scenery
 

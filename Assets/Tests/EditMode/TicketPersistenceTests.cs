@@ -33,20 +33,44 @@ namespace Shiosai.Tests
             demo.Merge(book.Export());
             Assert.That(demo.Export(),Is.EqualTo("@Ttokyo-hibiya"));
             Assert.That(demo.Tickets.Length,Is.EqualTo(8));
-            Assert.That(book.Tickets.Length,Is.EqualTo(12));
+            Assert.That(book.Tickets.Length,Is.EqualTo(14));
+        }
+
+        [Test]
+        public void TokyoStampsExtendTheOldJournalWithoutRenumberingOrOverwritingIt()
+        {
+            const string old="M,@O,@Tnihombashi-tokyo,@Ttokyo-hibiya,@Tshin-ochanomizu-jimbocho,"+
+                "@Tjimbocho-takebashi,@Tiidabashi-nezu,@Takasaka-ochanomizu,@Tkorakuen-mita,"+
+                "@Tshibakoen-kiba,@Tnakano-akebonobashi,@Tsanchome-nakano,@Tsuidobashi-kanda,@Takihabara-yotsuya";
+            const string expanded=old+",@Totemachi-shimbashi,@Tshin-nihombashi-ginza";
+            var book=new TravelJournal(new TokyoNetwork(false));
+            Assert.That(book.LoadLocal(i=>i==0?old:null),Is.Zero);
+            Assert.That(book.Export(),Is.EqualTo(old));
+            Assert.That(book.TicketCount,Is.EqualTo(12));
+            book.Merge("@Tshin-nihombashi-ginza,@Totemachi-shimbashi,@Tshin-nihombashi-ginza");
+            Assert.That(book.Export(),Is.EqualTo(expanded));
+            Assert.That(book.TicketCount,Is.EqualTo(14));
+
+            var demo=new TravelJournal(new TokyoNetwork(true));
+            Assert.That(demo.LoadLocal(i=>i==0?expanded:null),Is.EqualTo(1));
+            Assert.That(demo.TicketCount,Is.EqualTo(8));
+            Assert.That(demo.Export(),Is.EqualTo(old.Substring(0,old.IndexOf(",@Tnakano",System.StringComparison.Ordinal))));
+            var restored=new TravelJournal(new TokyoNetwork(false));
+            Assert.That(restored.LoadLocal(i=>i==0?expanded:i==1?demo.Export():null),Is.Zero);
+            Assert.That(restored.Export(),Is.EqualTo(expanded));
         }
 
         [TestCase(true,8)]
-        [TestCase(false,12)]
+        [TestCase(false,14)]
         public void GroupRejectsUnknownTicketNumbers(bool demo,int highest)
         {
             var network=new TokyoNetwork(demo);
             var t=new TokyoTrip(network.Line("M"),network.Line("M").Index("東京"),-1);
             t.SyncTo(123);
             var pose=TokyoPresence.Describe(t);
-            foreach(byte n in new byte[]{0,1,8,9,10,11,12,13,255})
+            for(int n=0;n<=byte.MaxValue;n++)
             {
-                pose.ticket=n;
+                pose.ticket=(byte)n;
                 Assert.That(TokyoPresence.Valid(network,pose,123),Is.EqualTo(n<=highest),$"Ticket {n}");
             }
         }

@@ -32,6 +32,7 @@ namespace Shiosai
         public bool WaterVisible {get;private set;}
         public float WaterLevel=>river?.Surface??0;
         ShinjukuHall west;
+        CentralHall central;
         ShinjukuPlaza plaza;
         TokyoScenery scenery;
         readonly TokyoPassengers passengers;
@@ -91,6 +92,7 @@ namespace Shiosai
             river?.Dispose();
             complex?.Dispose();
             west?.Dispose();
+            central?.Dispose();
             plaza?.Dispose();
             if(mirror)mirror.targetTexture=null;
             reflection.Release(); Object.Destroy(reflection);
@@ -121,13 +123,21 @@ namespace Shiosai
                 approachDirection=trip.ApproachDirection;
                 next=new TokyoPlatform(lineRoot,skin,line,trip.Target,approachDirection);
             }
-            platform.Body.localPosition=Vector3.forward*trip.FromZ;
-            next.Body.localPosition=Vector3.forward*trip.ToZ;
+            platform.Body.localPosition=new(platform.Shift,0,trip.FromZ);
+            next.Body.localPosition=new(next.Shift,0,trip.ToZ);
             platform.Body.gameObject.SetActive(Mathf.Abs(trip.FromZ)<400);
             next.Body.gameObject.SetActive(Mathf.Abs(trip.ToZ)<400);
             platform.TimeAt(hour);
             next.TimeAt(hour);
             train.Move(trip);
+            bool inCentral=trip.Central!=null && !trip.Riding;
+            if(inCentral)
+            {
+                central??=new CentralHall(root,skin);
+                central.Body.localPosition=trip.Central.Track(Vector3.zero);
+                central.Tick(clock,crowdLimit);
+            }
+            if(central!=null)central.Body.gameObject.SetActive(inCentral);
             bool inWest=trip.West!=null && !trip.Riding;
             if(inWest)
             {
@@ -141,7 +151,7 @@ namespace Shiosai
                 plaza.Tick(walk.Position,hour,crowdLimit);
             }
             if(west!=null)west.Body.gameObject.SetActive(inWest);
-            bool atTracks=trip.West?.Hall!=true && (!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24);
+            bool atTracks=trip.West?.Hall!=true && trip.Central?.Hall!=true && (!trip.InPassage || Mathf.Abs(trip.Feet.z)<trip.Half+24);
             train.Body.gameObject.SetActive(atTracks);
             bool here=trip.Hub!=null;
             float distance=here?trip.FromZ:trip.ToZ;
@@ -154,7 +164,7 @@ namespace Shiosai
             }
             if(complex!=null)complex.Body.gameObject.SetActive(visible);
             bool showOpposite=trip.OtemachiInView || here && Mathf.Abs(distance)<150 && !trip.Moving;
-            if(here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;
+            if(inCentral || here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;
             if(showOpposite)
             {
                 opposite??=new ShowaTrain(lineRoot,coach,windows,line);

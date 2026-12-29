@@ -24,7 +24,7 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
-> Try one of twelve transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+> Try one of fourteen transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
 >
 > **See the river from three lines**
 >
@@ -33,6 +33,10 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 > **Cross Shinjuku on foot**
 >
 > Leave a red train at Shinjuku and head for the West Exit. Daylight falls through a circular opening above the taxi rank. Follow the shop windows to the green signs and descend to the Shinjuku Line. On the return trip, step onto the up escalator for the long climb.
+>
+> **Change trains five levels below Tokyo**
+>
+> Take the south stairs at Tokyo. Pass the camera shop and bookshop, walk through the gates and ride the escalator down. Follow the signs for Shimbashi to the blue train below. On your way back, change for Ginza and collect its clock stamp.
 >
 > **Head for the coast**
 >
@@ -130,6 +134,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The 0.5.2 [local review](Launch.md) includes two opening sequences to compare. Start one with the river through a subway window and the other with the [Tokyo Station shops](TokyoCentral.md). Keep the arcade, descent and national railway platforms on the full-game page. Only the Ōtemachi view and subway crossing from those five scenes are in the demo. The 71-second silent take shows the actual walking distance between platforms. Use it to judge pacing before cutting the trailer. No store assets have been submitted.
 
 The 0.4.6 [review gallery](Launch.md) includes a silent 30-second film. It cuts between the platform, stairs and three carriage windows. Only the subway ride is in the demo. Review the [evidence and estimated details](Ochanomizu.md) before describing the scene.
 

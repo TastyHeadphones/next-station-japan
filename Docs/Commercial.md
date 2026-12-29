@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.1 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.2 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -9,7 +9,7 @@
 | Offer | Test price in USD | Deliverable and decision |
 | --- | ---: | --- |
 | Steam demo | Free | Offline. Four complete Ōtemachi lines, eight transfer tickets, an interchange stamp, Shiosai and all 36 passenger combinations. Separate local progress. Keep this scope during evaluation. |
-| Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, three walking interchanges, twelve tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
+| Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, four walking interchanges, fourteen tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
 | Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
 | Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
 | Archive Club | $2.99/month or $29.99/year | Disabled design experiment. No current signup, checkout, recurring charge, funding assumption or promised release. Both plans have the same archive access. |
@@ -17,6 +17,25 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Visual review for 0.5.2
+
+agy and Claude independently received the same brief and five game stills. The [local gallery](Launch.md) links the exact inputs and both complete replies in `Builds/CentralTest/Reviews/`. The images show the Ōtemachi platform, the river from a train, the Tokyo arcade, the descent and a deep platform. Neither reviewer played, saw the continuous film or had buyer data.
+
+Both would test **$9.99 once per player** first. The additional walk alone did not persuade either to raise the target. Each questioned the value of requiring a friend to buy another copy. Both would leave recurring billing off and keep internet play out of the sales pitch until it works with actual Steam accounts.
+
+| Reviewer | Lead images | Demo proposal | Suggested evidence |
+| --- | --- | --- | --- |
+| agy | River, deep platform, red train. The commuters and repeated book displays weaken the arcade. | Try three tickets, keep the river and reserve the coast for buyers. | Observe at least 500 organic demo players over 30 days. Revisit the offer if 25% wishlist and 40% finish all the tickets. This needs a measurable cohort and consent for completion data. |
+| Claude | Arcade, river, deep platform. The stairs in one still do not clearly show both escalators. | Try five tickets, keeping Ōtemachi and the river. | With 15–20 unaffiliated players, count those who voluntarily start the paid-content preview **and** say they would pay $12.99. At half or more, test the higher price separately. Below a quarter, reconsider the split. |
+
+**Decision for this candidate.** Keep the eight-ticket demo and coast while testing the opening images. Show each newcomer just one order, with the same description, and ask them to describe what they expect to do and what is included free. Record voluntary demo starts and requests to see the full walk. Show neither review until the session ends. The gallery uses current captures of the same scenes, with demo availability marked. Use motion to explain the escalators.
+
+**Run the first-look test locally.** With consent, assign each unfamiliar participant to one of two pre-shuffled, equally sized groups. Open [A](../Tools/FirstLook.html#A) or [B](../Tools/FirstLook.html#B) from the checkout with `Builds/CentralTest/After` and `Tokyo.mp4` in place. Use a fresh tab, identical display, language and time limit. The English page reads the assigned order on load. The arrow keys or number buttons move through the images. Neither the proposed price nor the reviews appear. Accept stopping early. When a participant asks to try the demo, open `Builds/CentralDemo/Start-silent.command` on Mac. The page never opens a player or contacts a server.
+
+Tally assigned viewers, first choices (demo, film, finish or no choice) and actual demo starts separately for each group. Divide actual starts by everyone assigned to that group. Ask about expectations afterwards. The page saves no feedback. Record only agreed anonymous observations and exclude internal page checks. A small pilot can reveal confusion about what is free. It cannot establish which order will sell more copies.
+
+Changing the screenshots, ticket count and price in one trial would make the results hard to interpret. Use the [separate demo experiment](#test-the-free-and-paid-split-separately) for the free boundary. Treat the proposed cutoffs as ideas for pilots. Stated intent and wishlists cannot establish purchase rates, refunds or sustainable income.
 
 ### Companion review for 0.5.0
 
@@ -153,7 +172,7 @@ Use [Steam UTM analytics](https://partner.steamgames.com/doc/marketing/utm_analy
 
 ### Guided journeys and return play
 
-The 0.5.1 demo retains eight Ōtemachi tickets and includes the red subway window view over the river. The full build adds four tickets across Shinjuku and Ōchanomizu, the wider 29-service network and, once validated, group play. Show both the [west passage](ShinjukuWalk.md) and [river interchange](Ochanomizu.md) before asking about price. The 0.5.0 commercial reviews used a written brief covering the river interchange. Record unprompted returns to the short cross-platform trip separately from completions of the longer Shinjuku walk. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
+The 0.5.2 demo retains eight Ōtemachi tickets and includes the red subway window view over the river. The full build adds six tickets across Shinjuku, Ōchanomizu and Tokyo, the wider 29-service network and, once validated, group play. Show the [west passage](ShinjukuWalk.md), [river interchange](Ochanomizu.md) and [Tokyo Station descent](TokyoCentral.md) before asking about price. The 0.5.0 commercial reviews used a written brief covering the river interchange. Record unprompted returns to the short cross-platform trip separately from completions of the longer Shinjuku walk. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
 
 For the initial pilot, ask people to start from the title screen with no coaching. Record which they choose first, a guided ticket or free exploration. Count the second trip only if they choose it themselves. Record whether the person follows the arrow, reads station signs or needs the facilitator. For a signs-only comparison, use Start journey without a ticket. Keep these cohorts separate when reporting transfer success. A self-selected comparison cannot establish a causal effect. Invite participants back after a week without offering in-game rewards. Check whether they ask for a different interchange or simply replay the same route.
 

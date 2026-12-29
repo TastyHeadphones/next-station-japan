@@ -16,6 +16,16 @@ namespace Shiosai
         public static string Build(string version,ushort protocol)=>
             version+"-"+protocol.ToString(CultureInfo.InvariantCulture);
 
+        // Steam URL launches can supply parameters separately from the OS
+        // process arguments. Accept only the lobby invitation, never flags.
+        public static ulong LaunchLobby(string command)
+        {
+            if(string.IsNullOrWhiteSpace(command) || command.Length>256)return 0;
+            var parts=command.Split((char[])null,StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length==2 && parts[0]=="+connect_lobby" &&
+                ulong.TryParse(parts[1],NumberStyles.None,CultureInfo.InvariantCulture,out ulong target)?target:0;
+        }
+
         // Steam can report a full lobby before membership. Cached metadata
         // can label an invitation, but never authorizes the passenger.
         public static bool? InviteMode(string game,string build,string expected,string mode)
@@ -63,6 +73,53 @@ namespace Shiosai
             weather>=0 && weather<4 && hour>=0 && hour<4 && season>=0 && season<4;
     }
 
+    // While a passenger checks a different group, keep the original lobby
+    // online. Only a response about that lobby's metadata can finish the check.
+    public sealed class SteamInviteCheck
+    {
+        public ulong Target {get;private set;}
+        public bool Pending=>Target!=0;
+        double deadline;
+        bool? refreshed;
+
+        public void Begin(ulong target,double now)
+        {
+            Target=target;
+            refreshed=null;
+            deadline=now+10;
+        }
+
+        public void Clear()
+        {
+            Target=0;
+            refreshed=null;
+        }
+
+        public void Observe(ulong lobby,ulong member,bool success)
+        {
+            if(Pending && lobby==Target && (member==lobby || member==0 && !success))
+                refreshed=success;
+        }
+
+        // Resolve outside the Steam callback, after checking for lost authority.
+        public bool Resolve(double now,out string problem)
+        {
+            problem=null;
+            if(!Pending || now<deadline && !refreshed.HasValue)return false;
+            if(now>=deadline)problem="timeout";
+            else if(refreshed!=true)problem="rideClosed";
+            Clear();
+            return true;
+        }
+
+        public static string CheckDestination(bool matching,int limit,int count)
+        {
+            if(count<1)return "rideClosed";
+            if(!matching || limit!=SteamLobbyPolicy.Capacity || count>limit)return "incompatible";
+            return count==limit?"roomFull":null;
+        }
+    }
+
     // A refusal retains only the attempted destination. A retry always goes
     // through fresh lobby admission and rechecks the build and membership.
     public sealed class RideRetry
@@ -100,6 +157,7 @@ namespace Shiosai
         public Stage State {get;private set;}
         public int Generation {get;private set;}
         public bool Pending => State!=Stage.Idle && State!=Stage.Online;
+        public bool CanOfferInvitation=>State is Stage.Idle or Stage.Online or Stage.Browsing;
         public int Retries {get;private set;}
         public double Deadline {get;private set;}
         public bool Due(double now)=>Pending && now>=Deadline;

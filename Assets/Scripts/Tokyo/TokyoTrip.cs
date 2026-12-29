@@ -10,10 +10,12 @@ namespace Shiosai
         public OtemachiWalk Hub {get;private set;}
         public ShinjukuWalk West {get;private set;}
         public KandaWalk Kanda {get;private set;}
-        public ITransferWalk Transfer=>Hub!=null?Hub:West!=null?West:Kanda;
+        public CentralWalk Central {get;private set;}
+        public ITransferWalk Transfer=>Hub!=null?Hub:West!=null?West:Central!=null?Central:Kanda;
         internal double SyncSeconds=>lastSync;
         public bool InPassage => !Riding && (Hub!=null && !Hub.OnPlatform ||
             Kanda!=null && !Kanda.OnPlatform ||
+            Central!=null && (Central.Hall || Feet.z>0 && !Central.OnPlatform) ||
             West!=null && (West.Hall || Feet.z>0 && !West.OnPlatform));
         public int Index {get;private set;}
         public int Direction {get;private set;}
@@ -73,6 +75,7 @@ namespace Shiosai
 
         void EnterStation()
         {
+            Central=CentralWalk.Available(Line,Stop)?new CentralWalk(this):null;
             Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
             Kanda=KandaWalk.Available(Line,Stop)?new KandaWalk(this):null;
             West=ShinjukuWalk.Available(Line,Stop)?new ShinjukuWalk(this):null;
@@ -183,7 +186,7 @@ namespace Shiosai
             {
                 service=null;
                 Hub?.Carry(dt);
-                West?.Carry(dt);
+                West?.Carry(dt);Central?.Carry(dt);
                 Time=Line.Timetable.Phase(Index,Direction,now);
                 Travel=0;
                 TrainZ=OffsetAt(Time,Direction);
@@ -251,7 +254,7 @@ namespace Shiosai
 
         public bool Advance(float dt)
         {
-            if(!Riding){Hub?.Carry(dt);West?.Carry(dt);}
+            if(!Riding){Hub?.Carry(dt);West?.Carry(dt);Central?.Carry(dt);}
             Time+=dt;
             if(!Moving)return false;
             float t=Time-Dwell;
@@ -329,6 +332,7 @@ namespace Shiosai
             }
             else
             {
+                if(Central!=null && Central.TryHall(p-Feet))return;
                 if(West!=null && West.TryHall(p-Feet))return;
                 if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
                 if(Kanda!=null){Kanda.Move(p-Feet);return;}
@@ -357,11 +361,11 @@ namespace Shiosai
                         else {x=oldX;p.x=Feet.x;}
                     }
                     p.y=Mathf.Clamp01(depth/8)*4;
-                    if(p.y>=4 && !(West!=null && Line.Code=="S" && sign>0))
+                    if(p.y>=4 && !(sign>0 && (West!=null && Line.Code=="S" || Central!=null && Line.Code=="JO")))
                     {
                         for(int i=-2;i<=2;i++)Avoid(1.175f*i,sign*(layout.Flight(p.z)+12),.37f,.77f);
                         // The ticket window and the area behind its counter.
-                        if(layout.Kiosk!=0)Avoid(layout.Width*.5f-1.1f,sign*(layout.Flight(p.z)+14.6f),1.33f,3.59f);
+                        if(layout.Kiosk!=0)Avoid((Central!=null?Side:1)*(layout.Width*.5f-1.1f),sign*(layout.Flight(p.z)+14.6f),1.33f,3.59f);
                     }
                 }
                 else
@@ -379,7 +383,7 @@ namespace Shiosai
                     }
                 }
             }
-            if(West!=null && Line.Code=="M" && !Riding && p.y<.001f &&
+            if((West!=null || Central!=null) && Line.Code=="M" && !Riding && p.y<.001f &&
                 p.x*Side>Mid+Width*.5f-2.6f)
             {
                 p.x-=2*Side*Mid;

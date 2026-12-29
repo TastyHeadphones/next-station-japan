@@ -101,9 +101,12 @@ def main():
     parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
     parser.add_argument('--report', type=Path, help='New text file for verified observations')
     parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
+    parser.add_argument('--tickets', type=Path, help='New folder for tickets 13 and 14 in all ten languages')
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
     parser.add_argument('--timings', type=Path, help='New JSON path for an optional two-view frame interval sample')
     args = parser.parse_args()
+    if args.tickets and (args.tickets.exists() or args.tickets in (args.report, args.menus, args.portraits, args.timings)):
+        parser.error('Choose a separate new ticket capture folder')
     if args.timings and (args.timings.exists() or args.timings in (args.report, args.menus, args.portraits)):
         parser.error('Choose a new and separate timing report path')
     if args.portraits and (args.portraits.exists() or args.portraits == args.menus):
@@ -141,6 +144,9 @@ def main():
         if args.portraits:
             (work / 'Portraits').mkdir()
             options.extend(['-nsj-portraits', str(work / 'Portraits')])
+        if args.tickets:
+            (work / 'Tickets').mkdir()
+            options.extend(['-nsj-ticket-screens', str(work / 'Tickets')])
         records = check(app, work / 'window.log', ['-screen-fullscreen', '0', '-screen-width', '1280',
                         '-screen-height', '720', *options], 'PASS-Confirm')
         restart = ['-nsj-restart'] + (['-nsj-70'] if 'fov=70 ' in records[-1] else [])
@@ -159,6 +165,12 @@ def main():
                     image[16:24] != bytes.fromhex('00000500000002d0') for image in images):
                 raise RuntimeError('Missing or duplicate portrait views')
             shutil.copytree(work / 'Portraits', args.portraits)
+        if args.tickets:
+            images = [(work / 'Tickets' / f'{n}-{i}.png').read_bytes() for n in (13, 14) for i in range(10)]
+            if len(set(images)) != 20 or any(image[:8] != bytes.fromhex('89504e470d0a1a0a') or
+                    image[16:24] != bytes.fromhex('00000500000002d0') for image in images):
+                raise RuntimeError('Missing or duplicate ticket views')
+            shutil.copytree(work / 'Tickets', args.tickets)
         if args.report:
             with args.report.open('x', encoding='utf-8') as report:
                 report.write('Mac window test in a temporary offline player with sound disabled.\n')

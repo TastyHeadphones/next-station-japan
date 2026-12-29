@@ -12,6 +12,10 @@ namespace Shiosai
         readonly ShowaMesh g;
         readonly Material gSkin;
         public readonly Transform Body;
+        public readonly float Shift;
+        readonly bool second;
+        bool Sobu=>tokyo && line.Code=="JO";
+        bool Central=>CentralWalk.Available(line,stop);
         readonly TokyoStop stop;
         readonly TokyoLine line;
         readonly int hand, index;
@@ -20,23 +24,27 @@ namespace Shiosai
         readonly bool tokyo,shinjuku,covered;
         bool TokyoMarunouchi => tokyo && line.Code=="M";
         readonly int trim,paint;
-        public Vector2 Detail => new(layout.Posts,layout.Kiosk==0?1000:layout.Kiosk);
-        public Vector4 Light => new(Body.localPosition.z,half,mid*hand,covered?1:0);
-        public TokyoPlatform(Transform parent,Material skin,TokyoLine line,int index,int direction)
+        public Vector2 Detail => new(layout.Posts,Sobu?-2*CentralWalk.Split:layout.Kiosk==0?1000:layout.Kiosk);
+        public Vector4 Light => new(Body.localPosition.z,half,mid*hand+Shift,covered?1:0);
+        public TokyoPlatform(Transform parent,Material skin,TokyoLine line,int index,int direction,bool paired=false)
         {
             this.line=line;this.index=index;stop=line.Stops[index];
             hand=KandaWalk.Available(line,stop)?KandaWalk.PlatformSide(line.Code,direction):direction*(stop.SidePlatforms?-1:1);
+            second=paired;
+            bool fixedIsland=Central && line.Code=="M";
+            if(fixedIsland)hand=1;
             Body=Root(stop.Name+" • "+line.Name,parent);
             Body.localScale=new Vector3(hand,1,1);
             layout=TokyoLayout.At(line,stop);
             width=layout.Width;
             mid=1.62f+width*.5f;
+            Shift=fixedIsland?(direction-1)*mid:0;
             half=stop.Name=="大手町"?OtemachiPlan.Find(line.Code,direction).Half:line.HalfLength;
             covered=!stop.Daylight;
             tokyo=stop.Name=="東京";shinjuku=stop.Name=="新宿";
             if(stop.Name=="大手町" || KandaWalk.Available(line,stop))return;
-            trim=tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
-            paint=tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
+            trim=Sobu?0x3b795c:tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
+            paint=Sobu?0xe6e5da:tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
             if(ShinjukuIsland)
             {
                 trim=NewLine?0x405261:0x992f25;
@@ -49,6 +57,16 @@ namespace Shiosai
             if(layout.Kiosk!=0)Newsstand();
             for(int s=-1;s<=1;s+=2){ Staircase(s);Wayfinding(s); }
             if(TokyoMarunouchi)MarunouchiIsland();
+            if(Sobu)
+            {
+                SobuFinish();
+                if(!second)
+                {
+                    var far=new TokyoPlatform(Body,skin,line,index,-direction,true);
+                    far.Body.localPosition=new(2*(mid+CentralWalk.Split),0,0);
+                    far.Body.localScale=new(-1,1,1);
+                }
+            }
             if(ShinjukuIsland)ShinjukuFinish();
             g.Bake("Public platform • "+stop.Roman,Body);
         }
@@ -63,7 +81,7 @@ namespace Shiosai
         void Deck()
         {
             g.Box(mid,-.578f,0,width,1.1f,half*2,0x99948a,Cement);
-            int floor=ShinjukuIsland?(NewLine?0xb3b8b7:0xd2bfa3):0xc3bbae;
+            int floor=Sobu?0xbebeb6:ShinjukuIsland?(NewLine?0xb3b8b7:0xd2bfa3):0xc3bbae;
             g.Box(mid,-.026f,0,width,.052f,half*2,floor,Terrazzo);
             for(int s=-1;s<=1;s+=2)
             {
@@ -88,8 +106,8 @@ namespace Shiosai
                 g.Box(-5.55f-width/2,-.58f,0,width,1.14f,half*2,0xb4ac99,Terrazzo);
                 g.Box(-5.91f,.007f,0,.14f,.02f,half*2,0xedda9b);
             }
-            else SecondTrack(width+3.24f);
-            if(stop.Name=="東京" && line.Code=="JO")SecondTrack(-3.85f);
+            else SecondTrack(Shift<0?0:width+3.24f);
+            if(second)SecondTrack(0);
         }
 
         void SecondTrack(float x)
@@ -104,9 +122,10 @@ namespace Shiosai
         {
             float lo=stop.SidePlatforms?-5.56f-width:-2.26f;
             float hi=stop.SidePlatforms?1.62f+width:mid+width/2+3.87f;
-            if(tokyo && line.Code=="JO")lo-=3.85f;
+            if(Sobu)hi=mid+CentralWalk.Split;
             for(int side=-1;side<=1;side+=2)
             {
+                if(Sobu && side>0)continue;
                 float edge=side<0?lo:hi;
                 g.Box(edge,1.266f,0,.28f,5.24f,half*2,paint,Tile);
                 g.Box(edge-side*.15f,.188f,0,.042f,1.3f,half*2,0x555348,Cement);
@@ -219,6 +238,7 @@ namespace Shiosai
                 for(int k=-1;k<=(p==0?-1:1);k+=2)
                 {
                     float x=mid+p*k;
+                    if(Sobu){SobuPier(x,z,k,i);continue;}
                     if(ShinjukuIsland)
                     {
                         ShinjukuPier(x,z,k,i);
@@ -268,19 +288,52 @@ namespace Shiosai
                 g.Box(mid,y-.096f,z,2.77f,.19f,.345f,0xa8a39c,Terrazzo);
                 g.Box(mid,y+.004f,z-s*.139f,2.78f,.015f,.044f,0x615746,Steel);
             }
+            bool lower=Sobu && s>0;
+            bool east=Central && TokyoMarunouchi && s>0;
             for(int k=-1;k<=1;k+=2)
             {
                 float x=mid+k*1.39f;
                 g.Box(x,1.664f,start+s*4.36f,.211f,3.34f,8.84f,paint,Tile);
-                g.Box(x,4.92f,start+s*4.36f,.206f,3.22f,8.84f,paint,Tile);
+                g.Box(x,5.166f,start+s*4.36f,.206f,3.72f,8.84f,paint,Tile);
+                g.Box(x-k*.107f,4.668f,start+s*4.32f,.021f,.129f,8.68f,trim,Enamel);
+                if(covered && !lower)
+                {
+                    // Close the shoulder between the top landing and the stair wall.
+                    float w=width/2-1.416f;
+                    g.Box(mid+k*(width/2-w/2),5.404f,start+s*7.961f,w,3.12f,.132f,paint,Tile);
+                }
                 g.Box(x,1.06f,start+s*4.36f,.246f,.09f,8.9f,trim,Enamel);
                 g.Rod(new(x-k*.148f,.93f,start),new(x-k*.148f,4.93f,start+s*8),.036f,Nickel,Bright,14);
                 for(int j=0;j<5;j++)
                     g.Rod(new(x-k*.148f,j+.93f,start+s*j*2),new(x-k*.148f,j,start+s*j*2),.021f,Aluminium,Bright);
-                g.Box(mid+k*width*.5f,5.47f,s*(stair+8+(half-stair-8)/2),.21f,3.18f,half-stair-8,paint,Tile);
+                if(east && k<0)
+                {
+                    g.Box(mid-width*.5f,5.47f,42.5f,.21f,3.18f,11,paint,Tile);
+                    g.Box(mid-width*.5f,5.47f,57,.21f,3.18f,2,paint,Tile);
+                }
+                else if(!lower)g.Box(mid+k*width*.5f,5.47f,s*(stair+8+(half-stair-8)/2),.21f,3.18f,half-stair-8,paint,Tile);
+            }
+            // Looking back from the upper landing must reveal a lintel, not
+            // the sky or the back of the platform ceiling. Cover the full
+            // 3.04 m aperture above the headroom of the lower platform.
+            if(covered)
+            {
+                g.Box(mid,5.274f,start-s*.056f,3.079f,3.59f,.187f,paint,Tile);
+                g.Box(mid,3.558f,start+s*.043f,2.586f,.143f,.14f,trim,Enamel);
+                g.Box(mid,4.47f,start+s*.058f,2.143f,1.113f,.064f,0x232928,Steel);
+                g.Box(mid,4.47f,start+s*.103f,2.066f,1.04f,.044f,Cream,Backlit);
+                g.Box(mid,4.119f,start+s*.136f,2.066f,.087f,.024f,line.Colour,Enamel);
+                Letter(stop.Name,mid,4.719f,start+s*.141f,Mathf.Min(.317f,1.76f/stop.Name.Length),Black,s>0?180:0);
+                Letter(stop.Roman,mid,4.343f,start+s*.141f,Mathf.Min(.186f,2.36f/stop.Roman.Length),Black,s>0?180:0);
             }
             float length=half-stair-8;
-            g.Box(mid,3.82f,start+s*(8+length/2),width,.36f,length,0xb2aca1,Terrazzo);
+            if(!lower)g.Box(mid,3.82f,start+s*(8+length/2),width,.36f,length,0xb2aca1,Terrazzo);
+            else
+            {
+                g.Box(mid,3.61f,start+8+length/2,3.05f,.21f,length,0xddd9ce,Soffit);
+                g.Box(mid,6.985f,start+4,3.05f,.21f,8,0xc8c0b1,Soffit);
+                for(int i=1;i<=3;i++)g.Box(mid,6.8f,start+i*2.25f,1.93f,.12f,.26f,Cream,Lamp);
+            }
             g.Box(mid,1.81f,start+s*8.677f,2.921f,3.65f,.21f,paint,Tile);
             float panel=start+s*8.862f;
             int yaw=s>0?180:0;
@@ -291,6 +344,7 @@ namespace Shiosai
             Letter(stop.Roman,mid,1.575f,panel+s*.121f,Mathf.Min(.19f,3.24f/stop.Roman.Length),Black,yaw);
             Letter(line.Operator+"   "+line.Name,mid,1.138f,panel+s*.121f,.11f,Black,yaw);
             g.Box(mid,.103f,panel,2.962f,.206f,.114f,0x413f3e,Steel);
+            if(lower)return;
             bool link=ShinjukuLink(s);
             if(!link)g.Box(mid,5.46f,s*half,width,3.1f,.23f,paint,Porcelain);
             g.Box(mid,6.93f,s*(stair+half)/2,width,.22f,half-stair,0xe4decd,Soffit);
@@ -317,6 +371,7 @@ namespace Shiosai
         string Exit(int s)
         {
             bool a=s>0;
+            if(Central && a)return Sobu?"丸ノ内線   Subway":"横須賀線   Yokosuka";
             if(tokyo)return a?"丸の内南口   South":"丸の内北口   North";
             if(NewLine)return a?"新線口   South":"新都心口   West";
             if(shinjuku)return a?"西口   West":"東口   East";

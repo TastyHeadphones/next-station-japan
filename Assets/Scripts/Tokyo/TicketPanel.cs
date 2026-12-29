@@ -94,7 +94,10 @@ namespace Shiosai
             bool done=journal.HasStamp(t),current=TicketActive && t==CurrentTicket.Ticket;
             Write(L("tickets"),a,b+1,709,54,37,Linen,true);
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
-            Write(L(t.First.Stops[t.FirstHub].Name switch {"新宿"=>"westTip","御茶ノ水"=>"riverTip",_=>"ticketTip"}),a,b+61,1054,34,18,Fog);
+            Write(L(t.First.Stops[t.FirstHub].Name switch
+            {
+                "新宿"=>"westTip","御茶ノ水"=>"riverTip","東京"=>"tokyoTip",_=>"ticketTip"
+            }),a,b+61,1054,34,18,Fog);
             float y=b+111;
             Box(a,y,1056,316,Linen,1,6);
             Box(a+814,y,242,316,0xeee1c5,1,5);
@@ -139,10 +142,11 @@ namespace Shiosai
             Center("No.   55 – 10 – "+Serial(t.Ordinal),a+828,y+16,214,40,17,Rust);
             InkStamp(chosenTicket,a+844,y+63,182,done?Rust:0xbeb093);
             Center(done?"乗 車 済":"記 念 ス タ ン プ",a+827,y+253,216,42,18,done?Rust:0x756851);
+            int count=journal.Tickets.Length;
+            float gap=count>12?6:16,cell=(1056+gap)/count,w=cell-gap;
             for(int i=0;i<journal.Tickets.Length;i++)
             {
                 var other=journal.Tickets[i];
-                float cell=1072f/journal.Tickets.Length,w=cell-16;
                 float x=a+i*cell,z=b+446;
                 var rect=R(x,z,w,110);
                 bool active=chosenTicket==i,hover=rect.Contains(MenuPointer) && !confirmTrip;
@@ -151,7 +155,7 @@ namespace Shiosai
                 Box(x,z,w*.5f,5,other.First.Colour);
                 Box(x+w*.5f,z,w*.5f,5,other.Second.Colour);
                 InkStamp(i,x+w*.5f-30,z+14,60,journal.HasStamp(other)?(active?Rust:0xf48368):active?0x847a68:0x919991);
-                Center(Serial(i+1)+"  "+other.First.Code+"›"+other.Second.Code,x+1,z+73,w-2,33,journal.Tickets.Length>10?13:16,active?ink:Linen);
+                Center(Serial(other.Ordinal)+(count>12?" ":"  ")+other.First.Code+"›"+other.Second.Code,x+1,z+73,w-2,33,count>10?13:16,active?ink:Linen);
                 if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
             }
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
