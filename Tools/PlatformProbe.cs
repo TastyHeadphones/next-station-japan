@@ -25,9 +25,54 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
-            game.StartCoroutine(Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
+            game.StartCoroutine(Array.IndexOf(args,"-nsj-edge")>=0?game.EdgeViews(args[at+1]):
+                Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        IEnumerator EdgeViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1; Season=2; Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.angleStep=0;
+            settings.crowd=-2;
+            ApplyVideo(settings);
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                Visit(code,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                float z=Trip.Line.DoorNear(-5.4f);
+                for(int sample=0;sample<2;sample++)
+                {
+                    // Look diagonally into an open door, then up the lamp run.
+                    Trip.Feet=new Vector3(Trip.Side*(sample==0?2.89f:code=="M"?2.48f:3.43f),0,z-(sample==0?1.65f:2.8f));
+                    var deck=OtemachiPlan.Find(code,1);
+                    var local=deck.Local(Trip.Hub.Position);
+                    if(deck.Blocked(local.x,local.z,.235f))throw new InvalidOperationException("Obstructed camera on "+code);
+                    Trip.Yaw=-Trip.Side*(sample==0?37:code=="M"?3:12);
+                    Trip.Pitch=sample==0?39:-19;
+                    for(int frame=0;frame<24;frame++)yield return null;
+                    yield return new WaitForEndOfFrame();
+                    if(!hidden || Trip.Riding || Trip.Line.Code!=code || !Trip.Boarding || ThirdPerson ||
+                       Screen.width!=1920 || Screen.height!=1080 || Clock!=0 || Time.timeScale!=0 ||
+                       Video.Quality!=3 || !Mathf.Approximately(View.fieldOfView,Video.FieldOfView))
+                        throw new InvalidOperationException("Camera, platform or timetable changed");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,code+sample+".png"),image.EncodeToPNG());
+                    Destroy(image);
+                    Debug.Log($"[WindowTest] {code}{sample} edge={Trip.Side} eye={View.transform.position:F3} angles={View.transform.eulerAngles:F3} fov={View.fieldOfView:F1}");
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Edge "+Application.version);
+            Application.Quit(0);
         }
 
         IEnumerator SaloonViews(string folder)

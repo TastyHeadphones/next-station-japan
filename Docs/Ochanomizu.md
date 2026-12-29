@@ -37,13 +37,13 @@ Turn the pages with the on-screen arrows, **←** and **→**, or the controller
 
 Choose **What’s included?** beneath any photograph, press **D** or use the top controller face button (**Y**). **Back**, **Esc** or controller **B** returns to the same photo. Go back once more to return to the selected ticket.
 
-The five stations on the right illustrate how the game counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. These count as two of the 17 national rail services. The other 12 services are subway routes, including two branches.
+The five stations on the right illustrate how the journal counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. Each earns its own service stamp. The full game offers 12 subway services, including two branches, and 17 other rail services.
 
 ![What’s included? The local stops at all five stations. The rapid stops only at Ōchanomizu and Yotsuya on this section.](TicketDetails.png)
 
 Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. The album grants no trial, additional ticket or stamp. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The originals stay in the demo. The planned private ride requires a full copy for each friend, with separate progress. The demo stays offline.
 
-The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. In 0.7.5 the [Mac preview check](../Tools/check_journey11.py) passed 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. The local report is `Builds/StampTest/Cards/report.json`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. The 0.7.6 [Mac preview check](../Tools/check_journey11.py) produced 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. Their hashes match `Builds/DetailTest/Cards/report.json`. The 0.7.5 set remains under `Builds/StampTest/Cards/`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

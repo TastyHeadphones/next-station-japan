@@ -43,6 +43,11 @@ namespace Shiosai.Tests
                     if(r.name!="ホーム")continue;
                     r.GetPropertyBlock(block);
                     if(block.GetTexture("_TubeMap")!=texture)continue;
+                    var section=block.GetVector("_PlatformSection");
+                    Assert.AreEqual(bounds.x,section.x,.0001f);
+                    Assert.AreEqual(bounds.y,section.z,.0001f);
+                    Assert.AreEqual(line=="M"?direction:0,section.w,.0001f);
+                    Assert.AreEqual(line=="M"?4.8f:line=="I"?3.24f:3.42f,section.y,.0001f);
                     Assert.AreEqual(block.GetVector("_TubeRect"),Shader.GetGlobalVector("_DeckUV"));
                     var spot=new Vector3(-1,1.4f,7);
                     var local=matrix.MultiplyPoint3x4(r.transform.TransformPoint(spot));

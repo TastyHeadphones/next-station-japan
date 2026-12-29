@@ -7,9 +7,9 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, compare_carriages, inspect_floor
+    from .platform_pixels import _unfilter, compare_carriages, compare_platforms, inspect_floor
 else:
-    from platform_pixels import _unfilter, compare_carriages, inspect_floor
+    from platform_pixels import _unfilter, compare_carriages, compare_platforms, inspect_floor
 
 
 def frame(rgb, *, alpha=None, ceiling=0, speck=False):
@@ -110,6 +110,34 @@ class PlatformPixelsTests(unittest.TestCase):
         (after / "M0.png").write_bytes(frame((99, 99, 99)))
         with self.assertRaisesRegex(RuntimeError, "Wrong capture digest"):
             compare_carriages(before, after)
+
+    def test_platform_pairs_reject_door_cameras_and_identical_fixtures(self):
+        before, after = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "Expected --edge"):
+            compare_platforms(before, after)
+        for folder in (before, after):
+            report = folder / "report.json"
+            report.write_text(report.read_text().replace("doors=4", "edge=1"))
+        with self.assertRaisesRegex(RuntimeError, "M0 platform unchanged"):
+            compare_platforms(before, after)
+
+    def test_check_threshold_and_both_ceiling_orientations(self):
+        before, after = self.carriage_pair()
+        for folder, code in [(before, 80), (after, 100)]:
+            data = frame((10, 20, 30), ceiling=code)
+            report = folder / "report.json"
+            meta = json.loads(report.read_text().replace("doors=4", "edge=1"))
+            for key in meta["sha256"]:
+                (folder / (key + ".png")).write_bytes(data)
+                meta["sha256"][key] = hashlib.sha256(data).hexdigest()
+            report.write_text(json.dumps(meta))
+        views = compare_platforms(before, after)["platform"]
+        self.assertEqual(len(views), 8)
+        self.assertGreater(views["M1"]["rect_px"][0], views["T1"]["rect_px"][2])
+        for key, result in views.items():
+            self.assertEqual(result["changed_fraction"], 1)
+            self.assertEqual(result["mean_abs_rgb"], 20)
+            self.assertEqual(result["rect_px"][1] > 480, key.endswith("0"))
 
     def test_identical_cabins_fail(self):
         before, _ = self.carriage_pair()

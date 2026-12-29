@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -68,6 +68,12 @@ Hold any **Sit together** claim until [two people try it through Steam](SteamPla
 >
 > Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. On a shared Tokyo transfer ticket, the two of you can follow directions to meet again if one misses the train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
 
+## Private preview of the solo game
+
+Open the [five-interchange guide](../Tools/Transfers.html) locally. Switch between English and Japanese or choose a station to preview the walk. The four additional transfers are Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already reaches some of those stations by train. Only the full build offers the corresponding on-foot transfers. Shiosai is separate from the Tokyo count.
+
+Keep `Tools/Transfers.html`, `Tools/Transfers.js` and the referenced development images under `Docs/` in the same relative locations. The optional [price examples](Commercial.md#the-platform-comparison-in-076) are private research materials. Keep them out of the public listing. Recapture any final store screenshots from the approved release build.
+
 ## Demo and wishlist invitation
 
 Use in a launch announcement only once a free demo actually offers this trip and the full game has a public Coming Soon page. In the store, use Steam's native demo and wishlist controls. Keep external links and imitation buttons out of the description. [Steam description rules](https://partner.steamgames.com/doc/store/page/description)
@@ -76,15 +82,15 @@ Use in a launch announcement only once a free demo actually offers this trip and
 
 Start with the demo button on the full game's page. Associate a separate demo App ID, configure its depots and test the actual demo from an account without the base game. A standalone demo page is optional. If used, prepare a demo-specific feature list, survey, marked artwork, trailer and at least five screenshots from the demo itself. [Steam demo setup](https://partner.steamgames.com/doc/store/application/demos)
 
-**Keep the offer clear.** The free offline demo has four Tokyo lines, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) count 12 subway patterns including two branches and 17 national railway patterns. Local and rapid services can share stations. Shiosai is separate.
+**Keep the offer clear.** The free offline demo has four Tokyo subway services, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) include 12 subway services with two branches and 17 other rail services. Local and rapid trains count separately even where they share stations. Shiosai is separate.
 
-> Keep your demo stamps. In the full game, open Travel journal on the same computer login and choose which stamps to copy. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
+> Keep your demo stamps. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Check the recipient and choose which stamps to add. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
 
-The demo uses a [separate local profile](../Assets/Scripts/SteamRides.cs). Check both installation orders on a clean account before publishing this wording.
+The demo uses a [separate local profile](DemoStamps.md) shared by everyone under the same OS login. The copy excludes journey totals and trips in progress. Before publishing this wording, check both installation orders and [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy).
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a fourth photo of two passengers back at the starting station. **What’s included?** opens a [five-station example](TicketDetails.png) showing why the local and rapid count separately. Check both the fourth caption and the details screen against the actual access terms before publishing. Remove the invitation wording from both if shared rides do not ship.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. The 51 Mac captures under `Builds/BenchTest/Cards/` document the selector, photographs and details in the local demo. They show how the offer appears, without establishing customer understanding or Steam access.
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. The 51 Mac captures under `Builds/DetailTest/Cards/` document the selector, photographs and details in the 0.7.6 local demo. They show how the offer appears, without establishing customer understanding or Steam access.
 
 ## Publisher worksheet
 

@@ -399,11 +399,7 @@ namespace Shiosai
                 g.Box(s*(core+outer)*.5f,h+.104f,0,outer-core,.208f,l*2,Pearl,d.Pair?Plaster:Soffit);
                 if(!behind)
                 {
-                    g.Box(s*(w-.19f),.004f,0,.38f,.015f,l*2,0x9f998b,Cement);
-                    g.Box(s*(w-.43f),.009f,0,.108f,.015f,l*2,0xf5e7bd,Enamel);
-                    g.Box(s*(w-.03f),.016f,0,.052f,.031f,l*2,Aluminium,Steel);
-                    for(float z=-l+.3f;z<l;z+=.6f)
-                        g.Box(s*(w-.186f),.013f,z,.36f,.007f,.012f,0x4f4c48,Steel);
+                    g.PlatformEdge(s,w,l);
                     // The active track is supplied by TokyoScenery.
                     float track=s*d.Mid;
                     // Leave no opening to the sky between the two track beds.
@@ -435,14 +431,32 @@ namespace Shiosai
                 float lampX=s*(w-(d.Pair?.94f:1.31f));
                 float fixture=d.Pair?3.82f:h-.09f;
                 g.Box(lampX,fixture+.04f,0,.369f,.129f,l*2,Nickel,Steel);
-                if(d.Pair)g.Box(lampX,4.42f,0,.56f,.76f,l*2,0xddd3bf,Plaster);
+                if(d.Pair)
+                {
+                    g.Box(lampX,4.42f,0,.56f,.76f,l*2,0xddd3bf,Plaster);
+                    // The light channel hangs under a deep beam, below the slab.
+                    g.Box(lampX,3.983f,0,.25f,.13f,l*2,0x66665d,Steel);
+                }
+                if(!behind)
+                {
+                    // Electrical conduits in the narrow bay between the lamp
+                    // and ventilation grilles. Keep clear of the sign brackets.
+                    for(int k=0;k<2;k++)
+                        g.Tube(s*(w-.25f+.116f*k),h-.078f,0,2*l,k==0?.036f:.027f,
+                            k==0?0x918878:0xb5ac99,Steel,10);
+                }
                 for(float z=-l+1.35f;z<l;z+=2.7f)
                 {
                     LampPair(lighting,lampX,fixture-.06f,z,2.51f);
                     if(!behind)
                     {
-                        g.Box(s*(w+.343f),h-.103f,z,.44f,.226f,.612f,0x464844,Steel);
-                        for(int k=-3;k<=3;k++)g.Box(s*(w+.343f),h-.226f,z+k*.072f,.418f,.029f,.018f,Aluminium,Steel);
+                        float centre=s*(w+.343f);
+                        g.Box(s*(w-.192f),h-.064f,z,.306f,.129f,.036f,0x716d64,Steel);
+                        g.Box(centre,h-.045f,z,.495f,.1f,.664f,0x878476,Steel);
+                        g.Box(centre,h-.16f,z,.44f,.14f,.612f,0x413f39,Steel);
+                        g.Box(centre,h-.237f,z,.477f,.022f,.649f,0xaca696,Steel);
+                        g.Box(centre,h-.25f,z,.412f,.009f,.588f,0x292d2c,Steel);
+                        for(int k=-3;k<=3;k++)g.Box(centre,h-.26f,z+k*.076f,.418f,.024f,.023f,Aluminium,Steel,pitch:25);
                     }
                 }
                 g.Box(0,h*.5f,s*(l-.02f),d.Width,h,.22f,wall,Porcelain);
@@ -459,6 +473,10 @@ namespace Shiosai
                 shade.Column(x,z,r+.012f);
                 g.Rod(new(x,0,z),new(x,h,z),r,d.Pair?Mocha:wall,d.Pair?Porcelain:Enamel,32);
                 g.Rod(new(x,0,z),new(x,.176f,z),r+.012f,0x65584f,Steel,32);
+                g.Rod(new(x,.168f,z),new(x,.192f,z),r+.014f,Nickel,Bright,32,r+.005f);
+                float cap=d.Pair?3.982f:h;
+                g.Rod(new(x,cap-.074f,z),new(x,cap-.022f,z),r+.006f,0x847e72,Steel,32,r+.046f);
+                g.Rod(new(x,cap-.022f,z),new(x,cap,z),r+.054f,0x5e5a51,Steel,32);
                 for(int k=0;k<2;k++)
                     g.Rod(new(x,2.211f+k*.151f,z),new(x,2.294f+k*.151f,z),r+.006f,trim,Enamel,32);
                 if(d.Pair)g.Box(x,4.39f,z,1.08f,.817f,1.09f,0xe4d7bb,Plaster);
@@ -491,7 +509,7 @@ namespace Shiosai
             }
             var mesh=g.Bake("ホーム",parent);
             floorMaps.Add(shade.Apply(mesh));
-            var field=lighting.Apply(mesh);
+            var field=lighting.Apply(mesh,d);
             floorMaps.Add(field);
             passengerLights.Add(d,(mesh,field,lighting.Bounds));
         }

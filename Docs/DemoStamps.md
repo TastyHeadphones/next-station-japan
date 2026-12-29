@@ -8,18 +8,18 @@
 
 1. Read the recipient above the list. **Offline** means the local guest profile. For a Steam profile, check the account name. People who share a computer login also share its offline demo. Copy only your own stamps.
 2. The green checks start on. Click a mark to exclude it or click again to restore it. With a controller, move the menu pointer and press **A**. A dash means that row adds nothing.
-3. Check the number on **Copy stamps**. Use **Cancel** or **Esc** to leave everything as it was. Choose **Copy stamps** or press **Enter** to add the selection. The action is disabled when the list is empty.
+3. Check the number on **Copy stamps**. Use **Cancel** or **Esc** to leave everything as it was. Choose **Copy stamps** or press **Enter/Return** to add the selection. With every mark unchecked, **Select at least one stamp** replaces the action.
 4. Check the journal. Reopen **Copy demo stamps** for any marks you skipped. Once you have them all, the option disappears until you earn another eligible stamp in the demo.
 
-![Only the paper souvenir and Shiosai station 03 selected, leaving the line count at two](DemoSelected.png)
+![Only the paper souvenir and Shiosai station 03 selected, leaving the service count at two](DemoSelected.png)
 
 ## Reading the numbers
 
-In this test the full journal starts with Chiyoda and the Chūō-Sōbu Local. The demo already shares Chiyoda with the full game, so only Marunouchi appears under **Lines**. The journal counter tracks services. Tickets, walks and souvenirs have their own places in the collection.
+In 0.7.6 the first row reads **Rail services**. The full journal in this example already has Chiyoda and the Chūō-Sōbu Local. The demo has Chiyoda and Marunouchi. Only **M** appears here because both journals already have Chiyoda. The arrow shows what your selection will do to the service count. The yellow local and orange rapid at [Ochanomizu](Ochanomizu.md#preview-ticket-11-in-the-demo) count separately even where they share stops.
 
 | Row | Missing from this profile | First copy | Next copy |
 | --- | --- | ---: | ---: |
-| Lines | M · Marunouchi | 0 | 1 |
+| Rail services | M · Marunouchi | 0 | 1 |
 | Transfer tickets | 02 · Tokyo to Hibiya | 0 | 1 |
 | Ōtemachi on foot | Four-platform walk | 0 | 1 |
 | Souvenir ticket | Stamped paper ticket to Tokyo | 1 | 0 |
@@ -34,24 +34,30 @@ The first copy keeps the counter at 2/29. The second raises it to 3/29. Both ste
 
 The full game accepts at most 17 marks from the local demo. These are four services, eight transfer tickets, the interchange walk, the souvenir ticket and three Shiosai station stamps. The player chooses which ones to add. Completed-journey totals, current trips, player names, appearance, settings, postcards, block lists and chat preferences remain separate. There is no continuous link between the journals and no undo command for stamps already added.
 
-A Steam recipient can sync the resulting collection through [Steam Cloud](Cloud.md#copying-local-demo-stamps). Copying to the offline guest keeps the marks local. Restart after changing accounts. The demo does not identify the owner of a local stamp. Use separate computer logins if that distinction matters.
+A Steam recipient can sync the resulting collection through [Steam Cloud](Cloud.md#copying-local-demo-stamps). Copying to the offline guest keeps the marks local. The demo does not identify the owner of a local stamp. Use separate computer logins if that distinction matters.
+
+## If the review closes
+
+If a late Cloud update adds a mark while you are choosing, the selection may no longer describe what is missing. The game closes that review instead of applying your checks to a changed list. If **Couldn’t save** appears, return to the title, reopen **Travel journal** and check the recipient and missing marks again. An item that already arrived through Cloud will be absent from the new offer.
+
+If the Steam account changes or the game can no longer verify it, use **Quit**. Confirm the intended account in Steam and start the game from its library. A restart is required even if you switch back. Review the stamps again before copying.
 
 ## Reproduce the Mac check
 
 On an Apple silicon Mac with the [project editor](../ProjectSettings/ProjectVersion.txt), choose a new destination and run the following command from the checkout.
 
 ```sh
-python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-075
+python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-076
 ```
 
 The [runner](../Tools/check_demo_import.py) gives the two editions a shared temporary application identity. It checks the identity, disables audio and launches offline. The [probe](../Tools/DemoImportProbe.cs) creates synthetic saves inside this temporary profile. It runs five processes in order.
 
 | Launch | Evidence |
 | --- | --- |
-| Demo | Writes two lines, a transfer, the walk, paper souvenir and two seaside stamps. |
+| Demo | Writes two service marks, a transfer, the walk, paper souvenir and two seaside stamps. |
 | Full game | Creates prior progress, preserves a future-format slot and cancels the copy at 1440 × 1080. |
 | Full game | Checks that cancellation persisted. Opens all ten translations at 1920 × 1080. Tries an empty selection, then copies two marks followed by the remaining four. |
 | Full game | Restores all additions and checks for a duplicate offer. |
 | Demo | Verifies the original journal, station stamps and journey count. |
 
-The run in `Builds/StampTest/Import` contains 19 captures and a report with hashes. The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls. Repeat using a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test two real Steam accounts before promising the feature to customers.
+The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`. The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.

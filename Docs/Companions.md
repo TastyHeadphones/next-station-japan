@@ -6,7 +6,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ## A first trip for two in 0.7.4
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.7.6 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -192,7 +192,7 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
-The current images come from a repeat of this test in 0.7.5. Find both riders’ views and prints in `Builds/StampTest/Bench` and the results in `Builds/StampTest/Verification/Bench.json`. The earlier run is described below.
+The 0.7.6 repeat saved 41 views and prints in `Builds/DetailTest/Bench`. Their hashes match `Builds/DetailTest/Verification/Bench.json`. Compare the two saved cards with each passenger’s own shutter prompt. The 0.7.5 results are under `Builds/StampTest`. The earlier run is described below.
 
 The [two test players](../Assets/Tests/NetworkLab/CompanionLab.cs) sat 64 cm apart on service `966.838` at Suidōbashi. They switched from first person to the shared view, printed one card each and stood up. Both clients checked for the two seals in the saved pixels. The [motion test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) samples 600 seated poses across both directions and six outfits.
 

@@ -16,6 +16,9 @@ namespace Shiosai
             Array.IndexOf(Tickets,run.Ticket)>=0 && stamps.Add(run.Ticket.Id);
         readonly TokyoNetwork network;
         public int Count=>entries.Count;
+        // A journal only grows. This includes the two one-off souvenirs so
+        // a review can detect a cloud merge without exporting each GUI frame.
+        internal int MarkCount=>Count+TicketCount+(Walked?1:0)+(Kept?1:0);
         public bool Kept {get;private set;}
         public bool Keep(CounterJourney fare)
         {

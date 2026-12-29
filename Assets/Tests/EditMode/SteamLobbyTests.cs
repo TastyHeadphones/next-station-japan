@@ -7,6 +7,54 @@ namespace Shiosai.Tests
 {
     public sealed class SteamLobbyTests
     {
+        [TestCase(0,22)]
+        [TestCase(71,22)]
+        [TestCase(70,23)]
+        [TestCase(70,0)]
+        public void ChangedSteamProfileCannotDispatchInvitesOrResumeTheOldSession(int user,int app)
+        {
+            var live=((ulong)user,(uint)app);
+            var gate=new SteamAccountGate(70,22,()=>live);
+            Assert.IsFalse(gate.Dispatch(()=>Assert.Fail("Stale callback dispatched")));
+            live=(70UL,22U);
+            Assert.IsFalse(gate.Check());
+            Assert.IsTrue(gate.Lost);
+        }
+
+        [Test]
+        public void IdentityChangeDuringCallbacksPreventsVoiceAndProgressTick()
+        {
+            ulong user=70;
+            var gate=new SteamAccountGate(user,22,()=>(user,22U));
+            int ticks=0;
+            if(gate.Dispatch(()=>user=71))ticks++;
+            Assert.AreEqual(71UL,user);
+            Assert.IsTrue(gate.Lost);
+            Assert.AreEqual(0,ticks);
+        }
+
+        [Test]
+        public void SameSteamIdentitySurvivesConnectivityCallbacks()
+        {
+            var gate=new SteamAccountGate(70,22,()=>(70UL,22U));
+            bool connected=true;
+            Assert.IsTrue(gate.Dispatch(()=>connected=false));
+            Assert.IsFalse(connected);
+            Assert.IsTrue(gate.Dispatch(()=>connected=true));
+            Assert.IsTrue(connected);
+            Assert.IsFalse(gate.Lost);
+        }
+
+        [Test]
+        public void MissingSteamClientInterfaceFailsClosedWithoutRequerying()
+        {
+            int reads=0;
+            var gate=new SteamAccountGate(70,22,()=>{reads++;throw new System.InvalidOperationException();});
+            Assert.IsFalse(gate.Check());
+            Assert.IsFalse(gate.Check());
+            Assert.AreEqual(1,reads);
+        }
+
         [TestCase(EPersonaChange.k_EPersonaChangeNameFirstSet)]
         [TestCase(EPersonaChange.k_EPersonaChangeName | EPersonaChange.k_EPersonaChangeAvatar)]
         public void DelayedSteamNamesRefreshTheAdmittedPassengerThroughTheNameFilter(EPersonaChange flags)

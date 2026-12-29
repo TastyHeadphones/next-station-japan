@@ -9,7 +9,8 @@ namespace Shiosai
     {
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
-            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, GuidePlate=38, Paving=39, Print=40, Map=64;
+            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, GuidePlate=38, Paving=39, Print=40,
+            Coping=44, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {
@@ -19,6 +20,26 @@ namespace Shiosai
 
         public void Tube(float x,float y,float z,float length,float radius,int col,int finish=Bright,int sides=14)
             => Rod(new(x,y,z-length/2),new(x,y,z+length/2),radius,col,finish,sides);
+
+        // The first UV runs inland from the track on both faces of an island.
+        // Keep the painted line and the stone flush so their edges never fight.
+        public const float CopingWidth=.492f;
+        public void PlatformEdge(int side,float halfWidth,float halfLength)
+        {
+            var nose=new Vector3(side*halfWidth,.009f,0);
+            var inside=nose-Vector3.right*(side*CopingWidth);
+            var along=Vector3.forward*(side*halfLength);
+            Face(nose+along,nose-along,inside-along,inside+along,0xb3ada1,Coping);
+            int start=uv.Count-4;
+            for(int i=start;i<uv.Count;i++)uv[i]=new(uv[i].x*CopingWidth,uv[i].y);
+            var foot=inside-Vector3.up*.012f;
+            Face(inside+along,inside-along,foot-along,foot+along,0x504c42,Cement);
+            // Return the metal angle below the nosing. Stop at the modelled
+            // platform limit, clear of every open door and passing car.
+            float z=halfLength*2;
+            Box(nose.x-side*.009f,-.05f,0,.018f,.114f,z,0x777871,Steel);
+            Box(nose.x-side*.013f,-.11f,0,.026f,.013f,z,0x363835,Steel);
+        }
 
         // A quarter-cylinder fillet along the car. The curve stays three-dimensional
         // at the silhouette, where a normal map alone would leave a hard corner.

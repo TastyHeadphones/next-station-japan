@@ -69,7 +69,7 @@ namespace Shiosai
             return i<0 || j<0 || i>=width || j>=height?default:pixels[j*width+i];
         }
 
-        internal Texture2D Apply(Transform room)
+        internal Texture2D Apply(Transform room,OtemachiPlan.Deck platform=null)
         {
             var field=new Texture2D(width,height,TextureFormat.RGBA32,true,true){
                 name="Fluorescent light",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear
@@ -81,6 +81,9 @@ namespace Shiosai
             renderer.GetPropertyBlock(block);
             block.SetTexture("_TubeMap",field);
             block.SetVector("_TubeRect",Bounds);
+            if(platform!=null)
+                block.SetVector("_PlatformSection",new(platform.Width*.5f,platform.Height,platform.Half,
+                    platform.Pair?platform.Direction:0));
             renderer.SetPropertyBlock(block);
             return field;
         }

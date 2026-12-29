@@ -78,6 +78,32 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(-1,3.15f,58)]
+        [TestCase(1,3.15f,58)]
+        [TestCase(-1,4.67f,105)]
+        [TestCase(1,4.75f,85)]
+        [TestCase(-1,5.2f,105)]
+        public void PlatformEdgeHasOneFlushTopWithTheStripeInland(int side,float halfWidth,float halfLength)
+        {
+            var type=Model("ShowaMesh");
+            var edge=(Geometry)Activator.CreateInstance(type,new object[]{null,null});
+            type.GetMethod("PlatformEdge").Invoke(edge,new object[]{side,halfWidth,halfLength});
+            var surfaces=new Surfaces(edge);
+            var points=(List<Vector3>)typeof(Geometry).GetField("positions",Instance).GetValue(edge);
+            var uv=(List<Vector2>)typeof(Geometry).GetField("uv",Instance).GetValue(edge);
+            for(int i=0;i<4;i++)
+                Assert.AreEqual(halfWidth-side*points[i].x,uv[i].x,.00001f,"Distance from track face");
+            foreach(var v in points)
+            {
+                Assert.LessOrEqual(side*v.x,halfWidth+.00001f);
+                Assert.LessOrEqual(v.y,.0091f);
+            }
+            foreach(float inward in new[]{.002f,.051f,.19f,.43f,.491f})
+            foreach(float z in new[]{-halfLength+.004f,.3f,halfLength-.004f})
+                surfaces.Check(side*(halfWidth-inward),.009f,z,44);
+            Assert.Less(points.Count,80,"A long edge must not allocate a box at every joint");
+        }
+
         [TestCase("JB","水道橋",Paving)]
         [TestCase("JC","神田",Paving)]
         [TestCase("JY","新宿",Paving)]

@@ -79,17 +79,19 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
-def publish_views(folder, log, output, *, saloon=False):
+def publish_views(folder, log, output, *, saloon=False, edge=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
     keys = [line + str(sample) for line in LINES for sample in (0, 1)]
-    mode = "Saloon" if saloon else "Walkers"
+    mode = "Edge" if edge else "Saloon" if saloon else "Walkers"
     if (len(views) != len(keys) + 1 or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} [\w.-]+", views[-1]) or
             set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
         raise RuntimeError("Incomplete " + mode + " views")
     hashes = {}
     for key, row in zip(keys, views):
         label = "doors=" + ("3" if key[0] == "M" else "4") + " eye=" if saloon else "commuter="
+        if edge:
+            label = "edge=" + ("-1" if key[0] == "M" else "1") + " eye="
         if not row.startswith(f"[WindowTest] {key} {label}"):
             raise RuntimeError("Bad camera key " + key)
         hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
@@ -100,6 +102,8 @@ def publish_views(folder, log, output, *, saloon=False):
               "views": views[:-1], "sha256": hashes}
     if saloon:
         report["method"] = "Ultra, first person at 66 degrees, open doors at Ōtemachi, stopped simulation, no HUD."
+    if edge:
+        report["method"] = "Ultra, first person, open doors, crowds off, still timetable. Door threshold and overhead fixtures."
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -111,6 +115,7 @@ def main():
     scenes = parser.add_mutually_exclusive_group()
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
+    scenes.add_argument("--edge", action="store_true", help="Look across each platform edge and along the ceiling")
     args = parser.parse_args()
     if sys.platform != "darwin" or args.captures.exists() or args.captures.is_symlink():
         parser.error("Choose a new capture directory in a macOS desktop session")
@@ -127,10 +132,10 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        if args.walkers or args.saloon:
-            mode = "Saloon" if args.saloon else "Walkers"
+        if args.walkers or args.saloon or args.edge:
+            mode = "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
-            publish_views(folder, log, args.captures, saloon=args.saloon)
+            publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge)
             print(args.captures / "report.json")
         else:
             window.check(app, log, options, "PASS-Platforms")

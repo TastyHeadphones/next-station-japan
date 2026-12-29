@@ -98,6 +98,61 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EmptySelectionIsStillAValidReview()
+        {
+            var plan=Plan("M,@P",5);
+            Assert.IsNull(plan.Selected(full,0));
+            full.Merge("C,@Tsuidobashi-kanda"); // Redundant cloud response.
+            Assert.IsTrue(plan.CurrentFor(full,rider.Stamps));
+            Assert.AreEqual("M",plan.Selected(full,1).Source);
+            Assert.AreEqual(2,rider.Stamps);
+        }
+
+        [Test]
+        public void AFailedJournalSetterUndoesOnlyTheStagedSeasideStamps()
+        {
+            var offer=Plan("T,@O",5);
+            int bits=rider.Stamps,flushes=0;
+            Assert.Throws<UnityEngine.PlayerPrefsException>(()=>offer.Apply(full,rider,(book,next)=>
+                DemoStampPlan.SaveChanges(()=>bits=next,()=>throw new UnityEngine.PlayerPrefsException("journal"),
+                    ()=>flushes++,()=>bits=2,()=>Assert.Fail("Failed setter was retried"))));
+            Assert.AreEqual(2,bits);
+            Assert.AreEqual(1,flushes);
+            Assert.IsTrue(offer.CurrentFor(full,rider.Stamps));
+        }
+
+        [Test]
+        public void FailedFlushRestoresBothKeysAndPermitsRetry()
+        {
+            var offer=Plan("M,@P",5);
+            int bits=rider.Stamps,flushes=0;
+            string book=full.Export();
+            void Flush()
+            {
+                if(++flushes==1)throw new UnityEngine.PlayerPrefsException("flush");
+            }
+            void Save(string nextBook,int nextBits)=>DemoStampPlan.SaveChanges(
+                ()=>bits=nextBits,()=>book=nextBook,Flush,()=>bits=2,()=>book=offer.Destination);
+            Assert.Throws<UnityEngine.PlayerPrefsException>(()=>offer.Apply(full,rider,Save));
+            Assert.AreEqual(2,flushes);
+            Assert.AreEqual(2,bits);
+            Assert.AreEqual(offer.Destination,book);
+            Assert.IsTrue(offer.Apply(full,rider,Save));
+            Assert.AreEqual(7,bits);
+            Assert.AreEqual(offer.Result,book);
+        }
+
+        [Test]
+        public void FailedBitsRollbackStillAttemptsJournalRecovery()
+        {
+            string book=null;
+            Assert.Throws<UnityEngine.PlayerPrefsException>(()=>DemoStampPlan.SaveChanges(
+                ()=>{},()=>book="M",()=>throw new UnityEngine.PlayerPrefsException("flush"),
+                ()=>throw new UnityEngine.PlayerPrefsException("rollback"),()=>book=null));
+            Assert.IsNull(book);
+        }
+
+        [Test]
         public void IndividualChoicesOfferOnlyTheRemainder()
         {
             const string demo="M,C,@Ttokyo-hibiya,@O,@P";

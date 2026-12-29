@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Mirror;
-using Mirror.FizzySteam;
 using Steamworks;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Stage=Shiosai.SteamLobbyFlow.Stage;
 
 namespace Shiosai
@@ -24,6 +24,10 @@ namespace Shiosai
             public bool Write(string name,byte[] data)=>SteamRemoteStorage.FileWrite(name,data,data.Length);
         }
         CloudProgress progress;
+        SteamAccountGate steamAccount;
+        System.Action runSteamCallbacks;
+        bool SteamAccountLost=>steamAccount?.Lost==true;
+        int accountLostFrame;
         public ProgressSyncState PassportSync=>progress?.Passport??ProgressSyncState.Unavailable;
         public ProgressSyncState JournalSync=>progress?.Journal??ProgressSyncState.Unavailable;
         readonly SteamLobbyFlow room=new();
@@ -127,6 +131,9 @@ namespace Shiosai
                 return;
             }
             uint app=SteamUtils.GetAppID().m_AppId;
+            steamAccount=new SteamAccountGate(owner,app,()=>
+                (SteamUser.GetSteamID().m_SteamID,SteamUtils.GetAppID().m_AppId));
+            runSteamCallbacks=SteamAPI.RunCallbacks;
 #if NSJ_STEAM_PLAYTEST
             string prefix="SteamPlaytest."+app.ToString(CultureInfo.InvariantCulture)+".";
 #else
@@ -189,6 +196,7 @@ namespace Shiosai
 
         partial void StartNetwork()
         {
+            if(steam && !steamAccount.Check()){LockSteamAccount();return;}
             if(SampleTrip.Solo || !steam && !localTest)return;
             var go=Geometry.Root("Next Station • session",transform).gameObject;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
@@ -207,7 +215,8 @@ namespace Shiosai
             else
 #endif
             {
-                var fizzy=go.AddComponent<FizzySteamworks>();
+                var fizzy=go.AddComponent<SteamRideTransport>();
+                fizzy.Account=steamAccount;
                 fizzy.UseNextGenSteamNetworking=true;
                 fizzy.AllowSteamRelay=true;
             }
@@ -447,7 +456,7 @@ namespace Shiosai
 
         bool CanStart()
         {
-            if(SampleTrip.Solo || !steam || attempt || HasInvitation)return false;
+            if(SampleTrip.Solo || !steam || attempt || HasInvitation || !steamAccount.Check())return false;
             if(SteamUser.BLoggedOn() && RequireSteamRelay())return true;
             status="unavailable";
             if(online)KeepCurrentRide(status);
@@ -468,6 +477,7 @@ namespace Shiosai
                 if(ReferenceEquals(activeSearch,result))activeSearch=null;
                 steamCallbacks.Remove(result);
                 result.Dispose();
+                if(!steamAccount.Check())return;
                 complete(data,failed,room.Current(stage,generation));
             });
             steamCallbacks.Add(result);
@@ -760,9 +770,50 @@ namespace Shiosai
             if(steam)net.RefreshSteamRoster(directory,now);
         }
 
+        // Do not attach the in-memory journey to a different account or let
+        // it browse the previous user's journal while waiting to restart.
+        bool SteamAccountExit()
+        {
+            if(steam && !steamAccount.Check())LockSteamAccount();
+            if(!SteamAccountLost)return false;
+            var pad=Gamepad.current;
+            if(Time.frameCount!=accountLostFrame && (Press(Key.Escape) || Press(Key.Enter) ||
+                pad?.buttonEast.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true))
+                Application.Quit();
+            return true;
+        }
+
+        void LockSteamAccount()
+        {
+            accountLostFrame=Time.frameCount;
+            Cursor.lockState=CursorLockMode.None;
+            Cursor.visible=true;
+            overlayActive=true;
+            if(!Silent)foreach(var source in GetComponentsInChildren<AudioSource>(true))source.Stop();
+            Debug.LogWarning("Steam profile unavailable or changed. Restart required.");
+            EndNetwork();
+        }
+
+        bool SteamAccountNotice()
+        {
+            if(steam && !steamAccount.Check())LockSteamAccount();
+            if(!SteamAccountLost)return false;
+            float x=width*.5f-280,y=height*.5f-152;
+            Box(0,0,width,height,Charcoal);
+            Box(x,y,560,304,Navy,1,10);
+            Center("Steam",x+34,y+24,492,47,27,Brass);
+            Explanation(L("steamAccountChanged"),x+34,y+76,492,104,Paper);
+            Rect quit=R(x+64,y+209,432,58);
+            Box(x+64,y+209,432,58,quit.Contains(Event.current.mousePosition)?Paper:Mint,1,9);
+            Center(L("quit"),x+64,y+209,432,58,21,Navy);
+            if(GUI.Button(quit,GUIContent.none,GUIStyle.none) && Time.frameCount!=accountLostFrame)
+                Application.Quit();
+            return true;
+        }
+
         partial void TickNetwork()
         {
-            if(steam)SteamAPI.RunCallbacks();
+            if(steam && !steamAccount.Dispatch(runSteamCallbacks)){LockSteamAccount();return;}
             double now=Time.unscaledTimeAsDouble;
             progress?.Tick(Rider,journal,now);
             if(fullNotice){Fail("roomFull");return;}
@@ -863,14 +914,24 @@ namespace Shiosai
             localLabel=null;
             directory=null;
             ulong extra=room.ReleaseLateJoin(RoomId);
-            if(steam && extra!=0)SteamMatchmaking.LeaveLobby(new CSteamID(extra));
-            if(steam && InLobby)SteamMatchmaking.LeaveLobby(lobby);
+            if(steam && !SteamAccountLost && extra!=0)SteamMatchmaking.LeaveLobby(new CSteamID(extra));
+            if(steam && !SteamAccountLost && InLobby)SteamMatchmaking.LeaveLobby(lobby);
             lobby=CSteamID.Nil;roomOwner=0;
         }
 
         partial void EndNetwork()
         {
-            progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble,true);
+            if(steam && steamAccount?.Check()!=true)
+            {
+                // No host transfer, lobby writes or final cloud sync under
+                // the replacement account. Close just the existing sockets.
+                directory=null;
+                if(net && net.transport)net.transport.CancelInvoke();
+                try {InterruptVoice();}
+                catch(InvalidOperationException){ /* Steam client already gone. */ }
+                recording=drain=false;
+            }
+            else progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble,true);
             progress=null;
             StopNetwork();
             if(!steam)return;

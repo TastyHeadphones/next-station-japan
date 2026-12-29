@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,24 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### The platform comparison in 0.7.6
+
+**Keep the proposed launch a single purchase.** Test US$9.99 first, with US$12.99 as the comparison. Keep the $2.99 monthly and $29.99 annual [archive plans](#archive-club--design-under-evaluation) disabled. A permanent route expansion would fit the existing collection if players return and the base game covers its costs. We have no customer results to support either add-on.
+
+agy and Claude separately reviewed 18 stills, including two pairs without version labels. They then each reviewed the same six images of a [solo travel guide](../Tools/Transfers.html). The two review sets, briefs and original replies are in `Builds/DetailTest/Reviews/` and its `Guide/` folder. The second pass used the same reviewers. Claude indicated that an earlier review was visible in its project context. These are AI critiques of the presentation, with no game sessions, sales or customer survey behind them.
+
+| Question | What the reviewers saw and what we changed |
+| --- | --- |
+| Does the station feel more convincing? | Both chose frame 16 for the edge beside the train and 17 for the ceiling supports. Those are the new [0.7.6 views](PlatformEdge.md). Both flagged clean paint and empty platforms. The comparison deliberately suppresses the platform crowd. Use moving footage with normal traffic before judging the atmosphere. |
+| Why pay after the demo? | Both counted eight additional tickets. Neither saw enough evidence to justify recurring charges. agy wanted the four other walking transfers and surface rail shown. Claude flagged the risk of buyers expecting group rides based on one image. The private guide now leads with the yellow local and orange rapid at Ochanomizu. Keep the two-player image out of sales material until the online acceptance checks pass. |
+| Did the guide work? | Both could name the added interchanges. Claude caught the ambiguity between riding to Tokyo Station in the demo and changing there in the full game. agy identified the missing translation of 新線. Both asked where stamps go and what the game costs. The revised guide distinguishes walking from riding, separates Shiosai from the 29, names the local recipient and supports a labeled research price. Neither reviewed these last edits. |
+
+**Try the new guide.** Choose a station or switch between English and Japanese. [Ticket 02](../Tools/Transfers.html#en-02) is available in both editions. [Ticket 13](../Tools/Transfers.html#ja-13) starts the Japanese preview at Tokyo Station. The images are development captures. This is a private sales mockup, separate from the game's ticket book, the Steam store and the [registered solo study](Wayfinding.md#solo-price-study).
+
+For an internal price presentation check, open the [US$9.99](../Tools/Transfers.html#en-11-999) or [US$12.99](../Tools/Transfers.html#en-11-1299) example. The amount stays visible when changing stations or languages. There is no checkout, tracking, account connection or collection of responses. The default view quotes no price. Show a participant only one amount. Keep this test separate from the solo study so its two original cards remain comparable.
+
+**Next decision.** With five new consenting demo riders, show the unpriced page after their free ride. Ask them to identify a transfer they can already take, one that would require buying, and whose profile would receive a copied stamp. Give no hints. Stop and revise the wording if two people misunderstand the same point. Record whether they voluntarily start a second journey with the time remaining. If the offer is understood, run the separate price study with new participants. Track completed paid purchases and refund reasons only when authorized sales data exists. A page view, another free trip or a hypothetical answer cannot establish profitability.
 
 ### Taking stamps into the full game in 0.7.5
 

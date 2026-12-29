@@ -190,11 +190,24 @@ python3 -B Tools/platform_pixels.py Builds/ArrowTest/Earlier Builds/ArrowTest/Sa
 
 The [comparison](../Tools/platform_pixels.py) verifies matching camera records and image hashes before measuring the floor. It uses the other side of the image for the Marunouchi doorway. The report in `Verification/Carriages.json` confirms a visible difference in all eight areas. The amount of change cannot tell you which looks more realistic.
 
+### Platform edges and overhead fittings
+
+In 0.7.6, look down by an open door. The [platform surface](../Assets/Resources/Showa/Materials.shader) has recessed strips beside the track, joints between the blocks and a worn painted stripe. At High or Ultra surface detail, look closely at the fasteners along the rim. Look up over the train for the narrow conduits and angled ventilation slats beside the paired fluorescent tubes. These are [modelled details](../Assets/Scripts/Tokyo/OtemachiStructure.cs). Their placement and wear are artistic estimates.
+
+Compare `Builds/DetailTest/Before` (0.7.5) and `Builds/DetailTest/Edge` (0.7.6). Each folder has two images per line. **M0**, **T0**, **C0** and **I0** show the threshold. The corresponding **1** views show the fittings above. Both sets used the same camera records, a stationary train with open doors, Ultra quality, no crowds and a hidden interface at 1920 × 1080 on Metal. The selected areas changed in all eight pairs. See `Builds/DetailTest/Verification/EdgePixels.json`. These comparisons cannot establish historical accuracy.
+
+Use the first command to capture a fresh set on a Mac. The second checks the archived pair, including camera positions and image hashes.
+
+```sh
+python3 -B Tools/check_platforms.py --edge --captures /tmp/nsj-otemachi-edge-076
+python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/DetailTest/Edge
+```
+
 ### Compare the four platforms
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/StampTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/DetailTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

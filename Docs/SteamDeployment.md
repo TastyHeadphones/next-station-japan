@@ -100,6 +100,8 @@ Test both extracted demo players. Confirm the selector and journal offer exactly
 
 Keep the Unity company and product names (`Shiosai Works` and `Next Station: Japan`) and Mac bundle identifier (`jp.shiosai.nextstation`) consistent across both editions. Use separate install directories. Under the same disposable OS account, run the [manual stamp copy check](WindowsQA.md#copy-demo-stamps-by-hand) on Windows and macOS. Use the silent launcher for the appropriate OS. Verify that only an explicit confirmation in the full game adds the missing stamps. File checks alone cannot establish this behaviour.
 
+For 0.7.6, compare the local `Builds/DetailDemo` and `Builds/DetailTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
+
 Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testing. No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
 
 ### Commercial release

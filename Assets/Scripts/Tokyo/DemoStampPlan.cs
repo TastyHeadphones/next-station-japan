@@ -22,12 +22,16 @@ namespace Shiosai
         }
         public readonly IReadOnlyList<Mark> Marks;
         public int All=>(1<<Count)-1;
+        readonly TravelJournal original;
+        readonly int markCount;
+        public bool CurrentFor(TravelJournal target,int stamps)=>
+            target==original && target.MarkCount==markCount && stamps==PriorBits;
 
         // Each choice refers to this preview only. Rebuild from its allowlist
         // rather than interpreting a caller-supplied code as a new stamp.
         public DemoStampPlan Selected(TravelJournal target,int mask)
         {
-            if(mask<=0 || (mask & ~All)!=0 || target.Export()!=Destination)return null;
+            if(mask<=0 || (mask & ~All)!=0 || !CurrentFor(target,PriorBits))return null;
             if(mask==All)return this;
             var saved=new HashSet<string>(StringComparer.Ordinal);
             int chosen=0;
@@ -59,6 +63,8 @@ namespace Shiosai
 
         DemoStampPlan(TravelJournal target,int stamps,HashSet<string> saved,int demoStamps)
         {
+            original=target;
+            markCount=target.MarkCount;
             Destination=target.Export();
             PriorBits=stamps;
             AddedBits=demoStamps is >=0 and <=7?demoStamps & ~stamps:0;
@@ -104,12 +110,32 @@ namespace Shiosai
         public bool Matches(DemoStampPlan current)=>current!=null && Source==current.Source &&
             Destination==current.Destination && PriorBits==current.PriorBits && AddedBits==current.AddedBits;
 
+        // PlayerPrefs stages changes before flushing. A failed setter must
+        // not prevent recovery of a sibling key that was already staged.
+        public static void SaveChanges(System.Action writeBits,System.Action writeBook,System.Action flush,
+                                       System.Action restoreBits,System.Action restoreBook)
+        {
+            bool bits=false,book=false;
+            try
+            {
+                if(writeBits!=null){writeBits();bits=true;}
+                if(writeBook!=null){writeBook();book=true;}
+                flush();
+            }
+            catch(UnityEngine.PlayerPrefsException)
+            {
+                try {if(bits)restoreBits();}
+                finally {if(book)restoreBook();}
+                if(bits || book)flush();
+                throw;
+            }
+        }
+
         // The caller persists the exact proposed result first. Never leak an
         // unsaved card into the running journal or the normal Cloud retry loop.
         public bool Apply(TravelJournal target,Passenger rider,Action<string,int> save)
         {
-            if(target==null || rider==null || save==null || target.Tickets.Length!=TransferTickets.Total ||
-                rider.Stamps!=PriorBits || target.Export()!=Destination)return false;
+            if(rider==null || save==null || !CurrentFor(target,rider.Stamps) || target.Export()!=Destination)return false;
             save(Result,PriorBits|AddedBits);
             target.Merge(Source);
             rider.Stamps|=AddedBits;

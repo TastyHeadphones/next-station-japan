@@ -94,6 +94,30 @@ namespace Shiosai.Tests
             CollectionAssert.AreEqual(Passport(7,4),store.Files[Pass]);
         }
 
+        [TestCase("M",0)]
+        [TestCase("@P",0)]
+        [TestCase("@O",0)]
+        [TestCase("@Ttokyo-hibiya",0)]
+        [TestCase(null,4)]
+        public void DelayedCloudMergeInvalidatesOpenDemoReview(string remote,int marks)
+        {
+            store.Available=false;
+            Tick();
+            DemoStampPlan Offer()=>DemoStampPlan.Preview(journal,rider.Stamps,
+                i=>i==0?"M,@P,@O,@Ttokyo-hibiya":null,5);
+            var snapshot=Offer();
+            var choice=snapshot.Selected(journal,1);
+            Assert.IsTrue(snapshot.CurrentFor(journal,rider.Stamps));
+            if(remote!=null)store.Journal=remote;
+            store.Files[Pass]=Passport(marks,0);
+            store.Available=true;
+            Tick(5);
+            Assert.IsFalse(snapshot.CurrentFor(journal,rider.Stamps));
+            Assert.IsFalse(choice.Apply(journal,rider,(_,_)=>Assert.Fail("Stale selection saved")));
+            Assert.AreEqual(snapshot.Count-1,Offer().Count);
+            Assert.AreEqual(0,store.Attempts);
+        }
+
         [Test]
         public void DowngradeKeepsTheNewerLocalJournalAndRecoversKnownGains()
         {

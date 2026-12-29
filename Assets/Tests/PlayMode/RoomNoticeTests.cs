@@ -11,6 +11,38 @@ namespace Shiosai.Tests
     public sealed class RoomNoticeTests
     {
         [UnityTest]
+        public IEnumerator ChangedSteamProfileFreezesAnActiveTripUntilRestart()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            Assert.That(game.StartTicket(2));
+            var link=typeof(Journey).GetField("steamAccount",BindingFlags.Instance|BindingFlags.NonPublic);
+            Assert.IsNull(link.GetValue(game),"Use an isolated offline player");
+            ulong owner=42;
+            var identity=new SteamAccountGate(owner,777,()=>(owner,777u));
+            link.SetValue(game,identity);
+            try
+            {
+                yield return null;
+                var ticket=game.CurrentTicket;
+                var trip=game.Trip;
+                float instant=trip.Time;
+                owner++;
+                Assert.IsFalse(identity.Check());
+                yield return null;
+                owner--;
+                yield return null;
+                Assert.IsTrue(identity.Lost);
+                Assert.AreSame(ticket,game.CurrentTicket);
+                Assert.AreSame(trip,game.Trip);
+                Assert.AreEqual(instant,trip.Time);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally {link.SetValue(game,null);game.Home();}
+        }
+
+        [UnityTest]
         public IEnumerator InvalidInvitationRetryReplacesTheFullRoomCardWithoutEndingSoloTravel()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

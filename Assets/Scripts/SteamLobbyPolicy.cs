@@ -6,6 +6,37 @@ using Steamworks;
 
 namespace Shiosai
 {
+    // The passenger profile, block list and chat consent are loaded once.
+    // Steam connectivity can recover, but an account change requires a relaunch.
+    public sealed class SteamAccountGate
+    {
+        readonly (ulong user,uint app) profile;
+        readonly Func<(ulong user,uint app)> current;
+        public bool Lost {get;private set;}
+
+        public SteamAccountGate(ulong user,uint app,Func<(ulong user,uint app)> current)
+        {
+            profile=(user,app);
+            this.current=current;
+            Lost=user==0;
+        }
+
+        public bool Check()
+        {
+            if(Lost)return false;
+            try {Lost=current()!=profile;}
+            catch(InvalidOperationException){Lost=true;} // Steam client interface gone.
+            return !Lost;
+        }
+
+        public bool Dispatch(System.Action callbacks)
+        {
+            if(!Check())return false;
+            callbacks();
+            return Check();
+        }
+    }
+
     // The launch mode belongs to this process. Lobby metadata, invitations
     // and retries can select a destination but never change the launch mode.
     public readonly struct RideScope

@@ -28,6 +28,7 @@ Shader "Showa/Station and rolling stock"
     _Street("Facade",2D)="white"{}
     [HideInInspector] _TubeMap("Room illumination",2D)="black"{}
     [HideInInspector] _TubeRect("Light bounds",Vector)=(0,0,0,0)
+    [HideInInspector] _PlatformSection("Platform dimensions and track side",Vector)=(0,0,0,0)
     [HideInInspector] _Reflected("Reflection",2D)="black"{}
     [HideInInspector] _ContactMap("Local occlusion",2D)="white"{}
     [HideInInspector] _ContactRect("Local bounds",Vector)=(0,0,0,0)
@@ -95,7 +96,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_CarriagePrint); TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps); TEXTURE2D(_StationPlan);
         SAMPLER(sampler_Floor);
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
-        TEXTURE2D(_TubeMap); float4 _TubeRect;
+        TEXTURE2D(_TubeMap); float4 _TubeRect,_PlatformSection;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
@@ -306,6 +307,58 @@ Shader "Showa/Station and rolling stock"
                         c*=1+(hash(floor(cell))-.5)*.105*resolved;
                     }
                 }
+            }
+            else if(f==44)
+            {
+                // Metres from the rail-side lip, independent of which side
+                // of the island this is. One face replaces hundreds of seams.
+                float x=i.uv.x,z=i.relative.z;
+                float footprint=max(.00005,fwidth(x));
+                float2 slab=float2(x,z)/float2(.492,.6);
+                float joint=joints(slab,float2(.005,.004));
+                float block=hash(float2(7,floor(slab.y)))-.5;
+                float trim=1-smoothstep(.048-footprint,.048+footprint,x);
+                float2 t=i.relative.xz*.86;
+                float3 stone=MAP(_Paving,t);
+                float grain=dot(stone,float3(.28,.59,.13));
+                float wear=MAP(_Concrete,t*2.49+.2).g;
+                float paint=saturate((.054-abs(x-.43)+.006*(wear-.42))/footprint+.5);
+                float dust=1-.26*bands(x-.053,33)-.14*bands(x-.37,18);
+                c*=lerp(.27+grain*2.59,.83+.51*grit,trim)*dust;
+                c*=1+.14*block*(1-smoothstep(.08,.52,pixel.y));
+                gloss=.043;
+                roughness=.73;
+                if(mapped)
+                {
+                    tangent.xy=(MAP(_PavingN,t).xy-.5)*.81;
+                    float chips=smoothstep(.48,.72,1.3*wear-.43*grain);
+                    paint*=1-chips*(.12+.62*smoothstep(.033,.054,abs(x-.43)));
+                    // Recessed strips run along the platform. Average their
+                    // coverage when the spacing becomes smaller than a pixel.
+                    float ribs=smoothstep(.067,.073,x)*(1-smoothstep(.328,.334,x));
+                    float phase=(x-.073)/.024;
+                    float groove=joints(float2(phase,.5),float2(.112,0));
+                    c*=1-ribs*.54*groove;
+                    if(_ShowaDetail>=2)
+                    {
+                        float bevel=frac(phase+.5)-.5;
+                        float profile=sign(bevel)*exp2(-abs(abs(bevel)-.115)*22);
+                        profile*=1-smoothstep(.002,.016,footprint);
+                        c*=1+ribs*(.26*profile+.09*(wear-.5));
+                        tangent.x-=ribs*profile*.59*sign(i.relative.x);
+                        float seat=length(float2(x-.024,(frac(z/.3+.25)-.5)*.3));
+                        float screw=1-smoothstep(.006,.010,seat);
+                        float slot=1-smoothstep(.0006,.002,abs(x-.024));
+                        float close=1-smoothstep(.003,.017,max(pixel.x,pixel.y));
+                        c*=1+close*(screw*(.32-.8*slot)-.78*bands(seat-.009,670));
+                    }
+                }
+                c=lerp(c,float3(.91,.858,.682)*(.71+.48*wear),paint);
+                c*=lerp(float3(1,1,1),float3(.94,1,.966)*(.64+grit)*(.68+.64*wear),trim);
+                c*=1-joint*(.71-.42*paint);
+                gloss+=.055*paint+.34*trim;
+                roughness-=.27*trim;
+                tangent.xy*=1-.76*trim;
             }
             else if(f==39)
             {
@@ -762,15 +815,15 @@ Shader "Showa/Station and rolling stock"
                 float3 q=i.relative;
                 float3 d=TransformWorldToObjectDir(r,false);
                 // Each platform has its own long axis, width and twin rows of
-                // lamps. The local contact mask covers its width plus a 1 m rim.
-                float platform=step(.03,_ContactRect.z);
+                // lamps. Use the real deck, independent of mask resolution.
+                float platform=step(.03,_PlatformSection.x);
                 float promenade=step(.025,_ContactRect.w);
-                float halfDeck=.5/max(.02,_ContactRect.z)-1;
-                float sidePlatform=1-step(3.65,halfDeck);
+                float halfDeck=_PlatformSection.x;
+                float sidePlatform=abs(_PlatformSection.w);
                 float lampX=halfDeck-lerp(1.31,.94,sidePlatform);
                 float low=promenade*(1-smoothstep(5.6,7.52,abs(q.x-254)));
                 float height=q.y+.96*low;
-                float topY=lerp(3.01-1.28*low,lerp(3.24,3.82,sidePlatform),platform);
+                float topY=lerp(3.01-1.28*low,lerp(_PlatformSection.y-.239,3.671,sidePlatform),platform);
                 float crossLamp=lerp(abs(abs(q.z)-2.12),abs(abs(q.x)-lampX),platform);
                 float alongLamp=lerp(q.x,q.z,platform);
                 float pools=lerp(.62+.13*cos(q.z*1.51+q.x*.31)+.15*cos(q.x*1.4-q.z*.22),
@@ -783,7 +836,7 @@ Shader "Showa/Station and rolling stock"
                 float vLight=lerp(.52,1.16,smoothstep(-1.1,1.25,height));
                 float3 white=lerp(float3(.897,1.028,1.053),float3(1.09,1.009,.89),age);
                 float occlusion=ambientOcclusion*(.62+.38*saturate(height*1.85+max(n.y,0)));
-                float ceilingY=lerp(3.12-1.28*low,lerp(3.42,4.8,sidePlatform),platform);
+                float ceilingY=lerp(3.12-1.28*low,_PlatformSection.y,platform);
                 occlusion*=1-.25*bands(q.y-ceilingY,4.9)*(1-abs(n.y));
                 if(_ContactRect.z>0 && (f==10 || f==11 || f==12 || f==13 || f==31 || f==29))
                 {
@@ -844,12 +897,31 @@ Shader "Showa/Station and rolling stock"
                             float seam=joints(grid,float2(.008,.0016));
                             float panel=hash(floor(grid));
                             float2 holes=q.xz*float2(64,66);
-                            float dotted=1-smoothstep(.104,.196,length(frac(holes)-.5));
+                            // A 15 mm perforation grid aliases much earlier
+                            // than the panel joints, especially down the hall.
+                            float2 spacing=fwidth(holes);
+                            float visible=1-smoothstep(.17,.68,max(spacing.x,spacing.y));
+                            float dotted=1-smoothstep(.09,.21,length(frac(holes)-.5));
                             float edge=1-saturate(min(inset.x*11,inset.y*34));
-                            float perforation=lerp(.06,dotted,resolved);
+                            float perforation=lerp(.072,dotted,visible);
                             float soiling=(1-grit)*(.162+edge*.16);
                             c*=(.965+.15*panel-.53*perforation-soiling)*(1-.42*seam);
                             light+=tubeWhite*.081*field.a;
+                        }
+                        if(platform>.5 && (f==29 || f==30) && localNormal.y<-.7)
+                        {
+                            // Give the twin conduits, vent box and channel
+                            // shadows anchored to their real mounting points.
+                            float along=abs(frac((q.z+_PlatformSection.z)/2.7)-.5)*2.7;
+                            float across=abs(q.x)-halfDeck;
+                            float2 delta=max(0,float2(abs(across-.343)-.218,along-.302));
+                            float ducts=.52*bands(length(delta),13);
+                            float clamps=.19*bands(across+.192,5)*bands(along,15);
+                            float pipes=.25*bands(across+.25,14)+.24*bands(across+.134,14);
+                            float channel=.21*bands(max(0,crossLamp-.158),14);
+                            float top=1-smoothstep(.01,.27,abs(q.y-ceilingY));
+                            float trackSide=step(0,q.x*_PlatformSection.w);
+                            occlusion*=1-min(.68,(ducts+clamps+pipes)*trackSide+channel)*top;
                         }
                         if(f==10 && localNormal.y>.85)
                         {

@@ -13,9 +13,20 @@ namespace Shiosai
         int reviewFrame,demoMask,copiedCount;
         DemoStampPlan demoChoice;
 
+        // A delayed cloud read can add a ticket or a seaside stamp mid-review.
+        // Never reinterpret an old checkbox index against the new list.
+        bool ReviewStillCurrent()
+        {
+            if(demoOffer!=null && demoOffer.CurrentFor(journal,Rider.Stamps))return true;
+            CancelDemoReview();
+            demoOffer=null;
+            demoNotice="demoImportFailed";
+            return false;
+        }
+
         void ToggleDemoStamp(int index)
         {
-            if(!reviewingDemo || demoOffer==null || (uint)index>=(uint)demoOffer.Count)return;
+            if(!reviewingDemo || !ReviewStillCurrent() || (uint)index>=(uint)demoOffer.Count)return;
             demoMask^=1<<index;
             demoChoice=demoOffer.Selected(journal,demoMask);
             menuPad.ClearActions();
@@ -85,7 +96,7 @@ namespace Shiosai
 
         void ConfirmDemoStamps()
         {
-            if(Page!=Page.Journal || !reviewingDemo || Time.frameCount<=reviewFrame)return;
+            if(Page!=Page.Journal || !reviewingDemo || Time.frameCount<=reviewFrame || !ReviewStillCurrent())return;
             var snapshot=demoOffer;
             var offer=demoChoice;
             if(offer==null)return;
@@ -118,23 +129,17 @@ namespace Shiosai
             bool hadBook=PlayerPrefs.HasKey(journalKey),hadBits=PlayerPrefs.HasKey(key);
             string oldBook=PlayerPrefs.GetString(journalKey);
             int oldBits=PlayerPrefs.GetInt(key,0);
-            try
-            {
-                if(bits!=Rider.Stamps)PlayerPrefs.SetInt(key,bits);
-                if(book!=journal.Export())PlayerPrefs.SetString(journalKey,book);
-                PlayerPrefs.Save();
-            }
-            catch(PlayerPrefsException)
-            {
-                if(hadBits)PlayerPrefs.SetInt(key,oldBits);else PlayerPrefs.DeleteKey(key);
-                if(hadBook)PlayerPrefs.SetString(journalKey,oldBook);else PlayerPrefs.DeleteKey(journalKey);
-                PlayerPrefs.Save();
-                throw;
-            }
+            DemoStampPlan.SaveChanges(
+                bits==Rider.Stamps?null:()=>PlayerPrefs.SetInt(key,bits),
+                book==journal.Export()?null:()=>PlayerPrefs.SetString(journalKey,book),
+                PlayerPrefs.Save,
+                ()=>{if(hadBits)PlayerPrefs.SetInt(key,oldBits);else PlayerPrefs.DeleteKey(key);},
+                ()=>{if(hadBook)PlayerPrefs.SetString(journalKey,oldBook);else PlayerPrefs.DeleteKey(journalKey);});
         }
 
         void DemoReviewPanel()
         {
+            if(!ReviewStillCurrent())return;
             float x=(width-1004)*.5f,y=(height-730)*.5f;
             const int Ink=0x293536,Tan=0xe8dbc0,Teal=0x11665b;
             var plan=demoOffer;
@@ -153,7 +158,7 @@ namespace Shiosai
             {
                 float top=y+203+row*60;
                 if(row!=0)Box(x+55,top-3,893,1,0xcabea6);
-                string key=row switch {0=>"lines",1=>"tickets",2=>"tour",3=>"demoImportPaper",_=>"route"};
+                string key=row switch {0=>"services",1=>"tickets",2=>"tour",3=>"demoImportPaper",_=>"route"};
                 Write(L(key),x+55,top+1,245,51,19,Ink,true);
                 int slot=0,count=0;
                 while(index<plan.Count && plan.Marks[index].Row==row)

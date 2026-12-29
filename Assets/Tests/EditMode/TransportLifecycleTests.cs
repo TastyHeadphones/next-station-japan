@@ -38,12 +38,146 @@ namespace Shiosai.Tests
             UnityEngine.Object.DestroyImmediate(root);
         }
 
+        sealed class Traffic : IClient,IServer
+        {
+            public bool Connected=>true;
+            public bool Error=>false;
+            public int Received,Sent,Flushed,Stops;
+            public System.Action Closing;
+            public void ReceiveData()=>Received++;
+            public void Send(byte[] data,int channel)=>Sent++;
+            public void Send(int id,byte[] data,int channel)=>Sent++;
+            public void FlushData()=>Flushed++;
+            public void Disconnect(){}
+            public void Disconnect(int id){}
+            public string ServerGetClientAddress(int id)=>"";
+            public void Shutdown(){Stops++;Closing?.Invoke();}
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AccountChangeStopsPacketsBeforeEarlyReceiveAndQueuedSends(bool host)
+        {
+            ulong user=70;
+            var guarded=root.AddComponent<SteamRideTransport>();
+            transport=guarded;
+            guarded.Account=new SteamAccountGate(user,22,()=>(user,22U));
+            var traffic=new Traffic();
+            (host?Server:Current).SetValue(transport,traffic);
+            void Frame()
+            {
+                var packet=new ArraySegment<byte>(new byte[]{1});
+                if(host){transport.ServerEarlyUpdate();transport.ServerSend(1,packet,Channels.Reliable);}
+                else {transport.ClientEarlyUpdate();transport.ClientSend(packet,Channels.Unreliable);}
+            }
+            Frame();
+            Assert.AreEqual(1,traffic.Received);
+            Assert.AreEqual(1,traffic.Sent);
+            user=71;
+            Frame();
+            user=70;
+            Frame();
+            Assert.IsTrue(guarded.Account.Lost);
+            Assert.AreEqual(1,traffic.Received);
+            Assert.AreEqual(1,traffic.Sent);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LosingSteamBetweenReceiveAndFlushStopsLateUpdates(bool host)
+        {
+            ulong user=70;
+            var guarded=root.AddComponent<SteamRideTransport>();
+            transport=guarded;
+            guarded.Account=new SteamAccountGate(user,22,()=>(user,22U));
+            var traffic=new Traffic();
+            (host?Server:Current).SetValue(transport,traffic);
+            void Flush()
+            {
+                if(host)transport.ServerLateUpdate();
+                else transport.ClientLateUpdate();
+            }
+            Flush();
+            Assert.AreEqual(1,traffic.Flushed);
+            user=0;
+            Flush();
+            Assert.IsTrue(guarded.Account.Lost);
+            user=70;
+            Flush();
+            Assert.AreEqual(1,traffic.Flushed);
+        }
+
+        static void Unavailable()=>throw new InvalidOperationException("Steamworks is not initialized.");
+
+        void LoseSteamClient()
+        {
+            var guarded=root.AddComponent<SteamRideTransport>();
+            transport=guarded;
+            guarded.Account=new SteamAccountGate(70,22,()=>{Unavailable();return default;});
+            Assert.IsFalse(guarded.Account.Check());
+        }
+
+        [Test]
+        public void MissingSteamClientStillReleasesGuestAndNotifiesMirrorOnce()
+        {
+            LoseSteamClient();
+            int disconnected=0;
+            transport.OnClientDisconnected=()=>disconnected++;
+            var guest=new Guest(transport,EResult.k_EResultOK){Closing=Unavailable};
+            Current.SetValue(transport,guest);
+            transport.ClientDisconnect();
+            transport.ClientDisconnect();
+            Assert.AreEqual(1,guest.Closed);
+            Assert.AreEqual(1,disconnected);
+            Assert.IsFalse(transport.ClientActive());
+        }
+
+        [Test]
+        public void MissingSteamClientStillRemovesEveryHostSocketAndReleasesListener()
+        {
+            LoseSteamClient();
+            var host=new Host(transport){Closing=Unavailable};
+            Server.SetValue(transport,host);
+            var disconnected=new System.Collections.Generic.List<int>();
+            transport.OnServerDisconnected=disconnected.Add;
+            transport.ServerDisconnect(1);
+            transport.ServerDisconnect(2);
+            transport.ServerDisconnect(2);
+            CollectionAssert.AreEqual(new[]{1,2},disconnected);
+            Assert.IsEmpty(transport.ServerGetClientAddress(1));
+            Assert.IsEmpty(transport.ServerGetClientAddress(2));
+            // NextServer.Shutdown closes its listener via a static native
+            // call. Stand in for that part without opening a real socket.
+            var listener=new Traffic{Closing=Unavailable};
+            Server.SetValue(transport,listener);
+            transport.ServerStop();
+            transport.ServerStop();
+            Assert.AreEqual(1,listener.Stops);
+            Assert.IsFalse(transport.ServerActive());
+        }
+
+        [Test]
+        public void TeardownOnlyToleratesAnUnavailableInterfaceAfterConfirmedLoss()
+        {
+            var guarded=root.AddComponent<SteamRideTransport>();
+            transport=guarded;
+            ulong user=70;
+            guarded.Account=new SteamAccountGate(user,22,()=>(user,22U));
+            Server.SetValue(transport,new Traffic{Closing=Unavailable});
+            Assert.Throws<InvalidOperationException>(()=>transport.ServerStop());
+            user=0;
+            Assert.IsFalse(guarded.Account.Check());
+            Server.SetValue(transport,new Traffic{Closing=()=>throw new InvalidOperationException("Unexpected failure")});
+            Assert.Throws<InvalidOperationException>(()=>transport.ServerStop());
+        }
+
         // Replace only the native send/close calls. Exercise the actual
         // transport's channel handling, socket ownership and Mirror events.
         sealed class Guest : NextClient
         {
             readonly EResult result;
             public int Closed;
+            public System.Action Closing;
             public Guest(FizzySteamworks transport,EResult result):base(transport)
             {
                 this.result=result;
@@ -51,12 +185,13 @@ namespace Shiosai.Tests
                 typeof(NextClient).GetProperty(nameof(Connected)).SetValue(this,true);
             }
             protected override EResult SendSocket(HSteamNetConnection conn,byte[] data,int channelId)=>result;
-            protected override void CloseSocket(HSteamNetConnection socket)=>Closed++;
+            protected override void CloseSocket(HSteamNetConnection socket){Closed++;Closing?.Invoke();}
         }
 
         sealed class Host : NextServer
         {
             public HSteamNetConnection Closed;
+            public System.Action Closing;
             public Host(FizzySteamworks transport):base(transport,2)
             {
                 typeof(NextServer).GetField("listener",Hidden).SetValue(this,new HSteamListenSocket(5));
@@ -71,7 +206,7 @@ namespace Shiosai.Tests
             }
             protected override EResult SendSocket(HSteamNetConnection conn,byte[] data,int channelId)=>
                 conn==new HSteamNetConnection(7)?EResult.k_EResultLimitExceeded:EResult.k_EResultOK;
-            protected override void CloseSocket(HSteamNetConnection socket)=>Closed=socket;
+            protected override void CloseSocket(HSteamNetConnection socket){Closed=socket;Closing?.Invoke();}
         }
 
         [TestCase(Channels.Reliable,EResult.k_EResultOK,false)]

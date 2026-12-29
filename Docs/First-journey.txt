@@ -1,7 +1,11 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.7.5
+Next Station Japan   /   Tokyo, October 1980   /   0.7.6
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
+
+If you change Steam accounts, quit the game before switching.
+If a restart notice appears, close the game and reopen it from the
+correct Steam library. Rejoin the ride with a new invitation.
 
 Finding your platform at Ōtemachi
 

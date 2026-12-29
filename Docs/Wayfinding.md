@@ -107,6 +107,8 @@ Use the earlier placement checks of five unaided preview opens and 15 unaided ex
 3. Ask the rider to keep the paper ticket and one seaside stamp. Before confirmation, ask how the collection total will change. With this selection the service count stays the same. Ask what would happen to the skipped stamps and the demo.
 4. Ask “What does 29 count?” Track confusion between services and distinct lines. Record any difficulty reading the check marks or understanding the red seals. Repeat with the preferred controller or mouse if requested. Keep second attempts separate.
 
+For a 0.7.6 repeat, keep the questions unchanged and record the tested version. The first row now says **Rail services**. Wait until after the rider answers before showing the [local and rapid example](Ochanomizu.md#preview-ticket-11-in-the-demo). Count a correct explanation of the service total separately from finding the copy action. If a [changed journal closes the review](DemoStamps.md#if-the-review-closes), record the interruption separately and ask permission before restarting. Keep results from the earlier **Lines** wording separate.
+
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
 ## Solo price study

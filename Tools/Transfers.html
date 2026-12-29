@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Next Station Japan · Five changes in Tokyo</title>
+<style>
+:root{--ink:#132e2b;--paper:#faf6e9;--red:#a93223;--rule:#bcb9a8;--gold:#f5c25b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#e8e3d5;color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN",sans-serif}
+main{max-width:1160px;margin:26px auto;background:var(--paper);box-shadow:0 3px 24px #362b1217;border-top:6px solid var(--ink)}
+header,footer,.trip,.text,.ticket{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:16px 3.4%}
+header{border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:18px;line-height:1.15}
+.seal{border:5px double var(--red);height:35px;width:35px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;color:var(--red);font:800 18px/1 "Hiragino Mincho ProN",serif;transform:rotate(-8deg)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid #0b72c0;outline-offset:4px}
+#language{border:1px solid;padding:6px 14px;font-size:15px;font-weight:600;border-radius:3px}
+#language:hover{background:var(--ink);color:var(--paper)}
+.intro{padding:22px 3.4% 17px}
+p,h1,h2,figure,h3{margin:0}
+small,.ticket,footer{font-weight:650;font-size:13px;letter-spacing:.04em}
+small{color:var(--red)}
+h1,h2{font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:500;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,64px);letter-spacing:-.035em;margin:3px 0 10px}
+:lang(ja) h1{font-size:clamp(29px,4.8vw,54px);line-height:1.4;letter-spacing:0}
+#lede{font-size:17px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);padding:0 3.4%;gap:6px}
+nav button{background:#e9e4d6;text-align:left;padding:10px 14px 14px;font-size:17px;font-weight:650;line-height:1.28;border-top:5px solid var(--stripe)}
+nav span{display:block;font-size:13px;margin-bottom:5px;letter-spacing:.03em;font-weight:500}
+nav button:hover{background:#ded7c2}
+nav button[aria-pressed="true"]{background:var(--ink);color:white}
+nav button[aria-pressed="true"] span{color:var(--gold)}
+.trip{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);background:var(--ink);color:var(--paper);gap:0}
+.trip a{display:block;align-self:stretch;min-width:0}
+.trip img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:16/9}
+.text{height:100%;align-items:stretch;padding:8%;flex-direction:column;justify-content:center;gap:17px}
+.ticket{color:var(--gold);line-height:1.4}
+.ticket span:first-child{border:1px solid currentColor;padding:5px 8px}
+h2{font-size:clamp(33px,3.5vw,45px);letter-spacing:-.03em}
+#journey{font-size:17px;line-height:1.6}
+#stops{border-top:1px dashed #dce1c580;padding-top:15px;font-size:15px;font-weight:600}
+#stops b{display:inline-block;color:var(--gold);font-weight:600;padding:0 .2em}
+.compare{display:grid;grid-template-columns:1fr 1fr;padding:28px 3.4% 22px;gap:5%}
+h3{font-size:22px}
+strong{display:block;font-size:18px;color:var(--red);margin:2px 0 6px}
+aside{border-block:1px solid var(--rule);margin:0 3.4%;padding:16px 0;font-size:15px}
+footer{font-weight:500;letter-spacing:0;color:#525347;align-items:baseline}
+footer p{max-width:73ch}
+#edition{font-weight:650}#price{font-weight:700;color:var(--ink);padding:6px 10px;background:#f7d589;margin:9px 0}
+[hidden]{display:none!important}
+@media(max-width:950px){main{margin:0}nav button{font-size:15px;padding:9px}.text{padding:6%;gap:12px}#journey{font-size:16px}.trip{grid-template-columns:1.4fr 1fr}}
+@media(max-width:760px){.trip,.compare{grid-template-columns:1fr}.text{padding:22px 5%;gap:12px}.compare{gap:21px}nav{display:flex;flex-wrap:wrap;padding:0 3.4% 12px;gap:5px}
+nav button{flex:1 0 30%;font-size:15px}nav span{font-size:12px}h1{font-size:40px}header{padding-block:12px}
+footer{display:grid;gap:8px}#language{padding:8px;flex-shrink:0}.intro{padding-top:15px}#lede{font-size:16px}#stops{display:flex;flex-wrap:wrap;gap:3px 6px}}
+@media(max-width:405px){nav button{flex-basis:42%}.brand{font-size:16px}.seal{width:30px;height:30px;font-size:15px}h1{font-size:36px}h3{font-size:21px}strong{font-size:16px}}
+</style>
+<script defer src="Transfers.js"></script>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="seal" aria-hidden="true">旅</span>Next Station Japan</div><button id="language" lang="ja">日本語</button></header>
+<div class="intro"><small id="period"></small><h1 id="title"></h1><p id="lede"></p></div>
+<nav id="stations"></nav>
+<div class="trip">
+<a id="large"><img id="scene" width="1920" height="1080" alt=""></a>
+<section class="text" aria-live="polite" aria-atomic="true">
+<div class="ticket"><span id="number"></span><span id="access"></span></div>
+<h2 id="station"></h2><p id="journey"></p><p id="stops"></p>
+</section>
+</div>
+<div class="compare">
+<section><h3 id="demo"></h3><strong id="freeScope"></strong><p id="included"></p></section>
+<section><h3 id="game"></h3><p id="price" hidden></p><strong id="fullScope"></strong><p id="more"></p></section>
+</div>
+<aside id="copy"></aside>
+<footer><p id="limits"></p><div id="edition"></div></footer>
+<noscript>Open this local guide with JavaScript enabled. Please keep Transfers.js beside it.</noscript>
+</main>
+</body>
+</html>

@@ -57,6 +57,44 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void JournalAndDemoUseTheSameServiceUnitForLocalAndRapid()
+        {
+            // Match stems so a single stamp and a count of services can use
+            // different inflections. Keep physical line labels in the atlas.
+            string[] service={"service","运营路线","маршрут","servicio","serviço",
+                              "Verbindung","desserte","系統","połącz","운행 계통"};
+            Assert.That(service.Length,Is.EqualTo(Words.Codes.Length));
+            var lines=Translations("lines");
+            foreach(string key in new[]{"services","journalTip","newStamp","journeySample","journeyNetwork"})
+            {
+                var values=Translations(key);
+                for(int i=0;i<values.Length;i++)
+                {
+                    string context=key+" "+Words.Codes[i];
+                    Assert.That(values[i].IndexOf(service[i],StringComparison.OrdinalIgnoreCase),
+                        Is.GreaterThanOrEqualTo(0),context);
+                    if(key=="services")
+                        Assert.That(values[i],Is.Not.EqualTo(lines[i]),context);
+                }
+            }
+        }
+
+        [Test]
+        public void AccountChangeRecoveryPointsBackToTheSteamLibrary()
+        {
+            string[] library={"library","库","библиотек","biblioteca","biblioteca",
+                              "Bibliothek","bibliothèque","ライブラリ","bibliotek","라이브러리"};
+            var instructions=Translations("steamAccountChanged");
+            Assert.That(library.Length,Is.EqualTo(instructions.Length));
+            for(int i=0;i<instructions.Length;i++)
+            {
+                StringAssert.Contains("Steam",instructions[i],Words.Codes[i]);
+                Assert.That(instructions[i].IndexOf(library[i],StringComparison.OrdinalIgnoreCase),
+                    Is.GreaterThanOrEqualTo(0),Words.Codes[i]);
+            }
+        }
+
+        [Test]
         public void StampCopyIdentifiesThisDeviceAndDisclosesCloudSync()
         {
             string[] device={"this device","本机","этом устройстве","este dispositivo","neste dispositivo",

@@ -86,11 +86,12 @@ namespace Shiosai
 
         void OnGUI()
         {
-            if(!body || TakingPicture) return;
+            if(!body || TakingPicture && !SteamAccountLost) return;
             type??=new GUIStyle{padding=new RectOffset(),richText=false,clipping=TextClipping.Overflow};
             scale=Mathf.Min(Screen.width/1330f,Screen.height/820f);
             width=Screen.width/scale;
             height=Screen.height/scale;
+            if(SteamAccountNotice())return;
             BeginMenuPad();
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
             if(ViewingPlan)StationPlan();

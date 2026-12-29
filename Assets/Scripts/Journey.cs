@@ -300,6 +300,7 @@ namespace Shiosai
 
         void Update()
         {
+            if(SteamAccountExit())return;
             VideoTick();
             TickCompanion();
             float dt=Time.deltaTime;
@@ -378,6 +379,7 @@ namespace Shiosai
             if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
             if(InTokyo){ObserveTicket();ObserveFare();}
             TickNetwork();
+            if(SteamAccountLost)return;
             if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();
             if(online)
