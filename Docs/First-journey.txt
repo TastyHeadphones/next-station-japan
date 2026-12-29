@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.6.0
+Next Station Japan   /   Tokyo, October 1980   /   0.6.1
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -226,3 +226,13 @@ removes it from the album the next time you open it.
 
 Other passengers may appear in your pictures. Check with friends
 before sharing. The game never posts your photographs.
+
+
+If a companion misses the train
+
+Pair with P and start the same transfer ticket. One passenger can wait
+at the starting platform while the other boards. After the train leaves,
+take the next departure and meet on the platform for the second train.
+The first passenger should wait there. Look for both names on the same
+platform and board the onward service together. Each of you must get
+off at the last stop to earn your own stamp. No one needs to start over.

@@ -228,6 +228,50 @@ namespace Shiosai.Tests
             Assert.That(journal.Stamp(run),Is.False);
         }
 
+        [Test]
+        public void MeetingPointChangesOnlyWhenTheRapidDoorsClose()
+        {
+            Start(11);
+            ToHub();
+            var crossing=TokyoPresence.Describe(trip);
+            crossing.ticket=11;
+            Walk(-11.9f,trip.Kanda.Position.z);
+            var clock=trip.Line.Timetable;
+            double at=clock.Offset(trip.Index,trip.Direction)+5*clock.Interval;
+            trip.SyncTo(at+5);
+            Observe();
+            DepartureCue Read()=>CompanionDeparture.Read(trip,run,crossing);
+            Assert.That(Read(),Is.EqualTo(DepartureCue.WaitHere));
+            Board();
+            Assert.That(Read(),Is.EqualTo(DepartureCue.OnboardWait));
+            trip.SyncTo(at+trip.Dwell-1);
+            Observe();
+            Assert.That(Read(),Is.EqualTo(DepartureCue.FinishApart));
+        }
+
+        [Test]
+        public void WalkToAnOpenRapidInsteadOfMeetingAtTheDestination()
+        {
+            Start(11);
+            ToHub();
+            var rapid=new TokyoTrip(ticket.Second,ticket.SecondHub,ticket.SecondDirection);
+            var clock=rapid.Line.Timetable;
+            double at=clock.Offset(rapid.Index,rapid.Direction)+5*clock.Interval;
+            rapid.SyncTo(at+5);
+            Assert.That(rapid.Use(),Is.EqualTo(Action.Board));
+            var peer=TokyoPresence.Describe(rapid);
+            peer.ticket=11;
+            void Expect(double now,DepartureCue cue)
+            {
+                trip.SyncTo(now);
+                Observe();
+                Assert.That(CompanionDeparture.Read(trip,run,peer),Is.EqualTo(cue));
+            }
+            Expect(at+5,DepartureCue.Change);
+            Expect(at+rapid.Dwell-1,DepartureCue.FinishApart);
+            Expect(at+rapid.Dwell+1,DepartureCue.FinishApart);
+        }
+
         [TestCase(11,-1,"神田")]
         [TestCase(12,1,"四ツ谷")]
         public void BothOchanomizuCrossPlatformChangesEarnTheirStamp(int number,int island,string to)

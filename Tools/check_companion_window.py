@@ -47,6 +47,10 @@ def install_full_trip(work):
         if text.count(marker) != 1:
             raise RuntimeError("Unknown companion rehearsal")
         text = text.replace(marker, marker + addition)
+    marker = '            yield return Barrier("doors",true);'
+    if text.count(marker) != 1:
+        raise RuntimeError("Unexpected boarding checkpoint")
+    text = text.replace(marker, marker + "\n            if(MissDeparture){yield return SeparateLocals();yield break;}")
     if text.count("Time.realtimeSinceStartupAsDouble>225") != 1:
         raise RuntimeError("Unexpected companion trial duration")
     source.write_text(text.replace("Time.realtimeSinceStartupAsDouble>225", "Time.realtimeSinceStartupAsDouble>820"))
@@ -79,7 +83,10 @@ def main():
     parser.add_argument("--port", type=int, default=28432, help="Dedicated KCP loopback UDP port")
     parser.add_argument("--captures", type=Path, help="New directory to retain the paired views and translated ticket previews")
     parser.add_argument("--report", type=Path, help="New JSON report with state observations and image checksums")
+    parser.add_argument("--missed", action="store_true", help="Take consecutive locals and meet on track 4")
     args = parser.parse_args()
+    if args.missed:
+        args.complete = True
     if sys.platform != "darwin":
         parser.error("Run in a Mac desktop session")
     if not 1024 <= args.port <= 65535:
@@ -106,6 +113,8 @@ def main():
                    "--exe", exe, "--port", str(args.port), "--captures", args.captures or work / "Captures"]
         if args.complete:
             command.append("--complete")
+        if args.missed:
+            command.append("--missed")
         if args.report:
             command.extend(["--report", args.report])
         subprocess.run(command, check=True, timeout=865 if args.complete else 270)

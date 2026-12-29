@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.0 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.1 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,18 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Missed connections in 0.6.1
+
+agy and Claude each reviewed the same six full-size Mac frames independently. The brief, images and separate responses are in `Builds/MeetTest/Reviews/`. Both picked the [view from the platform](Reunion.jpg) with the companion in the open yellow doorway. Both saw value in a larger network, questioned whether shared travel would motivate two purchases and found no case for recurring billing. Keep the paper journey playable in the demo. Show a solo trip and a shared journey before testing what either is worth.
+
+| Risk | What the two players actually did | What remains open |
+| --- | --- | --- |
+| Aki’s rapid arrives while Ren is still on the local | Aki let it go. The pair boarded the following rapid together. | agy flagged the missing track number in the meeting card. Check whether a new player finds track 4 by the signs. |
+| Different distances after the doors close | At departure each camera can still see the other passenger. The images were captured separately as the train accelerated. | Claude questioned marker accuracy and passenger identity. Check both perspectives on separate machines, including delay and dropped packets. |
+| The pictures end before Kanda | The blind review set stopped at the wait. The [longer rehearsal](Companions.md#missed-departure-check) verifies the later shared ride and saved stamps. | Include the reunion and stamp in any public demonstration. A scripted success cannot establish that real pairs enjoy waiting. |
+
+Start with the [eight-pair pilot](Reunion.md). Stop on a safety issue. Below seven unaided passes, revise the instructions and observe new players. The reviewers also suggested a larger study. agy proposed at least 75% unaided completion and 40% listing shared travel as a leading reason to buy. Claude suggested checking trust in the marker in English and Japanese. Record elapsed real time separately from the accelerated clock. Decide the measures before recruiting. Keep a usability pass separate from private purchase intent, and both separate from actual sales.
 
 ### Window 3 in 0.6.0
 

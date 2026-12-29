@@ -16,6 +16,45 @@ namespace Shiosai.NetworkLab
             typeof(Journey).GetField("journalKey",PrivateField).SetValue(game,"TestTicket11."+role);
         }
 
+        bool MissDeparture=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-missed")>=0;
+
+        IEnumerator SeparateLocals()
+        {
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            double first=Trip.RunStart;
+            if(host)
+            {
+                Check(Trip.Use()==Action.Board,"leader boards first local");
+                Trip.Yaw=Trip.Side*90;
+            }
+            IEnumerator Read(string phase,DepartureCue expected)
+            {
+                yield return Until(()=>game.Connection==expected && Trip.Riding==host,phase+" guidance",7);
+                yield return CompanionView(phase,Page.Ride);
+                Check(game.Connection==expected && game.TicketRiders(11)==2 && game.CompanionStatus==CompanionState.Paired,
+                    "separate local cues "+phase);
+                Mark(role+".split."+phase,expected.ToString());
+                yield return Until(()=>Marked(other+".split."+phase),phase+" on both players",10);
+            }
+            yield return Read("open",host?DepartureCue.OnboardWait:DepartureCue.JoinTrain);
+            yield return Until(()=>Trip.Moving && Trip.Time>Trip.Dwell+3,"doors close with the other still outside",40);
+            yield return Read("missed",host?DepartureCue.Regroup:DepartureCue.NextService);
+            if(!host)
+            {
+                yield return Until(()=>Trip.Boarding && Trip.Prompt==Action.Board,"following local",160);
+                Check(Trip.Use()==Action.Board,"guest boards the following local");
+                Trip.Yaw=3;
+            }
+            double following=first+(host?0:Trip.Line.Timetable.Interval);
+            Check(System.Math.Abs(Trip.RunStart-following)<.05,"consecutive local services");
+            Mark(role+".split.departure",Trip.RunStart.ToString("F3",Invariant));
+            Mark(role+".split.interval",Trip.Line.Timetable.Interval.ToString("F3",Invariant));
+            yield return CompanionView("aboard",Page.Ride);
+            Mark(role+".pair.aboard","ticket="+game.CurrentTicket.Ticket.Ordinal+
+                " partner="+game.CompanionTicket+" page="+game.Page);
+        }
+
         IEnumerator FinishPairTrip(int id)
         {
             bool host=role=="host";
@@ -39,6 +78,17 @@ namespace Shiosai.NetworkLab
                     var peer=((IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game))[id];
                     var pose=(Pose)peer.GetType().GetField("Pose").GetValue(peer);
                     Check(pose.riding && TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),pose),"same rapid");
+                }
+                if(MissDeparture && phase=="rapid")
+                {
+                    Check(game.Connection==DepartureCue.Together,"reunited on the same train");
+                    Mark(role+".split.rapid",Trip.RunStart.ToString("F3",Invariant));
+                }
+                if(MissDeparture && phase=="crossing")
+                {
+                    yield return Until(()=>game.Connection is DepartureCue.WaitDoors or DepartureCue.Board,
+                        "reunited on platform",6);
+                    Mark(role+".split.rejoined",game.Connection.ToString());
                 }
                 yield return CompanionView(phase,Page.Ride);
                 string key=".finish."+phase;
@@ -65,13 +115,48 @@ namespace Shiosai.NetworkLab
                 yield return null;
             }
 
+            IEnumerator Waiting()
+            {
+                var cue=host?DepartureCue.WaitHere:DepartureCue.Regroup;
+                yield return Until(()=>Marked(other+".split.departure") && game.Connection==cue,
+                    "meeting point while one passenger waits",154);
+                Check(!game.CompanionVisible && Trip.Riding!=host && game.TicketRiders(11)==2,
+                    "no cross-station marker or position shortcut");
+                if(host)
+                {
+                    for(int i=1;i<Words.Codes.Length;i++)
+                    {
+                        typeof(Words).GetProperty("Current").SetValue(game.Text,i);
+                        yield return CompanionView("wait-"+Words.Codes[i],Page.Ride);
+                    }
+                    typeof(Words).GetProperty("Current").SetValue(game.Text,0);
+                }
+                yield return CompanionView("waiting",Page.Ride);
+                Mark(role+".split.waiting",cue.ToString());
+                yield return Until(()=>Marked(other+".split.waiting"),"other side of the meeting point",26);
+            }
+            if(MissDeparture && !host)yield return Waiting();
             yield return ExitAt("御茶ノ水",TransferPhase.LeaveFirst);
             Trip.Yaw=-66;
-            yield return Checkpoint("local",TransferPhase.Walk,"JB","御茶ノ水");
+            if(MissDeparture)
+            {
+                yield return Until(()=>game.Connection==DepartureCue.Change,"walk to other platform",6);
+                Check(ticket.Phase==TransferPhase.Walk && Trip.Line.Code=="JB" && journal.TicketCount==0 &&
+                    game.TicketRiders(11)==2 && Trip.Stop.Name=="御茶ノ水","independent first arrival");
+                yield return CompanionView("local",Page.Ride);
+                Mark(role+".finish.local","JB 御茶ノ水 Walk stamps=0");
+            }
+            else yield return Checkpoint("local",TransferPhase.Walk,"JB","御茶ノ水");
             var start=Trip.Kanda.Position;
             yield return RiverLeg(new Vector3(-11.9f,0,start.z),-90);
             Check(Trip.Direction==-1 && !ticket.WrongWay && Trip.DoorGap<1.38f,"eastbound track 4");
             Trip.Yaw=host?38:143;
+            if(MissDeparture && host)
+            {
+                yield return Waiting();
+                yield return Until(()=>game.CompanionVisible,"rider joins leader at the interchange",200);
+                yield return Until(()=>game.Connection!=DepartureCue.WaitHere,"both on track 4",34);
+            }
             yield return Checkpoint("crossing",TransferPhase.BoardSecond,"JC","御茶ノ水");
             if(host)
             {

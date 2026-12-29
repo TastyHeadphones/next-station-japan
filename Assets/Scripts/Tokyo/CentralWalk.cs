@@ -121,7 +121,7 @@ namespace Shiosai
             return result;
         }
 
-        static bool PlatformClear(TokyoLine line,int dir,TokyoLayout l,float x,float z,float y,float pad)
+        internal static bool PlatformClear(TokyoLine line,int dir,TokyoLayout l,float x,float z,float y,float pad)
         {
             if(Mathf.Abs(x)>l.Width*.5f-pad || Mathf.Abs(z)>line.HalfLength-pad)return false;
             float depth=Mathf.Abs(z)-l.Flight(z);
@@ -158,6 +158,11 @@ namespace Shiosai
             line!=null && p.stop<line.Count && Available(line,line.Stops[p.stop]) && !p.riding &&
             p.seat==-1 && p.direction is 1 or -1 && float.IsFinite(p.feet.sqrMagnitude) &&
             Mathf.Abs(p.yaw)<1000000 && Surface(line,p.direction,p.feet,InHall(line.Code=="M",p.feet));
+
+        // The descent to the national lines crosses the Marunouchi floor
+        // elevation inside the shaft. Height alone would count it as a deck.
+        internal static bool AtPlatform(TokyoLine line,Pose p)=>
+            !InHall(line.Code=="M",p.feet) && p.feet.y==Origin(line.Code=="M",p.direction,0).y;
 
         public bool Meet(Pose peer)
         {

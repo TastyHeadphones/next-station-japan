@@ -49,7 +49,11 @@ namespace Shiosai
         {
             Code=fields[0].Substring(1); Name=fields[1]; Roman=fields[2]; Colour=Convert.ToInt32(fields[3],16);
         }
-        public int Index(string station) => Stops.FindIndex(s=>s.Name==station);
+        public int Index(string station)
+        {
+            for(int i=0;i<Stops.Count;i++)if(Stops[i].Name==station)return i;
+            return -1;
+        }
         public int Connection(string name)
         {
             int exact=Index(name);
@@ -88,7 +92,11 @@ namespace Shiosai
     {
         public readonly List<TokyoLine> Lines=new();
         public readonly Dictionary<string,List<TokyoLine>> Transfers=new();
-        public TokyoLine Line(string id) => Lines.Find(l=>l.Code==id);
+        public TokyoLine Line(string id)
+        {
+            foreach(var line in Lines)if(line.Code==id)return line;
+            return null;
+        }
 
         // Preserve the lettering on each system, including distinct station names
         // for the same interchange. These links can include a walk outside the gates.

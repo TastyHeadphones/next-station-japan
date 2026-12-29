@@ -47,7 +47,8 @@ namespace Shiosai
         }
         public float TrainZ {get;private set;}
         internal const float HubDwell=43;
-        public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?HubDwell:31;
+        internal static float DwellAt(TokyoStop stop)=>stop.Name is "新宿" or "東京" or "大手町"?HubDwell:31;
+        public float Dwell => DwellAt(Stop);
         public int PlatformDirection {get;private set;}
         public int Side => SideAt(Stop,PlatformDirection);
         public int SideAt(TokyoStop s,int sign)=>AkasakaWalk.Available(Line,s)?AkasakaWalk.Side(Line.Code):KandaWalk.Available(Line,s)?

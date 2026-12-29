@@ -147,6 +147,21 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Invalid shared"):
                 release.managed_payload(path)
 
+    def test_complete_text_section_cannot_hide_short_or_overlapping_following_sections(self):
+        path = self.root / "Shiosai.dll"
+        raw = self.shared_image(path.name, "nsj-steam.txt") + bytes(1024)
+        struct.pack_into("<H", raw, 128+6, 3)
+        struct.pack_into("<8sIIII", raw, 376+40, b".rsrc", 512, 16384, 512, 1536)
+        struct.pack_into("<8sIIII", raw, 376+80, b".reloc", 512, 24576, 512, 2048)
+        path.write_bytes(raw)
+        release.managed_payload(path)
+        overlap = bytearray(raw)
+        struct.pack_into("<I", overlap, 376+80+20, 1536)
+        for damaged in (raw[:-1], raw[:1536], overlap):
+            path.write_bytes(damaged)
+            with self.assertRaisesRegex(release.Invalid, "Invalid shared"):
+                release.managed_payload(path)
+
     def player_metadata(self, data, version, target=19):
         (self.root / "ProjectSettings").mkdir(exist_ok=True)
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
@@ -177,7 +192,7 @@ class ReleaseChecks(unittest.TestCase):
                  "FizzySteamworks.dll", "Mirror.Transports.dll", "kcp2k.dll", "com.rlabrecque.steamworks.net.dll"]
         for name in names + ["mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"]:
             if not (managed / name).exists():
-                (managed / name).write_bytes(b"assembly")
+                (managed / name).write_bytes(self.shared_image(name) if name in release.SHARED_MANAGED else b"assembly")
         (data / "ScriptingAssemblies.json").write_text(json.dumps(dict(names=names, types=[16]*len(names))))
         (data / "RuntimeInitializeOnLoads.json").write_text(
             '{"root":[{"assemblyName":"Shiosai","nameSpace":"Mirror","className":"GeneratedNetworkCode",'
@@ -588,7 +603,7 @@ class ReleaseChecks(unittest.TestCase):
             args.command = "local"
             (data / "StreamingAssets/nsj-steam.txt").unlink()
             (data / "Managed/Shiosai.dll").write_bytes(
-                "-nsj-host -nsj-client -nsj-tokyo -nsj-offline".encode("utf-16-le"))
+                self.shared_image("Shiosai.dll", "-nsj-host -nsj-client -nsj-tokyo -nsj-offline"))
             index = data / "ScriptingAssemblies.json"
             original = json.loads(index.read_text())["names"]
             for name in ("kcp2k.dll", "Mirror.Transports.dll"):
@@ -599,7 +614,7 @@ class ReleaseChecks(unittest.TestCase):
                 with self.subTest(name=name), self.assertRaisesRegex(release.Invalid, "local multiplayer"):
                     release.stage(args)
                 self.assertFalse(args.out.exists())
-                path.write_bytes(b"assembly")
+                path.write_bytes(self.shared_image(name))
 
     def test_release_transport_stripping_can_match_across_both_players(self):
         with self.commercial_fixture() as (args, data):
@@ -658,7 +673,7 @@ class ReleaseChecks(unittest.TestCase):
             # The offline switch disables Steam for a no-access screen check.
             # It never enables the local KCP transport.
             code = "nsj-steam.txt -nsj-offline" + (" SteamPlaytest." if playtest else "")
-            assembly.write_bytes(release.DEMO_PREFIX if demo else code.encode("utf-16-le"))
+            assembly.write_bytes(self.shared_image(assembly.name, "OtemachiDemo" if demo else code))
             receipt = {
                 "appId": app, "platform": "Windows", "version": "0.4.1",
                 "unity": "6000.7.0f1", "assemblySha256": release.checksum(assembly)}
@@ -680,10 +695,79 @@ class ReleaseChecks(unittest.TestCase):
             args.command = "local"
             (data / "StreamingAssets/nsj-steam.txt").unlink()
             (data / "Managed/Shiosai.dll").write_bytes(
-                "-nsj-host -nsj-client -nsj-tokyo -nsj-offline".encode("utf-16-le"))
+                self.shared_image("Shiosai.dll", "-nsj-host -nsj-client -nsj-tokyo -nsj-offline"))
             with self.assertRaisesRegex(release.Invalid, "guide version.*0.4.1"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
+
+    def test_windows_only_playtest_rejects_short_modules_with_matching_receipt(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            receipt = args.builds / "Verification/SteamPlaytestWindows.json"
+            identity = json.loads(receipt.read_text())
+            for name in release.SHARED_MANAGED:
+                path = data / "Managed" / name
+                original = path.read_bytes()
+                path.write_bytes(original[:-1])
+                identity["assemblySha256"] = release.checksum(data / "Managed/Shiosai.dll")
+                receipt.write_text(json.dumps(identity))
+                with self.subTest(module=name), self.assertRaisesRegex(release.Invalid, "Invalid shared.*" + name):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+                path.write_bytes(original)
+
+    def test_edition_marker_in_trailer_is_not_a_playtest_player(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            path = data / "Managed/Shiosai.dll"
+            path.write_bytes(self.shared_image(path.name, "nsj-steam.txt") + release.PLAYTEST_PREFIX)
+            receipt = args.builds / "Verification/SteamPlaytestWindows.json"
+            receipt.write_text(json.dumps(dict(json.loads(receipt.read_text()), assemblySha256=release.checksum(path))))
+            with self.assertRaisesRegex(release.Invalid, "outside managed gameplay"):
+                release.stage(args)
+
+    def test_portable_qa_requires_silent_option_in_managed_payload(self):
+        import check_windows
+
+        with self.commercial_fixture(demo=True) as (args, data):
+            args.command = "demo"
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            path = data / "Managed/Shiosai.dll"
+            path.write_bytes(self.shared_image(path.name, "OtemachiDemo") + "-noaudio".encode("utf-16-le"))
+            release.stage(args)
+            digest = release.checksum(args.out / release.archive_name(release.WIN, True))
+            with self.assertRaisesRegex(release.Invalid, "Missing silent"):
+                check_windows.install(args.out, self.root / "broken", digest, {})
+
+    def test_windows_only_repacked_demo_rejected_before_portable_qa_launch(self):
+        import check_windows
+
+        with self.commercial_fixture(demo=True) as (args, data):
+            args.command = "demo"
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            code = data / "Managed/Shiosai.dll"
+            code.write_bytes(self.shared_image(code.name, "OtemachiDemo -noaudio"))
+            release.stage(args)
+            out = args.out
+            archive = release.archive_name(release.WIN, True)
+            manifest = out / "manifest.json"
+            meta = json.loads(manifest.read_text())
+            check_windows.install(out, self.root / "valid", meta["archives"][archive], {})
+            # Preserve all edition switches and refresh every hash as a
+            # packager would when reading an already-damaged player.
+            faulty = out / "content/Windows" / data.name / "Managed/Shiosai.dll"
+            faulty.write_bytes(faulty.read_bytes()[:-256])
+            self.assertIn(release.DEMO_PREFIX, faulty.read_bytes())
+            release.archive(out, release.WIN, demo=True, qa=True)
+            meta["files"] = release.hashes(out)
+            digest = release.checksum(out / archive)
+            meta["archives"][archive] = digest
+            manifest.write_text(json.dumps(meta))
+            (out / "SHA256SUMS").write_text(f"{digest}  {archive}\n")
+            with self.assertRaisesRegex(release.Invalid, "Invalid shared.*Shiosai.dll"):
+                release.verify(out)
+            report = {}
+            with self.assertRaisesRegex(release.Invalid, "Invalid shared.*Shiosai.dll"):
+                check_windows.install(out, self.root / "broken", digest, report)
+            self.assertFalse(report.get("packageVerified"))
 
     def test_rehashed_playtest_zip_with_stale_or_mixed_guide_is_invalid(self):
         with self.commercial_fixture(playtest=True) as (args, _):
@@ -919,7 +1003,7 @@ class ReleaseChecks(unittest.TestCase):
             for bad in ["nsj-steam.txt", "SteamPlaytest.", "nsj-steam.txt SteamPlaytest",
                         *["nsj-steam.txt SteamPlaytest. " + flag for flag in
                           ("OtemachiDemo", "-nsj-client", "-nsj-host", "-nsj-tokyo", "-nsj-lab", "-nsj-retry-file")]]:
-                code.write_bytes(bad.encode("utf-16-le"))
+                code.write_bytes(self.shared_image(code.name, bad))
                 receipt.write_text(json.dumps(dict(identity, assemblySha256=release.checksum(code))))
                 with self.subTest(bad=bad), self.assertRaisesRegex(release.Invalid, "NSJ_|lab|retry"):
                     release.stage(args)
@@ -970,7 +1054,7 @@ class ReleaseChecks(unittest.TestCase):
             for path, bad, reason in [
                 (out / "scripts/app_preview.vdf", b"Preview 0", "SteamPipe instructions"),
                 (player / "StreamingAssets/nsj-steam.txt", b"90000", "App ID mismatch"),
-                (player / "Managed/Shiosai.dll", "nsj-steam.txt".encode("utf-16-le"), "NSJ_STEAM_PLAYTEST"),
+                (player / "Managed/Shiosai.dll", self.shared_image("Shiosai.dll", "nsj-steam.txt"), "NSJ_STEAM_PLAYTEST"),
             ]:
                 original = path.read_bytes()
                 path.write_bytes(bad)
@@ -1072,11 +1156,11 @@ class ReleaseChecks(unittest.TestCase):
                 (marker, b"90000", "App ID mismatch"),
                 (marker, b"", "Missing or empty"),
                 (receipt, json.dumps(dict(report, appId="90000")).encode(), "receipt mismatch"),
-                (code, "nsj-steam.txt".encode("utf-16-le"), "NSJ_OTEMACHI_DEMO"),
-                (code, release.DEMO_PREFIX + b"other build", "receipt mismatch"),
-                (code, release.DEMO_PREFIX + "nsj-steam.txt".encode("utf-16-le"), "NSJ_STEAM_RELEASE"),
-                (code, release.DEMO_PREFIX + "-nsj-host".encode("utf-16-le"), "NSJ_STEAM_RELEASE"),
-                (code, release.DEMO_PREFIX + "-nsj-lab".encode("utf-16-le"), "Network lab"),
+                (code, self.shared_image(code.name, "nsj-steam.txt"), "NSJ_OTEMACHI_DEMO"),
+                (code, self.shared_image(code.name, "OtemachiDemo other build"), "receipt mismatch"),
+                (code, self.shared_image(code.name, "OtemachiDemo nsj-steam.txt"), "NSJ_STEAM_RELEASE"),
+                (code, self.shared_image(code.name, "OtemachiDemo -nsj-host"), "NSJ_STEAM_RELEASE"),
+                (code, self.shared_image(code.name, "OtemachiDemo -nsj-lab"), "Network lab"),
                 (data.parent / "Demo-journey.txt", b"guide", "Outdated player guide"),
             ]:
                 original = path.read_bytes()
@@ -1148,39 +1232,36 @@ class ReleaseChecks(unittest.TestCase):
             data = self.root / (release.GAME + "_Data")
             (data / "Managed").mkdir(parents=True)
             (data / "StreamingAssets").mkdir()
-            for name in ("Managed/Shiosai.dll", "Managed/Mirror.dll", "Managed/FizzySteamworks.dll",
-                         "Managed/com.rlabrecque.steamworks.net.dll", "globalgamemanagers", "level0",
-                         "resources.assets", "boot.config"):
-                (data / name).write_bytes(b"placeholder")
+            (data / "boot.config").write_bytes(b"placeholder")
             self.player_metadata(data, "1.0")
             marker = data / "StreamingAssets/nsj-steam.txt"
             marker.write_text("480")
             with self.assertRaises(release.Invalid):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
             marker.write_text("90000")
-            (data / "Managed/Shiosai.dll").write_bytes("nsj-steam.txt-nsj-client".encode("utf-16-le"))
+            mixed = data / "Managed/Shiosai.dll"
+            mixed.write_bytes(self.shared_image(mixed.name, "nsj-steam.txt-nsj-client"))
             with self.assertRaisesRegex(release.Invalid, "NSJ_STEAM_RELEASE"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
-            (data / "Managed/Shiosai.dll").write_bytes("nsj-steam.txt".encode("utf-16-le"))
+            mixed.write_bytes(self.shared_image(mixed.name, "nsj-steam.txt"))
             receipt = {"appId": "90000", "platform": "Windows", "version": "1.0", "unity": "6000.7.0f1",
                        "assemblySha256": release.checksum(data / "Managed/Shiosai.dll")}
             (self.root / "SteamWindows.json").write_text(json.dumps(receipt))
             release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
-            (data / "Managed/Shiosai.dll").write_bytes("nsj-steam.txt different build".encode("utf-16-le"))
+            mixed.write_bytes(self.shared_image(mixed.name, "nsj-steam.txt different build"))
             with self.assertRaisesRegex(release.Invalid, "receipt mismatch"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
-            mixed = data / "Managed/Shiosai.dll"
-            mixed.write_bytes("nsj-steam.txt OtemachiDemo".encode("utf-16-le"))
+            mixed.write_bytes(self.shared_image(mixed.name, "nsj-steam.txt OtemachiDemo"))
             receipt["assemblySha256"] = release.checksum(mixed)
             (self.root / "SteamWindows.json").write_text(json.dumps(receipt))
             with self.assertRaisesRegex(release.Invalid, "NSJ_OTEMACHI_DEMO"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
             marker.unlink()
             for identity in ["nsj-steam.txt", "-nsj-host", "-nsj-host-nsj-client-nsj-tokyo-nsj-lab"]:
-                mixed.write_bytes(identity.encode("utf-16-le"))
+                mixed.write_bytes(self.shared_image(mixed.name, identity))
                 with self.assertRaisesRegex(release.Invalid, "offline|lab"):
                     release.validate_player(self.root, "Windows", None, self.root, "1.0")
-            mixed.write_bytes("-nsj-host-nsj-client-nsj-tokyo".encode("utf-16-le"))
+            mixed.write_bytes(self.shared_image(mixed.name, "-nsj-host-nsj-client-nsj-tokyo"))
             release.validate_player(self.root, "Windows", None, self.root, "1.0")
 
     def test_qa_archives_have_only_the_generated_silent_launcher(self):
@@ -1365,11 +1446,9 @@ class ReleaseChecks(unittest.TestCase):
                 f'<test-suite type="Assembly" name="{assembly}"><test-case result="Passed"/></test-suite></test-run>')
         data = base / (release.GAME + "_Data")
         (data / "Managed").mkdir(parents=True)
-        for name in ("Managed/Mirror.dll", "Managed/FizzySteamworks.dll", "Managed/com.rlabrecque.steamworks.net.dll",
-                     "globalgamemanagers", "level0", "resources.assets", "boot.config"):
-            (data / name).write_bytes(b"placeholder")
+        (data / "boot.config").write_bytes(b"placeholder")
         code = data / "Managed/Shiosai.dll"
-        code.write_bytes(release.DEMO_PREFIX)
+        code.write_bytes(self.shared_image(code.name, "OtemachiDemo"))
         (self.root / "Licenses").mkdir()
         (self.root / "ProjectSettings").mkdir()
         (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.0")
@@ -1393,11 +1472,11 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
             args.out = self.root / "Rejected"
             for invalid in ("Local", "OtemachiDemo-nsj-host", "OtemachiDemo-nsj-client", "OtemachiDemo-nsj-steam.txt"):
-                code.write_bytes(invalid.encode("utf-16-le"))
+                code.write_bytes(self.shared_image(code.name, invalid))
                 with self.assertRaisesRegex(release.Invalid, "NSJ_OTEMACHI_DEMO|offline"):
                     release.stage(args)
                 self.assertFalse(args.out.exists())
-            code.write_bytes(release.DEMO_PREFIX)
+            code.write_bytes(self.shared_image(code.name, "OtemachiDemo"))
             guide.write_text("full version")
             with self.assertRaisesRegex(release.Invalid, "Outdated player guide"):
                 release.stage(args)
@@ -1415,7 +1494,7 @@ class ReleaseChecks(unittest.TestCase):
         (data / "Managed").mkdir(parents=True)
         (data / "StreamingAssets").mkdir()
         self.player_metadata(data, "1.0")
-        (data / "Managed/Shiosai.dll").write_bytes("nsj-steam.txt".encode("utf-16-le"))
+        (data / "Managed/Shiosai.dll").write_bytes(self.shared_image("Shiosai.dll", "nsj-steam.txt"))
         (data / "StreamingAssets/nsj-steam.txt").write_bytes(b"90000")
         content = self.root / "content/Windows/game"
         content.write_bytes(b"original")

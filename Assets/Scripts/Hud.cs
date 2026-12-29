@@ -266,8 +266,11 @@ namespace Shiosai
 
         void Banner(string text)
         {
-            Box(width*.5f-245,49,490,56,Navy,.94f,14);
-            Center(text,width*.5f-228,49,456,56,18);
+            // An active transfer ticket occupies the top centre, including
+            // its rider count. Keep the station call readable underneath.
+            float y=InTokyo && TicketActive && !recording && !ReadingMap && noticeUntil<=Time.unscaledTime?155:49;
+            Box(width*.5f-245,y,490,56,Navy,.94f,14);
+            Center(text,width*.5f-228,y,456,56,18);
         }
         partial void LobbyHud(float x,float y);
         partial void NetworkHud();

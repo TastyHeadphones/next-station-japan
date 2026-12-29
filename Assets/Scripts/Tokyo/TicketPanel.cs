@@ -203,6 +203,14 @@ namespace Shiosai
                 detail=Trip.Riding?L("leave"):Trip.Transfer==null?"R   "+L("reverse"):
                     Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"   "+L("ticketOpposite");
             }
+            // A waiting companion may let an entire train pass. Avoid
+            // telling them to board while the other panel says to wait.
+            if(!run.WrongWay && !Trip.Riding && Connection==DepartureCue.WaitHere)
+            {
+                action=L("pairHold");
+                target="";
+                detail=Route(l)+"   →   "+Towards(l,0,run.NextDirection);
+            }
             float x=width*.5f-245;
             Box(x,26,490,94,Charcoal,.89f,5);
             Box(x+12,38,67,70,Linen,1,3);
@@ -212,7 +220,11 @@ namespace Shiosai
             Write(action+"    "+target,x+95,35,377,36,21,run.WrongWay?Brass:Linen,true);
             Write(detail,x+95,72,377,33,17,Brass);
             int riders=TicketRiders(t.Ordinal);
-            if(riders>1)Center(L("ticketRiders")+"   "+riders,x+6,121,478,30,16,Linen);
+            if(riders>1)
+            {
+                Box(x+102,121,286,30,Charcoal,.9f,4);
+                Center(L("ticketRiders")+"   "+riders,x+109,121,272,30,16,Linen);
+            }
         }
     }
 }

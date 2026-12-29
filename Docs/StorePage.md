@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.6.0 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.6.1 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -62,7 +62,7 @@ Insert before the reconstruction paragraph only after both journeys pass the Ste
 
 > **Meet on the platform**
 >
-> Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
+> Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. On a shared Tokyo transfer ticket, the two of you can follow directions to meet again if one misses the train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
 
 ## Demo and wishlist invitation
 

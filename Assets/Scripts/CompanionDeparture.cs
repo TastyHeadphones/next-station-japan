@@ -1,0 +1,169 @@
+using System;
+using UnityEngine;
+using static Shiosai.DepartureCue;
+
+namespace Shiosai
+{
+    public enum DepartureCue
+    {
+        None, Together, ApproachDoor, Board, JoinTrain, WaitDoors, OnboardWait,
+        NextService, Change, WaitHere, Regroup, GetOff, FinishApart
+    }
+
+    // A local reading of two passengers' existing poses. No commands to move,
+    // extra position messages, saved pair state or changes to train times.
+    public static class CompanionDeparture
+    {
+        enum Where { Unknown, Start, FirstTrain, Changing, Onward, SecondTrain }
+        static Where Locate(TransferTicket route,Pose p,double now)
+        {
+            var n=route.First.Network;
+            var line=TokyoPresence.Line(n,p);
+            if(line==null || p.stop>=line.Count)return Where.Unknown;
+            if(!p.riding)
+            {
+                if(line==route.First && p.stop==route.Origin)
+                    return Journey.AtTicketStart(route,p)?Where.Start:Where.Unknown;
+                if(line==route.Second && p.stop==route.SecondHub &&
+                    p.direction==route.SecondDirection && TokyoPresence.OnPlatform(n,p))return Where.Onward;
+                return line.Stops[p.stop].Name==route.First.Stops[route.FirstHub].Name?
+                    Where.Changing:Where.Unknown;
+            }
+            bool OnLeg(TokyoLine leg,int start,int end,int direction)
+            {
+                if(line!=leg || (p.stop-start)*direction<0 || (end-p.stop)*direction<0)return false;
+                if(p.stop==end)
+                {
+                    if(now-p.arrival>=TokyoTrip.DwellAt(line.Stops[end]))return false;
+                    if(line.Neighbour(end,direction)<0)direction=-direction;
+                }
+                return p.direction==direction;
+            }
+            if(OnLeg(route.First,route.Origin,route.FirstHub,route.FirstDirection))return Where.FirstTrain;
+            if(OnLeg(route.Second,route.SecondHub,route.Destination,route.SecondDirection))return Where.SecondTrain;
+            return Where.Unknown;
+        }
+
+        // Two consecutive position updates can straddle a station. Compare the
+        // actual train's arrival at the start of this leg, even at a turnback.
+        static double OriginTime(TransferTicket route,bool second,Pose p)
+        {
+            var line=second?route.Second:route.First;
+            int from=second?route.SecondHub:route.Origin;
+            int sign=second?route.SecondDirection:route.FirstDirection;
+            double value=p.arrival;
+            for(int i=from;i!=p.stop;i+=sign)value-=line.Timetable.Duration(i,sign);
+            return value;
+        }
+
+        static DepartureCue AtDoors(TokyoTrip t,bool otherAboard,bool catchingUp)
+        {
+            if(!t.Boarding)return catchingUp?NextService:WaitDoors;
+            if(t.Prompt!=Action.Board)return ApproachDoor;
+            return otherAboard?JoinTrain:Board;
+        }
+
+        public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer)
+        {
+            if(trip==null || !trip.Shared || run==null || run.WrongWay ||
+                run.Phase is TransferPhase.Complete or TransferPhase.Interrupted ||
+                peer.ticket!=run.Ticket.Ordinal || !TokyoPresence.Valid(trip.Line.Network,peer,trip.SyncSeconds))
+                return None;
+            var route=run.Ticket;
+            var me=TokyoPresence.Describe(trip);
+            var here=Locate(route,me,trip.SyncSeconds);
+            var there=Locate(route,peer,trip.SyncSeconds);
+            if(here==Where.Unknown || there==Where.Unknown)return None;
+            if(here==Where.Start || here==Where.Onward)
+            {
+                bool first=here==Where.Start;
+                if(!first && there is Where.Start or Where.FirstTrain or Where.Changing)return WaitHere;
+                if(here==there)return AtDoors(trip,false,false);
+                bool aboard=there==(first?Where.FirstTrain:Where.SecondTrain);
+                if(aboard && trip.Boarding && TokyoPresence.SameTrain(me,peer))return AtDoors(trip,true,false);
+                return AtDoors(trip,false,true);
+            }
+            if(here==Where.Changing)
+            {
+                if(there!=Where.SecondTrain)return Change;
+                // Crossing the island while the companion boards is normal.
+                // Only switch the meeting point when that train has closed.
+                float elapsed=(float)(trip.SyncSeconds-peer.arrival);
+                bool open=peer.stop==route.SecondHub && TokyoTrip.DoorsAt(elapsed,
+                    TokyoTrip.DwellAt(route.Second.Stops[route.SecondHub]))>.97f;
+                return open?Change:FinishApart;
+            }
+            if(run.Phase is TransferPhase.LeaveFirst or TransferPhase.LeaveSecond)return GetOff;
+            bool second=here==Where.SecondTrain;
+            if(second && there==Where.Changing && trip.Index==route.SecondHub && trip.Boarding)
+                return OnboardWait;
+            if(here==there && Math.Abs(OriginTime(route,second,me)-OriginTime(route,second,peer))<.2)
+                return Together;
+            if(trip.Boarding && there==(second?Where.Onward:Where.Start) && TokyoPresence.SameTrain(me,peer))
+                return OnboardWait;
+            return second || there==Where.SecondTrain?FinishApart:Regroup;
+        }
+    }
+
+    public sealed partial class Journey
+    {
+        // Never infer or display a connection from a previous companion.
+        public DepartureCue Connection
+        {
+            get
+            {
+                var p=Partner;
+                if(!InTokyo || !TicketActive || companion.State!=CompanionState.Paired ||
+                   !CompanionAllowed(p) || !CompanionFresh(p) || Time.unscaledTime-p.SeenAt>=1.5f)
+                    return None;
+                return CompanionDeparture.Read(Trip,CurrentTicket,p.Pose);
+            }
+        }
+
+        void DepartureBoard(DepartureCue cue,float x,float y)
+        {
+            var run=CurrentTicket;
+            var t=run.Ticket;
+            bool finish=cue==FinishApart || run.Phase is TransferPhase.RideSecond or TransferPhase.LeaveSecond ||
+                cue==NextService && run.Phase==TransferPhase.BoardSecond;
+            bool second=run.Phase is TransferPhase.Walk or TransferPhase.BoardSecond || finish;
+            var line=second?t.Second:t.First;
+            bool timetable=cue is WaitDoors or NextService or Board or JoinTrain or ApproachDoor or OnboardWait;
+            string station=Call(t.Second.Stops[finish?t.Destination:t.SecondHub]);
+            string key=cue switch
+            {
+                Together=>"pairAboard", JoinTrain=>"pairJoin", ApproachDoor=>"pairDoor", Board=>"board",
+                WaitDoors=>"pairReady", OnboardWait=>"pairOutside", NextService=>"pairNext",
+                GetOff=>"leave",_=>"pairMeet"
+            };
+            string act=L(key);
+            if(cue is Board or JoinTrain)act=(UnityEngine.InputSystem.Gamepad.current==null?"E":"A")+"    "+act;
+            string via=Route(t.Second)+"   →   "+Towards(t.Second,t.SecondHub,t.SecondDirection);
+            string detail=cue switch
+            {
+                Together=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
+                NextService=>Route(line)+"    /    "+L("ticketRide")+"   "+station,
+                WaitHere or Change or Regroup=>station+"    /    "+via,
+                FinishApart or GetOff=>station,
+                _=>Route(line)+"   →   "+Towards(line,Trip.Index,Trip.Direction)
+            };
+            if(cue==Regroup && !finish || cue==Change)line=t.Second;
+            int ink=cue is Together or Board or JoinTrain or WaitDoors?Mint:Brass;
+            Box(x,y,321,75,Charcoal,.95f,5);
+            Box(x,y+8,4,59,line.Colour);
+            Write(act,x+14,y+4,timetable?222:294,34,18,ink,true);
+            Write(detail,x+14,y+37,294,29,16,Linen);
+            if(!timetable)return;
+            // After the doors shut, count down to the next service even
+            // during the final seconds before this one starts moving.
+            bool next=cue==NextService && !Trip.Moving && Trip.Time>Trip.Dwell*.5f;
+            float remaining=next?(float)line.Timetable.Interval-Trip.Time:Trip.Remaining;
+            string time=Seconds(remaining);
+            Box(x+242,y+9,68,27,0x27383a,1,3);
+            Center(time,x+244,y+8,64,29,15,Linen);
+            float fraction=Trip.Moving || next?remaining/Mathf.Max(1,(float)line.Timetable.Interval-Trip.Dwell):
+                Trip.Remaining/Trip.Dwell;
+            Box(x+10,y+72,301*Mathf.Clamp01(fraction),3,line.Colour);
+        }
+    }
+}

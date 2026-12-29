@@ -83,6 +83,27 @@ namespace Shiosai
                 && p.feet.y>=0 && p.feet.y<=4.01f;
         }
 
+        // Classify an already shared pose only. A walker's validation does
+        // not depend on the timetable, even when a train is approaching.
+        public static bool OnPlatform(TokyoNetwork n,Pose p)
+        {
+            if(n==null || p.riding || !Valid(n,p,0))return false;
+            var line=Line(n,p);
+            var stop=line.Stops[p.stop];
+            if(stop.Name=="大手町")return OtemachiWalk.AtPlatform(n,p);
+            if(CentralWalk.Available(line,stop))return CentralWalk.AtPlatform(line,p);
+            if(ShinjukuWalk.Available(line,stop))return ShinjukuWalk.RiderFrame(line,p.direction,p.feet).y==0;
+            if(AkasakaWalk.Available(line,stop))return p.feet.y==AkasakaWalk.Origin(line.Code,p.direction).y;
+            if(p.feet.y!=0)return false;
+            if(KandaWalk.Available(line,stop))return true;
+
+            // Ordinary stops report train-relative metres. Reuse the same
+            // stair enclosures, kiosk and columns as the standard platforms.
+            var layout=TokyoLayout.At(line,stop);
+            float across=Mathf.Abs(p.feet.x)-(1.62f+layout.Width*.5f);
+            return CentralWalk.PlatformClear(line,p.direction,layout,across,p.feet.z,0,.29f);
+        }
+
         public static bool SameTrain(Pose a,Pose b) =>
             a.route==b.route && a.stop==b.stop && a.direction==b.direction &&
             Math.Abs(a.arrival-b.arrival)<.2;

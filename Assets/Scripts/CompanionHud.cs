@@ -38,7 +38,14 @@ namespace Shiosai
                 Box(x,y+74,321*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),3,ink);
                 return;
             }
-            string cue=PairCue(p);
+            if(!CompanionFresh(p))
+            {
+                Write(L("pairSignal"),x+15,y+37,290,32,16,Brass);
+                return;
+            }
+            var departure=Connection;
+            if(departure!=DepartureCue.None)DepartureBoard(departure,x,y+81);
+            string cue=departure==DepartureCue.None?PairCue(p):null;
             if(cue!=null)
             {
                 Box(x,y+81,321,37,Charcoal,.95f,5);
@@ -62,7 +69,7 @@ namespace Shiosai
             Vector3 point=View.WorldToViewportPoint(p.Display+Vector3.up*(p.Pose.seat>=0?1.55f:1.98f));
             if(point.z<.2f || point.x<.02f || point.x>.98f || point.y<.03f || point.y>.97f)return;
             float center=point.x*width,top=(1-point.y)*height;
-            if(top<155 || top>height-130 || top<266 && (center<548 || center>width-449))return;
+            if(top<155 || top>height-130 || top<314 && (center<548 || center>width-449))return;
             float left=Mathf.Clamp(center-99,10,width-208);
             Box(left,top-35,198,32,Charcoal,.91f,5);
             Center(p.Info.name,left+9,top-35,180,32,16,Mint);

@@ -251,3 +251,11 @@ paperLost|Ticket expired|车票已失效|Срок билета истёк|Billet
 paperExtra|Optional walk|可选步行路线|По желанию|Paseo opcional|Caminhada opcional|Optionaler Fußweg|Détour facultatif|自由参加|Opcjonalny spacer|선택 산책
 paperVia|Tokyo on the Ogikubo train|乘荻洼方向列车到东京|До Токио на поезде в Огикубо|A Tokio en el tren hacia Ogikubo|Para Tóquio no trem para Ogikubo|Nach Tokio mit dem Zug Richtung Ogikubo|Tokyo par le train direction Ogikubo|荻窪方面の電車で東京へ|Do Tokio pociągiem w stronę Ogikubo|오기쿠보 방면 열차로 도쿄까지
 paperSkip|Board now, skip window|直接上车，不去窗口|Сесть сразу, минуя кассу|Subir sin pasar por taquilla|Embarcar sem ir à bilheteria|Ohne Schalter einsteigen|Monter sans passer au guichet|窓口に寄らず乗車|Wsiądź bez wizyty w kasie|매표 창구를 건너뛰고 승차
+pairJoin|Join your companion|和同伴一起上车|К спутнику в поезд|Sube con tu acompañante|Embarque com sua dupla|Mit einsteigen|Rejoignez votre ami|同行者の電車に乗る|Wsiądź do osoby z pary|동행과 함께 승차
+pairDoor|Walk to an open door|走到打开的车门前|Подойдите к открытой двери|Acércate a una puerta abierta|Vá até uma porta aberta|Zur offenen Tür gehen|Approchez-vous d’une porte ouverte|開いているドアへ|Podejdź do otwartych drzwi|열린 문으로 이동
+pairReady|Both on the platform|两人都已到站台|Оба на платформе|Ambos en el andén|Ambos na plataforma|Beide am Bahnsteig|Tous les deux sur le quai|二人ともホームに到着|Obie osoby na peronie|두 사람 모두 승강장에 도착
+pairOutside|Companion on platform|同伴还在站台|Спутник на платформе|Tu acompañante está en el andén|Sua dupla está na plataforma|Begleitung am Bahnsteig|Votre ami est sur le quai|同行者はホームにいます|Druga osoba jest na peronie|동행은 승강장에 있어요
+pairNext|Take the next train|乘下一班车|Садитесь на следующий поезд|Toma el siguiente tren|Pegue o próximo trem|Nächsten Zug nehmen|Prenez le prochain train|次の電車に乗る|Wsiądź do następnego pociągu|다음 열차에 승차
+pairMeet|Meet your companion at|会合地点|Место встречи|Punto de encuentro|Ponto de encontro|Treffpunkt|Point de rencontre|待ち合わせ場所|Miejsce spotkania|만날 곳
+pairHold|Wait here for your companion|在此等候同伴|Дождитесь спутника здесь|Espera aquí a tu acompañante|Espere sua dupla aqui|Hier auf Begleitung warten|Attendez votre ami ici|ここで同行者を待つ|Zaczekaj tu na drugą osobę|여기서 동행을 기다리세요
+pairSignal|Waiting for an update|正在等待更新|Ждём обновления|Esperando datos|Aguardando atualização|Warte auf Aktualisierung|En attente de nouvelles|更新待ち|Czekanie na aktualizację|정보 갱신 대기 중

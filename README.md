@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.6.0 is a local test build.** Walk to [ticket window 3](Docs/Otemachi.md#one-stop-with-a-paper-ticket), pick up a paper ticket and ride one stop to Tokyo. Both local editions include this trip. You can still walk between all four lines without visiting the window.
+**0.6.1 is a local test build.** Walk to [ticket window 3](Docs/Otemachi.md#one-stop-with-a-paper-ticket), pick up a paper ticket and ride one stop to Tokyo. Both local editions include this trip. You can still walk between all four lines without visiting the window.
 
 ![The clerk at window 3 with a paper fare for Tokyo in the Mac build](Docs/Window.jpg)
 
@@ -10,7 +10,9 @@ In a Tokyo group, press **P** to [meet at the first platform](Docs/Companions.md
 
 ![A postcard of Ōtemachi, printed by the Mac player with a red station seal](Docs/Postcard.jpg)
 
-The local gallery in `Builds/CounterTest/Review.html` has a silent 24-second film, the ticket journey in the Mac player, the counter prompt in ten languages, verification reports and both local editions. On this Mac, use `Builds/CounterTest/Start-silent.command` to start offline with audio disabled.
+If one of you misses the train on ticket **11**, follow the [meeting instructions](Docs/Companions.md#if-one-of-you-misses-the-train) to track 4 at 御茶ノ水 Ochanomizu. Take the next rapid together to 神田 Kanda. The gallery in `Builds/MeetTest/Review.html` shows both views, ten languages and the local builds. On this Mac, open `Builds/MeetTest/Start-silent.command` to play offline with audio disabled.
+
+![Ren waits outside as Aki boards the local at Suidōbashi in the Mac player](Docs/Reunion.jpg)
 
 [Walk between the four lines](Docs/Otemachi.md) or [watch the commuters](Docs/StationCrowds.md) pass through the gates, board a train and cross the station.
 
@@ -246,7 +248,7 @@ Run the [capacity test](Docs/RoomTest.md) with `--capacity --hold 10 --report To
 
 In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku, the Ōchanomizu national railway station, the Tokyo M–JO interchange or Akasaka-mitsuke this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. If you are on a ticket, joining someone’s location requires confirmation. Choose **Travel companion** to find each other without ending your trip. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit.
 
-Version **0.6.0 uses protocol 17**. A host can wait up to four seconds for Steam to confirm a newly connected passenger’s lobby membership. Two connections can wait at once. They have no access to the ride while waiting. Steam invitations check the destination before displaying a prompt and again on acceptance. Everyone needs the same build. The three-player rehearsal checks that the guest sees the host open the Marunouchi guide and put it away while staying seated. The guest can block and restore both the reader and the guide in the reflection layer.
+Version **0.6.1 uses protocol 17**. A host can wait up to four seconds for Steam to confirm a newly connected passenger’s lobby membership. Two connections can wait at once. They have no access to the ride while waiting. Steam invitations check the destination before displaying a prompt and again on acceptance. Everyone needs the same build. The three-player rehearsal checks that the guest sees the host open the Marunouchi guide and put it away while staying seated. The guest can block and restore both the reader and the guide in the reflection layer.
 
 A separate test player runs a three-process rehearsal over loopback. The lab uses UDP 27831 by default. For simultaneous rehearsals give each command its own free UDP port with `--port`, for example `--port 28421`. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -329,9 +331,9 @@ do
 done
 ```
 
-The 541 Edit Mode tests cover all sixteen transfers, wrong trains, interrupted walks, signs, journal merging and both networks. Route checks include rides from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names and the Ōtemachi walking circuit. Other tests cover delayed lobby confirmation, crowd paths, escalator foot placement, network updates, [two-way pose visibility](Assets/Tests/EditMode/RidePosePrivacyTests.cs), companion consent, seat conflicts, valid reading poses, voice capture and relay settings.
+The 557 Edit Mode tests cover all sixteen transfers, wrong trains, interrupted walks, signs, journal merging and both networks. Route checks include rides from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names and the Ōtemachi walking circuit. Other tests cover delayed lobby confirmation, crowd paths, escalator foot placement, network updates, [two-way pose visibility](Assets/Tests/EditMode/RidePosePrivacyTests.cs), companion consent, seat conflicts, valid reading poses, voice capture and relay settings.
 
-The 42 Play Mode tests exercise the scenes, including the Sōbu curve, short daylight interval on the subway, Tōzai underpass, Shiosai gates, camera, seating, graphics and passenger appearance. The [passenger tests](Docs/Motion.md) check ground contact at a sprint, posture on the bench, palms against the paper, foot placement on the steps and camera clearance under signs. The [window tests](Assets/Tests/PlayMode/SaloonReflectionTests.cs) check the live image and the weather mask along an entire train. The pocket guide tests use a virtual keyboard and controller to check the page selection, camera, seat and ticket. The silent launch test checks the saved sound preference, voice state and absence of audio sources through both worlds. Long rides use simulated time.
+The 43 Play Mode tests exercise the scenes, including the Sōbu curve, short daylight interval on the subway, Tōzai underpass, Shiosai gates, camera, seating, graphics and passenger appearance. The [passenger tests](Docs/Motion.md) check ground contact at a sprint, posture on the bench, palms against the paper, foot placement on the steps and camera clearance under signs. The [window tests](Assets/Tests/PlayMode/SaloonReflectionTests.cs) check the live image and the weather mask along an entire train. The pocket guide tests use a virtual keyboard and controller to check the page selection, camera, seat and ticket. The silent launch test checks the saved sound preference, voice state and absence of audio sources through both worlds. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -379,9 +381,9 @@ The [Mac builder](Docs/SteamDeployment.md#mac-language-resources-and-signing-ord
 
 The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. For a group rehearsal use the [separate Steam Playtest](Docs/SteamPlaytest.md). Both friends need the same Playtest build. The [full game workflow](Docs/SteamDeployment.md) has its own app identity. Record real-account checks in the [offline scorecard](Tools/SteamReadiness.html) using its [guide](Docs/SteamReadiness.md).
 
-Version **0.6.0** passed 541 Edit Mode and 42 Play Mode tests in Unity 6000.7.0f1, plus 57 packaging tests, 11 local multiplayer tool tests, 9 loopback relay tests, 6 installer checks and 22 tests of the Windows QA tool. The full game and offline demo built for Windows x64 and Apple silicon with zero errors and zero warnings. The extracted Mac players started silently with Metal and passed ad hoc signature checks. Windows execution and target hardware performance remain unverified.
+Version **0.6.1** passed 557 Edit Mode and 43 Play Mode tests in Unity 6000.7.0f1, plus 62 packaging tests, 11 local multiplayer tool tests, 9 loopback relay tests, 8 missed-connection checks, 6 installer checks and 22 tests of the Windows QA tool. The full game and offline demo built for Windows x64 and Apple silicon with zero errors and zero warnings. The extracted Mac players started silently with Metal and passed ad hoc signature checks. Windows execution and target hardware performance remain unverified.
 
-The [Windows kits](Docs/WindowsQA.md) contain a portable test for each archive. The [camera checks](Docs/Focus.md#desktop-builds) include a pixel comparison and a check of the packaged graphics resources. The current local ZIPs are under `Builds/CounterTest/Packages/` and `Builds/CounterDemo/Packages/`. The [release checklist](Docs/Launch.md#whats-available-locally) lists file names and evidence. These build outputs stay outside Git. See the [offline upgrade rehearsal](Docs/InstallRehearsal.md) and the [price worksheet](Tools/Revenue.html#paid) for the next private test.
+The [Windows kits](Docs/WindowsQA.md) contain a portable test for each archive. The [camera checks](Docs/Focus.md#desktop-builds) include a pixel comparison and a check of the packaged graphics resources. The current local ZIPs are under `Builds/MeetTest/Packages/` and `Builds/MeetDemo/Packages/`. The [release checklist](Docs/Launch.md#whats-available-locally) lists file names and evidence. These build outputs stay outside Git. See the [offline upgrade rehearsal](Docs/InstallRehearsal.md) and the [price worksheet](Tools/Revenue.html#paid) for the next private test.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. Each full room refused the extra guest, then admitted that same guest after a departure. Neither run logged an invalid KCP send. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

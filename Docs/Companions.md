@@ -10,7 +10,7 @@ Two people can agree to see each other’s direction and distance during a group
 2. Press **P** or click the **right stick**. You can also choose **Travel together → Travel companion**. Select one person from the list, check their name and location, then choose **Invite**. Up to five eligible people appear on each page.
 3. Your friend sees a request. They have 30 seconds to open the same panel and choose **Accept invitation** or **Decline**. You can cancel while waiting. After a decline, give them time to decide whether to invite you back.
 4. Choose **Continue**. The coloured dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is measured in a straight line. Watch for **Above you** or **Below you** in the transfer halls. Use stairs and bridges to change levels or platforms. Follow signs when a pillar, wall or train blocks the view.
-5. Try waving with **G** or the left bumper. Board the same service and walk toward the same carriage. If one person misses the train, agree on the next meeting point with **Q** or the right bumper. When the game can no longer put you in the same scene, the display switches to their last fresh station or journey description. A missing update replaces that location with an ellipsis after four seconds.
+5. Try waving with **G** or the left bumper. Board the same service and walk toward the same carriage. Follow the [meeting instructions](#if-one-of-you-misses-the-train) if you are on the same Tokyo ticket. Otherwise use **Q** or the right bumper to agree where to meet. When the game can no longer put you in the same scene, the display switches to their last fresh station or journey description. A missing update replaces that location with an ellipsis after four seconds.
 6. Open **Travel companion** and select **Stop sharing** to remove the marker for both players. Your train, seat, ticket and earned stamps stay with you.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
@@ -29,11 +29,26 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![The host's view of the open doors and the guest at Suidōbashi](BoardTogether.png)
 
-The shortcut uses the last received position. A player who boards, changes direction or leaves the starting platform disables the open confirmation once the update arrives. If the other player returns, reopen the preview. Both can still choose journeys independently with **K**. If a train leaves, agree where to meet using **Q**. Menus leave the shared clock running. An update may arrive too late to prevent a missed train.
+The shortcut uses the last received position. A player who boards, changes direction or leaves the starting platform disables the open confirmation once the update arrives. If the other player returns, reopen the preview. Both can still choose journeys independently with **K**. Menus leave the shared clock running. An update may arrive too late to prevent a missed train.
 
 The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing route number and pose. There is no additional position stream. Pairing alone never changes a ticket. A preview is bound to the passenger, current pairing, route and local trip. A route change, loss of consent or four seconds without a fresh pose prevents its use. Each transfer starts at the published origin, even if the guide has walked down the platform. The game tries to leave space by the same door when both positions coincide. It does not reserve a place.
 
 [Scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) check all 16 default starting points, doorway distance, cancellation, revocation, stale poses, boarding during confirmation and changes from one ticket to another and back. The [seat tests](../Assets/Tests/EditMode/SeatAttemptTests.cs) cover a separate problem. A refusal delayed in transit can no longer dislodge someone who already stood up and tried the same seat again.
+
+### If one of you misses the train
+
+On the same transfer ticket, each of you gets directions under your companion’s name. The clock follows the trains, including while you read a menu. Neither passenger can hold the doors.
+
+| On ticket 11 | First passenger | Second passenger |
+| --- | --- | --- |
+| Yellow local at 水道橋 Suidōbashi | Board and look back through the doors. Check who is still outside. | If the doors are open, move close and press **E** or **A** to join. |
+| After the train leaves | Ride one stop to 御茶ノ水 Ochanomizu. Get off and cross the island. | Take the following local in the same direction. Ride one stop. |
+| On track 4 | Wait by the orange signs for the rapid toward Tokyo. Let a train go by if necessary. | Leave the local and walk across to the rapid. Follow the station signs and your companion’s marker. |
+| On the rapid | Check **On the same train** and get off at 神田 Kanda. | Check the same message and get off at Kanda. Open **K** on each machine to see the stamps. |
+
+If you miss the rapid too, continue to the destination independently. Use the station signs if you lose the marker. A companion can always go elsewhere or stop sharing. There is no automatic boarding, teleporter or shared reward.
+
+The [guide](../Assets/Scripts/CompanionDeparture.cs) checks the two poses against the timetable on each machine. A service is identified by its scheduled arrival at the start of the leg, including when the two clients briefly show different stops. Only a valid pose on the same ticket that arrived less than 1.5 seconds ago can give boarding instructions. The general location display has a separate four-second limit. These cues use the current pairing and existing data. They add no network messages, permanent pairing or location log.
 
 ### Keeping the ticket
 
@@ -73,6 +88,21 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+
+### Missed departure check
+
+The optional Mac trial uses two temporary players, two private test journals, a shared railway clock and local KCP. Both players run with the mixer disabled. Choose fresh output names.
+
+```sh
+python3 -B Tools/check_companion_window.py --missed --captures /tmp/nsj-reunion-views --report /tmp/nsj-reunion.json
+python3 -B Tools/check_reunion_test.py
+```
+
+The [trial](../Tools/PairTripProbe.cs) starts with a declined invitation and checks blocking, a changed offer and a new agreement. The guest then deliberately misses the first local. The pair ride separately, walk to the rapid platform at different times and board together. No station selection, position reset or clock skip is used after the shared start. The [report checker](../Tools/check_journey.py) compares service times, event order, both stamps and both journal reloads. The [negative tests](../Tools/check_reunion_test.py) include invalid times, reversed events and a mismatched rapid.
+
+In the local 0.6.1 run the two local services were 126.547 seconds apart. Their common rapid had a timetable timestamp of 1272.277 seconds. Both people earned one new ticket 11 stamp. See `Builds/MeetTest/Verification/Reunion.json` and `Builds/MeetTest/Review.html`. The 54 images cover 18 paired views plus nine additional translations each of the offer and the wait. The images follow each person’s progress. They do not establish simultaneous rendering or performance over the internet.
+
+For separate people on separate machines use the [observation worksheet](Reunion.md). Do not count automated trials as customers or human participants.
 
 ### Full journey in 0.5.9
 

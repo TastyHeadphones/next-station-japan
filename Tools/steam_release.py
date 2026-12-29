@@ -479,7 +479,17 @@ def managed_payload(path):
         require(raw[:2] == b"MZ" and raw[pe:pe+6] == b"PE\0\0L\x01" and
                 raw[opt:opt+2] == b"\x0b\x01" and word(opt+92) >= 15, problem)
         text = opt + struct.unpack_from("<H", raw, pe+20)[0]
-        require(raw[text:text+8] == b".text\0\0\0", problem)
+        count = struct.unpack_from("<H", raw, pe+6)[0]
+        require(1 <= count <= 96 and raw[text:text+8] == b".text\0\0\0", problem)
+        # A short copy may contain intact IL but only part of the resources
+        # or relocations. Every declared on-disk section needs to be present.
+        table_end = text + 40*count
+        end = table_end
+        for section in range(text, table_end, 40):
+            length, offset = struct.unpack_from("<II", raw, section+16)
+            if length:
+                require(end <= offset <= len(raw)-length, problem)
+                end = offset + length
         rva, size, start = struct.unpack_from("<III", raw, text+12)
         cli = start + word(opt+96+14*8) - rva
         require(text+40 <= start <= cli <= start+size-72 and start+size <= len(raw)
@@ -513,15 +523,22 @@ def managed_payload(path):
         raise Invalid(problem) from exc
 
 
-def check_paired_players(content):
-    windows = player_data(content / WIN, WIN) / "Managed"
-    mac = player_data(content / MAC, MAC) / "Managed"
+def managed_modules(data):
+    """Validate each player independently, including Windows-only and portable QA."""
+    directory = data / "Managed"
+    return {name: managed_payload(directory / name) for name in SHARED_MANAGED
+            if name not in LOCAL_TRANSPORT or (directory / name).exists()}
+
+
+def check_paired_players(content, modules=None):
+    if modules is None:
+        modules = {p: managed_modules(player_data(content / p, p)) for p in (WIN, MAC)}
+    windows, mac = modules[WIN], modules[MAC]
     for name in SHARED_MANAGED:
         # KCP is compiled out of Steam and demo launch paths. Allow stripping
         # on both sides. Full local QA always requires it in check_edition.
-        if name in LOCAL_TRANSPORT and not (windows / name).exists() and not (mac / name).exists():
-            continue
-        require(managed_payload(windows / name) == managed_payload(mac / name),
+        require((name in windows) == (name in mac), f"Missing or empty shared transport {name} in one desktop player")
+        require(windows.get(name) == mac.get(name),
                 f"Windows and macOS have different {name} gameplay or network code. Rebuild both targets together.")
 
 
@@ -678,11 +695,14 @@ def check_edition(data, platform, app_id, demo, playtest):
                 f"Unexpected {platform} StreamingAssets contents or Steam identity")
     # In Mono builds the edition-specific PlayerPrefs prefixes are UTF-16 literals.
     # Check the runtime even if someone copied a guide and ID from another build.
-    code = nonempty(data / "Managed/Shiosai.dll").read_bytes()
+    modules = managed_modules(data)
+    code = (data / "Managed/Shiosai.dll").read_bytes()
     require((DEMO_PREFIX in code) == demo, f"{platform} NSJ_OTEMACHI_DEMO mismatch")
     require((PLAYTEST_PREFIX in code) == playtest, f"{platform} NSJ_STEAM_PLAYTEST mismatch")
-    runtime_steam_check = "nsj-steam.txt".encode("utf-16-le") in code
-    local_flags = [flag.encode("utf-16-le") in code for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
+    runtime_marker = "nsj-steam.txt".encode("utf-16-le")
+    local_markers = [flag.encode("utf-16-le") for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
+    runtime_steam_check = runtime_marker in code
+    local_flags = [flag in code for flag in local_markers]
     require("-nsj-lab".encode("utf-16-le") not in code, "Network lab driver in player")
     require(not (app_id or demo) or "-nsj-retry-file".encode("utf-16-le") not in code,
             "Unexpected local transport retry switch")
@@ -699,6 +719,12 @@ def check_edition(data, platform, app_id, demo, playtest):
             registered = json.loads((data / "ScriptingAssemblies.json").read_text(encoding="utf-8"))["names"]
             require(set(LOCAL_TRANSPORT).issubset(registered),
                     f"Missing {platform} local multiplayer transport registration")
+    # Keep rejecting forbidden literals anywhere in the file. A required
+    # marker must also occur in the loaded IL or metadata, not just a trailer.
+    require(all(tag not in code or tag in modules["Shiosai.dll"]
+                for tag in (DEMO_PREFIX, PLAYTEST_PREFIX, runtime_marker, *local_markers)),
+            f"{platform} edition marker outside managed gameplay payload")
+    return modules
 
 
 def steam_scripts(folder, app_id, depots, version, upload=False, demo=False, playtest=False):
@@ -917,15 +943,16 @@ def verify(out, reviewed_preview=None):
     check_packaged_guides(content, platforms, edition, metadata["version"])
     # Recheck the runtime against the declared edition even if someone
     # recomputed the file hashes after copying a different player.
+    modules = {}
     for platform in platforms:
         base = content / platform
         data = player_data(base, platform)
         engine = player_identity(data, platform, metadata["version"], packaged=True)
         if platform == WIN:
             check_windows(base, engine)
-        check_edition(data, platform, app, demo, playtest)
+        modules[platform] = check_edition(data, platform, app, demo, playtest)
     if MAC in platforms:
-        check_paired_players(content)
+        check_paired_players(content, modules)
     archives = {archive_name(p, demo, playtest) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
             "Wrong, missing or unexpected ZIP archives")

@@ -71,15 +71,19 @@ def verify_png(path, companion=False):
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
-def save_views(root, destination, case="platform", complete=False):
+def save_views(root, destination, case="platform", complete=False, missed=False):
     source = root / "views"
     companion = case == "companion"
     phases = COMPANION_VIEWS if companion else PLATFORM_PHASES
-    if complete:
+    if complete or missed:
         phases = phases + FINISH_VIEWS
+    if missed:
+        phases += ("open", "missed", "waiting")
     expected = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
     if companion:
         expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
+    if missed:
+        expected.update(f"wait-{code}-host.png" for code in TICKET_LANGUAGES)
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
@@ -269,7 +273,83 @@ def verify_platform(steps, views=False):
                 raise RuntimeError(f"Unexpected {key}: {evidence!r} ({error})") from error
 
 
-def verify_companion(steps, complete=False):
+def verify_reunion(steps):
+    """Check timetable values and the independent observation clock separately."""
+    if not isinstance(steps, dict):
+        raise RuntimeError("Missing reunion observations")
+
+    def event(key):
+        mark = steps.get(key)
+        if not isinstance(mark, dict) or not isinstance(mark.get("value"), str) or not mark["value"].strip():
+            raise RuntimeError(f"Missing reunion observation {key}")
+        elapsed = mark.get("seconds")
+        if type(elapsed) not in (int, float) or not 0 <= elapsed < math.inf:
+            raise RuntimeError(f"Invalid observation time for {key}")
+        return mark
+
+    def value(role, phase):
+        return event(f"{role}.split.{phase}")["value"]
+
+    def number(role, phase):
+        try:
+            v = float(value(role, phase))
+        except ValueError as error:
+            raise RuntimeError(f"Invalid {role} timetable value {phase}") from error
+        if not math.isfinite(v):
+            raise RuntimeError(f"Invalid {role} timetable value {phase}")
+        return v
+
+    def ordered(*keys):
+        # Mark files are discovered in batches every 120 ms. Adjacent marks
+        # can tie or appear slightly reversed during the same directory scan.
+        latest = 0
+        for key in keys:
+            elapsed = event(key)["seconds"]
+            if elapsed + .15 < latest:
+                raise RuntimeError(f"Out-of-order reunion observation {key}")
+            latest = max(latest, elapsed)
+
+    for role, expected in (("host", ("OnboardWait", "Regroup", "WaitHere")),
+                           ("guest", ("JoinTrain", "NextService", "Regroup"))):
+        if tuple(value(role, phase) for phase in ("open", "missed", "waiting")) != expected:
+            raise RuntimeError(f"Inconsistent catch-up directions for {role}")
+        if value(role, "rejoined") not in ("Board", "WaitDoors"):
+            raise RuntimeError(f"Wrong onward platform for {role}")
+        # The leader waits after leaving the local. The other passenger
+        # reports the meeting point from inside the following local.
+        middle = ("finish.local", "split.waiting")
+        if role == "guest":
+            middle = middle[::-1]
+        phases = ("pair.doors", "split.open", "split.missed", "split.departure",
+                  "split.interval", "pair.aboard", *middle, "split.rejoined", "finish.crossing")
+        ordered(*(f"{role}.{phase}" for phase in phases), "rapid.open", f"{role}.split.rapid",
+                f"{role}.finish.rapid", f"{role}.finish.stamp", f"{role}.journal")
+
+    ordered("host.split.open", "guest.split.missed", "host.split.departure")
+    ordered("guest.split.open", "host.split.missed", "guest.split.departure")
+    ordered("guest.split.departure", "host.split.waiting", "guest.finish.local", "host.split.rejoined")
+    if event("rapid.open")["value"] != "ok":
+        raise RuntimeError("No confirmed onward boarding window")
+    if event("host.split.departure")["seconds"] >= event("guest.split.departure")["seconds"]:
+        raise RuntimeError("No separation between the two local departures")
+
+    interval = number("host", "interval")
+    if not 0 < interval == number("guest", "interval"):
+        raise RuntimeError("Different timetables")
+    first, following = number("host", "departure"), number("guest", "departure")
+    if following <= first or abs(following - first - interval) > .01:
+        raise RuntimeError("Did not take consecutive trains")
+    rapid = (number("host", "rapid"), number("guest", "rapid"))
+    if min(rapid) <= following:
+        raise RuntimeError("Onward service must follow both local trains")
+    if abs(rapid[0] - rapid[1]) > .01:
+        raise RuntimeError("Different onward services")
+
+
+def verify_companion(steps, complete=False, missed=False):
+    if missed:
+        complete = True
+        verify_reunion(steps)
     try:
         ids = [int(steps[role + ".ready"]["value"]) for role in ("host", "guest")]
     except (ValueError, KeyError) as error:
@@ -364,7 +444,8 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False):
+def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False):
+    complete = complete or missed
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
     if views and case not in ("platform", "companion"):
@@ -389,6 +470,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
         if case in ("tickets", "west", "river", "central", "akasaka", "platform", "companion"):
             flags.append(f"-nsj-{case}")
+        if missed:
+            flags.append("-nsj-missed")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
         if crash:
@@ -464,7 +547,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 if done and case == "platform":
                     verify_platform(steps, views)
                 if done and case == "companion":
-                    verify_companion(steps, complete)
+                    verify_companion(steps, complete, missed)
                     if relay is not None:
                         relay.verify()
             elif case == "shiosai-swap":
@@ -529,7 +612,10 @@ def main():
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
+    parser.add_argument("--missed", action="store_true", help="Verify a missed first departure and subsequent reunion")
     args = parser.parse_args()
+    if args.missed:
+        args.complete = True
     if not 1024 <= args.port <= 65535:
         parser.error("Lab port must be between 1024 and 65535")
     if args.complete and (args.case != "companion" or not args.captures):
@@ -550,13 +636,15 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         relay = CompanionRelay(args.port) if args.impaired else None
-        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete)
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete, missed=args.missed)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
             report["relay"] = relay.summary()
+        if args.missed:
+            report["missedDeparture"] = True
         if args.captures:
-            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete)
+            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed)
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

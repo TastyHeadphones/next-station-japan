@@ -7,10 +7,12 @@ Use a trusted **local full QA** or **offline demo** build. This check needs Pyth
 Run this from the repository root. Replace the example package directory with the current candidate from [Steam deployment](SteamDeployment.md). Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/CounterTest/Packages --kit Builds/WindowsQA --report Builds/WindowsPackage.json
+python3 -B Tools/check_windows.py --packages Builds/MeetTest/Packages --kit Builds/WindowsQA --report Builds/WindowsPackage.json
 ```
 
 For the demo, choose the demo package directory and different output names. The command leaves both players closed. It matches the Windows ZIP and every extracted file against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+
+The Windows checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. The silent and offline switches must be present in the validated code.
 
 Copy the kit to the test PC through a trusted channel. Retain the builder’s JSON with the release records and give the tester the `zipSha256` value separately. The digest binds the test to one archive. It does not establish who supplied the scripts.
 

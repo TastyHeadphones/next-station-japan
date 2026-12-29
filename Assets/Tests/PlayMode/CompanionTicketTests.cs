@@ -156,6 +156,49 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator GuidanceNeedsFreshConsentAndTheSameJourney()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            Setup();
+            try
+            {
+                var t=routes[10];
+                Field("railEpoch").SetValue(game,t.First.Timetable.Offset(t.Origin,t.FirstDirection)+5-game.Clock);
+                Publish(11);
+                Assert.That(game.OpenCompanions() && game.ViewCompanionTicket(11) && game.StartTogether());
+                void Visible(bool expected)=>Assert.That(game.Connection,
+                    Is.EqualTo(expected?DepartureCue.Board:DepartureCue.None));
+                Visible(true);
+                rider.GetType().GetField("SeenAt").SetValue(rider,Time.unscaledTime-1.6f);
+                Visible(false);
+                Publish(11);
+                Visible(true);
+                foreach(string name in new[]{"Blocked","Muted"})
+                {
+                    var flag=rider.GetType().GetField(name);
+                    flag.SetValue(rider,true);
+                    Visible(false);
+                    flag.SetValue(rider,false);
+                    Visible(true);
+                }
+                Publish(2);
+                Visible(false);
+                Publish(11);
+                Visible(true);
+                Field("textEnabled").SetValue(game,false);
+                Visible(false);
+                Field("textEnabled").SetValue(game,true);
+                Visible(true);
+                pair.Clear();
+                Visible(false);
+                game.Forget(17);
+                Visible(false);
+            }
+            finally { Finish(); }
+        }
+
+        [UnityTest]
         public IEnumerator BoardingDuringThePreviewClosesTheShortcutEvenIfTheyStepBackOff()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

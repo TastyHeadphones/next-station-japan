@@ -79,11 +79,10 @@ def install(packages, root, pinned, report):
     data = release.player_data(base, WIN)
     engine = release.player_identity(data, WIN, version, packaged=True)
     release.check_windows(base, engine)
-    release.check_edition(data, WIN, None, demo, False)
+    code = release.check_edition(data, WIN, None, demo, False)["Shiosai.dll"]
     require({p.name for p in base.glob("*-journey.txt")} == {release.guide_name(demo, False)},
             "Wrong player guide")
     gameplay = data / "Managed/Shiosai.dll"
-    code = gameplay.read_bytes()
     require("-noaudio".encode("utf-16-le") in code and
             (demo or "-nsj-offline".encode("utf-16-le") in code), "Missing silent or offline player option")
     report.update(engine=engine, gameplaySha256=release.checksum(gameplay), packageVerified=True)

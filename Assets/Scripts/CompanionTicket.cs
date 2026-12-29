@@ -37,11 +37,7 @@ namespace Shiosai
         {
             if(t==null || p.riding || p.stop!=t.Origin || p.direction!=t.FirstDirection ||
                 TokyoPresence.Line(t.First.Network,p)!=t.First)return false;
-            var station=t.First.Stops[t.Origin];
-            if(station.Name=="大手町")return OtemachiWalk.AtPlatform(t.First.Network,p);
-            if(CentralWalk.Available(t.First,station))
-                return Mathf.Abs(CentralWalk.RiderFrame(t.First,p.direction,p.feet).y)<.001f;
-            return Mathf.Abs(p.feet.y)<.001f;
+            return TokyoPresence.OnPlatform(t.First.Network,p);
         }
 
         public bool ViewCompanionTicket(int ordinal)
@@ -116,15 +112,9 @@ namespace Shiosai
             var own=TicketActive?CurrentTicket.Ticket:null;
             if(n!=0 && n!=own?.Ordinal)return L("pairView")+"   "+Serial(n);
             if(own==null)return null;
-            var local=TokyoPresence.Describe(Trip);
-            if(n!=0 && p.Pose.riding && Trip.Riding && TokyoPresence.SameTrain(local,p.Pose))
-                return Serial(n)+"   /   "+L("pairAboard");
-            if(!AtTicketStart(own,local))return null;
-            if(n==0)return Serial(own.Ordinal)+"   /   "+L("pairWait");
-            if(!AtTicketStart(own,p.Pose) && !(p.Pose.riding && TokyoPresence.SameTrain(local,p.Pose)))return null;
-            bool pad=UnityEngine.InputSystem.Gamepad.current!=null;
-            if(Trip.Prompt==Action.Board)return (pad?"A":"E")+"    "+L("pairBoard");
-            return Trip.Boarding?L("pairBoard"):(pad?"LB":"G")+"   "+L("wave")+"     /     "+L("wait");
+            if(n!=0 || CurrentTicket.Phase!=TransferPhase.BoardFirst ||
+               !AtTicketStart(own,TokyoPresence.Describe(Trip)))return null;
+            return Serial(own.Ordinal)+"   /   "+L("pairWait");
         }
 
         void PairedOptions(Peer p,float x,float y,bool armed)
