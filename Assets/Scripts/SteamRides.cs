@@ -32,7 +32,13 @@ namespace Shiosai
         readonly List<NetworkConnectionToClient> revoked=new();
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
-        bool pendingRemoval,invitedJoin;
+        bool pendingRemoval,invitedJoin,fullNotice;
+        bool? invitedWorld;
+        readonly RideRetry retryRide=new();
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+        string retryFile;
+        double retryCheck;
+#endif
         CSteamID lobby,joining,invited,inviter;
         RideSession net;
         SteamLobbyLog steamLog;
@@ -47,7 +53,11 @@ namespace Shiosai
         public int PeerCount=>peers.Count;
         bool InLobby=>lobby!=CSteamID.Nil;
         bool HasInvitation=>invited!=CSteamID.Nil;
+#if NSJ_STEAM_PLAYTEST
+        string BuildTag=>SteamLobbyPolicy.Build("playtest-"+Application.version,RailClock.Protocol);
+#else
         string BuildTag=>SteamLobbyPolicy.Build(Application.version,RailClock.Protocol);
+#endif
 
         string Arg(string flag)
         {
@@ -58,6 +68,13 @@ namespace Shiosai
         partial void InitNetwork()
         {
             arguments=Environment.GetCommandLineArgs();
+#if NSJ_STEAM_PLAYTEST
+#if !NSJ_STEAM_RELEASE || NSJ_OTEMACHI_DEMO || NSJ_NETWORK_LAB
+#error Steam Playtest requires the isolated multiplayer release target.
+#endif
+            // Never read the base game's offline journal on a failed test launch.
+            profilePrefix="SteamPlaytest.Guest.";
+#endif
 #if NSJ_OTEMACHI_DEMO
             profilePrefix="OtemachiDemo";
             localTest=false;
@@ -75,11 +92,15 @@ namespace Shiosai
                 if(!steam)return;
 #if NSJ_STEAM_RELEASE
                 string path=Path.Combine(Application.streamingAssetsPath,"nsj-steam.txt");
-                if(!SteamLobbyPolicy.ReleaseAppMatches(File.ReadAllBytes(path),SteamUtils.GetAppID().m_AppId))
+                bool valid=SteamLobbyPolicy.ReleaseAppMatches(File.ReadAllBytes(path),SteamUtils.GetAppID().m_AppId);
+#if NSJ_STEAM_PLAYTEST
+                valid=valid && SteamApps.BIsSubscribed();
+#endif
+                if(!valid)
                 {
                     SteamAPI.Shutdown();
                     steam=false;
-                    Debug.LogWarning("Steam application mismatch. Continuing offline.");
+                    Debug.LogWarning("Steam application mismatch. Network features disabled.");
                     return;
                 }
 #endif
@@ -90,7 +111,7 @@ namespace Shiosai
             {
                 if(steam)SteamAPI.Shutdown();
                 steam=false;
-                Debug.LogWarning("Steam unavailable. Continuing offline.");
+                Debug.LogWarning("Steam unavailable. Network features disabled.");
                 return;
             }
             ulong owner=SteamUser.GetSteamID().m_SteamID;
@@ -101,7 +122,11 @@ namespace Shiosai
                 return;
             }
             uint app=SteamUtils.GetAppID().m_AppId;
+#if NSJ_STEAM_PLAYTEST
+            string prefix="SteamPlaytest."+app.ToString(CultureInfo.InvariantCulture)+".";
+#else
             string prefix=app is 0 or 480?"SteamTest."+app.ToString(CultureInfo.InvariantCulture)+".":"Steam.";
+#endif
             profilePrefix=prefix+owner.ToString(CultureInfo.InvariantCulture)+".";
             if(app!=0 && app!=480)
                 progress=new CloudProgress(new SteamCache(),owner,app,SaveMergedProgress,Debug.LogWarning);
@@ -178,16 +203,34 @@ namespace Shiosai
             {
                 TokyoLobby=Array.IndexOf(arguments,"-nsj-tokyo")>=0;
                 string address=Arg("-nsj-client");
-                PrepareRide(address==null);
-                room.Enter(Stage.Connecting,Time.unscaledTimeAsDouble);
-                if(address==null)net.StartHost();
-                else {net.networkAddress=address;net.StartClient();}
+                if(address==null)
+                {
+                    PrepareRide(true);
+                    room.Enter(Stage.Connecting,Time.unscaledTimeAsDouble);
+                    net.StartHost();
+                }
+                else
+                {
+                    if(Application.isBatchMode && address=="127.0.0.1")retryFile=Arg("-nsj-retry-file");
+                    JoinLocal(address);
+                }
                 return;
             }
 #endif
             if(ulong.TryParse(Arg("+connect_lobby"),NumberStyles.None,CultureInfo.InvariantCulture,out ulong id))
                 OfferInvitation(new CSteamID(id),CSteamID.Nil);
         }
+
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+        void JoinLocal(string address)
+        {
+            Show(Page.Together);
+            TokyoLobby=Array.IndexOf(arguments,"-nsj-tokyo")>=0;
+            room.Enter(Stage.Connecting,Time.unscaledTimeAsDouble);
+            net.networkAddress=address;
+            net.StartClient();
+        }
+#endif
 
         string RideModeLabel(bool tokyo)=>tokyo?"Tokyo 1980":L("route");
         string LobbyDescription(CSteamID id)
@@ -199,6 +242,10 @@ namespace Shiosai
             return RideModeLabel(tokyo)+"    "+code+"    "+count+"/"+SteamLobbyPolicy.Capacity;
         }
 
+        bool? InvitationWorld(CSteamID id)=>SteamLobbyPolicy.InviteMode(
+            SteamMatchmaking.GetLobbyData(id,"line"),SteamMatchmaking.GetLobbyData(id,"build"),
+            BuildTag,SteamMatchmaking.GetLobbyData(id,"mode"));
+
         string InvitationDescription
         {
             get
@@ -206,7 +253,7 @@ namespace Shiosai
                 if(!HasInvitation)return "";
                 string who=inviter==CSteamID.Nil?"Steam":
                     PassengerName(Filter(SteamFriends.GetFriendPersonaName(inviter),inviter.m_SteamID,true));
-                return SteamMatchmaking.GetLobbyData(invited,"line")==SteamLobbyPolicy.Tag?
+                return InvitationWorld(invited).HasValue?
                     who+"    "+LobbyDescription(invited):who;
             }
         }
@@ -247,6 +294,7 @@ namespace Shiosai
             string tag=SteamMatchmaking.GetLobbyData(target,"line");
             if(!string.IsNullOrEmpty(tag) && (tag!=SteamLobbyPolicy.Tag || SteamMatchmaking.GetLobbyData(target,"build")!=BuildTag))
             {
+                matches.Clear();
                 status="incompatible";
                 Say(status);
                 return;
@@ -352,9 +400,16 @@ namespace Shiosai
         void Join(CSteamID id,bool fromInvite=false)
         {
             if(!CanStart() || !id.IsValid() || !id.IsLobby() || lobby==id || (!fromInvite && !matches.Contains(id)))return;
+            BeginJoin(id,fromInvite);
+        }
+
+        void BeginJoin(CSteamID id,bool fromInvite)
+        {
+            bool? world=fromInvite?InvitationWorld(id):null;
             StopNetwork();
             joining=id;
             invitedJoin=fromInvite;
+            invitedWorld=world;
             Request<LobbyEnter_t>(Stage.Joining,SteamMatchmaking.JoinLobby(id),Joined);
         }
 
@@ -364,8 +419,10 @@ namespace Shiosai
             bool ok=!failed && result.m_EChatRoomEnterResponse==(uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
             if(!current || !ok || id!=joining)
             {
-                if(ok && id!=lobby && id!=joining)SteamMatchmaking.LeaveLobby(id);
-                if(current)Fail("unavailable");
+                if(ok && room.ShouldLeaveLateJoin(id.m_SteamID,RoomId,joining.m_SteamID))
+                    SteamMatchmaking.LeaveLobby(id);
+                if(current)Fail(SteamLobbyPolicy.JoinFailure(result.m_EChatRoomEnterResponse,
+                    failed || id!=CSteamID.Nil && id!=joining));
                 return;
             }
             lobby=id;
@@ -377,13 +434,64 @@ namespace Shiosai
             ConnectToOwner();
         }
 
+        // Queue the refusal so StopClient runs outside Mirror's receive callback.
+        internal void RoomAtCapacity()
+        {
+            if(!leaving && room.State==Stage.Connecting && !pendingRemoval)fullNotice=true;
+        }
+
         void Fail(string reason)
         {
             bool solo=joinedOnce;
+            bool full=!solo && reason=="roomFull";
+            ulong target=InLobby?RoomId:joining.m_SteamID;
+            bool invitedAttempt=invitedJoin;
+            // An invite can target a different world from the current solo trip.
+            // Use the accepted lobby when possible, or its verified invite data.
+            bool? world=full && invitedAttempt && !InLobby?
+                InvitationWorld(joining)??invitedWorld:TokyoLobby;
             StopNetwork();
             if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
+            if(full)
+            {
+                if(Page!=Page.Together)Show(Page.Together);
+                if(world.HasValue)TokyoLobby=world.Value;
+                invitedWorld=world;
+                retryRide.Offer(target,invitedAttempt,localTest,Time.unscaledTimeAsDouble);
+            }
             status=solo?"soloAfterLoss":reason;
-            Say(status,6);
+            if(!full)Say(status,6);
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(full && localTest)Debug.Log($"Shiosai refused • {status} {Text.Current} {L(status)}");
+#endif
+        }
+
+        void RetryFullRide()
+        {
+            if(Page!=Page.Together || online || attempt || HasInvitation || status!="roomFull"
+                || !retryRide.Available(Time.unscaledTimeAsDouble))return;
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(retryRide.Local && localTest)
+            {
+                string address=Arg("-nsj-client");
+                if(address==null)return;
+                Debug.Log("Shiosai retry • guest");
+                retryRide.Clear();
+                JoinLocal(address);
+                return;
+            }
+#endif
+            var target=new CSteamID(retryRide.Target);
+            if(!CanStart() || !target.IsValid() || !target.IsLobby())return;
+            BeginJoin(target,retryRide.Invited);
+        }
+
+        void ResumeSolo()
+        {
+            CancelConnection();
+            if(Playing)Show(Page.Ride);
+            else if(TokyoLobby)Visit(selected.Code,selected.Stops[start].Name,sign);
+            else Begin();
         }
 
         public Introduction Identity(NetworkConnectionToClient c)
@@ -424,7 +532,7 @@ namespace Shiosai
 
         public void Disconnected()
         {
-            if(leaving || (room.State!=Stage.Online && room.State!=Stage.Connecting))return;
+            if(leaving || fullNotice || (room.State!=Stage.Online && room.State!=Stage.Connecting))return;
             BeginRecovery();
         }
 
@@ -451,8 +559,19 @@ namespace Shiosai
                 RetryConnection();
                 return;
             }
+            // Membership can reflect a departure before the election callback.
+            if(online && !directory.Contains(owner)){RetryConnection();return;}
             if(!CanLead(owner)){Fail("lost");return;}
             if(!online)return;
+            if(steam)
+            {
+                departedPeers.Clear();
+                foreach(var peer in peers.Values)
+                    if(!directory.Contains(peer.Info.user))departedPeers.Add(peer.Info.id);
+                foreach(int id in departedPeers)Forget(id);
+                for(int i=0;i<SteamLobbyPolicy.Capacity && introductions.Take(directory,now,out var pending);i++)
+                    if(pending.user!=0)Meet(pending);
+            }
             foreach(var peer in peers.Values)
                 if(!peer.Blocked && SteamIgnored(peer.Info.user))ApplyFilter(peer,peer.Muted,true);
             if(!NetworkServer.active)return;
@@ -475,7 +594,24 @@ namespace Shiosai
             }
             double now=Time.unscaledTimeAsDouble;
             progress?.Tick(Rider,journal,now);
+            if(fullNotice){Fail("roomFull");return;}
             if(pendingRemoval){Fail("lost");return;}
+            if(status=="roomFull" && !retryRide.Available(now))
+            {
+                retryRide.Clear();
+                status="unavailable";
+            }
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(localTest && retryFile!=null && retryRide.Local && !HasInvitation && now>=retryCheck)
+            {
+                retryCheck=now+.25;
+                if(File.Exists(retryFile))
+                {
+                    retryFile=null;
+                    RetryFullRide();
+                }
+            }
+#endif
             if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
             if(room.State==Stage.Recovering && NetworkServer.active)StopTransport();
@@ -493,6 +629,7 @@ namespace Shiosai
 
         void CancelConnection()
         {
+            retryRide.Clear();
             if(HasInvitation)AnswerInvite(false);
             if(attempt)StopNetwork();
             matches.Clear();
@@ -529,19 +666,23 @@ namespace Shiosai
             }
             room.Enter(Stage.Idle,Time.unscaledTimeAsDouble);
             status=null;
-            joinedOnce=pendingRemoval=false;
+            joinedOnce=pendingRemoval=fullNotice=invitedJoin=false;
+            invitedWorld=null;
+            retryRide.Clear();
             matches.Clear();
             invited=inviter=joining=CSteamID.Nil;
             if(hasTransport)
             {
                 StopTransport();
                 ClearPeers();
-                Trip?.LeaveGroup();
+                if(Trip?.Shared==true)Trip.LeaveGroup();
             }
             voiceEnabled=false;
             Excluded.Clear();
             mutedInGroup.Clear();
             directory=null;
+            ulong extra=room.ReleaseLateJoin(RoomId);
+            if(steam && extra!=0)SteamMatchmaking.LeaveLobby(new CSteamID(extra));
             if(steam && InLobby)SteamMatchmaking.LeaveLobby(lobby);
             lobby=CSteamID.Nil;roomOwner=0;
         }

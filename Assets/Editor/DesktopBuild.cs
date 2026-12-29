@@ -10,8 +10,9 @@ namespace Shiosai.Editor
 {
     public static class DesktopBuild
     {
-        enum Edition { Local, Demo, Steam, Lab, SteamDemo }
+        enum Edition { Local, Demo, Steam, Lab, SteamDemo, SteamPlaytest }
         internal const string DemoSymbol="NSJ_OTEMACHI_DEMO";
+        internal const string LabSymbol="NSJ_NETWORK_LAB";
 
         [MenuItem("Shiosai/Build/macOS")]
         public static void Mac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app");
@@ -32,16 +33,24 @@ namespace Shiosai.Editor
         public static void SteamWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Steam);
         public static void SteamDemoMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.SteamDemo);
         public static void SteamDemoWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.SteamDemo);
+        public static void SteamPlaytestMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.SteamPlaytest);
+        public static void SteamPlaytestWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.SteamPlaytest);
 
         static void Build(BuildTarget target,string platform,string filename,Edition edition=Edition.Local)
         {
-            bool commercial=edition is Edition.Steam or Edition.SteamDemo;
+            bool commercial=edition is Edition.Steam or Edition.SteamDemo or Edition.SteamPlaytest;
             bool demo=edition is Edition.Demo or Edition.SteamDemo;
-            string root=System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??
-                        (edition==Edition.Lab?"Builds/NetworkLab":edition==Edition.SteamDemo?"Builds/SteamDemo":
-                         commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
+            bool playtest=edition==Edition.SteamPlaytest;
+            string root=System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??(edition switch {
+                Edition.Lab=>"Builds/NetworkLab",
+                Edition.SteamDemo=>"Builds/SteamDemo",
+                Edition.SteamPlaytest=>"Builds/SteamPlaytest",
+                Edition.Steam=>"Builds/Steam",
+                Edition.Demo=>"Builds/Demo",
+                _=>"Builds"
+            });
             string output=Path.Combine(root,platform);
-            string appId=commercial?ReleaseBuild.RequireAppId(demo):null;
+            string appId=commercial?ReleaseBuild.RequireAppId(demo,playtest):null;
             if((commercial || demo) && Directory.Exists(output) && Directory.GetFileSystemEntries(output).Length!=0)
                 throw new BuildFailedException($"Choose a fresh NSJ_BUILD_ROOT. {output} already contains files.");
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,target))
@@ -57,8 +66,9 @@ namespace Shiosai.Editor
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
                 extraScriptingDefines=edition switch {
                     Edition.SteamDemo=>new[]{ReleaseBuild.Symbol,DemoSymbol},
+                    Edition.SteamPlaytest=>new[]{ReleaseBuild.Symbol,ReleaseBuild.PlaytestSymbol},
                     Edition.Steam=>new[]{ReleaseBuild.Symbol},
-                    Edition.Lab=>new[]{"NSJ_NETWORK_LAB"},
+                    Edition.Lab=>new[]{LabSymbol},
                     Edition.Demo=>new[]{DemoSymbol},
                     _=>System.Array.Empty<string>()
                 },
@@ -70,9 +80,9 @@ namespace Shiosai.Editor
             Directory.CreateDirectory(notices);
             foreach(string path in Directory.GetFiles("Licenses"))
                 if(!Path.GetFileName(path).StartsWith(".")) File.Copy(path, Path.Combine(notices,Path.GetFileName(path)),true);
-            string guide=demo?"Demo-journey.txt":"First-journey.txt";
+            string guide=playtest?"Playtest-journey.txt":demo?"Demo-journey.txt":"First-journey.txt";
             File.Copy(Path.Combine("Docs",guide),Path.Combine(output,guide),true);
-            if(commercial)ReleaseBuild.WriteReceipt(root,platform,appId);
+            if(commercial)ReleaseBuild.WriteReceipt(root,platform,appId,playtest);
             Debug.Log($"Shiosai {platform} build complete ({report.summary.totalErrors} errors, {report.summary.totalWarnings} warnings).");
         }
     }

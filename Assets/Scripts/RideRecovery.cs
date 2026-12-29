@@ -41,7 +41,9 @@ namespace Shiosai
             {Fail("incompatible");return;}
             roomOwner=owner;
             bool showProgress=Page==Page.Together;
-            if(!joinedOnce)PrepareRide(hosting);
+            // A guest's current solo ride survives an unsuccessful connection.
+            // Switch worlds only once the server has admitted this passenger.
+            if(!joinedOnce && hosting)PrepareRide(true);
             if(showProgress && Page!=Page.Together)Show(Page.Together);
             room.Enter(Stage.Connecting,now);
             checkOwnerAt=0;
@@ -56,13 +58,19 @@ namespace Shiosai
 
         internal bool AcceptWelcome(Welcome message)
         {
-            if(leaving || pendingRemoval || room.State!=Stage.Connecting)return false;
+            if(leaving || pendingRemoval || fullNotice || room.State!=Stage.Connecting ||
+                (message.anchor.route!=0)!=TokyoLobby)return false;
+            if(message.user==0 || message.host==0 || (message.id==0)!=(message.host==message.user) ||
+                (message.id==0)!=NetworkServer.active)return false;
+            if(TokyoLobby && !TokyoPresence.Valid(Network1980,message.anchor,
+                message.sync.time+message.sync.railEpoch))return false;
             if(directory!=null && (roomOwner!=directory.Owner || !CanLead(roomOwner) ||
                 !directory.Contains(directory.Self) || message.host!=roomOwner || message.user!=directory.Self))
                 return false;
             if(!Excluded.Merge(message.exclusions) || Excluded.Contains(RoomId,message.user) ||
                 Excluded.Contains(RoomId,message.host))
             {pendingRemoval=true;return false;}
+            if(!joinedOnce && !NetworkServer.active)PrepareRide(false);
             return true;
         }
 

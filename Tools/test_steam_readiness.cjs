@@ -1,0 +1,186 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const m=require('./SteamReadiness');
+const candidate={type:'game',app:999991,build:1234,targets:'both'};
+const clean=m.start(candidate);
+const alias=(n,both=true)=>Array.from({length:n},(_,i)=>(both&&i%2?'M':'W')+(i+1)+'/A'+(i+1)+'/N'+(1+i%2)).join(' ');
+const setup={pair:alias(2),three:alias(3),four:alias(4),room:alias(17),install:alias(2),cloud:'W1/A1/N1 M2/A1/N1',switch:'W1/A1/N1 W1/A2/N1'};
+function observation(id,extra={}){
+    const kind=m.checks.find(q=>q.id===id).kind;
+    return {id,state:'pass',reference:'QA-17',seats:setup[kind]||'',date:'2024-03-01',
+        total:m.isCount(kind)?100:null,success:kind==='joinCount'?98:kind==='returnCount'?30:null,
+        confirmed:true,resolved:false,...extra};
+}
+const add=(d,id,extra)=>{
+    const r=observation(id,extra);
+    const scenarios=Object.keys(m.criteria(id,d.candidate));
+    if(scenarios.length&&r.state==='pass'&&!Object.hasOwn(r,'proof'))
+        r.proof=Object.fromEntries(scenarios.map(k=>[k,true]));
+    return m.append(d,r);
+};
+const reject=(id,extra,d=clean)=>assert.throws(()=>add(d,id,extra));
+assert.equal(m.report(m.empty()).pending.length,25);
+assert.equal(m.report(clean).issues.length,0);
+for(const d of [clean,m.empty()])assert.deepEqual(m.restore(m.backup(d)),d);
+for(const edit of [{app:480},{app:-1},{build:0},{app:1.3},{build:'1234'},{type:'demo'},{targets:'linux'}])
+    assert.throws(()=>m.start({...candidate,...edit}));
+assert.throws(()=>m.append(m.empty(),observation('install')));
+for(const edit of [{confirmed:false},{date:'2024-02-30'},{date:'2099-03-02'},{reference:'<b>'},{reference:'12345678901234567'},
+    {reference:'QA-00'},{phone:'private'},{state:'local'},{resolved:true},{scope:'invalid'},{seats:'X'}])reject('rights',edit);
+for(const seats of ['', 'W1/A1/N1 M1/A2/N2','W1/A1/N1 M2/A1/N2','W1/A1/N1 M2/A2/N1',
+    'W1/A1/N1 W2/A2/N2','W33/A1/N1 M2/A2/N1','W1/A4/N2 M2/A33/N5','M1/A1/N1 W2/A2/N0'])reject('relay',{seats});
+reject('relay',{seats:'M1/A1/N1 W2/A2/N2'},add(clean,'install'));
+reject('cloud',{seats:alias(2)});
+reject('conflict',{seats:'W1/A1/N1 W1/A1/N2'});
+reject('isolation',{seats:alias(2)});
+reject('isolation',{seats:'W1/A1/N1 W1/A1/N1'});
+reject('load',{seats:alias(16)});
+reject('loss',{seats:alias(3)});
+reject('voice',{seats:alias(2)});
+const windows=m.start({...candidate,targets:'windows'});
+reject('install',{},windows);
+add(windows,'relay',{seats:alias(2,false)});
+add(windows,'solo',{seats:alias(1)});
+add(windows,'cloud',{seats:'W1/A1/N1 W3/A1/N1'});
+for(const [id,minimum] of [['joins',98],['returns',30]]){
+    for(const extra of [{success:minimum-1},{success:101},{total:99,success:99},{success:null},{success:99.8},{total:101,success:minimum}])reject(id,extra);
+    add(clean,id,{state:'fail',success:0});
+    add(clean,id,{state:'blocked',success:null,total:null});
+}
+const playtest=m.start({...candidate,type:'playtest'});
+reject('budget',{},playtest);
+assert.equal(m.report(playtest).total,19);
+assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
+assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
+for(const d of [clean,playtest]){
+    for(const id of ['solo','load','invites']){
+        assert.throws(()=>m.append(d,observation(id)));
+        const passed=add(d,id);
+        assert.deepEqual(m.restore(m.backup(passed)),passed);
+        const record=passed.entries[0];
+        for(const k of Object.keys(record.proof)){
+            reject(id,{proof:{...record.proof,[k]:false}},d);
+            const incomplete={...record.proof};delete incomplete[k];
+            reject(id,{proof:incomplete},d);
+        }
+        delete record.proof;
+        const old=m.restore(JSON.stringify(passed));
+        assert.equal(old.entries.length,1);
+        assert.ok(m.report(old).pending.some(row=>row.id===id));
+        add(old,id,{reference:'NEW-12'});
+    }
+}
+reject('solo',{proof:{offline:true,recovery:true}},playtest);
+reject('solo',{proof:{denied:true,admitted:true,recovery:true}});
+reject('load',{proof:{tokyo:true,shiosai:true,expires:false,ticket:true}});
+reject('invites',{proof:{cross:true,ticket:false}});
+add(playtest,'solo',{state:'blocked',seats:''});
+const full=m.checks.reduce((d,q)=>add(d,q.id),clean);
+assert.equal(m.report(full).pending.length,0);
+assert.equal(m.report(full).next,undefined);
+assert.deepEqual(m.restore(m.backup(full)),full);
+const issue=add(full,'chat',{state:'fail',reference:'BUG-12'});
+assert.equal(m.report(issue).pending.length,2);
+assert.equal(m.report(issue).next.id,'chat');
+reject('defects',{reference:'QA-18'},issue);
+reject('chat',{reference:'BUG-12',resolved:true},issue);
+reject('chat',{reference:'QA-18'},issue);
+reject('chat',{date:'2023-03-01',reference:'QA-18',resolved:true},issue);
+const retest=add(issue,'chat',{reference:'QA-18',resolved:true});
+assert.equal(m.report(retest).next.id,'defects');
+assert.equal(m.report(add(retest,'defects',{reference:'OK-23'})).pending.length,0);
+assert.equal(full.entries.length,25);
+for(const bad of ['{','null', ' '.repeat(m.maxBytes+1), '{"__proto__":{}}',
+    JSON.stringify({...full,candidate:{...candidate,build:8}}),JSON.stringify({...full,version:'other'}),
+    JSON.stringify({...full,passed:true}),JSON.stringify({...full,entries:Array(1001).fill(full.entries[0])}),
+    JSON.stringify({...full,entries:[{...full.entries[1],reference:'<svg onload=>'}]})])assert.throws(()=>m.restore(bad));
+console.log('Passed readiness rules, score recomputation, isolation, thresholds, retests and restore.');
+
+// Optional browser exercise. The file is copied to a temporary folder with
+// synthetic input only. Use a separate, muted, offline Chromium process.
+async function exercise(){
+    const el=id=>document.getElementById(id),click=id=>el(id).click();
+    const ok=(condition,message)=>{if(!condition)throw Error(message);};
+    const fit=()=>ok(document.documentElement.scrollWidth<=innerWidth+1,'Page width');
+    function select(id,v){el(id).value=v;el(id).dispatchEvent(new Event('change'));}
+    const save=async()=>{
+        let blob;
+        URL.createObjectURL=b=>{blob=b;return 'blob:null/'};
+        HTMLAnchorElement.prototype.click=()=>{};
+        click('save');return blob.text();
+    };
+    const upload=async text=>{
+        const transfer=new DataTransfer();transfer.items.add(new File([text],'review.json'));
+        el('upload').files=transfer.files;await el('upload').onchange();
+    };
+    const log=()=>document.querySelector('#list [data-check=relay]').click();
+    fit();ok(el('save').disabled&&el('workspace').hidden,'Starts empty');
+    select('product','game');select('targets','both');select('appid','480');select('buildid','1234');
+    el('create').requestSubmit();ok(el('createError').textContent,'Rejected sample');
+    select('appid','999991');el('create').requestSubmit();fit();
+    ok(el('decision').textContent.includes('0 / 25'),'Empty build');
+    document.querySelector('#list [data-check=load]').click();select('state','pass');
+    ok(el('scenarios').querySelectorAll('input:required').length===4,'Both worlds, ticket and timeout');
+    select('state','blocked');ok(el('scenarios').hidden&&!el('scenarios').children.length,'Blocker takes no confirmations');
+    el('entry').close();
+    log();select('state','pass');el('reference').value='qa-42';el('seats').value='W1/A1/N1 M2/A1/N2';
+    ok(!el('review').checkValidity(),'Requires human review');
+    el('confirmed').checked=true;el('review').requestSubmit();
+    ok(el('entry').open&&el('entryError').textContent,'Wrong setup');
+    ok(el('entry').scrollWidth<=el('entry').clientWidth,'Dialog width');
+    el('seats').value='W1/A1/N1 M2/A2/N2';el('review').requestSubmit();
+    ok(!el('entry').open&&el('decision').textContent.includes('1 / 25'),'Saved result');
+    const backup=await save();
+    ok(JSON.parse(backup).entries[0].reference==='QA-42','Backup content');
+    log();select('state','blocked');el('reference').value='bug-1';el('confirmed').checked=true;
+    el('review').requestSubmit();ok(el('decision').textContent.includes('Resolve issues'),'Blocked after pass');
+    log();select('state','pass');ok(el('resolved').required,'Retest confirmation');
+    el('entry').close();
+    click('restore');await upload('{"foo":"<script>"}');
+    ok(el('apply').disabled&&el('importError').textContent,'Invalid restore blocked');
+    await upload(backup);ok(!el('apply').disabled&&!el('agree').checked&&!el('confirmReplace').checkValidity(),'Restore preview');
+    el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
+    ok(el('decision').textContent.includes('1 / 25')&&el('printout').textContent.includes('QA-42'),'Restored and printable');
+    document.querySelector('[data-stage="2"]').click();
+    ok(el('list').textContent.includes('Group return'),'Stage navigation');
+    document.querySelector('[data-filter=issues]').click();ok(!el('list').querySelector('article'),'Empty filter');
+    click('reset');el('agree').checked=true;el('confirmReplace').requestSubmit();
+    ok(el('workspace').hidden&&el('save').disabled,'Reset');
+    select('product','playtest');select('targets','windows');select('appid','999992');select('buildid','1234');
+    el('create').requestSubmit();document.querySelector('#list [data-check=solo]').click();
+    ok(el('detail').textContent.includes('subscribed Playtest access'),'Playtest specific instructions');
+    select('state','pass');el('seats').value='W1/A1/N1';el('reference').value='QA-92';el('confirmed').checked=true;
+    ok(!el('review').checkValidity(),'Require specific startup outcomes');
+    for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
+    el('review').requestSubmit();ok(el('decision').textContent.includes('1 / 19'),'Reviewed Playtest admission');
+    ok(JSON.parse(await save()).entries[0].proof.denied,'Exported admission evidence');
+    click('restore');await upload(backup);el('agree').checked=true;el('confirmReplace').requestSubmit();
+    ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Local only');
+    window.scrollTo(0,0);document.documentElement.dataset.result='passed';
+    if(window!==parent)parent.postMessage('passed','*');
+}
+const browser=process.argv[2];
+if(browser){
+    const {spawnSync}=require('node:child_process'),{pathToFileURL}=require('node:url');
+    const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'nsj-readiness-'));
+    try{
+        fs.copyFileSync(path.join(__dirname,'SteamReadiness.js'),path.join(tmp,'SteamReadiness.js'));
+        const page=path.join(tmp,'SteamReadiness.html');
+        fs.writeFileSync(page,fs.readFileSync(path.join(__dirname,'SteamReadiness.html'),'utf8').replace('</body>','<script src="qa.js"></script></body>'));
+        fs.writeFileSync(path.join(tmp,'qa.js'),'('+exercise.toString()+')();');
+        for(const width of [1280,860,375,320]){
+            const file=width>=600?page:path.join(tmp,'frame.html');
+            if(file!==page)fs.writeFileSync(file,'<style>body{margin:0}iframe{border:0}</style><script>onmessage=e=>document.documentElement.dataset.result=e.data</script><iframe width="'+width+'" height="1200" src="SteamReadiness.html"></iframe>');
+            const flags=['--headless','--mute-audio','--disable-audio-output','--disable-sync','--disable-background-networking',
+                '--host-resolver-rules=MAP * ~NOTFOUND','--disable-default-apps','--no-first-run','--user-data-dir='+path.join(tmp,'profile'),
+                '--enable-logging=stderr','--virtual-time-budget=4000','--dump-dom','--window-size='+Math.max(width,640)+',1200'];
+            if(process.env.READINESS_CAPTURE_DIR)flags.push('--screenshot='+path.resolve(process.env.READINESS_CAPTURE_DIR,'readiness-'+width+'.png'));
+            const result=spawnSync(browser,[...flags,pathToFileURL(file).href],{encoding:'utf8',timeout:25000});
+            const errors=(result.stderr||'').split('\n').filter(line=>line.includes('CONSOLE')).join('\n');
+            assert.equal(result.status,0,String(result.error||errors||result.stderr));
+            assert.ok(result.stdout.includes('data-result="passed"'),errors||'Missing verification at '+width+'px');
+            console.log('Passed offline browser interactions at '+width+'px');
+        }
+    }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}

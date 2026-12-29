@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Steam readiness · Next Station Japan</title>
+<style>
+:root{--ink:#143136;--teal:#006451;--gray:#506464;--paper:#fffdf7;--line:#cbd6cc;--rust:#9a381e;--cream:#ffe2a5;--pale:#dcefe6}
+*{box-sizing:border-box}body{margin:0;background:#edf0e9;color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1180px,94%);margin:auto}header{background:var(--ink);color:white;border-top:5px solid #d8623e}
+header .wrap,.flex,.row,.brand,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .wrap,.row{justify-content:space-between}header .wrap{padding-block:17px}
+.brand{font-weight:710;font-size:17px;gap:14px}.mark{width:27px;height:27px;border-radius:100%;border:6px solid var(--cream);position:relative}
+.mark:before{content:"";position:absolute;left:-10px;top:4px;width:13px;height:6px;background:var(--cream)}
+.tag,small{font:600 11px/1.6 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.065em}
+header small{color:#cee8df}main{padding:28px 0}h1,h2,h3,p,ol{margin:0}h1{font-size:clamp(31px,4.1vw,47px);letter-spacing:-.046em;line-height:1.16}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.02em}h3{font-size:16px;line-height:1.35}
+p{font-size:14px;color:var(--gray)}p+p,h1+p,h2+p,h3+p{margin-top:6px}strong{color:var(--ink)}
+a,summary{color:var(--teal);text-underline-offset:3px}button,a,summary{cursor:pointer}
+input,button,select,textarea{font:inherit;color:var(--ink);border-radius:6px;border:1px solid #90a29c;padding:9px 12px;min-height:42px;background:var(--paper);max-width:100%}
+button,summary{font-size:14px;font-weight:650}button:hover{background:var(--pale)}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}button.primary:hover{background:#064c42}
+button:disabled{opacity:.52;cursor:default}.danger{color:var(--rust)}
+:focus-visible{outline:3px solid #d56935;outline-offset:3px}[hidden]{display:none!important}
+label{display:block;font-size:14px;font-weight:640}input,select,textarea{width:100%;display:block;margin-top:5px;background:#fff;font-weight:420}
+textarea{font:14px/1.5 ui-monospace,monospace;resize:vertical}input[type=checkbox]{margin:2px 0 0;min-height:0;width:18px;height:18px;flex:none;accent-color:var(--teal)}
+.tick{display:flex;align-items:start;gap:10px}.grid,.pair{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.2fr);gap:18px;align-items:start}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card,.hero{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:21px;min-width:0}
+.hero{background:var(--ink);color:white;border-color:var(--ink);position:relative;overflow:hidden}.hero .tag{color:var(--cream)}
+.hero h2{font-size:31px;line-height:1.12;margin:9px 0;letter-spacing:-.03em}.hero p{color:#d1e3db}
+.hero .score{display:flex;align-items:baseline;gap:8px;margin:18px 0 6px;font-size:13px}.score b{font-size:30px;line-height:1.2}
+progress{display:block;width:100%;border:none;height:8px;background:#466063;border-radius:4px;overflow:hidden;accent-color:#78d8ae}
+progress::-webkit-progress-bar{background:#466063}progress::-webkit-progress-value{background:#78d8ae}
+.hero button{margin-top:17px;background:var(--cream);border-color:var(--cream);text-align:left;color:var(--ink)}
+.stack>*+*,form>*+*{margin-top:15px}.section{margin-top:21px}
+.note{padding:11px 14px;border-left:3px solid #b5834b;background:#faf0d5;border-radius:3px;font-size:13px;color:#5b4a2c}
+.badge{border-radius:5px;background:#e8eeeb;color:#3e5554;font-size:12px;font-weight:660;padding:5px 9px;display:inline-block}
+.pass{color:#005449;background:#dbefe6}.fail,.blocked{color:#87351d;background:#ffe6d5}
+.stage{padding:14px 0;border-top:1px solid var(--line)}.stage:last-child{padding-bottom:0}
+.stage button{padding:0 4px 0 0;border:0;text-align:left;background:transparent;color:var(--teal);min-height:30px}
+.stage button:hover{text-decoration:underline}.stage p,.sub,footer p{font-size:13px}
+nav{gap:7px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-top:12px}
+nav button{background:transparent;border-color:transparent;min-height:36px;padding:7px 11px}
+nav button[aria-pressed=true]{background:var(--ink);color:white}
+#list article{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px}
+#list article:last-child{border:none;padding-bottom:0}.sub{margin-top:8px}
+#list .tag{margin-top:22px;color:var(--teal);border-bottom:2px solid #92b6a8;padding-bottom:7px}
+#list .tag:first-child{margin-top:14px}article h3{display:inline}article .badge{margin-right:7px}
+details{margin-top:10px}ol{padding-left:22px;font-size:13px}li{padding:6px 0;overflow-wrap:anywhere}
+details p{padding-top:8px}.summary{padding:15px 19px}.summary p{font-size:13px}
+footer{margin-top:22px;padding-top:16px;border-top:1px solid #adbbb5}
+dialog{background:var(--paper);color:var(--ink);border:1px solid #98aea5;border-radius:12px;padding:24px;width:min(530px,96vw);max-height:93dvh}
+dialog::backdrop{background:rgba(15,40,46,.59)}[role=alert]{color:var(--rust);font-weight:650}
+[role=alert]:empty{display:none}code{font-size:13px}#saved{font-size:13px;color:var(--teal);margin-top:8px}
+#saved:empty{display:none}#printout{display:none}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.wrap{width:92%}.stage{padding:8px 0}.stage button{min-height:38px}.hero h2{font-size:26px}}
+@media(max-width:510px){.pair,#list article{grid-template-columns:minmax(0,1fr)}main{padding:20px 0}.card,.hero,dialog{padding:16px}.flex{gap:7px}button{padding:9px 10px}header small{display:none}#list article{gap:10px}input,select{font-size:16px}}
+@media print{body{background:white;color:black}header,main>*,dialog{display:none!important}#printout{display:block!important}#printout section{break-inside:avoid;margin-top:14px}p,li{color:black}main{padding:0}.wrap{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"></span>Next Station Japan</div><small>Publisher tools &nbsp; / &nbsp; Offline</small></div></header>
+<main class="wrap">
+<div class="row"><div><h1>Steam readiness</h1><p>One scorecard per candidate. Every result needs a human review.</p></div>
+<div class="flex"><button id="restore">Restore</button><button id="print" disabled>Print report</button><button class="primary" id="save" disabled>Export JSON</button></div></div>
+<p id="saved" role="status"></p>
+<noscript>This local tool requires JavaScript. No results have been recorded.</noscript>
+<div id="setup" class="grid section">
+<aside class="hero"><div class="tag">No candidate</div><h2>Start with a clean record</h2><p>Local tests, review briefs and sample IDs cannot verify a live Steam build.</p>
+<div class="score"><b>0</b> reviews recorded</div><progress max="1" value="0" aria-label="No results yet"></progress>
+<p class="section">Collect evidence in a private group first. Expand only when the safety and recovery checks are clear.</p></aside>
+<section class="card stack">
+<h2>Identify the build</h2><p>Use the numbers shown in your own Steamworks dashboard. This page makes no connection to Steam.</p>
+<form id="create" autocomplete="off">
+<div class="pair"><label>Product<select id="product" required><option value="">Choose a product</option><option value="playtest">Steam Playtest</option><option value="game">Base game · private branch</option></select></label>
+<label>Test scope<select id="targets" required><option value="">Choose platforms</option><option value="both">Windows + Apple silicon</option><option value="windows">Windows only</option></select></label></div>
+<div class="pair"><label>Steam App ID<input id="appid" required inputmode="numeric" maxlength="10" pattern="[1-9][0-9]{0,9}"></label>
+<label>Steam build ID<input id="buildid" required inputmode="numeric" maxlength="10" pattern="[1-9][0-9]{0,9}"></label></div>
+<p class="note">The candidate is fixed when you start. Use a new scorecard for each build or app. Playtest results cannot clear paid release checks.</p>
+<p role="alert" id="createError"></p><button class="primary">Create scorecard →</button>
+</form></section></div>
+<div id="workspace" hidden>
+<section class="card summary row section"><div><h2 id="candidate"></h2><p id="scope"></p></div><button id="reset">New candidate</button></section>
+<div class="grid section">
+<aside class="stack"><section class="hero" aria-live="polite" id="decision"></section>
+<section class="card stack"><h2>Decision stages</h2><div id="stages"></div></section>
+<div class="note">These are proposed project gates. Results are self-reported. The publisher decides whether to proceed. Nothing here approves or publishes the build.</div></aside>
+<section class="card"><div class="row"><h2 id="listTitle" tabindex="-1">Evidence log</h2><span id="issueCount" class="badge"></span></div>
+<nav aria-label="Filter results"><button data-filter="all">All</button><button data-filter="open">Outstanding</button><button data-filter="issues">Failed or blocked</button><button data-filter="pass">Passed</button></nav>
+<div id="list"></div></section>
+</div></div>
+<footer class="row"><p><strong>Session only.</strong> Export before closing or reloading. Keep evidence and private records elsewhere.</p>
+<div class="flex"><a href="Playtest.html" target="_blank" rel="noopener">Demo study</a><a href="Revenue.html" target="_blank" rel="noopener">Economics</a><a href="../Docs/SteamReadiness.md" target="_blank" rel="noopener">Guide</a></div></footer>
+<div id="printout"></div>
+</main>
+<dialog id="entry" aria-labelledby="reviewTitle">
+<form id="review" autocomplete="off">
+<h2 id="reviewTitle"></h2><p id="detail"></p>
+<div class="pair"><label>Result<select id="state" required><option value="">Choose a result</option><option value="pass">Pass</option><option value="fail">Fail</option><option value="blocked">Blocked</option></select></label>
+<label>Observation date<input id="date" type="date" required></label></div>
+<label>Evidence reference<input id="reference" required maxlength="15" placeholder="QA-17" aria-describedby="privacy"></label>
+<p id="privacy" class="sub">Use a short issue or report reference only. Keep names, account IDs, credentials, raw logs, voice and chat out of this file.</p>
+<div id="stations"><label>Machine / account / network slots<textarea id="seats" rows="2" maxlength="240" placeholder="W1/A1/N1 M2/A2/N2" aria-describedby="seatRule syntax"></textarea></label>
+<p class="sub" id="seatRule"></p><p id="syntax" class="sub">W = Windows, M = Apple silicon. Number machines and accounts 1–32, networks 1–8. One group per seat, separated by spaces. Keep slots consistent throughout.</p></div>
+<div id="counts" class="pair"><label><span id="denom"></span><input id="total" type="number" min="1" max="1000000" step="1"></label>
+<label><span id="numer"></span><input id="success" type="number" min="0" max="1000000" step="1"></label></div>
+<label class="tick" id="resolution"><input id="resolved" type="checkbox">A fresh retest resolved all previous issues for this check.</label>
+<label class="tick"><input id="confirmed" type="checkbox" required><span id="attest"></span></label>
+<p role="alert" id="entryError"></p>
+<div class="row"><button type="button" data-close>Cancel</button><button class="primary">Record result</button></div>
+</form></dialog>
+<dialog id="replace" aria-labelledby="replaceTitle">
+<form id="confirmReplace" autocomplete="off">
+<h2 id="replaceTitle"></h2>
+<label id="chooser">Exported JSON file<input id="upload" type="file" accept=".json,application/json"></label>
+<p id="preview"></p><p role="alert" id="importError"></p>
+<label class="tick"><input id="agree" type="checkbox" required>I understand this replaces the current scorecard. I have saved anything I need.</label>
+<div class="row"><button type="button" data-close>Cancel</button><button id="apply" class="primary" disabled>Replace</button></div>
+</form></dialog>
+<script src="SteamReadiness.js"></script>
+</body>
+</html>

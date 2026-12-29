@@ -212,6 +212,14 @@ namespace Shiosai
             float dt=Time.deltaTime;
             var pad=Gamepad.current;
             MenuPadTick(pad);
+#if NSJ_STEAM_PLAYTEST
+            if(!steam)
+            {
+                if(Press(Key.Escape) || Press(Key.Enter) || pad?.buttonEast.wasPressedThisFrame==true)
+                    Application.Quit();
+                return;
+            }
+#endif
             if(Playing && (SharedClock || Page==Page.Ride)) Clock+=dt;
             moving=false;
             if(Press(Key.Escape) || pad?.startButton.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true) Back();

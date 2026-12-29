@@ -8,6 +8,7 @@ namespace Shiosai
     // Compact messages keep the train deterministic. Only the host publishes the
     // timetable, assigns peer IDs and resolves conflicting seat requests.
     public struct Welcome : NetworkMessage { public int id; public ulong user,host; public string exclusions; public Schedule sync; public Pose anchor; }
+    public struct FullNotice : NetworkMessage { }
     public struct RemovedNotice : NetworkMessage { }
     public struct ExclusionNotice : NetworkMessage { public string token; }
     public struct Schedule : NetworkMessage { public double time,railEpoch; public ushort version; public byte weather,season,hour; }
@@ -48,7 +49,9 @@ namespace Shiosai
         public override void Awake()
         {
             autoCreatePlayer=false;
-            maxConnections=SteamLobbyPolicy.Capacity;
+            // Bounded space to deliver a reliable refusal after the last seat
+            // is taken. Neither the game nor the Steam lobby admits an extra player.
+            maxConnections=SteamLobbyPolicy.Capacity+2;
             dontDestroyOnLoad=false;
             transport=GetComponent<Transport>();
             sendRate=30;
@@ -60,12 +63,15 @@ namespace Shiosai
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
             privacy.Clear();
             NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
+                if(!members.ContainsKey(c.connectionId))return;
                 if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
             });
             NetworkServer.RegisterHandler<TextConsent>((c,m)=> {
+                if(!members.ContainsKey(c.connectionId))return;
                 if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
             });
             NetworkServer.RegisterHandler<PeerFilter>((c,m)=> {
+                if(!members.ContainsKey(c.connectionId))return;
                 if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
             });
             NetworkServer.RegisterHandler<Pose>(ReceivePose);
@@ -73,17 +79,43 @@ namespace Shiosai
             NetworkServer.RegisterHandler<VoiceFrame>(ReceiveVoice);
         }
 
+        public bool Admitted {get;private set;}
+        public override void OnClientConnect() { } // Ready follows an accepted Welcome.
+
+        public override void OnServerReady(NetworkConnectionToClient connection)
+        {
+            if(members.ContainsKey(connection.connectionId))base.OnServerReady(connection);
+        }
+
+        bool Received(string kind)
+        {
+            if(Admitted)return true;
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(Game.LocalTest)Debug.Log("Shiosai prejoin • "+kind);
+#endif
+            return false;
+        }
+
         public override void OnStartClient()
         {
+            Admitted=false;
+            LocalId=-1;
+            NetworkClient.RegisterHandler<FullNotice>(_=>
+            {
+                if(!Admitted && !NetworkServer.active)Game.RoomAtCapacity();
+            });
             NetworkClient.RegisterHandler<Welcome>(m=>
             {
-                if(!Game.AcceptWelcome(m) || m.sync.version!=RailClock.Protocol || (m.anchor.route!=0)!=Game.InTokyo ||
-                    !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season))
+                if(Admitted || m.sync.version!=RailClock.Protocol ||
+                    !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season) ||
+                    !Game.AcceptWelcome(m))
                 {
                     NetworkClient.Disconnect();
                     return;
                 }
                 LocalId=m.id;
+                Admitted=true;
+                base.OnClientConnect();
                 Game.Sync(m.sync);
                 bool recovering=Game.RecoveringSession;
                 Game.Connected();
@@ -91,16 +123,17 @@ namespace Shiosai
             });
             NetworkClient.RegisterHandler<ExclusionNotice>(m=>
             {
+                if(!Received(nameof(ExclusionNotice)))return;
                 if(m.token?.Length!=32 || !Game.Excluded.Merge(m.token))NetworkClient.Disconnect();
             });
-            NetworkClient.RegisterHandler<RemovedNotice>(_=>Game.RemovedByHost());
-            NetworkClient.RegisterHandler<Schedule>(Game.Sync);
-            NetworkClient.RegisterHandler<Introduction>(Game.Meet);
-            NetworkClient.RegisterHandler<Goodbye>(m=>Game.Forget(m.id));
-            NetworkClient.RegisterHandler<ChatLine>(Game.ReadChat);
-            NetworkClient.RegisterHandler<VoiceFrame>(Game.Hear);
-            NetworkClient.RegisterHandler<Pose>(Game.See);
-            NetworkClient.RegisterHandler<SeatTaken>(m=>Game.RejectSeat(m.rejected));
+            NetworkClient.RegisterHandler<RemovedNotice>(m=>{if(Received(nameof(RemovedNotice)))Game.RemovedByHost();});
+            NetworkClient.RegisterHandler<Schedule>(m=>{if(Received(nameof(Schedule)))Game.Sync(m);});
+            NetworkClient.RegisterHandler<Introduction>(m=>{if(Received(nameof(Introduction)))Game.Meet(m);});
+            NetworkClient.RegisterHandler<Goodbye>(m=>{if(Received(nameof(Goodbye)))Game.Forget(m.id);});
+            NetworkClient.RegisterHandler<ChatLine>(m=>{if(Received(nameof(ChatLine)))Game.ReadChat(m);});
+            NetworkClient.RegisterHandler<VoiceFrame>(m=>{if(Received(nameof(VoiceFrame)))Game.Hear(m);});
+            NetworkClient.RegisterHandler<Pose>(m=>{if(Received(nameof(Pose)))Game.See(m);});
+            NetworkClient.RegisterHandler<SeatTaken>(m=>{if(Received(nameof(SeatTaken)))Game.RejectSeat(m.rejected);});
         }
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
@@ -110,27 +143,55 @@ namespace Shiosai
             if(info.user==0 || Game.Excluded.Contains(Game.RoomId,info.user) || id!=0 && Game.Excluded.Full) {connection.Disconnect(); return;}
             foreach(var member in members.Values)
                 if(member.user==info.user){connection.Disconnect();return;}
+            if(members.Count>=SteamLobbyPolicy.Capacity)
+            {
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+                if(Game.LocalTest)Debug.Log("Shiosai denied • full id="+id);
+#endif
+                connection.Send(new FullNotice());
+                StartCoroutine(DisconnectAfterNotice(connection));
+                return;
+            }
             if(id==0)host=info.user;
             connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
                 sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
             foreach(var other in members.Values) connection.Send(other);
             members[id]=info;
             privacy.Join(id,info.user);
-            NetworkServer.SendToAll(info);
+            SendMembers(info);
+        }
+
+        // Reliable introductions and moderation events also reach a passenger
+        // whose Welcome is in flight. Never send them to a refused connection.
+        void SendMembers<T>(T message) where T:struct,NetworkMessage
+        {
+            foreach(int id in members.Keys)
+                if(NetworkServer.connections.TryGetValue(id,out var c))c.Send(message);
+        }
+
+        void Depart(int id)
+        {
+            if(!members.Remove(id))return;
+            privacy.Leave(id);
+            positions.Remove(id);
+            lastSeen.Remove(id);
+            blockedUntil.Remove(id);
+            chatAfter.Remove(id);
+            voiceAfter.Remove(id);
+            moveAfter.Remove(id);
+            if(NetworkServer.active)SendMembers(new Goodbye{id=id});
         }
 
         public override void OnServerDisconnect(NetworkConnectionToClient connection)
         {
-            int id=connection.connectionId;
-            privacy.Leave(id);
-            members.Remove(id);positions.Remove(id);lastSeen.Remove(id);blockedUntil.Remove(id);chatAfter.Remove(id);voiceAfter.Remove(id);moveAfter.Remove(id);
-            if(NetworkServer.active) NetworkServer.SendToAll(new Goodbye{id=id});
+            Depart(connection.connectionId);
             base.OnServerDisconnect(connection);
         }
 
         public override void OnClientDisconnect()
         {
             LocalId=-1;
+            Admitted=false;
             if(Game!=null)Game.Disconnected();
         }
 
@@ -140,18 +201,19 @@ namespace Shiosai
                 && NetworkServer.connections.TryGetValue(id,out var connection))
             {
                 string token=RideExclusions.Fingerprint(Game.RoomId,user.user);
-                if(Game.Excluded.Merge(token))NetworkServer.SendToAll(new ExclusionNotice{token=token});
-                privacy.Leave(id);
-                members.Remove(id);
-                positions.Remove(id);
+                connection.isReady=false;
+                Depart(id);
+                if(Game.Excluded.Merge(token))SendMembers(new ExclusionNotice{token=token});
                 connection.Send(new RemovedNotice());
-                StartCoroutine(DisconnectRemoved(connection));
+                StartCoroutine(DisconnectAfterNotice(connection));
             }
         }
 
-        System.Collections.IEnumerator DisconnectRemoved(NetworkConnectionToClient c)
+        System.Collections.IEnumerator DisconnectAfterNotice(NetworkConnectionToClient c)
         {
-            yield return new WaitForSecondsRealtime(.25f);
+            // A cooperative guest disconnects on receipt. Allow time for a
+            // retransmission before forcibly closing the unadmitted socket.
+            yield return new WaitForSecondsRealtime(3f);
             if(NetworkServer.active && NetworkServer.connections.TryGetValue(c.connectionId,out var current)
                 && c==current)c.Disconnect();
         }
@@ -160,7 +222,7 @@ namespace Shiosai
         {
             if(!NetworkServer.active || Time.unscaledTime<nextClock) return;
             nextClock=Time.unscaledTime+.45f;
-            NetworkServer.SendToAll(Game.ScheduleNow());
+            NetworkServer.SendToAll(Game.ScheduleNow(),sendToReadyOnly:true);
             foreach(var pair in lastSeen)
                 if(Time.unscaledTime-pair.Value>4)positions.Remove(pair.Key);
         }
@@ -227,7 +289,7 @@ namespace Shiosai
         {
             lastSeen[p.id]=Time.unscaledTime;
             positions[p.id]=p;
-            NetworkServer.SendToAll(p,Channels.Unreliable);
+            NetworkServer.SendToAll(p,Channels.Unreliable,sendToReadyOnly:true);
         }
 
         void ReceiveChat(NetworkConnectionToClient c,ChatLine m)

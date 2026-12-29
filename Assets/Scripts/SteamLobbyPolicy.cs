@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using UnityEngine;
+using Steamworks;
 
 namespace Shiosai
 {
@@ -15,12 +16,33 @@ namespace Shiosai
         public static string Build(string version,ushort protocol)=>
             version+"-"+protocol.ToString(CultureInfo.InvariantCulture);
 
+        // Steam can report a full lobby before membership. Cached metadata
+        // can label an invitation, but never authorizes the passenger.
+        public static bool? InviteMode(string game,string build,string expected,string mode)
+        {
+            if(game!=Tag || string.IsNullOrEmpty(expected) || build!=expected)return null;
+            if(mode==Mode(true))return true;
+            if(mode==Mode(false))return false;
+            return null;
+        }
+
         public static bool Compatible(string game,string build,string expected,string mode,
                                       int limit,int count,out bool tokyo)
         {
-            tokyo=mode==Mode(true);
-            return game==Tag && !string.IsNullOrEmpty(expected) && build==expected &&
-                   (tokyo || mode==Mode(false)) && limit==Capacity && count>=1 && count<=limit;
+            var destination=InviteMode(game,build,expected,mode);
+            tokyo=destination==true;
+            return destination.HasValue && limit==Capacity && count>=1 && count<=limit;
+        }
+
+        // Never disclose whether a refusal involved another passenger's block.
+        public static string JoinFailure(uint response,bool failed)
+        {
+            if(failed)return "unavailable";
+            return (EChatRoomEnterResponse)response switch {
+                EChatRoomEnterResponse.k_EChatRoomEnterResponseFull=>"roomFull",
+                EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist=>"rideClosed",
+                _=>"unavailable"
+            };
         }
 
         public static bool ReleaseAppMatches(byte[] configured,uint active)
@@ -41,6 +63,34 @@ namespace Shiosai
             weather>=0 && weather<4 && hour>=0 && hour<4 && season>=0 && season<4;
     }
 
+    // A refusal retains only the attempted destination. A retry always goes
+    // through fresh lobby admission and rechecks the build and membership.
+    public sealed class RideRetry
+    {
+        public ulong Target {get;private set;}
+        public bool Invited {get;private set;}
+        public bool Local {get;private set;}
+        double expires;
+
+        public void Offer(ulong target,bool invited,bool local,double now)
+        {
+            Clear();
+            if((target==0)!=local || !double.IsFinite(now) || now<0)return;
+            Target=target;
+            Invited=invited && !local;
+            Local=local;
+            expires=now+90;
+        }
+
+        public bool Available(double now)=>now>=0 && now<expires && (Local || Target!=0);
+        public void Clear()
+        {
+            Target=0;
+            Invited=Local=false;
+            expires=0;
+        }
+    }
+
     // Steam's async calls can finish after cancellation. Each call captures its
     // generation so a stale result can release its membership without changing
     // the passenger's newer session.
@@ -54,6 +104,25 @@ namespace Shiosai
         public double Deadline {get;private set;}
         public bool Due(double now)=>Pending && now>=Deadline;
         public bool Current(Stage stage,int generation)=>State==stage && Generation==generation;
+
+        // A cancelled join can complete while another call to the *same*
+        // lobby is pending. Steam has already added us. Keep it for the
+        // current call, or release it if that call also gets cancelled.
+        ulong lateMembership;
+        public bool ShouldLeaveLateJoin(ulong arrived,ulong active,ulong pending)
+        {
+            if(arrived==0 || arrived==active)return false;
+            if(arrived!=pending)return true;
+            lateMembership=arrived;
+            return false;
+        }
+
+        public ulong ReleaseLateJoin(ulong active)
+        {
+            ulong extra=lateMembership;
+            lateMembership=0;
+            return extra==active?0:extra;
+        }
 
         public int Enter(Stage stage,double now)
         {

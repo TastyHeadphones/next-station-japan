@@ -4,6 +4,8 @@ The demo is a separate, single-player application. It uses local demo progress a
 
 For internal ZIP testing without Steam IDs, use the [offline QA workflow](SteamDeployment.md#offline-ōtemachi-demo). The `demo` and `steam-demo` commands expect different builds.
 
+Use the [separate Steam Playtest](SteamPlaytest.md) for pairs of friends. No invitation crosses between products.
+
 ## Configure the demo in Steamworks
 
 1. Create the demo from the base game's Steamworks dashboard. Confirm the application type is **Demo** and the associated full game App ID is correct. Record both assigned IDs separately. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)

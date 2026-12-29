@@ -22,3 +22,33 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Project modification notice
+
+Next Station Japan uses kcp2k 1.41 bundled with Mirror 96.11.6.
+https://github.com/MirrorNetworking/Mirror/releases/tag/v96.11.6
+
+Tools/mirror.py patches Transports/KCP/kcp2k/highlevel/KcpServer.cs.
+For an endpoint without a live connection, ProcessMessage ignores unreliable
+packets before allocating a peer. This prevents repeated disconnect replies
+and callbacks after removal. The reliable Hello handshake, cookie checks,
+live connection handling and logging are unchanged.
+
+To rebuild the selected Mirror subset from the official release, run
+python3 -B Tools/mirror.py /path/to/Mirror-96.11.6.unitypackage
+
+SHA-256 digests
+Mirror-96.11.6.unitypackage (required upstream input)
+8c622bacba2c06e417bf3f28c8247eaed9a0ad824467baaed23eadb06d3c7570
+KcpServer.cs before patch
+ce4f0bdd76f41b11c01514ad878143c8f2941395551d7bc2024dfb8944717e4d
+KcpServer.cs after patch
+f3795c3845582f683a61472d4afefdaf1e596e0ab7bd4be81187d35fee603a1f
+
+This distribution was repacked offline from the previous project archive.
+Of its 327 regular files, only KcpServer.cs changed. Compare file contents
+when verifying a rebuild because compression can vary by platform.
+Packages/mirror-96.11.6.tgz before repacking
+7773ee642daa278f81e4d89e51c48b29325ec991250031a2226a399b3fb4b227
+Packages/mirror-96.11.6.tgz after repacking
+5208c6bd02b15dcaec7a0306b6b725e9831208c987bc515cd212bb2492edbf3b

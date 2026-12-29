@@ -50,6 +50,20 @@ namespace Shiosai
             if(span>w*scale) type.fontSize=Mathf.Max(8,(int)(type.fontSize*w*scale/span));
             GUI.Label(R(x,y,w,h),text,type);
         }
+        void Explanation(string message,float x,float y,float w,float h,int colour)
+        {
+            if(Event.current.type!=EventType.Repaint)return;
+            type.font=body;
+            type.normal.textColor=Paint(colour);
+            type.alignment=TextAnchor.MiddleCenter;
+            type.fontSize=Mathf.RoundToInt(19*scale);
+            type.wordWrap=true;
+            var content=new GUIContent(message);
+            while(type.fontSize>10 && type.CalcHeight(content,w*scale)>h*scale)type.fontSize--;
+            GUI.Label(R(x,y,w,h),content,type);
+            type.wordWrap=false;
+        }
+
         void Center(string text,float x,float y,float w,float h,float size,int c=Paper,bool bold=true) =>
             Write(text,x,y,w,h,size,c,bold,TextAnchor.MiddleCenter);
         void Right(string text,float x,float y,float w,float h,float size,int c=Paper,bool bold=true) =>

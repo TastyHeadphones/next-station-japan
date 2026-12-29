@@ -26,13 +26,31 @@ namespace Shiosai
 
         void Title()
         {
+#if NSJ_STEAM_PLAYTEST
+            if(!steam)
+            {
+                Box(0,0,width,height,Charcoal,.73f);
+                float left=width*.5f-258,topEdge=height*.5f-173;
+                Box(left,topEdge,516,346,Charcoal,.97f,9);
+                Box(left,topEdge,516,6,Rust);
+                Center("Next Station Japan",left+24,topEdge+37,468,57,36,Linen);
+                Center("STEAM PLAYTEST   /   "+Application.version,left+24,topEdge+99,468,32,17,Brass);
+                Explanation(L("playtestAccess"),left+42,topEdge+142,432,82,Linen);
+                if(TicketButton(L("quit"),left+64,topEdge+249,388,56,true,""))Application.Quit();
+                return;
+            }
+#endif
             GUI.DrawTexture(R(0,0,width*.632f,height),shade);
             float x=width*.057f, y=height*.213f;
             Box(x,55,37,37,Rust,1,19);
             Write("東 京     /     昭 和 五 十 五 年",x+54,49,288,44,19,Linen,true);
             Write("Next Station",x-5,y-28,574,103,81,Linen,true);
             Write("Japan",x-4,y+45,368,116,100,Linen,true);
+#if NSJ_STEAM_PLAYTEST
+            Write("STEAM PLAYTEST    /    "+Application.version,x+3,y+162,358,34,19,Brass,true);
+#else
             Write(TokyoNetwork.Demo?"T O K Y O    1 9 8 0    /    D E M O":"T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
+#endif
             float top=y+219;
             if(TicketButton(L("start"),x,top,338,52,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
             if(TicketButton(L("tickets"),x,top+59,338,47,false,journal.TicketCount+"/"+journal.Tickets.Length))Show(Page.Tickets);

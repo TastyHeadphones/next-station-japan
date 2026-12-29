@@ -20,6 +20,42 @@ namespace Shiosai
         bool Transfer(ulong user);
     }
 
+    // An introduction can precede Steam's membership callback. Hold only
+    // the anonymous connection and account pair until both agree.
+    public sealed class RideIntroductions
+    {
+        readonly Dictionary<int,(ulong user,double until)> waiting=new();
+        public void Forget(int id)=>waiting.Remove(id);
+        public void Clear()=>waiting.Clear();
+
+        public bool Confirm(IRideDirectory directory,Introduction peer,double now)
+        {
+            if(peer.user==0 || peer.user==directory.Self || (peer.id==0)!=(peer.user==directory.Owner))
+                return false;
+            if(directory.Contains(peer.user))
+            {
+                waiting.Remove(peer.id);
+                return true;
+            }
+            if(waiting.Count<SteamLobbyPolicy.Capacity-1)
+                waiting.TryAdd(peer.id,(peer.user,now+4));
+            return false;
+        }
+
+        public bool Take(IRideDirectory directory,double now,out Introduction peer)
+        {
+            peer=default;
+            foreach(var pair in waiting)
+            {
+                if(now<pair.Value.until && !directory.Contains(pair.Value.user))continue;
+                waiting.Remove(pair.Key);
+                if(now<pair.Value.until)peer=new Introduction{id=pair.Key,user=pair.Value.user};
+                return true;
+            }
+            return false;
+        }
+    }
+
     sealed class SteamRideDirectory : IRideDirectory
     {
         readonly CSteamID lobby;

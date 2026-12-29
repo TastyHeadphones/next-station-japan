@@ -1,169 +1,344 @@
-"""Exercise a full mesh of visible passenger avatars via a local Mirror host.
+"""Check exact visible passengers via a local Mirror host and headless QA players.
 
-Runs only local QA builds. Does not start Steam, use microphones or enable playback.
+No Steam, microphone, playback or rendering. The temporary logs stay local.
 """
-from pathlib import Path
 import argparse
+import json
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import time
 
-root = Path(__file__).resolve().parents[1] / 'Builds'
-parser = argparse.ArgumentParser()
-parser.add_argument('--exe', type=Path, help='Path to the player executable')
-parser.add_argument('--tokyo', action='store_true', help='Start at Ōtemachi')
-size = parser.add_mutually_exclusive_group()
-size.add_argument('--players', type=int, default=2, choices=range(2, 17))
-size.add_argument('--capacity', action='store_true',
-                  help='Fill all 16 slots, check rejection of a 17th player, then replace one guest')
-parser.add_argument('--hold', type=int, default=3, help='Seconds all players must remain together')
-args = parser.parse_args()
-exe = args.exe
-if not exe:
-    exe = (next((root/'macOS'/'Next Station Japan.app'/'Contents'/'MacOS').glob('Next Station*'), None)
-           if sys.platform == 'darwin' else root/'Windows'/'Next Station Japan.exe')
-if not exe or not exe.is_file():
-    sys.exit('Build the player or specify --exe')
-if args.hold < 1:
-    sys.exit('--hold must be positive')
-if args.capacity:
-    args.players = 16
-    args.hold = max(args.hold, 5)  # One full four-second stale-avatar window.
-mode = 'Tokyo' if args.tokyo else 'Shiosai'
-started = time.monotonic()
-def report(message):
-    print(f'{mode}  {time.monotonic()-started:5.1f}s  {message}', flush=True)
 
-with tempfile.TemporaryDirectory() as temp:
+ROOT = Path(__file__).resolve().parents[1]
+CAPACITY = 16
+ROSTER = re.compile(r'Shiosai roster • (Tokyo|Shiosai) self=(-?\d+) peers=(-|-?\d+(?:,-?\d+)*)$')
+DENIAL = re.compile(r'Shiosai denied • full id=(-?\d+)$')
+REFUSAL = re.compile(r'Shiosai refused • roomFull (\d+) (.+)$')
+INVALID = re.compile(r'RawSend invalid connectionId=(-?\d+)')
+HEARTBEAT_LIMIT = 3.5  # Expect one roster/second. Fail before the four-second avatar expiry.
+
+
+def translations():
+    source = ROOT / 'Assets/Resources/Passenger.txt'
+    rows = [line.split('|') for line in source.read_text(encoding='utf-8-sig').splitlines()]
+    notices = [fields[1:] for fields in rows if fields[0] == 'roomFull']
+    if (len(notices) != 1 or len(notices[0]) != len(rows[0])-1
+            or any(not s.strip() or s == 'roomFull' for s in notices[0])):
+        raise RuntimeError('Missing or incomplete roomFull translations in Passenger.txt')
+    return notices[0]
+
+
+class Observer:
+    """One continuous player log, including both attempts by the overflow guest."""
+
+    def __init__(self, role, mode, notices=None):
+        self.role, self.mode, self.notices = role, mode, notices
+        self.host = role == 'host'
+        self.identity = self.peers = self.last_seen = None
+        self.joined = False
+        self.introduced = self.synced = self.changes = self.samples = 0
+        self.allow_denial = self.allow_retry = self.retried = False
+        self.denied_id = self.refusal = None
+        self.invalid = []
+        self.offset = 0
+
+    def fail(self, reason):
+        raise RuntimeError(f'{self.role}: {reason}')
+
+    def read(self, log, now):
+        # A log line can span polls, including the middle of a UTF-8 glyph.
+        if not log.exists():
+            return
+        with log.open('rb') as stream:
+            stream.seek(self.offset)
+            chunk = stream.read()
+        end = chunk.rfind(b'\n') + 1
+        self.offset += end
+        for line in chunk[:end].decode('utf-8', errors='replace').splitlines():
+            self.event(line.strip(), now)
+
+    def event(self, line, now):
+        if 'Exception:' in line or 'Assertion failed' in line or 'Server full, client connectionId=' in line:
+            self.fail(line)
+        if 'RawSend invalid connectionId' in line:
+            match = INVALID.search(line)
+            self.invalid.append(int(match[1]) if match else None)
+        if 'Shiosai prejoin •' in line:
+            self.fail('unaccepted client received session data: ' + line)
+        if 'Shiosai denied •' in line:
+            denial = DENIAL.search(line)
+            if not denial or not self.host or not self.allow_denial or self.denied_id is not None:
+                self.fail('unexpected refusal: ' + line)
+            self.denied_id = int(denial[1])
+        if 'Shiosai refused •' in line:
+            notice = REFUSAL.search(line)
+            if not notice or self.notices is None or self.refusal is not None:
+                self.fail('unexpected client notice: ' + line)
+            language = int(notice[1])
+            if language >= len(self.notices) or notice[2] != self.notices[language]:
+                self.fail('incorrect localized roomFull text: ' + line)
+            self.refusal = {'language': language, 'message': notice[2]}
+        if 'Shiosai retry •' in line:
+            if not (line.endswith('Shiosai retry • guest') and self.allow_retry
+                    and self.refusal and not self.retried):
+                self.fail('unexpected retry: ' + line)
+            self.retried = True
+
+        joined = 'Shiosai joined •' in line
+        introduced = 'Shiosai peer joined •' in line
+        synced = 'Shiosai avatar synchronized' in line
+        roster = 'Shiosai roster •' in line
+        if not (joined or introduced or synced or roster or 'Shiosai visible •' in line):
+            return
+        if self.notices is not None and not self.retried:
+            self.fail('session activity before authorized retry: ' + line)
+        if joined:
+            role = 'host' if self.host else 'guest'
+            if self.joined or not line.endswith('Shiosai joined • ' + role):
+                self.fail('duplicate or incorrect role: ' + line)
+            self.joined = True
+        if not self.joined:
+            self.fail('activity before Welcome: ' + line)
+        self.introduced += introduced
+        self.synced += synced
+        if not roster:
+            self.changes += 1
+            return
+
+        match = ROSTER.search(line)
+        if not match or match[1] != self.mode:
+            self.fail('invalid roster or wrong world: ' + line)
+        identity = int(match[2])
+        others = [] if match[3] == '-' else list(map(int, match[3].split(',')))
+        peers = frozenset(others)
+        if ((identity == 0) != self.host or self.identity not in (None, identity)
+                or len(peers) != len(others) or identity in peers or len(peers) >= CAPACITY
+                or any(x < -2147483648 or x > 2147483647 for x in others+[identity])):
+            self.fail('invalid, duplicate or changing identity: ' + line)
+        if self.peers != peers:
+            self.changes += 1
+        self.identity, self.peers, self.last_seen = identity, peers, now
+        self.samples += 1
+
+
+def pending(observers, now, departed=None):
+    """Compare each observer to the independently logged identities of all others."""
+    ids = set()
+    waiting = []
+    for observer in observers:
+        if observer.identity is None:
+            waiting.append(observer.role + ' has no roster')
+            continue
+        if observer.identity in ids or observer.identity == departed:
+            observer.fail('duplicate or departed ID ' + str(observer.identity))
+        ids.add(observer.identity)
+    if waiting:
+        return waiting
+    for observer in observers:
+        expected = ids - {observer.identity}
+        # Counters are cumulative. Survivors have also met the departed guest.
+        total = len(expected) + int(departed is not None and not observer.retried)
+        if observer.peers != expected:
+            waiting.append(f'{observer.role} missing {sorted(expected-observer.peers)}, '
+                           f'unexpected {sorted(observer.peers-expected)}')
+        elif (observer.introduced, observer.synced) != (total, total):
+            waiting.append(f'{observer.role} introductions/avatars '
+                           f'{observer.introduced}/{observer.synced}, expected {total}/{total}')
+        elif now-observer.last_seen > HEARTBEAT_LIMIT:
+            waiting.append(observer.role + ' stale roster')
+    return waiting
+
+
+def check_sends(observers, denied):
+    warnings = [value for obs in observers for value in obs.invalid]
+    refused = warnings.count(denied) if denied is not None else 0
+    if warnings:
+        raise RuntimeError(f'KCP RawSend invalid connectionId warnings: {len(warnings)} '
+                           f'({refused} refused ID, {len(warnings)-refused} other or unknown), expected 0')
+
+
+def rehearse(exe, folder, mode, count, hold, capacity):
+    started = time.monotonic()
     processes = {}
-    def launch(n):
-        log = Path(temp) / ('host.log' if n == 0 else f'guest{n:02d}.log')
-        flags = ['-nsj-host'] if n == 0 else ['-nsj-client', '127.0.0.1']
-        if args.tokyo:
+    admitted = []
+    stages = []
+    departed = None
+    retry_file = folder / 'retry.request'
+    notices = translations() if capacity else None
+
+    def report(message):
+        print(f'{mode}  {time.monotonic()-started:5.1f}s  {message}', flush=True)
+
+    def launch(index, overflow=False):
+        role = 'host' if not index else f'guest{index:02d}'
+        observer = Observer(role, mode, notices if overflow else None)
+        flags = ['-nsj-host'] if not index else ['-nsj-client', '127.0.0.1']
+        if mode == 'Tokyo':
             flags.append('-nsj-tokyo')
-        processes[log] = subprocess.Popen([
+        if overflow:
+            flags += ['-nsj-retry-file', str(retry_file)]
+        log = folder / (role+'.log')
+        proc = subprocess.Popen([
             str(exe.resolve()), '-batchmode', '-noaudio', '-nographics', '-nsj-offline',
             '-logFile', str(log), *flags], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-        return log
+        processes[observer] = (proc, log)
+        if not overflow:
+            admitted.append(observer)
+        return observer
 
-    def stop(log):
-        proc = processes[log]
-        proc.terminate()
-        try:
-            proc.wait(5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-        del processes[log]
+    def poll():
+        now = time.monotonic()
+        for observer, (proc, log) in processes.items():
+            observer.read(log, now)
+            if proc.poll() is not None:
+                observer.fail('player exited early.\n' + log.read_text(encoding='utf-8', errors='replace')[-1800:]
+                              if log.exists() else 'player exited with no log')
+        return now
 
-    def read(log):
-        data = log.read_text(errors='replace') if log.exists() else ''
-        if 'Exception:' in data or 'Assertion failed' in data or processes[log].poll() is not None:
-            sys.exit(f'{log.stem} failed.\n' + data[-2400:])
-        return data
+    def record(stage):
+        players = [{'role': o.role, 'pid': processes[o][0].pid, 'self': o.identity,
+                    'visible': sorted(o.peers), 'samples': o.samples} for o in admitted]
+        links = sum(len(p['visible']) for p in players)
+        stages.append(dict(stage=stage, seconds=round(time.monotonic()-started, 2),
+                           players=players, relationships=links))
+        report(f'{stage}: {len(players)} players  {links} exact visible peer relationships')
+        if capacity and len(players) == CAPACITY and sys.platform in ('darwin', 'linux'):
+            pids = ','.join(str(p.pid) for p, _ in processes.values())
+            sample = subprocess.run(['ps', '-o', 'rss=', '-p', pids], text=True, capture_output=True)
+            values = sample.stdout.split()
+            if sample.returncode == 0 and len(values) == len(processes) and all(v.isdigit() for v in values):
+                report(f'{len(values)} processes, summed RSS {sum(map(int, values))/1024:.0f} MiB (includes shared pages)')
 
-    def memory():
-        if not args.capacity or sys.platform not in ('darwin', 'linux'):
-            return
-        pids = ','.join(str(p.pid) for p in processes.values())
-        sample = subprocess.run(['ps', '-o', 'rss=', '-p', pids], text=True, capture_output=True)
-        values = sample.stdout.split()
-        if sample.returncode == 0 and len(values) == len(processes) and all(v.isdigit() for v in values):
-            report(f'{len(values)} processes, summed RSS {sum(map(int, values))/1024:.0f} MiB (includes shared pages)')
-
-    def verify(count, hold=0, new_peers=None):
-        deadline = time.monotonic() + 55 + hold
-        stable = None
-        while time.monotonic() < deadline:
-            pending = []
-            for index, log in enumerate(processes):
-                data = read(log)
-                role = 'host' if index == 0 else 'guest'
-                view = re.findall(r'Shiosai visible • (\w+) (\d+)', data)
-                arrivals = data[new_peers.get(log, 0):] if new_peers is not None else ''
-                replacement_missing = new_peers is not None and log in new_peers and (
-                    'Shiosai peer joined • count 15' not in arrivals or
-                    'Shiosai avatar synchronized' not in arrivals or
-                    f'Shiosai visible • {mode} 15' not in arrivals)
-                if (data.count(f'Shiosai joined • {role}') != 1 or
-                    (count > 1 and (not view or view[-1] != (mode, str(count-1)))) or
-                    data.count('Shiosai avatar synchronized') < count-1 or replacement_missing):
-                    pending.append(log)
-            if pending:
+    def verify(stage, seconds=0):
+        deadline = time.monotonic() + 55 + seconds
+        stable = changes = None
+        while True:
+            now = poll()
+            missing = pending(admitted, now, departed)
+            current = [o.changes for o in admitted]
+            if missing or current != changes:
                 stable = None
-            else:
-                stable = stable or time.monotonic()
-                if time.monotonic() - stable >= hold:
-                    report(f'{count} players  {count*(count-1)} visible peer relationships')
-                    if count == 16:
-                        memory()
+            changes = current
+            if not missing:
+                if stable is None:
+                    stable = now
+                if now-stable >= seconds:
+                    record(stage)
                     return
+            if now >= deadline:
+                raise RuntimeError(f'{stage}: ' + ('; '.join(missing) or 'membership did not stabilize'))
             time.sleep(.18)
-        log = (pending or list(processes))[0]
-        sys.exit(f'Unstable session at {count} players. Check {log.stem}.\n' +
-                 (log.read_text(errors='replace')[-1800:] if log.exists() else 'No player log'))
 
     def reject_extra():
-        # Mirror logs its capacity decision on the host. A guest timeout alone
-        # is not proof that the connection reached a full server.
-        host = next(iter(processes))
-        marks = {log: len(read(log)) for log in processes}
-        events = ('Shiosai joined', 'Shiosai peer joined', 'Shiosai visible', 'Shiosai avatar synchronized')
-        extra = launch(16)
-        deadline = time.monotonic() + 30 + args.hold
-        rejected = None
-        while time.monotonic() < deadline:
-            data = read(extra)
-            if any(s in data for s in events):
-                sys.exit('The 17th player was admitted to the full room')
-            for log, mark in marks.items():
-                changes = read(log)[mark:]
-                if any(s in changes for s in events):
-                    sys.exit(f'{log.stem} changed membership or visibility during overflow')
-                if log == host and re.search(r'Server full, client connectionId=-?\d+ with address=127\.0\.0\.1 will be kicked', changes):
-                    rejected = rejected or time.monotonic()
-            if rejected is not None and time.monotonic() - rejected >= args.hold:
-                report(f'Host refused player 17, no join, all 16 unchanged for {args.hold}s')
-                memory()
-                stop(extra)
-                return
+        host.allow_denial = True
+        baseline = [o.changes for o in admitted]
+        extra = launch(CAPACITY, overflow=True)
+        deadline = time.monotonic() + 30 + hold
+        confirmed = None
+        while True:
+            now = poll()
+            if pending(admitted, now) or baseline != [o.changes for o in admitted]:
+                raise RuntimeError('An admitted roster changed or went stale during overflow')
+            if host.denied_id in {o.identity for o in admitted}:
+                raise RuntimeError('Host reported refusing an admitted identity')
+            if host.denied_id is not None and extra.refusal:
+                if confirmed is None:
+                    confirmed = now
+                if now-confirmed >= hold:
+                    record('refused')
+                    pid = processes[extra][0].pid
+                    report(f'Host refused player 17, PID {pid} received {extra.refusal["message"]!r}, '
+                           f'no join or peer changes for {hold}s')
+                    return extra, pid
+            if now >= deadline:
+                raise RuntimeError(f'No confirmed capacity refusal: host={host.denied_id}, client={extra.refusal}')
             time.sleep(.18)
-        sys.exit('No confirmed server-side capacity refusal. Check the QA player and Mirror log markers.')
 
     try:
-        launch(0)
-        verify(1)
-        while len(processes) < args.players:
-            for _ in range(min(3, args.players-len(processes))):
-                launch(len(processes))
-            verify(len(processes), args.hold if len(processes) == args.players else 0)
-        # Confirm lost avatars also leave surviving rosters.
-        if args.capacity:
-            reject_extra()
-        if args.players > 2:
-            stop(next(reversed(processes)))
-            verify(len(processes), 1)
-        if args.capacity:
-            marks = {log: len(read(log)) for log in processes}
-            launch(17)
-            verify(16, args.hold, marks)
-            host = read(next(iter(processes)))
-            ids = re.findall(r'Server full, client connectionId=(-?\d+)', host)
-            invalid = re.findall(r'RawSend invalid connectionId=(-?\d+)', host)
-            if len(ids) != 1 or set(invalid) - set(ids):
-                sys.exit('Unexpected extra capacity refusal or send to an invalid connection')
-            if invalid:
-                report(f'KCP warnings for refused connection only: {len(invalid)} invalid sends')
-            report('Fresh guest admitted and synchronized with all 15 survivors')
-    finally:
-        for proc in reversed(list(processes.values())):
-            if proc.poll() is None:
-                proc.terminate()
-        for proc in processes.values():
+        host = launch(0)
+        verify('host')
+        while len(admitted) < count:
+            for _ in range(min(3, count-len(admitted))):
+                launch(len(admitted))
+            full = len(admitted) == count
+            verify('steady' if full else 'wave', hold if full else 0)
+        if capacity:
+            extra, pid = reject_extra()
+        if count > 2:
+            leaving = admitted.pop()
+            departed = leaving.identity
+            proc, log = processes.pop(leaving)
+            proc.terminate()
             try:
                 proc.wait(5)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+            leaving.read(log, time.monotonic())
+            check_sends([leaving], host.denied_id)
+            verify('departure', 1)
+
+        result = dict(mode=mode, transport='KCP loopback', stages=stages, hold=hold, departed=departed)
+        if capacity:
+            # The refused process has remained under observation throughout the
+            # departure. Only now may it request a new connection to the host.
+            extra.allow_retry = True
+            retry_file.touch(exist_ok=False)
+            admitted.append(extra)
+            verify('restored', hold)
+            if not extra.retried or processes[extra][0].pid != pid:
+                raise RuntimeError('The rejected player did not retry in the same process')
+            result.update(denied=host.denied_id, refusal=extra.refusal, retry_pid=pid, retry_id=extra.identity)
+            report(f'Refused guest retried in PID {pid}, now {extra.identity}, all 15 survivors synchronized')
+        poll()
+        check_sends(processes, host.denied_id)
+        result['invalid_sends'] = 0
+        report('KCP RawSend invalid connectionId warnings: 0')
+        return result
+    finally:
+        for proc, _ in reversed(list(processes.values())):
+            if proc.poll() is None:
+                proc.terminate()
+        for proc, _ in processes.values():
+            try:
+                proc.wait(5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--exe', type=Path, help='Path to the local QA player executable')
+    parser.add_argument('--tokyo', action='store_true', help='Start at Ōtemachi')
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument('--players', type=int, default=2, choices=range(2, CAPACITY+1))
+    size.add_argument('--capacity', action='store_true', help='Fill 16 slots, refuse a 17th guest and retry in place')
+    parser.add_argument('--hold', type=int, default=3, help='Seconds all players must remain together')
+    parser.add_argument('--report', type=Path, help='Write a JSON report after all checks pass')
+    args = parser.parse_args()
+    root = ROOT / 'Builds'
+    exe = args.exe or (next((root/'macOS'/'Next Station Japan.app'/'Contents'/'MacOS').glob('Next Station*'), None)
+                       if sys.platform == 'darwin' else root/'Windows'/'Next Station Japan.exe')
+    if not exe or not exe.is_file():
+        parser.error('Build the player or specify --exe')
+    if args.hold < 1:
+        parser.error('--hold must be positive')
+    if args.capacity:
+        args.players, args.hold = CAPACITY, max(args.hold, 5)
+    with tempfile.TemporaryDirectory() as temp:
+        result = rehearse(exe, Path(temp), 'Tokyo' if args.tokyo else 'Shiosai',
+                          args.players, args.hold, args.capacity)
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(result, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except RuntimeError as error:
+        sys.exit(str(error))

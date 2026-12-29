@@ -2,6 +2,8 @@
 
 The [desktop builder](../Assets/Editor/DesktopBuild.cs) has separate entry points for local QA, the offline demo and commercial Steam players. The [packaging tool](../Tools/steam_release.py) runs locally and never logs into Steam, uploads a depot, sets a branch live or changes prices. A successful packaging run proves local file checks only. It cannot establish ownership of an App ID, billing approval, online play quality, market demand or Valve acceptance.
 
+For a free shared test, follow the [Steam Playtest workflow](SteamPlaytest.md) and [verification guide](SteamReadiness.md). Use a fresh build directory and dedicated app and depot IDs for every product.
+
 ## Accounts and lead time
 
 The publishing account holder must complete the distribution agreement, bank, tax and identity checks and obtain a product App ID. Valve lists a USD 100 Steam Direct fee per product. For the first few titles, allow at least 21 days after paying the app fee and at least two weeks with a public Coming Soon page. Tax verification can take up to 30 days. Check the actual dashboard for your earliest eligible release date. [Steam Direct](https://partner.steamgames.com/steamdirect) and [onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)

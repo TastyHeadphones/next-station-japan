@@ -1,0 +1,36 @@
+Next Station Japan   /   Steam Playtest   /   0.4.7
+
+This free test is for people with access to the same Steam Playtest.
+Launch from your Steam library. Both players need this Playtest and the
+same build. The retail game and the offline demo use separate apps.
+Progress earned during the test stays with this Playtest profile.
+
+A first trip for two
+
+1. In Settings, choose your language and open My passenger. Choose a
+   jacket so it is easy for your friend to spot you. Save with Apply.
+2. One person opens Transfer tickets, chooses 11 and starts the ride.
+   Press Esc, then Travel together. Host a private ride. Invite a friend.
+3. The other player accepts in Steam, then confirms the invitation in
+   the game. In Travel together, select the host's ticket and start it.
+   Each person chooses their own trip and earns their own stamp.
+4. Wait for one another on the platform at 水道橋 Suidōbashi. Press G to
+   wave. Press Q for a translated phrase. Look for the same yellow local.
+5. Step through an open door and ride one stop to 御茶ノ水 Ochanomizu.
+   Get off, cross the island to track 4 and take the orange rapid.
+   At 神田 Kanda, step off and press K to check the stamp.
+6. Try the coast from Other journeys in another session. To test a change
+   of host, open Travel together and use Manage, then Make host.
+
+WASD walks, mouse looks around, E interacts. Tab switches camera.
+Esc opens the menu. Shared trains keep moving while menus are open.
+If a group is full, try again after a passenger leaves. A retry requests
+a fresh admission. It does not reserve a place.
+
+Voice is off when you join. Under Chat & privacy you can turn chat off.
+Mute or block unwanted contact. Hosts can remove passengers with Manage.
+Test with people you trust. Do not share personal details in chat.
+
+If you report a problem, include the version above, your platform, line,
+station, direction and what you expected. Please leave out account IDs,
+names, private conversations, voice recordings, keys and login details.

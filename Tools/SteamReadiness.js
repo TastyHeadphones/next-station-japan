@@ -1,0 +1,345 @@
+'use strict';
+// No saved score. The same rules replay each observation on entry and restore.
+const SteamReadiness = (() => {
+    const stages=['Invite a private group','Widen testing','Consider paid release'];
+    const checks=[
+        [0,'account','Publisher access','owner','Confirm agreements, verification, assigned app, branch access, depots and entitled testers. Confirm the intended product in the dashboard.'],
+        [0,'rights','Rights & disclosures','owner','Clear title, assets, fonts, historical references, territories and notices. Review the content survey and AI disclosures against the actual build.'],
+        [0,'care','Tester safeguards','owner','Approve consent, privacy notice, optional communications, reporting route, named support coverage, escalation, response times and evidence deletion plan.'],
+        [0,'package','Private distribution','owner','Match signed packages to the source and build. Verify launch options, package grants, update and rollback plan. Exclude sample IDs, local QA flags and the network lab.'],
+        [0,'install','Clean Steam install','install','Launch from a clean library on each target. Exercise controller and display changes, update and rollback. Verify Windows identity and any advertised Mac notarization.'],
+        [0,'solo','Offline launch & recovery','install','Launch the installed base game without Steam or internet. Finish a solo journey with Cloud disabled and lobbies unavailable. Restart and check local progress on every target.'],
+        [1,'invites','Invites & visibility','pair','Accept and decline across Tokyo and Shiosai, both from a cold start and while playing. Check private visibility, incompatible builds, overlay and solo ticket retention.'],
+        [1,'relay','Relay & interruption','pair','Verify the actual relay path and swap host roles. Interrupt connectivity and sleep one machine. Check timeouts, reconnect and return to solo.'],
+        [1,'train','Shared journey','three','Join a moving service, contest one seat, compare doors and meet across lines. Try both loop directions and different entrances at Ōtemachi.'],
+        [1,'ticket','Ticket & identity','pair','Preview, decline, then opt in at the origin. Miss a train, recover and finish separately. Verify appearances at the gates and separate stamps after restart.'],
+        [1,'chat','Moderation & consent','three','Test chat off, directed mute, two-way block, removal and unblock with an unaffected witness. Verify replacement guests inherit no filters.'],
+        [1,'voice','Voice privacy','three','Use separate authorized test hardware only. Verify default off, opt-in, permission denial, focus loss, distance limits, mute and bilateral blocks. Keep recordings out of evidence.'],
+        [1,'handoff','Planned handoff','three','Transfer through Manage. Verify the old host stays, exactly one owner is ready, invitations stay private, seats persist and mutes and exclusions survive.'],
+        [1,'loss','Unexpected host loss','four','Force a host exit during motion, then a second loss. Test a blocked or removed successor. Check ownership, camera, seat, moderation history, recovery and solo fallback.'],
+        [1,'load','Capacity & refusal','room','Test both worlds at 4, 8 and 16 passengers. Refuse the 17th guest and have that same guest retry. Test expiry separately. Review sustained frame times, memory, bandwidth and disconnects.'],
+        [1,'cloud','Cloud round trip','cloud','Confirm quota for both files. Use one account on two clean machines in sequence. Verify offline gains, stamp union, maximum journey count and disabled Cloud recovery.'],
+        [1,'conflict','Cloud failures','cloud','With expendable saves, test client conflicts, incompatible records, forced exit, quota failure and recovery. Confirm the other machine receives both files.'],
+        [1,'isolation','Account isolation','switch','Switch accounts on one device and restart. Verify blocks, progress and journals stay separate from each other and offline guest progress.'],
+        [1,'defects','Critical incidents','owner','Review every unresolved crash, privacy issue, lost save, blocked route and serious synchronization defect. Pass only after fixes and regression evidence.'],
+        [2,'demo','Demo boundary','install','Check the associated demo against its own recorded build on each target. Verify isolated saves and no multiplayer or Cloud. Confirm accurate paid differences and no guest promise.'],
+        [2,'joins','Eligible joins','joinCount','Use one complete authorized cohort across networks. Include failed joins and crashes. Exclude deliberate refusal tests under a rule agreed in advance. Minimum 98% of at least 100 attempts.'],
+        [2,'returns','Group return','returnCount','Count distinct eligible testers with a full seven-day window, including non-returners. Require at least 30% returning to group play among 100 or more testers.'],
+        [2,'value','Paid value & demand','owner','Review the independent demo study, price uncertainty, repeated scenery and reasons to upgrade. Separate stated interest from observed purchases. Validate all advertised languages.'],
+        [2,'budget','Commercial sign-off','owner','Use actual terms, full-precision contributions, refunds, labor, support, runway and conservative demand. Require a funded plan without subscriptions or speculative DLC.'],
+        [2,'store','Store & operations','owner','Verify tested claims, regional prices, review status, release timing, live support and rollback coverage. Require account-holder review before any release.']
+    ].map(([stage,id,title,kind,detail])=>({stage,id,title,kind,detail}));
+    const version='nsj.steam-readiness/1', maxBytes=500000;
+    const empty=()=>({version,candidate:null,entries:[]});
+    function criteria(id,c){
+        if(id==='solo')return c.type==='playtest'?{
+            denied:'Unavailable Steam, forced offline mode and a base-game-only account each prevented Playtest gameplay.',
+            admitted:'Steam initialized with the correct App ID and subscribed Playtest access. The authorized tester could play.',
+            recovery:'After admission, the tester lost connectivity, recovered in solo play and completed a journey.'
+        }:{
+            offline:'The base game started with Steam closed and no internet.',
+            recovery:'A solo trip completed and local progress survived restart without Cloud or lobbies.'
+        };
+        if(id==='invites')return {
+            cross:'Tokyo → Shiosai and Shiosai → Tokyo invitations led to the intended world only after acceptance.',
+            ticket:'Declining, expiry and failed admission each left an existing solo transfer ticket intact.'
+        };
+        if(id==='load')return {
+            tokyo:'In Tokyo, the refused 17th guest retried within 90 seconds and joined the same group after a vacancy.',
+            shiosai:'In Shiosai, that same guest repeated the refusal and successful retry without restarting.',
+            expires:'In each world, a separate retry expired after 90 seconds without a join or stale action.',
+            ticket:'A cross-world full-room refusal and timeout preserved the solo ticket and its current step.'
+        };
+        return {};
+    }
+    function describe(check,c){
+        return check.id==='solo'&&c?.type==='playtest'?{...check,title:'Playtest admission & recovery',
+            detail:'Require Steam initialization, matching App ID and subscribed Playtest access at launch. Verify denied launches, then disconnect an admitted tester and complete a solo trip on each target.'}:check;
+    }
+    const scope=c=>[c.type,c.app,c.build,c.targets].join('/');
+    const requireThat=(condition,message)=>{if(!condition)throw Error(message);};
+    function keys(obj,names){
+        requireThat(obj && typeof obj==='object' && !Array.isArray(obj) &&
+            Object.keys(obj).sort().join('|')===names.slice().sort().join('|') &&
+            names.every(k=>Object.hasOwn(obj,k)),'Unexpected fields or missing information.');
+    }
+    const number=n=>Number.isSafeInteger(n)&&n>0&&n<=4294967295;
+    function start(c){
+        keys(c,['app','build','type','targets']);
+        requireThat(number(c.app)&&c.app!==480&&number(c.build),'Use the assigned numeric App ID and Steam build ID. Sample IDs are excluded.');
+        requireThat(['game','playtest'].includes(c.type)&&['windows','both'].includes(c.targets),'Choose the product and target platforms.');
+        return {...empty(),candidate:{...c}};
+    }
+    const need={pair:2,three:3,four:4,room:17};
+    const isCount=k=>['joinCount','returnCount'].includes(k);
+    const usesSeats=k=>k!=='owner'&&!isCount(k);
+    function instructions(k,c){
+        const both=c.targets==='both';
+        const systems=both?' Cover both Windows and Apple silicon.':' Use Windows devices.';
+        if(need[k])return 'List '+need[k]+' separate accounts on '+need[k]+' separate machines across at least two networks.'+systems+
+            (k==='room'?' Put the refused guest last. Keep this guest on the same machine and account for both worlds.':'');
+        if(k==='install')return (both?'List two machines.':'List one machine.')+systems;
+        if(k==='cloud')return 'List the same account on two different machines, used in sequence.'+systems;
+        if(k==='switch')return 'List two different accounts used on one machine in sequence.';
+        return '';
+    }
+    function seats(k,c,text,registry,pass){
+        requireThat(typeof text==='string'&&text.length<=240,'Invalid device list.');
+        if(!usesSeats(k)){requireThat(text==='','This review takes no device list.');return;}
+        const tokens=text===''?[]:text.split(' ');
+        requireThat(tokens.length<=17,'Record up to 17 seats.');
+        const devices=new Set(), accounts=new Set(), networks=new Set(), platforms=new Set();
+        for(const token of tokens){
+            const match=/^([WM])([1-9]|[12][0-9]|3[0-2])\/A([1-9]|[12][0-9]|3[0-2])\/N([1-8])$/.exec(token);
+            requireThat(match,'Use numbered aliases only, such as W1/A1/N1. Machine and account slots run from 1 to 32. Network slots run from 1 to 8.');
+            const [,os,d,a,n]=match;
+            requireThat(c.targets==='both'||os==='W','This candidate is Windows only.');
+            requireThat(!registry.has(d)||registry.get(d)===os,'Machine '+d+' already has a different platform. Use another slot.');
+            registry.set(d,os);devices.add(d);accounts.add(a);networks.add(n);platforms.add(os);
+        }
+        if(!pass)return;
+        const count=need[k]||(k==='install'&&c.targets==='windows'?1:2);
+        const ready=tokens.length===count&&devices.size===(k==='switch'?1:count)&&
+            (k==='install'||accounts.size===(k==='cloud'?1:count))&&
+            (!need[k]||networks.size>=2)&&(k==='switch'||c.targets==='windows'||platforms.size===2);
+        requireThat(ready,instructions(k,c));
+    }
+    function today(){
+        const now=new Date();
+        return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    }
+    function replay(data){
+        keys(data,['version','candidate','entries']);
+        requireThat(data.version===version&&Array.isArray(data.entries)&&data.entries.length<=1000,'Use a matching backup with up to 1,000 observations.');
+        if(!data.candidate){requireThat(data.candidate===null&&!data.entries.length,'Missing candidate.');return empty();}
+        const result=start(data.candidate), devices=new Map(),latest=new Map();
+        const now=today();
+        for(const r of data.entries){
+            keys(r,['scope','id','date','state','reference','seats','total','success','confirmed','resolved',
+                ...(r&&Object.hasOwn(r,'proof')?['proof']:[])]);
+            requireThat(r.scope===scope(data.candidate),'Observation belongs to a different app, build or platform scope.');
+            const check=checks.find(item=>item.id===r.id);
+            requireThat(check&&['pass','fail','blocked'].includes(r.state),'Unknown check or result.');
+            requireThat(check.stage!==2||data.candidate.type==='game','Playtest evidence cannot sign off a paid build.');
+            const pass=r.state==='pass',last=latest.get(r.id);
+            if(Object.hasOwn(r,'proof')){
+                const required=Object.keys(criteria(r.id,data.candidate));
+                requireThat(pass&&required.length>0,'Only revised passing checks take scenario confirmations.');
+                keys(r.proof,required);
+                requireThat(required.every(k=>r.proof[k]===true),'Verify each scenario before recording a pass.');
+            }
+            if(pass&&r.id==='defects')requireThat(![...latest.values()].some(entry=>entry.id!=='defects'&&entry.state!=='pass'),
+                'Resolve open failures and blockers before clearing the incident review.');
+            requireThat(typeof r.date==='string'&&/^20\d\d-\d\d-\d\d$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&
+                new Date(r.date).toISOString().slice(0,10)===r.date&&r.date<=now&&(!last||last.date<=r.date),
+                'Choose a valid date, no later than today and no earlier than the previous result for this check.');
+            requireThat(typeof r.reference==='string'&&/^[A-Z]{2,8}-[1-9]\d{0,5}$/.test(r.reference),'Enter only a record reference such as QA-17. No personal information.');
+            requireThat(r.confirmed===true,'Confirm the evidence and its scope.');
+            requireThat(r.resolved===Boolean(pass&&last&&last.state!=='pass'),'Confirm a retest resolved the previous failure or blocker.');
+            requireThat(!last||!pass||!result.entries.some(e=>e.id===r.id&&e.reference===r.reference),'Use a new evidence reference for the retest.');
+            seats(check.kind,data.candidate,r.seats,devices,pass);
+            if(isCount(check.kind)&&r.state!=='blocked'){
+                requireThat(number(r.total)&&r.total<=1000000&&Number.isInteger(r.success)&&r.success>=0&&r.success<=r.total,'Enter valid whole counts with a positive total up to one million.');
+                const minimum=check.kind==='joinCount'?98:30;
+                requireThat(!pass||r.total>=100&&100*r.success>=minimum*r.total,'Below the minimum. Record a failure or blocker instead.');
+            }else requireThat(r.total===null&&r.success===null,'This result takes no counts.');
+            latest.set(r.id,r);result.entries.push(r.proof?{...r,proof:{...r.proof}}:{...r});
+        }
+        return result;
+    }
+    function append(data,r){
+        requireThat(data.candidate,'Select a candidate first.');
+        if(r.state==='pass'&&Object.keys(criteria(r.id,data.candidate)).length)
+            requireThat(Object.hasOwn(r,'proof'),'Verify each scenario before recording a pass.');
+        return replay({...data,entries:[...data.entries,{scope:scope(data.candidate),...r}]});
+    }
+    function report(data){
+        const {candidate,entries}=replay(data);
+        const latest=new Map();
+        for(const row of entries){
+            if(row.state!=='pass'&&latest.get('defects')?.state==='pass')latest.delete('defects');
+            // Retain old evidence in history without upgrading an earlier attestation.
+            if(row.state==='pass'&&!row.proof&&Object.keys(criteria(row.id,candidate)).length)latest.delete(row.id);
+            else latest.set(row.id,row);
+        }
+        const groups=stages.map((title,index)=>{
+            const items=checks.filter(q=>q.stage===index).map(q=>({...describe(q,candidate),last:latest.get(q.id)}));
+            return {title,items,locked:candidate?.type==='playtest'&&index===2,
+                done:items.filter(q=>q.last?.state==='pass').length,
+                issues:items.filter(q=>q.last&&q.last.state!=='pass').length};
+        });
+        const active=groups.filter(g=>!g.locked);
+        const pending=active.flatMap(g=>g.items).filter(q=>q.last?.state!=='pass');
+        const issues=pending.filter(q=>q.last);
+        return {groups,issues,pending,next:issues[0]||pending[0],total:active.reduce((sum,g)=>sum+g.items.length,0)};
+    }
+    function restore(text){
+        requireThat(typeof text==='string'&&text.length<=maxBytes,'Backup exceeds 500 KB.');
+        let data;
+        try{data=JSON.parse(text);}catch{throw Error('Invalid JSON. Choose an exported scorecard.');}
+        return replay(data);
+    }
+    return {checks,stages,empty,start,append,restore,report,criteria,backup:data=>JSON.stringify(replay(data)),maxBytes,
+            isCount,usesSeats,instructions,today};
+})();
+if(typeof module!=='undefined')module.exports=SteamReadiness;
+
+if(typeof document!=='undefined')(() => {
+    const api=SteamReadiness, $=id=>document.getElementById(id);
+    const outcomes={pass:'Passed',fail:'Failed',blocked:'Blocked',open:'Unreviewed'};
+    let data=api.empty(),filter='all',dirty=false,current,pending,sequence=0;
+    const scenarios=document.createElement('div');
+    scenarios.id='scenarios';scenarios.className='stack';
+    $('resolution').before(scenarios);
+    const name=c=>(c.type==='game'?'Base game':'Steam Playtest')+' · App '+c.app+' · Build '+c.build;
+    const platforms=c=>c.targets==='both'?'Windows + Apple silicon':'Windows only';
+    const observations=n=>n+(n===1?' observation':' observations');
+    const history=q=>data.entries.filter(r=>r.id===q.id);
+    function summary(r){
+        return r.date+' · '+outcomes[r.state]+' · '+r.reference+(r.resolved?' · Retested':'')+
+            (r.total!==null?' · '+r.success+' of '+r.total+' ('+(100*r.success/r.total).toFixed(2)+'%)':'')+
+            (r.seats?' · '+r.seats:'')+
+            (r.proof?' · '+Object.values(api.criteria(r.id,data.candidate)).join(' '):
+                r.state==='pass'&&Object.keys(api.criteria(r.id,data.candidate)).length?' · Earlier criteria only':'');
+    }
+    function log(q){
+        const rows=history(q);
+        return rows.length?'<ol>'+rows.map(r=>'<li>'+summary(r)+'</li>').join('')+'</ol>':'';
+    }
+    function draw(){
+        const c=data.candidate;
+        $('setup').hidden=!!c;$('workspace').hidden=!c;
+        $('save').disabled=$('print').disabled=!c;
+        $('printout').replaceChildren();
+        if(!c){$('create').reset();$('createError').textContent='';return;}
+        $('candidate').textContent=name(c);
+        $('scope').textContent=platforms(c)+' · '+observations(data.entries.length)+' · '+(dirty?'Export needed':'No pending changes');
+        const {groups,issues,pending:open,next,total}=api.report(data);
+        const hold=groups.find(g=>!g.locked&&g.items.length!==g.done);
+        const headline=hold?(issues.length?'Hold · Resolve issues':'Hold · Collect evidence'):'Owner review due';
+        const subtitle=hold?'Next decision · '+hold.title:c.type==='game'?'All current checks have supporting records. Confirm independently before proceeding.':'Private testing checks recorded. Paid review requires a separate base game file.';
+        $('decision').innerHTML='<div class="tag">Publisher review</div><h2>'+headline+'</h2><p>'+subtitle+'</p>'+
+            '<div class="score"><b>'+(total-open.length)+' / '+total+'</b> checks passed</div><progress aria-label="Passed checks" max="'+total+'" value="'+(total-open.length)+'"></progress>'+
+            (next?'<button data-check="'+next.id+'">Next · '+next.title+' →</button>':'');
+        $('issueCount').textContent=issues.length+' failed or blocked';
+        $('issueCount').className='badge'+(issues.length?' fail':'');
+        $('stages').innerHTML=groups.map((g,i)=>'<div class="stage">'+
+            (g.locked?'<h3>'+g.title+'</h3><p>Requires a base game candidate</p>':
+            '<button data-stage="'+i+'">'+(i+1)+' · '+g.title+' →</button><p>'+g.done+' of '+g.items.length+' passed · '+g.issues+' issues</p>')+'</div>').join('');
+        for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
+        $('listTitle').textContent=typeof filter==='number'?groups[filter].title:'Evidence log';
+        let list='',print='<h1>Steam readiness</h1><h2>'+name(c)+'</h2><p>'+platforms(c)+' · '+headline+' · '+(total-open.length)+' / '+total+' passed</p><p>Self-reported evidence. Independent publisher review is required.</p>';
+        groups.forEach((g,i)=>{
+            print+='<h2 class="section">'+g.title+'</h2>';
+            if(g.locked){print+='<p>Requires separate base game review.</p>';return;}
+            let rows='';
+            for(const q of g.items){
+                const state=q.last?.state||'open',records=log(q),previous=history(q).at(-1);
+                print+='<section><h3>'+q.title+' · '+outcomes[state]+'</h3><p>'+q.detail+'</p>'+records+'</section>';
+                if(!(filter===i||filter==='all'||filter==='open'&&state!=='pass'||filter==='issues'&&['fail','blocked'].includes(state)||filter==='pass'&&state==='pass'))continue;
+                const label=previous?'Retest':'Record';
+                rows+='<article><div><span class="badge '+state+'">'+outcomes[state]+'</span><h3>'+q.title+'</h3><p>'+q.detail+'</p>'+
+                    (previous?(!q.last?'<p class="danger">Review again after a later issue or revised criteria.</p>':'')+'<details><summary>History · '+previous.reference+' · '+previous.date+'</summary>'+records+'</details>':'')+'</div>'+
+                    '<button data-check="'+q.id+'" aria-label="'+label+' '+q.title+'">'+label+'</button></article>';
+            }
+            if(rows)list+='<div class="tag">'+(i+1)+' / '+g.title+'</div>'+rows;
+        });
+        $('printout').innerHTML=print;
+        $('list').innerHTML=list||'<p class="section">No checks match this view. Select All to see every applicable check.</p>';
+    }
+    $('create').onsubmit=event=>{
+        event.preventDefault();
+        try{
+            data=api.start({app:Number($('appid').value),build:Number($('buildid').value),type:$('product').value,targets:$('targets').value});
+            dirty=true;filter='all';$('saved').textContent='';draw();
+        }catch(e){$('createError').textContent=e.message;}
+    };
+    function choices(){
+        const k=current.kind,pass=$('state').value==='pass',prior=history(current).at(-1);
+        const proof=pass?Object.entries(api.criteria(current.id,data.candidate)):[];
+        scenarios.hidden=!proof.length;
+        scenarios.innerHTML=proof.map(([key,detail])=>'<label class="tick"><input required type="checkbox" data-proof="'+key+'">'+detail+'</label>').join('');
+        const resolve=!!(pass&&prior&&prior.state!=='pass');
+        $('resolution').hidden=!resolve;$('resolved').required=resolve;$('resolved').checked=false;
+        const count=api.isCount(k)&&$('state').value!=='blocked';
+        $('counts').hidden=!count;
+        for(const id of ['total','success']){$(id).disabled=!count;$(id).required=count;}
+        $('attest').textContent=(k==='owner'?'The responsible owner reviewed this decision. ':
+            count?'I reviewed the full eligible cohort for this candidate. ':pass?'I verified this on the stated real machines and authorized accounts. ':'I verified the recorded issue or blocker. ')+
+            'The reference supports this result for this build.';
+        $('entryError').textContent='';$('confirmed').checked=false;
+    }
+    function openCheck(id){
+        current=api.report(data).groups.flatMap(group=>group.items).find(q=>q.id===id);
+        $('review').reset();$('reviewTitle').textContent=current.title;$('detail').textContent=current.detail;
+        $('date').max=$('date').value=api.today();
+        $('stations').hidden=!api.usesSeats(current.kind);$('seatRule').textContent=api.instructions(current.kind,data.candidate);
+        $('denom').textContent=current.kind==='joinCount'?'Eligible attempts':'Eligible testers';
+        $('numer').textContent=current.kind==='joinCount'?'Successful joins':'Returned within 7 days';
+        choices();$('entry').showModal();
+    }
+    document.addEventListener('click',event=>{
+        const b=event.target.closest('button');
+        if(!b)return;
+        if(b.hasAttribute('data-close'))b.closest('dialog').close();
+        if(b.dataset.check)openCheck(b.dataset.check);
+        if(b.dataset.filter||b.dataset.stage){
+            filter=b.dataset.filter??Number(b.dataset.stage);draw();$('listTitle').focus();
+        }
+    });
+    $('state').onchange=choices;
+    $('review').onsubmit=event=>{
+        event.preventDefault();
+        const counts=!$('counts').hidden;
+        try{
+            data=api.append(data,{id:current.id,state:$('state').value,date:$('date').value,
+                ...(scenarios.hidden?{}:{proof:Object.fromEntries([...scenarios.querySelectorAll('input')].map(box=>[box.dataset.proof,box.checked]))}),
+                reference:$('reference').value.trim().toUpperCase(),seats:$('seats').value.trim().toUpperCase().replace(/\s+/g,' '),
+                total:counts?$('total').valueAsNumber:null,success:counts?$('success').valueAsNumber:null,
+                confirmed:$('confirmed').checked,resolved:$('resolved').checked});
+            dirty=true;$('saved').textContent=current.title+' recorded. Export to keep this change.';
+            $('entry').close();draw();
+            ($('list').querySelector('[data-check="'+current.id+'"]')||$('listTitle')).focus({preventScroll:true});
+        }catch(e){$('entryError').textContent=e.message;}
+    };
+    $('save').onclick=()=>{
+        const c=data.candidate,link=document.createElement('a');
+        const url=URL.createObjectURL(new Blob([api.backup(data)],{type:'application/json'}));
+        link.href=url;link.download='nsj-'+c.type+'-'+c.app+'-'+c.build+'-review.json';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),3000);
+        dirty=false;draw();$('saved').textContent='Export requested. Confirm the file reached your downloads before leaving.';
+    };
+    $('print').onclick=()=>window.print();
+    function replace(reset){
+        sequence++;pending=reset?api.empty():null;
+        $('confirmReplace').reset();$('importError').textContent='';$('apply').disabled=!reset;
+        $('chooser').hidden=reset;$('replaceTitle').textContent=reset?'Clear this session?':'Restore a scorecard';
+        $('apply').textContent=reset?'Clear & restart':'Replace';
+        $('preview').textContent=reset?'All observations will be removed from this tab.':'Choose a trusted, unedited backup. Records are self-reported and unsigned.';
+        $('replace').showModal();
+    }
+    $('restore').onclick=()=>replace(false);$('reset').onclick=()=>replace(true);
+    $('upload').onchange=async()=>{
+        const id=++sequence,file=$('upload').files[0];
+        $('preview').textContent='';$('importError').textContent='';$('agree').checked=false;
+        pending=null;$('apply').disabled=true;
+        if(!file)return;
+        try{
+            if(file.size>api.maxBytes)throw Error('Backup exceeds 500 KB.');
+            const text=await file.text();
+            if(sequence!==id)return;
+            const candidate=api.restore(text),c=candidate.candidate;
+            if(!c)throw Error('This backup has no candidate.');
+            $('preview').textContent=name(c)+' · '+platforms(c)+' · '+observations(candidate.entries.length)+' · '+api.report(candidate).pending.length+' outstanding checks';
+            pending=candidate;$('apply').disabled=false;
+        }catch(e){if(sequence===id)$('importError').textContent=e.message;}
+    };
+    $('confirmReplace').onsubmit=event=>{
+        event.preventDefault();if(!pending||!$('agree').checked)return;
+        sequence++;data=pending;pending=null;filter='all';dirty=false;$('replace').close();
+        $('saved').textContent=data.candidate?'Restored. Check the evidence against the original records.':'';
+        draw();window.scrollTo(0,0);
+    };
+    window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true;}});
+    draw();
+})();

@@ -20,6 +20,8 @@ namespace Shiosai
             public Vector3 Display;
         }
         readonly Dictionary<int,Peer> peers=new();
+        readonly RideIntroductions introductions=new();
+        readonly List<int> departedPeers=new();
         readonly Queue<string> lines=new();
         readonly byte[] microphone=new byte[8192];
         string draft="";
@@ -67,7 +69,11 @@ namespace Shiosai
             if(net.LocalId==m.id || peers.ContainsKey(m.id) || m.user==0 ||
                 peers.Count>=SteamLobbyPolicy.Capacity-1)return;
             foreach(var other in peers.Values)if(other.Info.user==m.user)return;
-            if(steam)m.name=PassengerName(SteamFriends.GetFriendPersonaName(new CSteamID(m.user)));
+            if(steam)
+            {
+                if(directory==null || !introductions.Confirm(directory,m,Time.unscaledTimeAsDouble))return;
+                m.name=PassengerName(SteamFriends.GetFriendPersonaName(new CSteamID(m.user)));
+            }
             m.name=Filter(m.name,m.user,true);
             if(m.name.Length>24)m.name=m.name.Substring(0,24);
             peers[m.id]=new Peer {Info=m,Muted=mutedInGroup.Contains(m.user),Blocked=steam && IsIgnored(m.user)};
@@ -77,6 +83,7 @@ namespace Shiosai
 
         public void Forget(int id)
         {
+            introductions.Forget(id);
             if(!peers.TryGetValue(id,out Peer p))return;
             if(p.Model!=null && p.Model.Body) Destroy(p.Model.Body.gameObject);
             p.Voice?.Dispose();
@@ -85,6 +92,7 @@ namespace Shiosai
 
         void ClearPeers()
         {
+            introductions.Clear();
             CloseManagement();
             if(recording && steam)SteamUser.StopVoiceRecording();
             recording=false;draft="";focusChat=true;nextChat=lastChat=0;
@@ -97,6 +105,10 @@ namespace Shiosai
 
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
         int lastVisible=-1;
+        readonly List<int> shownIds=new(SteamLobbyPolicy.Capacity);
+        readonly List<int> lastIds=new(SteamLobbyPolicy.Capacity);
+        double nextRoster;
+        internal bool LocalTest=>localTest;
 #endif
         void SendPose()
         {
@@ -131,12 +143,27 @@ namespace Shiosai
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest)
             {
-                int visible=0;
+                shownIds.Clear();
                 foreach(var p in peers.Values)
-                    if(p.Visible && p.Model.Body.gameObject.activeInHierarchy)visible++;
-                if(visible!=lastVisible)
-                    Debug.Log($"Shiosai visible • {(InTokyo?"Tokyo":"Shiosai")} {visible}");
-                lastVisible=visible;
+                    if(p.Visible && p.Model.Body.gameObject.activeInHierarchy)shownIds.Add(p.Info.id);
+                string world=InTokyo?"Tokyo":"Shiosai";
+                if(shownIds.Count!=lastVisible)
+                    Debug.Log($"Shiosai visible • {world} {shownIds.Count}");
+                lastVisible=shownIds.Count;
+                if(Application.isBatchMode)
+                {
+                    shownIds.Sort();
+                    bool changed=shownIds.Count!=lastIds.Count;
+                    for(int i=0;!changed && i<shownIds.Count;i++)changed=shownIds[i]!=lastIds[i];
+                    if(changed || Time.unscaledTimeAsDouble>=nextRoster)
+                    {
+                        nextRoster=Time.unscaledTimeAsDouble+1;
+                        lastIds.Clear();
+                        lastIds.AddRange(shownIds);
+                        string visible=lastVisible==0?"-":string.Join(",",shownIds);
+                        Debug.Log($"Shiosai roster • {world} self={net.LocalId} peers={visible}");
+                    }
+                }
             }
 #endif
         }
@@ -213,7 +240,8 @@ namespace Shiosai
         {
             if(HasInvitation)
             {
-                Center(InvitationDescription,x,y+40,492,68,19);
+                Center(InvitationDescription,x,y+16,492,58,19);
+                if(online)Explanation(L("switchGroup"),x+10,y+72,472,46,Brass);
                 if(Button(L("accept"),x,y+130,492,58,true))AnswerInvite(true);
                 if(Button(L("decline"),x,y+204,492,58))AnswerInvite(false);
                 return;
@@ -229,16 +257,33 @@ namespace Shiosai
             if(!online)
             {
                 if(attempt){Center(L("connecting"),x,y+105,492,70,22);return;}
+                if(status=="roomFull")
+                {
+                    // Seat tally, no passenger identifiers or promise of a queue.
+                    int count=SteamLobbyPolicy.Capacity;
+                    Box(x,y+13,492,99,Navy,1,12);
+                    bool unknown=retryRide.Invited && !invitedWorld.HasValue;
+                    Write(unknown?"Steam":RideModeLabel(TokyoLobby),x+20,y+19,344,41,19,Mint,true);
+                    Right(count+" / "+count,x+366,y+19,104,41,20,Brass,true);
+                    for(int i=0;i<count;i++)
+                    {
+                        float left=x+24+i*27.4f+(i/4)*6;
+                        Box(left,y+69,14,14,Brass,1,4);
+                        Box(left-2,y+83,18,4,Brass,.73f,2);
+                    }
+                    Center(L(status),x,y+132,492,50,29);
+                    Explanation(L("roomHint"),x+12,y+185,468,65,Fog);
+                    if(Button(L("tryAgain"),x,y+274,492,56,true))RetryFullRide();
+                    bool canBrowse=steam && !unknown;
+                    if(canBrowse && Button(L("browse"),x,y+339,492,53))Browse();
+                    if(Button(L("staySolo"),x,y+(canBrowse?401:339),492,53))ResumeSolo();
+                    return;
+                }
                 if(!steam)
                 {
                     Center(RideModeLabel(TokyoLobby),x,y+48,492,54,28,Mint);
                     Center(L("offline"),x,y+114,492,76,18,Fog);
-                    if(Button(L("resume"),x,y+230,492,57,true))
-                    {
-                        if(Playing)Show(Page.Ride);
-                        else if(TokyoLobby)Visit(selected.Code,selected.Stops[start].Name,sign);
-                        else Begin();
-                    }
+                    if(Button(L("resume"),x,y+230,492,57,true))ResumeSolo();
                     return;
                 }
                 if(Button(RideModeLabel(TokyoLobby),x,y,492,46,false,"↔"))

@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.4.6 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
+**0.4.7 is a local test build.** The [release checklist](Docs/Launch.md) covers the demo, the Steam integration still to verify, the [store draft](Docs/StorePage.md), and the [commercial plan](Docs/Commercial.md).
 
 ![The central stairs and up escalator at Ōtemachi](Docs/OtemachiChiyoda.png)
 
@@ -173,11 +173,17 @@ For a visual test, launch the executable twice with the following arguments, in 
 
 For a Tokyo ride append `-nsj-tokyo` on both computers. Move both players, wave and send a chat message. On Shiosai validate tickets separately. On either route, board the same service and try to occupy the same seat. Check that only one passenger gets it. From **Esc → Travel together**, test mute, block and host removal. The capacity check measures connections, avatar visibility and roster updates. Use the separate rehearsal below for passenger interactions. The local transport bypasses Steam identity, matchmaking, relay, voice and Cloud.
 
-To exercise the upper limit, use `--capacity --hold 7` with and without `--tokyo`. The [room test](Docs/RoomTest.md) checks rejection of a seventeenth player and admission of a fresh passenger after a vacancy.
+### When a group is full
+
+A full room shows all sixteen places occupied. Choose **Try again** within 90 seconds to request a new check, or **Continue offline** to keep your current solo ticket. A retry never reserves a place. On Steam you can also search for a public ride on the same railway when the destination is known. Accepting a new invitation while already in a group leaves your previous group.
+
+![Simulated refusal over a solo journey at Suidōbashi in the local Unity player](Docs/FullRoom.png)
+
+Run the [capacity test](Docs/RoomTest.md) with `--capacity --hold 10 --report Tokyo.json --tokyo`. Repeat without `--tokyo` and use a separate report. Each test checks every visible peer ID, refuses a seventeenth guest and verifies that the same guest can retry after someone leaves.
 
 ### Shared journey rehearsal
 
-In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku or the Ōchanomizu national railway station this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. Version 0.4.6 uses protocol 11. Everyone needs the same build.
+In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku or the Ōchanomizu national railway station this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit. Version 0.4.7 uses protocol 12. Everyone needs the same build.
 
 A separate test player runs a three-process rehearsal over loopback. The lab uses UDP 27831 by default. For simultaneous rehearsals give each command its own free UDP port with `--port`, for example `--port 28421`. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -244,7 +250,7 @@ do
 done
 ```
 
-The 254 Edit Mode tests cover twelve complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Eleven Play Mode tests load the actual scene. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
+The 275 Edit Mode tests cover twelve complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Twelve Play Mode tests load the actual scene. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -286,10 +292,10 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 ## Verification and release scope
 
-The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. Use the [full game workflow](Docs/SteamDeployment.md) for multiplayer.
+The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. For a group rehearsal use the [separate Steam Playtest](Docs/SteamPlaytest.md). Both friends need the same Playtest build. The [full game workflow](Docs/SteamDeployment.md) has its own app identity. Record real-account checks in the [offline scorecard](Tools/SteamReadiness.html) using its [guide](Docs/SteamReadiness.md).
 
-Version 0.4.6 passed 254 Edit Mode and 11 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version 0.4.7 passed 275 Edit Mode and 12 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
 
-A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. The full rooms refused an extra guest, handled a departure and synchronized a replacement. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
+A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. Each full room refused the extra guest, then admitted that same guest after a departure. Neither run logged an invalid KCP send. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 
 Shiosai has one short line and one scheduled car. Stations have walkable public areas and platforms. Neighbouring buildings are scenery. Commuters follow scripted routines. You can walk between all four Ōtemachi lines, both Shinjuku subway platforms and the two Ōchanomizu national railway islands within their respective stations. Other transfers, including between the national railway and the subway at Ōchanomizu, use the line selector. Shiosai uses successive services on its own line. The passport uses local milestones and optional Cloud sync. There are no recorded spoken announcements, platform achievements, purchases or subscriptions.

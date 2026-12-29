@@ -30,6 +30,22 @@ with tarfile.open(fileobj=io.BytesIO(gzip.decompress(data)), mode='r:') as src:
             key = name[:-8]+'asset'+ext
             if key in members:
                 files[rel+ext] = src.extractfile(key).read()
+
+# Local kcp2k 1.41 fix. An unreliable packet cannot start the reliable Hello
+# handshake. Creating a peer for a late disconnect fires repeated replies and
+# OnDisconnected callbacks for a connection the server already removed.
+server = 'Transports/KCP/kcp2k/highlevel/KcpServer.cs'
+anchor = b'                // create a new KcpConnection based on last received\r\n'
+guard = (
+    b'                // Only reliable Hello can open a peer. Late disconnects need no reply.\r\n'
+    b'                if (segment.Count > 0 && segment.Array[segment.Offset] == (byte)KcpChannel.Unreliable)\r\n'
+    b'                    return;\r\n\r\n'
+)
+if (hashlib.sha256(files[server]).hexdigest() != 'ce4f0bdd76f41b11c01514ad878143c8f2941395551d7bc2024dfb8944717e4d'
+        or files[server].count(anchor) != 1):
+    raise SystemExit('Review the KCP server patch against the pinned release')
+files[server] = files[server].replace(anchor, guard+anchor)
+
 files['Transports/Mirror.Transports.asmdef'] = b'{"name":"Mirror.Transports","references":["Mirror","kcp2k"]}\n'
 files['package.json'] = (json.dumps(dict(name='com.shiosai.mirror',version=VERSION,
     displayName='Mirror • Core, Weaver and KCP',license='MIT'),separators=(',',':'),ensure_ascii=False)+'\n').encode()
