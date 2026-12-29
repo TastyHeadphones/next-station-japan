@@ -1,0 +1,108 @@
+"""Compare four quality presets and isolated lighting changes at Ōtemachi on Mac."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+
+if __package__:
+    from . import check_mac_window as window
+    from .check_journey import verify_png
+    from .platform_pixels import inspect_floor
+else:
+    import check_mac_window as window
+    from check_journey import verify_png
+    from platform_pixels import inspect_floor
+
+LINES = {"M": "Marunouchi", "T": "Tōzai", "C": "Chiyoda", "I": "Mita"}
+SCALES = {"0": 80, "1": 100, "2": 100, "3": 125, "off": 100, "plain": 100, "lit": 100}
+
+
+def configure(work):
+    window.configure(work)
+    scripts = work / "Assets/Scripts"
+    for name in ("Window", "Counter", "Postcard"):
+        (scripts / (name + "Probe.cs")).unlink()
+    shutil.copyfile(Path(__file__).with_name("PlatformProbe.cs"), scripts / "PlatformProbe.cs")
+
+
+def validate(folder, log):
+    lines = log.read_text(errors="replace").splitlines()
+    records = [line for line in lines if line.startswith("[WindowTest]")]
+    if (len(records) != len(LINES) * len(SCALES) + 1 or
+            not re.fullmatch(r"\[WindowTest\] PASS-Platforms [\w.-]+", records[-1])):
+        raise RuntimeError("Incomplete platform run")
+    samples = window.frame_summary(lines, views=LINES)
+    digest, cameras, differences = {}, {}, {}
+    for line in LINES:
+        for variant, scale in SCALES.items():
+            key = line + variant
+            view = records[len(digest)]
+            prefix, suffix = "[WindowTest] " + key + " site=", " scale=" + str(scale) + "%"
+            if not view.startswith(prefix) or not view.endswith(suffix):
+                raise RuntimeError("Invalid view or scale for " + key)
+            pose = view[len(prefix):-len(suffix)]
+            if not pose or cameras.setdefault(line, pose) != pose:
+                raise RuntimeError("Camera changed on " + line)
+            path = folder / (key + ".png")
+            digest[key] = verify_png(path, companion=True, dimensions=(1920, 1080))
+        differences[line] = inspect_floor(folder, line)
+    if (len(set(digest.values())) != len(digest) or
+            set(folder.iterdir()) != {folder / (key + ".png") for key in digest}):
+        raise RuntimeError("Duplicate or extra capture")
+    return {
+        "version": records[-1].split()[-1], "resolution": "1920 × 1080", "renderer": "Metal",
+        "method": "Isolated hidden Mac player, still camera, stopped simulation, normal crowd, no HUD. "
+                  "Presets in ascending order with no frame cap or VSync. Each sample records 120 real "
+                  "intervals after 32 warm-up frames. Includes background load. Excludes PNG encoding. "
+                  "This is a short diagnostic, unsuitable for setting system requirements.",
+        "custom": {"off": "High without reflections", "plain": "Off pair with Low surface detail",
+                   "lit": "Off pair with Balanced surface detail"},
+        "views": cameras, "sha256": digest, "floor": differences, "measurements": samples,
+    }
+
+
+def publish(folder, log, output):
+    report = validate(folder, log)
+    # Only embed the version and measured values in the local viewer. No file:// fetches.
+    timing = {}
+    for line, view in LINES.items():
+        rows = (row for row in report["measurements"] if row["view"] == view)
+        for level, row in enumerate(rows):
+            timing[line + str(level)] = {k: row[k] for k in ("medianMs", "p95Ms")}
+    template = Path(__file__).with_name("PlatformViews.html").read_text()
+    page = template.replace("__NSJ_TIMING__", json.dumps(timing)).replace("__NSJ_VERSION__", report["version"])
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    (output / "index.html").write_text(page)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--captures", required=True, type=Path)
+    parser.add_argument("--unity", type=Path)
+    args = parser.parse_args()
+    if sys.platform != "darwin" or args.captures.exists() or args.captures.is_symlink():
+        parser.error("Choose a new capture directory in a macOS desktop session")
+    version = (window.ROOT / "ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[-1]
+    editor = args.unity or Path("/Applications/Unity/Hub/Editor") / version / "Unity.app/Contents/MacOS/Unity"
+    if not editor.is_file():
+        parser.error("Pass --unity with the installed editor executable")
+    with tempfile.TemporaryDirectory(prefix="nsj-platforms-") as temp:
+        work = Path(temp)
+        configure(work)
+        app = window.build(work, editor)
+        folder = work / "Presets"
+        folder.mkdir()
+        options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
+                   "-nsj-platforms", str(folder)]
+        log = work / "presets.log"
+        window.check(app, log, options, "PASS-Platforms")
+        publish(folder, log, args.captures)
+        print(args.captures / "index.html")
+
+
+if __name__ == "__main__":
+    main()

@@ -3,7 +3,6 @@ import argparse
 import json
 from pathlib import Path
 import shutil
-import struct
 import sys
 import tempfile
 
@@ -32,11 +31,9 @@ def capture(work, app, output):
     checksums = {}
     for name, row in zip(VIEWS, rows):
         path = folder / (name + ".png")
-        checksums[name] = verify_png(path, companion=True)
-        with path.open("rb") as stream:
-            dimensions = struct.unpack_from(">II", stream.read(24), 16)
-        if dimensions != (1920, 1080) or not row.startswith(f"[WindowTest] River {name} site="):
-            raise RuntimeError("Bad view or resolution for " + name)
+        checksums[name] = verify_png(path, companion=True, dimensions=(1920, 1080))
+        if not row.startswith(f"[WindowTest] River {name} site="):
+            raise RuntimeError("Bad view for " + name)
     if len(set(checksums.values())) != len(VIEWS) or set(folder.iterdir()) != {folder / (n + ".png") for n in VIEWS}:
         raise RuntimeError("Duplicate or unexpected frame")
     report = {"version": rows[-1].split()[-1], "renderer": "Metal", "resolution": "1920 × 1080",

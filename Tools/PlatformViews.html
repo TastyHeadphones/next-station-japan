@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ōtemachi · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142c2e;--red:#ad341e;--paper:#f6f2e7;--line:#d9d3c2;--accent:#bd3422}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background:var(--ink);color:var(--paper)}
+main,.head{margin:auto;width:93%;max-width:1540px}
+.head,section,nav,.below,.cap,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head{padding:15px 0;border-bottom:1px solid #ffffff38}
+.head strong{font-size:18px;letter-spacing:-.6px}
+small,legend,.ref,.file,label,.date{font:700 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
+.date{color:#ffbd65}
+section{padding:22px 0 17px}
+h1{font-size:clamp(32px,4.3vw,68px);letter-spacing:-.057em;margin:0;line-height:1.05}
+h1 span{font-size:.54em;letter-spacing:.03em;margin-left:.5em;font-weight:600;vertical-align:15%}
+h2{font-size:28px;line-height:1.05;letter-spacing:-1.1px;margin:11px 0 0}
+h2 span{font-weight:500;font-size:.65em;margin-left:.55em}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button,select{font:inherit;font-weight:650;color:var(--ink);background:transparent;border:1px solid #bbb5a5;cursor:pointer;border-radius:4px}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2377b6;outline-offset:3px}
+button:hover,select:hover{background:#fffaf1}
+nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;font-size:15px}
+nav button::before{content:"";width:12px;height:12px;box-sizing:content-box;border:5px solid var(--color);border-radius:50%;background:var(--paper)}
+nav button[aria-pressed=true],#zoom[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(266px,23vw,342px);gap:clamp(18px,2vw,36px);margin-top:20px}
+figure{margin:0;min-width:0}
+#view{aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate;background:#292e29;--cut:48%;border-radius:3px}
+#view img,#clip,#slider,#view::after{width:100%;height:100%;position:absolute;inset:0;display:block;user-select:none}
+#clip{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#view.close img{transform:scale(2);transform-origin:50% 93%}
+#view::after{content:"";width:2px;left:var(--cut);background:#fff9ea;box-shadow:0 0 3px #0005;pointer-events:none}
+#slider{z-index:2;margin:0;cursor:ew-resize;opacity:0}
+#view:focus-within{outline:3px solid #2377b6;outline-offset:4px}
+.handle{position:absolute;left:var(--cut);top:50%;transform:translate(-50%,-50%);background:var(--paper);width:38px;height:38px;line-height:35px;text-align:center;border-radius:50%;box-shadow:0 1px 9px #0006;font-size:24px;z-index:1}
+#slider::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+.cap{position:absolute;inset:auto 12px 12px;gap:4px}
+.cap b{color:var(--paper);background:#11292bf0;border-radius:3px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.below{margin-top:13px;flex-wrap:wrap}
+.below button{font-size:14px;min-height:38px;padding:6px 12px}
+a{color:var(--red);font-weight:650;text-underline-offset:3px}
+.ref{font-size:12px;white-space:nowrap}
+aside{border-top:5px solid var(--accent);padding-top:16px}
+label{display:block;margin-bottom:6px}
+select{padding:10px;width:100%;border-radius:3px;background:#fcfaf2;min-height:44px}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+#pick[hidden]{display:none}
+#description,#guide{margin:16px 0;font-size:15px}
+#guide{color:#405655;min-height:4em}
+.timing{padding-top:14px;border-top:1px solid var(--line);font-size:14px}
+.row{padding:7px 0;gap:4px;font-variant-numeric:tabular-nums}
+.row span:first-child{font-weight:650;flex:1.3}
+.row span+span{flex:1;text-align:right}
+.row:first-child{font-size:12px;font-weight:600;color:#586769}
+.row:last-child{border-bottom:1px solid var(--line)}
+.muted,footer{font-size:13px;color:#405655}
+footer{align-items:flex-start;border-top:1px solid var(--line);padding:16px 0 24px;margin-top:25px}
+footer div{max-width:70ch}
+@media(max-width:960px){
+.stage{display:flex;flex-direction:column;margin-top:14px}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+#guide{min-height:0}
+.timing{border:0;padding:0}
+}
+@media(max-width:640px){
+main,.head{width:92%}
+.date,.file{font-size:10px;letter-spacing:.04em}
+.head strong{font-size:16px}
+section{align-items:flex-start;flex-direction:column;gap:7px;padding:14px 0}
+h1{font-size:39px}
+nav{grid-template-columns:1fr 1fr}
+nav button{justify-content:flex-start;padding:0 10px;font-size:14px;gap:7px;min-height:40px}
+.cap{inset:auto 6px 6px}.cap b{font-size:11px;padding:3px 6px}
+.handle{width:28px;height:28px;font-size:20px;line-height:25px}
+.below{gap:6px;margin-top:10px}
+.below button{font-size:12px;padding:6px 8px}
+.ref{font-size:10px}
+aside{display:block;padding-top:12px}
+footer{display:block}footer div+div{margin-top:12px}
+h2{font-size:22px}
+}
+</style>
+<header><div class="head"><strong>Next Station Japan</strong><span class="date">東京　／　昭和55年10月</span></div></header>
+<main>
+<section><h1>Ōtemachi<span lang="ja">大手町</span></h1><small class="file">Graphics study　·　1920 × 1080　·　__NSJ_VERSION__</small></section>
+<nav aria-label="Platform">
+<button data-line="M" style="--color:#d9432f">Marunouchi</button>
+<button data-line="T" style="--color:#1d9cb4">Tōzai</button>
+<button data-line="C" style="--color:#24936e">Chiyoda</button>
+<button data-line="I" style="--color:#417ec4">Mita</button>
+</nav>
+<div class="stage">
+<figure>
+<div id="view">
+<img id="right" alt="">
+<div id="clip"><img id="left" alt=""></div>
+<div class="cap"><b id="a"></b><b id="b"></b></div>
+<span class="handle" aria-hidden="true">↔</span>
+<input type="range" id="slider" aria-label="Left image share" value="48" min="0" max="100">
+</div>
+<div class="below">
+<a id="fullA" class="ref">Left PNG ↗</a>
+<button id="zoom" aria-pressed="false">Floor detail　2×</button>
+<a id="fullB" class="ref">Right PNG ↗</a>
+</div>
+<figcaption aria-live="polite"><h2 id="heading"></h2><p id="description"></p></figcaption>
+</figure>
+<aside>
+<div><label for="mode">Compare</label>
+<select id="mode"><option value="preset">Quality presets</option><option value="mirror">Floor reflections</option><option value="surface">Surface detail</option></select>
+<div id="pick"><div><label for="first">Left</label><select id="first"></select></div><div><label for="second">Right</label><select id="second"></select></div></div>
+<p id="guide"></p></div>
+<div><div class="timing">
+<div class="row"><span>Frame time</span><span>Median</span><span>95th %</span></div>
+<div id="times"></div></div>
+<p class="muted">Short sample on this Mac with Metal. Each preset ran for 120 frames with the simulation paused and frame rate uncapped. Moving trains and other hardware can give different results.</p>
+<a class="muted" href="report.json">View measurements ↗</a></div>
+</aside>
+</div>
+<footer><div>Open <b>Settings → Graphics</b> from the title or pause menu. Hold <b>Space</b> or the right trigger to preview. <b>Apply</b> saves your choices on this device.</div><div>Original Unity captures · October 1980 reconstruction</div></footer>
+</main>
+<script>
+const timing=__NSJ_TIMING__;
+const el=id=>document.getElementById(id);
+const platforms={
+ M:['Marunouchi','丸ノ内線','Look below the stairs for the reflection of the three transfer signs. On the right, follow the white stripe along the red train.'],
+ T:['Tōzai','東西線','Follow the ceiling lights toward track 3 and look at the edges of the tiles around the waiting passengers.'],
+ C:['Chiyoda','千代田線','Look at the stairs and the moving handrail beside them. The floor picks up the green train on the left and the signs above the landing.'],
+ I:['Mita','三田線','Look down the island from the doorway. Compare the floor joints, the reflections of the lights and the lettering on the suspended sign.']
+};
+const names=['Low','Balanced','High','Ultra'];
+const buttons=[...document.querySelectorAll('nav button')];
+let current='M';
+const mode=el('mode'),first=el('first'),second=el('second');
+for(const select of [first,second])names.forEach((name,i)=>select.add(new Option(name,i)));
+second.value='2';
+function show(){
+ const [name,jp,caption]=platforms[current];
+ for(const button of buttons){
+   const selected=button.dataset.line===current;
+   button.setAttribute('aria-pressed',selected);
+   if(selected)document.documentElement.style.setProperty('--accent',button.style.getPropertyValue('--color'));
+ }
+ el('heading').textContent=name;
+ const japanese=document.createElement('span');
+ japanese.lang='ja';japanese.textContent=jp;el('heading').append(japanese);
+ el('description').textContent=caption;
+ const pair={
+  preset:[first.value,second.value,names[first.value],names[second.value],'Drag the divider or use the arrow keys. Low renders at 80%, Balanced and High at 100%, and Ultra at 125%.'],
+  mirror:['off','2','Off','High','Both sides use High quality. Only Reflections changes. The fluorescent lights still leave highlights when floor reflections are off.'],
+  surface:['plain','lit','Low detail','Balanced detail','Both sides start at High with Reflections off. Only Surface detail changes. Compare the pools of light under the tubes and the floor finish.']
+ }[mode.value];
+ el('pick').hidden=mode.value!=='preset';
+ for(const [index,side,label,full] of [[0,'left','a','fullA'],[1,'right','b','fullB']]){
+    const image=el(side);
+    image.alt=name+' · '+pair[2+index];
+    const path=current+pair[index]+'.png';
+    image.src=path;
+    el(full).href=path;
+    el(label).textContent=pair[2+index];
+ }
+ el('guide').textContent=pair[4];
+ el('times').replaceChildren();
+ names.forEach((preset,i)=>{
+  const stat=timing[current+i];
+  const row=document.createElement('div');row.className='row';
+  for(const value of [preset,stat.medianMs.toFixed(2)+' ms',stat.p95Ms.toFixed(2)+' ms']){
+   const s=document.createElement('span');s.textContent=value;row.append(s);
+  }
+  el('times').append(row);
+ });
+}
+buttons.forEach(b=>b.onclick=()=>{current=b.dataset.line;show()});
+mode.onchange=show;
+for(const [self,other] of [[first,second],[second,first]])self.onchange=()=>{
+ if(self.value===other.value)other.selectedIndex=(self.selectedIndex+(self===first?1:3))%4;
+ show();
+};
+const slider=el('slider');
+slider.oninput=()=>{
+ el('view').style.setProperty('--cut',slider.value+'%');
+ slider.setAttribute('aria-valuetext',slider.value+'% left');
+};
+el('zoom').onclick=()=>{
+ const zoom=el('view').classList.toggle('close');
+ el('zoom').setAttribute('aria-pressed',zoom);
+ el('zoom').textContent=zoom?'Show full frame':'Floor detail　2×';
+};
+show();
+</script>
+</html>

@@ -31,8 +31,8 @@ COMPANION_ID = "jp.shiosai.companiontrial"
 VIEW_HEADINGS = {"waiting": (96, -84), "boarded": (98, -82), "along": (102, -78), "moving": (144, -36)}
 
 
-def verify_png(path, companion=False):
-    """Check a fixed player-camera render or the native composited IMGUI backbuffer."""
+def read_capture(path, companion=False, *, dimensions=None):
+    """Validate RGB(A) player PNGs and return the digest and filtered scanlines."""
     maximum = 48_000_000 if companion else 5_000_000
     if path.is_symlink() or not path.is_file() or not 100 < path.stat().st_size < maximum:
         raise RuntimeError(f"Missing or invalid capture {path.name}")
@@ -41,6 +41,7 @@ def verify_png(path, companion=False):
     if (not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") or
             (depth, compression, filters, interlace) != (8, 0, 0, 0) or color not in (2, 6) or
             not (640 <= width <= 5120 and 360 <= height <= 2880) or
+            (dimensions is not None and (width, height) != dimensions) or
             (not companion and (width, height, color) != (1280, 720, 2))):
         raise RuntimeError(f"Unexpected PNG frame format in {path.name}")
     pos = 8
@@ -67,7 +68,11 @@ def verify_png(path, companion=False):
         raise RuntimeError(f"Corrupt PNG pixels in {path.name}") from error
     if not inflater.eof or inflater.unused_data or len(pixels) != stride*height or max(pixels[::stride]) > 4:
         raise RuntimeError(f"Invalid PNG scanlines in {path.name}")
-    return hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(data).hexdigest(), pixels, stride, (3 if color == 2 else 4)
+
+
+def verify_png(path, companion=False, *, dimensions=None):
+    return read_capture(path, companion, dimensions=dimensions)[0]
 
 
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")

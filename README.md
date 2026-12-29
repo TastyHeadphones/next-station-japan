@@ -160,6 +160,8 @@ The [six commuter profiles](Docs/Passengers.md) have updated faces, hairstyles, 
 
 ## Graphics
 
+On this Mac, open `Builds/TrackTest/Presets/index.html` to [compare all four Ōtemachi platforms](Docs/Otemachi.md#compare-the-four-platforms) at Low, Balanced, High and Ultra. To try the same view in the game, open **Settings → Graphics** and choose **High**. Hold **Space** or the right trigger to preview. Lower **Reflections** first if movement feels uneven underground.
+
 ![The river platform in daylight, with the yellow local across the island](Docs/TrackFour.jpg)
 
 At 御茶ノ水 Ochanomizu, choose **Chūō Rapid → Tokyo** and wait on track 4. Look across the river for the railing and downpipes, then turn toward the train on track 3. The two platform crowds keep their positions when you cross the island. In **Settings → Graphics**, change **Station crowds** to Off or Busy to compare.

@@ -88,6 +88,26 @@ For comparison, start on the Marunouchi platform and look past the brown columns
 
 The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check fixture directions, footprint limits and overlapping sources. The [scene test](../Assets/Tests/PlayMode/OtemachiFixturesTests.cs) checks five platform sections, two hall meshes and twelve flights while changing lines and quality presets. The visual comparison in `Builds/LightingTest/Review.html` uses a fixed camera and a 1920 × 1080 render target. The film uses scripted movement at fixed time steps.
 
+### Compare the four platforms
+
+![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
+
+Open `Builds/TrackTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+
+- **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
+- **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
+- **Shadows** sets the directional sunlight shadows. Underground, the fixtures and local shading account for much of the light and shade. Try Reflections and Surface detail there first.
+
+To reproduce all 28 captures in a new folder on a Mac desktop, run the following from the repository root.
+
+```sh
+python3 -B Tools/check_platforms.py --captures /tmp/nsj-otemachi-views
+```
+
+The [probe](../Tools/PlatformProbe.cs) runs only in a temporary macOS player with the mixer disabled. It fixes the first-person viewpoint and train position, pauses the simulation and checks scale, detail, reflection state and image dimensions. [Floor checks](../Tools/platform_pixels.py) compare strips of paving in the two controlled pairs. They catch unchanged output. A visible change alone cannot establish accurate lighting or a faithful historical reconstruction.
+
+For each preset the table in the viewer shows the median and 95th percentile of 120 frame intervals after 32 warm-up frames. The hidden Metal player runs uncapped at 1920 × 1080 with normal crowds and the interface hidden. No file encoding is timed. Use these short observations to compare the cost of the settings on the test machine. Measure a visible, moving journey before setting minimum hardware requirements.
+
 ### Sample frame intervals
 
 Run this from a local Mac checkout using new output paths. The probe builds in a temporary project with a separate app identifier and disabled sound. The first launch checks camera renders and times a short pan at each preset. The following two launches exercise the window settings and verify persistence.

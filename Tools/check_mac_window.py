@@ -61,7 +61,7 @@ def check(app, log, options, expected):
     # Launch hidden, without foreground activation. Batch mode disables display changes.
     subprocess.run(['/usr/bin/open', '-g', '-j', '-n', '-W', app, '--args',
                     '-noaudio', '-nsj-offline', '-nsj-window-test', '-logFile', log, *options],
-                   timeout=180 if '-nsj-frame-test' in options else 65, check=True)
+                   timeout=180 if '-nsj-frame-test' in options or '-nsj-platforms' in options else 65, check=True)
     lines = log.read_text(errors='replace').splitlines()
     records = [line for line in lines if line.startswith('[WindowTest]')]
     for line in records:
@@ -73,8 +73,8 @@ def check(app, log, options, expected):
     return records
 
 
-def frame_summary(lines, pairs=False):
-    views = {'M': 'Marunouchi platform', 'C': 'Chiyoda passage',
+def frame_summary(lines, pairs=False, *, views=None):
+    views = views or {'M': 'Marunouchi platform', 'C': 'Chiyoda passage',
              'Tunnel': 'Marunouchi window', 'Rain': 'Yamanote window in rain'}
     if pairs:
         views = {'M': 'Marunouchi platform', 'Readers': 'Marunouchi bench'}

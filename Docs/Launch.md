@@ -22,6 +22,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Item | Location relative to the repository |
 | --- | --- |
 | 0.6.2 local gallery and packages | `Builds/TrackTest/Review.html` |
+| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/TrackTest/Presets/index.html` |
 | Missed train, both players | [Route](Companions.md#if-one-of-you-misses-the-train) and `Builds/TrackTest/Verification/Reunion.json` |
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
