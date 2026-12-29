@@ -91,6 +91,22 @@ namespace Shiosai
         public int NextDirection {get;private set;}
         public int RemainingStops {get;private set;}
         public bool WrongWay {get;private set;}
+        // After an early exit the new boarding stop can be different
+        // from the transfer printed on the ticket.
+        public int BoardingTrack=>WrongWay?0:Phase switch
+        {
+            TransferPhase.Walk=>InterchangeTrack.Number(Ticket.Second,Ticket.SecondHub,Ticket.SecondDirection),
+            TransferPhase.BoardFirst or TransferPhase.BoardSecond when !trip.InPassage=>
+                InterchangeTrack.Number(NextLine,trip.Index,NextDirection),
+            _=>0
+        };
+        public PlatformCue PlatformInstruction(DepartureCue companion)
+        {
+            if(Phase is not (TransferPhase.BoardFirst or TransferPhase.BoardSecond) ||
+               WrongWay || trip.Riding || trip.InPassage || trip.Line!=NextLine ||
+               trip.Direction!=NextDirection)return PlatformCue.None;
+            return companion==DepartureCue.WaitHere?PlatformCue.Hold:trip.AtPlatform;
+        }
         // Only a scheduled stop between the two printed endpoints warrants
         // a stay-aboard prompt. Detours and missed stops keep their own cues.
         public bool ThroughStop=>!WrongWay && trip is {Riding:true,Moving:false} &&

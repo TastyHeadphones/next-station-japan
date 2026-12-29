@@ -660,6 +660,70 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EveryTicketUsesTheLocalDoorsAndSuppressesBoardingDuringClosure()
+        {
+            foreach(var t in TransferTickets.All(new TokyoNetwork(false)))
+            {
+                Start(t.Ordinal);
+                var clock=trip.Line.Timetable;
+                double arrival=clock.Offset(trip.Index,trip.Direction)+clock.Interval*8;
+                void Expect(float phase,PlatformCue expected)
+                {
+                    trip.SyncTo(arrival+phase);
+                    Observe();
+                    Assert.That(run.BoardingTrack,Is.EqualTo(InterchangeTrack.Number(trip.Line,trip.Index,trip.Direction)),t.Id);
+                    Assert.That(run.PlatformInstruction(DepartureCue.None),Is.EqualTo(expected),t.Id);
+                    Assert.That(run.PlatformInstruction(DepartureCue.WaitHere),Is.EqualTo(PlatformCue.Hold),t.Id);
+                    if(expected==PlatformCue.Board)Assert.AreEqual(Action.Board,trip.Prompt,t.Id);
+                }
+                Expect(-.2f,PlatformCue.Wait);
+                Expect(.2f,PlatformCue.Opening);
+                Expect(1.6f,PlatformCue.Opening);
+                Expect(5,PlatformCue.Board);
+                Expect(trip.Dwell-4,PlatformCue.Closing);
+                Expect(trip.Dwell-.1f,PlatformCue.Closing);
+                Expect(trip.Dwell+2,PlatformCue.Wait);
+            }
+        }
+
+        [Test]
+        public void TrackFiveDoesNotOfferTheOtherOrDepartingTrain()
+        {
+            Start(2);
+            ToHub();
+            Assert.AreEqual(5,run.BoardingTrack);
+            Assert.AreEqual(PlatformCue.None,run.PlatformInstruction(DepartureCue.None));
+            ToSecond(1);
+            var clock=trip.Line.Timetable;
+            double arrival=clock.Offset(trip.Index,1)+clock.Interval*9;
+            trip.SyncTo(arrival-66);Observe();
+            Assert.AreEqual(5,run.BoardingTrack);
+            Assert.IsTrue(trip.Moving);
+            Assert.Less(Mathf.Abs(trip.TrainZ),trip.Line.Cars*trip.Line.CarLength*.5f);
+            Assert.AreEqual(PlatformCue.Wait,run.PlatformInstruction(DepartureCue.WaitDoors));
+            Assert.AreEqual(Action.None,trip.Prompt);
+            trip.SyncTo(arrival+4);Observe();
+            Assert.AreEqual(PlatformCue.Board,run.PlatformInstruction(DepartureCue.None));
+            Assert.AreEqual(PlatformCue.Hold,run.PlatformInstruction(DepartureCue.WaitHere));
+            Walk(3.52f,30);
+            Assert.AreEqual(PlatformCue.Approach,run.PlatformInstruction(DepartureCue.None));
+            Walk(3.52f,27);
+            Assert.AreEqual(PlatformCue.Board,run.PlatformInstruction(DepartureCue.JoinTrain));
+            Board();
+            Assert.AreEqual(PlatformCue.None,run.PlatformInstruction(DepartureCue.None));
+            Assert.AreEqual(0,run.BoardingTrack);
+        }
+
+        [Test]
+        public void EarlyExitRecomputesTheTrackAtTheNewStation()
+        {
+            Start(2);ToHub();ToSecond(1);Board();Arrive(1);Leave();
+            Assert.AreEqual("二重橋前",trip.Stop.Name);
+            Assert.AreEqual(InterchangeTrack.Number(trip.Line,trip.Index,trip.Direction),run.BoardingTrack);
+            Assert.AreNotEqual(5,run.BoardingTrack);
+        }
+
+        [Test]
         public void SharedClockCanCrossSeveralStopsButWaitingDoesNotCount()
         {
             Start(8);

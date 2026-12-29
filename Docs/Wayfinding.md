@@ -1,0 +1,48 @@
+# Can a first-time passenger find Hibiya?
+
+Open [Finding Hibiya](../Tools/Wayfinding.html) beside [Wayfinding.js](../Tools/Wayfinding.js). The 0.6.6 worksheet runs offline and starts empty. Keep it out of view. It cannot inspect the game, check permission, record players or verify the build.
+
+The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
+
+## Before recruiting
+
+Use **Lock plan & save** once per study. Keep the original file with a separate dated protocol covering build, languages, control scheme, recruiting source, common instructions, full-game description and deletion date. Use fresh participants throughout. Exclude staff, rehearsals and anyone who already knows this route. Keep the game's map, HUD and signs available. Use normal speed without time skipping.
+
+| Study | Who counts | Purpose |
+| --- | --- | --- |
+| Solo pilot | Five new riders, one attempt each in the four-line demo | Find repeated problems, improve the cues and test again with new riders. |
+| Private pairs | Twenty independent pairs, 40 new riders, in a separate file | Check whether both riders can complete the journey together. Use the same authorized [private sample](SharedSample.md#register-before-recruiting) on separate accounts and devices after Steam and safety checks. |
+
+Keep these cohorts separate from the [free-walk study](Playtest.md), invitation tests and seven-day return requests. If a fix changes the build, label the earlier file and start a fresh study.
+
+## Observe one assignment
+
+1. Explain the observation, voluntary participation and deletion rules. Get permission from each rider separately. Assign once, before exposure. Never replace a no-show, failed join, abandonment or withdrawal. Do not collect names, Steam IDs, screenshots, free text or contact details.
+2. Read only **“Use ticket 02 to travel from Tokyo to Hibiya. You may stop at any time.”** Allow 20 real minutes from this instruction, including joining. Use a separate silent clock for the limit. Give no directions. Let friends coordinate normally. Watch both screens. If you lose sight of part of the journey, use **Observation interrupted**.
+3. Tap each observed issue once, even after recovery. In a pair, count either rider's mistake once. Tap again only to correct an entry. A wrong-side approach means committing to wait at track 6. Mark wrong boarding separately when someone actually enters the wrong train. Count a clear reversal along a mistaken passage as backtracking. Mark an outside hint, a help request, a shortcut or a restart even if they finish.
+4. On reaching the Chiyoda island, press **At C** separately for each rider. Press **Boarded** at first entry into either train. Include mandatory waits. Cancel unfinished clocks or enter observed whole seconds manually. Record hesitation separately for an unexplained navigation stop of at least 10 seconds. Exclude scheduled waits, waiting for a friend and interruptions. Record boredom only if voiced spontaneously.
+5. Check the route privately. Ride M from Tokyo toward Ikebukuro, leave at Ōtemachi and walk to C track 5 toward Yoyogi-uehara. Exiting at Nijūbashimae is early. A finish requires a Hibiya stamp for every rider within the limit. If just one finishes, select **Only one finished** and record where the other stopped. For an incomplete attempt select the endpoint and last location. Keep a failed invitation separate from a no-show.
+6. After a finish, leave five minutes of optional play without suggesting a second trip. Count a new route only after boarding on a different ticket. Both friends must board voluntarily. Distinguish same-route replay, just one volunteer, prompting and no replay. If the opportunity was cut short or uncertain, mark it unknown. Verify all marks and **Lock observation**.
+
+## Optional question after play
+
+Only the pair study offers a price question after behavior is locked. Give both riders the same factual full-game description. Speak separately without revealing the other's response. Ask permission before showing the question. Use one hypothetical one-time US$12.99 price per person. Leave unasked responses blank. Uncheck permission to erase an answer before closing. A skipped question, an unsure response and no observation remain separate. Never take a payment.
+
+## Read the totals
+
+- Every assignment stays in its denominator. An error-free transfer requires a finish without wrong choices, backtracking, early exits, missed stops, outside help or requests, restarts, shortcuts or splitting departures. Pauses and expressed boredom alone do not count as navigation errors. **Error-free + new route** requires both behaviors in the same assignment.
+- Time is per rider. The median includes only timed first boardings. Check coverage and unfinished journeys alongside it. A short time can include a wrong train.
+- The five-rider pilot diagnoses friction. For the separate pair study, the reviewers’ exploratory suggestions translate here to **16 of 20 error-free pairs** and **20 of 40 individual yeses**. The latter denominator includes both friends even when unasked. The sheet also shows pairs with two yeses. Friends' answers can be correlated. No count establishes sales, a price, demand for subscriptions or release readiness.
+
+## Protect the record
+
+Export after every session. **Export JSON** saves marked events and entered times. Stop or cancel clocks first. Lock the endpoint before switching assignments or closing. There is no autosave. Restore validates the file and asks before replacement. A fresh tab cannot identify stale backups. Store the newest file privately outside version control.
+
+If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
+
+Run the synthetic checks locally. The browser harness uses a temporary profile and disables audio and external name resolution.
+
+```sh
+node --test Tools/test_wayfinding.cjs
+node Tools/test_wayfinding_browser.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+```

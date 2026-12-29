@@ -92,6 +92,8 @@ Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testi
 
 ### Commercial release
 
+**On a fresh checkout**, run the local Mac and Windows build checks in the same isolated working copy before recording a commercial fingerprint. The first Windows target switch in Unity 6000.7.0f1 can rewrite UnityConnectSettings and generate dedicated server settings. Even a change to whitespace in texture metadata changes the digest. In the 0.6.6 rehearsal, the first staging attempt stopped on a changed digest. After inspecting the generated files, we started a new run on the imported projects and repeated both test suites and both player builds for each edition. If a fingerprint changes, inspect the diff before restarting. Never edit a saved fingerprint to make an older build pass.
+
 For a **commercial** candidate, finish package restoration and any Unity import changes first, then start from a clean revision and a fresh output root. Update the bundle version and player guide together. Set `NSJ_STEAM_APP_ID`, `NSJ_WINDOWS_DEPOT` and `NSJ_MAC_DEPOT` to the assigned values. Run this block in a fresh shell script from the repository root.
 
 ```sh

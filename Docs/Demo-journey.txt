@@ -13,8 +13,10 @@ Finding your platform at Ōtemachi
 On foot, hold N or D-pad Down to see the station map. The red marker
 follows you. During a transfer ticket's walk, follow the dotted path to
 the numbered platform. Release to look up. The train keeps running.
-For ticket 02, follow Chiyoda track 5 toward Yoyogi-uehara. Stay on the
-train at Nijūbashimae and get off at Hibiya.
+For ticket 02, walk through the Ōtemachi Building passage and descend
+to Chiyoda track 5 toward Yoyogi-uehara. Watch your own side of the
+platform. Wait for an open door, walk up to it and press E or A when
+Board train appears. Stay aboard at Nijūbashimae. Get off at Hibiya.
 
 One stop with a paper ticket
 

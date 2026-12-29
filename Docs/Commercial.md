@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,16 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Waiting on track 5 in 0.6.6
+
+agy and Claude independently inspected the same seven stills from the English host’s journey. Both identified the straight route through the Ōtemachi Building passage, the wait at Chiyoda track 5, boarding with E when the door opens and the Hibiya exit. The brief and unedited responses, with image links made relative, are in `Builds/BoardTest/Reviews/`. Neither reviewer played the game or spoke to potential customers.
+
+**What still needs a live check.** Both assumed the green car alongside the platform during the wait was the one that later opened. The previous train was leaving. The passengers waited for the next service. The [journey test](../Tools/SampleTripProbe.cs) requires a running timetable between those views, a matching track number, no action prompt during the wait and a working prompt at the open doorway. Two screenshots do not convey motion. Show a continuous departure and arrival before using this as promotional material. Check whether players understand the accelerated time of day, recognize their companion and distinguish the north-up map from the direction arrow.
+
+**Price remains open.** agy would start at $9.99 given the free routes. Claude would first test $12.99 for the shared journey. Both saw a risk that a brief free visit could satisfy the audience. Neither found evidence for launching a recurring charge. Keep the demo intact and test the value of a second trip with a friend before committing to a price or to ongoing content.
+
+Use the [first-ride worksheet](Wayfinding.md) to observe five new solo riders, followed by a separate private study of twenty new pairs once live access and privacy checks pass. Identify any recurring problem before recruiting more pairs. Measure unassisted completion and a voluntary second trip separately. In the paired study, ask each consenting rider privately about the higher price after recording behaviour. The answers alone cannot justify launch or compare prices. Use the [separate price study](PriceDecision.md) and actual net receipts for those decisions.
 
 ### The transfer at track 5 in 0.6.5
 

@@ -98,6 +98,20 @@ namespace Shiosai.NetworkLab
                     Trip.Dwell,Trip.Remaining,Trip.Run,game.Text[departed?"arr":"dep"]));
             }
 
+            void CheckDoor(string phase,PlatformCue expected)
+            {
+                bool open=expected==PlatformCue.Board;
+                string code=Words.Codes[game.Text.Current];
+                Check(HudVisible() && code==(host?"en":"ja") && game.TicketPlatform==expected &&
+                    Trip.Hub==hub && Trip.Shared && hub.OnPlatform && !Trip.Riding && Trip.Direction==1 &&
+                    Trip.Line.Code=="C" && Trip.Stop.Name=="大手町" && game.ConnectionTrack==5 && ticket.BoardingTrack==5 &&
+                    Trip.Moving!=open && Trip.Boarding==open && (Trip.Prompt==Action.Board)==open &&
+                    !game.SuppressDoorPrompt && ticket.Phase==TransferPhase.BoardSecond &&
+                    !ticket.WrongWay && journal.TicketCount==0,"track 5 "+phase);
+                Mark(role+".study."+phase,string.Format(Invariant,"{0} {1} {2} {3} {4:F3}",
+                    code,game.ConnectionTrack,game.TicketPlatform,Trip.Prompt==Action.Board?1:0,Trip.Remaining));
+            }
+
             IEnumerator Confirm(string phase,TransferPhase expected,string stop)
             {
                 bool done=expected==TransferPhase.Complete;
@@ -123,6 +137,19 @@ namespace Shiosai.NetworkLab
                     journal.TicketCount==(done?1:0) && journal.HasStamp(ticket.Ticket)==done,
                     "incorrect individual progress "+phase);
                 if(phase=="hall")yield return HallViews();
+                else if(phase=="platform")
+                {
+                    // Both cameras must see the same gap in the live timetable.
+                    // Wait for it even when the shorter walk catches a train.
+                    if(host)
+                    {
+                        yield return Until(()=>Trip.Moving && Trip.Remaining>16,"wait between trains",145);
+                        Mark("study.clear");
+                    }
+                    else yield return Until(()=>Marked("study.clear") && Trip.Moving,"same interval",150);
+                    Trip.Yaw=0;
+                    yield return CompanionFrame("second-platform",Page.Ride);
+                }
                 else if(phase=="through")
                 {
                     yield return Until(()=>Trip.Time>=5.25f,"first departure timer");
@@ -151,26 +178,34 @@ namespace Shiosai.NetworkLab
                     $"blocked at {actual} on the way to {x}, {z}");
             }
 
-            // Approach the west Marunouchi flight, follow B1 around the
-            // ticket tubs and descend the pedestrian side of the C stairs.
+            // Follow the printed route through the building passage and
+            // take the north Chiyoda stairs, rather than the south detour.
             yield return WalkTo(205.88f,hub.Position.z);
             yield return WalkTo(205.88f,183);
             yield return WalkTo(172,183);
             yield return Confirm("hall",TransferPhase.Walk,"大手町");
-            yield return WalkTo(172,0);
-            yield return WalkTo(.61f,0);
-            yield return WalkTo(.61f,25);
-            yield return WalkTo(3.52f,25);
-            yield return WalkTo(3.52f,host?27:32.33f);
+            Check(hub.GuideTo("C",1).StartsWith("↑"),"continue west through B1");
+            yield return WalkTo(30,183);
+            yield return WalkTo(30,96);
+            yield return WalkTo(.61f,96);
+            yield return WalkTo(.61f,75.7f);
+            yield return WalkTo(3.52f,75.7f);
+            yield return WalkTo(3.52f,host?72.33f:67.67f);
             Check(Trip.Direction==1 && hub.OnPlatform && Trip.DoorGap<1.38f,"two doors on track 5");
             yield return Confirm("platform",TransferPhase.BoardSecond,"大手町");
-            Check(game.ConnectionTrack==5,"Chiyoda track 5");
+            CheckDoor("wait",PlatformCue.Wait);
+            yield return Until(()=>Marked(other+".study.wait"),"both passengers waiting");
             if(host)
             {
                 yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-10,"Chiyoda doors open",160);
                 Mark("study.doors");
             }
             else yield return Until(()=>Marked("study.doors") && Trip.Boarding,"same opening",165);
+            Trip.Yaw=-90;
+            Trip.Pitch=6;
+            yield return CompanionFrame("second-open",Page.Ride);
+            CheckDoor("open",PlatformCue.Board);
+            yield return Until(()=>Marked(other+".study.open"),"both saw the open doors");
             Check(Trip.Use()==Action.Board,"board Chiyoda train");
             Mark(role+".study.service",Trip.RunStart.ToString("F3",Invariant));
             yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",70);

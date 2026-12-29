@@ -63,6 +63,70 @@ namespace Shiosai.Tests
             return int.Parse(label.Substring(1,label.Length-3).Trim());
         }
 
+        [TestCase(72.33f)]
+        [TestCase(67.67f)]
+        public void Ticket02FollowsTheBuildingPassageAndNorthFlightToTrackFive(float door)
+        {
+            var ticket=TransferTickets.All(new TokyoNetwork())[1];
+            var trip=new TokyoTrip(ticket.First,ticket.FirstHub,ticket.FirstDirection);
+            var hub=trip.Hub;
+            string Cue()=>hub.GuideTo(ticket.Second.Code,ticket.SecondDirection);
+            void Walk(float x,float z)
+            {
+                Vector3 step=new Vector3(x,hub.Position.y,z)-hub.Position;
+                trip.Yaw=Mathf.Atan2(step.x,step.z)*Mathf.Rad2Deg-hub.Bearing;
+                int ticks=Mathf.CeilToInt(step.magnitude/.17f);
+                for(int i=0;i<ticks;i++)trip.Walk(Vector2.up,step.magnitude/ticks);
+                Assert.That(hub.Position.x,Is.EqualTo(x).Within(.04f));
+                Assert.That(hub.Position.z,Is.EqualTo(z).Within(.04f));
+            }
+
+            Walk(205.88f,hub.Position.z);
+            Walk(205.88f,183);
+            Walk(172,183);
+            Assert.AreEqual(1,hub.Level);
+            Assert.AreEqual('↑',Cue()[0],"the C sign points straight ahead at the T branch");
+            Assert.That(Metres(Cue()),Is.InRange(280,285));
+            var path=new System.Collections.Generic.List<Vector2>();
+            hub.TracePlan("C",1,path);
+            Assert.That(path[1].x,Is.LessThan(path[0].x));
+            Assert.That(path[1].y,Is.EqualTo(path[0].y).Within(.1f));
+            Assert.That(path[^1].y,Is.EqualTo(307-.76f*75.7f).Within(.1f));
+            Walk(30,183);
+            Assert.AreEqual('←',Cue()[0]);
+            Walk(30,96);
+            Assert.AreEqual('→',Cue()[0]);
+            Walk(.61f,96);
+            Assert.AreEqual('←',Cue()[0]);
+            Walk(.61f,75.7f);
+            Assert.That(hub.OnPlatform);
+            Assert.AreSame(ticket.Second,trip.Line);
+            Walk(3.52f,75.7f);
+            Walk(3.52f,door);
+            Assert.AreEqual("0 m",Cue());
+            Assert.AreEqual(5,InterchangeTrack.Number(trip.Line,trip.Index,trip.Direction));
+            Assert.That(trip.DoorGap,Is.LessThan(.01f));
+            Assert.AreEqual(Action.Board,trip.Prompt);
+        }
+
+        [TestCase(-90,-1,0)]
+        [TestCase(180,0,1)]
+        [TestCase(90,1,0)]
+        public void EnlargingPlanKeepsFacingTriangleOnThePin(int heading,int dx,int dy)
+        {
+            var line=new TokyoNetwork().Line("M");
+            var trip=new TokyoTrip(line,line.Index("大手町"),-1);
+            trip.Yaw=heading-trip.Hub.Bearing;
+            var centre=new Vector3(640,360,0);
+            var sheet=Matrix4x4.Translate(centre)*Matrix4x4.Scale(new Vector3(1.18f,1.18f,1))*
+                Matrix4x4.Translate(-centre);
+            var pin=new Vector3(639,241,0); // B1 junction, away from the zoom centre.
+            var rotated=trip.Hub.PlanHeading(sheet,pin);
+            var marker=rotated.MultiplyPoint3x4(pin+Vector3.down*15);
+            var expected=sheet.MultiplyPoint3x4(pin+new Vector3(dx,dy,0)*15);
+            Assert.That(Vector3.Distance(marker,expected),Is.LessThan(.001f));
+        }
+
         [Test]
         public void AllTicketTransfersHaveFiniteWalkingDirectionsWithoutMovingTheRider()
         {

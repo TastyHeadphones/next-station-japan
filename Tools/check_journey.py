@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import signal
 import struct
@@ -76,7 +77,7 @@ def verify_png(path, companion=False, *, dimensions=None):
 
 
 SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
-                "second-train", "second-through", "second-through-later", "second-arrival")
+                "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
@@ -563,7 +564,7 @@ def verify_sample(steps, root, *, native=False):
 
 
 def verify_sample_hud(steps):
-    """Cross-check localized labels and both readings of the same intermediate stop."""
+    """Cross-check localized labels, boarding cues and the intermediate stop's countdown."""
     source = Path(__file__).resolve().parents[1] / "Assets/Resources/Passenger.txt"
     rows = [s.split("|") for s in source.read_text(encoding="utf-8-sig").splitlines()]
     labels = {row[0]: dict(zip(rows[0][1:], row[1:])) for row in rows if row[0] in ("pairMeet", "dep", "arr")}
@@ -573,7 +574,7 @@ def verify_sample_hud(steps):
 
         def read(suffix):
             nonlocal last
-            key = role + "." + suffix
+            key = suffix if suffix == "study.doors" else role + "." + suffix
             mark = steps.get(key)
             if not isinstance(mark, dict) or not isinstance(mark.get("value"), str):
                 raise RuntimeError("Missing sample HUD observation "+key)
@@ -582,6 +583,17 @@ def verify_sample_hud(steps):
                 raise RuntimeError("Invalid sample HUD timing at "+key)
             last = max(last, when)
             return mark["value"]
+
+        def check_cue(phase, intent, prompt):
+            fields = read("study."+phase).split(" ")
+            if (len(fields) != 5 or fields[:4] != [codes[0], "5", intent, prompt] or
+                    not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", fields[4])):
+                raise RuntimeError(f"Incorrect track 5 {phase} cue for {role}")
+            seconds = float(fields[4])
+            # A free platform counts down to arrival. An open train counts
+            # down to departure, with ten seconds left to board in this lab.
+            if not (0 < seconds <= 84.1 if phase == "wait" else 10 <= seconds <= 43):
+                raise RuntimeError(f"Invalid track 5 {phase} countdown for {role}")
 
         read("sample.next")
         for code in codes:
@@ -592,6 +604,11 @@ def verify_sample_hud(steps):
         if read("study.plan") != codes[0]+" B1 C 5 released":
             raise RuntimeError("Missing live station plan for "+role)
         read("study.hall")
+        read("study.platform")
+        check_cue("wait", "Wait", "0")
+        if read("study.doors") != "ok":
+            raise RuntimeError("Missing shared track 5 door opening")
+        check_cue("open", "Board", "1")
         service = float(read("study.service"))
         read("study.train")
         # Chiyoda, 543 m to Nijubashimae and 785 m to Hibiya. Both legs

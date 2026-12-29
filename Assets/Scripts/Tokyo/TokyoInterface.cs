@@ -257,7 +257,7 @@ namespace Shiosai
                 Center(prompt,x+50,y,229,56,19,Linen);
             }
             if(noticeUntil>Time.unscaledTime)Banner(L(notice));
-            else if(!t.Moving && t.Remaining<5)Banner(L("closing"));
+            else if(t.Closing && TicketPlatform!=PlatformCue.Closing)Banner(L("closing"));
             else if(t.Riding && t.Moving && t.Remaining<9)Banner(string.Format(L("arrival"),Call(t.Next)));
             else if(t.Riding && t.Moving && t.Time<t.Dwell+7)Banner(string.Format(L("depart"),Call(t.Next)));
         }
@@ -265,7 +265,8 @@ namespace Shiosai
         // A door is still usable if the player chooses to travel separately.
         // On foot, the instruction to change lines takes priority even solo.
         public bool SuppressDoorPrompt=>Trip!=null && TicketActive &&
-            (Trip.Prompt==Action.Leave && CurrentTicket.ThroughStop ||
+            (Trip.Prompt==Action.Board && TicketPlatform!=PlatformCue.Board ||
+             Trip.Prompt==Action.Leave && CurrentTicket.ThroughStop ||
              ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection));
 
         public static bool ConflictingDoorHint(Action action,TransferPhase phase,DepartureCue cue)

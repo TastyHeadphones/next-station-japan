@@ -58,8 +58,9 @@ namespace Shiosai
 
         static DepartureCue AtDoors(TokyoTrip t,bool otherAboard,bool catchingUp)
         {
-            if(!t.Boarding)return catchingUp?NextService:WaitDoors;
-            if(t.Prompt!=Action.Board)return ApproachDoor;
+            var door=t.AtPlatform;
+            if(door==PlatformCue.Approach)return ApproachDoor;
+            if(door!=PlatformCue.Board)return catchingUp?NextService:WaitDoors;
             return otherAboard?JoinTrain:Board;
         }
 

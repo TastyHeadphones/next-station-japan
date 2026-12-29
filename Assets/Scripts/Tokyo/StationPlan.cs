@@ -15,6 +15,12 @@ namespace Shiosai
         public Vector2 PlanPosition=>OnPlan(Position,flight==null?Level:
             flight.Upper+1-Mathf.Clamp01(flight.Distance(Position)/OtemachiPlan.Run));
 
+        // Rotate around the pin in paper coordinates before enlarging the
+        // sheet. A screen-space pivot drifts away from the pin at the edges.
+        public Matrix4x4 PlanHeading(Matrix4x4 sheet,Vector2 pin)=>
+            sheet*Matrix4x4.TRS(pin,Quaternion.Euler(0,0,trip.Yaw+Bearing),Vector3.one)*
+                Matrix4x4.Translate(-pin);
+
         // Follow the current shortest-path tree, never a second pathfinder.
         // Only the local passenger's own ticket is consulted.
         public void TracePlan(string code,int direction,List<Vector2> points)
@@ -101,7 +107,7 @@ namespace Shiosai
             Dot(here,8,Rust);
             Dot(here,3,Paper);
             var matrix=GUI.matrix;
-            GUIUtility.RotateAroundPivot(Trip.Yaw+hub.Bearing,new Vector2(x+here.x,y+here.y)*scale);
+            GUI.matrix=hub.PlanHeading(matrix,new Vector2(x+here.x,y+here.y)*scale);
             Center("▲",x+here.x-10,y+here.y-27,20,20,14,Rust);
             GUI.matrix=matrix;
 

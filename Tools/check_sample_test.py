@@ -168,8 +168,10 @@ class SampleTests(unittest.TestCase):
                     ("study.plan", 179.5, language+" B1 C 5 released"),
                     ("study.hall", 180, "M 大手町 Walk stamps=0"),
                     ("study.platform", 300, "C 大手町 BoardSecond stamps=0"),
+                    ("study.wait", 300.25, language+" 5 Wait 0 37.988"),
+                    ("study.open", 340.75, language+" 5 Board 1 40.488"),
                     ("study.service", 341, "2350.343"),
-                    ("study.train", 363, "C 大手町 RideSecond stamps=0"),
+                    ("study.train", 390, "C 大手町 RideSecond stamps=0"),
                     ("study.through", 444, "C 二重橋前 RideSecond stamps=0"),
                     ("study.arrival", 542, "C 日比谷 Complete stamps=1"),
                     ("study.saved", 542, role + " tokyo-hibiya 1"), ("passed", 543, "ok")):
@@ -187,6 +189,41 @@ class SampleTests(unittest.TestCase):
             steps["host."+key] = dict(steps["host."+key], value=bad)
             with self.subTest(key=key), self.assertRaises(RuntimeError):
                 journey.verify_sample_arrival(steps)
+
+    def test_wait_and_open_require_each_passengers_track_intent_prompt_and_countdown(self):
+        self.arrival()
+        for role, code, other in (("host", "en", "ja"), ("guest", "ja", "en")):
+            for phase, intent, prompt, invalid_times in (
+                    ("wait", "Wait", "0", ("0", "84.101")),
+                    ("open", "Board", "1", ("9.999", "43.001"))):
+                key = role+".study."+phase
+                original = self.steps[key]
+                with self.subTest(missing=key), self.assertRaises(RuntimeError):
+                    journey.verify_sample_arrival({k: v for k, v in self.steps.items() if k != key})
+                prefix = f"{code} 5 {intent} {prompt}"
+                wrong = (f"{other} 5 {intent} {prompt} 30", f"{code} 6 {intent} {prompt} 30",
+                         f"{code} 5 {intent} {1-int(prompt)} 30", f"{code} 5 {intent.lower()} {prompt} 30",
+                         self.steps[role+".study."+("wait" if phase == "open" else "open")]["value"],
+                         prefix, prefix+" 30 extra", prefix+"  30", None)
+                timers = (*invalid_times, "-0.01", "nan", "inf", "1_0", "10,000", "3e1")
+                for value in (*wrong, *(prefix+" "+t for t in timers)):
+                    with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                        journey.verify_sample_arrival({**self.steps, key: dict(original, value=value)})
+
+    def test_track_five_cues_bracket_the_shared_door_signal_before_boarding(self):
+        self.arrival()
+        for role in ("host", "guest"):
+            for phase, when in (("wait", 299), ("wait", 341), ("open", 339), ("open", 342),
+                                ("open", float("nan")), ("wait", True)):
+                key = role+".study."+phase
+                with self.subTest(key=key, when=when), self.assertRaises(RuntimeError):
+                    journey.verify_sample_arrival({**self.steps, key: dict(self.steps[key], seconds=when)})
+        # Adjacent files can be seen in the same poll or in the next one.
+        for role, delay, dwell in (("host", "0.001", "10.000"), ("guest", "84.100", "43.000")):
+            for phase, seconds, text in (("wait", 300, delay), ("open", 339.89, dwell)):
+                mark = self.steps[role+".study."+phase]
+                mark.update(seconds=seconds, value=mark["value"].rsplit(" ", 1)[0]+" "+text)
+        journey.verify_sample_arrival(self.steps)
 
     def test_dwell_decreases_on_one_train_and_switches_to_arrival_only_after_departure(self):
         self.arrival()
@@ -225,7 +262,7 @@ class SampleTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             journey.verify_sample_arrival({**self.steps, "host.study.hall.ko": bad})
 
-    def test_sample_requires_29_unique_native_frames(self):
+    def test_sample_requires_31_unique_native_frames(self):
         def chunk(kind, data):
             return struct.pack(">I", len(data))+kind+data+struct.pack(">I", zlib.crc32(kind+data))
         def png(n, w=1280):
@@ -236,14 +273,21 @@ class SampleTests(unittest.TestCase):
         views = self.root / "views"
         views.mkdir()
         phases = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
-                  "second-train", "second-through", "second-through-later", "second-arrival")
+                  "second-open", "second-train", "second-through", "second-through-later", "second-arrival")
         names = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
         names.update(f"second-hall-{code}-host.png" for code in journey.TICKET_LANGUAGES)
         for n, name in enumerate(sorted(names)):
             (views/name).write_bytes(png(n))
         saved = journey.save_views(self.root, self.root/"captures", "sample")
         self.assertEqual(set(saved), names)
-        self.assertEqual(len(set(saved.values())), 29)
+        self.assertEqual(len(set(saved.values())), 31)
+        for role in ("host", "guest"):
+            path = views/f"second-open-{role}.png"
+            content = path.read_bytes()
+            path.unlink()
+            with self.assertRaisesRegex(RuntimeError, "31"):
+                journey.save_views(self.root, self.root/"bad", "sample")
+            path.write_bytes(content)
         later = views/"second-through-later-guest.png"
         later.write_bytes((views/"second-through-guest.png").read_bytes())
         with self.assertRaisesRegex(RuntimeError, "Duplicate"):
@@ -252,7 +296,7 @@ class SampleTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "format"):
             journey.save_views(self.root, self.root/"bad", "sample")
         (views/"second-hall-zh-Hans-host.png").unlink()
-        with self.assertRaisesRegex(RuntimeError, "29"):
+        with self.assertRaisesRegex(RuntimeError, "31"):
             journey.save_views(self.root, self.root/"bad", "sample")
 
     def test_two_matching_passengers_on_same_service_and_correct_transfer(self):

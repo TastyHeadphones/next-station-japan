@@ -107,10 +107,12 @@ namespace Shiosai
                 Path(corner,A(172,-2.6f),exits[Link]);
                 var junction=A(.605f,-67);
                 Path(hub,junction,A(-28.605f,-67),Exit(3,1));
-                // Wider B1 landings let walkers pass the ticket boxes and rails.
-                Path(Exit(2,0),A(3.33f,-91.9f),A(3.33f,-75),A(.605f,-75),junction);
+                // Chiyoda's local Z points south. Stair 0 opens onto the
+                // north passage at +91.9, stair 2 onto the south at -91.9.
+                // Use the wider B1 landings to pass ticket boxes and rails.
+                Path(Exit(2,2),A(3.33f,-91.9f),A(3.33f,-75),A(.605f,-75),junction);
                 Path(hub,Exit(2,1),A(3.33f,6.1f),A(3.33f,23),A(.605f,23),
-                    A(.605f,75),A(3.33f,75),A(3.33f,91.9f),Exit(2,2),north);
+                    A(.605f,75),A(3.33f,75),A(3.33f,91.9f),Exit(2,0),north);
                 Path(Exit(3,0),A(-24.67f,-213.9f),A(-24.67f,-197),A(-28.605f,-197),
                     A(-28.605f,-87),A(-24.67f,-87),A(-24.67f,-70.1f),Exit(3,1));
                 // Follow the B2 underpass outside the central handrails.

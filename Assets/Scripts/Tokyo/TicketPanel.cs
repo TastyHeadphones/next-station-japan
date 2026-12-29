@@ -8,6 +8,7 @@ namespace Shiosai
     {
         public TransferRun CurrentTicket {get;private set;}
         public bool TicketActive=>CurrentTicket!=null && CurrentTicket.Phase is not (Complete or Interrupted);
+        public PlatformCue TicketPlatform=>TicketActive?CurrentTicket.PlatformInstruction(Connection):PlatformCue.None;
         int chosenTicket;
         Page ticketBack;
         bool confirmTrip;
@@ -196,8 +197,17 @@ namespace Shiosai
             bool walkNow=run.Phase==Walk;
             bool leave=run.Phase is LeaveFirst or LeaveSecond;
             string aim=Call(l.Stops[run.NextIndex]);
-            string action=walkNow?L("ticketOnFoot"):leave?L("leave"):Trip.Riding?L("ticketRide"):L("board");
+            var door=TicketPlatform;
+            string action=walkNow?L("ticketOnFoot"):leave?L("leave"):Trip.Riding?L("ticketRide"):
+                L(door switch
+                {
+                    PlatformCue.Board=>"board", PlatformCue.Approach=>"pairDoor",
+                    PlatformCue.Hold=>LetTrainPass?"pairPass":"pairHold",
+                    PlatformCue.Opening=>"doorsSoon", PlatformCue.Closing=>"closing",
+                    _=>"wait"
+                });
             string target=leave||Trip.Riding?aim:Route(l);
+            if(door is not (PlatformCue.None or PlatformCue.Board))target="";
             string detail=Trip.Riding?L("ticketStops")+"   "+run.RemainingStops+"     /     "+Route(l):
                 L("direction")+"   "+Towards(l,0,run.NextDirection)+"     /     "+L("ticketRide")+"   "+aim;
             if(walkNow)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
@@ -216,22 +226,17 @@ namespace Shiosai
             }
             // A waiting companion may let an entire train pass. Avoid
             // telling them to board while the other panel says to wait.
-            if(!run.WrongWay && !Trip.Riding && Connection==DepartureCue.WaitHere)
+            if(door==PlatformCue.Hold)
             {
-                action=L(LetTrainPass?"pairPass":"pairHold");
-                target="";
                 detail=Route(l)+"   →   "+Towards(l,0,run.NextDirection);
             }
             // A printed track is useful in solo play too. A line can
             // serve two sides of an island, and not every stop is signed.
-            if(!run.WrongWay && run.Phase is Walk or BoardSecond)
+            int number=run.BoardingTrack;
+            if(number>0)
             {
-                int number=OnwardTrack(t);
-                if(number>0)
-                {
-                    if(walkNow)target=TrackText(number)+"   /   "+target;
-                    else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
-                }
+                if(walkNow)target=TrackText(number)+"   /   "+target;
+                else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
             }
             float x=width*.5f-245;
             Box(x,26,490,94,Charcoal,.89f,5);
@@ -239,7 +244,8 @@ namespace Shiosai
             Box(x+12,38,67,6,l.Colour);
             Center("K",x+16,45,59,23,14,Charcoal);
             Center(Serial(t.Ordinal),x+16,65,59,35,24,Rust);
-            Write(action+"    "+target,x+95,35,377,36,21,run.WrongWay?Brass:Linen,true);
+            int ink=run.WrongWay || door==PlatformCue.Closing?Brass:door==PlatformCue.Board?Mint:Linen;
+            Write(target.Length==0?action:action+"    "+target,x+95,35,377,36,21,ink,true);
             Write(detail,x+95,72,377,33,17,Brass);
             int riders=TicketRiders(t.Ordinal);
             if(riders>1)

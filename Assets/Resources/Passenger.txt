@@ -36,6 +36,7 @@ buy|Buy day pass|购买一日券|Купить билет на день|Comprar p
 enter|Scan pass|刷票进站|Приложить билет|Validar el pase|Validar passe|Karte scannen|Valider le pass|改札を通る|Zeskanuj bilet|승차권 태그
 exit|Exit station|出站|Выйти со станции|Salir de la estación|Sair da estação|Bahnhof verlassen|Sortir de la gare|改札を出る|Wyjdź ze stacji|역 나가기
 board|Board train|上车|Сесть в поезд|Subir al tren|Embarcar|Einsteigen|Monter|乗車する|Wsiądź|승차
+doorsSoon|Wait for the doors to open|请等车门打开|Дождитесь открытия дверей|Espera a que se abran las puertas|Aguarde a abertura das portas|Warte, bis die Türen aufgehen|Attendez l’ouverture des portes|ドアが開くまでお待ちください|Poczekaj na otwarcie drzwi|문이 열릴 때까지 기다리세요
 leave|Get off|下车|Выйти из поезда|Bajar del tren|Desembarcar|Aussteigen|Descendre|降りる|Wysiądź|하차
 sit|Take a seat|就座|Сесть|Sentarse|Sentar|Hinsetzen|S’asseoir|座る|Usiądź|앉기
 stand|Stand up|起身|Встать|Levantarse|Levantar|Aufstehen|Se lever|立つ|Wstań|일어나기

@@ -35,11 +35,31 @@ Hold **N** or **D-pad Down** on foot. The red pin marks your position, the small
 
 ![Ticket 02 at Ōtemachi, with a dotted route from Marunouchi to Chiyoda track 5](StationGuide.png)
 
-Try **K → 02**. Take the Marunouchi train from Tokyo toward Ikebukuro. Step off at Ōtemachi. Climb from B2 to B1 and follow the dotted route west to the green Chiyoda stairs. On the island, look for **5 代々木上原 Yoyogi-uehara**. If you reach the opposite edge, the guide takes you around the columns. When travelling with a friend, check for a wait instruction before boarding.
+Try **K → 02**. Take the Marunouchi train from Tokyo toward Ikebukuro. Step off at Ōtemachi. Climb from B2 to B1 and follow the dotted route west through the Ōtemachi Building passage to the north Chiyoda stairs. From the B1 junction near the Marunouchi stairs, the ticket now points ahead with about 283 m left. The previous route took a longer path via the middle stairs because the guide connected the two outer staircases to the wrong ends of the platform. On the island, look for **5 代々木上原 Yoyogi-uehara**. If you reach the opposite edge, the guide takes you around the columns. When travelling with a friend, check for a wait instruction before boarding.
 
 **Hibiya is where you get off.** Stay on the train at 二重橋前 Nijūbashimae. The shrinking bar and clock show the time until departure. Step off at 日比谷 Hibiya for your stamp.
 
 The [printed diagram](../Assets/Resources/Showa/StationPlan.png) is an original schematic of the playable station. It separates the B1 passages, B2 platforms and B3 Tōzai island for readability. The [route](../Assets/Scripts/Tokyo/OtemachiGuide.cs) follows the station’s connected passages and stairs. The remaining distance uses the model’s dimensions. See [historical records](#what-the-historical-record-supports) for the measurements and limits of the reconstruction.
+
+### Check the boarding instructions
+
+Use the train on the side named by your ticket. A departing train can still be in sight when the clock starts counting down to the next arrival. Check the meeting card too if you are waiting for a companion.
+
+| Ticket instruction | When it appears |
+| --- | --- |
+| Wait for next train | The platform timer is counting down to the next arrival. |
+| Wait for the doors to open | The train has arrived and the doors are still opening. |
+| Walk to an open door | The doors on your track are open and you are outside boarding range. |
+| Board train | You are at a usable door on the correct side, with at least five seconds before departure. Press E or A. |
+| Doors closing | Less than five seconds remain. Stand clear. |
+
+To reproduce the [silent Mac check](../Tools/check_boarding.py), use a new capture directory.
+
+```bash
+python3 -B Tools/check_boarding.py --captures /tmp/nsj-boarding-views
+```
+
+The [test player](../Tools/BoardingProbe.cs) walks to the wrong edge of the Chiyoda island on tickets 02 and 05, checks the map and crosses around a column. It stops the solo timetable at five moments on ticket 02 to capture all ten languages. Check the resulting 54 images for legibility. The separate [two-passenger rehearsal](SteamPlaytest.md#reproduce-the-local-admission-test) uses the running timetable and the north stairs.
 
 ## Walk the interchange
 
@@ -126,7 +146,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/RideTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/BoardTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
