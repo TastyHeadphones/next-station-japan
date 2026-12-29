@@ -131,7 +131,7 @@ def check_save(phase, saves, result, previous, demo):
     require({"M", "T", "C", "I", "@O"} <= tokens and any(t.startswith("@T") for t in tokens),
             "Incomplete route or ticket catalog")
     if demo:
-        require(len(tokens) == 13 and len([x for x in tokens if x.startswith("@T")]) == 8, "Unexpected demo scope")
+        require(len(tokens - {"@P"}) == 13 and len([x for x in tokens if x.startswith("@T")]) == 8, "Unexpected demo scope")
     else:
         require("G" in tokens and "JO" in tokens and "S" in tokens, "Unexpected full-game scope")
     if phase == "clean":
@@ -160,6 +160,8 @@ def check_save(phase, saves, result, previous, demo):
             int((saves / "Stamps").read_text()) == marks and int((saves / "Journeys").read_text()) == count,
             "Passport lost stamps or journeys on " + phase)
     return (tokens, expected | before), {"journalBytes": len(remote), "writableSlot": slot, "tokens": len(expected),
+                                         "paperInLocalExport": "@P" in expected,
+                                         "paperInCloudFixture": "@P" in remote.decode("ascii").split(","),
                                          "syntheticSync": state, "stampBits": marks, "journeys": count}
 
 

@@ -51,6 +51,7 @@ namespace Shiosai
             selected=line;start=index;sign=direction>=0?1:-1;
             ClearTicket();
             Trip=new TokyoTrip(line,index,sign);
+            OpenWindow();
             walkingTour=false;
             sign=Trip.Direction;
             InTokyo=Playing=true;ThirdPerson=hidden=false;
@@ -87,11 +88,12 @@ namespace Shiosai
             turn*=ReadingMap?0:AimRate;
             Trip.Yaw+=turn.x*Look;
             Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
+            if(city.WindowTime>=0)city.WindowTime+=dt;
             bool aboard=Trip.Riding;
             if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
             {
                 if(Trip.AtStairs){OpenAtlas();return;}
-                Trip.Use();
+                if(!TakeTicket())Trip.Use();
             }
             else
             {
@@ -107,6 +109,7 @@ namespace Shiosai
                 }
             }
             ObserveTicket();
+            ObserveFare();
             if(aboard&&!Trip.Riding&&Trip.Journeys>0)
             {
                 bool stamped=journal.Collect(Trip);

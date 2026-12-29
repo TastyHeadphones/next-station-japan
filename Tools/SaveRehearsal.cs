@@ -57,7 +57,10 @@ sealed class SaveRehearsal : IProgressStore
         string phase=args[0];
         var network=Network();
         var book=new TravelJournal(network);
-        var codes=network.Lines.Select(x=>x.Code).Concat(new[]{"@O"}).Concat(book.Tickets.Select(x=>"@T"+x.Id)).ToArray();
+        // This same source compiles against the pre-counter rollback player.
+        // Include the new token only in the catalog of a player that knows it.
+        var extras=typeof(TravelJournal).GetProperty("Kept")==null?new[]{"@O"}:new[]{"@O","@P"};
+        var codes=network.Lines.Select(x=>x.Code).Concat(extras).Concat(book.Tickets.Select(x=>"@T"+x.Id)).ToArray();
         Check(codes.Distinct().Count()==codes.Length && string.Join(",",codes).Length<=512,"journal capacity or duplicate ID");
         const string pass="shiosai-passport-v1.bin",journal="tokyo-journal-v1.txt";
         Check(CloudProgress.PassportFile==pass && CloudProgress.JournalFile==journal,"save names");

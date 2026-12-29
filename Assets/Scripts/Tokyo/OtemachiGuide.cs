@@ -30,6 +30,7 @@ namespace Shiosai
             readonly List<GuidePoint> points=new();
             readonly Dictionary<Flight,(GuidePoint low,GuidePoint high)> stairs=new();
             Deck target;
+            readonly GuidePoint counter,gate;
             int sign;
             GuidePoint Add(int floor,Vector3 p,Deck d=null)
             {
@@ -95,7 +96,11 @@ namespace Shiosai
                 // The two M bridges. The north bridge has no through passage.
                 var bank=A(172,183);var north=A(.605f,96);var south=A(205.875f,183);
                 Path(Exit(0,0),Exit(1,0));
-                Path(Exit(0,1),A(219.335f,183),south,bank,A(30,183),A(30,96),north);
+                var centre=A(212,183);
+                gate=Exit(0,1);
+                counter=A(212,196.27f);
+                Path(gate,A(219.335f,183),centre,south,bank,A(30,183),A(30,96),north);
+                Path(centre,counter);
                 Path(Exit(1,1),south);
                 var corner=A(172,0);var hub=A(.605f,0);
                 Path(bank,corner,hub);
@@ -125,7 +130,8 @@ namespace Shiosai
                 {
                     p.Next=null;
                     p.Cost=float.PositiveInfinity;
-                    if(p.Deck==target && (target.Pair || target.Local(p.Site).x*sign<2.60f-target.Width*.5f))
+                    if(target==null ? p==(sign==1?counter:gate) :
+                       p.Deck==target && (target.Pair || target.Local(p.Site).x*sign<2.60f-target.Width*.5f))
                     {p.Cost=0;queue.Enqueue(p);}
                 }
                 while(queue.Count>0)
@@ -179,7 +185,18 @@ namespace Shiosai
                     goal=p;
                 }
                 if(goal==null){goal=nearest;distance=Mathf.Sqrt(near)+goal.Cost;}
-                if(goal.Next!=null && (goal.Site-position).sqrMagnitude<.16f)goal=goal.Next;
+                if(goal.Next!=null)
+                {
+                    // Between the approach node and the first riser the nearest
+                    // node is behind us. Continue into the lane until Step()
+                    // transfers the traveller onto the actual stair.
+                    Vector3 delta=position-goal.Site;
+                    Vector3 path=goal.Next.Site-goal.Site;
+                    path.y=0;
+                    float along=Vector3.Dot(delta,path.normalized);
+                    if(delta.sqrMagnitude<.16f || goal.Hall!=goal.Next.Hall && along>0 &&
+                        (delta-path.normalized*along).sqrMagnitude<.16f)goal=goal.Next;
+                }
                 return goal.Site-position;
             }
         }
@@ -197,6 +214,21 @@ namespace Shiosai
             if(trip.Riding || (direction!=1 && direction!=-1) || code is not ("M" or "C" or "I" or "T"))return "";
             var target=Find(code,direction);
             if(OnPlatform && target==deck && trip.Direction==direction)return "0 m";
+            return Guide(target,direction);
+        }
+
+        // Aim at the public side of the barrier first, then into the lane.
+        public string GuideWindow(bool returning)
+        {
+            if(trip.Riding)return "";
+            if(returning && hall==1 && Mathf.Abs(Position.x-TokyoGate.x-.605f)<.38f &&
+                Position.z>TokyoGate.z-1.42f && Position.z<TokyoGate.z)
+                return GuideTo("M",1);
+            return Guide(null,returning?-1:1);
+        }
+
+        string Guide(Deck target,int direction)
+        {
             transferGuide??=new TransferGuide();
             if(guideGoal!=target || guideDirection!=direction || (Position-guideOrigin).sqrMagnitude>.0064f)
             {

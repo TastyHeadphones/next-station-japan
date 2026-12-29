@@ -300,6 +300,7 @@ namespace Shiosai
                 float yaw=level==1?0:90;
                 shade.Contact(gate.x,gate.z,level==1?.25f:.63f,level==1?.63f:.25f,.36f);
                 shade.Contact(gate.x,gate.z,level==1?.13f:.48f,level==1?.48f:.13f,.87f);
+                if(gate==TokyoGate){StaffedGate(parent,gate);continue;}
                 g.Box(gate.x,.548f,gate.z,.257f,1.096f,.895f,0x766348,Porcelain,yaw:yaw);
                 g.Box(gate.x,.068f,gate.z,.293f,.136f,.938f,0x544538,Steel,yaw:yaw);
                 g.Box(gate.x,1.073f,gate.z,.298f,.085f,.974f,Aluminium,Bright,yaw:yaw);

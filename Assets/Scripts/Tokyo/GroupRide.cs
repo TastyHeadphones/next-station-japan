@@ -272,6 +272,7 @@ namespace Shiosai
             else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;
             ClearTicket();
             Trip=t;walkingTour=false;
+            OpenWindow();
             Show(Page.Ride);
         }
 

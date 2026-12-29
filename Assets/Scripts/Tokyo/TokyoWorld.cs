@@ -113,6 +113,7 @@ namespace Shiosai
             Object.Destroy(coach); Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
         }
 
+        public float WindowTime=-1;
         public void Update(TokyoTrip trip,float hour,double clock,int crowdLimit)
         {
             var angles=trip.StrapAngles;
@@ -209,6 +210,7 @@ namespace Shiosai
             {
                 complex??=new OtemachiStructure(root,skin,line.Network);
                 complex.Place(line.Code,here?platformDirection:dir,distance,hour,clock);
+                complex.Serve(here && !trip.Riding?trip.Hub.Position:null,clock,WindowTime);
                 crowd??=new OtemachiCrowd(root,skin);
             }
             if(complex!=null)complex.Body.gameObject.SetActive(visible);

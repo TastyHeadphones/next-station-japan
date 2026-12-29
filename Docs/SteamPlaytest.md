@@ -2,13 +2,13 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** The 0.5.9 Playtest rehearsal used synthetic IDs. Windows x64 and Apple silicon players built with zero errors and zero warnings after 529 Edit Mode and 42 Play Mode tests passed. The Windows preview passed the package checks. The Mac build still needs publisher signing and notarization. The local evidence belongs in `Builds/PairTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
+**Local rehearsal only.** The 0.6.0 Playtest rehearsal used synthetic IDs. Windows x64 and Apple silicon players built with zero errors and zero warnings after 541 Edit Mode and 42 Play Mode tests passed. The Windows preview passed the package checks. The Mac build still needs publisher signing and notarization. The local evidence belongs in `Builds/CounterTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
 ## Separate access from invitations
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.5.9 builds with protocol 17**. The local `PairTest` and `PairDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
+Use matching **0.6.0 builds with protocol 17**. The local `CounterTest` and `CounterDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
 
 Keep the optional Steam Playtest Friend Invites setting off for this first fixed group. Valve describes it as experimental, with a 30-day Steam friendship requirement and outstanding invitations that survive pausing. Keep access free. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 

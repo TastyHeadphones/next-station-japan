@@ -19,7 +19,8 @@ def configure(work):
     # Build with a clean preference domain, offline networking and a disabled mixer.
     # The probe has its own Unity Library and save path.
     for folder in ('Assets', 'Docs', 'Licenses', 'Packages', 'ProjectSettings'):
-        shutil.copytree(ROOT / folder, work / folder, ignore=shutil.ignore_patterns('.DS_Store'))
+        shutil.copytree(ROOT / folder, work / folder, ignore=shutil.ignore_patterns('.DS_Store', 'ContentSelectionSettings.asset'))
+    shutil.copyfile(ROOT / 'Tools/CounterProbe.cs', work / 'Assets/Scripts/CounterProbe.cs')
     shutil.copyfile(ROOT / 'Tools/PostcardProbe.cs', work / 'Assets/Scripts/PostcardProbe.cs')
     shutil.copyfile(ROOT / 'Tools/WindowProbe.cs', work / 'Assets/Scripts/WindowProbe.cs')
     for filename, fields in (
@@ -104,6 +105,18 @@ def frame_summary(lines, pairs=False):
     return results
 
 
+def check_counter(app, work, output):
+    output = output.resolve()
+    output.mkdir(parents=True)
+    flags = ['-screen-fullscreen', '0', '-screen-width', '1600', '-screen-height', '900',
+             '-nsj-counter', str(output)]
+    records = check(app, work / 'counter.log', flags, 'PASS-Counter ')
+    records += check(app, work / 'restart-counter.log', flags + ['-nsj-restart'], 'PASS-CounterRestart')
+    (output / 'result.log').write_text(chr(10).join(records) + chr(10))
+    if len(list(output.glob('*.png'))) != 22:
+        raise RuntimeError('Incomplete counter run')
+
+
 def check_postcards(app, work, output):
     output = output.resolve()
     output.mkdir(parents=True)
@@ -140,7 +153,11 @@ def main():
     parser.add_argument('--timings', type=Path, help='New JSON path for an optional four-view frame interval sample')
     parser.add_argument('--lens', type=Path, help='Fresh paired focus timing JSON, without changing display preferences')
     parser.add_argument('--postcards', type=Path, help='New folder for native photo and album tests')
+    parser.add_argument('--counter', type=Path, help='Fresh folder for the paper fare and journal replay')
     args = parser.parse_args()
+    if args.counter and (args.counter.exists() or args.report or args.menus or args.tickets or
+                         args.portraits or args.timings or args.lens or args.postcards):
+        parser.error('Run --counter alone with a fresh output folder')
     if args.postcards and (args.postcards.exists() or args.report or args.menus or args.tickets or
                            args.portraits or args.timings or args.lens):
         parser.error('Run --postcards alone with a fresh output folder')
@@ -166,6 +183,9 @@ def main():
         work = Path(folder)
         configure(work)
         app = build(work, unity)
+        if args.counter:
+            check_counter(app, work, args.counter)
+            return
         if args.postcards:
             check_postcards(app, work, args.postcards)
             return

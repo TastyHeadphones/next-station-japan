@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.0 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,22 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Window 3 in 0.6.0
+
+agy and Claude separately reviewed the same five original Mac frames in `Builds/CounterTest/Reviews/`. Both wanted the complete one-stop experience in the demo. Both questioned the value of a recurring plan and the cost of two copies for a first shared trip.
+
+| Question | agy | Claude | Working decision |
+| --- | --- | --- | --- |
+| Which image leads? | Platform, train and commuters | Clerk issuing the ticket | Test both images with the same copy |
+| What belongs in the demo? | Four lines and two or three guided transfers | Complete paper journey, then show the wider network | Keep eight transfers while testing the offer |
+| How to test demand? | Observe finishes and voluntary launch interest over four weeks | Compare stated interest at two proposed prices over four weeks | Keep actions, stated prices and eventual payments separate |
+
+Both saw a competing boarding prompt and overlapping paper and text. The revised player explicitly labels the counter optional, distinguishes Tokyo from the train destination, staffs the gate and clears the arrival stamp. The reviews covered early screenshots. Neither reviewer played the game or provided buyer data.
+
+**First test.** With permission, recruit new players and show one of the two images at random before the same demo. Give them the same ten minutes and ask them to bring back a marked ticket from Tokyo. Count every consenting start, how many find the window without directions from the observer, how many board in the wrong direction and how many finish. Keep early exits in the denominator and record withdrawals separately. If fewer than eight of the first ten eligible players finish unaided, fix the first trip before expanding it. This small usability threshold is a planning choice. It cannot establish a market.
+
+**Separate demand test.** Compare the two unannounced price ideas with the existing [study](../Tools/Playtest.html), using its planned sample and decision rules. Ask only for voluntary interest, without a purchase button or payment. The reviewers’ suggested click and signup thresholds are unvalidated. Model refunds and contribution with [the price worksheet](PriceDecision.md) before funding more locations. Keep the one-time $9.99 baseline and $12.99 comparison. No subscription is enabled.
 
 ### First trip for two in 0.5.9
 

@@ -123,6 +123,7 @@ namespace Shiosai
             "M"=>Decks[sign>0?0:1], "C"=>Decks[2],"I"=>Decks[3],"T"=>Decks[4],
             _=>throw new System.ArgumentOutOfRangeException(nameof(code))
         };
+        public static readonly Vector3 TokyoGate=Decks[0].Stairs[1].Top+Decks[0].Stairs[1].Forward*2.73f;
         public static readonly Flight Link=new(null,new(196.2f,0,-4),Vector3.left,5.6f);
         public static readonly List<Flight> Flights=new(){Link};
         public static readonly List<Rect>[] Halls={null,new(),new()};
@@ -186,13 +187,13 @@ namespace Shiosai
             {
                 foreach(var post in HallColumns)
                     if(Mathf.Abs(post.x-p.x)<.373f+margin && Mathf.Abs(post.z-p.z)<.373f+margin)return false;
-                if(p.x>208.45f-margin && p.x<215.55f+margin && p.z>197.7f-margin && p.z<207+margin)return false;
+                if(p.x>208.45f-margin && p.x<215.55f+margin && p.z>197.3f-margin && p.z<207+margin)return false;
             }
             foreach(var gate in Gates)
             {
                 if(Mathf.Abs(gate.y-Floor(level))>1)continue;
                 bool east=gate.y==0;
-                if(Mathf.Abs(gate.x-p.x)<margin+(east?.5f:.16f) &&
+                if(Mathf.Abs(gate.x-p.x)<margin+(east?.5f:gate==TokyoGate?.275f:.16f) &&
                    Mathf.Abs(gate.z-p.z)<margin+(east?.16f:.5f))return false;
             }
             return true;

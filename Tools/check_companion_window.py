@@ -21,6 +21,7 @@ def configure(work):
     check_mac_window.configure(work)
     (work / "Assets/Scripts/WindowProbe.cs").unlink()
     (work / "Assets/Scripts/PostcardProbe.cs").unlink()
+    (work / "Assets/Scripts/CounterProbe.cs").unlink()
     settings = work / "ProjectSettings/ProjectSettings.asset"
     text = settings.read_text()
     for before, after in ((check_mac_window.IDENTITY, check_journey.COMPANION_ID),

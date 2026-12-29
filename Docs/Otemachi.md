@@ -4,6 +4,31 @@
 
 ![The central Chiyoda stairs and escalator with directions to the other three lines](OtemachiChiyoda.png)
 
+## One stop with a paper ticket
+
+![The counter, Tokyo fare and freshly issued ticket in the Mac test player](Window.jpg)
+
+1. Choose **Start journey**. Follow the arrow toward the Tokyo end of the Marunouchi platform and climb the stairs. The prompt beside the open train also lets you board immediately and skip the ticket.
+2. Walk through the row of gates, turn right and look back toward the lit center window in the B1 hall. Stand within about two metres of the clerk and face the opening. Press **E** or the lower controller face button. The 80 yen printed on the ticket is part of the simulation. There is no charge or wallet.
+3. Return through a gap in the row under the **荻窪方面 Ogikubo** sign. A semicircular notch appears in the ticket. Walk down to the platform. Tokyo is the next stop on that train. Ogikubo is its terminus.
+4. Step through an open train door or press **E** beside it. Get off at **東京 Tokyo**. The first arrival adds a stamped paper ticket to your journal. Passing the stop, taking another train or walking around the gate does not earn it. You can step back through a door before departure and board again.
+5. Hold **B** or **D-pad Up** while standing to see the paper. While seated, that control opens the existing route map. To view the saved ticket later, open **J** and hold **B** or the right bumper. Press **H** to hide the ride interface.
+
+This trip is available in the full game and the offline demo. It is separate from the numbered transfers under **K**. Each passenger collects their own ticket. Other passengers do not receive journal data. Starting another route replaces an unfinished trip. Only the stamped souvenir is saved.
+
+### What the window is based on
+
+- Figure 20 on printed page 678 shows the earlier Ōtemachi ticket hall. Its straight counter edge, divided openings and overhead lighting informed the model. The picture predates the game by 24 years. [Mitsubishi Electric, October 1956](https://www.giho.mitsubishielectric.co.jp/giho/pdf/1956/5610.pdf#page=40)
+- The [Ogikubo ticket office](https://metroarchive.jp/pic_year/year1960/n017-03-15.html) provides an earlier staffed example on the same line. The [date press](https://metroarchive.jp/pic_year/year_uncertain/ダッチングマシン.html) illustrates the mechanism for dating hard tickets. The operator also records [change-giving ticket machines](https://metroarchive.jp/pic_year/year1960/n003-04-26.html) by 1960. The model shows one plausible staffed window.
+- A B-size ticket measures 57.5 by 25 mm. [Kanto Transport Printing](https://ticket-print.co.jp/about/) describes the stock and short-distance use. A [collector’s description of a Nagatachō ticket](https://www.tetsudo.com/blog/user/ISABUROUSHINPEI/13.html) and a [historical fare table](https://jikokuhyo.train-times.net/data/tokyometro_fare) inform the green stock and 80 yen value. The [museum’s November 1980 issue](https://www.edohakuarchives.jp/detail-160446.html) is commemorative.
+- The counter layout, staffing and clothing, machine, fictional company 帝京地下鉄, ticket pattern, serial number, date of 1 October, notch and souvenir seal are interpretations. No verified October 1980 close-up of this counter or Ōtemachi ticket was located. The seal is a game reward. The open bay, lamps and desk shadows are rendered in 3D. High and Ultra add reflected light and contact shading around the tray and cast base.
+
+### Reproduce the trip
+
+Run `python3 -B Tools/check_mac_window.py --counter /tmp/nsj-ticket-proof` on a Mac with the pinned editor and a fresh output path. A temporary player with its mixer disabled walks the station, takes the paper with a virtual keyboard, boards and alights. A second run opens the saved ticket. The two launches produce 22 captures including ten interface languages. The test advances the timetable for the ride.
+
+The [movement tests](../Assets/Tests/EditMode/CounterTests.cs) also follow the compass from the default spawn, exercise two lanes, bypass the barrier, try the other platform and pass Tokyo. The 0.6.0 film in `Builds/CounterTest/Window.mp4` uses seven shots in the Mac player. It cuts out parts of the walk and ride, and holds the ticket on screen for readability.
+
 ## Walk the interchange
 
 Choose **Start journey** or open **Travel journal → Ōtemachi on foot** to collect a stamp for reaching all four platforms in one walk. From the red Marunouchi train, hold **W** to walk toward the Tokyo end, up the stairs and between the ticket boxes. Turn right into the passage. The signs use open coloured circles, Japanese line names and English labels. Look for the red 現在地 marker on the wall diagrams. **H** hides the interface. **Shift** lets you walk faster.

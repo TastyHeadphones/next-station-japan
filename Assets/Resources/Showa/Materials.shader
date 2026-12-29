@@ -649,6 +649,28 @@ Shader "Showa/Station and rolling stock"
                         if(f==31 || f==14)polish+=.18*pow(saturate(dot(localNormal,source)),12);
                     }
                 }
+                // The B1 cashier's shelf sits under a separate pair of tubes.
+                // Limit their spill to the recess. Shade the cast base, placard
+                // and tray where they touch the timber, even without SSAO.
+                float3 desk=q-float3(212,1.053,197.7);
+                if(_ShowaDetail>=2 && _ContactRect.x< -33 && abs(desk.x)<3.5 &&
+                   desk.z>-.39 && desk.z<1.65 && abs(desk.y)<1.14)
+                {
+                    float2 edge=abs(desk.xz-float2(0,.69))-float2(.45,.55);
+                    float spill=saturate(1-length(max(0,edge))*2.7);
+                    float3 lamp=normalize(float3(-desk.x*.55,max(.015,.95-desk.y),.87-desk.z));
+                    light+=float3(.87,.94,.79)*spill*(.084+.49*saturate(dot(localNormal,lamp)));
+                    float2 table=desk.xz;
+                    table.x-=1.306*round(table.x/1.306);
+                    float rimDistance=length(max(0,abs(table+float2(0,.236))-float2(.192,.126)));
+                    float press=length(max(0,abs(desk.xz-float2(.391,.026))-float2(.116,.129)));
+                    float price=length(max(0,abs(desk.xz+float2(.404,.218))-float2(.172,.093)));
+                    float core=min(min(press,price),rimDistance);
+                    float below=smoothstep(.015,.14,-desk.y)*(1-smoothstep(.18,.48,-desk.y));
+                    float base=saturate(1-abs(desk.y)*90)*saturate(localNormal.y);
+                    occlusion*=1-base*(.39*exp2(-69*core)+.28*exp2(-16*core));
+                    occlusion*=1-.39*below*(1-smoothstep(.05,.26,abs(desk.z)));
+                }
                 colour=(c*light+white*polish*bright)*occlusion;
             }
             // Daylight well at Shinjuku. The public passage is shaded by the

@@ -1,9 +1,22 @@
-Next Station Japan   /   Steam Playtest   /   0.5.9
+Next Station Japan   /   Steam Playtest   /   0.6.0
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
 same build. The retail game and the offline demo use separate apps.
 Progress earned during the test stays with this Playtest profile.
+
+One stop with a paper ticket
+
+Start at 大手町 Ōtemachi on the Marunouchi Line toward 荻窪 Ogikubo.
+Walk up the stairs at the Tokyo end. Go through the gates, turn right
+and look back toward the lit middle window. Face the clerk and press E
+or the bottom gamepad button. The printed 80 yen is part of the game.
+Follow the arrow through a gate toward Ogikubo and go downstairs.
+The ticket gets a notch on entry. Board the red train, then step off at
+the next stop, 東京 Tokyo. Your journal keeps the stamped ticket.
+Hold B to examine it while standing or in the journal. On a controller,
+hold D-pad Up while standing or the right bumper in the journal.
+You can still walk between all four lines without collecting a ticket.
 
 A first trip for two
 

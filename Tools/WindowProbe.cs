@@ -19,6 +19,12 @@ namespace Shiosai
                 return;
             }
             var game=FindAnyObjectByType<Journey>();
+            int office=Array.IndexOf(args,"-nsj-counter");
+            if(office>=0)
+            {
+                game.StartCoroutine(game.CheckCounter(args[office+1],Array.IndexOf(args,"-nsj-restart")>=0));
+                return;
+            }
             int prints=Array.IndexOf(args,"-nsj-postcards");
             if(prints>=0)
             {

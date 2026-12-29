@@ -1,10 +1,12 @@
-# Next Station Japan 0.5.9 · Publisher checklist
+# Next Station Japan 0.6.0 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Start the full game silently, press **K** and choose **11**. Take the yellow local from 水道橋 Suidōbashi, cross the island at 御茶ノ水 Ochanomizu and get off the orange rapid at 神田 Kanda. The [companion guide](Companions.md#start-on-the-same-platform) explains the two-person version. The local gallery compares both players. The public demo remains solo.
+For [window 3](Otemachi.md#one-stop-with-a-paper-ticket), open **Start-silent.command** in either local edition on this Mac. Start the journey and follow the arrow upstairs. Face the middle clerk and press **E**. The fare is part of the game. Follow the Ogikubo signs, ride one stop and get off at Tokyo. Open **J** and hold **B**.
+
+To try a longer journey, start the full game silently, press **K** and choose **11**. Take the yellow local from 水道橋 Suidōbashi, cross the island at 御茶ノ水 Ochanomizu and get off the orange rapid at 神田 Kanda. The [companion guide](Companions.md#start-on-the-same-platform) explains the two-person version. The local gallery compares both players. The public demo remains solo.
 
 Press **C** during a trip to take a [postcard](Postcards.md). Open **Pause → Postcards** and look for a bilingual print with the time and line colour. Use the album’s **Open folder** button to keep a copy.
 
@@ -14,22 +16,23 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PairTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PairDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/CounterTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/CounterDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
-| 0.5.9 local gallery and packages | `Builds/PairTest/Review.html` |
+| 0.6.0 local gallery and packages | `Builds/CounterTest/Review.html` |
+| 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PairTest/WindowsQA/` or `Builds/PairDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/CounterTest/WindowsQA/` or `Builds/CounterDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
-| 0.5.9 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/PairTest/Verification/Test.json` and `Demo.json` |
+| 0.6.0 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CounterTest/Verification/Test.json` and `Demo.json` |
 | Price comparison and spending decision | [Guide](PriceDecision.md) and [worksheet](../Tools/Revenue.html#paid) |
 | 0.5.6 silent passenger film, 24 seconds | `Builds/StrideTest/Passengers.mp4` |
 | 0.5.5 silent window preview, 25 seconds | `Builds/WindowTest/Windows.mp4` |
-| 0.5.9 independent review files | `Builds/PairTest/Reviews/agy.md` and `Builds/PairTest/Reviews/Claude.md` |
-| Unity reports, silent startup and local network checks | `Builds/PairTest/Verification/` |
+| 0.6.0 independent review files | `Builds/CounterTest/Reviews/agy.md` and `Builds/CounterTest/Reviews/Claude.md` |
+| Unity reports, silent startup and local network checks | `Builds/CounterTest/Verification/` |
 | End-of-demo study | [Extra routes](../Tools/NextTrip.html#routes) or [Yamanote in the rain](../Tools/NextTrip.html#weather) and the [study instructions](Commercial.md#window-review-for-055) |
 | 0.5.4 silent transfer preview, 20 seconds | `Builds/AkasakaTest/Akasaka.mp4` |
 | Offline pilot after the first demo stamp | [Two floors](../Tools/NextTrip.html#walk) or [Extra services](../Tools/NextTrip.html#rail) and [study instructions](Commercial.md#akasaka-mitsuke-review-for-054) |
@@ -71,12 +74,15 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
-- Unity 6000.7.0f1 passed **529 Edit Mode and 42 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view. New [passenger checks](Motion.md) cover shoes on the treads, clearance under transfer signs, running at full speed, seated posture and the folded paper. The [visibility tests](Companions.md#visibility-and-blocking) check that one block stops the host from forwarding new poses either way.
+- The 0.6.0 [counter test](Otemachi.md#reproduce-the-trip) captured 22 native frames across two offline Mac launches. The ticket gained a notch through the gate and reappeared in the journal after restart. Rolling back and upgrading again [preserved the souvenir](InstallRehearsal.md) in both synthetic journals.
+- Six new [boarding tests](../Assets/Tests/EditMode/CompanionDoorTests.cs) exercise joining a moving companion at the same door across all 16 transfer starts. [Package verification](SteamDeployment.md#check-the-first-journey-instructions) now catches an out-of-date guide even when the ZIP and content match.
+
+- Unity 6000.7.0f1 passed **541 Edit Mode and 42 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view. New [passenger checks](Motion.md) cover shoes on the treads, clearance under transfer signs, running at full speed, seated posture and the folded paper. The [visibility tests](Companions.md#visibility-and-blocking) check that one block stops the host from forwarding new poses either way.
 - The [window checks](Glass.md) covered all four reflection levels and every car on three services in rain or snow. In the three-player rehearsal, blocking the reader hid both the avatar and the paper guide. The guest restored them and saw them return to the platform layer in Tokyo.
 - Thirteen [arrival tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) cover delayed Steam lobby membership, a changed owner or room, duplicate identities, exclusions and timeouts. Real Steam callbacks and reconnects still need verification. Fifteen [first connection tests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) cover a delayed owner and a change of host before admission. Check the 12-second wait, cancellation and a single switch to a different host in a live room using protocol 17.
 - The [pocket guide](Passengers.md) shows the current Tokyo line first and three other lines available in that edition. Tests checked every line in both editions. A virtual keyboard and controller exercised opening, releasing, pausing and standing up. In the local three-player ride the guest saw the host raise and fold the Marunouchi guide while staying seated. Use matching 0.5.6 players with **protocol 17** for all shared rides.
 - At Tokyo Station, tests checked traffic in both directions through the B1 gates, clearance from walls and other commuters, and shoe positions on moving escalator treads. Check recognition and readability at ordinary viewing distances, with **Station crowds** at both Normal and Busy.
-- The [source font check](../ASSETS.md#font-rebuild) verified 1,395 passenger and route characters. [Packaging](SteamDeployment.md#check-bundled-text-and-fonts) separately checks both embedded weights against the shipped tables and language selector. Inspect the ten translations in context with fluent players.
+- The [source font check](../ASSETS.md#font-rebuild) verified 1,412 passenger and route characters. [Packaging](SteamDeployment.md#check-bundled-text-and-fonts) separately checks both embedded weights against the shipped tables and language selector. Inspect the ten translations in context with fluent players.
 - The [carriage test](Carriages.md) used a virtual keyboard in Play Mode. Holding Z restored a seated passenger’s eye position at 21°, releasing it restored the aisle camera, and pausing cleared the zoom. The ticket, seat and saved field of view were preserved. The ten graphics menus and forty ticket captures came from a [native Mac test player](../Tools/check_mac_window.py). The player resized from 1280 × 720 to 960 × 540 and restored the initial size on both timeout and cancellation. The player saved 1024 × 576 with Light foot traffic, 74°, 2 m focus and f/2.8 and loaded those settings after restart. Check borderless mode, scaling, focus loss, switching monitors and Windows behaviour on target hardware.
 - The 0.5.8 [native player](Postcards.md#verification) printed four different postcards and read them after restart. The menu test covered ten languages. The red, yellow and teal route stripes matched the PNGs. Confirm actual keyboard and controller use, opening the folder and removing files on both platforms.
 - The 0.5.7 build stripped the depth-of-field shader. Discard its timing comparison. The new [camera checks](Focus.md#desktop-builds) cover the packaged variants and a rendered Mac image at fixed camera settings.
@@ -85,7 +91,7 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 - New [lighting tests](Otemachi.md#lighting-and-reflections) verify five platform meshes, two halls and twelve flights. They confirm that the same light maps and reflection target survive changing lines. Inspect the graphics gallery, including sunlight on the river and reflective floors, on target GPUs. Check for shimmer and missing reflections during rapid turns.
 - The [network delay test](Companions.md#testing-network-delay) passed 32 pairing observations, four two-way visibility checks and 16 observations through boarding with a simulated one-in-25 loss schedule. The room refresh tests use simulated Steam membership delays. Neither test exercises Steam Datagram Relay.
 - The [relay and voice safeguards](Voice.md) have synthetic tests. Steam group connections require direct ICE to be disabled and the setting verified before a socket opens. Voice requires mutual consent, stops on focus loss and discards residual capture after release. Confirm the actual Steam route separately with sound off, then test speech only on authorized audio hardware.
-- The [full journey](Companions.md#full-journey-in-059) reached Kanda with one saved ticket stamp per passenger. The local gallery uses 39 native images.
+- The [full journey](Companions.md#full-journey-in-059) reached Kanda with one saved ticket stamp per passenger. The 0.5.9 gallery uses 39 native images.
 - The 0.5.9 [companion run](Companions.md#verification) captured 31 views in two hidden Mac windows. Both players verified the same train after a guest changed the route while the host had the previous offer open. The English host and Japanese guest kept ticket 02 while finding each other. Mute, block and voluntary cancellation each removed the marker. Physical controllers, real Steam identities, international networks and human comprehension remain unverified.
 - The [observer form](../Tools/PairTrial.html) passed 11 automated checks and an offline Chromium test at 320, 375, 860 and 1280 pixels. The test exercised permission, file import, withdrawal and both safety holds with synthetic responses. No players took part. The form saves only on explicit export.
 - The [station tests](StationCrowds.md) cover the four crowd levels, pedestrian routes and both directions of all four Ōtemachi lines. Two local players recorded ten views of a single departure from opposite sides. The moving train can be obscured by the second train. Check recognition of friends with people playing on separate machines.
@@ -104,9 +110,11 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 - The 0.4.6 gallery includes Ōchanomizu renders from one paused viewpoint. The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes on Windows.
 - The Steam game, Steam demo and Playtest used separate synthetic IDs in isolated directories. Both desktop players for each edition built with zero errors and zero warnings. The packaging tool checked startup scenes, assemblies and streamed textures. It checked the layout and format of [19 native Windows files](SteamDeployment.md#windows-x64-native-files) per edition. It compared ZIP entries to depot files, including digests and executable bits. Automated tests rejected candidates that diverged from the reviewed preview. The tool checked the source fingerprint and fresh test reports before creating a Windows preview for each edition. No SteamCMD calls, uploads, publisher account changes or real billing occurred. These test builds are excluded from the playable packages.
 - The revenue, pair observation, demo study and subscription pages passed offline browser scenarios at 320, 375, 860 and 1280 pixels. Review the [refund mix and final-term calculations](Commercial.md#what-demand-must-support) using actual costs before deciding on a price. The subscription simulation keeps a cancelled payment pending until the result is known and tracks renewal separately from a charge reversal.
-- The local tools passed **52 packaging tests, 11 capacity tests, 9 loopback relay tests, 5 installer checks and 22 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
+- The local tools passed **57 packaging tests, 11 capacity tests, 9 loopback relay tests, 6 installer checks and 22 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+The separate [0.6.0 reviews](Commercial.md#window-3-in-060) favored a single purchase and the complete one-stop trip in the demo. agy preferred the platform shot and Claude the moment of issue. Both reported that the prompts competed with the paper and route. The revised captures show the resulting changes. Neither test established demand.
 
 The [two-player review](Commercial.md#first-trip-for-two-in-059) found that a single prompt could suggest that waving boarded both people. agy and Claude each recommended separating these actions. The revised display asks each player to board. Test the change with consenting pairs on real Steam accounts. The two reviewers have seen local screenshots. Neither sale price nor demand is established.
 

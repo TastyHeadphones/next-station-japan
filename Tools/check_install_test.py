@@ -18,6 +18,29 @@ class InstallTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
 
+    def test_demo_souvenir_survives_restore_without_expanding_the_route_catalog(self):
+        old = ["M", "T", "C", "I", "@O"] + ["@T" + str(i) for i in range(8)]
+        tokens = old + ["@P"]
+        merged = ",".join(tokens)
+        for key in ("TokyoJournal1", check.JOURNAL):
+            (self.root / key).write_bytes(merged.encode("ascii"))
+        (self.root / "Stamps").write_text("7")
+        (self.root / "Journeys").write_text("9")
+        (self.root / check.PASSPORT).write_bytes(struct.pack("<ii", 7, 9))
+
+        def inspect(catalog, exported):
+            result = (catalog, 0, "Current", merged, exported)
+            return check.check_save("restore", self.root, result, (set(old), set(tokens)), True)[1]
+
+        proof = inspect(tokens, merged)
+        self.assertTrue(proof["paperInLocalExport"] and proof["paperInCloudFixture"])
+        for bad, export in [(tokens, ",".join(old)), (old + ["@unknown"], merged), (tokens + ["S"], merged)]:
+            with self.assertRaises(Invalid):
+                inspect(bad, export)
+        (self.root / check.JOURNAL).write_bytes(",".join(old).encode("ascii"))
+        with self.assertRaises(Invalid):
+            inspect(tokens, merged)
+
     def test_never_mix_products_or_update_in_reverse(self):
         old = dict(edition="steam-demo", version="0.5.9", appId="95320", fullAppId="95310",
                    depots={"Windows": "95321"})

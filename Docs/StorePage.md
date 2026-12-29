@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.5.9 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.6.0 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -11,6 +11,10 @@ English copy for the full game, based on the 0.5.9 project. The quoted passages 
 > **Can you find your next train by reading the signs?**
 >
 > A red Marunouchi train waits beside you at Ōtemachi. Climb the stairs at the Tokyo end of the platform and slip between the ticket boxes. A row of light blue rings leads you into the old bank passage. Two flights down, you're on the Tōzai Line.
+>
+> **Bring home a paper ticket**
+>
+> Stop at the middle window in the Marunouchi ticket hall. Take a green ticket from the clerk and look for the small notch in the edge as you pass through the gate. Ride one stop to Tokyo to add the stamped ticket to your journal.
 >
 > **Find your way through Ōtemachi**
 >

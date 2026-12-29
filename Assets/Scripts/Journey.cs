@@ -366,7 +366,7 @@ namespace Shiosai
             }
             if(!Playing && !InTokyo)Trip.Advance(dt);
             if(InTokyo && SharedClock)Trip.SyncTo(RailTime,dt);
-            if(InTokyo)ObserveTicket();
+            if(InTokyo){ObserveTicket();ObserveFare();}
             TickNetwork();
             if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();

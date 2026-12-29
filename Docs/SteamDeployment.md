@@ -47,6 +47,10 @@ Staging and `verify` check the serialized scene and resource lengths, target pla
 
 If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
 
+### Check the first journey instructions
+
+New packages check the product heading, edition and instructions in each language-independent first journey file. Full and Playtest headings must match the player version. The demo uses the October 1980 setting instead of a version. Both depots must contain identical guide bytes. The verifier recognizes one exact legacy local guide in the 0.5.8 archive that was labelled 0.5.7 and reports a warning. The exception is restricted to reading that archive. New builds must pass the current checks.
+
 ### Check bundled text and fonts
 
 Every packaging mode checks both Shiosai font weights in the player's `resources.assets` before archiving it. Each font must supply a nonzero glyph with a nonempty outline for every non-whitespace character in `Passenger.txt`, `Tokyo1980.txt` and the ten language selector labels. Installed fonts cannot fill gaps during this check. Staging also compares both text files and both TrueType files with the checkout. Standalone `verify` repeats the coverage check using the packaged files.

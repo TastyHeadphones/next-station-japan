@@ -19,6 +19,14 @@ import zipfile
 import steam_release as release
 
 
+def guide_fixture(version="0.4.1", demo=False, playtest=False):
+    if demo:
+        return "Next Station: Japan / Ōtemachi offline demo / October 1980\n\nChoose Start journey for the demo.".encode()
+    if playtest:
+        return f"Next Station Japan / Steam Playtest / {version}\n\nUse Travel together in Steam Playtest.".encode()
+    return f"Next Station Japan / Tokyo, October 1980 / {version}\n\nChoose Start journey or Travel together.".encode()
+
+
 class ReleaseChecks(unittest.TestCase):
     resources = release.ROOT / "Assets/Resources"
 
@@ -610,16 +618,16 @@ class ReleaseChecks(unittest.TestCase):
             release.check_paired_players(self.root)
 
     @contextmanager
-    def commercial_fixture(self, demo=False, playtest=False):
+    def commercial_fixture(self, demo=False, playtest=False, guide_version="0.4.1"):
         # Synthetic fixture. No real player is rebranded, signed, launched or sent.
         for name in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs"):
             (self.root / name).mkdir()
         self.text_assets()
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
         (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.1")
-        (self.root / "Docs/First-journey.txt").write_text("guide")
-        (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
-        (self.root / "Docs/Playtest-journey.txt").write_text("test guide")
+        (self.root / "Docs/First-journey.txt").write_bytes(guide_fixture(guide_version))
+        (self.root / "Docs/Demo-journey.txt").write_bytes(guide_fixture(demo=True))
+        (self.root / "Docs/Playtest-journey.txt").write_bytes(guide_fixture(guide_version, playtest=True))
         builds = self.root / ("SteamPlaytest" if playtest else "SteamDemo" if demo else "Steam")
         records, out = builds / "Verification", builds / "Preview"
         ids = {"NSJ_STEAM_APP_ID": "90000", "NSJ_STEAM_DEMO_APP_ID": "90010",
@@ -641,7 +649,8 @@ class ReleaseChecks(unittest.TestCase):
             (data / "Managed").mkdir()
             self.player_metadata(data, "0.4.1")
             (base / "Licenses").mkdir()
-            (base / release.guide_name(demo, playtest)).write_text("test guide" if playtest else "solo guide" if demo else "guide")
+            guide = release.guide_name(demo, playtest)
+            shutil.copyfile(self.root / "Docs" / guide, base / guide)
             self.native_metadata(base)
             (data / "boot.config").write_bytes(b"fixture")
             (data / "StreamingAssets/nsj-steam.txt").write_text(app)
@@ -660,6 +669,82 @@ class ReleaseChecks(unittest.TestCase):
                                       windows_only=True, out=out, app_id=app, windows_depot=str(int(app)+1),
                                       mac_depot=None, upload_script=False)
             yield args, data
+
+    def test_stale_guide_shared_by_checkout_and_player_cannot_be_staged(self):
+        # Everything including the beginning-of-run fingerprint agrees on the
+        # old text, but the actual build is 0.4.1.
+        with self.commercial_fixture(guide_version="0.4.0") as (args, data):
+            with self.assertRaisesRegex(release.Invalid, "guide version.*0.4.1"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+            args.command = "local"
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            (data / "Managed/Shiosai.dll").write_bytes(
+                "-nsj-host -nsj-client -nsj-tokyo -nsj-offline".encode("utf-16-le"))
+            with self.assertRaisesRegex(release.Invalid, "guide version.*0.4.1"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_rehashed_playtest_zip_with_stale_or_mixed_guide_is_invalid(self):
+        with self.commercial_fixture(playtest=True) as (args, _):
+            release.stage(args)
+            path = args.out / "content/Windows/Playtest-journey.txt"
+            manifest = args.out / "manifest.json"
+            metadata = json.loads(manifest.read_text())
+            name = release.archive_name(release.WIN, False, True)
+            for bad, reason in ((guide_fixture("0.4.0", playtest=True), "guide version"),
+                                (guide_fixture(), "guide product"), (guide_fixture(demo=True), "guide product")):
+                path.write_bytes(bad)
+                release.archive(args.out, release.WIN, playtest=True)
+                metadata["files"] = release.hashes(args.out)
+                digest = release.checksum(args.out / name)
+                metadata["archives"][name] = digest
+                manifest.write_text(json.dumps(metadata))
+                (args.out / "SHA256SUMS").write_text(f"{digest}  {name}\n")
+                with self.subTest(reason=reason), self.assertRaisesRegex(release.Invalid, reason):
+                    release.verify(args.out)
+
+    def test_guide_edition_and_body_in_current_and_future_packages(self):
+        for version in ("0.5.9", "0.6.0"):
+            for demo, playtest in ((False, False), (True, False), (False, True)):
+                path = self.root / release.guide_name(demo, playtest)
+                guide = guide_fixture(version, demo, playtest)
+                path.write_bytes(b"\xef\xbb\xbf" + guide.replace(b"\n", b"\r\n"))
+                release.check_guide(path, version, demo, playtest)
+                header = guide.partition(b"\n")[0]
+                wrong = guide_fixture(version, demo=not demo).partition(b"\n")[2]
+                for body in (b"", b"   ", wrong):
+                    path.write_bytes(header + b"\n" + body)
+                    with self.subTest(path=path.name), self.assertRaisesRegex(release.Invalid, "instructions"):
+                        release.check_guide(path, version, demo, playtest)
+                path.write_bytes(header + b" / 0.5.8" + guide[len(header):])
+                with self.assertRaisesRegex(release.Invalid, "guide"):
+                    release.check_guide(path, version, demo, playtest)
+
+    def test_inconsistent_paired_guide_bodies_fail_even_with_matching_titles(self):
+        for target in (release.WIN, release.MAC):
+            folder = self.root / target
+            folder.mkdir()
+            (folder / "First-journey.txt").write_bytes(guide_fixture("0.5.9") + target.encode())
+        for edition in ("local", "steam"):
+            with self.assertRaisesRegex(release.Invalid, "different First-journey"):
+                release.check_packaged_guides(self.root, {release.WIN, release.MAC}, edition, "0.5.9")
+
+    def test_only_historical_local_guide_can_warn_instead_of_failing(self):
+        (self.root / release.WIN).mkdir()
+        path = self.root / release.WIN / "First-journey.txt"
+        path.write_bytes(guide_fixture("0.5.7"))
+        with patch.object(release, "ARCHIVED_058_GUIDE", release.checksum(path)):
+            with self.assertWarnsRegex(RuntimeWarning, "0.5.8.*0.5.7"):
+                release.check_packaged_guides(self.root, {release.WIN}, "local", "0.5.8")
+            with self.assertRaisesRegex(release.Invalid, "guide version"):
+                release.check_guide(path, "0.5.8", False, False)  # Fresh stage
+            for edition, version in (("steam", "0.5.8"), ("local", "0.5.9"), ("local", "0.6.0")):
+                with self.assertRaisesRegex(release.Invalid, "guide version"):
+                    release.check_packaged_guides(self.root, {release.WIN}, edition, version)
+            path.write_bytes(path.read_bytes() + b"changed")
+            with self.assertRaisesRegex(release.Invalid, "guide version"):
+                release.check_packaged_guides(self.root, {release.WIN}, "local", "0.5.8")
 
     def test_commercial_run_to_preview_uses_only_approved_depot_files(self):
         with self.commercial_fixture() as (args, data):
@@ -775,7 +860,7 @@ class ReleaseChecks(unittest.TestCase):
             self.assertFalse((out / "scripts/app_upload.vdf").exists())
             with zipfile.ZipFile(out / "Next-Station-Japan-Playtest-Windows-x64.zip") as z:
                 self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
-                self.assertEqual(z.read("Windows/Playtest-journey.txt"), b"test guide")
+                self.assertEqual(z.read("Windows/Playtest-journey.txt"), guide_fixture(playtest=True))
                 self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90020")
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
                 self.assertNotIn("Windows/Demo-journey.txt", z.namelist())
@@ -860,7 +945,7 @@ class ReleaseChecks(unittest.TestCase):
             shutil.copytree(source, data)
             self.player_metadata(data, "0.4.1", target=2)
             (base / "Licenses").mkdir()
-            (base / "Playtest-journey.txt").write_text("test guide")
+            (base / "Playtest-journey.txt").write_bytes(guide_fixture(playtest=True))
             win = json.loads((records / "SteamPlaytestWindows.json").read_text())
             (records / "SteammacOS.json").write_text(json.dumps(dict(win, platform="macOS")))
             with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
@@ -921,7 +1006,7 @@ class ReleaseChecks(unittest.TestCase):
             self.assertNotIn("SetLive", preview)
             self.assertFalse((out / "scripts/app_upload.vdf").exists())
             with zipfile.ZipFile(out / "Next-Station-Japan-Demo-Windows-x64.zip") as z:
-                self.assertEqual(z.read("Windows/Demo-journey.txt"), b"solo guide")
+                self.assertEqual(z.read("Windows/Demo-journey.txt"), guide_fixture(demo=True))
                 self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90010")
                 self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
@@ -948,7 +1033,7 @@ class ReleaseChecks(unittest.TestCase):
             shutil.copytree(source, data)
             self.player_metadata(data, "0.4.1", target=2)
             (base / "Licenses").mkdir()
-            (base / "Demo-journey.txt").write_text("solo guide")
+            (base / "Demo-journey.txt").write_bytes(guide_fixture(demo=True))
             with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
                 release.commercial_run(records, ["Windows", "macOS"])
             receipt = json.loads((records / "SteamWindows.json").read_text())
@@ -1056,8 +1141,8 @@ class ReleaseChecks(unittest.TestCase):
         with patch.object(release, "ROOT", self.root):
             (self.root / "Licenses").mkdir()
             (self.root / "Docs").mkdir()
-            (self.root / "Docs/First-journey.txt").write_text("guide")
-            (self.root / "First-journey.txt").write_text("guide")
+            (self.root / "Docs/First-journey.txt").write_bytes(guide_fixture("1.0"))
+            (self.root / "First-journey.txt").write_bytes(guide_fixture("1.0"))
             (self.root / "ProjectSettings").mkdir()
             (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
             data = self.root / (release.GAME + "_Data")
@@ -1291,9 +1376,9 @@ class ReleaseChecks(unittest.TestCase):
         self.player_metadata(data, "0.4.0")
         (base / "Licenses").mkdir()
         (self.root / "Docs").mkdir()
-        (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
+        (self.root / "Docs/Demo-journey.txt").write_bytes(guide_fixture(demo=True))
         guide = base / "Demo-journey.txt"
-        guide.write_text("solo guide")
+        guide.write_bytes(guide_fixture(demo=True))
         out = self.root / "Packages"
         args = argparse.Namespace(command="demo", builds=self.root, windows_only=True, out=out)
         self.native_metadata(base)
@@ -1304,7 +1389,7 @@ class ReleaseChecks(unittest.TestCase):
             info = json.loads((out / "manifest.json").read_text())
             self.assertEqual(("demo", None, {}), (info["edition"], info["appId"], info["depots"]))
             with zipfile.ZipFile(out / "Next-Station-Japan-Demo-Windows-x64.zip") as z:
-                self.assertEqual(z.read("Windows/Demo-journey.txt"), b"solo guide")
+                self.assertEqual(z.read("Windows/Demo-journey.txt"), guide_fixture(demo=True))
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
             args.out = self.root / "Rejected"
             for invalid in ("Local", "OtemachiDemo-nsj-host", "OtemachiDemo-nsj-client", "OtemachiDemo-nsj-steam.txt"):
@@ -1325,7 +1410,7 @@ class ReleaseChecks(unittest.TestCase):
         (self.root / "content/Windows").mkdir(parents=True)
         base = self.root / "content/Windows"
         self.native_metadata(base)
-        (base / "First-journey.txt").write_text("guide")
+        (base / "First-journey.txt").write_bytes(guide_fixture("1.0"))
         data = base / (release.GAME + "_Data")
         (data / "Managed").mkdir(parents=True)
         (data / "StreamingAssets").mkdir()

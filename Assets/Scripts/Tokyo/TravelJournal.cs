@@ -16,6 +16,12 @@ namespace Shiosai
             Array.IndexOf(Tickets,run.Ticket)>=0 && stamps.Add(run.Ticket.Id);
         readonly TokyoNetwork network;
         public int Count=>entries.Count;
+        public bool Kept {get;private set;}
+        public bool Keep(CounterJourney fare)
+        {
+            if(Kept || fare?.Phase!=CounterJourney.Step.Stamped)return false;
+            return Kept=true;
+        }
         public bool Walked {get;private set;}
         public bool CompleteWalk()
         {
@@ -31,6 +37,7 @@ namespace Shiosai
             var codes=new List<string>(entries);
             codes.Sort(StringComparer.Ordinal);
             if(Walked)codes.Add("@O");
+            if(Kept)codes.Add("@P");
             foreach(var ticket in Tickets)if(HasStamp(ticket))codes.Add("@T"+ticket.Id);
             return string.Join(",",codes);
         }
@@ -39,6 +46,7 @@ namespace Shiosai
             if(string.IsNullOrEmpty(saved)||saved.Length>512)return;
             foreach(var code in saved.Split(','))
                 if(code=="@O")Walked=true;
+                else if(code=="@P")Kept=true;
                 else if(code.StartsWith("@T",StringComparison.Ordinal))
                 {
                     foreach(var ticket in Tickets)
@@ -54,7 +62,7 @@ namespace Shiosai
             remote=new HashSet<string>(saved.Split(','),StringComparer.Ordinal);
             foreach(string code in remote)
             {
-                if(code=="@O" || network.Line(code)!=null)continue;
+                if(code=="@O" || code=="@P" || network.Line(code)!=null)continue;
                 if(!code.StartsWith("@T",StringComparison.Ordinal) ||
                     !Array.Exists(Tickets,t=>"@T"+t.Id==code))return false;
             }
@@ -136,7 +144,18 @@ namespace Shiosai
             Right(journal.Count+" / "+Network1980.Lines.Count,x+695,y+27,254,44,26,Brass);
             Box(x+41,y+91,910,4,0x37454b);
             Box(x+41,y+91,910f*journal.Count/Network1980.Lines.Count,4,Rust);
-            Write(L("journalTip"),x+40,y+110,910,40,18,Fog);
+            Write(L("journalTip"),x+40,y+110,journal.Kept?551:910,40,18,Fog);
+            if(journal.Kept)
+            {
+                if(Event.current.type==EventType.Repaint)Card(2,x+651,y+104,106);
+                Right((UnityEngine.InputSystem.Gamepad.current==null?"B":"B / RB")+"   "+L("paperHold"),x+717,y+110,233,40,17,Brass);
+                if(ReadingSouvenir)
+                {
+                    if(Event.current.type==EventType.Repaint)Card(2,width*.5f,y+215,693);
+                    Center("大手町    →    東京",x+158,y+554,676,42,24,Linen);
+                    return;
+                }
+            }
             const int pageSize=6;
             int pages=(Network1980.Lines.Count+pageSize-1)/pageSize;
             for(int i=0;i<pageSize;i++)

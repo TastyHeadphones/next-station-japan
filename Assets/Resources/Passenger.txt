@@ -242,3 +242,12 @@ pairBoard|Each player boards separately|请各自按键上车|Каждый са�
 pairKeep|Keep ticket|保留车票|Оставить билет|Conservar billete|Manter bilhete|Fahrkarte behalten|Garder le billet|今の切符を使う|Zachowaj bilet|기존 승차권 유지
 pairReturn|Return to game|返回游戏|Вернуться в игру|Volver al juego|Voltar ao jogo|Zurück zum Spiel|Retour au jeu|ゲームに戻る|Wróć do gry|게임으로 돌아가기
 nextTrain|Next train|下一班车|Следующий поезд|Próximo tren|Próximo trem|Nächster Zug|Prochain train|次の電車|Następny pociąg|다음 열차
+window3|Ticket window 3|3号售票窗口|Касса № 3|Taquilla 3|Bilheteria 3|Schalter 3|Guichet 3|3番窓口|Kasa nr 3|3번 매표 창구
+paperGet|Take a paper ticket|领取纸质车票|Взять бумажный билет|Recoger billete de cartón|Retirar bilhete de papel|Papierfahrkarte nehmen|Prendre un ticket en carton|硬券を受け取る|Odbierz kartonikowy bilet|종이 승차권 받기
+paperGate|Go through the ticket gate|通过检票口|Пройдите через контроль|Cruza el control de billetes|Passe pelo controle|Durch die Sperre gehen|Passez le contrôle|改札を通る|Przejdź przez bramkę|개찰구 통과하기
+paperHold|Hold to see ticket|按住查看车票|Удерживайте для просмотра билета|Mantén para ver el billete|Segure para ver o bilhete|Halten, um Fahrkarte anzusehen|Maintenir pour voir le ticket|長押しで硬券を見る|Przytrzymaj, aby obejrzeć bilet|길게 눌러 승차권 보기
+paperEnd|Paper ticket saved in journal|纸质车票已收入旅行日志|Билет сохранён в журнале|Billete guardado en el diario|Bilhete salvo no diário|Fahrkarte im Reisetagebuch|Ticket conservé dans le carnet|旅の記録に硬券を保存しました|Bilet zapisany w dzienniku|여행 일지에 승차권을 보관했습니다
+paperLost|Ticket expired|车票已失效|Срок билета истёк|Billete caducado|Bilhete vencido|Fahrkarte abgelaufen|Ticket expiré|硬券は無効です|Bilet stracił ważność|승차권 만료
+paperExtra|Optional walk|可选步行路线|По желанию|Paseo opcional|Caminhada opcional|Optionaler Fußweg|Détour facultatif|自由参加|Opcjonalny spacer|선택 산책
+paperVia|Tokyo on the Ogikubo train|乘荻洼方向列车到东京|До Токио на поезде в Огикубо|A Tokio en el tren hacia Ogikubo|Para Tóquio no trem para Ogikubo|Nach Tokio mit dem Zug Richtung Ogikubo|Tokyo par le train direction Ogikubo|荻窪方面の電車で東京へ|Do Tokio pociągiem w stronę Ogikubo|오기쿠보 방면 열차로 도쿄까지
+paperSkip|Board now, skip window|直接上车，不去窗口|Сесть сразу, минуя кассу|Subir sin pasar por taquilla|Embarcar sem ir à bilheteria|Ohne Schalter einsteigen|Monter sans passer au guichet|窓口に寄らず乗車|Wsiądź bez wizyty w kasie|매표 창구를 건너뛰고 승차

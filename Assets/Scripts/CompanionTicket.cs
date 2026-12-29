@@ -82,19 +82,29 @@ namespace Shiosai
             if(!CanStartTogether)return false;
             var v=pairPreview;
             if(!StartTicket(v.Ticket.Ordinal))return false;
-            // The two default spawn points would otherwise be identical.
-            // Move through normal platform collision along the same doorway.
-            if(TokyoPresence.TryProject(Trip,v.Rider.Pose,out var other,out _) &&
-                (other-Trip.Feet).sqrMagnitude<.9f*.9f)
-            {
-                float yaw=Trip.Yaw;
-                Trip.Yaw=0;
-                float delta=Trip.Line.DoorNear(Trip.Feet.z)-Trip.Feet.z;
-                float side=other.z>Trip.Feet.z+.06f?-1:other.z<Trip.Feet.z-.06f?1:Mathf.Sign(delta);
-                for(int i=0;i<10;i++)Trip.Walk(Vector2.up*side,.112f);
-                Trip.Yaw=yaw;
-            }
+            MakeBoardingRoom(Trip,v.Rider.Pose);
             return true;
+        }
+
+        public static void MakeBoardingRoom(TokyoTrip start,Pose guide)
+        {
+            if(start.Riding || guide.riding || guide.stop!=start.Index || guide.direction!=start.Direction ||
+                TokyoPresence.Line(start.Line.Network,guide)!=start.Line ||
+                !TokyoPresence.TryProject(start,guide,out var other,out _))return;
+            var delta=other-start.Feet;
+            if(!(delta.sqrMagnitude<.9f*.9f))return;
+
+            // Ticket starts are .91 m from the door. If the guide moved a
+            // little toward it, stepping away would put us out of reach.
+            // Always walk toward that same opening, leaving about 1.12 m
+            // between people. Even 18 steps end just 1.11 m beyond the door.
+            const float stride=.112f;
+            float toward=Mathf.Sign(start.Line.DoorNear(start.Feet.z)-start.Feet.z);
+            int steps=Mathf.Clamp(10+Mathf.RoundToInt(delta.z*toward/stride),2,18);
+            float yaw=start.Yaw;
+            start.Yaw=0;
+            for(int i=0;i<steps;i++)start.Walk(Vector2.up*toward,stride);
+            start.Yaw=yaw;
         }
 
         // Keep a useful prompt after the panel closes. A shared number by
@@ -195,7 +205,8 @@ namespace Shiosai
                 Center(v.Rider.Info.name+"   /   "+CompanionLocation(v.Rider),x+4,y+324,588,38,19,Mint);
                 Explanation(L(ready?"pairMove":"pairAway"),x+10,y+364,576,61,Fog);
                 if(ready && TicketActive)Center(Serial(CurrentTicket.Ticket.Ordinal)+"   →   "+Serial(t.Ordinal)+"     "+L("ticketReplace"),x,y+423,596,37,18,Brass);
-                if(ready && Button(L(TicketActive?"pairChange":"pairStart")+"   ·   "+Call(start),
+                if(ready && CarryingFare)Center(L("ticketReplace"),x,y+423,596,37,18,Brass);
+                if(ready && Button(L(TicketActive || CarryingFare?"pairChange":"pairStart")+"   ·   "+Call(start),
                     x,y+466,596,54,true) && shownStart && StartTogether())return;
             }
             string cancel=v.Expired?L("back"):TicketActive?L("pairKeep")+"   "+Serial(CurrentTicket.Ticket.Ordinal):L("cancel");

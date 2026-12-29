@@ -132,6 +132,7 @@ namespace Shiosai
                 return;
             }
             TicketHud();
+            FareHud();
             if(t.Hub!=null && !t.Riding)WalkHud();
             if(t.InPassage)
             {
@@ -166,7 +167,8 @@ namespace Shiosai
             Center("•",width/2-13,height/2-15,26,31,15);
             var act=t.Prompt;
             string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;
-            if(prompt!=null)
+            if(act==Action.Board && OfferingWalk)prompt=L("paperSkip");
+            if(prompt!=null && !(Fare?.Phase==CounterJourney.Step.Stamped && reveal>Time.unscaledTime && act==Action.Board))
             {
                 float x=width*.5f-144,y=height-158;
                 Box(x,y,288,56,Charcoal,.93f,4);

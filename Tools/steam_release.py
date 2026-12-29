@@ -16,11 +16,13 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = "Next Station Japan"
+ARCHIVED_058_GUIDE = "cd867d6ab496b46b29b27663dd80d7ff7fa88fd7c64651f9b4ffbbf61636c0e3"
 # Words.Names lives in the managed assembly, outside both translation tables.
 LANGUAGE_LABELS = ("English", "简体中文", "Русский", "Español", "Português (BR)",
                    "Deutsch", "Français", "日本語", "Polski", "한국어")
@@ -185,6 +187,49 @@ def check_tree(root):
 
 def guide_name(demo, playtest=False):
     return "Playtest-journey.txt" if playtest else "Demo-journey.txt" if demo else "First-journey.txt"
+
+
+def check_guide(path, version, demo, playtest, *, archived_local=False):
+    """Validate the guide's own identity even if the checkout and player agree."""
+    text = nonempty(path).read_text(encoding="utf-8-sig")
+    header, _, instructions = text.partition("\n")
+    fields = [part.strip() for part in header.split("/")]
+    subject = "Steam Playtest" if playtest else "Ōtemachi offline demo" if demo else "Tokyo, October 1980"
+    require(fields[0] in (GAME, "Next Station: Japan") and fields[1:2] == [subject],
+            f"Wrong journey guide product in {path.name}. Expected {subject}")
+    if demo:
+        # Existing solo guides carry the setting instead of a build number.
+        require(fields[2:] in (["October 1980"], ["October 1980", version]),
+                f"Unexpected demo guide heading in {path.name}")
+    elif fields[2:] != [version]:
+        # Only this archived text is needed for the 0.5.8 -> 0.5.9 rollback
+        # rehearsal. Never permit a fresh local or commercial build to ship it.
+        if (archived_local and not playtest and version == "0.5.8" and fields[2:] == ["0.5.7"]
+                and checksum(path) == ARCHIVED_058_GUIDE):
+            warnings.warn("Archived local 0.5.8 player has a 0.5.7 First-journey.txt heading. "
+                          "Suitable only for historical QA.", RuntimeWarning, stacklevel=2)
+        else:
+            raise Invalid(f"Wrong journey guide version in {path.name}. Expected {version} in the heading.")
+    # Check the relevant menu actions in the body, independently of the title.
+    actions = ("Steam Playtest", "Travel together") if playtest else (
+        "Start journey", "demo" if demo else "Travel together")
+    body = " ".join(instructions.split()).casefold()
+    require("\0" not in text and all(action.casefold() in body for action in actions),
+            f"Missing or wrong instructions in {path.name}. Expected {' and '.join(actions)}.")
+
+
+def check_packaged_guides(content, platforms, edition, version):
+    demo, playtest = edition in ("demo", "steam-demo"), edition == "steam-playtest"
+    name = guide_name(demo, playtest)
+    for platform in platforms:
+        base = content / platform
+        require({p.name for p in base.iterdir() if p.name.lower().endswith("-journey.txt")} == {name},
+                f"Unexpected {platform} guide for {edition}")
+    guide = content / WIN / name
+    if MAC in platforms:
+        require(checksum(nonempty(guide)) == checksum(nonempty(content / MAC / name)),
+                f"Windows and macOS contain different {name} instructions")
+    check_guide(guide, version, demo, playtest, archived_local=edition == "local")
 
 
 def copy_player(source, destination, platform, demo=False, playtest=False):
@@ -620,6 +665,7 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
         require(receipt == expected and (not playtest or receipt["playtest"] is True),
                 f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
     require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
+    check_guide(guide, version, demo, playtest)
     if platform == MAC:
         check_mac(base / (GAME + ".app"), bool(app_id), version, demo=demo)
 
@@ -868,12 +914,11 @@ def verify(out, reviewed_preview=None):
         require(edition in ("demo", "local") and app is None and not depots and not scripts.exists()
                 and not scripts.is_symlink(), "Unexpected Steam configuration in a QA package")
     require(metadata["files"] == hashes(out), "Staged content or SteamPipe scripts changed")
+    check_packaged_guides(content, platforms, edition, metadata["version"])
     # Recheck the runtime against the declared edition even if someone
     # recomputed the file hashes after copying a different player.
     for platform in platforms:
         base = content / platform
-        require({p.name for p in base.glob("*-journey.txt")} == {guide_name(demo, playtest)},
-                f"Unexpected {platform} guide for {edition}")
         data = player_data(base, platform)
         engine = player_identity(data, platform, metadata["version"], packaged=True)
         if platform == WIN:

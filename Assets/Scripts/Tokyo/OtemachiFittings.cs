@@ -7,7 +7,7 @@ namespace Shiosai
 {
     internal sealed partial class OtemachiStructure
     {
-        // Decorative manual ticket stations. All trim stays within the existing
+        // Manual ticket stations. All trim stays within the existing
         // collision footprint. Both approaches see the return tray and lock.
         void TicketPillar(Vector3 gate,float yaw)
         {
@@ -149,12 +149,17 @@ namespace Shiosai
         }
 
         // Steel sashes, timber counter, aluminium ticket trays and rate boards
-        // in the southern hall. The architecture is decorative, the lanes are open.
+        // in the southern hall. Keep all walking lanes open.
         void TicketOffice(Transform hall,OtemachiShadows shade)
         {
             const float x=212,z=197.7f;
             shade.Contact(x,z+4.65f,3.55f,4.65f);
-            g.Box(x,Ceiling*.5f,z+4.66f,7.07f,Ceiling,9.32f,Mocha,Porcelain);
+            // Hollow the middle bay back to the ticket stock room.
+            g.Box(x,Ceiling*.5f,z+5.46f,7.07f,Ceiling,7.72f,Mocha,Porcelain);
+            foreach(int side in new[]{-1,1})
+                g.Box(x+side*2.086f,Ceiling*.5f,z+.8f,2.898f,Ceiling,1.6f,Mocha,Porcelain);
+            g.Box(x,.483f,z+.098f,1.3f,.966f,.24f,Mocha,Porcelain);
+            g.Box(x,2.727f,z+.054f,1.3f,.786f,.141f,Mocha,Porcelain);
             g.Box(x,.123f,z,7.112f,.246f,.129f,0x4d4641,Steel);
             g.Box(x,2.637f,z-.064f,7.197f,.603f,.272f,0x62432c,Timber);
             g.Box(x,2.642f,z-.21f,5.071f,.48f,.058f,Pearl,Backlit);
@@ -164,17 +169,7 @@ namespace Shiosai
             for(int i=-2;i<=2;i++)
             {
                 float bay=x+i*1.306f;
-                g.Box(bay,1.678f,z-.061f,1.231f,1.314f,.139f,Nickel,Bright);
-                g.Box(bay,1.683f,z-.132f,1.172f,1.24f,.027f,0x383a35,GlassBlack);
-                g.Box(bay,2.056f,z-.149f,1.174f,.037f,.038f,Aluminium,Bright);
-                g.Box(bay,1.482f,z-.192f,.03f,1.12f,.051f,Nickel,Bright);
-                g.Box(bay,2.181f,z-.159f,.398f,.179f,.021f,0xf5efe2,Backlit);
-                Label(hall,(i+3).ToString(),bay,2.181f,z-.183f,.137f,Black);
-                g.Box(bay,1.147f,z-.235f,.467f,.197f,.175f,0x403527,Steel);
-                g.Box(bay,1.088f,z-.29f,.389f,.041f,.306f,Aluminium,Bright);
-                g.Box(bay-.266f,1.662f,z-.173f,.36f,.52f,.018f,0xe2dbb3,Ivory);
-                for(int row=0;row<6;row++)
-                    g.Box(bay-.266f,1.831f-row*.071f,z-.186f,.284f,.012f,.012f,row==0?0x8d3d31:Black);
+                SalesWindow(hall,bay,z,i);
             }
             for(int s=-1;s<=1;s+=2)
             {

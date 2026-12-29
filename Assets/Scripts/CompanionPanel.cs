@@ -157,7 +157,7 @@ namespace Shiosai
         // A ticket holder must explicitly agree to abandon their walk first.
         void ChooseMeeting(Peer p)
         {
-            if(TicketActive)confirmMeet=p;
+            if(TicketActive || CarryingFare)confirmMeet=p;
             else MeetPeer(p.Info.id);
         }
 

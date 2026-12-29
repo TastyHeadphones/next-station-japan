@@ -30,6 +30,8 @@ namespace Shiosai
         public void ClearTicket()
         {
             CurrentTicket=null;
+            Fare=null;
+            if(city!=null)city.WindowTime=-1;
             receiptUntil=0;
         }
 
@@ -64,9 +66,9 @@ namespace Shiosai
 
         void UseTicket()
         {
-            if(TicketActive)
+            if(TicketActive || CarryingFare)
             {
-                if(CurrentTicket.Ticket==journal.Tickets[chosenTicket]){Show(Page.Ride);return;}
+                if(TicketActive && CurrentTicket.Ticket==journal.Tickets[chosenTicket]){Show(Page.Ride);return;}
                 if(!confirmTrip){confirmTrip=true;return;}
             }
             StartTicket(chosenTicket+1);
@@ -164,6 +166,7 @@ namespace Shiosai
             if(current && TicketButton(L("ticketDrop"),a+244,b+617,362,58,false,""))
             {
                 ClearTicket();
+                OpenWindow();
                 Show(Page.Ride);
             }
             if(TicketButton(L(current?"resume":"start"),a+623,b+617,433,58,true,"→"))UseTicket();
