@@ -167,13 +167,16 @@ namespace Shiosai
         void LensReadout()
         {
             if(hidden || Page!=Page.Ride || inspect<=0 || ReadingMap || overlayActive)return;
-            float x=width*.5f-216,y=height*.69f;
+            float x=width*.5f-299,y=height*.69f;
             Box(x,y,432,43,Charcoal,.91f,6);
             Write(L("focusDistance"),x+17,y,166,43,17,Fog);
             string f=LensDistance==0?"":"    "+StopLabel(Video.FStop);
             string keys=Gamepad.current?.leftTrigger.isPressed==true?"←  →":"[  ]";
             Center(FocusLabel(LensDistance)+f,x+183,y,166,43,18,Linen);
             Center(keys,x+348,y,72,43,19,Brass);
+            Box(x+438,y,160,43,Charcoal,.91f,6);
+            Write(L("album"),x+450,y,103,43,16,Linen,true);
+            Right(Gamepad.current?.leftTrigger.isPressed==true?"L3":"C",x+552,y,34,43,17,Brass);
         }
 
         void CameraPanel()

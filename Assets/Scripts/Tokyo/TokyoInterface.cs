@@ -112,7 +112,8 @@ namespace Shiosai
                 if(TicketButton(L("tour"),x,y+307,453,60))StartWalk();
             }
             else if(TicketButton(L("social")+(online?"   "+(1+PeerCount)+"/16":""),x,y+307,453,60))Show(Page.Together);
-            if(TicketButton(L("settings"),x,y+374,453,60))Show(Page.Options);
+            if(TicketButton(L("settings"),x,y+374,224,60))Show(Page.Options);
+            if(TicketButton(L("album"),x+231,y+374,222,60,false,"C"))Show(Page.Album);
             if(TicketButton(L("home"),x,y+441,453,60))Home();
             Write(L("complete")+"     "+Rider.Journeys,x,y+512,452,43,17,Fog);
         }
@@ -152,6 +153,7 @@ namespace Shiosai
             float bottom=height-72;
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
+            CameraHint(606,bottom,192,46,false);
             bool reverse=t.Transfer==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
             string right=(SharedClock?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);

@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals, Tickets, Passenger }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics, Signals, Tickets, Passenger, Album }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -173,6 +173,8 @@ namespace Shiosai
         public void Show(Page next)
         {
             if(next!=Page.Ride)inspect=0;
+            if(Page==Page.Album && next!=Page.Album)CloseRoll();
+            if(next==Page.Album)OpenRoll();
             if(Page==Page.Passenger && next!=Page.Passenger)ClosePortrait();
             if(Page!=Page.Passenger && next==Page.Passenger)OpenPortrait();
             if(Page==Page.Graphics && next!=Page.Graphics)CancelPreview();
@@ -205,6 +207,7 @@ namespace Shiosai
             {
                 case Page.Signals: case Page.Chat: case Page.Pause: Show(Page.Ride); break;
                 case Page.Ride: Show(Page.Pause); break;
+                case Page.Album: Show(Page.Pause); break;
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
                 case Page.Tickets:
@@ -302,6 +305,8 @@ namespace Shiosai
             else if((Page==Page.Title || Page==Page.Ride && InTokyo) && Press(Key.K))Show(Page.Tickets);
             else if(Page==Page.Tickets)TicketKeys();
             else if(Page==Page.Passenger)PortraitKeys();
+            else if(Page==Page.Album)AlbumKeys(pad);
+            else if(Page==Page.Pause && Press(Key.C))Show(Page.Album);
             else if((Page==Page.Title || Overview) && Press(Key.Enter) && pad?.buttonSouth.wasPressedThisFrame!=true)
                 Visit(selected.Code,selected.Stops[start].Name,sign);
             else if(online && (Page==Page.Ride || companionsOpen) && !HasInvitation && !Recovering &&
@@ -356,6 +361,7 @@ namespace Shiosai
             if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();
             FocusLens(pad);
+            CameraTick(pad);
         }
 
         void UpdateView()
@@ -408,6 +414,7 @@ namespace Shiosai
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
             DisposeInkStamps();
+            CloseRoll();
             DisposeVideo();
             ClosePortrait();
             Tailor?.Dispose();

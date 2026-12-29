@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,17 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Postcard review for 0.5.8
+
+agy and Claude separately viewed the same five images from a silent Mac player. Both selected the [Ōtemachi platform print](Postcard.jpg) for a feature pitch and advised including postcards in both editions without a fee. Both considered $9.99 and $12.99 unproven. Neither played the game or observed real buyers. The exact earlier frames and replies are in `Builds/PostcardTest/Reviews/`. The saved agy copy uses relative links to those images.
+
+- **agy** wanted a shutter shortcut on the normal display and a gameplay view beside the print. The final player has a C reminder and adds L3 with a controller connected. The film cuts from the live scene to its card.
+- **Claude** called out identical times and an album count lower than the number of review pictures. Those frames came from new journeys and an album opened after the second capture. The revised test stays on one visit, checks the displayed time changes from 11:00 to 11:02 and reloads four cards after a restart. Both reviewers flagged a closed-door shot that says little about where the train goes. Use the open platform as the first example.
+
+Both proposed measuring interest after the demo. If recruiting consenting testers, clearly label the unreleased product and any follow-up as an interest or wishlist study. Never imply checkout is available or count a click as a purchase. Compare offers only with the required permissions and prespecified measures. Keep the first demo scope fixed during that test.
+
+Open [Study review](../Tools/StudyReview.html) locally to check the separate studies for missing observations and safety holds. For a later comparison of friends who buy together, [register the plan](StudyReview.md) before participants see the offers. Report retained seats, joint returns and contribution per assigned pair at the fixed endpoint. The worksheet cannot establish demand from the prelaunch evidence.
 
 ### Price and spending review for 0.5.7
 

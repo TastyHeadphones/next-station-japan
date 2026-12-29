@@ -86,9 +86,28 @@ namespace Shiosai
         public static bool SameTrain(Pose a,Pose b) =>
             a.route==b.route && a.stop==b.stop && a.direction==b.direction &&
             Math.Abs(a.arrival-b.arrival)<.2;
-        public static bool Conflict(Pose a,Pose b) =>
-            a.riding && b.riding && a.seat>=0 && b.seat>=0 && SameTrain(a,b)
-            && Mathf.Sign(a.feet.x)==Mathf.Sign(b.feet.x) && Mathf.Abs(a.feet.z-b.feet.z)<.54f;
+
+        // Arrival changes the run stamp and sometimes the direction, but never
+        // the carriage coordinates. Two packets can straddle that instant only
+        // while both legs of this exact service pass the live clock checks.
+        static bool AcrossArrival(TokyoNetwork n,Pose a,Pose b,double now)
+        {
+            if(!a.riding || !b.riding || a.route!=b.route || a.stop==b.stop)return false;
+            var line=Line(n,a);
+            if(line==null || a.stop>=line.Count || b.stop>=line.Count)return false;
+            if(a.arrival>b.arrival)(a,b)=(b,a);
+            if(line.Neighbour(a.stop,a.direction)!=b.stop)return false;
+            int onward=line.Neighbour(b.stop,a.direction)<0?-a.direction:a.direction;
+            return b.direction==onward &&
+                Math.Abs(a.arrival+line.Timetable.Duration(a.stop,a.direction)-b.arrival)<.2 &&
+                Valid(n,a,now) && Valid(n,b,now);
+        }
+
+        public static bool Conflict(Pose a,Pose b)=>Conflict(null,a,b,0);
+        public static bool Conflict(TokyoNetwork n,Pose a,Pose b,double now) =>
+            a.riding && b.riding && a.seat>=0 && b.seat>=0 &&
+            Mathf.Sign(a.feet.x)==Mathf.Sign(b.feet.x) && Mathf.Abs(a.feet.z-b.feet.z)<.54f &&
+            (SameTrain(a,b) || n!=null && AcrossArrival(n,a,b,now));
 
         // Common frame and voice eligibility. Sight across the tracks is
         // resolved separately, against the viewer's actual rendered services.
@@ -107,6 +126,14 @@ namespace Shiosai
             var line=viewer.Line;
             var n=line.Network;
             var local=Describe(viewer);
+            if(viewer.Shared && AcrossArrival(n,local,peer,viewer.SyncSeconds))
+            {
+                // Rebase just this display copy. Keep the original stamps for
+                // voice, rendezvous, and subsequent network updates.
+                peer.stop=local.stop;
+                peer.direction=local.direction;
+                peer.arrival=local.arrival;
+            }
             if(viewer.Akasaka!=null && Akasaka(n,peer))
             {
                 // Rebase both rail axes relative to the moving viewer. A rider

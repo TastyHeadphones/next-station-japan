@@ -2,7 +2,7 @@
 
 The [desktop builder](../Assets/Editor/DesktopBuild.cs) has separate entry points for local QA, the offline demo and commercial Steam players. The [packaging tool](../Tools/steam_release.py) runs locally and never logs into Steam, uploads a depot, sets a branch live or changes prices. A successful packaging run proves local file checks only. It cannot establish ownership of an App ID, billing approval, online play quality, market demand or Valve acceptance.
 
-Before a branch change, [rehearse the update and rollback offline](InstallRehearsal.md) with two verified versions. Keep the report beside the package receipts. Repeat on the private Steam branch with clean target machines and isolated test saves.
+Run the [camera asset checks](Focus.md#desktop-builds) against the final players and prepare a [Windows QA kit](WindowsQA.md) for each local edition. Before a branch change, [rehearse the update and rollback offline](InstallRehearsal.md) with two verified versions. Keep the report beside the package receipts. Repeat on the private Steam branch with clean target machines and isolated test saves.
 
 For a free shared test, follow the [Steam Playtest workflow](SteamPlaytest.md) and [verification guide](SteamReadiness.md). Use a fresh build directory and dedicated app and depot IDs for every product.
 

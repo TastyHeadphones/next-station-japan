@@ -1,0 +1,279 @@
+"""Check a transferred QA ZIP or supervise two silent, offline rides on Windows."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+if __package__:
+    from . import steam_release as release
+else:
+    import steam_release as release
+
+WIN = release.WIN
+require = release.require
+FLAGS = ("-noaudio", "-nsj-offline", "-screen-fullscreen", "0",
+         "-screen-width", "1280", "-screen-height", "720")
+# The pinned player emits portable ASCII names, regular files and no directory entries.
+COMPONENT = re.compile(r"[A-Za-z0-9_. -]+")
+DEVICE = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])", re.I)
+
+
+def unpack(stream, files, root):
+    expected = {name.removeprefix("content/"): sha for name, sha in files.items()
+                if name.startswith("content/Windows/")}
+    launcher = release.qa_launcher(WIN)[0]
+    with zipfile.ZipFile(stream) as z:
+        release.check_qa_launcher(z, WIN)
+        entries = z.infolist()
+        require(len(entries) <= 4096 and sum(e.file_size for e in entries) <= 2**31,
+                "Unexpected Windows ZIP size")
+        seen = set()
+        for entry in entries:
+            name = entry.filename
+            parts = name.split("/")
+            require(name == entry.orig_filename and parts[0] == WIN and len(parts) > 1
+                    and name.lower() not in seen and not entry.flag_bits & 1
+                    and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG)
+                    and all(COMPONENT.fullmatch(p) and not p.endswith((" ", "."))
+                            and not DEVICE.fullmatch(p.split(".")[0].rstrip()) for p in parts),
+                    "Unsafe or duplicate Windows archive path")
+            seen.add(name.lower())
+            if name == launcher:
+                continue  # Verified separately. Launch the real executable, never the shell.
+            require(name in expected, "Unlisted Windows archive member")
+            output = root.joinpath(*parts)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(entry) as source, output.open("xb") as dest:
+                shutil.copyfileobj(source, dest, 1024 * 1024)
+            require(release.checksum(output) == expected.pop(name), "Installed Windows file changed")
+        require(not expected, "Files missing from Windows archive")
+
+
+def install(packages, root, pinned, report):
+    manifest = (packages / "manifest.json").read_bytes()
+    meta = json.loads(manifest)
+    edition, version = meta["edition"], meta["version"]
+    require(edition in ("local", "demo") and meta["appId"] is None and meta["depots"] == {}
+            and re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", version),
+            "Supply a local full QA or offline demo manifest")
+    demo = edition == "demo"
+    name = release.archive_name(WIN, demo)
+    with (packages / name).open("rb") as stream:
+        sha = release.stream_checksum(stream)
+        require(sha == meta["archives"][name] and (pinned is None or sha == pinned.lower()),
+                "Windows ZIP does not match the manifest or supplied publisher hash")
+        report.update(version=version, edition=edition, archive=name, zipSha256=sha,
+                      manifestSha256=hashlib.sha256(manifest).hexdigest())
+        stream.seek(0)
+        unpack(stream, meta["files"], root)
+    base = root / WIN
+    release.check_tree(base)
+    data = release.player_data(base, WIN)
+    engine = release.player_identity(data, WIN, version, packaged=True)
+    release.check_windows(base, engine)
+    release.check_edition(data, WIN, None, demo, False)
+    require({p.name for p in base.glob("*-journey.txt")} == {release.guide_name(demo, False)},
+            "Wrong player guide")
+    gameplay = data / "Managed/Shiosai.dll"
+    code = gameplay.read_bytes()
+    require("-noaudio".encode("utf-16-le") in code and
+            (demo or "-nsj-offline".encode("utf-16-le") in code), "Missing silent or offline player option")
+    report.update(engine=engine, gameplaySha256=release.checksum(gameplay), packageVerified=True)
+    return base / (release.GAME + ".exe")
+
+
+def export_kit(packages, target, report):
+    """Copy only the checked Windows archive and the files needed by a tester."""
+    require(not target.exists() and not target.is_symlink(), "Choose a new kit folder")
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        ready = Path(tmp) / "kit"
+        (ready / "Tools").mkdir(parents=True)
+        for path in (Path(__file__), Path(release.__file__)):
+            shutil.copyfile(path, ready / "Tools" / path.name)
+        for name, field in ((report["archive"], "zipSha256"), ("manifest.json", "manifestSha256")):
+            shutil.copyfile(packages / name, ready / name)
+            require(release.checksum(ready / name) == report[field], "Package changed during transfer")
+        (ready / "Start here.txt").write_text(
+            f"Next Station Japan   /   {report['edition']} {report['version']}   /   Windows x64\n\n"
+            "Use a fresh Windows test user with Python 3.9 or newer. Close all other game instances.\n"
+            "Check the ZIP digest below against the one supplied by the publisher separately.\n"
+            "Open PowerShell in this folder. Copy and run the entire next line.\n\n"
+            f"py -3 -B .\\Tools\\check_windows.py --packages . --play --sha256 {report['zipSha256']} "
+            "--report WindowsQA.json\n\n"
+            "This runs the extracted game twice, in a window with audio and Steam disabled.\n"
+            "It uses the normal offline save for this Windows user. It does not reset progress.\n"
+            "1. Enter starts Marunouchi at Otemachi. Ride one stop to Tokyo.\n"
+            "2. After relaunch, choose Travel journal and the blue Tozai Line. Ride to Nihombashi.\n"
+            "E boards or gets off at open doors. F advances time. Esc > Main menu > Quit ends each ride.\n"
+            "Allow up to five minutes per ride. Keep WindowsQA.json with the test results.\n",
+            encoding="utf-8")
+        ready.rename(target)
+    report["kitExported"] = True
+
+
+def guest_values(values, demo):
+    """Only the offline journey counter and first journal slot are in scope."""
+    prefix = "OtemachiDemo" if demo else ""
+    pattern = re.compile(prefix + r"(Journeys|TokyoJournal1(?:\.[0-9]+)?)(?:_h-?[0-9]+)?")
+    saved = {}
+    for name, value in values:
+        key = pattern.fullmatch(name)
+        if not key:
+            continue
+        field = key.group(1)
+        require(field in ("Journeys", "TokyoJournal1") and field not in saved,
+                "Ambiguous or newer guest profile. Use a fresh Windows test user.")
+        if field == "Journeys":
+            if isinstance(value, bytes) and len(value) == 4:
+                value = int.from_bytes(value, "little")
+            require(type(value) is int and 0 <= value <= 100000000, "Unrecognized guest journey counter")
+        else:
+            if isinstance(value, bytes):
+                # Our line codes are ASCII. Accept null-terminated binary or wide strings.
+                wide = len(value) % 2 == 0 and not any(value[1::2])
+                value = value.decode("utf-16-le" if wide else "utf-8").rstrip("\0")
+            require(isinstance(value, str) and len(value) <= 512, "Unrecognized guest journal")
+        saved[field] = value
+    journal = saved.get("TokyoJournal1", "")
+    keys = journal.split(",") if journal else []
+    require(all(keys) and len(set(keys)) == len(keys), "Invalid entries in guest journal")
+    return saved.get("Journeys", 0), set(keys)
+
+
+def guest(demo):
+    import winreg
+
+    def values():
+        # PlayerPrefs may use the product label or its filename-safe form.
+        for product in ("Next Station: Japan", "Next Station Japan", "Next Station_ Japan"):
+            try:
+                key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Software\\Shiosai Works\\" + product,
+                                     0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY)
+            except FileNotFoundError:
+                continue
+            with key:
+                for index in range(winreg.QueryInfoKey(key)[1]):
+                    name, value, _ = winreg.EnumValue(key, index)
+                    yield name, value
+
+    return guest_values(values(), demo)
+
+
+FAILURES = {
+    "runtime": r"\b[\w.]*Exception\b|assertion failed|crash!!!|fatal error|^\s*(?:error:|\[error\])",
+    "graphics": r"shader error|failed to initialize graphics|DXGI_ERROR_|failed to create (?:d3d|graphics)",
+    "content": r"failed to load (?:player|assembly|mono)|could not load file or assembly|missing script",
+    "online": r"Shiosai (?:roster|joined)|SteamAPI_Init",
+}
+
+
+class PlayerFault(release.Invalid):
+    """Only controlled event categories are safe to include in the report."""
+
+
+def check_log(log, engine):
+    for category, pattern in FAILURES.items():
+        if re.search(pattern, log, re.M | re.I):
+            raise PlayerFault(category)
+    if re.findall(r"Initialize engine version:\s*(\S+)", log) != [engine]:
+        raise PlayerFault("engine-version")
+    api = re.search(r"^\s*Version:\s*Direct3D\s+(11|12)\b", log, re.M | re.I)
+    renderer = re.search(r"^\s*Renderer:[ \t]*(\S[^\r\n]*)", log, re.M | re.I)
+    if not api or not renderer or re.search(r"Null|Basic Render|Software|WARP", renderer[1], re.I):
+        raise PlayerFault("hardware-renderer")
+    return "Direct3D " + api[1]
+
+
+def launch(exe, log, engine, stage):
+    require(not log.exists(), "Expected a fresh player log")
+    proc = subprocess.Popen([str(exe), *FLAGS, "-logFile", str(log)], cwd=exe.parent,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        stage["exitCode"] = proc.wait(timeout=300)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=10)
+    require(stage["exitCode"] == 0, "Player did not exit normally")
+    require(log.is_file() and 0 < log.stat().st_size <= 16 * 1024**2, "Missing or oversized player log")
+    stage["renderer"] = check_log(log.read_text(encoding="utf-8", errors="replace"), engine)
+
+
+def rides(exe, folder, report):
+    demo = report["edition"] == "demo"
+    report["stage"] = "empty-guest"
+    require(guest(demo) == (0, set()), "Use a fresh Windows test user with an empty offline journal")
+    report.update(launchFlags=list(FLAGS), rides=[], windowsBuild=sys.getwindowsversion().build)
+    for i, (line, start) in enumerate((
+        ("M", "Press Enter for the red Marunouchi Line at Otemachi. Ride to Tokyo."),
+        ("T", "Open Travel journal. Check the Marunouchi stamp. Choose the blue Tozai Line to Nihombashi.")), 1):
+        print(f"Ride {i} of 2. {start}\n"
+              "E boards at open doors. F advances the train. E gets off after one stop.\n"
+              "Press Esc, choose Main menu and Quit within five minutes.", flush=True)
+        stage = {"line": line}
+        report["rides"].append(stage)
+        report["stage"] = f"ride-{i}-player"
+        launch(exe, folder / f"ride{i}.log", report["engine"], stage)
+        report["stage"] = f"ride-{i}-save"
+        count, journal = guest(demo)
+        require(count == i and journal == set("MT"[:i]),
+                "Expected one new completed journey and its stamp, preserving previous progress")
+        stage.update(journeys=count, journal=sorted(journal))
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    p.add_argument("--packages", type=Path, required=True, help="Folder with the Windows ZIP and manifest.json")
+    p.add_argument("--report", type=Path, required=True, help="New output JSON path")
+    p.add_argument("--sha256", help="Publisher's Windows ZIP digest, mandatory for --play")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--play", action="store_true", help="On Windows only, open two silent interactive rides")
+    mode.add_argument("--kit", type=Path, help="Export a checked Windows test folder to a fresh path")
+    args = p.parse_args(argv)
+    if args.play and (sys.platform != "win32" or not args.sha256):
+        p.error("--play requires Windows and --sha256 from your trusted build machine")
+    if args.report.suffix.lower() != ".json":
+        p.error("Choose a new .json report file")
+    report = {"mode": "windows-play" if args.play else "package-only", "packageVerified": False,
+              "stage": "package",
+              "windowsGameplayVerified": False, "passed": False,
+              "startedUtc": datetime.now(timezone.utc).isoformat()}
+    try:
+        output = args.report.open("x", encoding="utf-8")
+    except OSError as error:
+        p.error(f"Cannot create a new report. {error}")
+    with output:
+        try:
+            with tempfile.TemporaryDirectory(prefix="nsj-") as tmp:
+                folder = Path(tmp).resolve()
+                exe = install(args.packages, folder, args.sha256, report)
+                if args.play:
+                    rides(exe, folder, report)
+                report["stage"] = "cleanup"
+            if args.kit:
+                report["stage"] = "kit"
+                export_kit(args.packages, args.kit, report)
+            report.update(passed=True, windowsGameplayVerified=args.play, stage="complete")
+        except (Exception, KeyboardInterrupt) as error:
+            report["failure"] = type(error).__name__
+            if isinstance(error, PlayerFault):
+                report["logFault"] = str(error)
+            print("Failed", report["failure"], error, file=sys.stderr)
+        report["finishedUtc"] = datetime.now(timezone.utc).isoformat()
+        json.dump(report, output, indent=2)
+        output.write("\n")
+    if report["passed"]:
+        print("Passed", report["mode"], report["edition"], report["version"], report["zipSha256"])
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

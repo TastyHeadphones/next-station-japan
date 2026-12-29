@@ -157,7 +157,7 @@ namespace Shiosai
             }
         }
 
-        void Frame()
+        void Frame(bool coast)
         {
             cut=true;
             for(int row=-Half;row<Half;row++)
@@ -178,8 +178,8 @@ namespace Shiosai
                 }
                 Rim(86,90);Rim(117,119);Rim(121,126);
             }
-            const string heading="東京乗車記念",year="1980";
-            for(int i=0;i<heading.Length;i++)Glyph(heading[i],(i-2.5)*17);
+            string heading=coast?"乗車記念":"東京乗車記念",year="1980";
+            for(int i=0;i<heading.Length;i++)Glyph(heading[i],(i-(heading.Length-1)*.5)*17);
             for(int i=0;i<year.Length;i++)Glyph(year[i],(1.5-i)*13,true);
             foreach(int side in new[]{-1,1})
             {
@@ -743,8 +743,9 @@ namespace Shiosai
         // A fresh plate keeps the ink independent of the order of display.
         StationDie(){}
         public static byte[] Impression(int index)=>new StationDie().Print(index);
+        public static byte[] Seaside()=>new StationDie().Print(7,true);
 
-        byte[] Print(int index)
+        byte[] Print(int index,bool coast=false)
         {
             switch(index)
             {
@@ -766,7 +767,7 @@ namespace Shiosai
                 case 15:Yotsuya();break;
                 default:throw new ArgumentOutOfRangeException(nameof(index));
             }
-            Frame();
+            Frame(coast);
             // Fixed pressure variation and tiny dry flecks, stable across redraws.
             uint grain=(uint)(index+31);
             for(int i=0;i<plate.Length;i++)

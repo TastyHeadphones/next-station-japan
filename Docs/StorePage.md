@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.5.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.5.8 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -21,6 +21,8 @@ English copy for the full game, based on the 0.5.7 project. The quoted passages 
 > Choose one of six passengers and pick a jacket colour. Turn your passenger to see the details, try a wave or see how they look seated by the window.
 >
 > Step through the open doors, walk down the aisle and take a seat. Unfold a paper guide to read the stops on your line and three others. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
+>
+> Take a photo from the platform or through the train window. Your album saves the scene as a postcard on your computer, with the place, line and in-game time printed below it.
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
@@ -138,6 +140,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+The [Ōtemachi print](Postcard.jpg) is the first postcard both reviewers chose. Show a normal player view and the [album](Album.png) alongside it so people know what is printed. Use fresh gameplay captures for store screenshots. The 0.5.8 local film at `Builds/PostcardTest/Postcards.mp4` runs 24 seconds and has no sound. The last stop, Akasaka-mitsuke, is in the full game. The demo includes the camera and the album.
 
 [Leaving Ōtemachi](Focus.md) shows the 0.5.7 camera. The local silent edit at `Builds/FocusTest/Focus.mp4` shows closing doors, the platform giving way to the tunnel, a shift in focus along the handgrips, a newspaper reader and reflections in the side window. The five scripted gameplay shots last 24 seconds in total. Both editions include these features. Keep [the reader](Departure.jpg) and the [near](Focus.jpg) and [far](FocusFar.jpg) comparisons as drafts. Make fresh visible-player captures on shipping hardware before publication.
 

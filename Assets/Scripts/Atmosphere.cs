@@ -68,22 +68,17 @@ namespace Shiosai
             camera.farClipPlane = 400;
             camera.nearClipPlane = .043f;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-            post.profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            glow=post.profile.Add<Bloom>(true);
-            grade=post.profile.Add<ColorAdjustments>(true);
-            balance=post.profile.Add<WhiteBalance>(true);
-            grain=post.profile.Add<FilmGrain>(true);
-            lens=post.profile.Add<DepthOfField>(true);
-            lens.mode.value=DepthOfFieldMode.Bokeh;
-            lens.bladeCount.value=6;
-            lens.bladeCurvature.value=.58f;
-            lens.active=false;
-            glow.threshold.value=.94f;
-            glow.intensity.value=.245f;
-            glow.scatter.value=.52f;
-            var edge=post.profile.Add<Vignette>(true);
-            edge.intensity.value=.17f;
-            edge.smoothness.value=.44f;
+            // URP scans active on-disk volumes when stripping post effects. Clone
+            // the authored settings so preview changes never alter other cameras.
+            post.sharedProfile=Resources.Load<VolumeProfile>("PassengerCamera");
+            post.profile=null;
+            var profile=post.profile;
+            profile.TryGet(out glow);
+            profile.TryGet(out grade);
+            profile.TryGet(out balance);
+            profile.TryGet(out grain);
+            profile.TryGet(out lens);
+            lens.active=grain.active=false;
             drops=Root("Precipitation").gameObject.AddComponent<ParticleSystem>();
             drops.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = drops.main;

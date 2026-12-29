@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Evidence review · Next Station Japan</title>
+<style>
+:root{--ink:#143136;--teal:#006451;--gray:#516466;--paper:#fffdf7;--line:#ccd4cd;--copper:#963d23;--cream:#ffe2a5;--pale:#e0f0e7}
+*{box-sizing:border-box}
+body{margin:0;background:#edf0e9;color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1190px;margin:auto;padding-inline:32px}
+header{background:var(--ink);color:white;border-top:5px solid #d8623e}
+header .wrap,.row,.brand,.nav,.permission{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap,.row{justify-content:space-between}
+header .wrap{padding-block:19px}.brand{font-size:17px;font-weight:710}
+.mark{width:27px;height:27px;border-radius:100%;border:6px solid var(--cream);position:relative}
+.mark:before{content:"";position:absolute;left:-10px;top:4px;width:13px;height:6px;background:var(--cream)}
+header small,.eyebrow,dt,legend{font:600 11px/1.6 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.07em}
+header small{color:#cee8df;font-size:12px}
+main{padding-block:26px}h1,h2,h3,dl,dd,p{margin:0}
+h1{font-size:clamp(30px,4.4vw,47px);letter-spacing:-.05em;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.02em}h3{font-size:16px}h2,h3{line-height:1.3}
+p{color:var(--gray);font-size:14px;max-width:80ch}
+p+p,h2+p,h3+p,h1+p{margin-top:7px}
+a,summary{color:var(--teal);text-underline-offset:3px}
+button,a,summary{cursor:pointer}
+button,input{font:inherit;color:var(--ink);border-radius:6px;border:1px solid #90a29c;padding:9px 12px;min-height:42px;background:var(--paper)}
+button,summary{font-size:14px;font-weight:650}
+button:hover{background:#e0eee7}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover{background:#064c42}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #c45d2b;outline-offset:3px}
+[hidden]{display:none!important}
+.nav{margin:22px 0 18px;border-bottom:1px solid #b6c6bb;gap:8px}
+.nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;font-size:15px}
+.nav button[aria-pressed=true]{color:var(--teal);border-color:currentColor}
+.box,.hero{padding:22px;border-radius:10px;border:1px solid var(--line);background:var(--paper);min-width:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,22%);align-items:center;background:var(--ink);color:white;overflow:hidden;border-color:var(--ink);margin-top:20px;padding:24px}
+.hero h2{font-size:28px;letter-spacing:-.032em}
+.hero p{color:#d2e4df;margin-top:9px}
+.hero .eyebrow{color:var(--cream);margin-bottom:7px}
+.hero svg{width:100%;max-height:126px}
+.hold{background:#652c23}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.stack>*+*{margin-top:16px}
+.grid article{display:flex;flex-direction:column;align-self:stretch;gap:12px}
+.grid article button{margin-top:auto}
+.eyebrow,legend{color:var(--teal)}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:15px}
+dt{color:#425d5c}dd{font-weight:690;font-size:20px;overflow-wrap:anywhere}
+.badge{background:var(--pale);color:var(--teal);font-size:13px;font-weight:650;padding:5px 8px;display:inline-block;border-radius:5px}
+.note,.alert{margin-top:12px;padding:11px 14px;background:#f2f1e7;border-left:3px solid #9a825d;color:#504a3e;font-size:13px}
+.alert{background:#ffe6d5;border-color:var(--copper);color:#76260d}
+.permission{font-size:14px;align-items:flex-start;flex-wrap:nowrap;max-width:87ch}
+.permission input{width:19px;height:19px;min-height:0;flex:none;margin:1px 0 0;accent-color:var(--teal)}
+fieldset{margin:14px 0;padding:0;border:none;min-width:0}
+input[type=number]{width:100%;max-width:240px;display:block;font-weight:650;background:white;min-width:0;margin-top:3px}
+label{font-size:13px;font-weight:550}input:invalid{border-color:var(--copper)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;width:43%}tr:last-child>*{border-bottom:none}
+td input[type=number]{max-width:180px;margin:0 0 0 auto;text-align:right}
+table+p{margin-top:12px}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:16px}
+.subtle{font-size:13px;color:var(--gray)}
+footer{border-top:1px solid var(--line);padding-block:18px 30px}
+#feedback:empty{display:none}
+@media(max-width:960px){.grid:not(fieldset),.split{grid-template-columns:1fr}.grid article{gap:8px}.grid article button{align-self:flex-start}}
+@media(max-width:670px){
+ .wrap{padding-inline:14px}.box,.hero{padding:16px}fieldset.grid,.hero{grid-template-columns:1fr}.hero svg{display:none}
+ .nav{gap:0}.nav button{font-size:13px;padding:8px}.nav button+button{margin-left:5px}
+ td,th{font-size:13px;padding:7px 3px}td input[type=number]{padding:7px 2px;font-size:16px}
+ table{table-layout:fixed}.hero h2{font-size:23px}.brand{font-size:16px}#totals .box{padding-inline:11px}
+}
+@media print{header,.nav,button,footer,.permission,#feedback,#capture,.hero svg{display:none!important}.hero{display:block}
+  .box,.hero{break-inside:avoid}.hero *{color:var(--ink)!important}#sources,#buyers{display:block!important}}
+</style>
+<script src="PlaytestModel.js" defer></script>
+<script src="PairTrialModel.js" defer></script>
+<script src="StudyReviewModel.js" defer></script>
+<script src="StudyReview.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"></span>Next Station Japan</div><small>Owner review · Offline</small></div></header>
+<main class="wrap">
+<div class="row"><div><h1>What have we learned?</h1><p>Review the evidence for the next test. Keep free sessions and paid groups separate.</p></div>
+<button class="primary" id="export">Save review ↓</button></div>
+<noscript>Enable JavaScript to review these local files.</noscript>
+<section id="banner" class="hero"><div><div class="eyebrow">Next decision &nbsp; / &nbsp; Paid release on hold</div>
+<div id="priority" aria-live="polite"></div></div>
+<svg viewBox="0 0 222 116" fill="none" aria-hidden="true">
+<path d="M12 27H76Q92 27 105 42L140 76Q151 90 171 90H210" stroke="#f07d56" stroke-width="8"/>
+<path d="M12 90H70Q91 90 104 76L140 41Q151 27 170 27H210" stroke="#7ac6b9" stroke-width="8"/>
+<g stroke="#143136" stroke-width="3" fill="#fffdf7"><circle cx="32" cy="27" r="9"/><circle cx="32" cy="90" r="9"/>
+<circle cx="187" cy="27" r="9"/><circle cx="187" cy="90" r="9"/><circle cx="122" cy="59" r="13" fill="#ffe2a5"/></g></svg></section>
+<nav class="nav" aria-label="Study review"><button aria-pressed="true" id="showSources" aria-controls="sources">Study exports</button>
+<button aria-pressed="false" id="showBuyers" aria-controls="buyers">Buyer pairs · 14 days</button></nav>
+<div id="feedback" role="alert" class="alert"></div>
+<section id="sources" class="stack">
+<div class="box stack"><label class="permission"><input type="checkbox" id="consent">I have permission to review these current, de-identified study exports. Withdrawals and corrections have been reconciled.</label>
+<p class="subtle">One export per source per review. This tab keeps only group totals. To change a source, save the review and reload with all current files. Never combine participants across studies.</p></div>
+<div class="grid">
+<article class="box"><div class="eyebrow">01 &nbsp; / &nbsp; Independent players</div><h2>Walk &amp; return</h2>
+<div id="study"></div><button data-source="study" disabled>Open study JSON</button><a href="Playtest.html">Session worksheet ↗</a></article>
+<article class="box"><div class="eyebrow">02 &nbsp; / &nbsp; Free usability</div><h2>Companion safety</h2>
+<div id="pairs"></div><button data-source="pairs" disabled>Open pair trial JSON</button><a href="PairTrial.html">Pair observer ↗</a></article>
+<article class="box"><div class="eyebrow">03 &nbsp; / &nbsp; Individual purchases</div><h2>Paid evidence</h2>
+<div id="paid"></div><button data-source="paid" disabled>Open paid evidence CSV</button><a href="Revenue.html#paid">Economics calculator ↗</a></article>
+</div>
+<div class="box"><h2>Before any spending</h2>
+<p>Verify the proposed expense against incremental sales. Check that real Steam users can join and return on separate machines. A successful free pair is one usability observation. It provides no paid orders.</p>
+<p>Classify both paid seats together under <strong>Buyer pairs</strong> only for an authorized, independent retail study. Keep Playtest access free. Review <a href="SteamReadiness.html">release checks</a> separately.</p>
+</div></section>
+<section id="buyers" class="stack" hidden>
+<p class="alert" id="blocked" hidden>Stop recruiting. A safety hold overrides the outcome of any buyer study. Review prior results only.</p>
+<div class="box stack">
+<h2>Would both riders keep a paid seat?</h2>
+<p>Separate retail study only. Randomize consenting pairs before either sees an offer. Count each assigned pair once, including abandoned checkouts. Compare $9.99 and $12.99 per seat. Never charge for a Steam Playtest.</p>
+<details><summary>Read the decision rule before enrolling</summary>
+<p>At day 14 compare the share of all assigned pairs with two paid seats still held. The challenger must stay within the maximum allowed drop using the conservative end of a joint 95% score range. It must also have positive net contribution and meet the observed minimum gain per assigned pair. Only an independent retest can be recommended.</p>
+<p>Pick the fixed sample with a power analysis before recruiting. Save the plan independently. This tab cannot authenticate preregistration, approve sales, or change store prices. <a href="../Docs/StudyReview.md">Read the protocol</a>.</p></details>
+<div id="planning">
+<fieldset class="grid"><label>Pairs per offer<input type="number" id="target" min="2" max="100000" step="1"></label>
+<label>Minimum gain per pair ($)<input type="number" id="gain" min=".01" max="100000" step=".01"></label>
+<label>Allowed drop (percentage points)<input type="number" id="loss" min="0" max="99.99" step=".01"></label></fieldset>
+<div class="row"><button class="primary" id="lock">Lock &amp; save plan ↓</button><button id="restore">Open existing plan</button></div>
+</div><div id="rules" hidden></div>
+</div>
+<div id="capture" class="stack" hidden>
+<div class="box"><label class="permission"><input type="checkbox" id="approved">I confirm separate authorization, informed consent, independent assignments, comparable offers and the fixed day-14 endpoint. I have the original plan and aggregate records.</label></div>
+<div id="totals" class="split" hidden>
+<div class="box"><h2>Settled pair totals</h2>
+<p>Enter whole counts. Include unresolved pairs in assignments only. Give studio receipts in USD after refunds, tax and store share. Include variable support for retained and reversed seats once.</p>
+<div id="fields"></div>
+<p class="subtle">Optional second trip counts apply only to two-seat pairs with separate follow-up consent. Blank means unknown. Count known nonreturns in observed follow-up.</p>
+<button id="apply" class="primary">Review totals</button></div>
+<div class="box" id="result" aria-live="polite"><h2>Awaiting both groups</h2></div>
+</div></div></section>
+<input id="open" type="file" hidden>
+</main>
+<footer class="wrap"><p>Save a private text summary before leaving. The tab makes no network requests or persistent copies. Revisit your source worksheets for corrections. <a href="../Docs/StudyReview.md">Interpret the results</a>.</p></footer>
+</body></html>

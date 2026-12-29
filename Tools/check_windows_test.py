@@ -1,0 +1,277 @@
+"""Offline Windows gate tests. No registry access, display or child processes."""
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import stat
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+import zipfile
+
+if __package__:
+    from . import check_windows as qa
+else:
+    import check_windows as qa
+
+Invalid = qa.release.Invalid
+UNITY = "6000.7.0f1"
+LOG = f"""Initialize engine version: {UNITY} (example)
+GfxDevice: creating device client
+Direct3D:
+    Version:         Direct3D 12 [level 12.1]
+    Renderer:        Example GPU (ID=0x0000)
+"""
+
+
+def archive(name="Windows/a.exe", extra=None):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        launcher, script, mode = qa.release.qa_launcher("Windows")
+        cmd = zipfile.ZipInfo(launcher)
+        cmd.create_system = 3
+        cmd.external_attr = (stat.S_IFREG | mode) << 16
+        z.writestr(cmd, script)
+        z.writestr(name, b"fixture")
+        if extra is not None:
+            z.writestr(extra, b"fixture")
+    data.seek(0)
+    return data
+
+
+def manifest_files(*names):
+    return {"content/" + name: hashlib.sha256(b"fixture").hexdigest() for name in names}
+
+
+class Package(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def test_installed_content_excludes_launcher(self):
+        qa.unpack(archive(), manifest_files("Windows/a.exe"), self.root)
+        self.assertEqual([f.name for f in (self.root / "Windows").iterdir()], ["a.exe"])
+
+    def test_unsafe_paths_rejected_before_writing(self):
+        for part in ("../outside", "C:/test", "/bad", "x:stream", "nul.dll", "com1", "a\\b", "a .", "abc "):
+            with self.subTest(part=part), self.assertRaises(Invalid):
+                name = "Windows/" + part
+                qa.unpack(archive(name), manifest_files(name), self.root)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_case_collision_and_link(self):
+        with self.assertRaises(Invalid):
+            qa.unpack(archive(extra="Windows/A.exe"), manifest_files("Windows/a.exe", "Windows/A.exe"), self.root)
+        link = zipfile.ZipInfo("Windows/link")
+        link.external_attr = stat.S_IFLNK << 16
+        with self.assertRaises(Invalid):
+            qa.unpack(archive(link), manifest_files("Windows/link"), self.root)
+
+    def test_mismatched_content(self):
+        with self.assertRaises(Invalid):
+            qa.unpack(archive(), {"content/Windows/a.exe": "bad"}, self.root)
+
+    def test_missing_payload(self):
+        with self.assertRaises(Invalid):
+            qa.unpack(archive(), manifest_files("Windows/a.exe", "Windows/b"), self.root)
+
+    def kit_fixture(self):
+        name = qa.release.archive_name("Windows", False)
+        (self.root / name).write_bytes(archive().getvalue())
+        (self.root / "manifest.json").write_text("{}")
+        (self.root / "private.key").write_text("do not copy")
+        return dict(archive=name, version="0.5.8", edition="local",
+                    zipSha256=qa.release.checksum(self.root / name),
+                    manifestSha256=qa.release.checksum(self.root / "manifest.json"))
+
+    def test_kit_copies_only_selected_files(self):
+        report = self.kit_fixture()
+        kit = self.root / "QA 乗車"
+        qa.export_kit(self.root, kit, report)
+        files = {p.relative_to(kit).as_posix() for p in kit.rglob("*") if p.is_file()}
+        self.assertEqual(files, {report["archive"], "manifest.json", "Start here.txt",
+                                 "Tools/check_windows.py", "Tools/steam_release.py"})
+        self.assertIn("--sha256 " + report["zipSha256"], (kit / "Start here.txt").read_text(encoding="utf-8"))
+        with self.assertRaises(Invalid):
+            qa.export_kit(self.root, kit, report)
+
+    def test_changed_source_does_not_publish_kit(self):
+        report = self.kit_fixture()
+        (self.root / "manifest.json").write_text("changed")
+        with self.assertRaises(Invalid):
+            qa.export_kit(self.root, self.root / "QA", report)
+        self.assertFalse((self.root / "QA").exists())
+
+    def test_wrong_publisher_hash_and_steam_id(self):
+        name = qa.release.archive_name("Windows", False)
+        fake = archive().getvalue()
+        (self.root / name).write_bytes(fake)
+        meta = dict(edition="local", appId=None, depots={}, version="0.5.8",
+                    archives={name: hashlib.sha256(fake).hexdigest()})
+        manifest = self.root / "manifest.json"
+        manifest.write_text(json.dumps(meta))
+        with self.assertRaisesRegex(Invalid, "publisher hash"):
+            qa.install(self.root, self.root, "0"*64, {})
+        for edition, app in (("steam", 1234), ("local", 1234), ("steam-demo", 1234), ("steam-playtest", 1234)):
+            manifest.write_text(json.dumps(dict(meta, edition=edition, appId=app)))
+            with self.assertRaisesRegex(Invalid, "offline demo"):
+                qa.install(self.root, self.root, None, {})
+
+
+class Evidence(unittest.TestCase):
+    def test_native_registry_adapter_uses_read_only_guest_branch(self):
+        rows = [("Journeys_h111", 1, 4), ("TokyoJournal1_h222", b"M\0", 3)]
+        registry = SimpleNamespace(HKEY_CURRENT_USER=10, KEY_READ=16, KEY_WOW64_64KEY=32,
+                                   QueryInfoKey=lambda key: (0, len(rows), 0),
+                                   EnumValue=lambda key, i: rows[i])
+        accesses = []
+
+        def open_key(root, name, reserved, access):
+            accesses.append((root, name, access))
+            if name == r"Software\Shiosai Works\Next Station: Japan":
+                return contextlib.nullcontext()
+            raise FileNotFoundError
+
+        registry.OpenKey = open_key
+        with patch.dict(qa.sys.modules, winreg=registry):
+            self.assertEqual(qa.guest(False), (1, {"M"}))
+            self.assertEqual(qa.guest(True), (0, set()))
+        self.assertTrue(all(root == 10 and access == 48 and name.startswith("Software\\Shiosai Works\\")
+                            for root, name, access in accesses))
+
+    def test_registry_scope(self):
+        fields = [("TokyoJournal1_h100", b"M,T\0"), ("Journeys_h201", 2),
+                  ("OtemachiDemoTokyoJournal1_h5", "M"), ("OtemachiDemoJourneys", 1),
+                  ("Steam.777.Journeys_h32", 500), ("SteamPlaytest.Guest.TokyoJournal1", "JO")]
+        self.assertEqual(qa.guest_values(fields, False), (2, {"M", "T"}))
+        self.assertEqual(qa.guest_values(fields, True), (1, {"M"}))
+        self.assertEqual(qa.guest_values(fields[4:], False), (0, set()))
+        self.assertEqual(qa.guest_values([("TokyoJournal1", "M,T".encode("utf-16-le"))], False)[1], {"M", "T"})
+
+    def test_unknown_registry_data(self):
+        for fields in ([("TokyoJournal1.1_h111", "JO")], [("Journeys", -1)], [("TokyoJournal1", ",")],
+                       [("Journeys", 0), ("Journeys_h1", 1)]):
+            with self.assertRaises(Invalid):
+                qa.guest_values(fields, False)
+
+    def test_renderer(self):
+        self.assertEqual(qa.check_log(LOG, UNITY), "Direct3D 12")
+        self.assertEqual(qa.check_log(LOG.replace("12 [", "11.0 ["), UNITY), "Direct3D 11")
+
+    def test_faults(self):
+        for log in ("", LOG + LOG, LOG.replace(UNITY, "latest"), LOG.replace("Direct3D", "Null"),
+                    LOG.replace("Example GPU", "Microsoft Basic Render Driver"), LOG + "NullReferenceException: x",
+                    LOG + "Shader error x", LOG + "DXGI_ERROR_DEVICE_LOST", LOG + "SteamAPI_Init failed"):
+            with self.assertRaises(Invalid):
+                qa.check_log(log, UNITY)
+
+    def test_timeout_kills_only_launched_process(self):
+        proc = Mock()
+        proc.wait.side_effect = [subprocess.TimeoutExpired("example", 300), 1]
+        proc.poll.return_value = None
+        with tempfile.TemporaryDirectory() as folder, patch.object(qa.subprocess, "Popen", return_value=proc):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                qa.launch(Path(folder) / "mock", Path(folder) / "temp.log", UNITY, {})
+        proc.kill.assert_called_once()
+        self.assertEqual(proc.wait.call_count, 2)
+
+
+class Simulation(unittest.TestCase):
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        self.root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.output = self.root / "result.json"
+        self.cmd = ["--packages", str(self.root), "--report", str(self.output)]
+        self.play = self.cmd + ["--play", "--sha256", "0"*64]
+        self.proc = stack.enter_context(patch.object(qa.subprocess, "Popen", side_effect=self.fake_player))
+        self.install = stack.enter_context(patch.object(qa, "install", side_effect=self.fake_install))
+        self.guest = stack.enter_context(patch.object(qa, "guest", side_effect=[
+            (0, set()), (1, {"M"}), (2, {"M", "T"})]))
+        stack.enter_context(patch.object(qa.sys, "platform", "win32"))
+        stack.enter_context(patch.object(qa.sys, "getwindowsversion", create=True,
+                                         return_value=SimpleNamespace(build=22222)))
+        stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+        stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+        self.code = 0
+        self.log = LOG
+
+    def fake_install(self, packages, folder, pin, report):
+        report.update(version="0.5.8", edition="demo", zipSha256=pin, packageVerified=True, engine=UNITY)
+        return folder / "Windows" / "Next Station Japan.exe"
+
+    def fake_player(self, args, **kwargs):
+        self.assertEqual(args[1:3], ["-noaudio", "-nsj-offline"])
+        self.assertFalse(set(args) & {"-batchmode", "-nographics", "-nsj-host", "-nsj-client"})
+        self.assertNotIn("shell", kwargs)
+        self.assertEqual(Path(args[0]).parent, kwargs["cwd"])
+        Path(args[args.index("-logFile")+1]).write_text(self.log)
+        process = Mock()
+        process.wait.return_value = process.poll.return_value = self.code
+        return process
+
+    def test_package_only_cannot_claim_windows_play(self):
+        self.assertEqual(qa.main(self.cmd), 0)
+        result = json.loads(self.output.read_text())
+        self.assertTrue(result["packageVerified"])
+        self.assertFalse(result["windowsGameplayVerified"])
+        self.proc.assert_not_called()
+        self.guest.assert_not_called()
+
+    def test_two_exits_preserve_both_stamps(self):
+        self.assertEqual(qa.main(self.play), 0)
+        self.assertEqual(self.proc.call_count, 2)
+        result = json.loads(self.output.read_text())
+        self.assertTrue(result["windowsGameplayVerified"])
+        self.assertEqual(result["rides"][1]["journal"], ["M", "T"])
+        self.assertTrue(all(call.args == (True,) for call in self.guest.call_args_list))
+        self.assertFalse(Path(self.proc.call_args.args[0][-1]).parent.exists())
+
+    def test_clean_quit_without_ride_is_failure(self):
+        self.guest.side_effect = [(0, set()), (0, set())]
+        self.assertEqual(qa.main(self.play), 1)
+        self.assertEqual(self.proc.call_count, 1)
+        self.assertEqual(json.loads(self.output.read_text())["stage"], "ride-1-save")
+
+    def test_lost_progress_is_failure(self):
+        self.guest.side_effect = [(0, set()), (1, {"M"}), (2, {"T"})]
+        self.assertEqual(qa.main(self.play), 1)
+        result = json.loads(self.output.read_text())
+        self.assertEqual(result["stage"], "ride-2-save")
+        self.assertFalse(result["windowsGameplayVerified"])
+
+    def test_existing_progress_not_touched(self):
+        self.guest.side_effect = [(42, {"M"})]
+        self.assertEqual(qa.main(self.play), 1)
+        self.proc.assert_not_called()
+
+    def test_crash(self):
+        self.code = 1
+        self.assertEqual(qa.main(self.play), 1)
+        self.assertEqual(self.proc.call_count, 1)
+        self.assertEqual(json.loads(self.output.read_text())["rides"][0]["exitCode"], 1)
+
+    def test_log_fault_is_sanitized(self):
+        self.log += "NullReferenceException: private player log"
+        self.assertEqual(qa.main(self.play), 1)
+        self.assertEqual(json.loads(self.output.read_text())["logFault"], "runtime")
+        self.assertNotIn("private player log", self.output.read_text())
+
+    def test_launch_requires_opt_in_windows_and_pin(self):
+        with self.assertRaises(SystemExit):
+            qa.main(self.cmd + ["--play"])
+        with patch.object(qa.sys, "platform", "darwin"), self.assertRaises(SystemExit):
+            qa.main(self.play)
+        self.output.write_text("previous result")
+        with self.assertRaises(SystemExit):
+            qa.main(self.play)
+        self.assertEqual(self.output.read_text(), "previous result")
+        self.proc.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Shiosai.Editor
 {
@@ -36,6 +38,26 @@ namespace Shiosai.Editor
 
         static void Build(BuildTarget target,string platform,string filename,Edition edition=Edition.Local)
         {
+            // Hidden post-processing variants must survive the URP build scan.
+            var camera=AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Resources/PassengerCamera.asset");
+            if(!camera || !camera.TryGet(out DepthOfField lens) || lens.mode.value!=DepthOfFieldMode.Bokeh ||
+               !camera.TryGet(out FilmGrain grain) || !grain.IsActive() ||
+               !camera.TryGet(out Vignette vignette) || !vignette.IsActive() ||
+               !camera.TryGet(out ColorAdjustments _) || !camera.TryGet(out WhiteBalance _) ||
+               !camera.TryGet(out Bloom bloom) || !bloom.IsActive() || bloom.highQualityFiltering.value)
+                throw new BuildFailedException("Incomplete passenger camera profile. Check Assets/Resources/PassengerCamera.asset.");
+            bool high=false;
+            foreach(string id in AssetDatabase.FindAssets("t:VolumeProfile",new[]{"Assets"}))
+            {
+                var profile=AssetDatabase.LoadAssetAtPath<VolumeProfile>(AssetDatabase.GUIDToAssetPath(id));
+                if(profile && profile.TryGet(out Bloom hq) && hq.IsActive() && hq.highQualityFiltering.value)
+                {
+                    high=true;
+                    break;
+                }
+            }
+            if(!high)
+                throw new BuildFailedException("Missing high quality bloom variant.");
             bool commercial=edition is Edition.Steam or Edition.SteamDemo or Edition.SteamPlaytest;
             bool demo=edition is Edition.Demo or Edition.SteamDemo;
             bool playtest=edition==Edition.SteamPlaytest;

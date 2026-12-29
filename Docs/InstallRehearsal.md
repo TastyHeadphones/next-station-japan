@@ -2,7 +2,7 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-The local full and demo packages passed 0.5.6 → 0.5.7 → 0.5.6 → 0.5.7 and reinstall on both file sets. The final synthetic journals each kept three stamps and nine journeys. See `Builds/FocusTest/Verification/Test.json` and `Demo.json`. The Mac ran the packaged managed code for both platforms. Windows still needs a native test.
+The local full and demo packages passed 0.5.7 → 0.5.8 → 0.5.7 → 0.5.8 and reinstall on both file sets. The final synthetic journals each kept three stamps and nine journeys. See `Builds/PostcardTest/Verification/Test.json` and `Demo.json`. The Mac ran the packaged managed code for both platforms. Windows still needs a native test.
 
 ## Run
 
@@ -12,8 +12,8 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/StrideTest/Packages --current Builds/FocusTest/Packages --report Builds/FullUpdate.json
-python3 -B Tools/check_install.py --previous Builds/StrideDemo/Packages --current Builds/FocusDemo/Packages --report Builds/DemoUpdate.json
+python3 -B Tools/check_install.py --previous Builds/FocusTest/Packages --current Builds/PostcardTest/Packages --report Builds/FullUpdate.json
+python3 -B Tools/check_install.py --previous Builds/FocusDemo/Packages --current Builds/PostcardDemo/Packages --report Builds/DemoUpdate.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use

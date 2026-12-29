@@ -2,11 +2,11 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.5.7 is a local test build.** Board at Ōtemachi and look along the row of straps as the train pulls away. Hold **Z**, the right mouse button or the left trigger and [adjust the focus](Docs/Focus.md) with the wheel, **[** / **]** or D-pad left / right. Let go to restore your saved view. Change the preset, lens, reflections or crowds in **Settings → Graphics**. The [publisher checklist](Docs/Launch.md) covers the builds, [store draft](Docs/StorePage.md) and [commercial plan](Docs/Commercial.md).
+**0.5.8 is a local test build.** Press **C** or click the left stick to take a [postcard](Docs/Postcards.md). Open **Pause → Postcards** to find your pictures. Try the [manual focus](Docs/Focus.md) on a train or set up a different look in **Settings → Graphics**. This version restores the camera effects stripped from previous desktop builds. The [publisher checklist](Docs/Launch.md) covers the packages, [store draft](Docs/StorePage.md) and [commercial plan](Docs/Commercial.md).
 
-![The evening paper seen through a row of seated commuters on the Marunouchi Line](Docs/Departure.jpg)
+![A postcard of Ōtemachi, printed by the Mac player with a red station seal](Docs/Postcard.jpg)
 
-The local gallery in `Builds/FocusTest/Review.html` has a silent 24-second departure film, a draggable comparison, the pairing screens from both players and both editions. On this Mac, use `Builds/FocusTest/Start-silent.command` to start offline with audio disabled.
+The local gallery in `Builds/PostcardTest/Review.html` has a silent 24-second postcard film, a draggable comparison, the pairing screens from both players and both editions. On this Mac, use `Builds/PostcardTest/Start-silent.command` to start offline with audio disabled.
 
 [Walk between the four lines](Docs/Otemachi.md) or [watch the commuters](Docs/StationCrowds.md) pass through the gates, board a train and cross the station.
 
@@ -109,6 +109,9 @@ A single **Tide 728** works a repeating timetable. Local stops at all three stat
 | Start, buy, scan, board, sit, stand, get off, collect a stamp | Enter to start, E to interact | A |
 | Walk and look | WASD, mouse or arrow keys | Left and right sticks |
 | Look closer while travelling | Hold Z or right mouse button | Hold left trigger |
+| Change focus during a close look | Wheel, [ or ] | D-pad left or right |
+| Take a postcard | C | Click left stick |
+| Open the album and turn pages | Esc then C, left or right arrows | Pause → Postcards, bumpers |
 | Read the pocket guide while seated on a Tokyo train | Hold B | Hold D-pad Up |
 | Walk faster | Left Shift | — |
 | Switch between first and third person | Tab | Y |
@@ -234,7 +237,7 @@ Run the [capacity test](Docs/RoomTest.md) with `--capacity --hold 10 --report To
 
 In a Tokyo group, choose another passenger’s location from **Travel together**. At Ōtemachi, Shinjuku, the Ōchanomizu national railway station, the Tokyo M–JO interchange or Akasaka-mitsuke this places you near them on the same platform, concourse, stair or escalator when space allows. On a moving train you join standing near a door. If you are on a ticket, joining someone’s location requires confirmation. Choose **Travel companion** to find each other without ending your trip. Use **Q** or the right bumper to send one of eight phrases. Each recipient sees their own language. Regular text remains in the language typed. Both forms use the same text permission, mute, block and message limit.
 
-Version **0.5.7 uses protocol 17**. A host can wait up to four seconds for Steam to confirm a newly connected passenger’s lobby membership. Two connections can wait at once. They have no access to the ride while waiting. Steam invitations check the destination before displaying a prompt and again on acceptance. Everyone needs the same build. The three-player rehearsal checks that the guest sees the host open the Marunouchi guide and put it away while staying seated. The guest can block and restore both the reader and the guide in the reflection layer.
+Version **0.5.8 uses protocol 17**. A host can wait up to four seconds for Steam to confirm a newly connected passenger’s lobby membership. Two connections can wait at once. They have no access to the ride while waiting. Steam invitations check the destination before displaying a prompt and again on acceptance. Everyone needs the same build. The three-player rehearsal checks that the guest sees the host open the Marunouchi guide and put it away while staying seated. The guest can block and restore both the reader and the guide in the reflection layer.
 
 A separate test player runs a three-process rehearsal over loopback. The lab uses UDP 27831 by default. For simultaneous rehearsals give each command its own free UDP port with `--port`, for example `--port 28421`. The test launches a host, a guest and a late arrival with sound and Steam disabled. It takes about two minutes.
 
@@ -261,6 +264,8 @@ Run with `--case central` for the [Tokyo Station walk](Docs/TokyoCentral.md). Th
 Run the command with `--case river` to check two passengers changing trains in opposite directions across Ōchanomizu tracks 3 and 4. Each process verifies positions and headings in the station and the other train’s coordinate system.
 
 Run the same lab command with `--case west` and a separate output file for the Shinjuku walk. At the taxi passage both players change their appearance. Each process verifies the other passenger’s face and jacket there and again at the second gate.
+
+On the same Tokyo train, a participant who just arrived can see a fellow rider whose last update still describes the previous leg. Seat claims span the transition only when the schedule, direction and live clock match. [Arrival tests](Assets/Tests/EditMode/GroupArrivalTests.cs) include loops and terminal reversals.
 
 When joining during a Steam host change, the passenger stays on their solo ride until admitted. The client waits up to 12 seconds for an eligible owner who is ready to accept connections. A disconnect before admission allows one switch to a different owner. If the original owner is still listed, a two-second grace period lets the directory catch up. A refusal from the same owner never triggers a retry. See the [simulated lobby tests](Assets/Tests/EditMode/SteamFirstOwnerTests.cs).
 
@@ -315,7 +320,7 @@ do
 done
 ```
 
-The 506 Edit Mode tests cover all sixteen transfers, wrong trains, interrupted walks, signs, journal merging and both networks. Route checks include rides from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names and the Ōtemachi walking circuit. Other tests cover delayed lobby confirmation, crowd paths, escalator foot placement, network updates, [two-way pose visibility](Assets/Tests/EditMode/RidePosePrivacyTests.cs), companion consent, seat conflicts, valid reading poses, voice capture and relay settings.
+The 525 Edit Mode tests cover all sixteen transfers, wrong trains, interrupted walks, signs, journal merging and both networks. Route checks include rides from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names and the Ōtemachi walking circuit. Other tests cover delayed lobby confirmation, crowd paths, escalator foot placement, network updates, [two-way pose visibility](Assets/Tests/EditMode/RidePosePrivacyTests.cs), companion consent, seat conflicts, valid reading poses, voice capture and relay settings.
 
 The 39 Play Mode tests exercise the scenes, including the Sōbu curve, short daylight interval on the subway, Tōzai underpass, Shiosai gates, camera, seating, graphics and passenger appearance. The [passenger tests](Docs/Motion.md) check ground contact at a sprint, posture on the bench, palms against the paper, foot placement on the steps and camera clearance under signs. The [window tests](Assets/Tests/PlayMode/SaloonReflectionTests.cs) check the live image and the weather mask along an entire train. The pocket guide tests use a virtual keyboard and controller to check the page selection, camera, seat and ticket. The silent launch test checks the saved sound preference, voice state and absence of audio sources through both worlds. Long rides use simulated time.
 
@@ -365,9 +370,9 @@ The [Mac builder](Docs/SteamDeployment.md#mac-language-resources-and-signing-ord
 
 The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. For a group rehearsal use the [separate Steam Playtest](Docs/SteamPlaytest.md). Both friends need the same Playtest build. The [full game workflow](Docs/SteamDeployment.md) has its own app identity. Record real-account checks in the [offline scorecard](Tools/SteamReadiness.html) using its [guide](Docs/SteamReadiness.md).
 
-Version **0.5.7** passed 506 Edit Mode and 39 Play Mode tests in Unity 6000.7.0f1, plus 48 packaging tests, 11 local multiplayer tool tests, 9 loopback relay tests and 5 installer checks. The full game and offline demo built for Windows x64 and Apple silicon with zero errors and zero warnings. The extracted Mac players started silently with Metal and passed ad hoc signature checks. Windows execution and target hardware performance remain unverified.
+Version **0.5.8** passed 525 Edit Mode and 39 Play Mode tests in Unity 6000.7.0f1, plus 48 packaging tests, 11 local multiplayer tool tests, 9 loopback relay tests, 5 installer checks and 22 tests of the Windows QA tool. The full game and offline demo built for Windows x64 and Apple silicon with zero errors and zero warnings. The extracted Mac players started silently with Metal and passed ad hoc signature checks. Windows execution and target hardware performance remain unverified.
 
-The current local ZIPs are under `Builds/FocusTest/Packages/` and `Builds/FocusDemo/Packages/`. The [release checklist](Docs/Launch.md#whats-available-locally) lists file names and evidence. These build outputs stay outside Git. See the [offline upgrade rehearsal](Docs/InstallRehearsal.md) and the [price worksheet](Tools/Revenue.html#paid) for the next private test.
+The [Windows kits](Docs/WindowsQA.md) contain a portable test for each archive. The [camera checks](Docs/Focus.md#desktop-builds) include a pixel comparison and a check of the packaged graphics resources. The current local ZIPs are under `Builds/PostcardTest/Packages/` and `Builds/PostcardDemo/Packages/`. The [release checklist](Docs/Launch.md#whats-available-locally) lists file names and evidence. These build outputs stay outside Git. See the [offline upgrade rehearsal](Docs/InstallRehearsal.md) and the [price worksheet](Tools/Revenue.html#paid) for the next private test.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. Each full room refused the extra guest, then admitted that same guest after a departure. Neither run logged an invalid KCP send. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

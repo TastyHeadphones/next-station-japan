@@ -19,6 +19,12 @@ namespace Shiosai
                 return;
             }
             var game=FindAnyObjectByType<Journey>();
+            int prints=Array.IndexOf(args,"-nsj-postcards");
+            if(prints>=0)
+            {
+                game.StartCoroutine(game.CheckPrints(args[prints+1],Array.IndexOf(args,"-nsj-restart")>=0));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-frame-test")>=0)
             {
                 UnityEngine.InputSystem.InputSystem.settings.updateMode=

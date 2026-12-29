@@ -320,7 +320,7 @@ namespace Shiosai
                 if(p.seat>=0)
                 {
                     foreach(var other in positions.Values)
-                        if(other.id!=p.id && TokyoPresence.Conflict(p,other))
+                        if(other.id!=p.id && TokyoPresence.Conflict(Game.Network1980,p,other,Game.RailTime))
                         {Reject(c,p);return;}
                 }
                 Publish(p);

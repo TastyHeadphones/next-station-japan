@@ -82,7 +82,7 @@ namespace Shiosai
 
         void OnGUI()
         {
-            if(!body) return;
+            if(!body || TakingPicture) return;
             type??=new GUIStyle{padding=new RectOffset(),richText=false,clipping=TextClipping.Overflow};
             scale=Mathf.Min(Screen.width/1330f,Screen.height/820f);
             width=Screen.width/scale;
@@ -92,6 +92,7 @@ namespace Shiosai
             if(Page==Page.Title) Title();
             else if(Page==Page.Graphics) VideoPanel();
             else if(Page==Page.Passenger) PassengerPanel();
+            else if(Page==Page.Album)AlbumPanel();
             else if(Page==Page.Together && companionsOpen && online && !Recovering && !HasInvitation)CompanionPanel();
             else if(Page==Page.Signals)Signals();
             else if(Page==Page.Journal) Journal();
@@ -123,7 +124,8 @@ namespace Shiosai
             if(Page==Page.Pause)
             {
                 if(Button(L("resume"),x,y,492,59,true)) Show(Page.Ride);
-                if(Button(L("settings"),x,y+71,492,57)) Show(Page.Options);
+                if(Button(L("settings"),x,y+71,242,57)) Show(Page.Options);
+                if(Button(L("album"),x+250,y+71,242,57))Show(Page.Album);
                 if(!TokyoNetwork.Demo && Button(L("social"),x,y+140,492,57)) Show(Page.Together);
                 Write(L("stamps"),x,y+232,391,44,22,Mint,true);
                 if(Button(L("timetable"),x+285,y+224,207,49)) Show(Page.Board);
@@ -209,10 +211,11 @@ namespace Shiosai
             {
                 string hint=L(!Rider.Ticket?"find":!Rider.Inside?"gate":!train?"platform":"relax");
                 if(waiting && Rider.Inside) hint=(SharedClock?"":"[ F ]    ")+L("wait");
-                Box(29,bottom,417,53,Navy,.91f,12);
+                Box(29,bottom,372,53,Navy,.91f,12);
                 Box(43,bottom+17,5,19,Mint,1,3);
-                Write(hint,63,bottom,366,53,18,Paper,true);
+                Write(hint,63,bottom,321,53,18,Paper,true);
             }
+            CameraHint(width-919,bottom,178,53,true);
             Box(width-733,bottom,704,53,Navy,.91f,12);
             Center("WASD   "+L("move")+"      TAB   "+L("camera")+"      M   "+L("timetable")+"      H   HUD      ESC   "+L("menu"),width-716,bottom,670,53,16,Paper);
             if(Rider.Inside && !train && !Rider.Stamped && Vector3.Distance(Rider.Feet,Passenger.Stand)>1.92f)

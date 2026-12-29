@@ -20,6 +20,7 @@ def configure(work):
     # The probe has its own Unity Library and save path.
     for folder in ('Assets', 'Docs', 'Licenses', 'Packages', 'ProjectSettings'):
         shutil.copytree(ROOT / folder, work / folder, ignore=shutil.ignore_patterns('.DS_Store'))
+    shutil.copyfile(ROOT / 'Tools/PostcardProbe.cs', work / 'Assets/Scripts/PostcardProbe.cs')
     shutil.copyfile(ROOT / 'Tools/WindowProbe.cs', work / 'Assets/Scripts/WindowProbe.cs')
     for filename, fields in (
         ('ProjectSettings', {'  productName': 'NSJ Window Probe', '  companyName': 'NSJ Tests',
@@ -65,6 +66,7 @@ def check(app, log, options, expected):
     for line in records:
         print(line, flush=True)
     if any('Exception:' in line or 'Shader error:' in line or 'AudioClip.SetData failed' in line
+           or 'has been stripped from the build' in line or 'pass will not execute' in line
            for line in lines) or not records or expected not in records[-1]:
         raise RuntimeError('Native player did not complete ' + expected)
     return records
@@ -102,6 +104,20 @@ def frame_summary(lines, pairs=False):
     return results
 
 
+def check_postcards(app, work, output):
+    output = output.resolve()
+    output.mkdir(parents=True)
+    options = ['-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
+               '-nsj-postcards', str(output)]
+    records = check(app, work / 'postcards.log', options, 'PASS-Postcards')
+    records += check(app, work / 'restart-cards.log', options + ['-nsj-restart'], 'PASS-PostcardRestart')
+    (output / 'result.log').write_text(chr(10).join(records) + chr(10))
+    for i in range(4):
+        data = (output / f'print{i}.png').read_bytes()
+        if data[16:24] != bytes.fromhex('0000078000000500'):
+            raise RuntimeError('Postcard resolution')
+
+
 def measure_lens(app, work):
     log = work / 'lens.log'
     info = check(app, log, ['-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height',
@@ -123,7 +139,11 @@ def main():
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
     parser.add_argument('--timings', type=Path, help='New JSON path for an optional four-view frame interval sample')
     parser.add_argument('--lens', type=Path, help='Fresh paired focus timing JSON, without changing display preferences')
+    parser.add_argument('--postcards', type=Path, help='New folder for native photo and album tests')
     args = parser.parse_args()
+    if args.postcards and (args.postcards.exists() or args.report or args.menus or args.tickets or
+                           args.portraits or args.timings or args.lens):
+        parser.error('Run --postcards alone with a fresh output folder')
     if args.lens and (args.lens.exists() or args.report or args.menus or args.tickets or args.portraits or args.timings):
         parser.error('Run --lens alone with a fresh report path')
     if args.tickets and (args.tickets.exists() or args.tickets in (args.report, args.menus, args.portraits, args.timings)):
@@ -146,6 +166,9 @@ def main():
         work = Path(folder)
         configure(work)
         app = build(work, unity)
+        if args.postcards:
+            check_postcards(app, work, args.postcards)
+            return
         if args.lens:
             data = measure_lens(app, work)
             with args.lens.open('x', encoding='utf-8') as output:
