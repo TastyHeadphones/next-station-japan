@@ -89,11 +89,13 @@ namespace Shiosai
             return label;
         }
 
+        int DeckFinish=>covered?Terrazzo:Paving;
+
         void Deck()
         {
             g.Box(mid,-.578f,0,width,1.1f,half*2,0x99948a,Cement);
             int floor=Sobu?0xbebeb6:ShinjukuIsland?(NewLine?0xb3b8b7:0xd2bfa3):0xc3bbae;
-            g.Box(mid,-.026f,0,width,.052f,half*2,floor,Terrazzo);
+            g.Box(mid,-.026f,0,width,.052f,half*2,floor,DeckFinish);
             for(int s=-1;s<=1;s+=2)
             {
                 float edge=mid+s*(width*.5f-.2f);
@@ -114,7 +116,7 @@ namespace Shiosai
             if(stop.SidePlatforms)
             {
                 SecondTrack(-3.93f);
-                g.Box(-5.55f-width/2,-.58f,0,width,1.14f,half*2,0xb4ac99,Terrazzo);
+                g.Box(-5.55f-width/2,-.58f,0,width,1.14f,half*2,0xb4ac99,DeckFinish);
                 g.Box(-5.91f,.007f,0,.14f,.02f,half*2,0xedda9b);
             }
             else SecondTrack(Shift<0?0:width+3.24f);
@@ -216,7 +218,7 @@ namespace Shiosai
             {
                 // The neighbouring island and its platform canopy are scenery.
                 SecondTrack(-3.68f);
-                g.Box(-8.59f,-.58f,0,6.44f,1.141f,2*half,0x928a7c,Terrazzo);
+                g.Box(-8.59f,-.58f,0,6.44f,1.141f,2*half,0x928a7c,Paving);
                 g.Box(-5.752f,.008f,0,.091f,.017f,2*half,0xead286,Grip);
                 g.Box(-8.59f,3.922f,0,6.58f,.142f,half*1.64f,0x978f83,Steel);
                 g.Box(-6.62f,3.554f,0,.186f,.11f,half*1.64f,Cream,Lamp);
@@ -296,7 +298,7 @@ namespace Shiosai
             for(int j=0;j<24;j++)
             {
                 float y=(j+1)/6f,z=start+s*(j+.5f)/3f;
-                g.Box(mid,y-.096f,z,2.77f,.19f,.345f,0xa8a39c,Terrazzo);
+                g.Box(mid,y-.096f,z,2.77f,.19f,.345f,0xa8a39c,DeckFinish);
                 g.Box(mid,y+.004f,z-s*.139f,2.78f,.015f,.044f,0x615746,Steel);
             }
             bool lower=Sobu && s>0;
@@ -338,7 +340,7 @@ namespace Shiosai
                 Letter(stop.Roman,mid,4.343f,start+s*.141f,Mathf.Min(.186f,2.36f/stop.Roman.Length),Black,s>0?180:0);
             }
             float length=half-stair-8;
-            if(!lower)g.Box(mid,3.82f,start+s*(8+length/2),width,.36f,length,0xb2aca1,Terrazzo);
+            if(!lower)g.Box(mid,3.82f,start+s*(8+length/2),width,.36f,length,0xb2aca1,DeckFinish);
             else
             {
                 g.Box(mid,3.61f,start+8+length/2,3.05f,.21f,length,0xddd9ce,Soffit);

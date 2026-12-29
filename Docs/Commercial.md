@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.1 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.2 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,22 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### A private ride in the 0.7.2 preview
+
+**Test whether friends want to make the trip together before funding more multiplayer work.** Keep the one-time $9.99 per person hypothesis and the $12.99 comparison. At those illustrative US prices, two copies cost $19.98 or $25.98 before tax. All sixteen tickets can be completed solo. The demo remains offline with its own journal. There is no paid subscription, guest pass or purchase link.
+
+**Evidence.** The [Mac probe](../Tools/check_journey11.py) checked 41 rendered views at 1920 × 1080, covering the English ticket selector and four pages in each of ten languages. It used a temporary stamp and verified that browsing left the ticket and journal unchanged. Separately, agy and Claude each reviewed the same twelve stills and brief. Neither played the game. No prospective customers have been observed yet. Under `Builds/HonedTest/`, see `Reviews/` for the brief, images and responses, `Cards/report.json` for the preview checks and `Verification/Split.json` for the scripted ride.
+
+| Frames | What the reviewers saw | What remains open |
+| --- | --- | --- |
+| 01–05 | Both understood that 16 includes the eight free tickets and each friend needs a full copy, with separate progress. Both would continue playing the demo. | Neither could explain “29 services” or tell whether stamps carry over. The [service patterns](Tokyo1980.md#coverage) are selectable train routes, distinct from the guided transfers. Shiosai is in both editions. Saves stay separate. |
+| 06–10 | Both placed the host aboard and the friend on the platform at 09 and expected the friend to board. The two local clients then shared the train. | The [test relay](../Tools/companion_relay.py) deliberately interrupted both directions for 5.4 seconds. This supplies no estimate of spontaneous connection loss or Steam reliability. |
+| 11–12 | Both preferred 11, the updated dry platform at Suidōbashi, over the glossy earlier view at the same angle. | Inspect pillar shading, repeated stains and sign legibility in motion. The preference establishes neither historical accuracy nor performance. |
+
+**Reviewer opinions.** Both preferred $9.99, opposed a subscription and would hold the paid launch. agy questioned how much the extra eight tickets add and suggested measuring how many demo players earn at least four stamps and how many add the game to their wishlist. Claude would release the demo sooner and test whether sign-ups bring a friend. Its proposed wishlist denominator was completers. The suggested 10% of players and 15% of completers cannot be compared directly. Neither is a target backed by observed demand.
+
+Start with the [four-page observation](Wayfinding.md#four-page-preview-in-072). If people understand the upgrade but choose another free ticket, investigate what would sustain a second session. Once authorized, test invitations and recovery on [separate Steam accounts and devices](Reunion.md), then compare [solo and shared samples](SharedSample.md). Keep store visits, confirmed wishlist additions, free Playtest participation and [retained orders](PriceDecision.md) separate. Without authorized attribution, report the corresponding rate as unknown.
 
 ### The offer after one stamp in 0.7.1
 

@@ -11,16 +11,20 @@ namespace Shiosai
             !SharedClock && !SampleTrip.Active && !TicketActive && !CarryingFare &&
             !confirmTrip && journal!=null && journal.TicketCount>0;
         public int Journey11Page {get;private set;}
+        const int Journey11Pages=4;
         Texture2D journeyPhoto;
 
         public bool PreviewJourney11(int page=1)
         {
-            if(page<0 || page>3 || page!=0 && !CanPreviewJourney11)return false;
+            if(page<0 || page>Journey11Pages || page!=0 && !CanPreviewJourney11)return false;
             if(page==Journey11Page)return page==0 || journeyPhoto!=null;
             if(page==0)journeyPhoto=null;
             else
             {
-                string key=page switch { 1=>"Journey11/Local",2=>"Journey11/Crossing",_=>"Journey11/Rapid" };
+                string key=page switch {
+                    1=>"Journey11/Local",2=>"Journey11/Crossing",
+                    3=>"Journey11/Rapid",_=>"Journey11/Together"
+                };
                 var image=Resources.Load<Texture2D>(key);
                 if(!image)return false;
                 journeyPhoto=image;
@@ -31,7 +35,8 @@ namespace Shiosai
             return true;
         }
 
-        void TurnJourney11(int direction)=>PreviewJourney11(1+(Journey11Page+2+direction)%3);
+        void TurnJourney11(int direction)=>
+            PreviewJourney11(1+(Journey11Page-1+direction+Journey11Pages)%Journey11Pages);
 
         void Journey11Keys()
         {
@@ -45,6 +50,8 @@ namespace Shiosai
             const int ink=0x293536, muted=0x635744, tan=0xd9c9a8, stub=0xeee1c5;
             float x=(width-1260)*.5f,y=(height-760)*.5f;
             int page=Journey11Page;
+            // The last photograph revisits the departure, not a fourth stop.
+            bool together=page==4;
             Box(0,0,width,height,Charcoal,.97f);
             Box(x+3,y+6,1260,674,0x090f13,.6f,6);
             Box(x,y,1260,674,Linen,1,6);
@@ -61,22 +68,33 @@ namespace Shiosai
             // As in the postcard album, preserve the sRGB exposure of the print.
             if(Event.current.type==EventType.Repaint && journeyPhoto)
                 Graphics.DrawTexture(R(x+24,y+74,928,522),journeyPhoto);
-            string caption=page switch{1=>"journeyLocal",2=>"journeyCross",_=>"journeyRapid"};
-            Center(L(caption),x+24,y+601,928,65,23,ink);
+            if(together)
+            {
+                Center(L("journeyTogether"),x+24,y+601,928,34,23,ink);
+                Center(L("journeyCopies"),x+24,y+635,928,31,20,muted,false);
+            }
+            else
+            {
+                string caption=page switch{1=>"journeyLocal",2=>"journeyCross",_=>"journeyRapid"};
+                Center(L(caption),x+24,y+601,928,65,23,ink);
+            }
 
             // The two coloured segments follow the stamps' JB and JC route inks.
-            Center(L("tickets"),x+997,y+14,240,44,20,muted);
+            Center(L(together?"social":"tickets"),x+997,y+14,240,44,20,together?Rust:muted);
             Box(x+999,y+69,236,2,tan);
             Box(x+1014,y+131,8,137,0xdfb324);
             Box(x+1014,y+268,8,137,0xed652c);
             void Stop(int i,string name,string roman)
             {
                 float cy=y+131+(i-1)*137;
-                bool here=i==page;
+                bool here=i==(together?1:page);
                 int mark=here?Rust:ink;
-                Box(x+1004,cy-14,28,28,mark,1,14);
-                Box(x+1009,cy-9,18,18,stub,1,9);
-                if(here)Box(x+1013,cy-5,10,10,Rust,1,5);
+                bool pair=here && together;
+                float w=pair?48:28;
+                Box(x+1018-w/2,cy-14,w,28,mark,1,14);
+                Box(x+1023-w/2,cy-9,w-10,18,stub,1,9);
+                if(here)Box(x+(pair?1003:1013),cy-5,10,10,Rust,1,5);
+                if(pair)Box(x+1023,cy-5,10,10,Rust,1,5);
                 Write(name,x+1049,cy-43,188,49,32,mark,true);
                 Write(roman,x+1050,cy+4,186,33,20,mark,here);
             }
@@ -90,8 +108,8 @@ namespace Shiosai
 
             if(TicketButton(L("back"),x,y+696,228,56,false,"‹")){Back();return;}
             Center(L("journeyScope"),x+246,y+696,598,56,19,Linen);
-            Center(Serial(page)+"   /   03",x+995,y+691,129,46,21,Linen);
-            for(int i=0;i<3;i++)Box(x+1014+i*32,y+741,26,4,page==i+1?Brass:muted);
+            Center(Serial(page)+"   /   "+Serial(Journey11Pages),x+995,y+691,129,46,21,Linen);
+            for(int i=0;i<Journey11Pages;i++)Box(x+1004+i*29,y+741,23,4,page==i+1?Brass:muted);
             void Arrow(int direction,float left)
             {
                 Rect rect=R(left,y+696,116,56);

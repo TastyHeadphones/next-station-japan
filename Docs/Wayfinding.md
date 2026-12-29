@@ -62,6 +62,23 @@ Use a separate group for this observation in 0.7.1. Keep the preview and the pri
 3. For non-openers, offer the preview after collecting the answer. Keep these observations in a separate column. Use anonymous counts only. A second exposure is useful for legibility, never spontaneous discovery.
 4. In an exploratory group of 30 finishers, revisit placement if fewer than five open it independently. Rework the explanation if fewer than half can name a paid-only experience unaided. If most people can explain the difference and still prefer another free trip, investigate the offer before spending more. Record the sample size and quote no conversion or income estimate from this exercise.
 
+### Four-page preview in 0.7.2
+
+Use the same two-minute observation and decision rules above with **30 new finishers**. Keep this group separate from the three-page version, the price study and any shared ride. The [two screenshot reviews](Commercial.md#a-private-ride-in-the-072-preview) and the 41 automated captures count as zero participants.
+
+Use a separate anonymous tally with permission. The worksheet does not log page views. Count each person once per outcome. Keep **unknown** separate from an observed no. Honour withdrawals and keep no names or quotes.
+
+| Count | Denominator |
+| --- | --- |
+| Earned the first transfer stamp | All starters, including early exits |
+| Opened the preview unaided, saw the private ride, or chose another free ticket | Report each separately over all finishers, including immediate exits |
+| Reached the fourth picture unaided | Also report over independent openers. A left arrow from page one goes straight to page four. Record the pages actually seen. |
+| Explained the offer without hints | All finishers, with a separate breakdown for those who saw page four unaided |
+
+Ask the open questions above first. Then ask “How would this work if a friend joined you?” and “What would happen to your progress?” Tally spontaneous and prompted answers separately. Check each point individually. The full game has eight additional guided tickets, 29 selectable Tokyo services, and private rides requiring a copy per person. Each friend has their own ticket and progress. Demo stamps stay in the demo. Anyone can complete the full set solo. Explain these details only after recording the answers.
+
+If people miss the fourth page, test discovery before changing the offer. If they see it but expect a free guest or a shared stamp, revise the copy and test with fresh riders. A stated wish to bring a friend is distinct from [both friends requesting another ride](SharedSample.md#ask-after-seven-days). Neither supplies purchase evidence.
+
 ## Solo price study
 
 The [0.6.9 reviews](Commercial.md#boarding-together-in-069) proposed a solo test. Keep this new cohort separate from the earlier four-price study. Use the same English-language demo and recruit in one market where participants normally see US dollar prices. Before recruiting, set the same mix of railway enthusiasts and general players across recruitment channels. Use one person per household or friend group. Do not advertise a price or reward a particular answer.

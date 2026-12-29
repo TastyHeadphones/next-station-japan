@@ -2,18 +2,18 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-For both local editions, rehearse **0.7.0 → 0.7.1 → 0.7.0 → 0.7.1** followed by a clean reinstall of 0.7.1. Run the packaged managed code for both the Windows x64 and Apple silicon file sets on the Mac. The [native Windows rides](WindowsQA.md) remain a separate check.
+Both local editions passed **0.7.1 → 0.7.2 → 0.7.1 → 0.7.2** followed by a clean reinstall of 0.7.2. The Mac ran the packaged managed code for both the Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
 
-The 0.7.1 rehearsal passed for the full build and demo. The two reports on this Mac are in `Builds/RelayTest/Verification/Test.json` and `Builds/RelayTest/Verification/Demo.json`. Each report includes both platform file sets. The last column gives the expected journal size for the current catalog.
+The local release scripts write both reports under `Builds/HonedTest/Verification/`. Check `Test.json` for the full game and `Demo.json` for the demo. Each report should cover both platform file sets. The table gives fresh filenames for an independent rerun after copying the packages to `Builds/`.
 
-| Edition | 0.7.0 package folder | 0.7.1 package folder | Report in `Builds/` | Expected entries |
+| Edition | 0.7.1 package folder | 0.7.2 package folder | Rerun report in `Builds/` | Expected entries |
 | --- | --- | --- | --- | --- |
-| Local full | `ArrowTest` | `RelayTest` | `FullUpdate-071.json` | 47 |
-| Offline demo | `ArrowDemo` | `RelayDemo` | `DemoUpdate-071.json` | 14 |
+| Local full | `RelayTest` | `HonedTest` | `FullUpdate-072.json` | 47 |
+| Offline demo | `RelayDemo` | `HonedDemo` | `DemoUpdate-072.json` | 14 |
 
-Both versions should recognize the paper ticket and use writable slot 0. From the update through reinstall, check that the souvenir survives in the local export and simulated remote file. Each final passport should keep three stamps (`stampBits` equal to 7) and nine journeys.
+From update through reinstall, both versions used writable slot 0. The paper ticket survived in the local export and simulated remote file. The fixture adds the ninth journey during rollback. Each final passport kept three stamps (`stampBits` equal to 7) and nine journeys.
 
-The demo’s new [ticket 11 preview](WindowsQA.md#check-the-demo-preview) is a photo sequence. It adds no playable ticket or stamp to the demo journal. Check the preview separately in the player.
+The full journal covers 29 Tokyo services, 16 transfer tickets, the Ōtemachi walk and the paper ticket. The demo includes four services, eight transfer tickets and the same two souvenirs. Its [ticket 11 preview](WindowsQA.md#check-the-demo-preview) grows from three photographs to four in 0.7.2. It adds no playable ticket or stamp. Check the preview separately in the player.
 
 The earlier 0.6.0 fixture includes the stamped paper ticket `@P`. On both platforms in each edition, 0.5.9 preserved the newer synthetic remote file and used local slot 1. On return, 0.6.0 recovered the souvenir and the newly earned Chiyoda stamp in slot 0. The reinstall exported 47 tokens in the full game and 14 in the demo. The reports distinguish the local paper entry from the simulated cloud copy. The [native Mac run](Otemachi.md#reproduce-the-trip) also earned the paper by walking through the gate and riding to Tokyo.
 
@@ -25,14 +25,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/ArrowTest/Packages --current Builds/RelayTest/Packages --report Builds/FullUpdate-071.json
-python3 -B Tools/check_install.py --previous Builds/ArrowDemo/Packages --current Builds/RelayDemo/Packages --report Builds/DemoUpdate-071.json
+python3 -B Tools/check_install.py --previous Builds/RelayTest/Packages --current Builds/HonedTest/Packages --report Builds/FullUpdate-072.json
+python3 -B Tools/check_install.py --previous Builds/RelayDemo/Packages --current Builds/HonedDemo/Packages --report Builds/DemoUpdate-072.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-071.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-072.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.

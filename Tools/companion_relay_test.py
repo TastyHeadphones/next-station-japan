@@ -129,15 +129,43 @@ class RelayTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "signal observation"):
             journey.verify_gap(steps)
 
+    def test_board_gap_needs_both_choices_opposite_sides_and_reciprocal_live_positions(self):
+        phases = [("pair.doors", "", ""), ("gap.signal", "held", "held"),
+                  ("gap.choice", "boarded alone", "waited outside"), ("gap.absent", "hidden", "hidden"),
+                  ("gap.resumed", "pairOutside OnboardWait", "pairOnTrain JoinTrain"),
+                  ("gap.joined", "pairAboard 98.15 -0.28 -0.9 -0.28 -3", "pairAboard 98.15 -0.28 -3 -0.28 -0.9"),
+                  ("pair.aboard", "", "")]
+        steps = {role + "." + phase: {"seconds": i, "value": text}
+                 for i, (phase, h, g) in enumerate(phases) for role, text in (("host", h), ("guest", g))}
+        journey.verify_gap(steps, board_gap=True)
+        with self.assertRaises(RuntimeError):
+            journey.verify_gap(steps)
+        for key, value in (("host.gap.choice", "waited outside"), ("guest.gap.choice", "boarded alone"),
+                           ("host.gap.resumed", "ready"), ("guest.gap.resumed", "pairOutside OnboardWait"),
+                           ("guest.gap.joined", "pairAboard 99.15 -0.28 -3 -0.28 -0.9"),
+                           ("host.gap.joined", "pairAboard 98.15 -0.28 -0.9 -3.98 -3"),
+                           ("host.gap.joined", "pairAboard 98.15 -0.28 -0.9 nan -3"),
+                           ("guest.gap.joined", "pairAboard 98.15 bad"), ("guest.gap.absent", "visible")):
+            with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                journey.verify_gap({**steps, key: {**steps[key], "value": value}}, board_gap=True)
+        for key, seconds in (("host.gap.choice", 0), ("guest.gap.choice", 4), ("guest.gap.joined", 3)):
+            with self.assertRaises(RuntimeError):
+                journey.verify_gap({**steps, key: {**steps[key], "seconds": seconds}}, board_gap=True)
+        for key in ("host.gap.choice", "guest.gap.resumed", "host.gap.joined"):
+            with self.assertRaises(RuntimeError):
+                journey.verify_gap({k: v for k, v in steps.items() if k != key}, board_gap=True)
+
     def test_gap_never_activates_on_a_different_lab(self):
-        for options in ([], ["--case", "platform"], ["--case", "sample"],
-                        ["--case", "companion", "--complete", "--captures", "unused"]):
-            with patch.object(sys, "argv", ["journey", "--exe", "unused", "--gap", *options]), \
-                    patch.object(journey.subprocess, "Popen") as launch, redirect_stderr(io.StringIO()):
-                with self.assertRaises(SystemExit) as error:
-                    journey.main()
-                self.assertEqual(error.exception.code, 2)
-                launch.assert_not_called()
+        for flag in ("--gap", "--board-gap"):
+            for options in ([], ["--case", "platform"], ["--case", "sample"],
+                            ["--case", "companion", "--complete", "--captures", "unused"],
+                            ["--case", "companion", "--board-gap" if flag == "--gap" else "--gap"]):
+                with patch.object(sys, "argv", ["journey", "--exe", "unused", flag, *options]), \
+                        patch.object(journey.subprocess, "Popen") as launch, redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as error:
+                        journey.main()
+                    self.assertEqual(error.exception.code, 2)
+                    launch.assert_not_called()
 
     def test_pinned_guest_and_host_only(self):
         with udp() as host, closing(net.CompanionRelay(host.getsockname()[1])) as relay:
@@ -221,16 +249,19 @@ class RelayTests(unittest.TestCase):
             (data / "Managed").mkdir(parents=True)
             (data / "Managed/Shiosai.NetworkLab.dll").touch()
             out = root / "evidence.json"
-            for enabled in (False, True):
+            for option in (None, "--impaired", "--gap", "--board-gap"):
                 argv = ["journey", "--exe", str(exe), "--case", "companion", "--report", str(out)]
-                if enabled:
-                    argv.append("--impaired")
+                if option:
+                    argv.append(option)
                 with patch.object(sys, "argv", argv), patch.object(journey, "rehearse", return_value={}) as run:
                     journey.main()
                 evidence = json.loads(out.read_text())
-                self.assertEqual(run.call_args.kwargs["relay"] is not None, enabled)
-                self.assertEqual("relay" in evidence, enabled)
-                if enabled:
+                self.assertEqual(run.call_args.kwargs["gap"], option == "--gap")
+                self.assertEqual(run.call_args.kwargs["board_gap"], option == "--board-gap")
+                self.assertEqual(evidence.get("boardingDuringGap"), "host" if option == "--board-gap" else None)
+                self.assertEqual(run.call_args.kwargs["relay"] is not None, bool(option))
+                self.assertEqual("relay" in evidence, bool(option))
+                if option:
                     self.assertEqual(evidence["relay"]["address"], "127.0.0.1")
                     self.assertEqual(evidence["relay"]["dropEvery"], 25)
 

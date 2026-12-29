@@ -1,12 +1,13 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.1
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.2
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
 four Tokyo services and the fictional Shiosai Line. Try the Marunouchi
 Line from 御茶ノ水 Ochanomizu to 淡路町 Awajichō. Look right for the
-stone arch as you cross the Kanda River. The full build adds the
-Shinjuku West Exit walk, Ochanomizu islands, Tokyo Station underground
-transfer, Akasaka-mitsuke islands and tickets 09 to 16.
+stone arch as you cross the Kanda River. The full game has 29 Tokyo
+services and 16 transfer tickets in total, including the eight in this
+demo. Tickets 09 to 16 take you through the Shinjuku West Exit walk,
+Ochanomizu islands, Tokyo Station underground and Akasaka-mitsuke.
 
 Finding your platform at Ōtemachi
 
@@ -27,11 +28,19 @@ until you reach the correct platform edge for your train.
 The ×10 next to the time of day applies to the station clock.
 Countdowns use real seconds. You can take the next train on this ticket.
 
-After your first transfer stamp, open the ticket book with K and select
-Full game preview. Press P or use the button. Turn the pages with the
-arrow keys or shoulder buttons. Back returns to the same eight tickets.
-The three pictures show a journey in the full game. Viewing them leaves
-your stamp collection unchanged.
+Preview a journey with a friend
+
+After earning your first transfer stamp, open Transfer tickets with K.
+Choose Full game preview or press P. Finish any active transfer or
+paper ticket journey first. Turn the pages with the left and right
+arrows or shoulder buttons. Back or Esc returns to your selection.
+
+The first three photos follow ticket 11 from Suidōbashi to Kanda.
+The fourth takes you back to Suidōbashi to see two friends travelling
+together. For a private ride, you and your friend each need a copy of
+the full game. Each of you starts your own ticket and earns your own
+stamps. The demo stays offline and keeps a separate journal. Viewing
+the photos leaves your tickets and stamps unchanged.
 
 One stop with a paper ticket
 

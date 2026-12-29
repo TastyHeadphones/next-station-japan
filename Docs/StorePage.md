@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.1 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.2 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -30,7 +30,7 @@ English copy for the full game, based on the 0.7.1 project. The quoted passages 
 >
 > Take a photo from the platform or through the train window. Your album saves the scene as a postcard on your computer, with the place, line and in-game time printed below it.
 >
-> Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
+> Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. Pick a starting station on any of 29 Tokyo rail services, including subway branches, local trains and rapids. Ride at least one stop and get off to stamp that service in your travel journal.
 >
 > You can complete all sixteen transfer tickets on your own. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
 >
@@ -73,6 +73,14 @@ Use in a launch announcement only once a free demo actually offers this trip and
 > Can you change trains at Ōtemachi using just the signs? Try the free demo. Arrive on one line, find another on foot and take home your first journal stamp. Add Next Station: Japan to your Steam wishlist to follow the full journey.
 
 Start with the demo button on the full game's page. Associate a separate demo App ID, configure its depots and test the actual demo from an account without the base game. A standalone demo page is optional. If used, prepare a demo-specific feature list, survey, marked artwork, trailer and at least five screenshots from the demo itself. [Steam demo setup](https://partner.steamgames.com/doc/store/application/demos)
+
+**Keep the offer clear.** The free offline demo has four Tokyo lines, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) count 12 subway patterns including two branches and 17 national railway patterns. Local and rapid services can share stations. Shiosai is separate.
+
+> The demo keeps its own journal. Your stamps stay in the demo. The full game includes the seaside ride and lets you earn all sixteen transfer stamps in a fresh journal.
+
+The demo uses a [separate local profile](../Assets/Scripts/SteamRides.cs). Check both installation orders on a clean account before publishing this wording.
+
+After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a fourth photo of two passengers back at the starting station. Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its screenshots. Before publishing, confirm the fourth caption matches the actual online offer and each rider’s access requirements. Remove the invitation claim if shared rides do not ship.
 
 ## Publisher worksheet
 

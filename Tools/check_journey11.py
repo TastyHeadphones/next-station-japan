@@ -1,4 +1,4 @@
-"""Check the three localized journey cards in an isolated, silent macOS demo."""
+"""Check the four localized journey cards in an isolated, silent macOS demo."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,7 @@ import tempfile
 import check_mac_window as window
 from check_journey import verify_png, TICKET_LANGUAGES
 
-PHOTOS = ("Local", "Crossing", "Rapid")
+PHOTOS = ("Local", "Crossing", "Rapid", "Together")
 VIEWS = [("selector", 0)] + [(lang + "-" + photo, page)
                             for lang in ("en", *TICKET_LANGUAGES)
                             for page, photo in enumerate(PHOTOS, 1)]
@@ -53,11 +53,11 @@ def verify(work):
         if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
             raise RuntimeError(f"Invalid JPEG {name}")
         sources[name] = hashlib.sha256(data).hexdigest()
-    if len(set(sources.values())) != 3 or len(set(hashes.values())) != len(VIEWS):
+    if len(set(sources.values())) != len(PHOTOS) or len(set(hashes.values())) != len(VIEWS):
         raise RuntimeError("Duplicate photo or capture")
     return {"version": records[-1].split()[-1], "edition": "Offline demo", "renderer": "Metal",
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
-            "localized pages", "keyboard navigation", "Back and Escape", "unchanged trip and journal",
+            "localized pages", "keyboard navigation and wraparound", "Back and Escape", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 
 

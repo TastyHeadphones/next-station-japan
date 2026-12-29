@@ -4,6 +4,9 @@ Shader "Showa/Station and rolling stock"
  {
     _Floor("Terrazzo",2D)="white"{}
     _Tile("Ceramic",2D)="white"{}
+    _Paving("Platform concrete",2D)="white"{}
+    _PavingN("Platform normal",2D)="bump"{}
+    _PavingA("Platform AO roughness metal",2D)="white"{}
     _Concrete("Concrete",2D)="white"{}
     _Steel("Steel",2D)="white"{}
     _Cloth("Moquette",2D)="white"{}
@@ -87,6 +90,7 @@ Shader "Showa/Station and rolling stock"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_Floor); TEXTURE2D(_Tile); TEXTURE2D(_Concrete); TEXTURE2D(_Steel); TEXTURE2D(_Cloth); TEXTURE2D(_Brick);
         TEXTURE2D(_FloorN); TEXTURE2D(_TileN); TEXTURE2D(_ConcreteN); TEXTURE2D(_SteelN); TEXTURE2D(_ClothN); TEXTURE2D(_BrickN);
+        TEXTURE2D(_Paving); TEXTURE2D(_PavingN); TEXTURE2D(_PavingA);
         TEXTURE2D(_FloorA); TEXTURE2D(_TileA); TEXTURE2D(_SteelA);
         TEXTURE2D(_CarriagePrint); TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps); TEXTURE2D(_StationPlan);
         SAMPLER(sampler_Floor);
@@ -96,6 +100,7 @@ Shader "Showa/Station and rolling stock"
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
         float _KandaTunnel,_KandaOrigin,_Riverside;
+        float4 _CanopyA,_CanopyB;
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
@@ -197,6 +202,13 @@ Shader "Showa/Station and rolling stock"
             float bay=max(0,floor(fromEnd/max(layout.y,.1)+.5));
             return abs(fromEnd-bay*layout.y);
         }
+        // Match the precipitation masks used by Weather.shader. The soft
+        // boundary allows for wind under the edge of a platform awning.
+        float shelter(float2 p,float4 roof)
+        {
+            float2 edge=abs(p-roof.xy)-roof.zw;
+            return step(.1,roof.z)*(1-smoothstep(-1.35,.18,max(edge.x,edge.y)));
+        }
         half4 Frag(V i):SV_Target
         {
             float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.p),p=i.p;
@@ -215,6 +227,7 @@ Shader "Showa/Station and rolling stock"
             float3 tangent=float3(0,0,1);
             float gloss=.06,roughness=.55;
             float polishMask=1;
+            float film=0;
             float3 stains=MAP(_Concrete,uv*.274);
             float grit=dot(stains,float3(.31,.55,.14));
             c*=.916+.23*grit;
@@ -283,6 +296,66 @@ Shader "Showa/Station and rolling stock"
                         c*=1+(hash(floor(cell))-.5)*.105*resolved;
                     }
                 }
+            }
+            else if(f==39)
+            {
+                // Cast slabs. Use the physical deck coordinates, independent
+                // of train motion, including the mirrored island mesh.
+                float2 slab=uv/float2(1.2,1.8);
+                float seam=joints(slab,float2(.0035,.0024));
+                float variation=(hash(floor(slab)+.37)-.5)*(1-smoothstep(.05,.42,max(pixel.x,pixel.y)));
+                // The scan covers 2.08 metres. Desaturate the brown sand
+                // while keeping the colour variation in the aggregate.
+                float2 t=uv/2.08;
+                float3 stone=MAP(_Paving,t);
+                float aggregate=dot(stone,float3(.28,.59,.13));
+                float2 arm=float2(1,.78);
+                if(mapped)
+                {
+                    arm=MAP(_PavingA,t).rg;
+                    tangent=MAP(_PavingN,t)*2-1;
+                    tangent.xy*=.77;
+                }
+                float wear=.5;
+                if(_ShowaDetail>=2)
+                {
+                    // Cross the aggregate with a second scale of wear without
+                    // stretching the 1.2 x 1.8 metre expansion joints.
+                    float2 fine=float2(uv.x+uv.y,uv.y-uv.x)*.57+.34;
+                    wear=MAP(_Paving,fine).g;
+                    c*=.80+wear;
+                    float2 edge=frac(slab+.5)-.5;
+                    tangent.xy-=sign(edge)*exp2(-abs(edge)*float2(122,176))*.19*resolved;
+                    if(_ShowaDetail>=3)
+                    {
+                        float2 chip=MAP(_PavingN,fine).rg-.5;
+                        tangent.xy+=float2(chip.x-chip.y,chip.x+chip.y)*.54*resolved;
+                    }
+                }
+                c*=(.19+lerp(aggregate.xxx,stone,.19)*2.63)*(.99+.15*variation)*(1-.47*seam);
+                c*=lerp(.70,1,arm.x);
+                // Wind-blown spray and low spots break up the film before
+                // it reaches the protected middle of the island.
+                if(_Wet>.01 && axis.y>.65)
+                {
+                    float roof=max(shelter(p.xz,_CanopyA),shelter(p.xz,_CanopyB));
+                    if(_Riverside>.5)
+                    {
+                        float2 q=abs(i.relative.xz);
+                        roof=shelter(q,float4(8.26,0,4.86,64));
+                    }
+                    float damp=saturate(_Wet*(1.18-1.05*roof));
+                    float low=MAP(_Paving,uv*float2(.197,.111)+.38).g;
+                    float pool=smoothstep(.49,.84,damp+(.20-low)*1.75+(.20-aggregate)*.64);
+                    film=pool*(1-_Snow)*(1-.83*seam);
+                    c*=1-.28*damp-.18*film;
+                    float frost=smoothstep(.59,.98,damp+(.19-low)*1.6)*_Snow;
+                    c=lerp(c,float3(.72,.77,.81),frost*.75);
+                    tangent.xy*=1-.78*film;
+                }
+                roughness=saturate(lerp(.51+.45*arm.y,.22+.16*arm.y,film)+(.21-wear)*.17);
+                gloss=.035+.21*film;
+                polishMask=film;
             }
             else if(f==12||f==30||f==29)
             {
@@ -488,7 +561,7 @@ Shader "Showa/Station and rolling stock"
             float ao=ambientOcclusion*(.68+.32*saturate(cabin.y*2.4+.35+max(n.y,0)));
             // Contact shadows under the plinths, sales counter, platform edge
             // and seats are present even when screen space occlusion is off.
-            if(f==10 && p.y<.03)
+            if((f==10 || f==39) && p.y<.03)
             {
                 float2 post=float2(abs(deck-detail.x),abs(frac(localZ/5.4+.5)-.5)*5.4);
                 if(stacked)
@@ -534,6 +607,7 @@ Shader "Showa/Station and rolling stock"
             float3 colour=c*response*ao;
             float3 env=lerp(_Haze.rgb,_Zenith.rgb,saturate(r.y*1.8));
             float bright=(gloss+.09*rim)*(1.12-.54*roughness);
+            if(f==39)bright*=.29+.71*film;
             float top=lerp(3.13,2.31,inside);
             float3 hit=p+r*max(0,top-p.y)/max(.04,r.y);
             float strip=lerp(abs(abs(hit.x-centreX)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
@@ -560,6 +634,7 @@ Shader "Showa/Station and rolling stock"
                 }
                 specular=lerp(specular,bounce,inside);
             }
+            if(f==39)specular*=.12+.35*film;
             specular+=pow(saturate(dot(r,sun.direction)),lerp(148,22,roughness))*(1-under)*sun.shadowAttenuation*1.6;
             colour+=bright*(colourTemp*specular+env*(.12+rim*.31)*(1-under))*ao;
             if(_Riverside>.5)
@@ -804,13 +879,14 @@ Shader "Showa/Station and rolling stock"
                 if(f==2 && radial<27)
                     colour=colour*.32+daylight*float3(.068,.081,.093)*smoothstep(-.02,.19,r.y);
             }
-            if(f==10 && n.y>.65 && _ReflectOn>0 && abs(stationY-_ReflectY)<.04)
+            if((f==10 || (f==39 && film>.01)) && n.y>.65 && _ReflectOn>0 && abs(stationY-_ReflectY)<.04)
             {
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                 rc=saturate(rc+tangent.xy*.009+(grit-.36)*.0021);
                 rc.y=1-rc.y;
                 float lod=.56+roughness*2.86;
                 if(_TubeRect.z>0)lod+=.35;
+                if(f==39)lod+=.85;
                 float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,lod).rgb;
                 if(_ShowaDetail>=2)
                 {
@@ -829,6 +905,7 @@ Shader "Showa/Station and rolling stock"
                 }
                 float fresnel=(.112+rim*.41);
                 if(_TubeRect.z>0 && _ShowaDetail>=2)fresnel=.118+rim*.42;
+                if(f==39)fresnel=.065+.39*rim;
                 colour=lerp(colour,refl,fresnel*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }
             if(f==2)colour+=.08*env*(1-under)+(.018+.11*rim)*tube;

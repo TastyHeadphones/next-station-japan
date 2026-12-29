@@ -200,6 +200,11 @@ namespace Shiosai
         {
             if(city==null)return;
             if(CityVisible && city.WaterVisible)city.Reflect(true,city.WaterLevel);
+            // An exposed, dry deck has no mirror layer. Keep the river,
+            // underground transfer halls and rain on outdoor platforms.
+            else if(CityVisible && !Trip.Riding && Trip.Stop.Daylight && sky.Weather!=1 &&
+                Trip.West?.Hall!=true && Trip.Central?.Hall!=true)
+                city.Reflect(false,0);
             else city.Reflect(CityVisible&&!Trip.Riding&&(Trip.Hub!=null?!Trip.Hub.OnStairs:Trip.West!=null?!Trip.West.OnStairs:Trip.Central!=null?!Trip.Central.OnStairs:Trip.Akasaka!=null?Trip.Akasaka.OnPlatform:Trip.Feet.y<.2f),Trip.Feet.y);
             if(InTokyo && Trip.Riding && !ReadingMap)city.ReflectWindows(Trip,visitor?.Body);
         }

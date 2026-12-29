@@ -69,6 +69,7 @@ namespace Shiosai
                 if(arm)Set(key+"A",file+"_arm");
             }
             Maps("Floor","terrazzo_tiles",true);
+            Maps("Paving","concrete_floor",true);
             Maps("Tile","long_white_tiles",true);
             Maps("Concrete","concrete_wall_004",false);
             Maps("Steel","metal_plate",true);

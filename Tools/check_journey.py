@@ -419,15 +419,45 @@ def verify_reunion(steps):
         raise RuntimeError("Expected the next rapid after letting the earlier train pass")
 
 
-def verify_gap(steps):
+def verify_gap(steps, board_gap=False):
+    joined = {}
     for role in ("host", "guest"):
+        host = role == "host"
+        resumed = ("pairOutside OnboardWait" if host else "pairOnTrain JoinTrain") if board_gap else "ready"
         previous = steps.get(role + ".pair.doors", {}).get("seconds")
-        for phase, expected in (("signal", "held"), ("absent", "hidden"), ("resumed", "ready")):
+        for phase, expected in (("signal", "held"), ("absent", "hidden"), ("resumed", resumed)):
             item = steps.get(role + ".gap." + phase, {})
             if (item.get("value") != expected or previous is None or
                     not previous < item.get("seconds", -1) < steps[role + ".pair.aboard"]["seconds"]):
                 raise RuntimeError(f"Missing or unordered {role} signal observation at {phase}")
             previous = item["seconds"]
+        if not board_gap:
+            continue
+        # The controller polls files, so an action and its immediately
+        # preceding check may first be seen in the same polling interval.
+        choice = steps.get(role + ".gap.choice", {})
+        if (choice.get("value") != ("boarded alone" if host else "waited outside") or
+                not steps[role + ".gap.signal"]["seconds"] <= choice.get("seconds", -1)
+                < steps[role + ".gap.absent"]["seconds"]):
+            raise RuntimeError(f"Missing independent {role} decision during interruption")
+        both = steps.get(role + ".gap.joined", {})
+        values = both.get("value", "").split()
+        if (not previous <= both.get("seconds", -1) <= steps[role + ".pair.aboard"]["seconds"]
+                or len(values) != 6 or values[0] != "pairAboard"):
+            raise RuntimeError(f"Missing {role} reunion after independent boarding")
+        try:
+            sample = tuple(map(float, values[1:]))
+        except ValueError as exc:
+            raise RuntimeError(f"Invalid {role} reunion record") from exc
+        if not all(map(math.isfinite, sample)):
+            raise RuntimeError(f"Nonfinite {role} reunion record")
+        joined[role] = sample
+    if board_gap:
+        # Run start, our X/Z and the other passenger's received X/Z.
+        h, g = joined["host"], joined["guest"]
+        if (abs(h[0]-g[0]) > .05 or math.dist(h[1:3], g[3:]) > .02 or math.dist(g[1:3], h[3:]) > .02 or
+                abs(h[1]-g[1]) > .02 or abs(abs(h[1])-.28) > .02 or abs(h[2]-g[2]-2.1) > .02):
+            raise RuntimeError("Independent boarding ended on different services or at incompatible positions")
 
 
 def verify_companion(steps, complete=False, missed=False):
@@ -746,7 +776,9 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False):
+def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False,
+             board_gap=False):
+    gap = gap or board_gap
     complete = complete or missed
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
@@ -781,6 +813,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 flags.append("-nsj-otemachi-pair")
         if gap:
             flags.append("-nsj-signal-gap")
+        if board_gap:
+            flags.append("-nsj-board-gap")
         if missed:
             flags.append("-nsj-missed")
         if case == "shiosai-swap":
@@ -877,7 +911,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                         relay.verify()
                         if gap:
                             relay.verify_interruption()
-                            verify_gap(steps)
+                            verify_gap(steps, board_gap)
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -941,8 +975,11 @@ def main():
                         help="Save silent frames for --case platform (camera) or companion (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
     parser.add_argument("--complete", action="store_true", help="Verify the full two-train companion trial")
-    parser.add_argument("--gap", action="store_true",
-                        help="Interrupt both directions for 5.4 seconds at the open door, then verify recovery")
+    interruption = parser.add_mutually_exclusive_group()
+    interruption.add_argument("--gap", action="store_true",
+                              help="Interrupt both directions for 5.4 seconds while both wait at the open door")
+    interruption.add_argument("--board-gap", action="store_true",
+                              help="Host boards during the interruption, guest joins after fresh positions return")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
@@ -955,9 +992,9 @@ def main():
         parser.error("Lab port must be between 1024 and 65535")
     if args.complete and (args.case != "companion" or not args.captures):
         parser.error("--complete requires the temporary companion player and --captures")
-    if args.gap:
+    if args.gap or args.board_gap:
         if args.complete or args.case != "companion":
-            parser.error("--gap requires the standard --case companion rehearsal")
+            parser.error("--gap and --board-gap require the standard --case companion rehearsal")
         args.impaired = True
     if args.impaired and args.case != "companion":
         parser.error("--impaired requires --case companion")
@@ -975,15 +1012,19 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         relay = CompanionRelay(args.port) if args.impaired else None
-        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete, missed=args.missed, gap=args.gap)
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete,
+                          missed=args.missed, gap=args.gap, board_gap=args.board_gap)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
             report["relay"] = relay.summary()
         if args.missed:
             report["missedDeparture"] = True
+        if args.board_gap:
+            report["boardingDuringGap"] = "host"
         if args.captures:
-            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed, args.gap)
+            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed,
+                                                   args.gap or args.board_gap)
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

@@ -43,7 +43,7 @@ namespace Shiosai
             LoadJournal();
             Show(Page.Tickets);
             Check(journal.Tickets.Length==8 && journal.Export()=="" && !CanPreviewJourney11 &&
-                !PreviewJourney11() && Journey11Page==0,"empty book admitted");
+                !PreviewJourney11() && !PreviewJourney11(4) && Journey11Page==0,"empty book admitted");
             string saved="@T"+journal.Tickets[0].Id;
             PlayerPrefs.SetString(journalKey,saved);
             LoadJournal();
@@ -78,12 +78,14 @@ namespace Shiosai
                 Debug.Log("[WindowTest] Card "+name+" page="+page);
             }
             yield return Shot("selector",0);
-            string[] photos={"Local","Crossing","Rapid"};
+            string[] photos={"Local","Crossing","Rapid","Together"};
+            Check(!PreviewJourney11(-1) && !PreviewJourney11(5) && Journey11Page==0,"invalid page admitted");
             Check(Words.Codes.Length==10,"language count");
             for(int i=0;i<Words.Codes.Length;i++)
             {
                 Text.Choose(i);
-                foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid"})
+                foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid",
+                    "journeyTogether","journeyCopies","social"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 yield return Tap(Key.P);
                 for(int j=0;j<photos.Length;j++)
@@ -94,10 +96,21 @@ namespace Shiosai
                     yield return Shot(Words.Codes[i]+"-"+photos[j],j+1);
                 }
                 yield return Tap(Key.Enter);
+                Unchanged(4);
+                yield return Tap(Key.LeftArrow);
                 Unchanged(3);
                 yield return Tap(Key.LeftArrow);
                 Unchanged(2);
-                if(i==0)Back();
+                if(i==0)
+                {
+                    yield return Tap(Key.LeftArrow);
+                    Unchanged(1);
+                    yield return Tap(Key.LeftArrow);
+                    Unchanged(4);
+                    yield return Tap(Key.RightArrow);
+                    Unchanged(1);
+                    Back();
+                }
                 else yield return Tap(Key.Escape);
                 Unchanged(0);
                 Check(!journeyPhoto,"photo left open");
@@ -108,7 +121,7 @@ namespace Shiosai
             var active=CurrentTicket;
             yield return Tap(Key.P);
             Check(TicketActive && CurrentTicket==active && !CanPreviewJourney11 && !PreviewJourney11() &&
-                Journey11Page==0 && journal.Export()==saved,"active journey changed");
+                !PreviewJourney11(4) && Journey11Page==0 && journal.Export()==saved,"active journey changed");
             PlayerPrefs.DeleteKey(journalKey);
             Debug.Log("[WindowTest] PASS-Journey11 "+Application.version);
             Application.Quit(0);

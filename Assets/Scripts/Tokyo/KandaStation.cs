@@ -69,7 +69,7 @@ namespace Shiosai
         {
             g.Box(x,-.717f,0,9.11f,.942f,208,0x675f56,Cement);
             g.Box(x,-.183f,0,9.58f,.183f,208,0x908a7d,Cement);
-            g.Box(x,-.047f,0,9.6f,.094f,208,0x948e83,Cement);
+            g.Box(x,-.047f,0,9.6f,.094f,208,0x948e83,Paving);
             for(int s=-1;s<=1;s+=2)
             {
                 float outer=x+s*Half;
@@ -248,8 +248,9 @@ namespace Shiosai
             for(int i=0;i<steps;i++)
             {
                 float h=(i+1)*rise;
-                g.Box(x,h*.5f,Z((i+.5f)*tread),2.7f,h,tread,0xa49c89,Cement);
-                g.Box(x,h-.012f,Z((i+.5f)*tread),2.7f,.024f,tread+.01f,0xb6ae9a,Terrazzo);
+                // Leave the last 24 mm to the separate wearing course.
+                g.Box(x,(h-.024f)*.5f,Z((i+.5f)*tread),2.7f,h-.024f,tread,0xa49c89,Cement);
+                g.Box(x,h-.012f,Z((i+.5f)*tread),2.7f,.024f,tread+.01f,0xb6ae9a,Paving);
                 g.Box(x,h-.018f,Z(i*tread+.018f),2.703f,.048f,.077f,0x4e4940,Steel);
                 for(int k=0;k<2;k++)g.Box(x,h+.008f,Z(i*tread+.018f+k*.026f),2.69f,.008f,.013f,0xd5bb83,Grip);
             }
@@ -312,7 +313,7 @@ namespace Shiosai
         {
             float z=76*t;
             g.Box(0,3.877f,z,25.8f,.194f,8,0x77766e,Cement);
-            g.Box(0,3.986f,z,25.8f,.028f,8,0xb5ab96,Terrazzo);
+            g.Box(0,3.986f,z,25.8f,.028f,8,0xb5ab96,Paving);
             // Keep the underside clear for both inner tracks. The overbridge
             // has an open strip of sash lights above its lined timber dado.
             void Wall(float left,float right,float v)

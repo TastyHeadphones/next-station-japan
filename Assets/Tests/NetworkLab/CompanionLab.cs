@@ -326,7 +326,10 @@ namespace Shiosai.NetworkLab
             if(companionViews){Trip.Yaw=Trip.Side>0?-51:51;Trip.Pitch=1;}
             // Wait for an actual scheduled opening, including the next
             // departure if too little time remains to board both people.
-            bool gap=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-signal-gap")>=0;
+            var args=System.Environment.GetCommandLineArgs();
+            bool gap=System.Array.IndexOf(args,"-nsj-signal-gap")>=0;
+            bool boardGap=System.Array.IndexOf(args,"-nsj-board-gap")>=0;
+            Check(!boardGap || gap,"independent boarding requires the relay interruption");
             if(host)
             {
                 yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-(gap?16:11),"shared departure",146);
@@ -339,27 +342,61 @@ namespace Shiosai.NetworkLab
             {
                 var ticket=game.CurrentTicket;
                 var start=Trip.RunStart;
+                var edge=Trip.Feet;
+                var remote=Partner();
+                bool inside=false;
                 // Test a real interruption of the local network. Do not write
                 // to the peer, passenger clock, timetable or motion buffer.
                 bool SameRoom()=>game.Online && game.CompanionStatus==Paired && game.CompanionId==id &&
                     game.PeerCount==1 && game.CurrentTicket==ticket && ticket.Ticket.Ordinal==11 &&
-                    Trip.Shared && Trip.Boarding && Trip.Prompt==Action.Board &&
+                    Trip.Shared && Trip.Boarding && Trip.Index==t.Origin && Trip.Line==t.First &&
                     System.Math.Abs(Trip.RunStart-start)<.05 && game.Silent && !NetworkVoice();
                 bool Held()=>SameRoom() && game.CompanionSignalLost && !game.CompanionVisible &&
                     game.CompanionStatusKey==null && game.CompanionArrival<0 && !game.LetTrainPass &&
                     game.Connection==DepartureCue.None && game.ConnectionTrack==0 && game.CompanionTicket==0 &&
-                    game.TicketPlatform==PlatformCue.Hold && game.CanBoardSeparately && game.SuppressDoorPrompt && game.TicketRiders(11)==1;
-                bool Ready()=>SameRoom() && game.CompanionVisible && !game.CompanionSignalLost &&
+                    game.SuppressDoorPrompt && game.TicketRiders(11)==1 && Trip.Riding==inside &&
+                    (inside ? Trip.Prompt==Action.Leave && ticket.Phase==TransferPhase.RideFirst &&
+                        game.TicketPlatform==PlatformCue.None && !game.CanBoardSeparately :
+                        Trip.Prompt==Action.Board && ticket.Phase==TransferPhase.BoardFirst &&
+                        game.TicketPlatform==PlatformCue.Hold && game.CanBoardSeparately && Trip.Feet==edge);
+                bool Ready()=>SameRoom() && Trip.Prompt==Action.Board && game.CompanionVisible && !game.CompanionSignalLost &&
                     game.TicketRiders(11)==2 && game.CompanionTicket==11 && game.TicketPlatform==PlatformCue.Board &&
                     game.Connection==DepartureCue.Board && !game.CanBoardSeparately && !game.SuppressDoorPrompt;
                 yield return Until(Held,"wait for a new companion position",5);
                 if(companionViews)yield return CompanionView("signal",Page.Ride);
                 Check(Held() && !game.MeetPeer(id),"old marker cannot be used");
                 Mark(role+".gap.signal","held");
+                if(boardGap)
+                {
+                    yield return Until(()=>Marked(other+".gap.signal"),"both riders lost updates",3);
+                    Check(Held(),"choice remains available while disconnected");
+                    if(host)
+                    {
+                        Check(game.CanBoardSeparately && Trip.Use()==Action.Board,"board separately at open door");
+                        inside=true;
+                        Trip.Yaw=Trip.Side*90;
+                    }
+                    else
+                    {
+                        // Face our own open door. No missing position is used
+                        // to steer either camera or place a passenger.
+                        Trip.Yaw=-Trip.Side*90;
+                        yield return Until(()=>Marked("host.gap.choice"),"host made an independent choice",3);
+                    }
+                    yield return Until(Held,"signal still missing after independent choice",2);
+                    Check(!game.MeetPeer(id),"boarding cannot restore stale meeting shortcut");
+                    Mark(role+".gap.choice",host?"boarded alone":"waited outside");
+                }
                 yield return Until(()=>Held() && CompanionGone(id,11),"discard old passenger body",4);
                 if(companionViews)yield return CompanionView("absent",Page.Ride);
                 Check(Held() && CompanionGone(id,11),"no stale body");
                 Mark(role+".gap.absent","hidden");
+                if(boardGap)
+                {
+                    yield return RejoinAtDoor(id,remote,edge,Partner,SameRoom);
+                    yield return Barrier("aboard",true);
+                    yield break;
+                }
                 yield return Until(Ready,"fresh pose on the original service",6);
                 if(companionViews)yield return CompanionView("resumed",Page.Ride);
                 Check(Ready(),"both confirmed at the door");
@@ -382,6 +419,68 @@ namespace Shiosai.NetworkLab
                 game.CurrentTicket.Phase==TransferPhase.RideFirst,"same service");
             Check(TokyoPresence.Valid(game.Network1980,Partner(),game.RailTime),"valid partner service");
             yield return Barrier("aboard",true);
+        }
+
+        // Both observations come from the received pose and rendered body.
+        // Synchronization files only prevent a rider leaving before the other
+        // has observed the split. At Suidobashi the open train sits at Z=0.
+        IEnumerator RejoinAtDoor(int id,Pose previous,Vector3 edge,System.Func<Pose> partner,System.Func<bool> sameRoom)
+        {
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            var door=new Vector3(.28f*Trip.Side,0,Trip.Line.DoorNear(edge.z));
+            var aisle=door+Vector3.forward*2.1f;
+            var ticket=game.CurrentTicket;
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            Check(!previous.riding && previous.ticket==11 &&
+                Mathf.Abs(Trip.Line.DoorNear(previous.feet.z)-door.z)<.01f,"partners began at the same door");
+            bool Live(bool aboard,Vector3 expected)
+            {
+                if(!sameRoom() || !game.CompanionVisible || game.CompanionSignalLost ||
+                    game.TicketRiders(11)!=2 || game.CompanionTicket!=11 || game.CanBoardSeparately)return false;
+                var p=partner();
+                var peer=peers[id];
+                var model=(Commuter)peer.GetType().GetField("Model").GetValue(peer);
+                return p.id==id && RideSession.Newer(p.sequence,previous.sequence) && p.ticket==11 &&
+                    p.riding==aboard && p.seat<0 && TokyoPresence.Valid(game.Network1980,p,game.RailTime) &&
+                    TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),p) &&
+                    Vector3.Distance(p.feet,expected)<.02f && Vector3.Distance(game.World(p),expected)<.02f &&
+                    model!=null && model.Body && model.Body.gameObject.activeInHierarchy &&
+                    Vector3.Distance(model.Body.position,expected)<.02f;
+            }
+            bool Split()=>Live(!host,host?previous.feet:door) && Trip.Riding==host &&
+                (host ? Trip.Feet==door && game.CompanionStatusKey=="pairOutside" &&
+                    game.Connection==DepartureCue.OnboardWait && ticket.MayStepBack(game.Connection) &&
+                    game.SuppressDoorPrompt && game.TicketPlatform==PlatformCue.None :
+                    Trip.Feet==edge && game.CompanionStatusKey=="pairOnTrain" &&
+                    game.Connection==DepartureCue.JoinTrain && Trip.Prompt==Action.Board &&
+                    !game.SuppressDoorPrompt && game.TicketPlatform==PlatformCue.Board);
+            yield return Until(Split,"fresh opposite-side model and door guidance",6);
+            if(companionViews)yield return CompanionView("resumed",Page.Ride);
+            Check(Split(),"still opposite sides at the same open door");
+            Mark(role+".gap.resumed",game.CompanionStatusKey+" "+game.Connection);
+            yield return Until(()=>Marked(other+".gap.resumed"),"both saw the correct side of the door",5);
+            if(host)
+            {
+                Trip.Yaw=0;
+                Trip.Walk(Vector2.up,2.1f);
+                Trip.Yaw=180;
+            }
+            else
+            {
+                // Wait for a second real network update, rather than stepping
+                // into the same physical space as the first passenger.
+                yield return Until(()=>Live(true,aisle) && game.Connection==DepartureCue.JoinTrain,
+                    "host made room in the aisle",5);
+                Check(Trip.Feet==edge && !game.SuppressDoorPrompt && Trip.Use()==Action.Board,"guest joins host");
+            }
+            yield return Until(()=>Live(true,host?door:aisle) && Trip.Riding &&
+                Trip.Feet==(host?aisle:door) && ticket.Phase==TransferPhase.RideFirst &&
+                game.CompanionStatusKey=="pairAboard" && game.Connection==DepartureCue.Together,
+                "both on the original service with distinct live positions",5);
+            var rider=partner();
+            Mark(role+".gap.joined",string.Format(Invariant,"pairAboard {0:F3} {1:F3} {2:F3} {3:F3} {4:F3}",
+                Trip.RunStart,Trip.Feet.x,Trip.Feet.z,rider.feet.x,rider.feet.z));
         }
     }
 }

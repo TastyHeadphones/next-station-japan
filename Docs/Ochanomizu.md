@@ -29,11 +29,13 @@ Choose **Transfer tickets** before starting a stamp journey. Alight at both the 
 
 Complete any of the eight transfer tickets in the offline demo to earn your first transfer stamp. Open **Transfer tickets** with **K**, then choose **Full game preview** or press **P**. If you have a transfer or a paper ticket in progress, finish that journey first.
 
-The three pictures follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. **Back** or **Esc** returns to the same ticket selection. The album leaves your journal unchanged. It grants no trial, extra rides or stamps. Ticket 11 is playable in the full game. The footer describes the full edition. Its 16 transfer tickets include the eight in the demo. The 29 [services](Tokyo1980.md) use compressed journeys. The photos show solo travel. Multiplayer needs separate Steam verification.
+The first three pictures follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. **Back** or **Esc** returns to the same ticket selection. The album leaves your journal unchanged. Stamps stay in the [demo profile](../Assets/Scripts/SteamRides.cs) when you move to the full game. It grants no trial, extra rides or stamps. Ticket 11 is playable in the full game. The footer describes the full edition. Its 16 transfer tickets include the eight in the demo. The 29 [services](Tokyo1980.md) use compressed journeys. The fourth shows a friend waving beside the yellow train. Each player needs a copy of the full game and keeps their own progress. Multiplayer needs separate Steam verification.
 
 ![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
 
-The [three stills](../Assets/Resources/Journey11) came from the offline Mac player in 0.7.0. The screenshot above shows the 0.7.1 demo displaying the middle still. The [Mac preview check](../Tools/check_journey11.py) passed all 31 views at 1920 × 1080, covering the English ticket selector and three pages in each of ten languages.
+![A friend waves from Suidōbashi on page four of the preview](TravelTogether.png)
+
+The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the new [platform finish](Paving.md). The last comes from two local clients in the private test. The [Mac preview check](../Tools/check_journey11.py) passed all 41 views at 1920 × 1080, covering the English ticket selector and four pages in each of ten languages.
 
 ## Reading the photographs
 

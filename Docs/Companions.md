@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.7.1
+## A first trip for two in 0.7.2
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -28,17 +28,28 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 
 ### When the signal pauses
 
-**Companion signal lost** means the game is waiting for your companion’s first position or has gone **1.5 seconds** without a fresh one. If you want to travel together, wait by the door. The train keeps running. The arrow, distance, shared ticket offer, meeting shortcut and your companion’s arrival estimate disappear. A nearby passenger can still be visible until **four seconds** after the last update. Their last position can be out of date.
+**Companion signal lost** means the game is waiting for your companion’s first position or has gone **1.5 seconds** without a fresh one. The arrow, distance, shared ticket offer, meeting shortcut and your companion’s arrival estimate disappear. Their last position can still be visible for up to **four seconds** after the last update. The train keeps running.
 
-![At Suidōbashi the ticket and Ren’s panel say Companion signal lost. The train departs in 27 seconds.](BoardingSignal.png)
+If the last update showed the same ticket, you have two choices at an open door at the start of either leg.
 
-On the same ticket, look for **Board on your own** at the open door. Press **E** or **A** to take the train independently. You stay paired, but your friend might miss this service. To wait, leave the key alone. The choice appears at the start of either leg. If you’re already inside, it also hides the suggestion to step back out there. You can still use the door. Follow your own ticket for scheduled exits and the dotted route through Ōtemachi. If you chose different tickets, your own boarding instructions continue.
+- **Wait together.** Stay on the platform without pressing **E** or **A**. If you both wait, look for **Both on the platform** and **Board train** when the signal returns. Each person still has to board.
+- **Board on your own.** Press **E** or **A** to step inside. You stay paired, but your friend might miss this service. You can still step out through an open door, even while the game hides the suggestion to do so.
 
-When a fresh position arrives and you’re still paired, the guidance returns automatically. Here the same local has **23 seconds** left. Both passengers can see **Both on the platform** and board separately. If the doors have shut, [agree where to meet](#if-one-of-you-misses-the-train). If you were reviewing a shared ticket, choose **View ticket** again before confirming it.
-
-![The same train at Suidōbashi. The arrow returns, Ren is one metre away and the Board train prompt is back.](BoardingResumed.png)
+Your own ticket still shows scheduled exits and the walking route through Ōtemachi. If you chose different tickets, your own boarding instructions continue. Shared directions return automatically with a fresh position while you’re still paired. If you had a shared ticket open for review, choose **View ticket** again before confirming it.
 
 **Reconnecting to the group…** means the connection ended. The game can try twice to rejoin your Steam group. If it times out, continue the trip offline. After reconnecting or changing hosts, [pair again](#consent-and-privacy). The four-second avatar timeout alone never ends a pairing.
+
+### If one of you boarded during the pause
+
+These are the two views at 水道橋 Suidōbashi after a [5.4-second interruption](#boarding-alone-in-072). Aki boarded the yellow local while Ren waited. Both clocks show 23 seconds until departure.
+
+**Inside the train**, Aki sees **Companion on platform** and Ren’s name above the yellow jacket. Aki can stay inside and make room by the door. **Back to platform (optional)** lets Aki step out to wait with Ren instead.
+
+![Aki looks out through the open door at Ren four metres away on the platform.](SplitHost.png)
+
+**On the platform**, Ren sees **同行者はこの列車に乗車中** (“Companion on this train”) and Aki’s name inside the carriage. With the door still open, Ren can press **E** or **A** to board. Check for **On the same train** on both screens. If the doors have shut, [agree where to meet](#if-one-of-you-misses-the-train).
+
+![Ren’s Japanese display offers 乗車する, Board train, with Aki visible inside in a red jacket.](SplitGuest.png)
 
 ### Change at Ōtemachi on ticket 02
 
@@ -130,7 +141,7 @@ The group already exchanges poses to draw avatars. Pairing adds an on-screen aid
 
 The host waits for both passengers’ preferences for the current pair of identities before forwarding live positions, poses, gestures and ticket updates. A mute suppresses incoming chat and voice. A block immediately hides the other passenger locally and clears their old location and ticket from meeting and ticket controls. Live updates between the two passengers stop in both directions once the host receives the block. The other person can see the last pose for up to four seconds after its arrival.
 
-In 0.7.1, unblocking requires a newer position before that passenger can reappear. A duplicate of the last update cannot restore their location, ticket or meeting shortcut. When visibility returns, the two passengers still need to agree to a new pairing.
+Since 0.7.1, unblocking requires a newer position before that passenger can reappear. A duplicate of the last update cannot restore their location, ticket or meeting shortcut. When visibility returns, the two passengers still need to agree to a new pairing.
 
 The host still receives positions and arbitrates seats. Joining a Tokyo session provides the host’s navigation data so the guest can start nearby. It omits the host’s seat, appearance, gestures and ticket. The coastal start needs no host position. Roster membership is still visible. A guest blocking the host leaves the session and a host can remove a blocked guest. To stop sending your location to the host, leave the session.
 
@@ -138,7 +149,7 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.7.1, the [signal tests](../Assets/Tests/EditMode/CompanionSignalTests.cs) check the 1.5-second cutoff, signal recovery, consent withdrawal, ticket mismatch, scheduled exits, onward boarding and preview expiry. The [scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) include a rapid block and unblock with an update in flight. The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check rejoining by either passenger, fresh filters, old replies and pending invitation cooldowns.
+The [signal tests](../Assets/Tests/EditMode/CompanionSignalTests.cs) check the 1.5-second cutoff, signal recovery, consent withdrawal, ticket mismatch, scheduled exits, onward boarding and preview expiry. The [scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) include a rapid block and unblock with an update in flight. The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check rejoining by either passenger, fresh filters, old replies and pending invitation cooldowns.
 
 The [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
@@ -161,9 +172,35 @@ The second pairing reverses the roles. The guest opens 13 and changes to 11 whil
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
 
-### Boarding interruption check in 0.7.1
+### Boarding alone in 0.7.2
 
 Use a fresh [network lab build](../README.md#shared-journey-rehearsal) for the headless check. For the second command, use a Mac desktop with the project’s Unity editor installed. It builds a temporary native player and captures both screens. Both commands disable game audio and Steam. Choose separate free UDP ports and new output paths.
+
+```sh
+python3 -B Tools/check_journey.py --case companion --board-gap --port 28453 \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --report "$NSJ_BUILD_ROOT/SplitHeadless.json"
+python3 -B Tools/check_companion_window.py --board-gap --port 28454 \
+  --report "$NSJ_BUILD_ROOT/SplitWindow.json" \
+  --captures "$NSJ_BUILD_ROOT/SplitViews"
+```
+
+Run `--board-gap` separately from `--gap`, `--sample`, `--complete` and `--missed`. Both interruption checks include the [delay and packet loss test](#testing-network-delay). Once both players reach the same open door on ticket 11, the [relay](../Tools/companion_relay.py) interrupts traffic in both directions for 5.4 seconds.
+
+In the 0.7.2 native Mac run the host boarded alone and the guest waited. Both lost the old marker, then the other passenger’s model. The relay dropped 101 guest-to-host and 133 host-to-guest packets during the interruption. The [players](../Assets/Tests/NetworkLab/CompanionLab.cs) checked the fresh position and the visible model on opposite sides of the door before either moved again.
+
+| Seconds from launch | Aki (host) | Ren (guest) |
+| --- | --- | --- |
+| 104.48 | Saw Ren on the platform and could step back out | Saw Aki inside and could board |
+| 105.22 | Had moved 2.1 m along the aisle | Had boarded through the same door |
+
+Both reported **On the same train** with service timestamp `966.838` and passed by 105.71 seconds. The [report checker](../Tools/check_journey.py) compares the service times and each rider’s position with what the other saw. Look for `"boardingDuringGap": "host"` in `Builds/HonedTest/Verification/Split.json` and the 37 captures in `Builds/HonedTest/Split`.
+
+The [two views at the door](#if-one-of-you-boarded-during-the-pause) came from this run, before the final 0.7.2 paving tint and demo photo refresh. Those later visual edits left gameplay unchanged. The run used scripted passengers over local KCP. Test real Steam invitations, membership and host changes separately with two accounts.
+
+### Boarding interruption check in 0.7.1
+
+In this earlier run **both passengers waited**. The original `--gap` option still rehearses that choice. Use fresh paths and the same lab setup as above.
 
 ```sh
 python3 -B Tools/check_journey.py --case companion --gap --port 28451 \
@@ -174,9 +211,13 @@ python3 -B Tools/check_companion_window.py --gap --port 28452 \
   --captures "$NSJ_BUILD_ROOT/GapViews"
 ```
 
-`--gap` includes the [delay and packet loss test](#testing-network-delay). The [relay](../Tools/companion_relay.py) also interrupts both directions for 5.4 seconds once both riders reach the open door at Suidōbashi. Run this separately from `--sample`, `--complete` and `--missed`. The [two players](../Assets/Tests/NetworkLab/CompanionLab.cs) must each report `signal=held`, `absent=hidden` and `resumed=ready` in order, then board the same train. The test checks that boarding alone remains available until shared guidance returns. It waits and boards both riders together. They keep the pairing, ticket 11 and the original service throughout the gap.
+Each player reported `signal=held`, `absent=hidden` and `resumed=ready` in order. They kept their pairing, ticket 11 and the same service. Neither used **Board on your own**.
 
-The 0.7.1 native Mac run passed. The relay dropped 73 guest-to-host and 95 host-to-guest packets during the interruption. Both players reported restored guidance by 106.41 seconds from launch and boarding by 107.53 seconds. The two [screenshots above](#when-the-signal-pauses) come from the 37 captures under `Builds/RelayTest/Gap`. Their hashes, packet counts and checkpoints are in `Builds/RelayTest/Verification/Gap.json`. This run used scripted passengers and local KCP. Repeat with two Steam accounts to check real membership, disconnection and host changes.
+![At Suidōbashi the ticket and Ren’s panel say Companion signal lost. The train departs in 27 seconds.](BoardingSignal.png)
+
+![The same train has 23 seconds left. The arrow returns, Ren is one metre away and the Board train prompt is back.](BoardingResumed.png)
+
+The 0.7.1 native Mac run passed. The relay dropped 73 guest-to-host and 95 host-to-guest packets during the interruption. Both players reported restored guidance by 106.41 seconds from launch and boarding by 107.53 seconds. The two screenshots come from the 37 captures under `Builds/RelayTest/Gap`. Their hashes, packet counts and checkpoints are in `Builds/RelayTest/Verification/Gap.json`.
 
 ### Missed departure check
 
