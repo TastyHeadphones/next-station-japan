@@ -207,7 +207,7 @@ namespace Shiosai
             // telling them to board while the other panel says to wait.
             if(!run.WrongWay && !Trip.Riding && Connection==DepartureCue.WaitHere)
             {
-                action=L("pairHold");
+                action=L(LetTrainPass?"pairPass":"pairHold");
                 target="";
                 detail=Route(l)+"   →   "+Towards(l,0,run.NextDirection);
             }

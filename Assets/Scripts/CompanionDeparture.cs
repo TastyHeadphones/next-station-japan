@@ -66,18 +66,36 @@ namespace Shiosai
         // This is the other train's arrival at the change, not the time
         // needed to alight or walk. Keep the timestamp of the actual run
         // even when a later train is already boarding at the origin.
-        public static int ArrivalSeconds(TokyoTrip trip,TransferRun run,Pose peer)
+        static double? ArrivalAt(TokyoTrip trip,TransferRun run,Pose peer)
         {
-            if(Read(trip,run,peer)!=WaitHere)return -1;
+            if(Read(trip,run,peer)!=WaitHere)return null;
             var route=run.Ticket;
             if(Locate(route,peer,trip.SyncSeconds)!=Where.FirstTrain || peer.stop==route.FirstHub)
-                return -1;
+                return null;
             double arrival=peer.arrival;
             int sign=route.FirstDirection;
             for(int i=peer.stop;i!=route.FirstHub;i+=sign)
                 arrival+=route.First.Timetable.Duration(i,sign);
-            double remaining=arrival-trip.SyncSeconds;
-            return remaining>0?(int)Math.Ceiling(remaining):-1;
+            return arrival>trip.SyncSeconds?arrival:null;
+        }
+
+        public static int ArrivalSeconds(TokyoTrip trip,TransferRun run,Pose peer)
+        {
+            var arrival=ArrivalAt(trip,run,peer);
+            return arrival.HasValue?(int)Math.Ceiling(arrival.Value-trip.SyncSeconds):-1;
+        }
+
+        public static bool LetTrainPass(TokyoTrip trip,TransferRun run,Pose peer)
+        {
+            var arrival=ArrivalAt(trip,run,peer);
+            if(!arrival.HasValue)return false;
+            // On the platform RunStart names the last arrival. Once it leaves,
+            // the next train will still spend a full dwell at this stop.
+            double departure=trip.RunStart+trip.Dwell;
+            if(trip.Moving)departure+=trip.Line.Timetable.Interval;
+            // Never infer walking time. Compare the two scheduled instants
+            // directly and leave near ties to the ordinary wait cue.
+            return arrival.Value>departure+.5;
         }
 
         public static DepartureCue Read(TokyoTrip trip,TransferRun run,Pose peer)
@@ -141,6 +159,8 @@ namespace Shiosai
             CompanionDeparture.Read(Trip,CurrentTicket,pose):None;
         public int CompanionArrival=>ConnectionPeer(out var pose)?
             CompanionDeparture.ArrivalSeconds(Trip,CurrentTicket,pose):-1;
+        public bool LetTrainPass=>ConnectionPeer(out var pose) &&
+            CompanionDeparture.LetTrainPass(Trip,CurrentTicket,pose);
 
         static int OnwardTrack(TransferTicket t)=>
             InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection);

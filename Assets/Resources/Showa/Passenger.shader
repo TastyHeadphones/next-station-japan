@@ -84,6 +84,9 @@ Shader "Showa/Passenger"
             TEXTURE2D(_Paper); SAMPLER(sampler_Paper);
             TEXTURE2D(_Cards); SAMPLER(sampler_Cards);
             TEXTURE2D(_Faces); SAMPLER(sampler_Faces);
+            TEXTURE2D(_DeckTubes); SAMPLER(sampler_DeckTubes);
+            float4x4 _DeckSpace;
+            float4 _DeckUV,_DeckExtent;
             float _PassengerInside,_Day,_ShowaDetail;
             float4 _Haze;
             struct V
@@ -232,6 +235,35 @@ Shader "Showa/Passenger"
                 float3 key=normalize(float3(.61,.83,.66));
                 float3 fill=normalize(float3(-.93,.38,.32));
                 float3 side=normalize(float3(-.54,.73,-.93));
+                // Sample the same local fluorescent sources as the platform.
+                // Fade at the edge of the slab and above the stair opening.
+                // Inside the train and in portraits retain their own lighting.
+                float deckMix=0;
+                float3 room=0;
+                if(_DeckExtent.x>0 && _ShowaDetail>=1 && _Studio<.5)
+                {
+                    float3 at=mul(_DeckSpace,float4(i.world,1)).xyz;
+                    if(abs(at.x-_DeckExtent.z)<abs(at.x))at.x-=_DeckExtent.z;
+                    float2 edge=_DeckExtent.xy-abs(at.xz);
+                    deckMix=smoothstep(-.08,.44,min(edge.x,edge.y))*
+                        (1-smoothstep(2.12,_DeckExtent.w,at.y))*smoothstep(-.28,0,at.y);
+                    if(deckMix>0)
+                    {
+                        float2 uv=(at.xz-_DeckUV.xy)*_DeckUV.zw;
+                        float4 field=SAMPLE_TEXTURE2D_LOD(_DeckTubes,sampler_DeckTubes,uv,0);
+                        float2 tilt=clamp((field.gb*2-field.rr)/max(.045,field.r),-.85,.85);
+                        float3 tube=normalize(float3(tilt.x,lerp(.91,.53,saturate(.56*at.y)),tilt.y));
+                        float3 direction=mul(tube,(float3x3)_DeckSpace);
+                        key=normalize(lerp(key,direction,deckMix));
+                        float incidence=saturate((dot(n,direction)+.28)/1.28);
+                        float strength=min(field.r,.73);
+                        // Warm bounce from terrazzo, cooler skylight from the
+                        // enamel walls. A broad highlight rolls over the coat.
+                        float3 bounce=lerp(float3(.30,.233,.195),float3(.22,.279,.30),n.y*.5+.5);
+                        room=bounce+float3(.941,1.016,.978)*strength*(.64+1.81*incidence);
+                        room+=float3(.082,.087,.09)*saturate(at.y*.61);
+                    }
+                }
                 float k=dot(n,key);
                 float wrap=skin?.31:.10;
                 float diffuse=saturate((k+wrap)/(1+wrap));
@@ -251,7 +283,7 @@ Shader "Showa/Passenger"
                 {
                     Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                     float3 exterior=ambient*(.31+.92*_Day)+sun.color*(saturate(dot(n,sun.direction))*sun.shadowAttenuation);
-                    light=lerp(exterior,fluorescent,_PassengerInside);
+                    light=lerp(lerp(exterior,fluorescent,_PassengerInside),room,deckMix);
                     #if defined(_SCREEN_SPACE_OCCLUSION)
                     occlusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     #endif

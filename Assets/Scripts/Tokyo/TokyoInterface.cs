@@ -170,6 +170,19 @@ namespace Shiosai
             var act=t.Prompt;
             string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;
             if(act==Action.Board && OfferingWalk)prompt=L("paperSkip");
+            if(act is Action.Board or Action.Leave && SuppressDoorPrompt)
+            {
+                // When the earlier train actually opens, keep the reason
+                // for waiting next to the doorway, without an action key.
+                if(act==Action.Board && LetTrainPass)
+                {
+                    float x=width*.5f-184,y=height-158;
+                    Box(x,y,368,56,Charcoal,.95f,5);
+                    Box(x,y+7,5,42,Trip.Line.Colour);
+                    Center(L("pairHold"),x+10,y,348,56,19,Brass);
+                }
+                prompt=null;
+            }
             if(prompt!=null && !(Fare?.Phase==CounterJourney.Step.Stamped && reveal>Time.unscaledTime && act==Action.Board))
             {
                 float x=width*.5f-144,y=height-158;
@@ -182,6 +195,18 @@ namespace Shiosai
             else if(!t.Moving && t.Remaining<5)Banner(L("closing"));
             else if(t.Riding && t.Moving && t.Remaining<9)Banner(string.Format(L("arrival"),Call(t.Next)));
             else if(t.Riding && t.Moving && t.Time<t.Dwell+7)Banner(string.Format(L("depart"),Call(t.Next)));
+        }
+
+        // A door is still usable if the player chooses to travel separately.
+        // Only replace a context hint while both passengers share the ticket.
+        public bool SuppressDoorPrompt=>Trip!=null && TicketActive &&
+            ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection);
+
+        public static bool ConflictingDoorHint(Action action,TransferPhase phase,DepartureCue cue)
+        {
+            if(action==Action.Board)return cue==DepartureCue.WaitHere;
+            return action==Action.Leave && phase is TransferPhase.RideFirst or TransferPhase.RideSecond &&
+                cue is DepartureCue.Regroup or DepartureCue.Together or DepartureCue.OnboardWait;
         }
 
         void SelectLine(TokyoLine l)

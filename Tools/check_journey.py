@@ -96,6 +96,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
     if missed:
         for role, codes in WAIT_LANGUAGES.items():
             expected.update(f"wait-{code}-{role}.png" for code in codes[1:])
+        expected.update(("pass-host.png", "ready-host.png"))
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
@@ -389,6 +390,23 @@ def verify_reunion(steps):
         raise RuntimeError("Onward service must follow both local trains")
     if abs(rapid[0] - rapid[1]) > .01:
         raise RuntimeError("Different onward services")
+    ordered("host.split.waiting", "host.split.skipped", "host.split.rapidInterval", "host.split.pass",
+            "host.split.clear", "guest.finish.local", "host.finish.crossing", "host.split.readyService",
+            "host.split.ready", "rapid.open")
+    ordered("guest.finish.crossing", "host.split.ready")
+    for phase, expected in (("pass", "WaitHere track=4 board=hidden pass=1"),
+                            ("clear", "WaitHere track=4 moving=1 pass=0"),
+                            ("ready", "Board track=4 board=shown pass=0")):
+        if value("host", phase) != expected:
+            raise RuntimeError(f"Inconsistent rapid guidance at {phase}")
+    skipped = number("host", "skipped")
+    ready = number("host", "readyService")
+    rapid_interval = number("host", "rapidInterval")
+    # Ochanomizu has a 31-second dwell. The guest arrives after that
+    # window, then the pair board the very next rapid together.
+    if (not following < skipped or not skipped + 31 < following + end[1] < ready or
+            rapid_interval <= 0 or abs(ready-skipped-rapid_interval) > .01 or abs(ready-rapid[0]) > .01):
+        raise RuntimeError("Expected the next rapid after letting the earlier train pass")
 
 
 def verify_companion(steps, complete=False, missed=False):

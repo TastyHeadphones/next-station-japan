@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.2 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.3 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,25 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Two open doors in 0.6.3
+
+agy and Claude reviewed the same seven screenshots independently. The brief and both responses are in `Builds/SignalTest/Reviews/`. Neither reviewer played the game. These are observations about the pictures. There are still no buyer results.
+
+- **Both understood the decision.** They would wait at [the first open door](LetItPass.jpg) and board at [the second](BoardNow.jpg). agy preferred the first as a pitch for shared travel. Claude preferred the later view from inside the train, where the game confirms they are together. A sequence can show all three.
+- **They still had questions.** agy could not tell whether the passenger six metres away was Ren or whether Ren was aboard. Claude queried the accelerated station clock and the two frames showing the same time to departure. Both doors were photographed about two seconds into separate 31-second stops. The rapid services were 125.562 real seconds apart. At the second door Ren was on the platform. The [local test](Companions.md#missed-departure-check) checked two subsequent boardings and two independent stamps.
+- **Keep the close-up out of the store lead.** Claude preferred the earlier neck and skin shading. agy found the images so similar that a duplicate was a possibility. [Eight matched pairs](Otemachi.md#light-on-commuters) confirm the new material response. They do not show that people prefer it.
+- **Two purchases remain a risk.** The current free solo demo may satisfy casual explorers without giving friends a reason to spend $19.98 or $25.98 as a pair at the illustrative US prices. Both reviewers suggested testing a shared sample. Neither saw a case for a subscription now.
+
+#### A private test of a shared sample
+
+Keep the four-line solo demo for now. Narrowing its routes and adding online travel at the same time would make it difficult to tell which change mattered. First clear the [real Steam acceptance checks](Launch.md#required-acceptance-checks-before-advertising-multiplayer) and run the [reunion pilot](Reunion.md) on separate machines. If people cannot reconnect unaided or a privacy issue remains, fix that first.
+
+For a later, separately authorized free study, freeze the price description and the four lines in both groups. Randomize consenting pairs once. Give each person the same Ōtemachi journey. In one group each passenger travels alone. In the other group the two friends may take that journey together. This limited shared demo is a proposed experiment. It is absent from the distributed demo. Keep solo testers outside this comparison.
+
+Before recruitment define a worthwhile increase, sample size and cutoff. Count the share of assigned pairs in which both privately request another journey after a week. Retain nonstarts and failed joins in the denominator. Record whether one person declined and whether either player was unable to join. If the shared arm misses the agreed lift or has unresolved failures, retain the current demo. A voluntary response cannot establish either a wishlist or a paid purchase.
+
+Claude proposed mutual wishlisting. Use that outcome only if measurable with permission. agy proposed a 25% relative lift in conversion over 14 days with no increase in refunds. Treat that as a hypothesis for a separate [buyer-pair study](StudyReview.md#separate-buyer-pair-study) with authorized sales records. Require enough extra retained contribution per assigned pair to cover support and development. Never count two seats as two independent observations.
 
 ### Track 4 in 0.6.2
 

@@ -13,6 +13,19 @@ namespace Shiosai
         readonly Material finish;
         readonly ShowaMesh g;
         readonly List<Texture2D> floorMaps=new();
+        readonly Dictionary<Deck,(Transform anchor,Texture2D lamps,Vector4 bounds)> passengerLights=new();
+
+        // The two Marunouchi platforms have identical rows of ceiling tubes.
+        // Both can use the same texture, offset by their centre separation.
+        void LightPassengers(Deck deck)
+        {
+            var field=passengerLights[deck];
+            float other=deck.Pair?Vector3.Dot(Find("M",-deck.Direction).Origin-deck.Origin,deck.Right):0;
+            Shader.SetGlobalTexture("_DeckTubes",field.lamps);
+            Shader.SetGlobalVector("_DeckUV",field.bounds);
+            Shader.SetGlobalMatrix("_DeckSpace",field.anchor.worldToLocalMatrix);
+            Shader.SetGlobalVector("_DeckExtent",new Vector4(deck.Width*.5f,deck.Half,other,deck.Height));
+        }
         readonly List<(Vector3 centre,Vector3 half)> signs=new();
 
         // Store the horizontal footprint at construction. The platform can
@@ -55,8 +68,15 @@ namespace Shiosai
             Concourse(2);
         }
 
+        public static void ClearPassengerLights()
+        {
+            Shader.SetGlobalVector("_DeckExtent",Vector4.zero);
+            Shader.SetGlobalTexture("_DeckTubes",null);
+        }
+
         public void Dispose()
         {
+            ClearPassengerLights();
             foreach(var texture in floorMaps)Object.Destroy(texture);
             Object.Destroy(finish);
         }
@@ -67,6 +87,7 @@ namespace Shiosai
             int side=deck.Pair?-sign:sign;
             Body.localRotation=Quaternion.Euler(0,-deck.Yaw,0);
             Body.localPosition=new Vector3(side*deck.Mid,0,distance)-Body.localRotation*deck.Origin;
+            LightPassengers(deck);
             for(int i=0;i<beltSteps.Count;i++)
             {
                 float s=Mathf.Repeat(i*.32f+(float)(clock*.48%Run),Run);
@@ -404,7 +425,9 @@ namespace Shiosai
             }
             var mesh=g.Bake("ホーム",parent);
             floorMaps.Add(shade.Apply(mesh));
-            floorMaps.Add(lighting.Apply(mesh));
+            var field=lighting.Apply(mesh);
+            floorMaps.Add(field);
+            passengerLights.Add(d,(mesh,field,lighting.Bounds));
         }
     }
 }

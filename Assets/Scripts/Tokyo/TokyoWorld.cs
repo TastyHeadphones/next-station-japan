@@ -131,6 +131,7 @@ namespace Shiosai
             if(lineRoot)lineRoot.gameObject.SetActive(!onIsland);
             if(onIsland)
             {
+                OtemachiStructure.ClearPassengerLights();
                 // The whole two-level station is independent of the active
                 // timetable. Keep the last line cached until boarding.
                 if(complex!=null)complex.Body.gameObject.SetActive(false);
@@ -213,6 +214,7 @@ namespace Shiosai
                 complex.Serve(here && !trip.Riding?trip.Hub.Position:null,clock,WindowTime);
                 crowd??=new OtemachiCrowd(root,skin);
             }
+            else OtemachiStructure.ClearPassengerLights();
             if(complex!=null)complex.Body.gameObject.SetActive(visible);
             bool showOpposite=trip.OtemachiInView || here && Mathf.Abs(distance)<150 && !trip.Moving;
             if(inCentral || here && !trip.Riding || inWest && line.Code=="M")showOpposite=true;

@@ -163,7 +163,19 @@ function needed(cost,margin){
 }
 // Null ties the refunded share of dollars to the reversed share of units.
 function refundRate(p){return p.refundValue??p.returns}
+// All modeled orders are paid, and a reversal returns the full checkout
+// amount. Different prices can separate the two rates only inside (0,100).
+function refundConflict(p){
+    const dollars=refundRate(p);
+    if((p.returns===100)!==(dollars===100))
+        return 'For full reversals, 100% of orders and 100% of sales must go together. Reconcile the rates or link them.';
+    if((p.returns===0)!==(dollars===0))
+        return 'For full reversals, zero orders reversed requires zero sales refunded and vice versa. Reconcile the rates or link them.';
+    return '';
+}
 function base(p){
+    const issue=refundConflict(p);
+    if(issue)throw new RangeError(issue);
     const paid=p.price*p.regional/100*(1-p.discount/100);
     const retained=1-p.returns/100;
     const refunded=refundRate(p)/100;
@@ -424,7 +436,7 @@ function paidControls(){
 }
 function controls(){
     const notes={
-        game:'Reversed orders reduce the owner count. Refunded sales are the share of gross dollars returned. Unlink the rates when refunded orders had a different average price.',
+        game:'Use full reversals of paid orders. Unlink the rates when refunded orders had a different average price. At 0% or 100%, both rates must match.',
         shared:'Regional list is the unit-weighted local price converted to USD, before discounts. Enter effective tax as a fraction of collections after reversals.',
         costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
         demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
@@ -645,6 +657,10 @@ function draw(){
     const linked=el('linkRefunds').checked;
     el('refundValue').disabled=linked;
     if(linked)el('refundValue').value=el('returns').value;
+    // Native validity also prevents changing tabs with contradictory inputs.
+    const returns=el('returns').valueAsNumber,refundValue=el('refundValue').valueAsNumber;
+    el('refundValue').setCustomValidity(!linked && returns>=0 && returns<=100 && refundValue>=0 && refundValue<=100?
+        refundConflict({returns,refundValue}):'');
     const invalid=el('controls').querySelector('input:invalid');
     el('problem').hidden=!invalid;el('csv').disabled=!!invalid;
     if(invalid){

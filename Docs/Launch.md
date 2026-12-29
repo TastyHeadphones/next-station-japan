@@ -1,4 +1,4 @@
-# Next Station Japan 0.6.2 · Publisher checklist
+# Next Station Japan 0.6.3 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -16,26 +16,26 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/TrackTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/TrackDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/SignalTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/SignalDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
-| 0.6.2 local gallery and packages | `Builds/TrackTest/Review.html` |
-| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/TrackTest/Presets/index.html` |
-| Missed train, both players | [Route](Companions.md#if-one-of-you-misses-the-train) and `Builds/TrackTest/Verification/Reunion.json` |
+| 0.6.3 local gallery and packages | `Builds/SignalTest/Review.html` |
+| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/SignalTest/Presets/index.html` |
+| Missed train, both players | [Route](Companions.md#if-one-of-you-misses-the-train) and `Builds/SignalTest/Verification/Reunion.json` |
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/TrackTest/WindowsQA/` or `Builds/TrackDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SignalTest/WindowsQA/` or `Builds/SignalDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
-| 0.6.2 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/TrackTest/Verification/Test.json` and `Demo.json` |
+| 0.6.3 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/SignalTest/Verification/Test.json` and `Demo.json` |
 | Price comparison and spending decision | [Guide](PriceDecision.md) and [worksheet](../Tools/Revenue.html#paid) |
 | 0.5.6 silent passenger film, 24 seconds | `Builds/StrideTest/Passengers.mp4` |
 | 0.5.5 silent window preview, 25 seconds | `Builds/WindowTest/Windows.mp4` |
-| 0.6.2 independent review files | `Builds/TrackTest/Reviews/agy.md` and `Builds/TrackTest/Reviews/Claude.md` |
-| Unity reports, silent startup and local network checks | `Builds/TrackTest/Verification/` |
+| 0.6.3 independent review files | `Builds/SignalTest/Reviews/agy.md` and `Builds/SignalTest/Reviews/Claude.md` |
+| Unity reports, silent startup and local network checks | `Builds/SignalTest/Verification/` |
 | End-of-demo study | [Extra routes](../Tools/NextTrip.html#routes) or [Yamanote in the rain](../Tools/NextTrip.html#weather) and the [study instructions](Commercial.md#window-review-for-055) |
 | 0.5.4 silent transfer preview, 20 seconds | `Builds/AkasakaTest/Akasaka.mp4` |
 | Offline pilot after the first demo stamp | [Two floors](../Tools/NextTrip.html#walk) or [Extra services](../Tools/NextTrip.html#rail) and [study instructions](Commercial.md#akasaka-mitsuke-review-for-054) |
@@ -77,13 +77,16 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
+- The [passenger lighting comparison](Otemachi.md#light-on-commuters) covers eight matched pairs across four platforms. Camera positions, commuter numbers and viewing directions match. Look at the faces and jackets while moving the divider in the local gallery.
+- The [price calculator](PriceDecision.md) now prevents contradictory zero and full refund rates. Its tests use made-up examples. No one paid for this trial.
+
 - The [river comparison](Ochanomizu.md#compare-the-river-platform) uses matching camera settings in 0.6.1 and 0.6.2. A separate [track lookup test](../Assets/Tests/EditMode/InterchangeTrackTests.cs) checks every ticket against the numbers used by the station signs.
-- In the [missed-departure rehearsal](Companions.md#missed-departure-check), two scripted players caught consecutive locals, waited at Ochanomizu and took the same rapid to Kanda. The local gallery shows 18 pairs of frames, a ticket, both sides of the wait and Graphics in all ten languages.
-- The separate Mac window trial restored 1280 × 720 after timeout and cancellation. Applying 1024 × 576, a 74° field of view and the new crowd level survived a restart. See `Builds/TrackTest/Verification/Graphics.log`. The other players and build jobs were running concurrently. Frame rates in these captures are unsuitable for hardware recommendations.
+- In the [missed-departure rehearsal](Companions.md#missed-departure-check), two scripted players caught consecutive locals, waited at Ochanomizu and took the same rapid to Kanda. The first rapid opened at Aki’s door with a wait instruction. The next opened with a boarding instruction once Ren joined Aki. The local gallery shows both decisions, 18 pairs of frames, a ticket, both sides of the wait and Graphics in all ten languages.
+- The separate Mac window trial restored 1280 × 720 after timeout and cancellation. Applying 1024 × 576, a 70° field of view and the new crowd level survived a restart. See `Builds/SignalTest/Verification/Graphics.log`. The other players and build jobs were running concurrently. Frame rates in these captures are unsuitable for hardware recommendations.
 - The 0.6.0 [counter test](Otemachi.md#reproduce-the-trip) captured 22 native frames across two offline Mac launches. The ticket gained a notch through the gate and reappeared in the journal after restart. Rolling back and upgrading again [preserved the souvenir](InstallRehearsal.md) in both synthetic journals.
 - Six [boarding tests](../Assets/Tests/EditMode/CompanionDoorTests.cs) exercise joining a moving companion at the same door across all 16 transfer starts. [Package verification](SteamDeployment.md#check-the-first-journey-instructions) now catches an out-of-date guide even when the ZIP and content match.
 
-- Unity 6000.7.0f1 passed **588 Edit Mode and 43 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view. New [passenger checks](Motion.md) cover shoes on the treads, clearance under transfer signs, running at full speed, seated posture and the folded paper. The [visibility tests](Companions.md#visibility-and-blocking) check that one block stops the host from forwarding new poses either way.
+- Unity 6000.7.0f1 passed **604 Edit Mode and 45 Play Mode tests**. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. One Play Mode test walks against a pillar at Ōtemachi and verifies the return to a clear third-person view. New [passenger checks](Motion.md) cover shoes on the treads, clearance under transfer signs, running at full speed, seated posture and the folded paper. The [visibility tests](Companions.md#visibility-and-blocking) check that one block stops the host from forwarding new poses either way.
 - The [window checks](Glass.md) covered all four reflection levels and every car on three services in rain or snow. In the three-player rehearsal, blocking the reader hid both the avatar and the paper guide. The guest restored them and saw them return to the platform layer in Tokyo.
 - Thirteen [arrival tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) cover delayed Steam lobby membership, a changed owner or room, duplicate identities, exclusions and timeouts. Real Steam callbacks and reconnects still need verification. Fifteen [first connection tests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) cover a delayed owner and a change of host before admission. Check the 12-second wait, cancellation and a single switch to a different host in a live room using protocol 17.
 - The [pocket guide](Passengers.md) shows the current Tokyo line first and three other lines available in that edition. Tests checked every line in both editions. A virtual keyboard and controller exercised opening, releasing, pausing and standing up. In the local three-player ride the guest saw the host raise and fold the Marunouchi guide while staying seated. Use matching 0.5.6 players with **protocol 17** for all shared rides.
@@ -116,9 +119,11 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 - The 0.4.6 gallery includes Ōchanomizu renders from one paused viewpoint. The Graphics Play Mode test exercised all four quality levels, then previewed a 78° field of view, zero sway and +0.3 EV. Leaving without applying restored the previous settings and the same passenger remained on the platform. Repeat on a physical controller and verify display changes on Windows.
 - The Steam game, Steam demo and Playtest used separate synthetic IDs in isolated directories. Both desktop players for each edition built with zero errors and zero warnings. The packaging tool checked startup scenes, assemblies and streamed textures. It checked the layout and format of [19 native Windows files](SteamDeployment.md#windows-x64-native-files) per edition. It compared ZIP entries to depot files, including digests and executable bits. Automated tests rejected candidates that diverged from the reviewed preview. The tool checked the source fingerprint and fresh test reports before creating a Windows preview for each edition. No SteamCMD calls, uploads, publisher account changes or real billing occurred. These test builds are excluded from the playable packages.
 - The revenue, pair observation, demo study and subscription pages passed offline browser scenarios at 320, 375, 860 and 1280 pixels. Review the [refund mix and final-term calculations](Commercial.md#what-demand-must-support) using actual costs before deciding on a price. The subscription simulation keeps a cancelled payment pending until the result is known and tracks renewal separately from a charge reversal.
-- The local tools passed **62 packaging tests, 11 capacity tests, 9 loopback relay tests, 11 missed-connection checks, 6 installer checks and 22 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
+- The local tools passed **62 packaging tests, 11 capacity tests, 9 loopback relay tests, 12 missed-connection checks, 6 installer checks, 5 floor image checks and 22 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds six for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+The [0.6.3 reviews](Commercial.md#two-open-doors-in-063) agree about which rapid to take. Neither reviewer chose the new commuter close-up for the store. Both questioned asking two friends to purchase without a chance to play together first. Keep the offline demo and test the [shared sample proposal](Commercial.md#a-private-test-of-a-shared-sample) privately after live networking and safety checks pass.
 
 The [track 4 reviews](Commercial.md#track-4-in-062) identified track 4 and each clock correctly from the screenshots. Both picked the daytime island scene and flagged the temptation to board a rapid before a friend arrives. Include this situation in the [pair pilot](Reunion.md).
 

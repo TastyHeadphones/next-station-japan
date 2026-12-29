@@ -9,6 +9,8 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 3. Enter an audience size under **Future wishlisters**. The stress test divides the required gross orders for break-even or your surplus goal by that audience size. If the required conversion exceeds 100%, it shows the minimum number of other orders needed even if every wishlister bought once. No purchase rate is assumed.
 4. Use [Playtest](../Tools/Playtest.html) for hypothetical intent, demo results and launch wishlist scenarios. Keep its prespecified comparison intact. Neither that study, store visits, clicks, wishlists nor a reviewer recommendation supplies paid orders.
 
+**Check refund rates before changing tabs.** The model assumes every order was paid and every reversed order was refunded in full. For example, reversing all 20,000 orders leaves zero receipts. If either the unit rate or the dollar rate is 0% or 100%, both must match that endpoint. Between those endpoints they can differ when prices vary. Use unrounded rates from the same reporting window or relink them for an equal-price scenario.
+
 ## Would the next expense pay for itself?
 
 Use **Next spend** in [Paid evidence](../Tools/Revenue.html#paid) to test one optional expense at a time. Separate this decision from recovering the full game budget. Cash already spent cannot be recovered by cancelling the proposal. Owner time remains part of the full economic test. Exclude both from the proposed cash outlay. If an expense is already in the launch budget, isolate it first and count it once in any later project forecast.

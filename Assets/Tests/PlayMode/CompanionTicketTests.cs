@@ -205,6 +205,64 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator LetTrainPassRequiresFreshConsentOnTrackFour()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            Setup();
+            try
+            {
+                var t=routes[10];
+                var clock=t.First.Timetable;
+                double follower=clock.Offset(t.Origin,t.FirstDirection);
+                double leader=follower-clock.Interval;
+                Field("railEpoch").SetValue(game,leader+5-game.Clock);
+                Assert.IsTrue(game.StartTicket(11));
+                var trip=game.Trip;
+                var run=game.CurrentTicket;
+                Assert.AreEqual(Action.Board,trip.Use());
+                run.Observe(trip);
+                trip.SyncTo(leader+clock.Duration(t.Origin,t.FirstDirection)+4);
+                run.Observe(trip);
+                Assert.AreEqual(Action.Leave,trip.Use());
+                run.Observe(trip);
+                trip.Yaw=-90;
+                for(int i=0;i<36;i++)
+                {
+                    trip.Walk(Vector2.up,.2f);
+                    run.Observe(trip);
+                }
+                Assert.AreEqual(TransferPhase.BoardSecond,run.Phase);
+                Field("railEpoch").SetValue(game,follower+4-game.Clock);
+                trip.SyncTo(game.RailTime);
+                run.Observe(trip);
+                Publish(11);
+                Assert.AreEqual(DepartureCue.WaitHere,game.Connection);
+                Assert.IsFalse(game.LetTrainPass,"no confirmed local yet");
+                Publish(11,true);
+                Assert.IsTrue(game.LetTrainPass);
+                rider.GetType().GetField("SeenAt").SetValue(rider,Time.unscaledTime-1.6f);
+                Assert.IsFalse(game.LetTrainPass);
+                Publish(11,true);
+                Assert.IsTrue(game.LetTrainPass);
+                foreach(string name in new[]{"Blocked","Muted"})
+                {
+                    var flag=rider.GetType().GetField(name);
+                    flag.SetValue(rider,true);
+                    Assert.IsFalse(game.LetTrainPass,name);
+                    flag.SetValue(rider,false);
+                }
+                Field("textEnabled").SetValue(game,false);
+                Assert.IsFalse(game.LetTrainPass);
+                Field("textEnabled").SetValue(game,true);
+                Assert.IsTrue(game.LetTrainPass);
+                pair.Clear();
+                Assert.IsFalse(game.LetTrainPass);
+            }
+            finally { Finish(); }
+        }
+
+        [UnityTest]
         public IEnumerator BoardingDuringThePreviewClosesTheShortcutEvenIfTheyStepBackOff()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

@@ -291,6 +291,90 @@ namespace Shiosai.Tests
             Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
         }
 
+        // Pick two real services with the requested separation. The local
+        // and rapid headways differ slightly, so their relative phase drifts.
+        (Pose peer,double local,double rapid) TrackFour(double minGap,double maxGap)
+        {
+            Start(11);
+            ToHub();
+            Walk(-11.9f,trip.Kanda.Position.z);
+            var clock=ticket.First.Timetable;
+            int index=ticket.Origin,sign=ticket.FirstDirection;
+            double first=clock.Arrival(index,sign,0);
+            for(int i=1;i<=2048;i++)
+            {
+                double origin=first+i*clock.Interval;
+                double local=origin+clock.Duration(index,sign);
+                double rapid=trip.Line.Timetable.Arrival(trip.Index,trip.Direction,local-trip.Dwell-minGap);
+                double gap=local-(rapid+trip.Dwell);
+                if(gap<minGap || gap>maxGap)continue;
+                var late=new TokyoTrip(ticket.First,index,sign);
+                late.SyncTo(origin+3);
+                Assert.AreEqual(Action.Board,late.Use());
+                var peer=TokyoPresence.Describe(late);
+                peer.ticket=11;
+                return (peer,local,rapid);
+            }
+            throw new AssertionException("No matching pair of scheduled ticket 11 services");
+        }
+
+        [Test]
+        public void LetOnlyTheEarlyRapidGoUntilItsScheduledDeparture()
+        {
+            var (peer,local,rapid)=TrackFour(26.6,27.4);
+            void At(double now,bool skip)
+            {
+                trip.SyncTo(now);
+                Observe();
+                Assert.AreEqual(DepartureCue.WaitHere,CompanionDeparture.Read(trip,run,peer));
+                Assert.AreEqual(skip,CompanionDeparture.LetTrainPass(trip,run,peer));
+            }
+            At(local-107.5,true);
+            Assert.AreEqual(108,CompanionDeparture.ArrivalSeconds(trip,run,peer));
+            Assert.IsTrue(trip.Moving);
+            Assert.AreEqual(81,Mathf.CeilToInt(trip.Remaining+trip.Dwell));
+            var wrong=peer;
+            wrong.ticket=12;
+            Assert.IsFalse(CompanionDeparture.LetTrainPass(trip,run,wrong));
+            var invalid=peer;
+            invalid.arrival+=1;
+            Assert.IsFalse(CompanionDeparture.LetTrainPass(trip,run,invalid));
+            At(rapid+5,true);
+            Assert.AreEqual(Action.Board,trip.Prompt);
+            At(rapid+trip.Dwell-.1,true);
+            At(rapid+trip.Dwell+.1,false);
+            Assert.Greater(CompanionDeparture.ArrivalSeconds(trip,run,peer),0);
+            At(local+.1,false);
+        }
+
+        [TestCase(-15,-9,false)]   // Local arrives during the rapid's dwell.
+        [TestCase(.1,.45,false)]   // A near tie, even if display clocks differ.
+        [TestCase(.6,.95,true)]
+        public void RoundingCannotChangeTheAdvice(double min,double max,bool skip)
+        {
+            var (peer,_,rapid)=TrackFour(min,max);
+            for(int i=0;i<24;i++)
+            {
+                trip.SyncTo(rapid-1.15+i*.1);
+                Assert.AreEqual(DepartureCue.WaitHere,CompanionDeparture.Read(trip,run,peer));
+                Assert.AreEqual(skip,CompanionDeparture.LetTrainPass(trip,run,peer));
+            }
+            trip.SyncTo(rapid+5);
+            Assert.IsTrue(trip.Boarding);
+            Assert.AreEqual(skip,CompanionDeparture.LetTrainPass(trip,run,peer));
+        }
+
+        [Test]
+        public void ACompanionArrivingAtTheExactDepartureKeepsTheNormalWaitCue()
+        {
+            var (peer,local,rapid)=TrackFour(-.035,.035);
+            // Within the same service's accepted timestamp tolerance.
+            peer.arrival+=rapid+trip.Dwell-local;
+            trip.SyncTo(rapid+6);
+            Assert.AreEqual(DepartureCue.WaitHere,CompanionDeparture.Read(trip,run,peer));
+            Assert.IsFalse(CompanionDeparture.LetTrainPass(trip,run,peer));
+        }
+
         [Test]
         public void MeetingPointChangesOnlyWhenTheRapidDoorsClose()
         {

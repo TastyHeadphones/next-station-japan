@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.6.2
+Next Station Japan   /   Steam Playtest   /   0.6.3
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -147,3 +147,6 @@ Ticket 11 changes at Ochanomizu. Cross the island to track 4 for Kanda.
 The number beside the station name matches the large number overhead.
 While you wait, the green countdown shows when your companion’s local
 will reach the station. Allow time to walk across before boarding.
+If the rapid will leave before that local arrives, you’ll see “Let
+this train go”. Stay on the island. Look for your friend on track 4
+and use an open door once both of you are there.

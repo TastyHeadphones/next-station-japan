@@ -10,6 +10,60 @@ namespace Shiosai.Tests
     public sealed class OtemachiFixturesTests
     {
         [UnityTest]
+        public IEnumerator PassengerLightFollowsBothMarunouchiSidesAndTheThreeIslands()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            game.ApplyVideo(VideoSettings.Preset(2));
+            var block=new MaterialPropertyBlock();
+            Texture side=null;
+            foreach(var (line,direction) in new[]{("M",1),("M",-1),("C",-1),("T",1),("I",1)})
+            {
+                game.Visit(line,"大手町",direction);
+                game.Show(Page.Options);
+                yield return null;
+                var texture=Shader.GetGlobalTexture("_DeckTubes");
+                var bounds=Shader.GetGlobalVector("_DeckExtent");
+                var matrix=Shader.GetGlobalMatrix("_DeckSpace");
+                Assert.IsNotNull(texture);
+                Assert.Greater(bounds.x,3);
+                Assert.Greater(bounds.y,50);
+                if(line=="M")
+                {
+                    Assert.That(Mathf.Abs(bounds.z),Is.EqualTo(13.46f).Within(.001f));
+                    if(side!=null)Assert.AreNotSame(side,texture);
+                    side=texture;
+                }
+                else Assert.Zero(bounds.z);
+                var station=GameObject.Find("大手町 • 昭和55年");
+                int matches=0;
+                foreach(var r in station.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if(r.name!="ホーム")continue;
+                    r.GetPropertyBlock(block);
+                    if(block.GetTexture("_TubeMap")!=texture)continue;
+                    Assert.AreEqual(block.GetVector("_TubeRect"),Shader.GetGlobalVector("_DeckUV"));
+                    var spot=new Vector3(-1,1.4f,7);
+                    var local=matrix.MultiplyPoint3x4(r.transform.TransformPoint(spot));
+                    Assert.Less(Vector3.Distance(spot,local),.001f);
+                    matches++;
+                }
+                Assert.AreEqual(1,matches);
+            }
+            foreach(var (line,stop) in new[]{("JC","御茶ノ水"),("G","赤坂見附")})
+            {
+                game.Visit(line,stop);
+                yield return null;
+                Assert.AreEqual(Vector4.zero,Shader.GetGlobalVector("_DeckExtent"));
+                Assert.IsNull(Shader.GetGlobalTexture("_DeckTubes"));
+            }
+            game.Home();
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator FloorLightingStaysWithTheInterchangeWhenTheWorldTurns()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

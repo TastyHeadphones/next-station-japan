@@ -25,7 +25,75 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
-            game.StartCoroutine(game.PlatformViews(args[at+1]));
+            game.StartCoroutine(Array.IndexOf(args,"-nsj-walkers")>=0?
+                game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Place only the camera. Choose actual commuters from the ordinary
+        // timetable, using the same instant in both revisions of the player.
+        IEnumerator PlatformWalkers(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1; Season=2; Weather=0;
+            var traffic=new OtemachiTraffic();
+            foreach(string line in new[]{"M","T","C","I"})
+            {
+                Visit(line,"大手町");
+                hidden=true;
+                var deck=OtemachiPlan.Find(line,1);
+                for(int sample=0;sample<2;sample++)
+                {
+                    int best=-1;
+                    float score=999;
+                    Vector3 site=default;
+                    float yaw=0;
+                    for(int k=0;k<traffic.Count;k++)
+                    {
+                        var person=traffic.Sample(k,Clock);
+                        var p=deck.Local(person.Site);
+                        if(person.Ground!=OtemachiTraffic.Surface.Floor || Mathf.Abs(p.y)>.01f ||
+                            deck.Blocked(p.x,p.z,.12f) || Mathf.Abs(p.z)<1 || (p.z>0)!=(sample==0))continue;
+                        var ahead=Quaternion.Euler(0,person.Yaw-deck.Yaw,0)*Vector3.forward;
+                        float offset=p.x>0?-.74f:.74f;
+                        var eye=p+ahead*(sample==0?1.74f:1.26f)+Vector3.right*offset;
+                        if(deck.Blocked(eye.x,eye.z,.25f))continue;
+                        var midpoint=(p+eye)*.5f;
+                        if(deck.Blocked(midpoint.x,midpoint.z,.04f))continue;
+                        var delta=Mathf.Abs(Mathf.Abs(p.z)-14);
+                        if(delta>=score)continue;
+                        score=delta;
+                        site=deck.World(eye.x,eye.z);
+                        yaw=Mathf.Atan2(p.x-eye.x,p.z-eye.z)*Mathf.Rad2Deg+(sample==0?-9:10);
+                        best=k;
+                    }
+                    if(best<0)throw new InvalidOperationException("No nearby commuter at "+line+sample);
+                    var settings=VideoSettings.Preset(3);
+                    settings.motionReduction=2;
+                    settings.crowd=1;
+                    settings.angleStep=-4;
+                    ApplyVideo(settings);
+                    Trip.Feet=Trip.Hub.Track(site);
+                    Trip.Yaw=yaw;
+                    Trip.Pitch=sample==0?11:8;
+                    for(int i=0;i<24;i++)yield return null;
+                    yield return new WaitForEndOfFrame();
+                    if(!hidden || !Trip.Hub.OnPlatform || Trip.Riding || Trip.Line.Code!=line ||
+                       Screen.width!=1920 || Screen.height!=1080 || Time.timeScale!=0 || Clock!=0 ||
+                       Vector3.Distance(site,Trip.Hub.Position)>.001f || Video.Quality!=3 || Video.CrowdLimit!=36)
+                        throw new InvalidOperationException("Changed camera or simulation");
+                    string key=line+sample;
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,key+".png"),image.EncodeToPNG());
+                    Destroy(image);
+                    Debug.Log($"[WindowTest] {key} commuter={best} eye={site:F3} yaw={yaw:F3} pitch={Trip.Pitch:F3}");
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Walkers "+Application.version);
+            Application.Quit(0);
         }
 
         IEnumerator PlatformViews(string folder)

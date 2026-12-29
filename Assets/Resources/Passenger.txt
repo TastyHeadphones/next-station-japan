@@ -257,6 +257,7 @@ pairReady|Both on the platform|两人都已到站台|Оба на платфор�
 pairOutside|Companion on platform|同伴还在站台|Спутник на платформе|Tu acompañante está en el andén|Sua dupla está na plataforma|Begleitung am Bahnsteig|Votre ami est sur le quai|同行者はホームにいます|Druga osoba jest na peronie|동행은 승강장에 있어요
 pairNext|Take the next train|乘下一班车|Садитесь на следующий поезд|Toma el siguiente tren|Pegue o próximo trem|Nächsten Zug nehmen|Prenez le prochain train|次の電車に乗る|Wsiądź do następnego pociągu|다음 열차에 승차
 pairMeet|Meet your companion at|会合地点|Место встречи|Punto de encuentro|Ponto de encontro|Treffpunkt|Point de rencontre|待ち合わせ場所|Miejsce spotkania|만날 곳
+pairPass|Let this train go|不要乘这班车|Пропустите этот поезд|Deja pasar este tren|Deixe este trem passar|Diesen Zug abfahren lassen|Laissez passer ce train|この電車は見送る|Przepuść ten pociąg|이 열차는 보내세요
 pairHold|Wait here for your companion|在此等候同伴|Дождитесь спутника здесь|Espera aquí a tu acompañante|Espere sua dupla aqui|Hier auf Begleitung warten|Attendez votre ami ici|ここで同行者を待つ|Zaczekaj tu na drugą osobę|여기서 동행을 기다리세요
 pairSignal|Waiting for an update|正在等待更新|Ждём обновления|Esperando datos|Aguardando atualização|Warte auf Aktualisierung|En attente de nouvelles|更新待ち|Czekanie na aktualizację|정보 갱신 대기 중
 changeTrack|Track {0}|{0}号站台|Путь {0}|Vía {0}|Via {0}|Gleis {0}|Voie {0}|{0}番線|Tor {0}|{0}번 승강장

@@ -382,6 +382,7 @@ namespace Shiosai
                 Shader.SetGlobalFloat("_PassengerInside",city.BelowGround || Trip.Riding?1:0);
                 return;
             }
+            OtemachiStructure.ClearPassengerLights();
             Shader.SetGlobalFloat("_PassengerInside",Rider.Riding?1:0);
             var state=Train;
             if(!Playing) state = new Line.State(2,5);

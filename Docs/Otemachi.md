@@ -88,11 +88,27 @@ For comparison, start on the Marunouchi platform and look past the brown columns
 
 The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check fixture directions, footprint limits and overlapping sources. The [scene test](../Assets/Tests/PlayMode/OtemachiFixturesTests.cs) checks five platform sections, two hall meshes and twelve flights while changing lines and quality presets. The visual comparison in `Builds/LightingTest/Review.html` uses a fixed camera and a 1920 × 1080 render target. The film uses scripted movement at fixed time steps.
 
+### Light on commuters
+
+![The Marunouchi wall and the passenger’s red scarf at Ōtemachi](RedScarf.jpg)
+
+At Balanced surface detail and above, skin, hair and cloth use the same fluorescent light map as the platform. The map follows the platform through a change of line. The two Marunouchi platforms share the same lamp spacing. Both sides sample their nearest row. The effect fades at the edge of the platform and above the stairs. The carriage, portrait editor and other stations retain their own lighting.
+
+Use the divider in `Builds/SignalTest/Review.html` to compare 0.6.2 and 0.6.3. The eight views use existing people from the station simulation. The [capture tool](../Tools/PlatformProbe.cs) places the observer near the traveller. It does not move the traveller or add a portrait pose. Repeat the current set in a fresh folder on this Mac with the game closed.
+
+```sh
+python3 -B Tools/check_platforms.py --walkers --captures /tmp/nsj-walkers
+```
+
+The player runs silently at 1920 × 1080 with Ultra quality, a 50° field of view, Busy crowds, camera sway off and the simulation paused. The report records the camera position, viewing angle, commuter index and file checksum. Matching these poses makes visual comparison possible. The characters are still stylized.
+
+In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than patches of the background. The first comparison at Low had a small difference on Chiyoda, averaging 0.57 levels per channel on a scale of 0 to 255. The same difference appeared between two captures of 0.6.2. Each of the four new Low images then matched the second 0.6.2 run byte for byte. The crop bounds, channel differences and Low checksums are in `Builds/SignalTest/Verification/Lighting.json`.
+
 ### Compare the four platforms
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/TrackTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/SignalTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

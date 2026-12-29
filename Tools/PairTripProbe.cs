@@ -166,6 +166,9 @@ namespace Shiosai.NetworkLab
                 else yield return Until(()=>Marked("host.eta.first"),"leader sees guest aboard",35);
                 yield return TrackFour("waiting");
                 yield return Until(()=>Marked(other+".track.waiting"),"both ready for waiting views",24);
+                if(host)Check(game.LetTrainPass,"earlier rapid cannot meet this local");
+                else Check(Trip.Prompt==Action.Leave && game.SuppressDoorPrompt,
+                    "no premature exit hint at the origin");
                 int original=game.Text.Current;
                 Check(Words.Codes[original]==(host?"en":"ja"),"waiting language");
                 var language=typeof(Words).GetProperty("Current");
@@ -213,9 +216,29 @@ namespace Shiosai.NetworkLab
             yield return RiverLeg(new Vector3(-11.9f,0,start.z),-90);
             Check(Trip.Direction==-1 && !ticket.WrongWay && Trip.DoorGap<1.38f,"eastbound track 4");
             Trip.Yaw=host?38:143;
+            double skipped=0;
             if(MissDeparture && host)
             {
                 yield return Waiting();
+                // The guest's local cannot reach the island before these
+                // doors close. Stay at the same usable doorway for both runs.
+                yield return Until(()=>Trip.Boarding && Trip.Prompt==Action.Board,"earlier rapid opens",135);
+                skipped=Trip.RunStart;
+                bool Passing()=>Trip.Boarding && Trip.Prompt==Action.Board && !Trip.Riding &&
+                    game.Connection==DepartureCue.WaitHere && game.ConnectionTrack==4 &&
+                    game.LetTrainPass && game.SuppressDoorPrompt && !game.CompanionVisible &&
+                    game.CompanionArrival>Trip.Dwell-Trip.Time && Trip.RunStart==skipped;
+                yield return Until(Passing,"do not board without companion",5);
+                yield return CompanionView("pass",Page.Ride);
+                Check(Passing(),"premature Board prompt during wait");
+                Mark("host.split.skipped",skipped.ToString("F3",Invariant));
+                Mark("host.split.rapidInterval",Trip.Line.Timetable.Interval.ToString("F3",Invariant));
+                Mark("host.split.pass","WaitHere track=4 board=hidden pass=1");
+                yield return Until(()=>Trip.Moving && !game.LetTrainPass,"earlier rapid leaves",40);
+                Check(!Trip.Riding && !Trip.Boarding && Trip.RunStart==skipped && game.CompanionArrival>0 &&
+                    game.Connection==DepartureCue.WaitHere && !game.CompanionVisible && game.ConnectionTrack==4 &&
+                    ticket.Phase==TransferPhase.BoardSecond && journal.TicketCount==0,"still waiting before reunion");
+                Mark("host.split.clear","WaitHere track=4 moving=1 pass=0");
                 yield return Until(()=>game.CompanionVisible,"rider joins leader at the interchange",200);
                 yield return Until(()=>game.Connection!=DepartureCue.WaitHere,"both on track 4",34);
             }
@@ -223,6 +246,21 @@ namespace Shiosai.NetworkLab
             if(host)
             {
                 yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-10,"rapid opening",148);
+                if(MissDeparture)
+                {
+                    // Face along the platform toward the other passenger and
+                    // open doors. Release the guest only after the capture.
+                    Trip.Yaw=24;
+                    bool Ready()=>game.CompanionVisible && game.Connection==DepartureCue.Board &&
+                        game.ConnectionTrack==4 && !game.LetTrainPass && !game.SuppressDoorPrompt &&
+                        Trip.Boarding && Trip.Prompt==Action.Board && !Trip.Riding &&
+                        System.Math.Abs(Trip.RunStart-skipped-Trip.Line.Timetable.Interval)<.01;
+                    yield return Until(Ready,"board together on the following rapid",5);
+                    yield return CompanionView("ready",Page.Ride);
+                    Check(Ready(),"board prompt restored after reunion");
+                    Mark("host.split.readyService",Trip.RunStart.ToString("F3",Invariant));
+                    Mark("host.split.ready","Board track=4 board=shown pass=0");
+                }
                 Mark("rapid.open");
             }
             else yield return Until(()=>Marked("rapid.open") && Trip.Boarding,"rapid platform",150);

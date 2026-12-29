@@ -6,6 +6,22 @@ namespace Shiosai.Tests
 {
     public sealed class DepartureCueTests
     {
+        [TestCase(Action.Board,TransferPhase.BoardSecond,WaitHere,true)]
+        [TestCase(Action.Board,TransferPhase.BoardSecond,Board,false)]
+        [TestCase(Action.Board,TransferPhase.BoardSecond,JoinTrain,false)]
+        [TestCase(Action.Board,TransferPhase.BoardFirst,None,false)]
+        [TestCase(Action.Leave,TransferPhase.RideFirst,Regroup,true)]
+        [TestCase(Action.Leave,TransferPhase.RideFirst,OnboardWait,true)]
+        [TestCase(Action.Leave,TransferPhase.RideSecond,Together,true)]
+        [TestCase(Action.Leave,TransferPhase.LeaveFirst,GetOff,false)]
+        [TestCase(Action.Leave,TransferPhase.LeaveSecond,Together,false)]
+        [TestCase(Action.Leave,TransferPhase.RideFirst,None,false)]
+        [TestCase(Action.Sit,TransferPhase.RideSecond,Together,false)]
+        public void OnlyHideContradictoryDoorHints(Action act,TransferPhase phase,DepartureCue cue,bool hidden)
+        {
+            Assert.That(Journey.ConflictingDoorHint(act,phase,cue),Is.EqualTo(hidden));
+        }
+
         static Pose View(TransferTicket t,TokyoTrip trip)
         {
             var p=TokyoPresence.Describe(trip);

@@ -185,8 +185,25 @@ close(stressed.owners,base(many).owners);
 close(pack(fullPrice).orders,pack(many).orders);
 close(club(fullPrice).starts,club(many).starts);
 close(base({...p,returns:12}).refund,b.gross*.12);
-close(base({...p,refundValue:0}).refund,0);
-assert.equal(base({...p,refundValue:100}).breakEven,null);
+// If a full reversal happened on every paid order there are no receipts,
+// regardless of regional mix. Unlinking the two rates must not create sales.
+close(base({...p,returns:0,refundValue:0}).refund,0);
+const allReversed={...p,orders:20000,returns:100,refundValue:100};
+assert.equal(base(allReversed).breakEven,null);
+assert.equal(base(allReversed).receipts,0);
+assert.equal(base(allReversed).surplus,-105100);
+for(const offer of paidStudy(allReversed,{nextCash:4000,extra0:1000,extra1:1000}).stage.offers){
+    assert.equal(offer.threshold,null);
+    assert.equal(offer.gap,null);
+    assert.equal(offer.result,-4000);
+}
+for(const [returns,refundValue] of [[100,8],[100,0],[0,8],[0,100],[8,0],[8,100]]){
+    const bad={...p,orders:20000,returns,refundValue};
+    assert.throws(()=>base(bad),/full reversals/);
+    assert.throws(()=>paidStudy(bad,tranche),/full reversals/);
+    assert.throws(()=>csvRows(bad),/full reversals/);
+    assert.throws(()=>paidRows(bad,tranche),/full reversals/);
+}
 assert.ok(base({...fullPrice,orders:stressed.breakEven}).surplus>=0);
 assert.ok(base({...fullPrice,orders:stressed.breakEven-1}).surplus<0);
 
@@ -283,8 +300,11 @@ for(const [id,input] of Object.entries(fields)){
     input.id=id;
     Object.defineProperty(input,'valueAsNumber',{get(){return Number(this.value)}});
 }
+fields.refundValue.parentElement={textContent:'Refunded sales (%)'};
+fields.refundValue.setCustomValidity=function(message){this.validationMessage=message;};
 const nodes={...fields,linkRefunds:{checked:true},problem:{},csv:{},result:{},
-    controls:{querySelector:()=>null,querySelectorAll:()=>Object.values(fields)}};
+    controls:{querySelector:()=>fields.refundValue.validationMessage?fields.refundValue:null,
+        querySelectorAll:()=>Object.values(fields)}};
 const doc={getElementById:id=>nodes[id]};
 const app=require('node:vm').runInNewContext(js+'\n'+ui.split("el('controls').addEventListener")[0]+
     '\n({draw,p,clubPage(){page="club"}})',{document:doc});
@@ -298,9 +318,22 @@ app.draw();
 assert.equal(fields.refundValue.disabled,false);
 assert.match(nodes.result.innerHTML,/−\$2,041/);
 assert.match(nodes.result.innerHTML,/average refund of \$14.99/);
+fields.returns.value='100';
+app.draw();
+assert.match(nodes.problem.textContent,/100% of orders/);
+assert.equal(nodes.csv.disabled,true);
+assert.equal(nodes.result.innerHTML,'');
+fields.refundValue.value='100';
+app.draw();
+assert.equal(nodes.csv.disabled,false);
+assert.match(nodes.result.innerHTML,/No positive contribution/);
+fields.refundValue.value='0';
+app.draw();
+assert.equal(nodes.csv.disabled,true);
 nodes.linkRefunds.checked=true;
 fields.returns.value='9';
 app.draw();
+assert.equal(nodes.csv.disabled,false);
 assert.equal(fields.refundValue.value,'9');
 assert.equal(app.p.refundValue,null);
 app.clubPage();

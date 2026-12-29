@@ -30,6 +30,15 @@ async function exercise(){
     by('csv').click();
     const first=await blob.text();
     ok(first.includes('refundValueLinked,0') && first.includes('refundValue,11.764706'),'Export actual rate');
+    input('returns',100);
+    ok(!by('problem').hidden && by('csv').disabled && !by('result').innerText &&
+        by('refundValue').validity.customError,'A full reversal cannot leave receipts');
+    tab('paid');
+    ok(by('refundValue') && by('csv').disabled,'Contradictory rates block paid evidence');
+    input('refundValue',100);
+    ok(!by('csv').disabled && shows('No positive contribution'),'Every order reversed');
+    input('returns',8);
+    ok(by('csv').disabled,'Retained paid orders cannot return all dollars');
     by('linkRefunds').click();
     input('returns',10);
     ok(by('refundValue').disabled && by('refundValue').value==='10','Relink refund rate');

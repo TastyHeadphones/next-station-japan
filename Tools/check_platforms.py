@@ -79,10 +79,32 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
+def publish_walkers(folder, log, output):
+    lines = log.read_text(errors="replace").splitlines()
+    views = [line for line in lines if line.startswith("[WindowTest]")]
+    keys = [line + str(sample) for line in LINES for sample in (0, 1)]
+    if (len(views) != len(keys) + 1 or not re.fullmatch(r"\[WindowTest\] PASS-Walkers [\w.-]+", views[-1]) or
+            set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
+        raise RuntimeError("Incomplete commuter views")
+    hashes = {}
+    for key, row in zip(keys, views):
+        if not row.startswith(f"[WindowTest] {key} commuter="):
+            raise RuntimeError("Bad camera key " + key)
+        hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
+    if len(set(hashes.values())) != len(keys):
+        raise RuntimeError("Duplicate commuter view")
+    report = {"version": views[-1].split()[-1], "resolution": "1920 × 1080", "renderer": "Metal",
+              "method": "Ultra with Busy crowds, first person at 50 degrees, stopped simulation, no HUD.",
+              "views": views[:-1], "sha256": hashes}
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
+    parser.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     args = parser.parse_args()
     if sys.platform != "darwin" or args.captures.exists() or args.captures.is_symlink():
         parser.error("Choose a new capture directory in a macOS desktop session")
@@ -99,9 +121,14 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        window.check(app, log, options, "PASS-Platforms")
-        publish(folder, log, args.captures)
-        print(args.captures / "index.html")
+        if args.walkers:
+            window.check(app, log, [*options, "-nsj-walkers"], "PASS-Walkers")
+            publish_walkers(folder, log, args.captures)
+            print(args.captures / "report.json")
+        else:
+            window.check(app, log, options, "PASS-Platforms")
+            publish(folder, log, args.captures)
+            print(args.captures / "index.html")
 
 
 if __name__ == "__main__":

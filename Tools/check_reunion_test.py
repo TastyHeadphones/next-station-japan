@@ -32,11 +32,17 @@ def observations():
         (231.35, "host.eta.last", "101 1093.385 111.152 1104.000"),
         (231.45, "guest.split.waiting", "Regroup"),
         (231.55, "host.split.waiting", "WaitHere"),
+        (276.80, "host.split.skipped", "1146.715"),
+        (276.80, "host.split.rapidInterval", "125.562"),
+        (276.80, "host.split.pass", "WaitHere track=4 board=hidden pass=1"),
+        (305.10, "host.split.clear", "WaitHere track=4 moving=1 pass=0"),
         (334.43, "guest.finish.local", "JB 御茶ノ水 Walk stamps=0"),
         (338.91, "host.split.rejoined", "WaitDoors"),
         (339.04, "guest.split.rejoined", "WaitDoors"),
         (339.29, "host.finish.crossing", "JC 御茶ノ水 BoardSecond stamps=0"),
         (339.42, "guest.finish.crossing", "JC 御茶ノ水 BoardSecond stamps=0"),
+        (401.85, "host.split.readyService", "1272.277"),
+        (401.85, "host.split.ready", "Board track=4 board=shown pass=0"),
         (401.98, "rapid.open", "ok"),
         (402.11, "guest.split.rapid", "1272.277"),
         (402.11, "host.split.rapid", "1272.277"),
@@ -136,18 +142,47 @@ class ReunionReports(unittest.TestCase):
                     names.update((f"ticket-{code}-host.png", f"wait-{code}-host.png"))
                 if code != "ja":
                     names.add(f"wait-{code}-guest.png")
+            names.update(("pass-host.png", "ready-host.png"))
             for i, name in enumerate(sorted(names)):
                 (views/name).write_bytes(png(i))
             hashes = journey.save_views(root, root/"out", "companion", missed=True)
-            self.assertEqual(len(set(hashes.values())),63)
+            self.assertEqual(len(set(hashes.values())),65)
             self.assertEqual(set(hashes),names)
+            (views/"ready-host.png").rename(views/"ready-guest.png")
+            with self.assertRaisesRegex(RuntimeError,"65"):
+                journey.save_views(root,root/"bad","companion",missed=True)
+            (views/"ready-guest.png").rename(views/"ready-host.png")
             guest = views/"wait-en-guest.png"
             guest.write_bytes((views/"waiting-guest.png").read_bytes())
             with self.assertRaisesRegex(RuntimeError,"Duplicate"):
                 journey.save_views(root,root/"bad","companion",missed=True)
             guest.unlink()
-            with self.assertRaisesRegex(RuntimeError,"63"):
+            with self.assertRaisesRegex(RuntimeError,"65"):
                 journey.save_views(root,root/"bad","companion",missed=True)
+            # The ordinary --complete path still takes the same 39 frames.
+            for path in views.iterdir():
+                if path.name.startswith(("pass-", "ready-", "open-", "missed-", "wait-", "waiting-")):
+                    path.unlink()
+            ordinary = journey.save_views(root, root/"ordinary", "companion", complete=True)
+            self.assertEqual(len(ordinary),39)
+
+    def test_earlier_rapid_is_declined_and_prompt_restored_for_the_next(self):
+        for key, value in (("pass", "WaitHere track=4 board=shown pass=1"),
+                           ("clear", "WaitHere track=4 moving=1 pass=1"),
+                           ("ready", "Board track=4 board=hidden pass=0"),
+                           ("skipped", "1272.277"), ("readyService", "1146.715"),
+                           ("rapidInterval", "126.547"), ("rapidInterval", "nan")):
+            steps = observations()
+            steps["host.split." + key]["value"] = value
+            with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                journey.verify_reunion(steps)
+        # The guest could catch this service. Passing it cannot prove the
+        # guidance even though the interval still matches the two rapids.
+        steps = observations()
+        steps["host.split.skipped"]["value"] = "1180.000"
+        steps["host.split.rapidInterval"]["value"] = "92.277"
+        with self.assertRaises(RuntimeError):
+            journey.verify_reunion(steps)
 
     def test_consecutive_locals_one_rapid_and_individual_journals(self):
         journey.verify_companion(companion_report(), missed=True)
@@ -210,6 +245,7 @@ class ReunionReports(unittest.TestCase):
             ("guest.split.waiting", float("inf")), ("host.pair.doors", -1),
             ("guest.split.rapid", "402"), ("host.split.missed", 91.1),
             ("host.split.waiting", 205.8), ("guest.finish.local", 222.2),
+            ("host.split.clear", 334.9), ("host.split.pass", 306.0), ("host.split.ready", 403.1),
             ("host.split.rejoined", 300.0), ("rapid.open", 330.0),
             ("host.finish.stamp", 401.4), ("guest.journal", 411.0),
         ):
