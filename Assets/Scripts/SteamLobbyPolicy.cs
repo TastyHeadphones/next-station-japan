@@ -22,8 +22,17 @@ namespace Shiosai
         {
             if(string.IsNullOrWhiteSpace(command) || command.Length>256)return 0;
             var parts=command.Split((char[])null,StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length==2 && parts[0]=="+connect_lobby" &&
-                ulong.TryParse(parts[1],NumberStyles.None,CultureInfo.InvariantCulture,out ulong target)?target:0;
+            return parts.Length==2?ProcessLobby(parts):0;
+        }
+
+        // The process may also have unrelated game flags. Never guess which
+        // lobby was intended when multiple destinations were supplied.
+        public static ulong ProcessLobby(string[] args)
+        {
+            if(args==null)return 0;
+            int i=Array.IndexOf(args,"+connect_lobby");
+            return i>=0 && i+1<args.Length && i==Array.LastIndexOf(args,"+connect_lobby") &&
+                ulong.TryParse(args[i+1],NumberStyles.None,CultureInfo.InvariantCulture,out ulong target)?target:0;
         }
 
         // Steam can report a full lobby before membership. Cached metadata
@@ -71,6 +80,57 @@ namespace Shiosai
             double.IsFinite(time) && time>=0 && time<=31536000 &&
             double.IsFinite(epoch) && Math.Abs(epoch)<=31536000 &&
             weather>=0 && weather<4 && hour>=0 && hour<4 && season>=0 && season<4;
+    }
+
+    // Launch parameters do not authenticate a sender. A request in flight
+    // must not replace the current screen, cancel a search or join a lobby.
+    public sealed class SteamInvitePreview
+    {
+        readonly SteamInviteCheck check=new();
+        public bool Pending=>check.Pending;
+        public ulong Target=>check.Target;
+        public ulong Sender {get;private set;}
+        double nextLaunch;
+
+        public bool Begin(ulong target,ulong sender,double now)
+        {
+            if(target==0 || !double.IsFinite(now) || now<0)return false;
+            if(Pending)
+            {
+                // Prioritize an actual overlay invitation over a URL. Reuse
+                // the same read if Steam delivered both for this lobby.
+                if(sender==0 || Sender!=0)return false;
+                if(Target==target){Sender=sender;return false;}
+            }
+            if(sender==0)
+            {
+                if(now<nextLaunch)return false;
+                nextLaunch=now+2;
+            }
+            Sender=sender;
+            check.Begin(target,now);
+            return true;
+        }
+
+        public void Clear(){check.Clear();Sender=0;}
+        public void Observe(ulong lobby,ulong member,bool success)=>check.Observe(lobby,member,success);
+
+        // Do not consult cached metadata until Steam acknowledges this lobby.
+        public bool Resolve(double now,Func<ulong,bool?> lookup,out bool? world,out string problem)
+        {
+            world=null;
+            ulong target=Target;
+            if(!check.Resolve(now,out problem))return false;
+            Sender=0;
+            if(problem==null)
+            {
+                world=lookup(target);
+                if(!world.HasValue)problem="incompatible";
+            }
+            return true;
+        }
+
+        public static bool Matches(bool? offered,bool? current)=>offered.HasValue && offered==current;
     }
 
     // While a passenger checks a different group, keep the original lobby

@@ -22,6 +22,12 @@ namespace Shiosai
             return line!=null && p.stop<line.Count && ShinjukuWalk.Available(line,line.Stops[p.stop]);
         }
 
+        public static bool Akasaka(TokyoNetwork n,Pose p)
+        {
+            var line=Line(n,p);
+            return line!=null && p.stop<line.Count && AkasakaWalk.Available(line,line.Stops[p.stop]);
+        }
+
         public static bool Central(TokyoNetwork n,Pose p)
         {
             var line=Line(n,p);
@@ -69,6 +75,7 @@ namespace Shiosai
             if(p.seat!=-1)return false;
             if(Hub(n,p))return OtemachiWalk.ValidWalker(n,p);
             if(River(n,p))return KandaWalk.ValidWalker(l,p);
+            if(Akasaka(n,p))return AkasakaWalk.ValidWalker(l,p);
             if(Central(n,p))return CentralWalk.ValidWalker(l,p);
             if(West(n,p))return ShinjukuWalk.ValidWalker(n,p);
             var stop=l.Stops[p.stop];
@@ -88,7 +95,7 @@ namespace Shiosai
         public static bool Visible(TokyoNetwork n,Pose a,Pose b)
         {
             if(!a.riding && !b.riding && (Hub(n,a) && Hub(n,b) || West(n,a) && West(n,b) || River(n,a) && River(n,b) ||
-                Central(n,a) && Central(n,b)))return true;
+                Akasaka(n,a) && Akasaka(n,b) || Central(n,a) && Central(n,b)))return true;
             if(a.route!=b.route || a.stop!=b.stop || a.direction!=b.direction)return false;
             return !a.riding && !b.riding || SameTrain(a,b);
         }
@@ -100,6 +107,22 @@ namespace Shiosai
             var line=viewer.Line;
             var n=line.Network;
             var local=Describe(viewer);
+            if(viewer.Akasaka!=null && Akasaka(n,peer))
+            {
+                // Rebase both rail axes relative to the moving viewer. A rider
+                // on a different service is visible only on that exact run.
+                if(peer.riding)
+                {
+                    var other=Line(n,peer);
+                    if(SameTrain(local,peer) && local.riding)return true;
+                    double arrival=other.Timetable.Arrival(peer.stop,peer.direction,viewer.SyncSeconds);
+                    if(!viewer.Shared || Math.Abs(peer.arrival-arrival)>.05)return false;
+                    position+=AkasakaWalk.Origin(other.Code,peer.direction);
+                    position.z+=AkasakaStation.Offset(other,peer.direction,viewer.Akasaka.TimeFor(other.Code,peer.direction),true);
+                }
+                position=viewer.Akasaka.Track(position)+Vector3.forward*viewer.FromZ;
+                return Mathf.Abs(position.z-viewer.Feet.z)<135;
+            }
             if(viewer.Shared && local.route==peer.route && (local.riding || peer.riding) &&
                 (viewer.Hub!=null || viewer.Riding && viewer.Next.Name=="大手町") &&
                 !(local.riding && peer.riding && SameTrain(local,peer)))
@@ -156,6 +179,17 @@ namespace Shiosai
 
         public static bool Nearby(TokyoNetwork n,Pose a,Pose b,double now)
         {
+            if(Akasaka(n,a) && Akasaka(n,b))
+            {
+                // Do not transmit through a solid platform slab. Neighbours on
+                // the stairs may talk across the mid-flight coordinate change.
+                Vector3 Point(Pose x)=>x.riding?x.feet+AkasakaWalk.Origin(Line(n,x).Code,x.direction):x.feet;
+                bool Dwell(Pose x)=>!x.riding || now>=x.arrival && now-x.arrival<=31;
+                if(a.riding && b.riding && SameTrain(a,b))return (a.feet-b.feet).sqrMagnitude<144;
+                if(!Dwell(a) || !Dwell(b))return false;
+                var d=Point(a)-Point(b);
+                return Mathf.Abs(d.y)<3 && d.sqrMagnitude<144;
+            }
             if(!Visible(n,a,b))return false;
             if(a.riding==b.riding)return (a.feet-b.feet).sqrMagnitude<144;
             var rider=a.riding?a:b;
@@ -205,6 +239,7 @@ namespace Shiosai
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
             else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
+            else if(!anchor.riding && t.Akasaka!=null && !t.Akasaka.Meet(anchor))return;
             else if(!anchor.riding && t.Central!=null && !t.Central.Meet(anchor))return;
             else if(!anchor.riding && t.Kanda!=null && !t.Kanda.Meet(anchor))return;
             else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;

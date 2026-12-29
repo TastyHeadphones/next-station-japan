@@ -33,7 +33,7 @@ namespace Shiosai.Tests
             demo.Merge(book.Export());
             Assert.That(demo.Export(),Is.EqualTo("@Ttokyo-hibiya"));
             Assert.That(demo.Tickets.Length,Is.EqualTo(8));
-            Assert.That(book.Tickets.Length,Is.EqualTo(14));
+            Assert.That(book.Tickets.Length,Is.EqualTo(16));
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace Shiosai.Tests
         }
 
         [TestCase(true,8)]
-        [TestCase(false,14)]
+        [TestCase(false,16)]
         public void GroupRejectsUnknownTicketNumbers(bool demo,int highest)
         {
             var network=new TokyoNetwork(demo);

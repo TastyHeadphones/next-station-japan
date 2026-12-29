@@ -143,6 +143,49 @@ def verify_central(steps):
                 raise RuntimeError(f"Invalid {key} observation: {value!r}") from error
 
 
+def verify_akasaka(steps):
+    # Track centres and Y offsets are in station metres. Independent checks
+    # use the scene transforms and service timestamps each player observed.
+    try:
+        arrival = float(steps["akasaka.service"]["value"])
+        if not math.isfinite(arrival):
+            raise ValueError("non-finite arrival")
+    except (KeyError, ValueError) as error:
+        raise RuntimeError("Missing or invalid Akasaka M service") from error
+    previous = {"host": 0, "guest": 0}
+    for phase, host, guest in (
+        ("origin", ("G", 1, -2.68, 0, 3), ("M", 1, 2.68, 0, -3)),
+        ("cross", ("M", 1, 2.68, 0, 3), ("G", 1, -2.68, 0, -3)),
+        ("stairs", ("M", -1, .55, -2.8, 20), ("G", 1, -.55, -2, 21.6)),
+        ("slab", ("M", -1, 2.68, -4.8, 15), ("G", 1, -2.68, 0, 15)),
+        ("lower", ("M", -1, 2.68, -4.8, 3), ("G", -1, -2.68, -4.8, -3)),
+        ("across", ("M", -1, 5.17, -4.8, 3), ("G", -1, -2.68, -4.8, -3)),
+        ("aboard", ("M", -1, 5.17, -4.8, 3), ("M", -1, 5.17, -4.8, -3)),
+    ):
+        near = int(abs(host[3] - guest[3]) < 3 and math.dist(host[2:], guest[2:]) < 12)
+        for role, here, peer, yaw in (("host", host, guest, -90), ("guest", guest, host, 90)):
+            key = f"{role}.akasaka.{phase}"
+            value = steps.get(key, {}).get("value", "")
+            rider = phase == "aboard" or (phase == "across" and role == "guest")
+            origin = (-5.45 if here[0] == "G" else 5.45, 0 if here[1] > 0 else -4.8, 0)
+            expected = [p - offset for p, offset in zip(peer[2:], origin)]
+            try:
+                line, direction, *pairs = value.split()
+                fields = dict(pair.split("=") for pair in pairs)
+                seq = int(fields["seq"])
+                actual = [float(fields[k]) for k in "xyz"]
+                service = float(fields["arrival"])
+                if (len(pairs) != 8 or not previous[role] < seq <= 0xffffffff or
+                        (line, int(direction)) != peer[:2] or not math.dist(actual, expected) < .02 or
+                        int(fields["yaw"]) != yaw or int(fields["near"]) != near or
+                        int(fields["rider"]) != int(rider) or not math.isfinite(service) or
+                        (rider and abs(service - arrival) > .01)):
+                    raise ValueError("unexpected frame, proximity, sequence or M service")
+                previous[role] = seq
+            except (KeyError, ValueError) as error:
+                raise RuntimeError(f"Invalid {key} observation: {value!r}") from error
+
+
 def verify_platform(steps, views=False):
     # Check each frame independently from the scene transforms recorded by
     # the lab. Sample times differ slightly between the two real processes.
@@ -278,7 +321,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
         raise ValueError("Rendered views require --case platform or companion")
     if relay is not None and (case != "companion" or relay.host_port != port):
         raise ValueError("Impairment requires one companion guest and the selected lab host port")
-    original = case in ("journey", "tickets", "west", "river", "central", "platform", "companion")
+    original = case in ("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion")
     first = "host" if original else "first"
     departed = False
     crash = case.endswith("-crash")
@@ -294,7 +337,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
         flags = [] if case.startswith("shiosai") else ["-nsj-tokyo"]
-        if case in ("tickets", "west", "river", "central", "platform", "companion"):
+        if case in ("tickets", "west", "river", "central", "akasaka", "platform", "companion"):
             flags.append(f"-nsj-{case}")
         if case == "shiosai-swap":
             flags.append("-nsj-swap")
@@ -368,6 +411,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
                     verify_river(steps)
                 if done and case == "central":
                     verify_central(steps)
+                if done and case == "akasaka":
+                    verify_akasaka(steps)
                 if done and case == "platform":
                     verify_platform(steps, views)
                 if done and case == "companion":
@@ -433,7 +478,7 @@ def main():
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:

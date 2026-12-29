@@ -14,6 +14,8 @@ For the three views of the Kanda River choose the Marunouchi service toward 淡�
 
 In the full build, change between 丸ノ内線 and 新宿線 at **新宿** on foot. Ticket 09 starts at 中野坂上, before 西新宿 was added. Follow 西口 through the two gate halls and past the taxi rank. Ticket 10 starts at 新宿三丁目 on the Shinjuku Line and takes the route the other way. See the [platform records](Shinjuku.md) and [west passage evidence](ShinjukuWalk.md). The playable route turns back on track 5 at Shinjuku, with the crossover implied outside the station.
 
+In the full build, tickets 13 and 14 connect the Marunouchi island with the suburban railway at [Tokyo Station](TokyoCentral.md). Tickets 15 and 16 take you between the Ginza and Marunouchi lines at [Akasaka-mitsuke](Akasaka.md). Walk across an island to keep the same direction or change floors to go the other way.
+
 ![Line and stop selector with the connections from Tokyo](Atlas1980.png)
 
 ## Coverage
@@ -58,10 +60,11 @@ This is a selection of metropolitan services. Long-distance operations, the Shin
 
 ## Platform reconstructions
 
-[TokyoLayout.cs](../Assets/Scripts/Tokyo/TokyoLayout.cs) defines seven individual subway platform layouts. Each has its own widths, stair positions, column spacing across the platform, sign numbers and kiosk location. The two upper landings are walkable. The ticket controls, adjustment window and shop are scenery. Tokyo journeys begin inside the gates.
+[TokyoLayout.cs](../Assets/Scripts/Tokyo/TokyoLayout.cs) defines seven individual subway layouts at Tokyo, Shinjuku and Ōtemachi. Each has its own widths, stair positions, column spacing across the platform, sign numbers and kiosk location. The two upper landings are walkable. The ticket controls, adjustment window and shop are scenery. Tokyo journeys begin inside the gates.
 
 | Place | Specific details | References |
 | --- | --- | --- |
+| 赤坂見附 | Two stacked islands shared by the Ginza and Marunouchi lines in the full game. Paired columns and a staircase at each end. | [Construction section, directions and estimates](Akasaka.md) |
 | 東京 | Marunouchi island with paired tiled posts, north and south stairs, cream and burgundy finishes and a walk to the two underground national railway islands in the full build | [Current station guide](https://www.tokyometro.jp/station/tokyo/yardmap/index_print.html), [Marunouchi construction archive](https://metroarchive.jp/ebook_marunouchi_ge/), [area history](https://tokyo-omy.jp/pdf/MARUNOUCHI_The_First_Hundred_Years_jp.pdf#page=65) |
 | 新宿 | Separate Marunouchi and Shinjuku islands, different train lengths and stair positions, east and west directions, gate banks, columns and advertising recesses | [Metro station guide](https://www.tokyometro.jp/station/shinjuku/index.html), [Shinjuku Line platform description](https://ekitabi.sakura.ne.jp/koei/tshinjuku/shinjuku.htm) |
 | 大手町 | Two facing Marunouchi platforms and three islands for Tōzai, Chiyoda and Mita. [Walking routes and historical sources](Otemachi.md) | [Archive](https://metroarchive.jp/otemachi/), [present-day guide](https://www.tokyometro.jp/station/otemachi/yardmap/index_print.html), [later Tōzai improvements](https://www.tokyometro.jp/safety/customer/service/pdf/tozai_line_panph_2013.pdf#page=4) |

@@ -2,13 +2,37 @@
 from pathlib import Path
 import sys
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.fontBuilder import FontBuilder
 
 sources = ['Manrope', 'NotoSansJP', 'NotoSansSC', 'NotoSansKR']
+# Unity can find OS fallbacks, so also check the shipped files directly.
+def verify_subsets():
+    characters = {c for name in ('Passenger.txt', 'Tokyo1980.txt')
+                  for c in (Path('Assets/Resources') / name).read_text(encoding='utf-8-sig')
+                  if not c.isspace()}
+    failed = False
+    for weight in (550, 800):
+        path = Path(f'Assets/Resources/Shiosai{weight}.ttf')
+        with TTFont(path) as font:
+            missing = characters - set(map(chr, font.getBestCmap()))
+        if missing:
+            print(f"{path} missing {''.join(sorted(missing))}", file=sys.stderr)
+            failed = True
+        else:
+            print(f'{path} covers {len(characters)} passenger and route characters')
+    if failed:
+        raise SystemExit(1)
+
+
+if len(sys.argv) != 2:
+    raise SystemExit('usage: python3 Tools/fonts.py FONT_DIRECTORY | --check')
+if sys.argv[1] == '--check':
+    verify_subsets()
+    raise SystemExit(0)
+
 fonts = [TTFont(Path(sys.argv[1]) / (name+'.ttf')) for name in sources]
 text = ''.join(file.read_text() for ext in ('*.cs', 'Passenger.txt', 'Tokyo1980.txt') for file in Path('Assets').rglob(ext))
 text += '。次は乗車券精算改札口きっぷうりば出口入口案内普通快速急行茜浜朝凪川森潮彩線なぎ電鉄海電車指定席自由席優先席各駅停車番のりばゆき足もとにご注意くださいこまち花旅水風夕陽温泉祭夏港空山茶花店中街中央南北東西通商店和食海岸珈琲喫茶工房公園駅前発着時分雪雨春秋冬晴海辺号車沿線路図方面行新緑サイダーミルクレモンソーダカフェ毎日波光鉄道乗換降車終点見本運賃窓側閉扉お知らせ印記念一日券大人小児切符韓国語简体中文日本語한국어←↑↓→↖↗↘↙●◆■○▲▼◎★☆・ー〜「」『』￥¥　：／（）×＋…─—–•✓›‹'
@@ -46,3 +70,5 @@ for weight in (550,800):
     font.setupPost()
     font.save('Assets/Resources/Shiosai'+str(weight)+'.ttf')
     print(family,len(cmap),'missing:', ''.join(sorted(set(text)-set(map(chr,cmap)))))
+
+verify_subsets()

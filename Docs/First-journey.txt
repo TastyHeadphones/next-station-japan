@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.5.3
+Next Station Japan   /   Tokyo, October 1980   /   0.5.4
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -12,10 +12,21 @@ on foot to the Marunouchi platform for Ogikubo. Ride one more stop.
 Get off at 東京 Tokyo to stamp the ticket. Press K to see the collection.
 The arrow follows your view and gives an estimated walking distance.
 Follow signs around obstacles. Press H to hide the guide and all other
-indicators. There are fourteen journeys and you can repeat any of them.
+indicators. There are sixteen journeys and you can repeat any of them.
 
 Starting elsewhere, meeting a passenger or returning to the title ends
 the current ticket. Stamps you already earned are permanent.
+
+Akasaka-mitsuke    /    Tickets 15 and 16
+
+On 15, start at 国会議事堂前 Kokkai-gijidōmae. Ride the red train for
+Ogikubo to 赤坂見附 Akasaka-mitsuke. Cross the B1 island from track 2
+to track 1. Board the yellow train for Shibuya and get off one stop
+later at 青山一丁目 Aoyama-itchōme.
+
+On 16, take the yellow train for Asakusa back to 赤坂見附. Leave on
+track 3 downstairs. Go up either staircase to the B1 island. Take
+the red train on track 2 toward Ogikubo to 四ツ谷 Yotsuya.
 
 Tokyo Station    /    Tickets 13 and 14
 

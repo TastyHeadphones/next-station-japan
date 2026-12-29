@@ -93,6 +93,15 @@ The 0.5.3 run repeated the same two 1280 × 720 views and 120 intervals per pres
 
 The recorded intervals were shorter than in the earlier run. Other processes, including Unity builds, ran concurrently. Differences in system load and the short measurement windows prevent attributing the change to a graphics optimization. Use a visible, extended ride on each target machine before setting minimum requirements.
 
+In 0.5.4, the hidden Mac test player again recorded 120 intervals per preset and view at 1280 × 720, with Busy foot traffic. Each cell shows median / 95th percentile in milliseconds. Other Unity builds were running. The longer intervals call for a separate test under controlled conditions. These short captures cannot establish a sustained frame rate. The raw data is in `Builds/AkasakaTest/Verification/Frames.json`.
+
+| Preset | Marunouchi platform | Chiyoda passage |
+| --- | ---: | ---: |
+| Low | 2.34 / 6.54 | 1.46 / 5.21 |
+| Balanced | 5.13 / 12.28 | 2.84 / 6.72 |
+| High | 7.14 / 14.52 | 3.31 / 8.92 |
+| Ultra | 9.07 / 15.80 | 5.55 / 9.71 |
+
 ## Implementation and checks
 
 [OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.

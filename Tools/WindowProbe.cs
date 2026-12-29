@@ -147,7 +147,7 @@ namespace Shiosai
                 for(int i=0;i<Words.Codes.Length;i++)
                 {
                     Text.Choose(i);
-                    for(int n=13;n<=14;n++)
+                    for(int n=13;n<=16;n++)
                     {
                         chosenTicket=n-1;
                         if(journal.Tickets[chosenTicket].Ordinal!=n) {Fail("ticket number");yield break;}

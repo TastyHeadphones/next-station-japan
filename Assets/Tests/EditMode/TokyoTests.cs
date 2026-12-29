@@ -50,7 +50,8 @@ namespace Shiosai.Tests
             foreach(var fontName in new[]{"Shiosai550","Shiosai800"})
             {
                 var font=Resources.Load<Font>(fontName);
-                foreach(char c in Resources.Load<TextAsset>("Tokyo1980").text.Distinct())
+                foreach(char c in (Resources.Load<TextAsset>("Tokyo1980").text+
+                    Resources.Load<TextAsset>("Passenger").text).Distinct())
                     if(!char.IsWhiteSpace(c))Assert.That(font.HasCharacter(c),Is.True,fontName+" "+c);
             }
         }
@@ -70,6 +71,7 @@ namespace Shiosai.Tests
                 int arrivalSide=t.Direction*(t.Next.SidePlatforms?-1:1);
                 if(l.Code=="JB" && t.Next.Name=="御茶ノ水")arrivalSide=-t.Direction;
                 if(l.Code=="S" && t.Next.Name=="新宿")arrivalSide=1;
+                if(t.Next.Name=="赤坂見附" && network.Line("G")!=null)arrivalSide=l.Code=="G"?1:-1;
                 Assert.That(t.Path(t.Run*.5f),Is.EqualTo(t.Distance*.5f).Within(.01f),name);
                 t.Advance(t.Dwell-t.Time-.8f);
                 Assert.That(t.DoorOpen,Is.Zero,name);

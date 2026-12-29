@@ -24,12 +24,13 @@ namespace Shiosai
         readonly bool tokyo,shinjuku,covered;
         bool TokyoMarunouchi => tokyo && line.Code=="M";
         readonly int trim,paint;
-        public Vector2 Detail => new(layout.Posts,Sobu?-2*CentralWalk.Split:layout.Kiosk==0?1000:layout.Kiosk);
+        public Vector2 Detail => new(layout.Posts,AkasakaWalk.Available(line,stop)?-10:Sobu?-2*CentralWalk.Split:layout.Kiosk==0?1000:layout.Kiosk);
         public Vector4 Light => new(Body.localPosition.z,half,mid*hand+Shift,covered?1:0);
         public TokyoPlatform(Transform parent,Material skin,TokyoLine line,int index,int direction,bool paired=false)
         {
             this.line=line;this.index=index;stop=line.Stops[index];
-            hand=KandaWalk.Available(line,stop)?KandaWalk.PlatformSide(line.Code,direction):direction*(stop.SidePlatforms?-1:1);
+            bool akasaka=AkasakaWalk.Available(line,stop);
+            hand=akasaka?AkasakaWalk.Side(line.Code):KandaWalk.Available(line,stop)?KandaWalk.PlatformSide(line.Code,direction):direction*(stop.SidePlatforms?-1:1);
             second=paired;
             bool fixedIsland=Central && line.Code=="M";
             if(fixedIsland)hand=1;
@@ -39,10 +40,10 @@ namespace Shiosai
             width=layout.Width;
             mid=1.62f+width*.5f;
             Shift=fixedIsland?(direction-1)*mid:0;
-            half=stop.Name=="大手町"?OtemachiPlan.Find(line.Code,direction).Half:line.HalfLength;
+            half=akasaka?AkasakaWalk.Half:stop.Name=="大手町"?OtemachiPlan.Find(line.Code,direction).Half:line.HalfLength;
             covered=!stop.Daylight;
             tokyo=stop.Name=="東京";shinjuku=stop.Name=="新宿";
-            if(stop.Name=="大手町" || KandaWalk.Available(line,stop))return;
+            if(akasaka || stop.Name=="大手町" || KandaWalk.Available(line,stop))return;
             trim=Sobu?0x3b795c:tokyo?0x81422f:shinjuku?0x29655e:line.Colour;
             paint=Sobu?0xe6e5da:tokyo?0xf4e7ca:shinjuku?0xd9e6df:0xede5d5;
             if(ShinjukuIsland)

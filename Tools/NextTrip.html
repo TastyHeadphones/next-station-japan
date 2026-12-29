@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Next Station Japan · Full game preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#153737;background:#eee9db;font:17px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(93%,900px,max(590px,102vh));margin:clamp(14px,4vh,54px) auto}
+header,footer,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap}
+header,figcaption{font-weight:700;letter-spacing:.05em;font-size:14px}
+header{border-top:5px solid #a53121;padding:12px 0}
+figure{margin:0}
+img{display:block;object-fit:cover;width:100%;height:auto;aspect-ratio:16/9}
+figcaption{background:#153737;color:#fbf7ed;padding:9px 16px}
+h1{font-size:clamp(22px,3.8vw,35px);margin:22px 0 12px;letter-spacing:-.025em;line-height:1.22;text-wrap:balance}
+h1:focus{outline:none}
+p{margin:0 0 18px}
+footer{margin:18px 0 0;padding:13px 0;border-top:1px solid #9f9987;color:#405350;font-size:.85em}
+button{font:inherit;font-weight:650;min-height:48px;border:1px solid #153737;padding:10px 17px;color:#153737;background:transparent;border-radius:4px;cursor:pointer;flex:1}
+button:focus-visible,button:hover{outline:3px solid #a53121;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+[hidden]{display:none}
+@media(max-width:550px){main{width:91%}header,figcaption{font-size:12px}h1{margin-top:16px}nav{align-items:stretch;flex-direction:column;gap:12px}}
+</style>
+<body>
+<div id="walk"></div><div id="rail"></div><div id="walk-ja"></div><div id="rail-ja"></div>
+<main>
+<header><span>Next Station Japan</span><span id="label"></span></header>
+<figure>
+<img id="scene" src="../Docs/AkasakaStairs.jpg" width="1920" height="1080" alt="">
+<figcaption><span id="station"></span><span>赤坂見附　｜　昭和55年</span></figcaption>
+</figure>
+<h1 tabindex="-1"></h1>
+<p id="body"></p>
+<nav><button id="more" disabled></button><button id="stop"></button></nav>
+<footer><span id="notice"></span></footer>
+</main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const title=document.querySelector('h1');
+const scene=get('scene');
+let stage=0;
+function render(){
+  const variant=location.hash.slice(1);
+  const valid=['walk','rail','walk-ja','rail-ja'].includes(variant);
+  const japanese=variant.endsWith('-ja');
+  const words=(en,ja)=>japanese?ja:en;
+  const walk=variant.startsWith('walk');
+  document.documentElement.lang=japanese?'ja':'en';
+  get('label').textContent=words('FULL GAME PREVIEW','製品版の紹介');
+  document.title='Next Station Japan · '+get('label').textContent;
+  scene.alt=words('Stairs between gold and red trains at Akasaka-mitsuke','赤坂見附駅の黄色と赤の電車の間にある階段');
+  get('station').textContent=words('Akasaka-mitsuke · Full game only','赤坂見附駅・製品版のみ');
+  get('notice').textContent=words('Research preview · No purchases or saved responses','調査用の画面です。購入手続きや回答の保存はありません。');
+  get('more').textContent=words('Explore the full game','製品版について詳しく見る');
+  get('stop').textContent=words('Finish here','ここで終了');
+  get('more').hidden=stage!==0;
+  get('more').disabled=!(scene.complete && scene.naturalWidth);
+  document.querySelector('nav').hidden=!valid || stage===2;
+  document.querySelector('figure').hidden=!valid || stage===2;
+  if(!valid){
+    title.textContent='Select a study link in the commercial plan.';
+    get('body').textContent='';
+  }else if(stage===0){
+    title.textContent=walk?
+      words('Change trains on foot across two floors at Akasaka-mitsuke','赤坂見附駅の上下のホームを歩いて乗り換えよう'):
+      words('Ride 25 more subway and suburban services across Tokyo','東京の地下鉄や近郊電車のさらに25系統に乗ろう');
+    get('body').textContent=words('Proposed price of US$9.99 for the full game, paid once.','製品版の想定価格は9.99米ドルです。お支払いは一度だけです。');
+    if(scene.complete && !scene.naturalWidth){
+      title.textContent=words('The image is missing. Please tell the host.','画像が表示されません。担当者にお知らせください。');
+      get('body').textContent='';
+    }
+  }else if(stage===1){
+    title.textContent=words('Where would you change trains?','どの駅で乗り換えますか？');
+    get('body').textContent=words(
+      'Ride 29 Tokyo services and collect 16 transfer stamps. Walk between lines at Ōtemachi, Shinjuku, Ōchanomizu, Tokyo and Akasaka-mitsuke. Most other stations share layouts. Shop windows are scenery. The October 1980 interiors and train timings are estimates.',
+      '東京の29系統に乗り、16種類の乗換スタンプを集められます。大手町・新宿・御茶ノ水・東京・赤坂見附の5駅では歩いて乗り換えられます。ほかの多くの駅は共通の造りです。店舗は外観のみです。1980年10月の駅構内や運行時刻には推定が含まれます。');
+  }else{
+    title.textContent=words('Thank you for riding.','ご乗車ありがとうございました。');
+    get('body').textContent=words('You can close this page.','このページを閉じてください。');
+  }
+}
+function choose(next){stage=next;render();title.focus()}
+get('more').onclick=()=>choose(1);
+get('stop').onclick=()=>choose(2);
+scene.onload=scene.onerror=render;
+window.addEventListener('hashchange',()=>{stage=0;render()});
+render();
+</script>
+</body>
+</html>

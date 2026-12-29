@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.3 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.4 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -9,7 +9,7 @@
 | Offer | Test price in USD | Deliverable and decision |
 | --- | ---: | --- |
 | Steam demo | Free | Offline. Four complete Ōtemachi lines, eight transfer tickets, an interchange stamp, Shiosai and all 36 passenger combinations. Separate local progress. Keep this scope during evaluation. |
-| Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, four walking interchanges, fourteen tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
+| Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, five walkable interchanges, sixteen tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
 | Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
 | Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
 | Archive Club | $2.99/month or $29.99/year | Disabled design experiment. No current signup, checkout, recurring charge, funding assumption or promised release. Both plans have the same archive access. |
@@ -17,6 +17,26 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Akasaka-mitsuke review for 0.5.4
+
+**Test what makes a free rider want another journey.** agy and Claude independently reviewed the same brief and five full-game captures. Both identified the two lines and the central stair in [frame 3](AkasakaStairs.jpg) as the clearest way to show a paid journey. Both recommended selling the game once and postponing subscriptions. Neither played the build, observed players or reviewed sales. Their responses and the exact brief are in `Builds/AkasakaTest/Reviews/`.
+
+| Reviewer | Offer to test | Concern |
+| --- | --- | --- |
+| agy | Lead with $9.99 per player. Show the extra journeys after a successful demo transfer. | The free walk could satisfy a curious visitor in one sitting. |
+| Claude | Compare $12.99 to $9.99. Test the two-floor walk against the additional train services. | Repeated posters and decorative windows may leave visitors expecting more interaction. |
+
+**A short offline pilot.** Recruit consenting newcomers. Give everyone the same 0.5.4 demo and ticket 01. Count how many start and finish. Immediately after the first stamp, randomly assign finishers in equal numbers within each language to one of the following links. Open one link per participant from the local checkout. Say only that either choice is fine. Keep time, device, image, US$9.99 proposal and buttons identical.
+
+| Headline focus | English | Japanese |
+| --- | --- | --- |
+| Two-level transfer | [Walk](../Tools/NextTrip.html#walk) | [乗り換え](../Tools/NextTrip.html#walk-ja) |
+| Twenty-five extra services | [Ride](../Tools/NextTrip.html#rail) | [運行系統](../Tools/NextTrip.html#rail-ja) |
+
+The page opens a description of the same full game or ends the exercise. It saves and transmits nothing. Record anonymous totals per group with permission. Count first clicks on **Explore the full game** divided by all assigned finishers, including people who close the page. Track missing images separately as technical failures. Afterward ask what the participant thinks is included and whether the shops can be entered. Fix misunderstandings before comparing results. Keep this pilot separate from the demo scope experiment below.
+
+Opening a description measures curiosity. A purchase and a wishlist addition are distinct outcomes. Use the pilot to fix the copy. Before a live comparison, choose a sample size and worthwhile effect, confirm a way to attribute actual wishlist actions to the two groups, then repeat on an approved store page. If attribution or demand remains unclear, hold further station spending. Test the two prices separately. Do not use this pilot as recurring revenue in the calculator.
 
 ### Passenger review for 0.5.3
 
@@ -188,7 +208,7 @@ Use [Steam UTM analytics](https://partner.steamgames.com/doc/marketing/utm_analy
 
 ### Guided journeys and return play
 
-The 0.5.3 demo retains eight Ōtemachi tickets and includes the red subway window view over the river. The full build adds six tickets across Shinjuku, Ōchanomizu and Tokyo, the wider 29-service network and, once validated, group play. Show the [west passage](ShinjukuWalk.md), [river interchange](Ochanomizu.md) and [Tokyo Station descent](TokyoCentral.md) before asking about price. The 0.5.0 commercial reviews used a written brief covering the river interchange. Record unprompted returns to the short cross-platform trip separately from completions of the longer Shinjuku walk. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
+The 0.5.4 demo retains eight Ōtemachi tickets and includes the red subway window view over the river. The full build adds eight tickets across Shinjuku, Ōchanomizu, Tokyo and Akasaka-mitsuke, the wider 29-service network and, once validated, group play. Show the [west passage](ShinjukuWalk.md), [river interchange](Ochanomizu.md), [Tokyo Station descent](TokyoCentral.md) and [two-level change](Akasaka.md) before asking about price. The 0.5.0 commercial reviews used a written brief covering the river interchange. Record unprompted returns to the short cross-platform trip separately from completions of the longer Shinjuku walk. Ask participants which part of the longer transfer they would like to explore on their own. Test whether that difference is enough before budgeting for a paid release. Do not market the illustrated stamps as a paid upgrade.
 
 For the initial pilot, ask people to start from the title screen with no coaching. Record which they choose first, a guided ticket or free exploration. Count the second trip only if they choose it themselves. Record whether the person follows the arrow, reads station signs or needs the facilitator. For a signs-only comparison, use Start journey without a ticket. Keep these cohorts separate when reporting transfer success. A self-selected comparison cannot establish a causal effect. Invite participants back after a week without offering in-game rewards. Check whether they ask for a different interchange or simply replay the same route.
 

@@ -16,6 +16,7 @@ namespace Shiosai
         public float Flight(float z) => z<0?North:South;
         public static TokyoLayout At(TokyoLine line,TokyoStop stop)
         {
+            if(AkasakaWalk.Available(line,stop))return new(2*(AkasakaWalk.Rail-1.62f),AkasakaWalk.Bottom,AkasakaWalk.Bottom,0,0,AkasakaWalk.Number(line.Code,1),AkasakaWalk.Number(line.Code,-1));
             if(!line.National)
             {
                 switch((stop.Name,line.Code))

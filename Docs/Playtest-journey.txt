@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.3
+Next Station Japan   /   Steam Playtest   /   0.5.4
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -21,6 +21,14 @@ A first trip for two
    At 神田 Kanda, step off and press K to check the stamp.
 6. Try the coast from Other journeys in another session. To test a change
    of host, open Travel together and use Manage, then Make host.
+
+Two levels at Akasaka-mitsuke
+
+Choose tickets 15 and 16 separately and meet at 赤坂見附. The yellow
+train toward Shibuya and the red train toward Ogikubo share the B1
+island. If you arrive from 青山一丁目 on B2, go up the stairs first.
+Cross to the other train on foot. A stamp is earned on arrival at
+your own destination after you get off the second train.
 
 Another meeting point
 

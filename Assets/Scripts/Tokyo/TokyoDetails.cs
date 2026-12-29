@@ -4,24 +4,12 @@ using static Shiosai.ShowaMesh;
 
 namespace Shiosai
 {
-    sealed partial class TokyoPlatform
+    sealed class PlatformClock
     {
-        readonly Transform[] longHand=new Transform[4],shortHand=new Transform[4];
-
-        string Connections()
+        readonly Transform[] longHand=new Transform[2],shortHand=new Transform[2];
+        public PlatformClock(ShowaMesh g,Material skin,Transform parent,float x,float y,float z)
         {
-            if(shinjuku)return line.Code switch {
-                "S" or "M"=>"中央線   山手線",
-                _=>"丸ノ内線  新宿線"
-            };
-            if(tokyo)return line.National?"丸ノ内線   地下鉄":"中央線   山手線   総武線";
-            return line.Name;
-        }
-
-        void ClockFace(int s)
-        {
-            float x=3.41f,y=2.574f,z=13.36f*s;
-            g.Box(x,3.05f,z,.061f,.667f,.071f,Nickel,Bright);
+            g.Box(x,y+.476f,z,.061f,.667f,.071f,Nickel,Bright);
             g.Tube(x,y,z,.226f,.367f,0x34332c,Enamel,48);
             g.Tube(x,y,z,.235f,.341f,Aluminium,Bright,48);
             g.Tube(x,y,z,.242f,.321f,0xf8edcf,Backlit,48);
@@ -35,25 +23,50 @@ namespace Shiosai
             }
             for(int k=-1;k<=1;k+=2)
             {
-                int n=(s>0?2:0)+(k>0?1:0);
-                var h=new ShowaMesh(gSkin);
+                int n=k>0?1:0;
+                var h=new ShowaMesh(skin);
                 h.Box(0,.082f,0,.033f,.208f,.008f,Black);
-                shortHand[n]=h.Bake("Hour",Body,new(x,y,z+k*.132f));
+                shortHand[n]=h.Bake("Hour",parent,new(x,y,z+k*.132f));
                 h.Box(0,.104f,0,.018f,.283f,.009f,Black);
-                longHand[n]=h.Bake("Minute",Body,new(x,y,z+k*.143f));
+                longHand[n]=h.Bake("Minute",parent,new(x,y,z+k*.143f));
             }
+        }
+
+        public void Set(float hour,int hand=1)
+        {
+            for(int n=0;n<2;n++)
+            {
+                float angle=(n==0?-1:1)*hour*hand;
+                shortHand[n].localRotation=Quaternion.Euler(0,0,angle*30);
+                longHand[n].localRotation=Quaternion.Euler(0,0,angle*360);
+            }
+        }
+    }
+
+    sealed partial class TokyoPlatform
+    {
+        readonly PlatformClock[] clocks=new PlatformClock[2];
+
+        string Connections()
+        {
+            if(shinjuku)return line.Code switch {
+                "S" or "M"=>"中央線   山手線",
+                _=>"丸ノ内線  新宿線"
+            };
+            if(tokyo)return line.National?"丸ノ内線   地下鉄":"中央線   山手線   総武線";
+            return line.Name;
+        }
+
+        void ClockFace(int s)
+        {
+            clocks[s>0?1:0]=new PlatformClock(g,gSkin,Body,3.41f,2.574f,13.36f*s);
         }
 
         public void TimeAt(float hour)
         {
             if(layout.Kiosk==0)return;
-            for(int n=0;n<4;n++)
-            {
-                float sign=n%2==0?-1:1;
-                if(TokyoMarunouchi || ShinjukuIsland)sign*=hand;
-                shortHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*30);
-                longHand[n].localRotation=Quaternion.Euler(0,0,sign*hour*360);
-            }
+            int mirror=TokyoMarunouchi || ShinjukuIsland?hand:1;
+            foreach(var clock in clocks)clock.Set(hour,mirror);
         }
 
         void Newsstand()

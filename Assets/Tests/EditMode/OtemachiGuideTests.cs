@@ -26,7 +26,8 @@ namespace Shiosai.Tests
                 Assert.AreEqual(direction,trip.Direction,t.Id);
                 Vector3 start=trip.Feet;
                 string label=trip.Transfer.GuideTo(t.Second.Code,t.SecondDirection);
-                Assert.That(Metres(label),Is.InRange(trip.Kanda==null?10:1,900),t.Id);
+                if(t.Ordinal==15)Assert.That(Metres(label),Is.InRange(4,7),t.Id);
+                else Assert.That(Metres(label),Is.InRange(trip.Kanda==null?10:1,900),t.Id);
                 int arrow=Compass.IndexOf(label[0]);
                 trip.Yaw+=90;
                 string turned=trip.Transfer.GuideTo(t.Second.Code,t.SecondDirection);

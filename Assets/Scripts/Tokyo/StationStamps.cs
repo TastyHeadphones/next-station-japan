@@ -650,6 +650,48 @@ namespace Shiosai
             Line(4,-39,70,39,70);Line(3,-21,78,21,78);
         }
 
+        // Paired trains seen from the island, then two crossing stair runs.
+        void Mitsuke()
+        {
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                int x=sign*39;
+                Block(x-29,-37,58,68);Block(x-23,-43,46,76);
+                Disc(x,34,9);
+                cut=true;
+                Block(x-23,-25,46,30);
+                Block(x-32,13,64,5);
+                Disc(x+16,24,4);Disc(x-16,24,4);
+                cut=false;
+                Block(x-3,-29,6,36);
+                if(sign==1)Block(x+12,-28,4,37);
+                Line(4,x-12,34,x-29,63);Line(4,x+12,34,x+23,51);
+                Line(3,x-17,43,x+16,43);Line(3,x-21,51,x+20,51);
+            }
+            Block(-42,-58,84,7);
+            Line(4,0,-69,0,-56);
+        }
+
+        void Yotsuya()
+        {
+            // A bridge over the green cutting and a train passing beneath it.
+            Block(-94,-25,188,10);
+            for(int x=-72;x<=72;x+=12)Block(x-2,-43,4,23);
+            Line(4,-86,-43,86,-43);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                Shape(85*sign,-19,83*sign,63,19*sign,77,58*sign,-19);
+                for(int i=0;i<4;i++)Disc(sign*(66-i*7),6+i*12,12);
+                Line(4,sign*7,36,sign*21,77);
+            }
+            Block(-29,-3,58,43);Block(-23,-10,46,56);
+            cut=true;
+            for(int i=-1;i<=1;i++)Block(i*17-6,1,13,19);
+            Block(-32,25,64,4);Disc(18,34,4);Disc(-18,34,4);
+            cut=false;
+            Line(4,-40,53,40,53);Line(4,-42,62,42,62);
+        }
+
         void Ginza()
         {
             // Ginza 4-chome. Lantern and clock above the curved stone corner.
@@ -720,6 +762,8 @@ namespace Shiosai
                 case 11:Matsuzumi();break;
                 case 12:Shimbashi();break;
                 case 13:Ginza();break;
+                case 14:Mitsuke();break;
+                case 15:Yotsuya();break;
                 default:throw new ArgumentOutOfRangeException(nameof(index));
             }
             Frame();

@@ -37,7 +37,8 @@ namespace Shiosai.NetworkLab
                new[]{"-noaudio","-nsj-tokyo","-nsj-offline"},Has))return;
             bool views=Has("-nsj-platform-views"),companions=Has("-nsj-companion-views");
             if(companions!=NativeCompanion)return;
-            if(Has("-nsj-central") && (views || companions || role=="late" || Has("-nsj-companion") ||
+            if(Has("-nsj-central") && Has("-nsj-akasaka"))return;
+            if((Has("-nsj-central") || Has("-nsj-akasaka")) && (views || companions || role=="late" || Has("-nsj-companion") ||
                 Has("-nsj-platform") || Has("-nsj-tickets") || Has("-nsj-west") || Has("-nsj-river")))return;
             if(Has("-nsj-companion") && (Has("-nsj-platform") || Has("-nsj-tickets") ||
                 Has("-nsj-west") || Has("-nsj-river") || role=="late"))return;
@@ -100,6 +101,7 @@ namespace Shiosai.NetworkLab
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-central")>=0)yield return Central();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-akasaka")>=0)yield return Akasaka();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-platform")>=0)yield return Platform();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-companion")>=0)yield return Companions();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)

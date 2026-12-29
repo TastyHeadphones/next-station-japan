@@ -29,9 +29,35 @@ class ReleaseChecks(unittest.TestCase):
         (self.root / "ProjectSettings").mkdir(exist_ok=True)
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
         (data / "app.info").write_text("Shiosai Works\nNext Station: Japan")
-        (data / "globalgamemanagers").write_bytes(
-            b"\0"*48 + b"6000.7.0f1\0" + struct.pack("<I", target) + struct.pack("<I", len(version)) + version.encode())
-        (data / "ScriptingAssemblies.json").write_text('{"names":["Shiosai.dll"]}')
+        (data / "Resources").mkdir(exist_ok=True)
+        for name in ("globalgamemanagers", "level0", "Resources/unity default resources",
+                     "Resources/unity_builtin_extra", "globalgamemanagers.assets", "sharedassets0.assets",
+                     "resources.assets"):
+            header = bytearray(48)
+            struct.pack_into(">I", header, 8, 26)
+            header.extend(b"6000.7.0f1\0" + struct.pack("<I", target) + b"\0")
+            if name == "globalgamemanagers":
+                header.extend(struct.pack("<I", len(version)) + version.encode())
+            if name.endswith(".assets"):
+                stream = name + ".resS"
+                # Two blocks in physical order 0, 16, with padding. The
+                # serialized records may list those blocks in either order.
+                for offset, length in ((16, 29), (0, 13)):
+                    header.extend(struct.pack("<QII", offset, length, len(stream)) + stream.encode())
+                (data / stream).write_bytes(b"x"*48)
+            struct.pack_into(">Q", header, 24, len(header))
+            (data / name).write_bytes(header)
+        managed = data / "Managed"
+        managed.mkdir(exist_ok=True)
+        names = ["Shiosai.dll", "Unity.Cinemachine.dll", "UnityEngine.CoreModule.dll", "Mirror.dll",
+                 "FizzySteamworks.dll", "com.rlabrecque.steamworks.net.dll"]
+        for name in names + ["mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"]:
+            if not (managed / name).exists():
+                (managed / name).write_bytes(b"assembly")
+        (data / "ScriptingAssemblies.json").write_text(json.dumps(dict(names=names, types=[16]*len(names))))
+        (data / "RuntimeInitializeOnLoads.json").write_text(
+            '{"root":[{"assemblyName":"Shiosai","nameSpace":"Mirror","className":"GeneratedNetworkCode",'
+            '"methodName":"InitReadWriters","loadTypes":1,"isUnityClass":false}]}')
 
     def test_no_sample_blank_or_vdf_injection_ids(self):
         for value in ("", "0", "480", "0480", "4294967296", "-1", " 123", None, "123\n", '123"{}'):
@@ -171,6 +197,117 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "lab"):
                 release.player_identity(self.root, "macOS", "0.4.10")
 
+    def test_unity_scene_and_asset_files_need_correct_lengths_and_targets(self):
+        for platform, target in (("Windows", 19), ("macOS", 2)):
+            self.player_metadata(self.root, "0.5.4", target)
+            def inspect():
+                release.player_identity(self.root, platform, "0.5.4", packaged=True)
+            inspect()
+            for name in ("globalgamemanagers", "level0", "Resources/unity default resources",
+                         "Resources/unity_builtin_extra", "globalgamemanagers.assets", "sharedassets0.assets",
+                         "resources.assets"):
+                with self.subTest(platform=platform, name=name):
+                    file = self.root / name
+                    original = file.read_bytes()
+                    file.write_bytes(original[:-1])
+                    with self.assertRaisesRegex(release.Invalid, "serialized file"):
+                        inspect()
+                    file.write_bytes(original)
+            file = self.root / "resources.assets"
+            other = 19 if target == 2 else 2
+            file.write_bytes(file.read_bytes().replace(b"6000.7.0f1\0" + bytes([target]),
+                                                      b"6000.7.0f1\0" + bytes([other])))
+            with self.assertRaisesRegex(release.Invalid, "build target"):
+                inspect()
+
+    def test_reject_missing_truncated_or_mismatched_texture_stream_before_preview(self):
+        with self.commercial_fixture() as (args, data):
+            for name in ("resources.assets.resS", "sharedassets0.assets.resS", "globalgamemanagers.assets.resS"):
+                path = data / name
+                original = path.read_bytes()
+                for length, error in [(None, "Missing or empty"), (44, "stream range"),
+                                      (47, "stream size"), (64, "stream size")]:
+                    with self.subTest(name=name, length=length):
+                        if length is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(b"x"*length)
+                        with self.assertRaisesRegex(release.Invalid, error):
+                            release.stage(args)
+                        self.assertFalse(args.out.exists())
+                path.write_bytes(original)
+            release.stage(args)
+            # Broken content must also fail a standalone recheck after a
+            # repack has regenerated all the outer integrity records.
+            stream = args.out / "content/Windows" / data.name / "resources.assets.resS"
+            stream.write_bytes(original[:27])
+            release.archive(args.out, "Windows")
+            manifest = args.out / "manifest.json"
+            info = json.loads(manifest.read_text())
+            archive = next(args.out.glob("*.zip"))
+            digest = release.checksum(archive)
+            info.update(files=release.hashes(args.out), archives={archive.name: digest})
+            manifest.write_text(json.dumps(info))
+            (args.out / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
+            with self.assertRaisesRegex(release.Invalid, "stream range"):
+                release.verify(args.out)
+
+    def test_unchanged_size_cannot_hide_overlapping_gapped_or_unreferenced_streams(self):
+        self.player_metadata(self.root, "0.5.4")
+        path = self.root / "resources.assets"
+        index = path.read_bytes()
+        for field, value in (("<Q", 0), ("<Q", 17), ("<Q", 1 << 63), ("<I", 0), ("<I", 48)):
+            with self.subTest(field=field, value=value):
+                changed = bytearray(index)
+                struct.pack_into(field, changed, 64 if field == "<Q" else 72, value)
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(release.Invalid, "stream range"):
+                    release.check_unity_files(self.root, "Windows", b"6000.7.0f1")
+        path.write_bytes(index.replace(b".resS", b".lost"))
+        with self.assertRaisesRegex(release.Invalid, "stream size"):
+            release.check_unity_files(self.root, "Windows", b"6000.7.0f1")
+
+    def test_unity_registered_dependencies_and_runtime_hooks_must_exist(self):
+        with self.commercial_fixture() as (args, data):
+            for name in ("Unity.Cinemachine.dll", "UnityEngine.CoreModule.dll", "mscorlib.dll", "System.dll"):
+                path = data / "Managed" / name
+                original = path.read_bytes()
+                path.unlink()
+                with self.assertRaisesRegex(release.Invalid, "Missing Windows managed assemblies"):
+                    release.stage(args)
+                path.write_bytes(b"")
+                with self.assertRaisesRegex(release.Invalid, "Empty or unexpected"):
+                    release.stage(args)
+                path.write_bytes(original)
+            init = data / "RuntimeInitializeOnLoads.json"
+            init.unlink()
+            with self.assertRaisesRegex(release.Invalid, "Missing or empty"):
+                release.stage(args)
+            for broken in ('{}', '{"root":[]}', '{"root":[{"assemblyName":"Shiosai.NetworkLab"}]}'):
+                init.write_text(broken)
+                with self.assertRaisesRegex(release.Invalid, "initialization"):
+                    release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_consistent_registration_lists_cannot_silently_omit_game_dependencies(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            index = data / "ScriptingAssemblies.json"
+            original = json.loads(index.read_text())
+            names = original["names"]
+            for registered, expected in (
+                (names[:-1], "Unregistered"), (names + ["mirror.DLL"], "Invalid"),
+                (names + ["../unavailable.dll"], "Missing Windows managed assemblies"),
+            ):
+                index.write_text(json.dumps(dict(names=registered, types=[16]*len(registered))))
+                with self.assertRaisesRegex(release.Invalid, expected):
+                    release.stage(args)
+            index.write_text(json.dumps(original))
+            hooks = data / "RuntimeInitializeOnLoads.json"
+            hooks.write_text(hooks.read_text().replace("InitReadWriters", "DifferentMethod"))
+            with self.assertRaisesRegex(release.Invalid, "Mirror startup registration"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
     @contextmanager
     def commercial_fixture(self, demo=False, playtest=False):
         # Synthetic fixture. No real player is rebranded, signed, launched or sent.
@@ -208,9 +345,7 @@ class ReleaseChecks(unittest.TestCase):
                          data / "Plugins/x86_64/steam_api64.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(b"MZ" + b"\0"*58 + struct.pack("<I", 64) + b"PE\0\0\x64\x86")
-            for name in ("Managed/Mirror.dll", "Managed/FizzySteamworks.dll", "Managed/com.rlabrecque.steamworks.net.dll",
-                         "level0", "resources.assets", "boot.config"):
-                (data / name).write_bytes(b"fixture")
+            (data / "boot.config").write_bytes(b"fixture")
             (data / "StreamingAssets/nsj-steam.txt").write_text(app)
             assembly = data / "Managed/Shiosai.dll"
             # The offline switch disables Steam for a no-access screen check.
@@ -261,7 +396,7 @@ class ReleaseChecks(unittest.TestCase):
                     else:
                         path = data / "level0" if target == "scene" else args.builds / "Verification/EditMode.xml"
                         original = path.read_bytes()
-                        path.write_bytes(b"another game scene" if target == "scene" else original + b"\n")
+                        path.write_bytes(original[:-1] + b"x" if target == "scene" else original + b"\n")
                     with self.assertRaisesRegex(release.Invalid, "differs from reviewed preview"):
                         release.stage(args)
                     self.assertFalse(args.out.exists())
@@ -346,8 +481,9 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90020")
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
                 self.assertNotIn("Windows/Demo-journey.txt", z.namelist())
-                self.assertFalse(any(p.endswith((".json", ".xml")) and "ScriptingAssemblies" not in p
-                                     for p in z.namelist()))
+                self.assertEqual({p for p in z.namelist() if p.endswith((".json", ".xml"))},
+                                 {f"Windows/{data.name}/{n}.json" for n in
+                                  ("ScriptingAssemblies", "RuntimeInitializeOnLoads")})
             args.out = args.builds / "Candidate"
             args.upload_script = True
             del os.environ["NSJ_STEAM_DEMO_APP_ID"]
@@ -876,6 +1012,7 @@ class ReleaseChecks(unittest.TestCase):
         data = base / (release.GAME + "_Data")
         (data / "Managed").mkdir(parents=True)
         (data / "StreamingAssets").mkdir()
+        self.player_metadata(data, "1.0")
         (data / "Managed/Shiosai.dll").write_bytes("nsj-steam.txt".encode("utf-16-le"))
         (data / "StreamingAssets/nsj-steam.txt").write_bytes(b"90000")
         content = self.root / "content/Windows/game"

@@ -101,7 +101,7 @@ def main():
     parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
     parser.add_argument('--report', type=Path, help='New text file for verified observations')
     parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
-    parser.add_argument('--tickets', type=Path, help='New folder for tickets 13 and 14 in all ten languages')
+    parser.add_argument('--tickets', type=Path, help='New folder for tickets 13 through 16 in all ten languages')
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
     parser.add_argument('--timings', type=Path, help='New JSON path for an optional two-view frame interval sample')
     args = parser.parse_args()
@@ -166,8 +166,8 @@ def main():
                 raise RuntimeError('Missing or duplicate portrait views')
             shutil.copytree(work / 'Portraits', args.portraits)
         if args.tickets:
-            images = [(work / 'Tickets' / f'{n}-{i}.png').read_bytes() for n in (13, 14) for i in range(10)]
-            if len(set(images)) != 20 or any(image[:8] != bytes.fromhex('89504e470d0a1a0a') or
+            images = [(work / 'Tickets' / f'{n}-{i}.png').read_bytes() for n in range(13, 17) for i in range(10)]
+            if len(set(images)) != 40 or any(image[:8] != bytes.fromhex('89504e470d0a1a0a') or
                     image[16:24] != bytes.fromhex('00000500000002d0') for image in images):
                 raise RuntimeError('Missing or duplicate ticket views')
             shutil.copytree(work / 'Tickets', args.tickets)

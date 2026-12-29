@@ -9,9 +9,10 @@ namespace Shiosai
         const int VisibleCars=4,PerCar=4,Regulars=VisibleCars*PerCar;
         readonly Commuter[] people=new Commuter[Regulars+18];
 
+        static readonly int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
+        internal static int Coat(int slot)=>colours[(slot+slot/PerCar)%colours.Length];
         public TokyoPassengers(Transform root)
         {
-            int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
             for(int i=0;i<people.Length;i++)
             {
                 int profile=i<Regulars?i+i/PerCar:i-Regulars+4;
@@ -19,7 +20,7 @@ namespace Shiosai
             }
         }
 
-        static int Count(TokyoLine l,int car)
+        internal static int Count(TokyoLine l,int car)
         {
             if(car==0 || car==l.Cars-1)return 2;
             return Mathf.Abs(2*car+1-l.Cars)<=1?PerCar:3;
@@ -27,7 +28,7 @@ namespace Shiosai
 
         // Work in train metres. This plan must be independent of camera, travel
         // direction and time, including when a seated player passes a terminus.
-        static Vector3 Seat(TokyoLine l,int car,int i)
+        internal static Vector3 Seat(TokyoLine l,int car,int i)
         {
             float centre=l.Centre(car);
             int side=i%2==0?-1:1;
@@ -114,7 +115,7 @@ namespace Shiosai
                 {
                     var person=people[Regulars+j*9+k];
                     float half=t.LengthAt(stop);
-                    bool visible=atTracks && stop.Name!="大手町" && Mathf.Abs(z)<half+115 &&
+                    bool visible=atTracks && stop.Name!="大手町" && !AkasakaWalk.Available(line,stop) && Mathf.Abs(z)<half+115 &&
                         k<crowdLimit/4 && (layout.Kiosk!=0 || k<5);
                     person.Body.gameObject.SetActive(visible);
                     if(!visible)continue;

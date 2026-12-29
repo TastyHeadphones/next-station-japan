@@ -35,6 +35,14 @@ The local full game and offline demo ZIPs include a generated `Start-silent.comm
 
 For every edition, `verify` reads each packaged game file without extracting it and compares its path, size and SHA-256 to the corresponding depot file. Missing, duplicate, extra and linked ZIP entries fail verification. Run the Mac check on macOS to compare executable permissions with the staged files. Mac ZIPs may also contain AppleDouble metadata under `__MACOSX` for existing paths. The tool checks the metadata names, header and CRC. Review extended attributes separately before sharing.
 
+### Check the complete Unity player
+
+Keep the entire Unity data directory together when transferring a build for signing. Windows uses `Next Station Japan_Data`. Mac uses `Next Station Japan.app/Contents/Resources/Data`. Each `.assets` file needs its companion `.assets.resS` file. Losing the latter can remove most of the textures while leaving the executable and game code intact.
+
+Staging and `verify` check the serialized scene and resource lengths, target platform, texture offsets and byte counts, managed DLL registrations, core Mono libraries and Mirror startup registration. The checks derive texture lengths from the individual build. They assume the one-scene Mono layout, serialization format 26 and 16-byte stream alignment observed in this project's Unity 6000.7.0f1 players. Recheck these assumptions when changing the engine, scripting backend, scene layout or Mirror version.
+
+If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
+
 ### Offline Ōtemachi demo
 
 Use `DemoWindows` and `DemoMac` for a separate QA build. These methods set `NSJ_OTEMACHI_DEMO` for the player only, default to `Builds/Demo` and copy [Demo-journey.txt](Demo-journey.txt). Use a fresh build root. The following example runs the shared project tests, builds both players and produces local archives. For Windows alone, omit the Mac build and add `--windows-only` to the demo packaging command.

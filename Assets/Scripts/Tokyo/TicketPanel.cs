@@ -96,7 +96,7 @@ namespace Shiosai
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
             Write(L(t.First.Stops[t.FirstHub].Name switch
             {
-                "新宿"=>"westTip","御茶ノ水"=>"riverTip","東京"=>"tokyoTip",_=>"ticketTip"
+                "新宿"=>"westTip","御茶ノ水"=>"riverTip","東京"=>"tokyoTip",AkasakaWalk.Station=>"akasakaTip",_=>"ticketTip"
             }),a,b+61,1054,34,18,Fog);
             float y=b+111;
             Box(a,y,1056,316,Linen,1,6);

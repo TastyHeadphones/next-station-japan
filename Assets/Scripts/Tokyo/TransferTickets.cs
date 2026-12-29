@@ -46,7 +46,7 @@ namespace Shiosai
 
     public static class TransferTickets
     {
-        public const int DemoTotal=8,Total=14;
+        public const int DemoTotal=8,Total=16;
         // Keep save keys stable even if the display order or romanization changes.
         public static TransferTicket[] All(TokyoNetwork network)
         {
@@ -68,6 +68,8 @@ namespace Shiosai
                 tickets.Add(new(network,12,"akihabara-yotsuya","JB","秋葉原","JC","四ツ谷","御茶ノ水"));
                 tickets.Add(new(network,13,"otemachi-shimbashi","M","大手町","JO","新橋","東京"));
                 tickets.Add(new(network,14,"shin-nihombashi-ginza","JO","新日本橋","M","銀座","東京"));
+                tickets.Add(new(network,15,"kokkai-aoyama","M","国会議事堂前","G","青山一丁目",AkasakaWalk.Station));
+                tickets.Add(new(network,16,"aoyama-yotsuya","G","青山一丁目","M","四ツ谷",AkasakaWalk.Station));
             }
             return tickets.ToArray();
         }
@@ -201,10 +203,10 @@ namespace Shiosai
                 // Walking is capped at .39 m per input tick. Allow extra room
                 // for steps and the escalator, but reject a relocated avatar.
                 float move=(next-site).sqrMagnitude;
-                if(!float.IsFinite(move) || move>1f || (trip.Line!=lastLine && !trip.InPassage && walk is not KandaWalk))
+                if(!float.IsFinite(move) || move>1f || (trip.Line!=lastLine && !trip.InPassage && walk is not (KandaWalk or AkasakaWalk)))
                     return Interrupt();
                 site=next;
-                if(trip.InPassage || walk is KandaWalk && trip.Line!=lastLine)passage=true;
+                if(trip.InPassage || walk is (KandaWalk or AkasakaWalk) && trip.Line!=lastLine)passage=true;
             }
             else if(trip.Line!=lastLine || trip.Index!=lastIndex)return Interrupt();
 

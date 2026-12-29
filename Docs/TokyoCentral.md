@@ -1,6 +1,6 @@
 # Tokyo Station · From the red subway to the blue train
 
-![Ticket arcade with camera and book displays under fluorescent lighting](TokyoArcade.jpg)
+![B1 passage with a tea counter, barber shop and newsstand](TokyoShops.jpg)
 
 In the **full build**, press **K** and choose **13**. Ride the Marunouchi Line from 大手町 Ōtemachi towards Ogikubo. Get off at 東京 Tokyo. The next train leaves from the fifth basement. The entire change is on foot.
 
@@ -12,6 +12,12 @@ In the **full build**, press **K** and choose **13**. Ride the Marunouchi Line f
 For the **Ginza clock stamp**, take ticket **14** from Shin-nihombashi. At Tokyo, follow 丸ノ内線 back up the south stairs. Pass through the B4 gallery and ride the up escalator. At B1, turn right through the gates and arcade, then right at the red subway landing. Take the Marunouchi train towards Ogikubo and get off at Ginza. **H** hides the guide. A ride to the right station earns the stamp when you step off.
 
 ![Through platforms at Tokyo with paired green bands on the piers](TokyoSobu.jpg)
+
+## Behind the glass
+
+![The camera display near the newsstand](CameraShop.jpg)
+
+On B1, look for the newsstand, coffee counter, camera shop, florist, confectioner, barber, ceramics and clocks. Each [window display](../Assets/Scripts/Tokyo/CentralShops.cs) has its own lettering, shelves and merchandise. The shops are scenery. You can walk along the displays and watch the commuters, but you cannot enter or buy anything. These fictional tenants do not document the actual businesses present in 1980.
 
 ## Evidence and reconstruction
 

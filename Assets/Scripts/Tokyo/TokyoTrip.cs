@@ -11,10 +11,11 @@ namespace Shiosai
         public ShinjukuWalk West {get;private set;}
         public KandaWalk Kanda {get;private set;}
         public CentralWalk Central {get;private set;}
-        public ITransferWalk Transfer=>Hub!=null?Hub:West!=null?West:Central!=null?Central:Kanda;
+        public AkasakaWalk Akasaka {get;private set;}
+        public ITransferWalk Transfer=>Akasaka!=null?Akasaka:Hub!=null?Hub:West!=null?West:Central!=null?Central:Kanda;
         internal double SyncSeconds=>lastSync;
         public bool InPassage => !Riding && (Hub!=null && !Hub.OnPlatform ||
-            Kanda!=null && !Kanda.OnPlatform ||
+            Kanda!=null && !Kanda.OnPlatform || Akasaka!=null && !Akasaka.OnPlatform ||
             Central!=null && (Central.Hall || Feet.z>0 && !Central.OnPlatform) ||
             West!=null && (West.Hall || Feet.z>0 && !West.OnPlatform));
         public int Index {get;private set;}
@@ -31,7 +32,7 @@ namespace Shiosai
         public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?HubDwell:31;
         public int PlatformDirection {get;private set;}
         public int Side => SideAt(Stop,PlatformDirection);
-        public int SideAt(TokyoStop s,int sign)=>KandaWalk.Available(Line,s)?
+        public int SideAt(TokyoStop s,int sign)=>AkasakaWalk.Available(Line,s)?AkasakaWalk.Side(Line.Code):KandaWalk.Available(Line,s)?
             KandaWalk.PlatformSide(Line.Code,sign):sign*(s.SidePlatforms?-1:1);
         // Shinjuku is our western turnback. Model the arriving train crossing
         // to track 5 before the station comes into view. Riders, new arrivals
@@ -41,7 +42,7 @@ namespace Shiosai
         public float Width => Layout.Width;
         public float Mid => 1.62f+Width*.5f;
         public float Half => LengthAt(Stop);
-        public float LengthAt(TokyoStop stop) => stop.Name=="大手町"?OtemachiPlan.Find(Line.Code,Direction).Half:Line.HalfLength;
+        public float LengthAt(TokyoStop stop) => AkasakaWalk.Available(Line,stop)?AkasakaWalk.Half:stop.Name=="大手町"?OtemachiPlan.Find(Line.Code,Direction).Half:Line.HalfLength;
         public float DoorOpen => DoorsAt(Time);
         public bool Boarding => DoorOpen>.97f && TrainZ==0;
         public bool Moving => Time>=Dwell;
@@ -75,6 +76,7 @@ namespace Shiosai
 
         void EnterStation()
         {
+            Akasaka=AkasakaWalk.Available(Line,Stop)?new AkasakaWalk(this):null;
             Central=CentralWalk.Available(Line,Stop)?new CentralWalk(this):null;
             Hub=Stop.Name=="大手町"?new OtemachiWalk(this):null;
             Kanda=KandaWalk.Available(Line,Stop)?new KandaWalk(this):null;
@@ -157,6 +159,13 @@ namespace Shiosai
             var other=OtemachiPlan.Find(Line.Code,direction);
             float x=deck.Local(other.Origin).x+deck.Mid*(deck.Pair?-1:1)*(Direction-direction);
             return new Vector3(x,0,OtemachiZ+offset);
+        }
+
+        internal void AkasakaEdge(string code,int sign,float phase)
+        {
+            JoinPlatform(code,sign,AkasakaWalk.Station);
+            Time=phase;
+            TrainZ=OffsetAt(phase,sign);
         }
 
         internal void KandaEdge(string code,int sign)
@@ -335,6 +344,7 @@ namespace Shiosai
                 if(Central!=null && Central.TryHall(p-Feet))return;
                 if(West!=null && West.TryHall(p-Feet))return;
                 if(p.x*Side<1.94f && Prompt==Action.Board){Use();return;}
+                if(Akasaka!=null){Akasaka.Move(p-Feet);return;}
                 if(Kanda!=null){Kanda.Move(p-Feet);return;}
                 if(Hub!=null){Hub.Move(p-Feet);return;}
                 p.x=Side*Mathf.Clamp(p.x*Side,1.94f,1.62f+Width-.33f);

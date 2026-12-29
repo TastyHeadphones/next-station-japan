@@ -288,6 +288,11 @@ Shader "Showa/Station and rolling stock"
             }
             float deck=abs(p.x-st.z);
             float2 detail=abs(p.z-_Station0.x)<abs(p.z-_Station1.x)?_StationDetail.xy:_StationDetail.zw;
+            // The stacked platforms at Akasaka-mitsuke have a common
+            // footprint. Light the fixtures relative to their own slab.
+            float stationY=p.y;
+            bool stacked=detail.y==-10 && atStop>0;
+            if(stacked) p.y=p.y<-1.25?p.y+4.8:(p.y>3.55?p.y-4.8:p.y);
             // A negative marker encodes the centre spacing of Tokyo's paired
             // underground islands. Shade the nearer one from the same service.
             float centreX=st.z;
@@ -332,6 +337,12 @@ Shader "Showa/Station and rolling stock"
             if(f==10 && p.y<.03)
             {
                 float2 post=float2(abs(deck-detail.x),abs(frac(localZ/5.4+.5)-.5)*5.4);
+                if(stacked)
+                {
+                    float axis=p.x-centreX;
+                    post.x=min(abs(axis+1.02),abs(axis-.26));
+                    if(post.y<1.5 && abs(localZ)>14 && abs(localZ)<29)post.x=10;
+                }
                 float foot=length(max(post-.37,0));
                 float stall=length(max(float2(deck,abs(localZ-detail.y))-float2(.76,1.76),0));
                 ao*=1-.67*bands(min(foot,stall),2.7);
@@ -576,7 +587,7 @@ Shader "Showa/Station and rolling stock"
                 if(f==2 && radial<27)
                     colour=colour*.32+daylight*float3(.068,.081,.093)*smoothstep(-.02,.19,r.y);
             }
-            if(f==10 && n.y>.65 && _ReflectOn>0 && abs(p.y-_ReflectY)<.04)
+            if(f==10 && n.y>.65 && _ReflectOn>0 && abs(stationY-_ReflectY)<.04)
             {
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                 rc=saturate(rc+tangent.xy*.009+(grit-.36)*.0021);

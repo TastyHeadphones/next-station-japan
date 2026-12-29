@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import plistlib
@@ -264,23 +265,93 @@ def check_mac(app, commercial, version, demo=False):
         run("/usr/sbin/spctl", "--assess", "--type", "execute", app)
 
 
-def player_identity(data, platform, version):
+def check_unity_files(data, platform, engine):
+    """Pinned Unity 6000.7 Mono, one scene, serialized file format 26."""
+    target = 19 if platform == WIN else 2
+    identity = engine + b"\0" + struct.pack("<I", target)
+    for name in ("globalgamemanagers", "level0", "Resources/unity default resources",
+                 "Resources/unity_builtin_extra", "globalgamemanagers.assets", "sharedassets0.assets",
+                 "resources.assets"):
+        path = nonempty(data / name)
+        with path.open("rb") as f:
+            header = f.read(100)
+            require(len(header) >= 64 and struct.unpack_from(">I", header, 8)[0] == 26
+                    and struct.unpack_from(">Q", header, 24)[0] == os.fstat(f.fileno()).st_size,
+                    f"Incomplete or unexpected Unity serialized file {path}")
+            # The editor supplies unity default resources with its own build
+            # target and engine stamp, even when the game is cross-compiled.
+            if name != "Resources/unity default resources":
+                require(header[48:].startswith(identity), f"Unexpected Unity version or build target in {path}")
+            if path.suffix != ".assets":
+                continue
+            sidecar = nonempty(data / (name + ".resS"))
+            size = sidecar.stat().st_size
+            # Each StreamingInfo ends with uint64 offset, uint32 byte count
+            # and a length-prefixed file name. Never open a path from the file.
+            label = sidecar.name.encode("ascii")
+            marker = struct.pack("<I", len(label)) + label
+            spans = []
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as raw:
+                pos = raw.find(marker, 48)
+                while pos >= 0:
+                    spans.append(struct.unpack_from("<QI", raw, pos - 12))
+                    pos = raw.find(marker, pos + len(marker))
+            # This build packs its texture blocks consecutively, padding each
+            # to 16 bytes. Derive the expected size from this particular build.
+            end = 0
+            for offset, length in sorted(spans):
+                require(offset == end and 0 < length <= size - offset, f"Invalid Unity stream range in {sidecar}")
+                end = (offset + length + 15) & ~15
+            require(end == size, f"Unity stream size differs from asset references in {sidecar}")
+
+
+def check_assemblies(data, platform):
+    index = json.loads(nonempty(data / "ScriptingAssemblies.json").read_text(encoding="utf-8"))
+    names = index.get("names") if isinstance(index, dict) else None
+    require(isinstance(names, list) and all(isinstance(n, str) for n in names)
+            and "Shiosai.dll" in names and not any(n.lower().startswith("shiosai.") and n != "Shiosai.dll" for n in names),
+            f"Unexpected Shiosai test or lab assembly registered for {platform}")
+    types = index.get("types")
+    require(isinstance(types, list) and len(types) == len(names) == len({n.casefold() for n in names}),
+            f"Invalid {platform} Unity assembly index")
+    registered = set(names)
+    required = {"UnityEngine.CoreModule.dll", "Unity.Cinemachine.dll", "Mirror.dll",
+                "FizzySteamworks.dll", "com.rlabrecque.steamworks.net.dll"}
+    require(required <= registered, f"Unregistered {platform} dependencies: {', '.join(sorted(required - registered))}")
+    managed = set()
+    for path in (data / "Managed").iterdir():
+        require(path.is_file() and path.suffix.lower() == ".dll" and path.stat().st_size,
+                f"Empty or unexpected file in {platform} managed assemblies: {path.name}")
+        managed.add(path.name)
+    # Mono framework libraries are loaded without a Unity registration.
+    missing = (registered | {"mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"}) - managed
+    require(not missing, f"Missing {platform} managed assemblies: {', '.join(sorted(missing))}")
+    init = json.loads(nonempty(data / "RuntimeInitializeOnLoads.json").read_text(encoding="utf-8"))
+    methods = init.get("root") if isinstance(init, dict) else None
+    require(isinstance(methods, list) and methods and all(
+            isinstance(m, dict) and f"{m.get('assemblyName')}.dll" in registered and
+            all(isinstance(m.get(k), str) and m[k] for k in ("className", "methodName")) for m in methods),
+            f"Missing or unregistered {platform} runtime initialization methods")
+    require(any((m["assemblyName"], m.get("nameSpace"), m["className"], m["methodName"]) ==
+                ("Shiosai", "Mirror", "GeneratedNetworkCode", "InitReadWriters") for m in methods),
+            f"Missing {platform} Mirror startup registration")
+
+
+def player_identity(data, platform, version, *, packaged=False):
     require((data / "app.info").read_text(encoding="utf-8").splitlines() == ["Shiosai Works", "Next Station: Japan"],
             f"Unexpected {platform} product or company")
     # A consistency check for the pinned Unity 6000.7 Mono serialization. The
     # header contains the engine string and BuildTarget. The PlayerSettings
     # version is a length-prefixed UTF-8 string near the product name.
-    with (data / "globalgamemanagers").open("rb") as game:
+    with nonempty(data / "globalgamemanagers").open("rb") as game:
         header = game.read(4096)
-    engine = project_field("ProjectVersion.txt", "m_EditorVersion").encode()
-    target = 19 if platform == WIN else 2
-    require(engine + b"\0" + struct.pack("<I", target) in header[:100],
-            f"Unexpected Unity version or build target for {platform}")
+    # A package remains verifiable independently of the current checkout.
+    engine = header[48:80].partition(b"\0")[0] if packaged else project_field("ProjectVersion.txt", "m_EditorVersion").encode()
+    require(engine, f"Missing Unity version for {platform}")
+    check_unity_files(data, platform, engine)
     tag = version.encode()
     require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
-    names = json.loads((data / "ScriptingAssemblies.json").read_text(encoding="utf-8"))["names"]
-    require("Shiosai.dll" in names and not any(n.lower().startswith("shiosai.") and n != "Shiosai.dll" for n in names),
-            f"Unexpected Shiosai test or lab assembly registered for {platform}")
+    check_assemblies(data, platform)
 
 
 def player_data(base, platform):
@@ -299,12 +370,7 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
         for path in [base / (GAME + ".exe"), base / "UnityPlayer.dll", data / "Plugins/x86_64/steam_api64.dll",
                      base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
             win64(path)
-    for filename in ["Managed/Shiosai.dll", "Managed/Mirror.dll", "Managed/FizzySteamworks.dll",
-                     "Managed/com.rlabrecque.steamworks.net.dll", "globalgamemanagers", "level0", "resources.assets"]:
-        nonempty(data / filename)
     player_identity(data, platform, version)
-    require(all(p.is_file() and p.suffix.lower() == ".dll" for p in (data / "Managed").iterdir()),
-            f"Unexpected file in {platform} managed assemblies")
     boot = (data / "boot.config").read_text()
     require(not re.search(r"^\s*(?:wait-for-native-debugger|player-connection-debug|player-connection-enable|"
                           r"wait-for-managed-debugger|connect-to-profiler)\s*=\s*(?:[1-9]|true)", boot, re.M | re.I),
@@ -571,7 +637,9 @@ def verify(out, reviewed_preview=None):
         base = content / platform
         require({p.name for p in base.glob("*-journey.txt")} == {guide_name(demo, playtest)},
                 f"Unexpected {platform} guide for {edition}")
-        check_edition(player_data(base, platform), platform, app, demo, playtest)
+        data = player_data(base, platform)
+        player_identity(data, platform, metadata["version"], packaged=True)
+        check_edition(data, platform, app, demo, playtest)
     archives = {archive_name(p, demo, playtest) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
             "Wrong, missing or unexpected ZIP archives")

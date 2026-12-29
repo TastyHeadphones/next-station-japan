@@ -33,6 +33,7 @@ namespace Shiosai
         public float WaterLevel=>river?.Surface??0;
         ShinjukuHall west;
         CentralHall central;
+        AkasakaStation akasaka;
         ShinjukuPlaza plaza;
         TokyoScenery scenery;
         readonly TokyoPassengers passengers;
@@ -101,6 +102,35 @@ namespace Shiosai
 
         public void Update(TokyoTrip trip,float hour,double clock,int crowdLimit)
         {
+            bool hereAkasaka=trip.Akasaka!=null;
+            float offset=hereAkasaka?trip.FromZ:trip.ToZ;
+            bool viewAkasaka=(hereAkasaka || AkasakaWalk.Available(trip.Line,trip.Next)) && Mathf.Abs(offset)<385;
+            if(viewAkasaka)
+            {
+                akasaka??=new AkasakaStation(root,trip.Line.Network,skin,coach,windows);
+                akasaka.Place(trip,offset,hereAkasaka?trip.Direction:trip.ApproachDirection,hereAkasaka,hour,crowdLimit);
+            }
+            akasaka?.Visible(viewAkasaka);
+            bool onIsland=hereAkasaka && !trip.Riding;
+            if(lineRoot)lineRoot.gameObject.SetActive(!onIsland);
+            if(onIsland)
+            {
+                // The whole two-level station is independent of the active
+                // timetable. Keep the last line cached until boarding.
+                if(complex!=null)complex.Body.gameObject.SetActive(false);
+                if(west!=null)west.Body.gameObject.SetActive(false);
+                if(central!=null)central.Body.gameObject.SetActive(false);
+                if(river!=null)river.Body.gameObject.SetActive(false);
+                crowd?.Place(trip,clock,0,null,false);
+                passengers.Place(trip,hour,crowdLimit);
+                BelowGround=true;WaterVisible=false;
+                Shader.SetGlobalFloat("_KandaTunnel",0);
+                Shader.SetGlobalVector("_StationDetail",new Vector4(0,-10,0,-10));
+                Shader.SetGlobalVector("_Station0",new Vector4(0,AkasakaWalk.Half,trip.Side*AkasakaWalk.Rail,1));
+                Shader.SetGlobalVector("_Station1",new Vector4(1000,0,0,1));
+                Shader.SetGlobalVector("_Showa",new Vector4(trip.TrainZ,trip.Line.Cars*trip.Line.CarLength*.5f,1,trip.Line.CarLength));
+                return;
+            }
             if(line!=trip.Line)
             {
                 if(lineRoot){lineRoot.gameObject.SetActive(false);Object.Destroy(lineRoot.gameObject);}

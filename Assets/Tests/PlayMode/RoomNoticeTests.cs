@@ -11,6 +11,42 @@ namespace Shiosai.Tests
     public sealed class RoomNoticeTests
     {
         [UnityTest]
+        public IEnumerator InvalidInvitationRetryReplacesTheFullRoomCardWithoutEndingSoloTravel()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            Assert.That(game.StartTicket(16));
+            game.Show(Page.Together);
+            var ticket=game.CurrentTicket;
+            const BindingFlags access=BindingFlags.Instance|BindingFlags.NonPublic;
+            var type=typeof(Journey);
+            FieldInfo Field(string name)=>type.GetField(name,access);
+            var retry=(RideRetry)Field("retryRide").GetValue(game);
+            var results=(IList)Field("matches").GetValue(game);
+            try
+            {
+                foreach(string reason in new[]{"unavailable","incompatible","timeout"})
+                {
+                    Field("status").SetValue(game,"roomFull");
+                    Field("invitedWorld").SetValue(game,true);
+                    retry.Offer(23,true,false,Time.unscaledTimeAsDouble);
+                    results.Add(Field("lobby").GetValue(game));
+                    type.GetMethod("KeepCurrentRide",access).Invoke(game,new object[]{reason});
+                    yield return null;
+                    Assert.That(game.Page,Is.EqualTo(Page.Together));
+                    Assert.That(Field("status").GetValue(game),Is.EqualTo(reason));
+                    Assert.That(retry.Target,Is.Zero);
+                    Assert.That(results,Is.Empty);
+                    Assert.That(Field("invitedWorld").GetValue(game),Is.Null);
+                    Assert.That(game.CurrentTicket,Is.SameAs(ticket));
+                    Assert.That(game.Online || game.SharedClock,Is.False);
+                }
+            }
+            finally {game.Home();}
+        }
+
+        [UnityTest]
         public IEnumerator FullRidePreservesSoloTicketAndIgnoresLateRefusal()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

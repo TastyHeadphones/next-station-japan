@@ -492,6 +492,9 @@ namespace Shiosai
             Operate(trip,trip.Direction,time,trip.Side);
         }
 
+        internal void AtIsland(TokyoTrip viewer,int sign,float phase,int side)=>
+            Operate(viewer,sign,phase,side,31);
+
         public void Move(TokyoTrip trip,bool opposite=false)
         {
             int service=opposite?-trip.Direction:trip.Direction;

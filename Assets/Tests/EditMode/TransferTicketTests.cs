@@ -177,7 +177,7 @@ namespace Shiosai.Tests
             var demo=TransferTickets.All(new TokyoNetwork(true));
             Assert.That(all.Length,Is.EqualTo(TransferTickets.Total));
             Assert.That(demo.Length,Is.EqualTo(TransferTickets.DemoTotal));
-            Assert.That(all.Length,Is.EqualTo(14));
+            Assert.That(all.Length,Is.EqualTo(16));
             Assert.That(demo.Length,Is.EqualTo(8));
             var ids=new HashSet<string>();
             var inbound=new HashSet<string>();
@@ -190,7 +190,7 @@ namespace Shiosai.Tests
                 Assert.That(t.FirstStops,Is.Positive);
                 Assert.That(t.SecondStops,Is.Positive);
                 Assert.That(t.Stops,Is.EqualTo(t.FirstStops+t.SecondStops));
-                string hub=i<demo.Length?"大手町":i<10?"新宿":i<12?"御茶ノ水":"東京";
+                string hub=i<demo.Length?"大手町":i<10?"新宿":i<12?"御茶ノ水":i<14?"東京":"赤坂見附";
                 Assert.That(t.First.Stops[t.FirstHub].Name,Is.EqualTo(hub));
                 Assert.That(t.Second.Stops[t.SecondHub].Name,Is.EqualTo(hub));
                 if(i>=demo.Length)continue;

@@ -27,6 +27,7 @@ namespace Shiosai
         public ProgressSyncState PassportSync=>progress?.Passport??ProgressSyncState.Unavailable;
         public ProgressSyncState JournalSync=>progress?.Journal??ProgressSyncState.Unavailable;
         readonly SteamLobbyFlow room=new();
+        readonly SteamInvitePreview invitePreview=new();
         readonly SteamInviteCheck inviteCheck=new();
         readonly List<CSteamID> matches=new();
         readonly List<IDisposable> steamCallbacks=new();
@@ -34,7 +35,7 @@ namespace Shiosai
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
         bool pendingRemoval,invitedJoin,fullNotice;
-        bool? invitedWorld;
+        bool? offeredWorld,invitedWorld;
         readonly RideRetry retryRide=new();
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
         string retryFile;
@@ -145,6 +146,7 @@ namespace Shiosai
             steamCallbacks.Add(Steamworks.Callback<SteamNetConnectionStatusChangedCallback_t>.Create(ObserveSteamRoute));
             steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(m=>{
                 if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
+                invitePreview.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
                 inviteCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
             }));
 #endif
@@ -221,9 +223,12 @@ namespace Shiosai
                 return;
             }
 #endif
-            if(ulong.TryParse(Arg("+connect_lobby"),NumberStyles.None,CultureInfo.InvariantCulture,out ulong id))
-                OfferInvitation(new CSteamID(id),CSteamID.Nil);
-            else OfferSteamLaunch();
+            if(Array.IndexOf(arguments,"+connect_lobby")<0)OfferSteamLaunch();
+            else
+            {
+                ulong id=SteamLobbyPolicy.ProcessLobby(arguments);
+                if(id!=0)OfferInvitation(new CSteamID(id),CSteamID.Nil);
+            }
         }
 
         void OfferSteamLaunch()
@@ -268,8 +273,8 @@ namespace Shiosai
                 if(inviteCheck.Pending)return L("connecting");
                 string who=inviter==CSteamID.Nil?"Steam":
                     PassengerName(Filter(SteamFriends.GetFriendPersonaName(inviter),inviter.m_SteamID,true));
-                return InvitationWorld(invited).HasValue?
-                    who+"    "+LobbyDescription(invited):who;
+                return SteamInvitePreview.Matches(offeredWorld,InvitationWorld(invited))?
+                    who+"    "+LobbyDescription(invited):L("incompatible");
             }
         }
 
@@ -293,22 +298,44 @@ namespace Shiosai
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
             if(!steam || !room.CanOfferInvitation || HasInvitation || !target.IsValid() || !target.IsLobby() ||
-                target==lobby || IsIgnored(friend.m_SteamID))return;
-            // A direct invitation takes precedence over a cancellable lobby
-            // search. Keep active joins, hosting and recovery uninterrupted.
+                target==lobby)return;
+            if(IsIgnored(friend.m_SteamID))
+            {
+                if(invitePreview.Target==target.m_SteamID && invitePreview.Sender==0)invitePreview.Clear();
+                return;
+            }
+            if(!invitePreview.Begin(target.m_SteamID,friend.m_SteamID,Time.unscaledTimeAsDouble))return;
+            if(SteamMatchmaking.RequestLobbyData(target))return;
+            invitePreview.Clear();
+            if(friend!=CSteamID.Nil)Say("unavailable");
+        }
+
+        void CheckPreview(double now)
+        {
+            CSteamID target=new(invitePreview.Target),friend=new(invitePreview.Sender);
+            if(!steam || !room.CanOfferInvitation || HasInvitation || target==lobby || pendingRemoval)
+            {invitePreview.Clear();return;}
+            if(!invitePreview.Resolve(now,id=>InvitationWorld(new CSteamID(id)),out var world,out var problem))return;
+            if(IsIgnored(friend.m_SteamID))return;
+            if(problem!=null || !SteamUser.BLoggedOn())
+            {
+                if(friend!=CSteamID.Nil)Say(problem??"unavailable");
+                return;
+            }
+            // Only a confirmed destination can supersede a cancellable search.
             if(room.State==Stage.Browsing)CancelConnection();
             if(Page!=Page.Together || online)Show(Page.Together);
             invited=target;
             inviter=friend;
-            invitationUntil=Time.unscaledTimeAsDouble+90;
-            // During a group switch request fresh metadata at acceptance.
-            // There is no request handle to distinguish two overlapping reads.
-            if(!online)SteamMatchmaking.RequestLobbyData(target);
+            offeredWorld=world;
+            invitationUntil=now+90;
         }
 
         void DismissInvitation()
         {
             invited=inviter=CSteamID.Nil;
+            offeredWorld=null;
+            invitePreview.Clear();
             inviteCheck.Clear();
         }
 
@@ -318,29 +345,27 @@ namespace Shiosai
             double now=Time.unscaledTimeAsDouble;
             if(!accept || !HasInvitation || now>=invitationUntil || IsIgnored(inviter.m_SteamID))
             {DismissInvitation();return;}
-            if(online)
-            {
-                if(inviteCheck.Pending)return;
-                inviteCheck.Begin(target.m_SteamID,now);
-                invitationUntil=now+12;
-                if(!SteamMatchmaking.RequestLobbyData(target))KeepCurrentRide("unavailable");
-                return;
-            }
-            DismissInvitation();
-            string tag=SteamMatchmaking.GetLobbyData(target,"line");
-            if(!string.IsNullOrEmpty(tag) && (tag!=SteamLobbyPolicy.Tag || SteamMatchmaking.GetLobbyData(target,"build")!=BuildTag))
-            {
-                matches.Clear();
-                status="incompatible";
-                Say(status);
-                return;
-            }
-            Join(target,true);
+            if(inviteCheck.Pending)return;
+            // A lobby can change while the offer is on screen. Refresh before
+            // exposing even a solo passenger's identity through JoinLobby.
+            inviteCheck.Begin(target.m_SteamID,now);
+            invitationUntil=now+12;
+            if(!SteamMatchmaking.RequestLobbyData(target))KeepCurrentRide("unavailable");
         }
 
         void KeepCurrentRide(string reason)
         {
             DismissInvitation();
+            if(!online && Page==Page.Together)
+            {
+                // The lobby draws status in the same space as the search
+                // results. A rejected retry must also replace the full-room card.
+                matches.Clear();
+                retryRide.Clear();
+                invitedWorld=null;
+                status=reason;
+                return;
+            }
             if(online && Page==Page.Together)Show(Page.Ride);
             Say(reason,6);
         }
@@ -348,23 +373,29 @@ namespace Shiosai
         void CheckInvitation(double now)
         {
             if(!inviteCheck.Pending)return;
-            if(!online || room.State!=Stage.Online || !InLobby || invited.m_SteamID!=inviteCheck.Target ||
+            if((online ? room.State!=Stage.Online || !InLobby : room.State!=Stage.Idle || InLobby) ||
+                invited.m_SteamID!=inviteCheck.Target ||
                 pendingRemoval || !SteamUser.BLoggedOn() || IsIgnored(inviter.m_SteamID))
             {KeepCurrentRide("unavailable");return;}
             if(!inviteCheck.Resolve(now,out var problem))return;
-            if(directory==null || directory.Owner!=roomOwner || !directory.Contains(directory.Self) ||
-                !CanLead(roomOwner))
+            if(online && (directory==null || directory.Owner!=roomOwner || !directory.Contains(directory.Self) ||
+                !CanLead(roomOwner)))
             {
                 DismissInvitation();
                 checkOwnerAt=0;
                 return;
             }
             CSteamID target=invited;
-            problem??=SteamInviteCheck.CheckDestination(InvitationWorld(target).HasValue,
+            if(problem==null && !SteamInvitePreview.Matches(offeredWorld,InvitationWorld(target)))
+                problem="incompatible";
+            // Keep a live group if the destination is full. Solo passengers
+            // may still try admission and receive the normal retry offer.
+            if(online)problem??=SteamInviteCheck.CheckDestination(true,
                 SteamMatchmaking.GetLobbyMemberLimit(target),SteamMatchmaking.GetNumLobbyMembers(target));
             if(problem!=null){KeepCurrentRide(problem);return;}
+            bool? accepted=offeredWorld;
             DismissInvitation();
-            Join(target,true);
+            Join(target,accepted);
         }
 
         void ObserveSteamRoute(SteamNetConnectionStatusChangedCallback_t update)
@@ -485,19 +516,18 @@ namespace Shiosai
             status=matches.Count>0?null:"empty";
         }
 
-        void Join(CSteamID id,bool fromInvite=false)
+        void Join(CSteamID id,bool? accepted=null)
         {
-            if(!CanStart() || !id.IsValid() || !id.IsLobby() || lobby==id || (!fromInvite && !matches.Contains(id)))return;
-            BeginJoin(id,fromInvite);
+            if(!CanStart() || !id.IsValid() || !id.IsLobby() || lobby==id || (!accepted.HasValue && !matches.Contains(id)))return;
+            BeginJoin(id,accepted);
         }
 
-        void BeginJoin(CSteamID id,bool fromInvite)
+        void BeginJoin(CSteamID id,bool? accepted)
         {
-            bool? world=fromInvite?InvitationWorld(id):null;
             StopNetwork();
             joining=id;
-            invitedJoin=fromInvite;
-            invitedWorld=world;
+            invitedJoin=accepted.HasValue;
+            invitedWorld=accepted;
             Request<LobbyEnter_t>(Stage.Joining,SteamMatchmaking.JoinLobby(id),Joined);
         }
 
@@ -516,7 +546,7 @@ namespace Shiosai
             lobby=id;
             directory=new SteamRideDirectory(id);
             joining=CSteamID.Nil;
-            if(!Compatible(id,out bool tokyo) || (!invitedJoin && tokyo!=TokyoLobby))
+            if(!Compatible(id,out bool tokyo) || tokyo!=(invitedWorld??TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
             ConnectToOwner();
@@ -536,8 +566,7 @@ namespace Shiosai
             bool invitedAttempt=invitedJoin;
             // An invite can target a different world from the current solo trip.
             // Use the accepted lobby when possible, or its verified invite data.
-            bool? world=full && invitedAttempt && !InLobby?
-                InvitationWorld(joining)??invitedWorld:TokyoLobby;
+            bool? world=full && invitedAttempt && !InLobby?invitedWorld:TokyoLobby;
             StopNetwork();
             if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
             if(full)
@@ -571,7 +600,11 @@ namespace Shiosai
 #endif
             var target=new CSteamID(retryRide.Target);
             if(!CanStart() || !target.IsValid() || !target.IsLobby())return;
-            BeginJoin(target,retryRide.Invited);
+            if(!retryRide.Invited){BeginJoin(target,null);return;}
+            invited=target;
+            offeredWorld=invitedWorld;
+            invitationUntil=Time.unscaledTimeAsDouble+12;
+            AnswerInvite(true);
         }
 
         void ResumeSolo()
@@ -698,6 +731,7 @@ namespace Shiosai
             }
 #endif
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
+            if(invitePreview.Pending)CheckPreview(now);
             if(inviteCheck.Pending)CheckInvitation(now);
             else if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
             if(room.State==Stage.Recovering && NetworkServer.active)StopTransport();
@@ -720,6 +754,7 @@ namespace Shiosai
         void CancelConnection()
         {
             retryRide.Clear();
+            invitePreview.Clear();
             if(HasInvitation)AnswerInvite(false);
             if(attempt)StopNetwork();
             matches.Clear();

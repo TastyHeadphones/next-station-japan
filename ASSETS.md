@@ -12,6 +12,8 @@ Tokyo 1980 uses real station and line names, fictional operators and original tr
 | [Commuters.png](Assets/Resources/Showa/Commuters.png) | Six fictional adult faces, created with built-in OpenAI ImageGen from the [saved prompt](Docs/Passengers.md#generated-texture-prompt) | Pre-generated project artwork. Include with the disclosure and review the in-game results |
 | [Folding route guide](Assets/Scripts/Tokyo/PocketGuide.cs) | Double-sided paper geometry printed with the project’s CarriageMaps.png diagrams | Project work. Shares source data with the overhead maps |
 | [Tokyo Station passenger traffic](Assets/Scripts/Tokyo/CentralTraffic.cs) | Timed pedestrian routes through reconstructed concourses and on moving escalators | Original simulation. No historical footfall data |
+| Akasaka-mitsuke islands, stairs, destination signs and paired columns | [Station](Assets/Scripts/Tokyo/AkasakaStation.cs) and [walking model](Assets/Scripts/Tokyo/AkasakaWalk.cs) | Original project geometry. [Period evidence and estimated features](Docs/Akasaka.md). |
+| Eight decorative shops in Tokyo’s B1 passage | [Window designs](Assets/Scripts/Tokyo/CentralShops.cs), original counters, props and lettering | Fictional displays. No real tenant logos or source photographs. |
 | Tokyo Station B1 arcade, moving flights, B4 gallery and B5 islands | [Concourse geometry](Assets/Scripts/Tokyo/CentralHall.cs) and [platforms](Assets/Scripts/Tokyo/TokyoSobu.cs) with procedural lighting | Original project work. [Evidence and limits](Docs/TokyoCentral.md). No archival photographs or diagrams embedded. |
 | Ōtemachi fluorescent lighting and floor reflections | [Procedural light maps](Assets/Scripts/Tokyo/OtemachiLighting.cs) and [station shader](Assets/Resources/Showa/Materials.shader). The [reference list](Docs/Otemachi.md) identifies earlier photos and estimated fittings. | Original geometry and shading. No archive photos embedded. |
 | Ōtemachi pedestrian routes, gait and leather briefcases | [Station crowd](Assets/Scripts/Tokyo/OtemachiCrowd.cs), [commuter](Assets/Scripts/Commuter.cs), procedural meshes and passenger shader | Original project work. No motion capture or passenger likenesses sourced from photographs |
@@ -37,7 +39,7 @@ The project build commands copy the notices to a sibling `Licenses` folder. Keep
 
 ## Font rebuild
 
-Use Python with fonttools 4.69.1. Download the variable TTFs from the four linked Google Fonts directories, retaining the accompanying OFL notices. Rename the inputs to the names below, then run `python3 Tools/fonts.py /path/to/input-directory` from the project root. The generator reads the C# files, passenger table and Tokyo route data, preserves Cyrillic and extended Latin ranges, and prints any missing characters. Re-run the glyph test after changing copy.
+Use Python with fonttools 4.69.1. Download the variable TTFs from the four linked Google Fonts directories, retaining the accompanying OFL notices. Rename the inputs to the names below, then run `python3 Tools/fonts.py /path/to/input-directory` from the project root. The generator reads the C# files, passenger table and Tokyo route data, preserves Cyrillic and extended Latin ranges, and prints any missing characters. After changing copy, run `python3 Tools/fonts.py --check` to verify both bundled font maps against the passenger and route tables. This check needs fonttools but no source fonts. It detects missing characters even when the operating system supplies a fallback.
 
 | File | Source SHA-256 |
 | --- | --- |

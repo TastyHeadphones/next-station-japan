@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.4.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.5.4 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -24,7 +24,11 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 >
 > Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
 >
-> Try one of fourteen transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+> Try one of sixteen transfer tickets. Start at Nihombashi, follow the signs at Ōtemachi and ride the red line to Tokyo. Step off the train to see a red stamp appear on your ticket. Hide the guide to try the next transfer from memory.
+>
+> **Two lines on two floors**
+>
+> At Akasaka-mitsuke the red and gold trains stop on either side of the same platform. Cross between the tiled columns to catch the train for Shibuya. To reverse direction, follow the signs downstairs for Asakusa and Ikebukuro.
 >
 > **See the river from three lines**
 >
@@ -36,7 +40,7 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 >
 > **Change trains five levels below Tokyo**
 >
-> Take the south stairs at Tokyo. Pass the camera shop and bookshop, walk through the gates and ride the escalator down. Follow the signs for Shimbashi to the blue train below. On your way back, change for Ginza and collect its clock stamp.
+> Take the south stairs at Tokyo. Look for the cameras and boxed sweets behind the glass. The eight shop windows are scenery. Walk through the gates and ride the escalator down. Follow the signs for Shimbashi to the blue train below. On your way back, change for Ginza and collect its clock stamp.
 >
 > **Head for the coast**
 >
@@ -44,7 +48,7 @@ English copy for the full game, based on the 0.4.6 project. The quoted passages 
 >
 > **A reconstruction of Tokyo in 1980**
 >
-> The Tokyo routes use real line and station names. Period records, including a 1977 survey of the passages, helped shape Ōtemachi. Seven subway platforms across Ōtemachi, Tokyo and Shinjuku have individual layouts. Most other stations share designs. The scenery, distances and train timings are approximations. The operators, trains and advertisements are fictional.
+> The Tokyo routes use real line and station names. Period records, including a 1977 survey of the passages, helped shape Ōtemachi. You can change lines on foot at five stations, including Ōtemachi and Akasaka-mitsuke. Most other stations share designs. The scenery, distances and train timings are approximations. The operators, trains and advertisements are fictional.
 
 ### Optional multiplayer paragraph
 
@@ -135,7 +139,9 @@ The original images linked below are framing references. Their resolution falls 
 
 ### Local draft materials
 
-The [0.5.3 passenger preview](Passengers.md) shows the folding guide in use. Try the carriage reader as an opening image. Keep the Tokyo arcade in full-game material. Check the lettering on shop signs, including the bookshop, during the artwork review. Describe the locations as a historical interpretation. Do not claim photorealism, exact period plans or unique interiors at every stop.
+The [Akasaka-mitsuke stairwell](AkasakaStairs.jpg) and `Builds/AkasakaTest/Akasaka.mp4` show a full-game transfer. Try the uninterrupted 20-second walk from track 3 to the red train on track 2. The train interiors, stair placement and finishes are artistic interpretations. Keep the two-level transfer and [Tokyo Station displays](CameraShop.jpg) out of demo screenshots.
+
+The [0.5.3 passenger preview](Passengers.md) shows the folding guide in use. Try the carriage reader as an opening image. Keep the Tokyo arcade in full-game material. Check the lettering on shop signs, especially the older captures, during the artwork review. Describe the locations as a historical interpretation. Do not claim photorealism, exact period plans or unique interiors at every stop.
 
 The 0.5.2 [local review](Launch.md) includes two opening sequences to compare. Start one with the river through a subway window and the other with the [Tokyo Station shops](TokyoCentral.md). Keep the arcade, descent and national railway platforms on the full-game page. Only the Ōtemachi view and subway crossing from those five scenes are in the demo. The 71-second silent take shows the actual walking distance between platforms. Use it to judge pacing before cutting the trailer. No store assets have been submitted.
 
