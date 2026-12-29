@@ -44,6 +44,22 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 
 For a human trial, use different networks and repeat in each direction. Try a late invitation while the recipient switches menus, let a request expire, then change hosts and make sure a new invitation is necessary. Repeat at Ōtemachi on different floors and on Shiosai. Confirm that someone outside the pair never sees a marker for the pair.
 
+## Testing network delay
+
+Use the [local network lab](../README.md#shared-journey-rehearsal) for this test. Keep the report path new and the host port free.
+
+```sh
+python3 -B Tools/check_journey.py --case companion --impaired --port 28441 \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --report "$NSJ_BUILD_ROOT/companion-impaired.json"
+```
+
+The guest uses a temporary loopback port. The [test relay](../Tools/companion_relay.py) schedules each direction independently at 50–90 ms per datagram and drops one in every 25. Different delays can reorder packets. Run `python3 -B Tools/companion_relay_test.py` to check the schedule and socket cleanup.
+
+In the 0.5.1 run both players passed 16 stages apiece. From guest to host the relay received 397 packets, forwarded 379, dropped 16 and still held two at shutdown. In the other direction it received 390, forwarded 374 and dropped 16. The observed mean delays were 74.7 and 73.7 ms respectively. Scheduling pauses pushed individual samples above the configured range. No Steam or internet endpoint was used.
+
+For a private Steam test, have one account enter while the other is changing menus. Check both can see the other after Steam membership catches up. Mute, then verify mute persists across an interruption. Verify that a removed user stays absent. The host can resend identity bindings to confirmed connections, but it cannot override the receiver’s membership check. A lost pairing requires fresh consent. Do not assume these cases work on Steam based on the local test.
+
 ## Observer protocol
 
 Open the [local worksheet](../Tools/PairTrial.html) for **eight independent pairs**. Treat this as an initial usability check. It does not measure purchases or authorize release. The form starts empty. Never enter simulated results in a live study file.

@@ -19,7 +19,81 @@ namespace Shiosai
                 return;
             }
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-frame-test")>=0)
+            {
+                UnityEngine.InputSystem.InputSystem.settings.updateMode=
+                    UnityEngine.InputSystem.InputSettings.UpdateMode.ProcessEventsManually;
+                game.StartCoroutine(game.MeasureFrames());
+                return;
+            }
             game.StartCoroutine(game.NativeWindowTest(Array.IndexOf(args,"-nsj-restart")>=0));
+        }
+
+        // Diagnostic only. Keep this out of retail players and measure actual
+        // elapsed frame intervals without screenshots, artificial frame times or VSync.
+        IEnumerator MeasureFrames()
+        {
+            yield return new WaitForSecondsRealtime(1.5f);
+            if(!Silent || !CanChangeDisplay || Screen.width!=1280 || Screen.height!=720 ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null ||
+               SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Metal)
+            {
+                Debug.LogError("Invalid timing configuration");
+                Application.Quit(1);
+                yield break;
+            }
+            Hour=1;
+            Weather=Season=0;
+            const int count=120;
+            var values=new int[count];
+            int draws=0;
+            void OnFrame(UnityEngine.Rendering.ScriptableRenderContext context,Camera camera)
+            {
+                if(camera==View)draws++;
+            }
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering+=OnFrame;
+            try
+            {
+                foreach(string route in new[]{"M","C"})
+                {
+                    for(int level=0;level<4;level++)
+                    {
+                        Visit(route,"大手町");
+                        hidden=true;
+                        var settings=VideoSettings.Preset(level,5);
+                        settings.crowd=1;
+                        ApplyVideo(settings);
+                        Trip.Feet=route=="M"?new Vector3(-5.68f,0,-5.5f):new Vector3(-26,5.28f,1);
+                        float yaw=route=="M"?54:-89;
+                        Trip.Pitch=4;
+                        Trip.Yaw=yaw;
+                        for(int k=0;k<36;k++)yield return null;
+                        int before=draws;
+                        double previous=Time.realtimeSinceStartupAsDouble;
+                        for(int i=0;i<count;i++)
+                        {
+                            Trip.Yaw=yaw+9*Mathf.Sin(i*(2*Mathf.PI/count));
+                            yield return null;
+                            double now=Time.realtimeSinceStartupAsDouble;
+                            values[i]=(int)Math.Round((now-previous)*1000000);
+                            previous=now;
+                        }
+                        if(draws-before<count || !Silent || !InTokyo || Trip.Hub==null || Page!=Page.Ride ||
+                           Video.Quality!=level || Video.CrowdLimit!=36 || Screen.width!=1280 || Screen.height!=720 ||
+                           QualitySettings.vSyncCount!=0 || Application.targetFrameRate!=-1 ||
+                           (level==0)!=(Shader.GetGlobalFloat("_ReflectOn")==0))
+                        {
+                            Debug.LogError($"Timing check failed for {route} {level} with {draws-before} renders, preset {Video.Quality}, rate {Application.targetFrameRate}, mirror {Shader.GetGlobalFloat("_ReflectOn")}");
+                            Application.Quit(1);
+                            yield break;
+                        }
+                        Debug.Log($"[WindowFrames] {route} {level} {draws-before} {string.Join(",",values)}");
+                    }
+                }
+            }
+            finally { UnityEngine.Rendering.RenderPipelineManager.endCameraRendering-=OnFrame; }
+            Debug.Log($"[WindowTest] PASS-Frames {Application.version} 1280x720 Metal");
+            Application.Quit(0);
         }
 
         IEnumerator NativeWindowTest(bool restart)

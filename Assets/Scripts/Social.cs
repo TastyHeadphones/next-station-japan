@@ -71,7 +71,8 @@ namespace Shiosai
             foreach(var other in peers.Values)if(other.Info.user==m.user)return;
             if(steam)
             {
-                if(directory==null || !introductions.Confirm(directory,m,Time.unscaledTimeAsDouble))return;
+                if(directory==null || directory.Owner!=roomOwner || !directory.Contains(directory.Self) ||
+                    !introductions.Confirm(directory,m,Time.unscaledTimeAsDouble))return;
                 m.name=PassengerName(SteamFriends.GetFriendPersonaName(new CSteamID(m.user)));
             }
             m.name=Filter(m.name,m.user,true);
@@ -89,6 +90,19 @@ namespace Shiosai
             p.Voice?.Dispose();
             RevokeCompanion(p);
             peers.Remove(id);
+        }
+
+        void SuspendPeer(int id)
+        {
+            // A local gap in Steam membership may precede a real departure.
+            // Close both directions immediately without saving a user block.
+            // A fresh, verified Meet restores only the passenger's own filters.
+            if(peers.TryGetValue(id,out var peer))
+            {
+                peer.Blocked=true;
+                SendFilter(peer);
+            }
+            Forget(id);
         }
 
         void ClearPeers()

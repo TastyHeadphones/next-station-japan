@@ -52,7 +52,7 @@
           button('assign','Assign pair '+number(index),'primary',s.blocked);
         break;
       case 'assigned':
-        form.innerHTML='<p>Use two devices and two accounts on the same 0.5.0 test build. Observe the invitation first, then ask both to start ticket 02 at Tokyo. Let them choose whether to pair.</p>'+
+        form.innerHTML='<p>Use two devices and two accounts on the same test build. Observe the invitation first, then ask both to start ticket 02 at Tokyo. Let them choose whether to pair.</p>'+
           '<label class="permission"><input type="checkbox" id="permission" '+(active||s.blocked?'disabled':'')+'>Both people independently agreed to anonymous observation and understand they can withdraw.</label>'+
           '<nav>'+button('start','Start observation','primary',true)+button('miss','No start')+'</nav>'+
           '<p class="hint">'+(active||'Use No start if permission was declined or the pair did not attend. The slot stays reserved.')+'</p>';

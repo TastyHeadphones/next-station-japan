@@ -42,11 +42,29 @@ function passenger(v){
     if(v.status==='offline')return heading('Archive unavailable offline')+'<p>We cannot check the agreement while disconnected. Going offline does not cancel a renewal. Reconnect to check status before taking any action.</p>'+actions(button('online','Simulate reconnect',true));
     if(v.status==='closed')return heading('Archive service closed')+'<p>All example terms have ended. Signups and renewals are closed. Your journeys and permanent extras stay separate.</p>';
     if(v.status==='awaiting approval')return review(v);
-    if(v.status==='awaiting settlement')return heading('Checking payment')+'<p>The '+v.plan+' option was approved. We are waiting for confirmation of '+price(v.plan)+'. Do not start another agreement.</p>'+note('Use the support desk to simulate the report. An approval alone gives no access.')+actions(button('desk','Show reporting controls ↓'));
+    if(v.status==='awaiting settlement'){
+        const title=v.cancelled?'Renewal stopped · checking payment':'Checking payment';
+        const reason=v.cancelled?'Renewal is off. The '+(v.dueRenewal?'renewal already due':'approved payment')+
+            ' still needs a final report. A confirmed payment gives you the full paid term without further renewal.':
+            'You approved the '+v.plan+' option. A confirmed payment is required for access.';
+        return heading(title)+'<p>'+reason+'</p>'+ticket([
+            ['Payment being checked',nameOf(v.plan)+' · '+price(v.plan)],
+            ['Renewal',v.cancelled?'Off':'Awaiting settlement']])+
+            note('Do not start another agreement. Use the support desk to simulate the final report.')+
+            actions(v.cancelled?'':button('cancel','Cancel renewal',true),button('desk','Show reporting controls ↓'));
+    }
     if(v.status==='reversed'){
         const title=scenario.events.findLast(e=>e.kind==='chargeback'||e.kind==='refund').kind==='chargeback'?'Chargeback recorded':'Refund confirmed';
-        return heading(title)+'<p>The last term was reversed. Archive access and renewal stopped. Resolve any dispute with Steam Support before considering another agreement.</p>'+
-            ticket([['Reversed term',nameOf(v.plan)],['Order',v.charge.order+' · '+money(v.charge.cents)],['Original settlement',when(v.charge.at)],['Renewal','Off']])+actions(button('base','Stay with base',true),button('compare','Review other options'));
+        const status=v.renewal===null?'Unconfirmed':v.renewal?'Still active':'Off';
+        const info=v.renewal===null?'A reversal alone does not confirm cancellation. Check the agreement in Steam before choosing another plan.':
+            v.renewal?'The agreement still renews. Cancel in Steam to prevent another charge.':
+            'Renewal is confirmed off. Resolve any dispute with Steam Support before considering another agreement.';
+        const options=v.renewal===null?button('desk','Check renewal status ↓'):
+            v.renewal?button('cancel','Cancel renewal',true):
+            button('base','Stay with base',true)+button('compare','Review other options');
+        return heading(title)+'<p>Access to the reversed term ended immediately. '+info+'</p>'+
+            ticket([['Reversed term',nameOf(v.plan)],['Order',v.charge.order+' · '+money(v.charge.cents)],
+                ['Original settlement',when(v.charge.at)],['Renewal',status]])+actions(options);
     }
     if(v.status==='no agreement')return compare();
     const checking=v.status==='expired' && v.renewal;
@@ -75,14 +93,20 @@ function passenger(v){
 
 const labels={offer:'Option selected',approve:'Authorization approved',deny:'No payment confirmed',settled:'Payment confirmed',
     cancel:'Renewal cancelled',resume:'Renewal restored',failed:'Renewal failed',refund:'Refund confirmed',
-    chargeback:'Chargeback confirmed',close:'Service closure confirmed'};
+    chargeback:'Chargeback confirmed',billingActive:'Renewal still active',close:'Service closure confirmed'};
 function guidance(v){
+    if(v.status==='awaiting settlement'&&v.cancelled)
+        return ['Reconcile the outstanding charge','Resolve the existing payment even after cancellation or closure. Never initiate another charge.'];
     if(v.closed)return ['Closure','No new agreements or renewals. Honor all remaining paid time.'];
     if(v.dismissed)return ['No club enrollment','No charge is due. Never suggest a subscription to fix a base-game problem.'];
     if(v.archive)return v.renewal?
         ['Paid term confirmed','A reversal ends this term immediately. A cancellation leaves the paid time intact.'] :
         ['Ending at the paid boundary','Advance time to try a different plan. Resuming would restore the current rate.'];
     if(v.status==='expired' && v.renewal)return ['Report outstanding','Resolve the original renewal. Do not create a second agreement.'];
+    if(v.status==='reversed'&&v.renewal===null)
+        return ['Verify renewal separately','Simulate the agreement status returned by Steam. Keep another enrollment blocked until renewal is confirmed off.'];
+    if(v.status==='reversed'&&v.renewal)
+        return ['Renewal remains active','An active agreement gives no access to a reversed term. Simulate cancellation in the passenger view.'];
     return ({
         'no agreement':['Try a passenger journey','Choose a plan, simulate approval, then confirm or decline the payment report here.'],
         'awaiting approval':['Review in progress','Check the amount, schedule, cancellation path and online requirement before simulating approval.'],
@@ -106,7 +130,9 @@ function desk(v){
     el('desk').innerHTML='<div class="clock"><div class="small">Simulated time</div><p>'+when(scenario.at)+'</p></div>'+
         '<h3>'+title+'</h3><p>'+detail+'</p>'+
         group('Test a report',[
-            ['settle','Confirm payment'],['deny',v.status==='awaiting settlement'?'Confirm no payment':'Decline offer'],
+            ['settle',v.cancelled?'Confirm existing payment':'Confirm payment'],['deny',v.status==='awaiting settlement'?'Confirm no payment':'Decline offer'],
+            ['billingActive','Confirm still active'],
+            ...(v.status==='reversed'&&v.renewal===null?[['cancel','Confirm renewal off']]:[]),
             ['renew','Renew successfully'],['fail','Fail renewal'],['recover','Recover in 2 days'],
             ['end','Reach term end'],['refund','Confirm refund'],['chargeback','Chargeback']
         ])+group('Test a condition',[

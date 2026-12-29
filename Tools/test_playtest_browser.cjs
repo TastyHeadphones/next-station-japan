@@ -1,14 +1,4 @@
-// Optional visual and interaction test. Supply a local Chrome-compatible binary.
-// No driver, downloads, network listeners, existing profiles or sound.
 'use strict';
-const fs=require('node:fs');
-const path=require('node:path');
-const {pathToFileURL}=require('node:url');
-const {spawnSync}=require('node:child_process');
-const {tmpdir}=require('node:os');
-const assert=require('node:assert/strict');
-const browser=process.argv[2];
-if(!browser || !fs.existsSync(browser))throw Error('Pass the path to a local Chrome or Chromium executable');
 
 async function exercise(){
     const ok=(value,label)=>{if(!value)throw Error(label);};
@@ -114,31 +104,4 @@ async function exercise(){
     if(window!==parent)parent.postMessage('passed','*');
 }
 
-const tmp=fs.mkdtempSync(path.join(tmpdir(),'playtest-qa-'));
-try {
-    for(const file of ['PlaytestModel.js','Playtest.js']){
-        fs.copyFileSync(path.join(__dirname,file),path.join(tmp,file));
-    }
-    const file=path.join(tmp,'Playtest.html');
-    const html=fs.readFileSync(path.join(__dirname,'Playtest.html'),'utf8');
-    fs.writeFileSync(file,html.replace('</body>','<script src="check.js"></script></body>'));
-    fs.writeFileSync(path.join(tmp,'check.js'),'('+exercise.toString()+')();');
-    for(const width of [1280,860,375,320]){
-        const input=width>=500?file:path.join(tmp,'frame.html');
-        if(input!==file){
-            fs.writeFileSync(input,'<style>body{margin:0}iframe{border:0}</style><script>onmessage=e=>document.documentElement.dataset.result=e.data</script><iframe width="'+width+'" height="1150" src="Playtest.html"></iframe>');
-        }
-        const flags=['--headless','--mute-audio','--disable-audio-output','--disable-sync','--disable-background-networking',
-            '--host-resolver-rules=MAP * ~NOTFOUND','--disable-default-apps','--no-first-run','--user-data-dir='+path.join(tmp,'profile'),
-            '--enable-logging=stderr','--virtual-time-budget=3000','--dump-dom','--window-size='+Math.max(width,640)+',1190'];
-        if(process.env.PLAYTEST_CAPTURE_DIR)
-            flags.push('--screenshot='+path.resolve(process.env.PLAYTEST_CAPTURE_DIR,'playtest-'+width+'.png'));
-        const result=spawnSync(browser,[...flags,pathToFileURL(input).href],{encoding:'utf8',timeout:25000});
-        const errors=(result.stderr||'').split('\n').filter(line=>line.includes('CONSOLE')).join('\n');
-        assert.equal(result.status,0,String(result.error||errors||result.stderr));
-        assert.ok(result.stdout.includes('data-result="passed"'),errors||'Missing verification at '+width+'px');
-        console.log('Passed offline browser scenarios at '+width+'px');
-    }
-}finally{
-    fs.rmSync(tmp,{recursive:true,force:true});
-}
+require('./offline_browser.cjs')(exercise,'Playtest',['PlaytestModel.js', 'Playtest.js'],'playtest',process.env.PLAYTEST_CAPTURE_DIR);

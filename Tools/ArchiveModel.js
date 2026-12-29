@@ -24,23 +24,43 @@ function id(value) {
     return value;
 }
 function quoteMatches(record, plan) {
-    requireValue(Object.hasOwn(plans,plan) && record.plan === plan && record.currency === 'USD' &&
+    requireValue(typeof plan==='string' && Object.hasOwn(plans,plan) && record.plan === plan && record.currency === 'USD' &&
         record.cents === plans[plan].cents, 'Unexpected plan or amount in USD fixture');
 }
 
 // Invite, approval and time passing alone must never yield access. A snapshot at
 // a given server time is reconstructed deterministically from the trusted log.
-function replay(account, events, serverAsOf, online=true) {
+function replay(account, events, serverAsOf, online) {
     id(account);
+    requireValue(typeof online==='boolean','Expected explicit boolean online status');
+    requireValue(Array.isArray(events),'Expected a list of reports');
     const now = timestamp(serverAsOf);
     const base = {baseGame:true, multiplayerPaywall:false, journal:true};
     const inactive = reason => ({...base,archive:false,canEnroll:false,
-        status:reason, renewal:false, plan:null, paidThrough:null});
+        status:reason, renewal:null, plan:null, paidThrough:null});
     if (!online) return inactive('offline');
-    const seen = new Map(), agreements = new Set(), orders = new Map();
+    const seen = new Map(), agreements = new Set(), orders = new Map(), reserved = new Set();
     let lastTime=-Infinity, current=null, pending=null, closed=false;
     function live(at) {
         return !!current && !current.revoked && at < current.end;
+    }
+    function reserve(order){
+        requireValue(!orders.has(order) && !reserved.has(order),'Order already used');
+        reserved.add(order);
+    }
+    // A renewal cancellation cannot establish the result of an approved
+    // payment or a renewal that was already due. Keep that charge in flight.
+    function stopPending(){
+        if(pending?.approved)pending.cancelled=true;
+        else pending=null;
+    }
+    function stopRenewing(at){
+        if(!current)return;
+        if(!pending && current.renewal && !current.revoked && !current.failed && at>=current.end){
+            pending={agreement:current.agreement,plan:current.plan,approved:true,
+                cancelled:true,dueRenewal:true};
+        }
+        current.renewal=false;
     }
     for (const e of events) {
         requireValue(e && e.account===account && e.app==='nsj-fixture', 'Account or app mismatch');
@@ -57,23 +77,35 @@ function replay(account, events, serverAsOf, online=true) {
         lastTime=at;
         if (e.kind==='close') {
             closed=true;
-            pending=null;
-            if (current) current.renewal=false;
+            stopPending();
+            stopRenewing(at);
             continue;
         }
         const agreement=id(e.agreement);
         if (e.kind==='offer') {
-            requireValue(!closed && !pending && !live(at) && !current?.renewal && !agreements.has(agreement),
+            requireValue(!closed && !pending && !live(at) && (!current || current.renewal===false) && !agreements.has(agreement),
                 'Conflicting, reused or disabled agreement');
             quoteMatches(e,e.plan);
+            const order=e.order===undefined?null:id(e.order);
+            if(order)reserve(order);
             agreements.add(agreement);
-            pending={agreement,plan:e.plan,approved:false};
+            pending={agreement,plan:e.plan,approved:false,cancelled:false,order};
             continue;
         }
         if (e.kind==='approve' || e.kind==='deny') {
             requireValue(pending && pending.agreement===agreement,'Unknown offer');
-            if (e.kind==='approve') pending.approved=true;
-            else pending=null;
+            if(e.order!==undefined){
+                const order=id(e.order);
+                if(pending.order)requireValue(pending.order===order,'Order mismatch');
+                else{
+                    reserve(order);
+                    pending.order=order;
+                }
+            }
+            if (e.kind==='approve'){
+                requireValue(!pending.cancelled && !closed,'Agreement already cancelled');
+                pending.approved=true;
+            }else pending=null; // Final no-payment report, never just a timeout.
             continue;
         }
         if (e.kind==='settled') {
@@ -85,11 +117,18 @@ function replay(account, events, serverAsOf, online=true) {
                 quoteMatches(e,prior.plan);
                 continue;
             }
-            const initial=pending && pending.agreement===agreement;
-            requireValue(!closed && (initial ? pending.approved :
-                (!pending && current && current.renewal && current.agreement===agreement &&
-                    at>=current.end && at-current.end<=7*86400000)), 'Settlement lacks a valid agreement');
-            const plan=initial?pending.plan:current.plan;
+            // A trusted report may arrive after a cancellation or closure.
+            // Limits on initiating retries do not invalidate paid receipts.
+            requireValue(!reserved.has(order) || pending?.order===order,'Order already used');
+            if(pending){
+                requireValue(pending.approved && pending.agreement===agreement,
+                    'Settlement lacks a valid agreement');
+                requireValue(!pending.order || pending.order===order,'Order mismatch');
+            }else{
+                requireValue(!closed && current && current.renewal===true &&
+                    current.agreement===agreement && at>=current.end,'Settlement lacks a valid agreement');
+            }
+            const plan=pending?pending.plan:current.plan;
             quoteMatches(e,plan);
             const end=timestamp(e.until);
             // The endpoint is given by the service. These loose ranges catch
@@ -97,27 +136,39 @@ function replay(account, events, serverAsOf, online=true) {
             const term=(end-at)/86400000;
             requireValue(term>=plans[plan].minDays && term<=plans[plan].maxDays,'Invalid paid term');
             orders.set(order,{agreement,plan,until:e.until});
-            current={agreement,plan,order,end,until:e.until,renewal:true,revoked:false,failed:false};
+            current={agreement,plan,order,end,until:e.until,
+                renewal:!closed && !pending?.cancelled,revoked:false,failed:false};
             pending=null;
             continue;
         }
         if (e.kind==='refund' || e.kind==='chargeback') {
             const order=id(e.order);
             requireValue(orders.get(order)?.agreement===agreement,'Unknown reversal');
-            if (current?.order===order) {
+            if (current?.order===order && !current.revoked) {
                 current.revoked=true;
-                current.renewal=false;
+                // Reversing this purchase says nothing about the agreement.
+                // Preserve an earlier confirmed cancellation, otherwise wait.
+                if(current.renewal)current.renewal=null;
             }
             continue;
         }
         requireValue(agreements.has(agreement),'Unknown agreement');
-        requireValue(['cancel','resume','failed'].includes(e.kind),'Unknown report');
+        requireValue(['cancel','resume','failed','billingActive'].includes(e.kind),'Unknown report');
         if (agreement===pending?.agreement && e.kind==='cancel') {
+            stopPending();
+            continue;
+        }
+        if(agreement===pending?.agreement && pending.dueRenewal && e.kind==='failed'){
             pending=null;
             continue;
         }
         if (agreement!==current?.agreement) continue; // Superseded agreement.
-        if (e.kind==='cancel') current.renewal=false;
+        if (e.kind==='cancel') stopRenewing(at);
+        if (e.kind==='billingActive') {
+            requireValue(!closed && !pending && current.revoked && current.renewal!==false,
+                'Unexpected renewal confirmation');
+            current.renewal=true;
+        }
         if (e.kind==='resume') {
             requireValue(!closed && live(at) && !pending, 'Cannot resume this term');
             current.renewal=true;
@@ -127,14 +178,16 @@ function replay(account, events, serverAsOf, online=true) {
             current.failed=true;
         }
     }
-    if (pending) return inactive(pending.approved?'awaiting settlement':'awaiting approval');
+    if (pending) return {...inactive(pending.approved?'awaiting settlement':'awaiting approval'),
+        plan:pending.plan,closed,cancelled:pending.cancelled,renewal:pending.cancelled?false:null,
+        dueRenewal:!!pending.dueRenewal,pendingOrder:pending.order??null};
     const active=live(now);
     const status=active?(current.renewal?'active':'ending'):
         closed?'closed':!current?'no agreement':current.revoked?'reversed':
         current.failed&&current.renewal?'payment failed':'expired';
-    const renewal=!!current?.renewal && !closed;
-    return {...base, archive:active, status, renewal,
-        canEnroll:!closed && !active && !renewal,
+    const renewal=closed||!current?false:current.renewal;
+    return {...base, archive:active, status, renewal,closed,
+        canEnroll:!closed && !active && renewal===false,
         plan:current?.plan??null, paidThrough:current&&!current.revoked?current.until:null};
 }
 
@@ -164,14 +217,10 @@ class ArchiveScenario {
         const state=replay('fixture',this.events,this.at,this.online);
         if(this.guest) {
             // No owner records are exposed on the simulated borrower screen.
-            return {...replay('borrower',[],this.at),status:'borrower',canEnroll:false};
+            return {...replay('borrower',[],this.at,this.online),status:'borrower',canEnroll:false};
         }
-        const last=this.events.at(-1);
-        const pending=state.status.startsWith('awaiting');
-        const plan=pending?this.events.find(e=>e.agreement===last.agreement).plan:state.plan;
         const charge=this.online?this.events.findLast(e=>e.kind==='settled'):null;
-        return {...state,plan,charge,closed:this.online && last?.kind==='close',
-            dismissed:this.dismissed && state.canEnroll};
+        return {...state,charge,dismissed:this.dismissed && state.canEnroll};
     }
     actions() {
         if(this.guest)return ['owner','reset'];
@@ -182,7 +231,15 @@ class ArchiveScenario {
         if(v.dismissed)out.push('compare');
         else if(v.canEnroll)out.push('monthly','annual','base');
         if(v.status==='awaiting approval')out.push('approve','deny');
-        if(v.status==='awaiting settlement')out.push('settle','deny');
+        if(v.status==='awaiting settlement'){
+            out.push('settle','deny');
+            if(!v.cancelled)out.push('cancel');
+        }
+        if(v.status==='reversed'){
+            if(v.renewal===null)out.push('billingActive');
+            if(v.renewal!==false)out.push('cancel');
+            return out;
+        }
         if(v.archive){
             out.push('end');
             if(!v.closed)out.push(v.renewal?'cancel':'resume','refund','chargeback');
@@ -210,7 +267,7 @@ class ArchiveScenario {
             case 'base': case 'compare': this.dismissed=action==='base';break;
             case 'monthly': case 'annual':
                 agreement='A'+seq;
-                report={kind:'offer',...quote(action)};
+                report={kind:'offer',order:'O'+seq,...quote(action)};
                 break;
             case 'end':
                 // The clock reaches the exclusive endpoint before another
@@ -220,17 +277,20 @@ class ArchiveScenario {
             case 'settle': case 'recover': case 'renew': {
                 if(action==='renew')at=v.paidThrough;
                 if(action==='recover')at=new Date(timestamp(at)+2*86400000).toISOString().replace('.000Z','Z');
-                const anchor=action==='renew'?v.charge.anchor:new Date(at).getUTCDate();
-                report={kind:'settled',order:'O'+seq,...quote(v.plan),anchor,until:termEnd(at,v.plan,anchor)};
+                const anchor=action==='renew'||v.dueRenewal?v.charge.anchor:new Date(at).getUTCDate();
+                report={kind:'settled',order:v.pendingOrder||'O'+seq,...quote(v.plan),anchor,until:termEnd(at,v.plan,anchor)};
                 break;
             }
+            case 'approve': case 'deny':
+                report={kind:action,...(v.pendingOrder?{order:v.pendingOrder}:{})};
+                break;
             case 'fail': at=v.paidThrough;report={kind:'failed'};break;
             case 'refund': case 'chargeback': report={kind:action,order:v.charge.order};break;
             default: report={kind:action};
         }
         if(report){
             const row={account:'fixture',app:'nsj-fixture',seq,at,agreement,...report};
-            replay('fixture',[...events,row],at); // Validate before changing the displayed history.
+            replay('fixture',[...events,row],at,this.online); // Validate before changing the displayed history.
             events.push(row);
             this.at=at;
         }

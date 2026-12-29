@@ -15,6 +15,11 @@ import tempfile
 import time
 import zlib
 
+if __package__:
+    from .companion_relay import CompanionRelay
+else:
+    from companion_relay import CompanionRelay
+
 
 PLATFORM_PHASES = ("waiting", "boarded", "along", "moving", "clear")
 COMPANION_VIEWS = ("roster", "invitation", "paired", "hud", "walking")
@@ -235,9 +240,11 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def rehearse(exe, root, case, port=27831, *, views=False):
+def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
     if views and case not in ("platform", "companion"):
         raise ValueError("Rendered views require --case platform or companion")
+    if relay is not None and (case != "companion" or relay.host_port != port):
+        raise ValueError("Impairment requires one companion guest and the selected lab host port")
     original = case in ("journey", "tickets", "west", "river", "platform", "companion")
     first = "host" if original else "first"
     departed = False
@@ -247,6 +254,9 @@ def rehearse(exe, root, case, port=27831, *, views=False):
     steps = {}
     app = companion_app(exe) if case == "companion" and views else None
     succeeded = False
+
+    def role_port(role):
+        return relay.port if relay is not None and role == "guest" else port
 
     def launch(role):
         transport = ["-nsj-host"] if role == first else ["-nsj-client", "127.0.0.1"]
@@ -265,7 +275,7 @@ def rehearse(exe, root, case, port=27831, *, views=False):
         processes[role] = subprocess.Popen([
             *launch_args, "-noaudio", graphics, "-nsj-offline", *flags,
             "-nsj-lab" if original else "-nsj-handoff", str(root), "-nsj-role", role, "-logFile", str(root / f"{role}.log"),
-            "-nsj-lab-port", str(port), *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            "-nsj-lab-port", str(role_port(role)), *transport], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
     def check(role, proc, finishing=False):
         log = root / f"{role}.log"
@@ -273,8 +283,9 @@ def rehearse(exe, root, case, port=27831, *, views=False):
         if app and (any(error in data for error in ("Shader error:", "AudioClip.SetData failed", "Crash!!!")) or
                     finishing and f"Companion trial complete {role}" not in data.splitlines()):
             raise RuntimeError(f"Companion player {role} did not finish cleanly\n{data[-2500:]}")
-        if finishing and port != 27831 and f"Shiosai lab port {port}" not in data.splitlines():
-            raise RuntimeError(f"{role} did not confirm UDP port {port}")
+        expected = role_port(role)
+        if finishing and (relay is not None or port != 27831) and f"Shiosai lab port {expected}" not in data.splitlines():
+            raise RuntimeError(f"{role} did not confirm UDP port {expected}")
         if ("Exception:" in data or "Assertion failed" in data or
                 (proc.poll() is not None and (not finishing or proc.returncode))):
             raise RuntimeError(f"{role} failed\n{data[-2500:]}")
@@ -291,6 +302,11 @@ def rehearse(exe, root, case, port=27831, *, views=False):
                 steps[mark.name] = dict(seconds=elapsed, value=mark.read_text())
                 print(f"{elapsed:6.2f}  {mark.name}  {steps[mark.name]['value']}", flush=True)
             if "host.ready" in steps and "guest" not in processes:
+                if relay is not None:
+                    # The host has already bound its chosen port. The guest
+                    # alone connects to the newly allocated loopback socket.
+                    relay.open()
+                    print(f"Companion relay 127.0.0.1:{relay.port} to 127.0.0.1:{port}", flush=True)
                 launch("guest")
             if "moving" in steps and "late" not in processes:
                 launch("late")
@@ -317,6 +333,8 @@ def rehearse(exe, root, case, port=27831, *, views=False):
                     verify_platform(steps, views)
                 if done and case == "companion":
                     verify_companion(steps)
+                    if relay is not None:
+                        relay.verify()
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -342,9 +360,14 @@ def rehearse(exe, root, case, port=27831, *, views=False):
                     check(role, proc, True)
                 succeeded = True
                 return steps
-            time.sleep(.12)
+            if relay is not None and relay.port is not None:
+                relay.pump(.12)
+            else:
+                time.sleep(.12)
         raise RuntimeError("Timed out waiting for the journey rehearsal")
     finally:
+        if relay is not None:
+            relay.close()
         if app and not succeeded:
             (root / "stop").touch()
             for role, proc in processes.items():
@@ -358,6 +381,8 @@ def rehearse(exe, root, case, port=27831, *, views=False):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+        if relay is not None:
+            print("Companion relay", json.dumps(relay.summary(), sort_keys=True), flush=True)
 
 
 def main():
@@ -367,11 +392,15 @@ def main():
     parser.add_argument("--captures", type=Path, metavar="NEW_DIR",
                         help="Save ten silent frames for --case platform (camera) or companion (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
+    parser.add_argument("--impaired", action="store_true",
+                        help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Lab port must be between 1024 and 65535")
+    if args.impaired and args.case != "companion":
+        parser.error("--impaired requires --case companion")
     if args.captures:
         if args.case not in ("platform", "companion"):
             parser.error("--captures requires --case platform or companion")
@@ -385,9 +414,12 @@ def main():
         sys.exit("This test requires the dedicated LabMac or LabWindows build.")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
-        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures))
+        relay = CompanionRelay(args.port) if args.impaired else None
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
+        if relay is not None:
+            report["relay"] = relay.summary()
         if args.captures:
             report["captureSha256"] = save_views(root, args.captures, args.case)
             print(f"Verified ten {args.case} views in", args.captures)

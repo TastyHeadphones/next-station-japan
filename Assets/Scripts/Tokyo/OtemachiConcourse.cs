@@ -13,6 +13,7 @@ namespace Shiosai
             var parent=Root("階段",Body,f.Bottom);
             parent.localRotation=Quaternion.LookRotation(f.Forward);
             float w=f.Width*.5f;
+            var lighting=new OtemachiLighting(-w-1,-1,f.Width+2,Run+2,4);
             float stoneWidth=f.Escalator?w+Flight.Divider:w*2;
             float centre=stoneWidth/2-w;
             if(f.Escalator)
@@ -86,7 +87,7 @@ namespace Shiosai
                 for(int k=0;k<4;k++)
                 {
                     float z=(k+.5f)*Run/4;
-                    LampPair(0,z*Rise/Run+Ceiling-.226f,z,2.31f,true);
+                    LampPair(lighting,0,z*Rise/Run+Ceiling-.226f,z,2.31f,true,z*Rise/Run);
                 }
             }
             else
@@ -97,7 +98,7 @@ namespace Shiosai
                 g.Box(0,(Rise+h)*.5f,0,f.Width,Rise-h,.166f,0xcdc2a3,Plaster);
                 g.Box(0,h*.5f,Run,f.Width,h,.088f,0xd6d0bb,Porcelain);
                 Advert(new(0,1.62f,Run+.051f),180,(int)f.Bottom.x,1.79f,1.27f);
-                for(int j=0;j<3;j++)LampPair(0,Rise+Ceiling-.11f,1.97f+3.6f*j,1.97f,true);
+                for(int j=0;j<3;j++)LampPair(lighting,0,Rise+Ceiling-.11f,1.97f+3.6f*j,1.97f,true,Flight.Height(1.97f+3.6f*j));
                 // Indicate the platform at the head of each downward flight.
                 var d=f.Platform;
                 string dest=d.Direction==1?"荻窪方面":"池袋方面";
@@ -105,12 +106,12 @@ namespace Shiosai
                 Sign(parent,new(0,Rise,Run+.53f),180,d.Code,"↓",
                      d.Pair?dest:null,d.Pair?(d.Direction==1?"Ogikubo":"Ikebukuro"):null,reverse:other);
             }
-            g.Bake("御影石",parent);
+            floorMaps.Add(lighting.Apply(g.Bake("御影石",parent)));
         }
 
         // Short opposing flights in the public promenade between the two Tōzai
         // ticket halls. The tunnel above is straight across the walking route.
-        void Underpass(Transform parent,OtemachiShadows shade)
+        void Underpass(Transform parent,OtemachiShadows shade,OtemachiLighting lighting)
         {
             const float width=8.2f, bottom=-Drop-.12f;
             const int stone=0xb4b1a4, trim=0x407a84;
@@ -122,7 +123,7 @@ namespace Shiosai
                 g.Box(Crossing+j*1.12f,SoffitY-.009f,0,.024f,.025f,width,Nickel,Steel);
             for(int j=-1;j<=1;j++)
                 for(int s=-1;s<=1;s+=2)
-                    LampPair(Crossing+j*3.37f,SoffitY-.085f,s*2.12f,2.286f,true);
+                    LampPair(lighting,Crossing+j*3.37f,SoffitY-.085f,s*2.12f,2.286f,true,-Drop);
 
             void Handrail(Vector3 a,Vector3 b)
             {
@@ -215,13 +216,15 @@ namespace Shiosai
             var parent=Root("B"+level+"F • 連絡通路",Body,new(0,Floor(level),0));
             var shade=level==1?new OtemachiShadows(-34,-231,264,536,4):
                                    new OtemachiShadows(191,-13,175,25,6);
+            var lighting=level==1?new OtemachiLighting(-34,-231,264,536,2):
+                                      new OtemachiLighting(191,-13,175,25,3);
             var xs=new SortedSet<float>();
             var zs=new SortedSet<float>();
             if(level==2)
             {
                 xs.Add(Crossing-Shoulder);
                 xs.Add(Crossing+Shoulder);
-                Underpass(parent,shade);
+                Underpass(parent,shade,lighting);
             }
             foreach(Rect r in Halls[level])
             {
@@ -309,7 +312,7 @@ namespace Shiosai
                 {
                     float x=x0+(east?spacing*i:0),z=z0+(east?0:spacing*i);
                     if(level!=2 || Mathf.Abs(x-Crossing)>TunnelHalf+1.2f)
-                        LampPair(x,Ceiling-.084f,z,2.286f,east);
+                        LampPair(lighting,x,Ceiling-.084f,z,2.286f,east);
                     if(i%3!=1)continue;
                     float y=Ceiling-.021f;
                     x+=east?1.917f:0;z+=east?0:1.917f;
@@ -365,7 +368,9 @@ namespace Shiosai
                 Sign(parent,new(331,0,0),90,"T","↑",reverse:"大手町");
                 Sign(parent,new(356,0,0),90,"MCI","↓↓↓",reverse:"乗換   Transfer");
             }
-            shadows.Add(shade.Apply(g.Bake("改札口 • 地下道",parent)));
+            var mesh=g.Bake("改札口 • 地下道",parent);
+            floorMaps.Add(shade.Apply(mesh));
+            floorMaps.Add(lighting.Apply(mesh));
         }
 
         void UpperSigns(Transform p)

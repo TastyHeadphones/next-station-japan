@@ -20,6 +20,37 @@ namespace Shiosai
         bool Transfer(ulong user);
     }
 
+    // A reliable introduction and Steam's own membership cache can arrive in
+    // either order. Repeat just the ID bindings, never names or filter state.
+    // At capacity each recipient gets at most fifteen records per four seconds.
+    public sealed class RideRosterRefresh
+    {
+        const double Interval=4;
+        readonly List<Introduction> confirmed=new(SteamLobbyPolicy.Capacity);
+        double due;
+
+        public void Tick(IRideDirectory directory,ICollection<Introduction> admitted,double now,
+            Action<int,Introduction> send)
+        {
+            if(now<due || admitted.Count<2 || admitted.Count>SteamLobbyPolicy.Capacity)return;
+            ulong owner=directory.Owner;
+            if(owner==0 || owner!=directory.Self)return;
+            due=now+Interval;
+            confirmed.Clear();
+            bool host=false;
+            foreach(var member in admitted)
+            {
+                if(member.user==0 || (member.id==0)!=(member.user==owner) || !directory.Contains(member.user))continue;
+                if(member.id==0)host=true;
+                confirmed.Add(new Introduction{id=member.id,user=member.user});
+            }
+            if(host)
+                foreach(var recipient in confirmed)
+                    foreach(var peer in confirmed)
+                        if(recipient.id!=peer.id)send(recipient.id,peer);
+        }
+    }
+
     // An introduction can precede Steam's membership callback. Hold only
     // the anonymous connection and account pair until both agree.
     public sealed class RideIntroductions
@@ -37,8 +68,11 @@ namespace Shiosai
                 waiting.Remove(peer.id);
                 return true;
             }
-            if(waiting.Count<SteamLobbyPolicy.Capacity-1)
-                waiting.TryAdd(peer.id,(peer.user,now+4));
+            // Refresh only the same account mapping. A pending identity still
+            // expires if the host stops confirming it or sends a Goodbye.
+            if(waiting.TryGetValue(peer.id,out var prior)?prior.user==peer.user:
+                waiting.Count<SteamLobbyPolicy.Capacity-1)
+                waiting[peer.id]=(peer.user,now+4);
             return false;
         }
 

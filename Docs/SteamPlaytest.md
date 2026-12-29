@@ -2,7 +2,7 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** The 0.5.0 rehearsal uses synthetic IDs to build both desktop players and stage a Windows preview. The local evidence belongs in `Builds/CompanionTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
+**Local rehearsal only.** The 0.5.1 rehearsal uses synthetic IDs to build both desktop players and stage a Windows preview. The local evidence belongs in `Builds/LightingTest/Verification/Preview.json`, which Git ignores. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
 ## Separate access from invitations
 

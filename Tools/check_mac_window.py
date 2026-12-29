@@ -1,5 +1,7 @@
 """Check native Mac window confirmation, rollback and saved settings in a temporary player."""
 import argparse
+import json
+import statistics
 import os
 from pathlib import Path
 import plistlib
@@ -57,7 +59,7 @@ def check(app, log, options, expected):
     # Launch hidden, without foreground activation. Batch mode disables display changes.
     subprocess.run(['/usr/bin/open', '-g', '-j', '-n', '-W', app, '--args',
                     '-noaudio', '-nsj-offline', '-nsj-window-test', '-logFile', log, *options],
-                   timeout=65, check=True)
+                   timeout=180 if '-nsj-frame-test' in options else 65, check=True)
     lines = log.read_text(errors='replace').splitlines()
     records = [line for line in lines if line.startswith('[WindowTest]')]
     for line in records:
@@ -68,13 +70,42 @@ def check(app, log, options, expected):
     return records
 
 
+def frame_summary(lines):
+    results = []
+    for line in lines:
+        if not line.startswith('[WindowFrames] '):
+            continue
+        _, route, level, draws, numbers = line.split()
+        values = [int(t) for t in numbers.split(',')]
+        key = len(results)
+        if (key >= 8 or route != ('M' if key < 4 else 'C') or int(level) != key % 4 or
+                int(draws) < 120 or len(values) != 120 or min(values) <= 0):
+            raise RuntimeError('Unexpected frame data')
+        results.append({
+            'view': 'Marunouchi platform' if route == 'M' else 'Chiyoda passage',
+            'preset': ('Low', 'Balanced', 'High', 'Ultra')[int(level)],
+            'cameraRenders': int(draws),
+            'meanFps': round(1e6 / statistics.mean(values), 2),
+            'medianMs': statistics.median(values) / 1000,
+            'p95Ms': sorted(values)[113] / 1000,
+            'over33ms': sum(t > 1e6 / 30 for t in values),
+            'intervalsUs': values,
+        })
+    if len(results) != 8:
+        raise RuntimeError('Missing frame observations')
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
     parser.add_argument('--report', type=Path, help='New text file for verified observations')
     parser.add_argument('--menus', type=Path, help='New folder for ten localized 1280 × 720 graphics captures')
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
+    parser.add_argument('--timings', type=Path, help='New JSON path for an optional two-view frame interval sample')
     args = parser.parse_args()
+    if args.timings and (args.timings.exists() or args.timings in (args.report, args.menus, args.portraits)):
+        parser.error('Choose a new and separate timing report path')
     if args.portraits and (args.portraits.exists() or args.portraits == args.menus):
         parser.error('Choose a separate new portrait folder')
     if args.menus and args.menus.exists():
@@ -91,6 +122,18 @@ def main():
         work = Path(folder)
         configure(work)
         app = build(work, unity)
+        if args.timings:
+            log = work / 'frames.log'
+            info = check(app, log, ['-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height',
+                                   '720', '-nsj-frame-test'], 'PASS-Frames')
+            rows = frame_summary(log.read_text(errors='replace').splitlines())
+            data = {'player': info[-1], 'method': 'Hidden native Mac test player. Busy crowds, HUD hidden, '
+                    'uncapped, 36 warm-up frames then 120 real intervals while panning. '
+                    'Includes system load. Not a measure of visible presentation or sustained performance.',
+                    'measurements': rows}
+            with args.timings.open('x', encoding='utf-8') as output:
+                json.dump(data, output, indent=2)
+                output.write('\n')
         options = []
         if args.menus:
             (work / 'Menus').mkdir()

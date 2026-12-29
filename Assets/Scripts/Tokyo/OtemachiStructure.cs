@@ -12,7 +12,7 @@ namespace Shiosai
         readonly TokyoNetwork network;
         readonly Material finish;
         readonly ShowaMesh g;
-        readonly List<Texture2D> shadows=new();
+        readonly List<Texture2D> floorMaps=new();
         readonly List<Transform> beltSteps=new();
         readonly List<(Transform hour,Transform minute)> clocks=new();
         const int Mocha=0xad8568, Pearl=0xe7e2cf, Charcoal=0x292823;
@@ -32,7 +32,7 @@ namespace Shiosai
 
         public void Dispose()
         {
-            foreach(var shadow in shadows)Object.Destroy(shadow);
+            foreach(var texture in floorMaps)Object.Destroy(texture);
             Object.Destroy(finish);
         }
 
@@ -137,8 +137,9 @@ namespace Shiosai
             Hands(rear);
         }
 
-        void LampPair(float x,float y,float z,float length,bool east=false)
+        void LampPair(OtemachiLighting lighting,float x,float y,float z,float length,bool east=false,float floor=0)
         {
+            lighting.Add(x,z,length,east,y-.089f-floor);
             float a=east?90:0;
             g.Box(x,y,z,.334f,.112f,length+.09f,0x999991,Steel,yaw:a);
             g.Box(x,y-.056f,z,.297f,.022f,length,White,Enamel,yaw:a);
@@ -209,6 +210,7 @@ namespace Shiosai
             parent.localRotation=Quaternion.Euler(0,d.Yaw,0);
             float w=d.Width/2,h=d.Height,l=d.Half;
             var shade=new OtemachiShadows(-w-1,-l-1,d.Width+2,l*2+2,12);
+            var lighting=new OtemachiLighting(-w-5,-l-1,d.Width+10,l*2+2,3);
             shade.Contact(0,l,d.Width,.22f);
             shade.Contact(0,-l,d.Width,.22f);
             int trim=d.Code switch {"C"=>0x628a78,"I"=>0x6e8893,"M"=>0x805137,_=>0x47838b};
@@ -281,7 +283,7 @@ namespace Shiosai
                 if(d.Pair)g.Box(lampX,4.42f,0,.56f,.76f,l*2,0xddd3bf,Plaster);
                 for(float z=-l+1.35f;z<l;z+=2.7f)
                 {
-                    LampPair(lampX,fixture-.06f,z,2.51f);
+                    LampPair(lighting,lampX,fixture-.06f,z,2.51f);
                     if(!behind)
                     {
                         g.Box(s*(w+.343f),h-.103f,z,.44f,.226f,.612f,0x464844,Steel);
@@ -348,7 +350,9 @@ namespace Shiosai
                 Sign(parent,new(-sign*.88f,0,13.3f),0,"TCI","↑↑↑",ceiling:h);
                 Sign(parent,new(-sign*.88f,0,-23.7f),0,"TCI","↑↑↑",ceiling:h,reverse:"反対側    Opposite platform     ↑");
             }
-            shadows.Add(shade.Apply(g.Bake("ホーム",parent)));
+            var mesh=g.Bake("ホーム",parent);
+            floorMaps.Add(shade.Apply(mesh));
+            floorMaps.Add(lighting.Apply(mesh));
         }
     }
 }

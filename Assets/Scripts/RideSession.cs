@@ -39,6 +39,7 @@ namespace Shiosai
         readonly Dictionary<int, Introduction> members=new();
         readonly RidePrivacyPolicy privacy=new();
         CompanionPairs companions;
+        RideRosterRefresh roster;
         readonly Dictionary<int, float> chatAfter=new();
         readonly Dictionary<int, float> moveAfter=new();
         readonly Dictionary<int, float> voiceAfter=new();
@@ -64,6 +65,7 @@ namespace Shiosai
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
             privacy.Clear();
             companions=new CompanionPairs(privacy,SendCompanion);
+            roster=new RideRosterRefresh();
             NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
                 if(!members.ContainsKey(c.connectionId))return;
                 PrivacyChanged(c,privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m));
@@ -91,6 +93,7 @@ namespace Shiosai
             // Companionship is scoped to one host. A replacement host requires
             // new consent even when the same two passengers reconnect.
             companions=null;
+            roster=null;
             privacy.Clear();
             base.OnStopServer();
         }
@@ -196,6 +199,19 @@ namespace Shiosai
         {
             foreach(int id in members.Keys)
                 if(NetworkServer.connections.TryGetValue(id,out var c))c.Send(message);
+        }
+
+        internal void RefreshSteamRoster(IRideDirectory directory,double now)
+        {
+            if(NetworkServer.active)roster?.Tick(directory,members.Values,now,SendIdentity);
+        }
+
+        static void SendIdentity(int id,Introduction peer)
+        {
+            // A revoked connection can remain in Mirror while it closes.
+            if(NetworkServer.connections.TryGetValue(id,out var target) && target.isReady &&
+                NetworkServer.connections.TryGetValue(peer.id,out var source) && source.isReady)
+                target.Send(peer);
         }
 
         void Depart(int id)

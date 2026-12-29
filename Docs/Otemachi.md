@@ -29,6 +29,7 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 | --- | --- |
 | Former Fuji Bank junction | Araki, Sugimoto and Tsutiya published their [study of sign recognition](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_article/-char/en) in 1982. [Figure 10, p. 85 and section 3-2, p. 86](https://www.jstage.jst.go.jp/article/aijsaxx/316/0/316_KJ00004647101/_pdf/-char/ja#page=7) document a 55 m section with a plan and 17 views from September 1977. The model follows the side branch, offset, central handrail, intermediate landing and concentration of signs near decisions. Individual photo locations and steps are approximate. |
 | Marunouchi | The [Marunouchi construction history, lower volume](https://metroarchive.jp/ebook_marunouchi_ge/) pp. 211, 214–215 and 221, especially photos 15 and 16, informed the two facing platforms, 4.8 m structural height, exposed beams, brown column finishes, wall seats, steel sign frames, ticket windows and Tokyo-end announcement booth. |
+| Original Marunouchi lighting | An October 1956 engineering article documents the Ōtemachi installation. Figure 20 shows continuous rows at the ticket hall, figure 21 shows the platform and figure 22 covers an entrance staircase. It reports 220 lux on the platform under both ceiling heights. [Mitsubishi Electric technical journal, p. 678, figures 20–22](https://www.giho.mitsubishielectric.co.jp/giho/pdf/1956/5610.pdf#page=40) |
 | Chiyoda and connecting passages | The [Chiyoda construction history](https://metroarchive.jp/ebook_chiyodasen/) pp. 559 and 679–680, figure 79 and photo 12, describes a 210 m island 7.4–10 m wide, stairs at the ends and centre, and escalators. The model uses a constant 9.34 m width, derived from the reported area of 1,961.8 m². It uses the documented 5 m Ōtemachi Building passage, 8.2 m link toward Tōzai and roughly 5.6 m north–south concourse. The location and upward direction of the single working escalator are design choices. |
 | Tōzai | The [Tōzai construction history](https://metroarchive.jp/ebook_tozaisen/index_h5.html) pp. 563–564 and 575–576 records a B3 island, B2 circulation, the former bank connection, lacquered tubular columns, aluminium ceiling treatments and granite steps. The game represents the interchange portion of the longer promenade. The [station photo archive](https://metroarchive.jp/otemachi/) includes records from the Tōzai and Chiyoda openings. |
 | Tōzai promenade | Tatsuya Edakubo’s [2019 account and annotated section from the Tōzai construction history](https://danro.bar/12743561-2/) show why the passage between the ticket halls dips beneath the Marunouchi tunnel and rises again. The section establishes the crossing. The article’s photographs show the renovated passage. |
@@ -49,6 +50,37 @@ The through routes, stairs and gates are walkable. Street exits, adjacent buildi
 ![Mita island looking toward the south](OtemachiMita.png)
 
 The two enamel railway scenes in the Tōzai dip are original decorative artwork. The ticket trays, lock plates, louvres, lights and sign placement are artistic estimates. They have no effect on the surveyed passage alignment or on walkable space.
+
+## Lighting and reflections
+
+![Light and tile detail in the B2 pedestrian passage](OtemachiLightHall.jpg)
+
+The 1956 photographs provide an earlier reference for the direction of the lamp runs and reflections on the floor. The game uses original twin-tube fittings. The archive shows acrylic covers in the ticket hall. We have no evidence that the same covers, lamp output or spacing survived into October 1980. The model approximates the appearance. Screen brightness cannot establish illuminance in lux.
+
+Each platform, transfer hall and staircase has a [local light map](../Assets/Scripts/Tokyo/OtemachiLighting.cs). It stores the strength and direction of the light from the tube positions along with a highlight near each fitting. The map moves with the station when the traveller changes lines. The floor material shares the live camera texture so reflected trains and passengers move with the scene. The existing contact masks still darken column bases and counters. Low leaves the additional lighting off. Balanced adds the light maps. High and Ultra also shade pressed panels, grout and wear.
+
+For comparison, start on the Marunouchi platform and look past the brown columns toward the open train doors. Turn **Reflections** off, then switch to High. Look for the doorway in the polished floor. Follow the route to the Tōzai underpass. The lower lamps should stay with the lowered ceiling. Check both directions after a transfer, including the Mita ceiling and the Chiyoda escalator. Test rapidly turning near the stairs, where a planar mirror is disabled.
+
+The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check fixture directions, footprint limits and overlapping sources. The [scene test](../Assets/Tests/PlayMode/OtemachiFixturesTests.cs) checks five platform sections, two hall meshes and twelve flights while changing lines and quality presets. The visual comparison in `Builds/LightingTest/Review.html` uses a fixed camera and a 1920 × 1080 render target. The film uses scripted movement at fixed time steps.
+
+### Sample frame intervals
+
+Run this from a local Mac checkout using new output paths. The probe builds in a temporary project with a separate app identifier and disabled sound. The first launch checks camera renders and times a short pan at each preset. The following two launches exercise the window settings and verify persistence.
+
+```sh
+python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
+```
+
+These are 0.5.1 frame intervals in milliseconds. The native Metal test player ran hidden at 1280 × 720, with Busy crowds and the HUD hidden. Each cell gives the median and 95th percentile from 120 uncapped intervals after 36 warm-up frames.
+
+| Preset | Marunouchi platform | Chiyoda passage |
+| --- | ---: | ---: |
+| Low | 3.93 / 13.49 | 2.42 / 8.27 |
+| Balanced | 7.90 / 21.04 | 3.80 / 12.63 |
+| High | 10.89 / 20.65 | 5.75 / 13.73 |
+| Ultra | 13.72 / 28.57 | 8.99 / 20.68 |
+
+The interval budget at 60 FPS is 16.67 ms. At Ultra, two platform intervals exceeded 33.33 ms. Other builds ran concurrently. These times include scheduling delays. They do not measure visible presentation or sustained play. Recheck in the foreground, on the intended hardware, at multiple resolutions and during real group rides. The archive in `Builds/LightingTest/Verification/Frames.json` has all the raw intervals.
 
 ## Implementation and checks
 

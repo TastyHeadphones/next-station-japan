@@ -1,16 +1,6 @@
-// Optional visual and interaction test. Supply a local Chrome-compatible binary.
-// No driver, downloads, network listeners, existing profiles or sound.
 'use strict';
-const fs=require('node:fs');
-const path=require('node:path');
-const {pathToFileURL}=require('node:url');
-const {spawnSync}=require('node:child_process');
-const {tmpdir}=require('node:os');
-const assert=require('node:assert/strict');
-const browser=process.argv[2];
-if(!browser || !fs.existsSync(browser))throw Error('Pass the path to a local Chrome or Chromium executable');
 
-function exercise(){
+async function exercise(){
     const ok=(condition,label)=>{if(!condition)throw Error(label);};
     const find=key=>document.querySelector('[data-act="'+key+'"]');
     const text=()=>document.getElementById('player').innerText;
@@ -33,18 +23,41 @@ function exercise(){
     click('base','Base game only');click('compare');
     click('annual','31 Jan 2029');click('deny','Choose how to travel');
     click('annual');click('approve');click('deny','Choose how to travel');click('reset');
+    click('monthly');click('approve');click('cancel','Renewal stopped');
+    ok(!find('annual')&&!find('monthly')&&!find('cancel'),'Cancelled pending order reopened enrollment');
+    click('offline','unavailable');click('online','Renewal stopped');
+    click('settle','Renewal cancelled');
+    ok(text().includes('29 Feb 2028')&&!find('annual')&&!find('renew'),'Late settlement lost or renewed automatically');
+    click('end','Paid term ended');click('compare');click('annual');click('approve');
+    click('cancel','Renewal stopped');click('deny','Paid term ended');click('compare');click('reset');
+    click('monthly');click('approve');click('close','Renewal stopped');
+    click('settle','Renewal cancelled');
+    ok(!find('resume')&&!find('close'),'Closure was cleared by a late payment');
+    click('end','Archive service closed');click('reset');
+    click('monthly');click('approve');click('settle');click('end','Renewal unconfirmed');
+    click('cancel','Renewal stopped');click('settle','Renewal cancelled');
+    ok(text().includes('31 Mar 2028'),'Lost anniversary on delayed renewal report');
+    click('reset');
     click('monthly','29 Feb 2028');click('approve','Checking payment');
     ok(!find('monthly')&&!find('annual'),'Offered duplicate');
     click('offline','unavailable');click('online','Checking payment');
     click('settle','Archive access active');
-    ok(document.getElementById('events').textContent.includes('O3'),'Order missing');
+    ok(document.getElementById('events').textContent.includes('O1'),'Order missing');
     click('guest','Family member');
-    ok(!find('cancel')&&!document.body.textContent.includes('O3'),'Owner details leaked');
+    ok(!find('cancel')&&!document.body.textContent.includes('O1'),'Owner details leaked');
     click('owner','Archive access active');
     click('renew','31 Mar 2028');
     click('fail','Payment needs attention');click('recover','2 May 2028');
-    click('refund','Refund confirmed');click('compare','Choose how to travel');
+    click('refund','Refund confirmed');
+    ok(text().includes('Unconfirmed')&&!find('compare')&&!find('monthly'),'Reversal assumed renewal off');
+    click('guest','Family member');
+    ok(!find('billingActive')&&!find('cancel'),'Borrower can manage owner renewal');
+    click('owner','Refund confirmed');click('billingActive','Still active');
+    ok(!find('compare')&&!find('renew'),'Reversed term can restart before cancellation');
+    click('cancel','Renewal is confirmed off');click('compare','Choose how to travel');
     click('annual');click('approve');click('settle');click('chargeback','Chargeback recorded');
+    ok(!find('compare')&&!find('annual'),'Chargeback reopened enrollment');
+    click('cancel','Renewal is confirmed off');click('base','Base game only');
     click('reset');click('monthly');click('approve');click('settle');
     click('cancel','Renewal cancelled');
     ok(!find('annual')&&!find('renew'),'Overlapping terms');
@@ -60,34 +73,7 @@ function exercise(){
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');
     window.scrollTo(0,0);
     document.documentElement.dataset.result='passed';
+    if(window!==parent)parent.postMessage('passed','*');
 }
 
-const tmp=fs.mkdtempSync(path.join(tmpdir(),'archive-qa-'));
-try {
-    for(const file of ['ArchiveModel.js','ArchiveClub.js']){
-        fs.copyFileSync(path.join(__dirname,file),path.join(tmp,file));
-    }
-    const file=path.join(tmp,'ArchiveClub.html');
-    const html=fs.readFileSync(path.join(__dirname,'ArchiveClub.html'),'utf8');
-    fs.writeFileSync(file,html.replace('</body>','<script src="check.js"></script></body>'));
-    fs.writeFileSync(path.join(tmp,'check.js'),'('+exercise.toString()+')();');
-    for(const width of [1280,860,375,320]){
-        const input=width>=500?file:path.join(tmp,'frame.html');
-        if(input!==file){
-            fs.writeFileSync(input,'<style>body{margin:0}iframe{border:0}</style><script>onmessage=e=>document.documentElement.dataset.result=e.data</script><iframe width="'+width+'" height="1150" src="ArchiveClub.html"></iframe>');
-            fs.writeFileSync(path.join(tmp,'check.js'),'('+exercise.toString()+')();parent.postMessage(document.documentElement.dataset.result,"*");');
-        }
-        const flags=['--headless','--mute-audio','--disable-audio-output','--disable-sync','--disable-background-networking',
-            '--host-resolver-rules=MAP * ~NOTFOUND','--disable-default-apps','--no-first-run','--user-data-dir='+path.join(tmp,'profile'),
-            '--enable-logging=stderr','--virtual-time-budget=500','--dump-dom','--window-size='+Math.max(width,640)+',1190'];
-        if(process.env.ARCHIVE_CAPTURE_DIR)
-            flags.push('--screenshot='+path.resolve(process.env.ARCHIVE_CAPTURE_DIR,'archive-'+width+'.png'));
-        const result=spawnSync(browser,[...flags,pathToFileURL(input).href],{encoding:'utf8',timeout:25000});
-        const errors=(result.stderr||'').split('\n').filter(line=>line.includes('CONSOLE')).join('\n');
-        assert.equal(result.status,0,String(result.error||errors||result.stderr));
-        assert.ok(result.stdout.includes('data-result="passed"'),errors||'Missing verification at '+width+'px');
-        console.log('Passed offline browser scenarios at '+width+'px');
-    }
-}finally{
-    fs.rmSync(tmp,{recursive:true,force:true});
-}
+require('./offline_browser.cjs')(exercise,'ArchiveClub',['ArchiveModel.js', 'ArchiveClub.js'],'archive',process.env.ARCHIVE_CAPTURE_DIR);

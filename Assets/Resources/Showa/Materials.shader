@@ -21,6 +21,9 @@ Shader "Showa/Station and rolling stock"
     [HideInInspector] _CarriageMaps("Line guides",2D)="white"{}
     [HideInInspector] _CarBody("Rolling stock",Float)=0
     _Street("Facade",2D)="white"{}
+    [HideInInspector] _TubeMap("Room illumination",2D)="black"{}
+    [HideInInspector] _TubeRect("Light bounds",Vector)=(0,0,0,0)
+    [HideInInspector] _Reflected("Reflection",2D)="black"{}
     [HideInInspector] _ContactMap("Local occlusion",2D)="white"{}
     [HideInInspector] _ContactRect("Local bounds",Vector)=(0,0,0,0)
     [HideInInspector] _Riverside("Kanda daylight",Float)=0
@@ -52,6 +55,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps);
         SAMPLER(sampler_Floor);
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
+        TEXTURE2D(_TubeMap); float4 _TubeRect;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
@@ -457,6 +461,78 @@ Shader "Showa/Station and rolling stock"
                 stripe=lerp(.57*softBand(min(grid.x,grid.y),.12),stripe,max(platform,promenade));
                 float polish=(.054+stripe*.84)*saturate(d.y*4)+.087*rim;
                 if(f==10)polish*=lerp(.68,.27,_ReflectOn);
+                // Local light maps are generated from the tube pairs as the station
+                // is built. Avoid analytic strips running through empty ceiling bays.
+                if(_TubeRect.z>0 && _ShowaDetail>=1)
+                {
+                    float2 coord=(q.xz-_TubeRect.xy)*_TubeRect.zw;
+                    float4 field=SAMPLE_TEXTURE2D(_TubeMap,sampler_ContactMap,coord);
+                    float energy=min(field.r, .69);
+                    float2 tilt=clamp((field.gb*2-field.rr)/max(.045,field.r),-.85,.85);
+                    float3 source=normalize(float3(tilt.x,.79,tilt.y));
+                    float diffuse=saturate(dot(source,localNormal));
+                    float side=1-abs(localNormal.y);
+                    float down=saturate(-localNormal.y);
+                    float wall=1+side*saturate(height*.74)*.52;
+                    float high=1-smoothstep(.04,.45,abs(q.y-ceilingY));
+                    float wash=high*(.029+.96*field.a);
+                    float fill=.16+.142*down+side*.129;
+                    float incident=energy*(.52+1.21*diffuse)*wall;
+                    float3 warm=float3(1.13,.91,.66)*(.058+.057*side);
+                    float3 tubeWhite=lerp(white,float3(.902,1.038,.99),.49);
+                    light=(tubeWhite*(incident+fill+wash)+warm)*variation;
+                    if(_ShowaDetail>=2)
+                    {
+                        if(f==29 && localNormal.y<-.7)
+                        {
+                            // Pressed metal panels. Filter fine perforations and panel
+                            // edges separately so the grid falls away with distance.
+                            float2 grid=q.xz*float2(4,.55);
+                            float2 inset=abs(frac(grid+.5)-.5);
+                            float seam=joints(grid,float2(.008,.0016));
+                            float panel=hash(floor(grid));
+                            float2 holes=q.xz*float2(64,66);
+                            float dotted=1-smoothstep(.104,.196,length(frac(holes)-.5));
+                            float edge=1-saturate(min(inset.x*11,inset.y*34));
+                            float perforation=lerp(.06,dotted,resolved);
+                            float soiling=(1-grit)*(.162+edge*.16);
+                            c*=(.965+.15*panel-.53*perforation-soiling)*(1-.42*seam);
+                            light+=tubeWhite*.081*field.a;
+                        }
+                        if(f==10 && localNormal.y>.85)
+                        {
+                            // Dirt gathers against plinths and between paving slabs.
+                            // The traffic lanes are burnished, with a broken sheen.
+                            float dry=MAP(_Concrete,uv*.19+float2(.17,.61)).r;
+                            float deposit=clamp(.56+dry,.69,1.18);
+                            polishMask*=saturate(1.28-.94*dry)*saturate(occlusion*1.22);
+                            c*=deposit*lerp(float3(.75,.6,.53),float3(1,1,1),occlusion);
+                            roughness=clamp(roughness+.24*dry,.24,.79);
+                        }
+                        if(f==31)
+                        {
+                            float footing=bands(height-.23,2.4);
+                            float rainmark=MAP(_Concrete,uv*float2(.66,.133)+.83).g;
+                            c*=1-footing*saturate(.57-.84*rainmark);
+                            c*=.88+.27*rainmark;
+                        }
+                    }
+                    // Retain readable steps even below the recessed landing.
+                    if(_ContactRect.z==0)light=light*.75+float3(.23,.226,.202);
+                    if(height<-.08)light*=lerp(.18,1,saturate(height+1.08));
+                    if(_ShowaDetail>=2)
+                    {
+                        float2 uvHit=(intercept.xz-_TubeRect.xy)*_TubeRect.zw;
+                        float4 projected=SAMPLE_TEXTURE2D_LOD(_TubeMap,sampler_ContactMap,saturate(uvHit),roughness*1.55);
+                        float2 fade=saturate(min(uvHit,1-uvHit)/_TubeRect.zw);
+                        float glow=projected.a*fade.x*fade.y*saturate(d.y*5);
+                        // The reflected tube stretches at grazing angles on honed stone.
+                        float sheen=lerp(.11,.78,rim);
+                        polish=.025+.029*energy+.103*rim+glow*lerp(1.95,.58,roughness);
+                        if(f==10)polish=(.024+glow*sheen)*polishMask;
+                        if(f==31 || f==14)polish+=.18*pow(saturate(dot(localNormal,source)),12);
+                    }
+                }
                 colour=(c*light+white*polish*bright)*occlusion;
             }
             // Daylight well at Shinjuku. The public passage is shaded by the
@@ -495,6 +571,7 @@ Shader "Showa/Station and rolling stock"
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                 rc=saturate(rc+tangent.xy*.009+(grit-.36)*.0021);
                 float lod=.56+roughness*2.86;
+                if(_TubeRect.z>0)lod+=.35;
                 float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,lod).rgb;
                 if(_ShowaDetail>=2)
                 {
@@ -511,7 +588,9 @@ Shader "Showa/Station and rolling stock"
                             +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc-opposite),lod).rgb);
                     }
                 }
-                colour=lerp(colour,refl,(.112+rim*.41)*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
+                float fresnel=(.112+rim*.41);
+                if(_TubeRect.z>0 && _ShowaDetail>=2)fresnel=.118+rim*.42;
+                colour=lerp(colour,refl,fresnel*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }
             if(f==2)colour+=.08*env*(1-under)+(.018+.11*rim)*tube;
             if(f==33)
@@ -556,6 +635,7 @@ Shader "Showa/Station and rolling stock"
             }
             if(f>=64 && f<96)colour=c*float3(.95,.925,.84)*(.84+.16*ao);
             if(f==1||f==34)colour=c*(f==1?4.4:1.18);
+            if(f==1 && _TubeRect.z>0 && _ShowaDetail>=1)colour*=1.59;
             if(f==5)
             {
                 float2 pool=i.relative.xz*float2(.71,.21);

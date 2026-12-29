@@ -45,6 +45,9 @@ legend{color:var(--jade);display:block;float:left;width:100%;margin-bottom:9px}
 label{display:flex;align-items:center;justify-content:space-between;gap:10px;clear:both;font-size:13px;font-weight:520;padding:4px 0}
 input{width:100px;min-width:0;text-align:right;background:white;border:1px solid #bdc9c4;border-radius:4px;padding:6px 5px;font-size:14px;font-weight:600}
 input:invalid{background:#fee8e2;border-color:var(--red)}
+.match{justify-content:flex-end;gap:7px;padding:2px 0 8px;font-size:12px;color:var(--jade)}
+.match input{width:16px;height:16px;margin:0;accent-color:var(--jade);cursor:pointer}
+input:disabled{background:#e9efeb;color:var(--muted)}
 aside p,footer p,.small{font-size:12.5px;margin-top:12px}
 #problem{background:#ffe4da;color:var(--red);padding:15px;margin-bottom:14px;border-radius:6px}
 .summary{background:var(--ink);color:white;border-color:var(--ink)}
@@ -61,6 +64,7 @@ td:first-child,th:first-child{text-align:left}
 th{color:var(--muted);letter-spacing:.04em}
 tr:last-child td{border-bottom:0}
 .selected{background:#dcece4;font-weight:650}
+.obligations{margin:13px 0 4px;padding:12px 14px;background:#e6efec;border-left:3px solid var(--jade);border-radius:3px;color:var(--ink)}
 td.negative{color:var(--red);font-weight:660}
 td.positive{color:var(--jade);font-weight:660}
 .bar{display:flex;width:100%;height:18px;background:#e7e9e4;margin:15px 0 12px;border-radius:3px;overflow:hidden}
@@ -101,6 +105,7 @@ const groups={
         ["orders","Orders before refunds",10000,0,10000000,1],
         ["discount","Weighted discount (%)",15,0,100,.1],
         ["returns","Reversed orders (%)",8,0,100,.1],
+        ["refundValue","Refunded sales (%)",null,0,100,"any"],
         ["support","Support per kept copy ($)",.40,0,100,.01]
     ]],
     shared:["All products",[
@@ -147,10 +152,14 @@ function needed(cost,margin){
     if(margin<=0)return null;
     return Math.ceil(cost/margin);
 }
+// Null ties the refunded share of dollars to the reversed share of units.
+function refundRate(p){return p.refundValue??p.returns}
 function base(p){
     const paid=p.price*p.regional/100*(1-p.discount/100);
     const retained=1-p.returns/100;
-    const afterTax=paid*retained*(1-p.tax/100);
+    const refunded=refundRate(p)/100;
+    const collected=paid*(1-refunded);
+    const afterTax=collected*(1-p.tax/100);
     const per=afterTax*p.share/100;
     const contribution=per-p.support*retained;
     const cost=p.cash+p.time;
@@ -159,7 +168,7 @@ function base(p){
         gross:p.orders*paid,receipts:p.orders*per,cashSurplus:p.orders*contribution-p.cash,
         surplus:p.orders*contribution-cost,breakEven:needed(cost,contribution),
         cashBreakEven:needed(p.cash,contribution),goal:needed(cost+p.target,contribution),
-        refund:p.orders*paid*(1-retained),tax:p.orders*paid*retained*p.tax/100,
+        reversedOrders:p.orders*p.returns/100,refund:p.orders*paid*refunded,tax:p.orders*collected*p.tax/100,
         store:p.orders*afterTax*(1-p.share/100)};
 }
 function pack(p){
@@ -169,8 +178,9 @@ function pack(p){
 }
 // Equal new cohorts in months 1–12. Annual access runs twelve months per paid term.
 // Loss is a revenue haircut. Service is still costed in full for active months.
+function clubNet(p){return p.regional/100*(1-p.loss/100)*(1-p.tax/100)*p.share/100}
 function club(p,starts=base(p).owners*p.join/100){
-    const net=p.regional/100*(1-p.loss/100)*(1-p.tax/100)*p.share/100;
+    const net=clubNet(p);
     const monthly=starts*(1-p.annual/100)/12, annual=starts*p.annual/1200;
     const ledger=[];
     let current=0,activeYear=0,deferred=0;
@@ -194,6 +204,65 @@ function club(p,starts=base(p).owners*p.join/100){
 function clubBreakEven(p){
     return needed(p.setup+24*p.fixed,club(p,1).contribution);
 }
+// Stop every billing plan after month 24. Each annual renewal from months
+// 14–24 still has between one and eleven paid service months to deliver.
+function windDown(p,c=club(p)){
+    const cohort=c.starts*(p.annual/100)*(p.renew/100)/12;
+    const unit=p.year*clubNet(p)/12;
+    const ledger=[];
+    let memberMonths=0,remainingEarned=0,variableCost=0;
+    if(cohort>0)for(let left=11;left>0;left--){
+        const active=cohort*left;
+        const earned=active*unit;
+        const variable=active*p.service;
+        const costs=p.fixed+variable;
+        // Future active months form a shrinking triangle of 10, 9, …, 1.
+        const deferred=cohort*left*(left-1)/2*unit;
+        ledger.push({m:36-left,active,billed:0,earned,variable,costs,deferred,surplus:earned-costs});
+        memberMonths+=active;
+        remainingEarned+=earned;
+        variableCost+=variable;
+    }
+    const fixedCost=ledger.length*p.fixed,remainingCost=fixedCost+variableCost;
+    return {ledger,lastMonth:24+ledger.length,memberMonths,remainingEarned,fixedCost,variableCost,remainingCost,
+        totalCost:c.cost+remainingCost,totalEarned:c.earned+remainingEarned,
+        contribution:c.contribution+remainingEarned-variableCost,
+        surplus:c.surplus+remainingEarned-remainingCost};
+}
+function windDownBreakEven(p){
+    const unit=windDown(p,club(p,1));
+    return needed(p.setup+unit.lastMonth*p.fixed,unit.contribution);
+}
+function ownersNeeded(starts,join){
+    if(starts===0)return 0;
+    return starts===null || join===0?null:Math.ceil(starts*100/join);
+}
+function scenarios(p,c=club(p)){
+    const threshold=clubBreakEven(p),final=windDownBreakEven(p);
+    const totals=[c.starts,threshold,final].filter(v=>v!==null);
+    return [...new Set(totals)].map(starts=>{
+        const initial=starts===c.starts?c:club(p,starts);
+        const complete=windDown(p,initial);
+        return {starts,months1to24:initial.surplus,remainingCost:complete.remainingCost,surplus:complete.surplus};
+    });
+}
+function csvRows(p){
+    const rows=[['Scenario','Metric','Value']];
+    function record(section,obj){
+        for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))
+            rows.push([section,k,v===null?'Unreachable':+v.toFixed(6)]);
+    }
+    record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null)});
+    record('Base year 1',base(p));
+    record('Supporter Pack',pack(p));
+    const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
+    record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
+    record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
+    for(const row of scenarios(p,c))record('Wind-down at '+row.starts+' starts',row);
+    rows.push([],Object.keys(c.ledger[0]));
+    for(const row of [...c.ledger,...w.ledger])rows.push(Object.values(row).map(v=>+v.toFixed(6)));
+    return rows;
+}
 </script>
 <script>
 "use strict";
@@ -203,12 +272,12 @@ const qty=n=>n===null?'No break-even':format(Math.ceil(n));
 const money=(n,d=0)=>(n<0?'−':'')+'$'+format(Math.abs(n),d);
 const pc=n=>format(n,1)+'%';
 const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
-const amount=n=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n)+'</span>';
+const amount=(n,d=0)=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n,d)+'</span>';
 const sections={base:['game','shared','costs','demand'],pack:['extra','shared','game'],club:['club','clubCost','shared','game']};
 let p=defaults(),page='base';
 function controls(){
     const notes={
-        game:'Use the average discount across all sales, including full-price orders. Only orders and reversals set the owner pool for extras.',
+        game:'Reversed orders reduce the owner count. Refunded sales are the share of gross dollars returned. Unlink the rates when refunded orders had a different average price.',
         shared:'Regional list is the unit-weighted local price converted to USD, before discounts. Enter effective tax as a fraction of collections after reversals.',
         costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
         demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
@@ -218,8 +287,12 @@ function controls(){
     };
     el('controls').innerHTML=sections[page].map(g=>{
         const [title,fields]=groups[g];
-        return '<fieldset><legend>'+title+'</legend>'+fields.map(([k,label,,min,max,step])=>
-            '<label>'+label+'<input required type="number" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+p[k]+'"></label>').join('')+
+        return '<fieldset><legend>'+title+'</legend>'+fields.map(([k,label,,min,max,step])=>{
+            const refund=k==='refundValue', linked=refund && p.refundValue==null;
+            return '<label>'+label+'<input required type="number" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+
+                '" value="'+(refund?refundRate(p):p[k])+'"'+(linked?' disabled':'')+'></label>'+
+                (refund?'<label class="match"><input type="checkbox" id="linkRefunds"'+(linked?' checked':'')+'>Match the reversed order rate</label>':'');
+        }).join('')+
             '<p>'+notes[g]+'</p></fieldset>';
     }).join('');
     document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));
@@ -251,7 +324,9 @@ function core(a){
     return summary('Base game · Year 1 after budget and owner time',money(a.surplus),covered,
         [['Order contribution',money(a.contribution,2)],['Cash break-even',qty(a.cashBreakEven)],['Full break-even',qty(a.breakEven)]])+
         panel('Where the money goes','<p>'+format(p.orders)+' gross orders at an average '+money(a.paid,2)+' paid. Total before adjustments is '+money(a.gross)+'.</p>'+
-            picture(a)+'<p class="small">Deduct '+money(a.owners*p.support)+' variable support and '+money(p.cash)+' cash costs to leave '+amount(a.cashSurplus)+' before owner time of '+money(p.time)+'.</p>')+
+            picture(a)+'<p class="small">'+format(a.reversedOrders)+' orders reversed'+
+            (a.reversedOrders>0?' at an average refund of '+money(a.refund/a.reversedOrders,2):'')+'. '+
+            format(a.owners)+' copies kept. Deduct '+money(a.owners*p.support)+' variable support and '+money(p.cash)+' cash costs to leave '+amount(a.cashSurplus)+' before owner time of '+money(p.time)+'.</p>')+
         panel('Price sensitivity','<p>Order volume held constant. Higher prices may reduce demand.</p>'+
             table(['List','Contribution','Break-even','Surplus'],scales().map(price=>{
                 const s=base({...p,price});const r=[money(price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
@@ -274,19 +349,47 @@ function supporter(a){
         })))+
         panel('Before funding production','<p>Validate artwork, delivery and price with owners. This model assumes access to the full retained owner pool. Refunds, hidden ownership, reach and willingness to spend can make actual attachment much lower.</p><p class="small">Prospective extras include three original journal covers and three printable station cards. Core journeys and multiplayer stay available to every base owner.</p>');
 }
+function obligations(c,w){
+    if(!p.annual || !p.renew)return panel('Service after month 24',
+        '<p>No renewed annual terms extend beyond month 24. This scenario assumes all monthly billing and service stop then.</p>');
+    const threshold=windDownBreakEven(p), owners=ownersNeeded(threshold,p.join);
+    const ownerText=owners===null?'No owner pool reaches this threshold at the selected join rate.':
+        format(owners)+' retained owners at a '+pc(p.join)+' join rate.';
+    const coverage=threshold===null?'No positive contribution per start after all service costs.':
+        'Covering all terms requires <strong>'+qty(threshold)+' paid starts</strong>. '+ownerText;
+    return panel('What if billing stops after month 24?',
+        '<p>Enrollments stop after year one. Monthly access and all renewals stop after month 24. The last annual renewal still buys access through month 35.</p>'+
+        '<p class="obligations">'+coverage+'</p>'+
+        table(['Starts','24-month result','Later costs','Final result'],scenarios(p,c).map(row=>{
+            const cells=[format(row.starts,Number.isInteger(row.starts)?0:1),amount(row.months1to24,2),
+                money(row.remainingCost,2),amount(row.surplus,2)];
+            cells.highlight=row.starts===c.starts;return cells;
+        }))+
+        '<p class="small">'+(w.memberMonths>0?'The selected cohort still needs '+format(w.memberMonths,2)+
+            ' member-months of service. Keeping operations open costs '+money(w.fixedCost)+
+            ' in fixed expenses and '+money(w.variableCost,2)+' in variable costs. The remaining '+money(w.remainingEarned,2)+
+            ' of earned value comes from prior payments. No new cash arrives.':'The selected cohort has no paid terms left to serve.')+'</p>');
+}
 function recurring(a){
-    const c=club(p),threshold=clubBreakEven(p);
+    const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);
     const discount=1-p.year/(12*p.month);
+    const coverage=threshold===null?'No positive contribution per start over the first 24 months.':
+        threshold===0?'There is no fixed budget to recover.':
+        a.owners===0?'No retained owners are available to join.':
+        'Breaking even at month 24 requires '+rate(threshold,a.owners)+' of the owner pool.'+
+        (threshold>a.owners?' This cannot be reached with the current pool.':'');
     return summary('Archive Club · Disabled · 24-month result',money(c.surplus),
         'Separate feasibility test with '+format(c.starts)+' expected paid starts from '+format(a.owners)+' owners. No checkout is enabled.',
-        [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts to cover cost',qty(threshold)]])+
-        panel('Subscription exposure','<p>Break-even needs '+rate(threshold,a.owners)+' of the owner pool. '+(threshold===null||threshold>a.owners?'This cannot be reached with the current pool.':'')+
+        [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
+        obligations(c,w)+
+        panel('Subscription exposure','<p>'+coverage+
         ' The annual price is '+pc(Math.abs(discount)*100)+(discount>=0?' below ':' above ')+'twelve monthly payments.</p>'+
         '<p class="small">Over two years, '+money(c.billed)+' modeled net billings fund '+money(c.earned)+' of service against '+money(c.cost)+' of cost. Annual revenue is spread over twelve paid months. Only expenses for the displayed period are counted.</p>')+
         panel('Monthly checkpoints','<p>Net billings estimate the studio share of purchases and renewals. Earned value tracks delivered access.</p>'+
-        table(['Month','Active','Billings','Earned','Surplus'],c.ledger.filter(r=>[1,3,6,12,13,18,24].includes(r.m)).map(r=>
+        table(['Month','Active','Billings','Earned','Surplus'],[...c.ledger,...w.ledger].filter(r=>[1,3,6,12,13,18,24,25,30,35].includes(r.m)).map(r=>
             [r.m,format(r.active,1),money(r.billed),money(r.earned),amount(r.surplus)]))+
-        '<p class="small">At month 12 reserve '+money(Math.max(0,c.ledger[11].deferred))+' in unearned annual receipts for future service. At month 24 that liability is '+money(Math.max(0,c.ledger[23].deferred))+'. Budget separately for service beyond month 24 before offering annual terms.</p>')+
+        '<p class="small">Annual receipts for future service total '+money(Math.max(0,c.ledger[11].deferred))+
+        ' at month 12 and '+money(Math.max(0,c.ledger[23].deferred))+' at month 24. The cost of providing that service can exceed the receipts.</p>')+
         panel('Churn sensitivity',table(['Monthly churn','Month 24 active','24-month surplus'],
         [...new Set([5,10,20,p.churn])].sort((a,b)=>a-b).map(churn=>{
             const t=club({...p,churn});const row=[pc(churn),format(t.ledger[23].active,1),amount(t.surplus)];
@@ -294,6 +397,9 @@ function recurring(a){
         }))+'<p class="small">This scenario excludes any impact on base-game reviews, sales and other DLC. A positive result alone does not justify recurring billing.</p>');
 }
 function draw(){
+    const linked=el('linkRefunds').checked;
+    el('refundValue').disabled=linked;
+    if(linked)el('refundValue').value=el('returns').value;
     const invalid=el('controls').querySelector('input:invalid');
     el('problem').hidden=!invalid;el('csv').disabled=!!invalid;
     if(invalid){
@@ -301,19 +407,12 @@ function draw(){
         el('result').innerHTML='';
         return;
     }
-    el('controls').querySelectorAll('input').forEach(node=>p[node.id]=node.valueAsNumber);
+    el('controls').querySelectorAll('input[type=number]').forEach(node=>p[node.id]=node.valueAsNumber);
+    if(linked)p.refundValue=null;
     el('result').innerHTML=({base:core,pack:supporter,club:recurring})[page](base(p));
 }
 function csv(){
-    const rows=[['Scenario','Metric','Value']];
-    function record(section,obj){for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))rows.push([section,k,v===null?'Unreachable':+v.toFixed(6)])}
-    record('Assumptions USD and percent',p);
-    record('Base year 1',base(p));
-    record('Supporter Pack',pack(p));
-    const c=club(p);
-    record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
-    rows.push([],Object.keys(c.ledger[0]));
-    for(const row of c.ledger)rows.push(Object.values(row).map(v=>+v.toFixed(6)));
+    const rows=csvRows(p);
     const file=new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(file);a.download='next-station-scenario.csv';

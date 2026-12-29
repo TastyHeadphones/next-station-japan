@@ -566,7 +566,7 @@ namespace Shiosai
                 departedPeers.Clear();
                 foreach(var peer in peers.Values)
                     if(!directory.Contains(peer.Info.user))departedPeers.Add(peer.Info.id);
-                foreach(int id in departedPeers)Forget(id);
+                foreach(int id in departedPeers)SuspendPeer(id);
                 for(int i=0;i<SteamLobbyPolicy.Capacity && introductions.Take(directory,now,out var pending);i++)
                     if(pending.user!=0)Meet(pending);
             }
@@ -581,6 +581,7 @@ namespace Shiosai
                 if(user==0 || !directory.Contains(user) || IsIgnored(user))revoked.Add(client);
             }
             foreach(var client in revoked)client.Disconnect();
+            if(steam)net.RefreshSteamRoster(directory,now);
         }
 
         partial void TickNetwork()
