@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.6.4
+Next Station Japan   /   Steam Playtest   /   0.6.5
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -15,6 +15,14 @@ The guest accepts the invitation in Steam and in the game, opens the
 host's ticket 02 and chooses Start journey. Both start at Tokyo.
 Take the Marunouchi Line to Ōtemachi. Follow the signs on foot to the
 Chiyoda Line, board toward Yoyogi-uehara and get off at Hibiya.
+
+Finding your platform at Ōtemachi
+
+On foot, hold N or D-pad Down to see the station map. The red marker
+follows you. During a transfer ticket's walk, follow the dotted path to
+the numbered platform. Release to look up. The train keeps running.
+For ticket 02, follow Chiyoda track 5 toward Yoyogi-uehara. Stay on the
+train at Nijūbashimae and get off at Hibiya.
 
 The following suggestions are for the standard Playtest.
 

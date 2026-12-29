@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.6.4 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.6.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,16 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### The transfer at track 5 in 0.6.5
+
+agy and Claude separately inspected the same seven screenshots. The brief, inputs and responses are in `Builds/RideTest/Reviews/`. Both read the Chiyoda Line, track 5, Yoyogi-uehara direction and Hibiya exit correctly. Both spotted the countdown change from 26 to 21 seconds while the train was stopped. The warning was an offline preview. Neither reviewer joined a room, played the route or observed buyers.
+
+**Before the public demo**, address the boarding instruction at track 5. A stationary image can show “Board train” while that side is closed, the opposite train is open and the next arrival is still over a minute away. Check the B1 arrow at the turn as well. Ask first-time passengers to reach Hibiya from Tokyo with no coaching. Record wrong turns, which side they choose, early exits and whether they start a second journey themselves.
+
+Claude favoured a $9.99 single purchase as the starting point and suggested watching five new players first. agy favoured testing whether the extra routes justify $12.99 after the demo, suggesting 20 pairs, 80% error-free transfers and 50% stated price acceptance. Those are suggestions for research. They do not demonstrate demand or replace the [price study](PriceDecision.md). Use one proposed price per respondent, count failures and distinguish stated interest from purchases. Both advised holding the paid launch and leaving subscriptions disabled.
+
+The [shared sample](SharedSample.md) keeps access failures unresolved after a withdrawal. [Study review](StudyReview.md) checks price, refunds and cost consistency before using a paid export. The [calculator](../Tools/Revenue.html) cannot reach subscription break-even by adding subscribers when each subscription loses money. These checks used synthetic examples.
 
 ### Two tickets to Hibiya in 0.6.4
 

@@ -171,6 +171,30 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void RidePastNijubashimaeButLeaveAtHibiya()
+        {
+            Start(2);
+            ToHub();
+            ToSecond(1);
+            Board();
+            Assert.That(run.ThroughStop,Is.False,"boarding at Ōtemachi");
+            Arrive(1);
+            Assert.That(trip.Stop.Name,Is.EqualTo("二重橋前"));
+            Assert.That(run.ThroughStop);
+            Assert.That(trip.Prompt,Is.EqualTo(Action.Leave),"exit remains usable");
+            Assert.That(run.RemainingStops,Is.EqualTo(1));
+            trip.Advance(trip.Remaining+.1f);
+            Observe();
+            Assert.That(run.ThroughStop,Is.False,"moving");
+            Assert.That(trip.Advance(trip.Remaining+.01f));
+            trip.Advance(4); // Station entry resets Time. Wait for open doors.
+            Observe();
+            Assert.That(run.ThroughStop,Is.False);
+            Assert.That(trip.Stop.Name,Is.EqualTo("日比谷"));
+            Finish();
+        }
+
+        [Test]
         public void StableIdsAndDirectionsOnDemoAndFullNetworks()
         {
             var all=TransferTickets.All(new TokyoNetwork(false));
@@ -584,6 +608,30 @@ namespace Shiosai.Tests
             Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
             Assert.That(run.NextLine,Is.SameAs(ticket.Second));
             Assert.That(run.NextIndex,Is.EqualTo(ticket.Destination));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(5)]
+        public void WrongEdgeKeepsThePathToTheCorrectTrain(int ordinal)
+        {
+            Start(ordinal);ToHub();
+            Assert.That(run.NeedsTransferWalk);
+            ToSecond(-ticket.SecondDirection);
+            Assert.That(run.NeedsTransferWalk);
+            var trail=new List<Vector2>();
+            trip.Hub.TracePlan(run.NextLine.Code,run.NextDirection,trail);
+            Assert.That(trail.Count,Is.GreaterThan(1));
+            if(ordinal==1)
+                Assert.That(trail[^1].x,Is.EqualTo(618).Within(6),"track 1 via the bridge");
+            else
+            {
+                // Pass the column at z=27 before crossing the island.
+                Walk(-ticket.SecondDirection*3.52f,25);
+                Walk(ticket.SecondDirection*3.52f,25);
+                Assert.That(run.WrongWay,Is.False);
+                Assert.That(run.NeedsTransferWalk,Is.False);
+            }
         }
 
         [Test]

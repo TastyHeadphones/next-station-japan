@@ -7,6 +7,55 @@ namespace Shiosai.Tests
     {
         const string Compass="↑↗→↘↓↙←↖";
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PrintedRoutesEndOnTheRightDeckInBothEditions(bool demo)
+        {
+            var paper=Resources.Load<Texture2D>("Showa/StationPlan");
+            Assert.That(paper.width,Is.EqualTo(2000));
+            Assert.That(paper.height,Is.EqualTo(1100));
+            var points=new System.Collections.Generic.List<Vector2>();
+            foreach(var t in TransferTickets.All(new TokyoNetwork(demo)))
+            {
+                if(t.Ordinal>8)continue;
+                var trip=new TokyoTrip(t.First,t.FirstHub,t.FirstDirection);
+                var start=trip.Feet;
+                var hub=trip.Hub;
+                hub.TracePlan(t.Second.Code,t.SecondDirection,points);
+                Assert.That(points.Count,Is.InRange(5,260),t.Id);
+                Assert.That(points[0],Is.EqualTo(hub.PlanPosition));
+                foreach(var p in points)
+                {
+                    Assert.That(p.x,Is.InRange(104f,910f),t.Id);
+                    Assert.That(p.y,Is.InRange(76f,490f),t.Id);
+                }
+                // These bounds are read from the four coloured bars on the
+                // 1000 x 550 print. The two red lines cannot be interchanged.
+                var end=points[^1];
+                switch(t.Second.Code)
+                {
+                    case "M":
+                        Assert.That(end.x,Is.EqualTo(t.SecondDirection>0?618:592).Within(6));
+                        Assert.That(end.y,Is.InRange(80f,176f));break;
+                    case "T":
+                        Assert.That(end.y,Is.EqualTo(358).Within(5));
+                        Assert.That(end.x,Is.InRange(484f,895f));break;
+                    case "C":
+                        Assert.That(end.x,Is.EqualTo(202).Within(9));
+                        Assert.That(end.y,Is.InRange(224f,391f));break;
+                    case "I":
+                        Assert.That(end.x,Is.EqualTo(149).Within(9));
+                        Assert.That(end.y,Is.InRange(349f,488f));break;
+                    default:Assert.Fail(t.Id);break;
+                }
+                hub.TracePlan(t.First.Code,t.FirstDirection,points);
+                Assert.That(points,Is.Empty,"same platform");
+                hub.TracePlan(t.Second.Code,0,points);
+                Assert.That(points,Is.Empty,"bad direction");
+                Assert.That(trip.Feet,Is.EqualTo(start));
+            }
+        }
+
         static int Metres(string label)
         {
             Assert.That(label,Does.EndWith(" m"));
@@ -49,7 +98,13 @@ namespace Shiosai.Tests
             Assert.AreEqual("0 m",guide.GuideTo("M",side));
             Assert.That(Metres(guide.GuideTo("M",-side)),Is.GreaterThan(45));
             int before=Metres(guide.GuideTo("T",1));
-            for(int i=0;i<340;i++)trip.Walk(Vector2.up,.17f);
+            for(int i=0;i<340;i++)
+            {
+                Vector2 previous=guide.PlanPosition;
+                trip.Walk(Vector2.up,.17f);
+                Assert.That(Vector2.Distance(previous,guide.PlanPosition),Is.LessThan(1.2f),
+                    "no marker jump on either stair landing");
+            }
             Assert.AreEqual(1,guide.Level);
             Assert.That(Metres(guide.GuideTo("T",1)),Is.LessThan(before-30));
         }

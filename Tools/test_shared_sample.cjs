@@ -77,6 +77,20 @@ test('deletions, anonymous holds and immutable closed results survive restore',(
   assert.throws(()=>m.load(m.dump(assign(plan())),stopped));
   assert.equal(m.change(stopped,'withdraw',0).stop,true);
 });
+test('erasing an access failure cannot turn a held study into a recommendation',()=>{
+  for(const i of [0,1])for(const access of i?['failed','wrong','unknown']:['wrong','unknown']){
+    const d=complete([],[yes,yes,yes,yes]);
+    d.rows[i].access=access;
+    assert.equal(m.review(d).decision,'access');
+    const erased=m.load(m.dump(m.change(d,'withdraw',i)));
+    assert.deepEqual(erased.rows[i],{state:'withdrawn'});
+    const r=m.review(erased);
+    assert.ok(100*r.supported>=erased.lift*erased.n);
+    assert.equal(r.decision,'access');
+    assert.equal(r.solo.withdrawn+r.shared.withdrawn,1);
+    assert.equal(r.shared.failed+r.shared.wrong+r.solo.wrong,0);
+  }
+});
 test('backups reject undeclared data, arbitrary responses, invalid statuses and plan swaps',()=>{
   const ok=assign(plan());
   for(const bad of ['','{','x'.repeat(24577),'null','{}'])assert.throws(()=>m.load(bad));

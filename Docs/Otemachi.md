@@ -29,6 +29,18 @@ Run `python3 -B Tools/check_mac_window.py --counter /tmp/nsj-ticket-proof` on a 
 
 The [movement tests](../Assets/Tests/EditMode/CounterTests.cs) also follow the compass from the default spawn, exercise two lanes, bypass the barrier, try the other platform and pass Tokyo. The 0.6.0 film in `Builds/CounterTest/Window.mp4` uses seven shots in the Mac player. It cuts out parts of the walk and ride, and holds the ticket on screen for readability.
 
+## Carry the station map
+
+Hold **N** or **D-pad Down** on foot. The red pin marks your position, the small triangle shows which way you face and the strip below the map gives your floor. Release to look up. Trains keep running. You can also use six wall maps, each marked with its own location.
+
+![Ticket 02 at Ōtemachi, with a dotted route from Marunouchi to Chiyoda track 5](StationGuide.png)
+
+Try **K → 02**. Take the Marunouchi train from Tokyo toward Ikebukuro. Step off at Ōtemachi. Climb from B2 to B1 and follow the dotted route west to the green Chiyoda stairs. On the island, look for **5 代々木上原 Yoyogi-uehara**. If you reach the opposite edge, the guide takes you around the columns. When travelling with a friend, check for a wait instruction before boarding.
+
+**Hibiya is where you get off.** Stay on the train at 二重橋前 Nijūbashimae. The shrinking bar and clock show the time until departure. Step off at 日比谷 Hibiya for your stamp.
+
+The [printed diagram](../Assets/Resources/Showa/StationPlan.png) is an original schematic of the playable station. It separates the B1 passages, B2 platforms and B3 Tōzai island for readability. The [route](../Assets/Scripts/Tokyo/OtemachiGuide.cs) follows the station’s connected passages and stairs. The remaining distance uses the model’s dimensions. See [historical records](#what-the-historical-record-supports) for the measurements and limits of the reconstruction.
+
 ## Walk the interchange
 
 Choose **Start journey** or open **Travel journal → Ōtemachi on foot** to collect a stamp for reaching all four platforms in one walk. From the red Marunouchi train, hold **W** to walk toward the Tokyo end, up the stairs and between the ticket boxes. Turn right into the passage. The signs use open coloured circles, Japanese line names and English labels. Look for the red 現在地 marker on the wall diagrams. **H** hides the interface. **Shift** lets you walk faster.
@@ -114,7 +126,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/SampleTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/RideTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.

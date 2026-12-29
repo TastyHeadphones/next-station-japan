@@ -148,6 +148,8 @@ namespace Shiosai
                 }
             }
 
+            public GuidePoint Start {get;private set;}
+
             public Vector3 Next(OtemachiWalk walk,Deck destination,int direction,out float distance)
             {
                 Route(destination,direction);
@@ -158,6 +160,7 @@ namespace Shiosai
                     var ends=stairs[f];
                     float low=ends.low.Cost+Vector3.Distance(position,ends.low.Site);
                     float high=ends.high.Cost+Vector3.Distance(position,ends.high.Site);
+                    Start=high<=low?ends.high:ends.low;
                     distance=Mathf.Min(low,high);
                     // Hold the current lane while using a divided flight.
                     return high<=low?f.Forward:-f.Forward;
@@ -197,6 +200,7 @@ namespace Shiosai
                     if(delta.sqrMagnitude<.16f || goal.Hall!=goal.Next.Hall && along>0 &&
                         (delta-path.normalized*along).sqrMagnitude<.16f)goal=goal.Next;
                 }
+                Start=goal;
                 return goal.Site-position;
             }
         }

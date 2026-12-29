@@ -18,6 +18,7 @@ Shader "Showa/Station and rolling stock"
     _TileA("Tile ARM",2D)="white"{}
     _SteelA("Steel ARM",2D)="white"{}
     _CarriagePrint("Carriage plates",2D)="white"{}
+    [HideInInspector] _StationPlan("Station plan",2D)="white"{}
     _Posters("Advertising",2D)="white"{}
     [HideInInspector] _CarriageMaps("Line guides",2D)="white"{}
     [HideInInspector] _CarBody("Rolling stock",Float)=0
@@ -87,7 +88,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Floor); TEXTURE2D(_Tile); TEXTURE2D(_Concrete); TEXTURE2D(_Steel); TEXTURE2D(_Cloth); TEXTURE2D(_Brick);
         TEXTURE2D(_FloorN); TEXTURE2D(_TileN); TEXTURE2D(_ConcreteN); TEXTURE2D(_SteelN); TEXTURE2D(_ClothN); TEXTURE2D(_BrickN);
         TEXTURE2D(_FloorA); TEXTURE2D(_TileA); TEXTURE2D(_SteelA);
-        TEXTURE2D(_CarriagePrint); TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps);
+        TEXTURE2D(_CarriagePrint); TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps); TEXTURE2D(_StationPlan);
         SAMPLER(sampler_Floor);
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
         TEXTURE2D(_TubeMap); float4 _TubeRect;
@@ -311,6 +312,13 @@ Shader "Showa/Station and rolling stock"
                 tangent.xy*=.42;
                 gloss=.23;
                 roughness=.39;
+            }
+            else if(f==38)
+            {
+                // Glazed station guide. Retain a soft paper tint under the tubes.
+                c=MAP(_StationPlan,i.uv)*float3(1,.996,.963);
+                gloss=.09;
+                roughness=.29;
             }
             else if(f>=40 && f<44)
             {

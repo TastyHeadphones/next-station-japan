@@ -332,11 +332,11 @@ namespace Shiosai
                     shade.Column(c.x,c.z,.381f);
                 }
                 TicketOffice(parent,shade);
-                Map(parent,212,176.12f,180,"M");
-                Map(parent,172,-7.88f,180,"B");
-                Map(parent,-2.68f,0,-90,"C");
-                Map(parent,-30.68f,-67,-90,"I");
-                Map(parent,212,299.88f,0,"M");
+                Map(parent,212,176.12f,180,1);
+                Map(parent,172,-7.88f,180,1);
+                Map(parent,-2.68f,0,-90,1);
+                Map(parent,-30.68f,-67,-90,1);
+                Map(parent,212,299.88f,0,1);
                 Row(0,-101,52);
                 Row(-28,-224,41);
                 Row(-24,-67,6,true);
@@ -359,7 +359,7 @@ namespace Shiosai
                 for(int s=-1;s<=1;s+=2)Row(207,s*2.12f,39,true);
                 Row(198,-5.81f,2,true);
                 Row(198,-1.34f,2,true);
-                Map(parent,201,3.97f,0,"T");
+                Map(parent,201,3.97f,0,2);
                 Sign(parent,new(201,0,-4),90,"T","←",reverse:"乗換   Transfer");
                 Sign(parent,new(204,0,0),-90,"MCI","←←←",reverse:"↑    東西線    Tōzai");
                 Sign(parent,new(199,0,-4),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");

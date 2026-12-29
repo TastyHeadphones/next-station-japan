@@ -279,6 +279,16 @@ assert.equal(windDown({...p,loss:100}).fixedCost,16500);
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+// Zero fixed costs cannot make a loss per subscription viable.
+const lossPerStart={...p,setup:0,fixed:0,service:2};
+assert.ok(club(lossPerStart).surplus<0&&windDown(lossPerStart).surplus<0);
+assert.equal(clubBreakEven(lossPerStart),null);
+assert.equal(windDownBreakEven(lossPerStart),null);
+assert.equal(clubBreakEven(direct),0);
+assert.equal(windDownBreakEven(direct),0);
+for(const section of ['Archive Club disabled','Service through final term'])
+    assert.equal(metric(csvRows(lossPerStart),section,'breakEven'),'Unreachable');
+assert.equal(metric(csvRows(lossPerStart),'Service through final term','ownersNeeded'),'Unreachable');
 const assumptions='Assumptions USD and percent';
 assert.equal(metric(report,assumptions,'refundValueLinked'),1);
 assert.equal(metric(report,assumptions,'refundValue'),8);

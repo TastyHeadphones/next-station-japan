@@ -190,7 +190,7 @@ namespace Shiosai
             }
             TicketHud();
             FareHud();
-            if(t.Hub!=null && !t.Riding)WalkHud();
+            if(t.Hub!=null && !t.Riding){WalkHud();PlanHint();}
             if(t.InPassage)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
@@ -210,6 +210,13 @@ namespace Shiosai
             Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L("nextTrain"),width-131,34,88,39,16,Fog);
             Write(L(t.Moving?"arr":"dep"),width-219,73,115,32,16,Linen);
             Right(Seconds(t.Remaining),width-119,73,75,32,17,Brass);
+            if(!t.Moving)
+            {
+                // Show the full stop shrinking to zero, including when
+                // successive stations have the same scheduled dwell.
+                Box(width-225,114,187,3,Dim,.42f);
+                Box(width-225,114,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
+            }
             float bottom=height-72;
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
@@ -258,7 +265,8 @@ namespace Shiosai
         // A door is still usable if the player chooses to travel separately.
         // On foot, the instruction to change lines takes priority even solo.
         public bool SuppressDoorPrompt=>Trip!=null && TicketActive &&
-            ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection);
+            (Trip.Prompt==Action.Leave && CurrentTicket.ThroughStop ||
+             ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection));
 
         public static bool ConflictingDoorHint(Action action,TransferPhase phase,DepartureCue cue)
         {

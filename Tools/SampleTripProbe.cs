@@ -16,6 +16,87 @@ namespace Shiosai.NetworkLab
             Check(journal.TicketCount==0 && !PlayerPrefs.HasKey(key),"use an empty disposable journal");
             typeof(Journey).GetField("journalKey",PrivateField).SetValue(game,key);
             var hub=Trip.Hub;
+            var hidden=typeof(Journey).GetField("hidden",PrivateField);
+            bool HudVisible()=>game.Page==Page.Ride && !game.ReadingMap && !(bool)hidden.GetValue(game) &&
+                game.CompanionVisible && game.CompanionId==id && game.CompanionTicket==2;
+
+            IEnumerator HallViews()
+            {
+                var language=typeof(Words).GetProperty("Current");
+                int original=game.Text.Current;
+                Check(Words.Codes[original]==(host?"en":"ja"),"original passenger language");
+                try
+                {
+                    for(int n=0;n<(host?Words.Codes.Length:1);n++)
+                    {
+                        int index=host?n:original;
+                        string code=Words.Codes[index];
+                        language.SetValue(game.Text,index);
+                        yield return null;
+                        yield return CompanionFrame(n==0?"second-hall":"second-hall-"+code,Page.Ride);
+                        Check(HudVisible() && game.Text.Current==index && game.Connection==DepartureCue.Change &&
+                            game.ConnectionTrack==5 && Trip.InPassage && Trip.Hub.Level==1 &&
+                            ticket.Phase==TransferPhase.Walk && journal.TicketCount==0,"meeting board "+code);
+                        Mark(role+".study.hall."+code,game.Text["pairMeet"]);
+                    }
+                }
+                finally {language.SetValue(game.Text,original);}
+                Mark(role+".study.language",Words.Codes[game.Text.Current]);
+                yield return Until(()=>Marked(other+".study.language"),"both travellers ready for the plan",40);
+
+                // Only the disposable lab has this input. The plan still uses
+                // the rider's own scene, location, ticket and drawing code.
+                var viewing=typeof(Journey).GetProperty("ViewingPlan",PrivateField);
+                bool Open()=>(bool)viewing.GetValue(game);
+                var before=hub.Position;
+                Check(!game.ProbePlan && !Open(),"plan closed on arrival");
+                try
+                {
+                    game.ProbePlan=true;
+                    yield return null;
+                    Check(Open(),"hold the live station plan");
+                    yield return CompanionFrame("second-hall-plan",Page.Ride);
+                    Check(Open() && game.Text.Current==original && Trip.Hub==hub && hub.Level==1 &&
+                        game.CurrentTicket==ticket && ticket.Phase==TransferPhase.Walk &&
+                        game.ConnectionTrack==5 && game.CompanionVisible,"localized transfer plan");
+                }
+                finally {game.ProbePlan=false;}
+                yield return null;
+                Check(!Open() && HudVisible() && Trip.Hub==hub && Vector3.Distance(before,hub.Position)<.001f &&
+                    game.Connection==DepartureCue.Change && journal.TicketCount==0,"release plan in place");
+                Mark(role+".study.plan",Words.Codes[game.Text.Current]+" B1 C 5 released");
+            }
+
+            // Read the formatter CityHud uses for the top-right departure timer.
+            // The player's own clock and actual service anchor independently
+            // tell us how long that stop should last.
+            var formatter=typeof(Journey).GetMethod("Seconds",
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+            double dwellStart=0;
+            IEnumerator ClockView(string phase,string image=null)
+            {
+                if(image!=null)
+                {
+                    // Resume immediately after the end-of-frame screenshot,
+                    // before another Update can tick the passenger clock.
+                    var capture=CompanionFrame(image,Page.Ride);
+                    while(capture.MoveNext())yield return capture.Current;
+                }
+                bool departed=phase=="departed";
+                string code=Words.Codes[game.Text.Current];
+                string text=(string)formatter.Invoke(null,new object[]{Trip.Remaining});
+                double now=game.RailTime;
+                Check(HudVisible() && code==(host?"en":"ja") && ticket.Phase==TransferPhase.RideSecond &&
+                    game.CurrentTicket==ticket && Trip.Stop.Name=="二重橋前" && Trip.Next.Name=="日比谷" &&
+                    Trip.Line.Code=="C" && Trip.Direction==1 && Trip.Shared && Trip.Riding &&
+                    Trip.RunStart==dwellStart && Trip.Dwell==31 && Trip.Moving==departed &&
+                    (image==null || Trip.Boarding) && game.Connection==DepartureCue.Together &&
+                    journal.TicketCount==0 && !journal.HasStamp(ticket.Ticket) &&
+                    System.Math.Abs(now-dwellStart-Trip.Time)<.02,"same Nijubashimae service "+phase);
+                Mark(role+".study.clock."+phase,string.Format(Invariant,
+                    "{0} {1} {2:F5} {3:F5} {4:F5} {5:F5} {6:F5} {7}",code,text,dwellStart,now,
+                    Trip.Dwell,Trip.Remaining,Trip.Run,game.Text[departed?"arr":"dep"]));
+            }
 
             IEnumerator Confirm(string phase,TransferPhase expected,string stop)
             {
@@ -41,7 +122,13 @@ namespace Shiosai.NetworkLab
                     Trip.Line.Code==(expected==TransferPhase.Walk?"M":"C") && Trip.Stop.Name==stop &&
                     journal.TicketCount==(done?1:0) && journal.HasStamp(ticket.Ticket)==done,
                     "incorrect individual progress "+phase);
-                yield return CompanionFrame("second-"+phase,Page.Ride);
+                if(phase=="hall")yield return HallViews();
+                else if(phase=="through")
+                {
+                    yield return Until(()=>Trip.Time>=5.25f,"first departure timer");
+                    yield return ClockView("early","second-through");
+                }
+                else yield return CompanionFrame("second-"+phase,Page.Ride);
                 Mark(role+".study."+phase,$"{Trip.Line.Code} {stop} {ticket.Phase} stamps={journal.TicketCount}");
                 yield return Until(()=>Marked(other+".study."+phase),"other passenger at "+phase,65);
             }
@@ -86,10 +173,19 @@ namespace Shiosai.NetworkLab
             else yield return Until(()=>Marked("study.doors") && Trip.Boarding,"same opening",165);
             Check(Trip.Use()==Action.Board,"board Chiyoda train");
             Mark(role+".study.service",Trip.RunStart.ToString("F3",Invariant));
-            yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",52);
+            yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",70);
             yield return Confirm("train",TransferPhase.RideSecond,"大手町");
             yield return Until(()=>Trip.Stop.Name=="二重橋前" && Trip.Boarding,"intermediate stop",110);
+            dwellStart=Trip.RunStart;
+            Check(System.Math.Abs(dwellStart-double.Parse(Value(role+".study.service"),Invariant)-
+                Trip.Line.Timetable.Duration(ticket.Ticket.SecondHub,1))<.01,"same train arrives at intermediate stop");
             yield return Confirm("through",TransferPhase.RideSecond,"二重橋前");
+            yield return Until(()=>Trip.Time>=10.25f,"second departure timer");
+            yield return ClockView("later","second-through-later");
+            yield return Until(()=>Trip.Time>=30.2f || Trip.Moving,"last second of dwell",32);
+            yield return ClockView("last");
+            yield return Until(()=>Trip.Moving,"departure at end of dwell",4);
+            yield return ClockView("departed");
             yield return Until(()=>Trip.Stop.Name=="日比谷" && ticket.Phase==TransferPhase.LeaveSecond &&
                 Trip.Prompt==Action.Leave,"arrival at Hibiya",150);
             Check(Trip.Use()==Action.Leave,"alight at Hibiya");

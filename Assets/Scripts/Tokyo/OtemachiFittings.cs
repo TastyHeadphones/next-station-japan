@@ -108,43 +108,22 @@ namespace Shiosai
 
         // Original diagram of the playable transfer loop, in station north.
         // Each plate is physically attached to a wall at reading height.
-        void Map(Transform hall,float x,float z,int yaw,string here)
+        void Map(Transform hall,float x,float z,int yaw,int level)
         {
             var plate=Root("大手町駅構内案内",hall,new(x,1.399f,z));
             plate.localRotation=Quaternion.Euler(0,yaw,0);
             var board=new ShowaMesh(finish);
-            board.Box(0,0,0,2.748f,1.537f,.073f,0x413a31,Enamel);
-            board.Box(0,0,-.053f,2.691f,1.486f,.048f,0xfff6d9,Ivory);
-            Label(plate,"大手町駅   乗換案内       Ōtemachi",0,.587f,-.084f,.131f,Black);
-            board.Box(0,.459f,-.081f,2.55f,.01f,.008f,Black);
-            void Passage(float a,float b,float w,float h) =>
-                board.Box(a,b,-.091f,w,h,.018f,0x8f8370);
-            Passage(-.196f,.256f,1.52f,.049f);
-            Passage(-.928f,.033f,.058f,.44f);
-            Passage(-.26f,-.162f,1.394f,.045f);
-            Passage(.432f,.043f,.048f,.457f);
-            Passage(.619f,-.162f,.417f,.048f);
-            Passage(-.871f,-.316f,.05f,.29f);
-            Passage(-.471f,-.455f,.846f,.045f);
-            void Line(string code,float a,float b)
-            {
-                var line=network.Line(code);
-                board.Tube(a,b,-.107f,.015f,.081f,line.Colour,Enamel,24);
-                board.Tube(a,b,-.117f,.011f,.044f,Pearl,Backlit,24);
-                Label(plate,line.Name,a+.323f,b+.045f,-.119f,.104f,Black);
-                Label(plate,line.Roman,a+.323f,b-.065f,-.119f,.086f,Black);
-            }
-            Line("M",.59f,.255f);
-            Line("C",-.906f,-.151f);
-            Line("I",-.05f,-.455f);
-            Line("T",.782f,-.156f);
-            Label(plate,"大手町ビル",-.32f,.36f,-.12f,.086f,Charcoal);
-            Vector2 point=here switch {
-                "B"=>new(.42f,-.16f),"M"=>new(.478f,.256f),"I"=>new(-.15f,-.45f),
-                "C"=>new(-.856f,-.246f),_=>new(.671f,-.158f)
-            };
-            board.Tube(point.x,point.y,-.143f,.016f,.053f,0xc12d17,Enamel,24);
-            Label(plate,"●  現在地    You are here",.805f,-.581f,-.136f,.078f,0xad1d0b);
+            const float w=2.64f,h=w*.55f;
+            board.Box(0,0,0,2.748f,1.537f,.073f,0x3d3c34,Enamel);
+            board.Box(0,0,-.05f,2.701f,1.502f,.043f,Nickel,Bright);
+            board.Box(0,0,-.071f,2.659f,1.471f,.018f,0x362e29,Grip);
+            board.Face(new(-w/2,-h/2,-.082f),new(-w/2,h/2,-.082f),
+                       new(w/2,h/2,-.082f),new(w/2,-h/2,-.082f),0xffffff,GuidePlate);
+            var pin=OtemachiWalk.OnPlan(new Vector3(x,0,z),level);
+            float dx=w*(pin.x/1000-.5f),dy=h*(.5f-pin.y/550);
+            board.Tube(dx,dy,-.084f,.003f,.03f,0xfff9df,Ivory,24);
+            board.Tube(dx,dy,-.087f,.003f,.023f,0xb83224,Enamel,24);
+            board.Tube(dx,dy,-.09f,.003f,.008f,0xfff9df,Ivory,16);
             board.Bake("駅構内",plate);
         }
 

@@ -48,6 +48,10 @@ async function exercise(){
     by('csv').click();
     const full=await blob.text();
     ok(full.includes('Service through final term,breakEven,5187') && full.split('\r\n').at(-1).startsWith('35,'),'Export through final term');
+    input('setup',0);input('fixed',0);input('service',2);
+    ok(shows('No positive contribution per start')&&!shows('0 paid starts'),'Negative contribution even without fixed costs');
+    by('csv').click();
+    ok((await blob.text()).includes('Service through final term,breakEven,Unreachable'),'No false zero threshold in CSV');
     input('renew',0);
     ok(shows('No renewed annual terms') && !shows('month 35'),'No annual extension');
     by('csv').click();

@@ -89,6 +89,53 @@ namespace Shiosai.Tests
             Assert.That(room.CanOfferInvitation);
         }
 
+        [TestCase("incompatible")]
+        [TestCase("timeout")]
+        [TestCase("rideClosed")]
+        [TestCase("unavailable")]
+        public void ColdLaunchFailureShowsOnlyATemporaryLocalReason(string reason)
+        {
+            var preview=new SteamInvitePreview();
+            Assert.That(preview.Begin(41,0,1));
+            double now=reason=="timeout"?11:2;
+            if(reason=="unavailable")preview.Clear(); // RequestLobbyData declined immediately.
+            else
+            {
+                if(reason!="timeout")preview.Observe(41,41,reason=="incompatible");
+                Assert.That(preview.Resolve(now,_=>null,out var world,out var problem));
+                Assert.That(world,Is.Null);
+                Assert.AreEqual(reason,problem);
+            }
+            preview.Report(reason,now,false);
+            Assert.IsFalse(preview.Pending);
+            Assert.That(preview.Target,Is.Zero);
+            Assert.That(preview.Sender,Is.Zero);
+            Assert.AreEqual(reason,preview.Notice(now));
+            Assert.AreEqual(reason,preview.Notice(now+5.99));
+            Assert.IsNull(preview.Notice(now+6));
+        }
+
+        [Test]
+        public void IgnoredAndUntrustedFailuresAreSilentAndCannotInterruptANewOffer()
+        {
+            var preview=new SteamInvitePreview();
+            preview.Report("timeout",1,true);
+            preview.Report("Steam lobby 41",1,false);
+            Assert.IsNull(preview.Notice(1));
+            preview.Report("unavailable",2,false);
+            Assert.That(preview.Begin(42,17,3));
+            Assert.IsNull(preview.Notice(3));
+            preview.Report("rideClosed",3,false);
+            preview.Observe(42,42,true);
+            Assert.That(preview.Resolve(4,_=>true,out var world,out var problem));
+            Assert.AreEqual(true,world);
+            Assert.IsNull(problem);
+            Assert.IsNull(preview.Notice(4));
+            preview.Report("timeout",5,false);
+            preview.Clear();
+            Assert.IsNull(preview.Notice(5));
+        }
+
         [Test]
         public void SwitchingGroupsAwaitsTheAcceptedLobbyAndIgnoresMemberCallbacks()
         {

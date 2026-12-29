@@ -41,7 +41,14 @@ async function exercise(){
   const complete=await save();fit();
   click('clear');window.confirm=()=>false;await load(complete);ok(by('study').hidden,'Cancel import');
   window.confirm=()=>true;await load(complete);ok(await save()===complete,'Lossless restore');
-  click('withdraw');await load(complete);
+  set('pick',JSON.parse(complete).rows.findIndex(r=>r.access==='failed'));
+  click('withdraw');
+  ok(by('decision').innerText.includes('check access')&&by('results').innerText.includes('Withdrawal erased'),'Hold after deleting failed session');
+  const erased=await save();
+  ok(!erased.includes('failed'),'No retained failure record');
+  click('clear');await load(erased);
+  ok(by('decision').innerText.includes('check access'),'Hold after restoring anonymized result');
+  await load(complete);
   ok(by('feedback').className==='error','Reject stale backup');
   click('stop');ok(!by('hold').hidden,'Safety hold');fit();
   click('clear');await load(complete);window.scrollTo(0,0);

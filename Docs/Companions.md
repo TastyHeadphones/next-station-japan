@@ -4,22 +4,42 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two
+## A first trip for two in 0.6.5
 
-1. Join the same group. In Tokyo, try transfer ticket **02** together. Each of you should see the Marunouchi platform at 東京 Tokyo. Let one person walk a few metres down the platform.
-2. Press **P** or click the **right stick**. You can also choose **Travel together → Travel companion**. Select one person from the list, check their name and location, then choose **Invite**. Up to five eligible people appear on each page.
-3. Your friend sees a request. They have 30 seconds to open the same panel and choose **Accept invitation** or **Decline**. You can cancel while waiting. After a decline, give them time to decide whether to invite you back.
-4. Choose **Continue**. The coloured dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is measured in a straight line. Watch for **Above you** or **Below you** in the transfer halls. Use stairs and bridges to change levels or platforms. Follow signs when a pillar, wall or train blocks the view.
-5. Try waving with **G** or the left bumper. Board the same service and walk toward the same carriage. Follow the [meeting instructions](#if-one-of-you-misses-the-train) if you are on the same Tokyo ticket. Otherwise use **Q** or the right bumper to agree where to meet. When the game can no longer put you in the same scene, the display switches to their last fresh station or journey description. A missing update replaces that location with an ellipsis after four seconds.
-6. Open **Travel companion** and select **Stop sharing** to remove the marker for both players. Your train, seat, ticket and earned stamps stay with you.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
+
+1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
+2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
+3. **Both** — Start transfer ticket **02**. Hosting from the title in **Private trip for two** starts it for the host. The guest can choose **Host’s ticket 02 → Start journey**. On a standard Tokyo ride, each person can use **K → 02 → Start journey**. Check that both screens show 東京 Tokyo on the red Marunouchi Line. Stay on the platform until you find each other.
+
+**If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place.
+
+### Find each other
+
+1. Both players need text chat enabled in **Chat & privacy**. Voice can stay off. Press **P** or click the **right stick** while playing, or choose **Travel together → Travel companion**. Select your friend, check their name and location, then choose **Invite**.
+2. Your friend has 30 seconds to open the same panel and choose **Accept invitation** or **Decline**. You can cancel while waiting. After a decline, give them time to decide whether to invite you back.
+3. Choose **Return to game** in Tokyo or **Continue** on Shiosai. The dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is a straight line. If you see **Above you** or **Below you**, follow signs to a staircase or bridge. When you’re on separate trains, look for the station or journey under their name. After four seconds without a fresh position, the marker gives way to **Waiting for an update**.
+4. Stand at the same open door. Wave with **G** or the left bumper. Each person boards with **E** or the bottom face button. On the same Tokyo ticket, look for **On the same train**. If you miss it, follow the [meeting instructions](#if-one-of-you-misses-the-train). Use **Q** or the right bumper for quick chat.
+5. Either person can choose **Travel companion → Stop sharing** at any time. Both markers disappear. Your train, seat, ticket and earned stamps stay with you.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
+
+### Change at Ōtemachi on ticket 02
+
+Ride one stop from Tokyo toward **Ikebukuro**. Get off at **大手町 Ōtemachi** and agree to meet on **Chiyoda track 5**. If one person is still at Tokyo, they can catch the next Marunouchi train and make the same walk.
+
+1. On foot at Ōtemachi, hold **N** or **D-pad Down** to open the station map. The red pin shows your position, the triangle shows which way you face and the footer shows your floor. The map follows your steps and the trains keep running. Release the control to see the station and your companion again. If you hid the display, press **H** to restore it first.
+2. Follow the dotted path up from the red platform, through the passages and down to the green Chiyoda platform. The path belongs to **your ticket**. The arrow and metres in the footer guide you along the walking route. Your companion’s marker measures straight across walls and floors. If you reach the wrong track, the path continues to the correct side.
+3. On the meeting card, **5** is the track, **→ 代々木上原 Yoyogi-uehara** is the train’s direction and **Ride to 日比谷 Hibiya** is your stop. Wait by the same door. If the map says **Wait here for your companion** or **Let this train go**, stay on the platform. Release the map to check the countdowns and watch for your friend.
+4. Board together. At **二重橋前 Nijūbashimae**, the ticket says **Stay on the train** and hides the **Get off** prompt. The doors still work. Ride one more stop and get off at **日比谷 Hibiya**. Press **K** on each machine to check your stamp.
+
+**Read the departure timer before boarding.** While the train is stopped, the bar under **Departs in** shrinks and turns orange-red with fewer than five seconds left. The doors close before zero. If they shut between you, the person left behind should take the next train. **Arrives in** counts down to the arriving train or, aboard, to your next stop.
 
 ## Start on the same platform
 
 ![A ticket from Suidōbashi through Ochanomizu to Kanda, with the choice to keep ticket 02](PairTicket.png)
 
-**For the two people who want to ride together**, start in the same Tokyo group and pair using **P** or the right stick. A room invitation and a companion request are separate. Hosting gives no preference over the choice of ticket.
+For **ticket 11**, use the standard Tokyo game or standard Playtest. The private Ōtemachi sample has tickets 01–08. Pair using **P** or the right stick. Either person can suggest the journey.
 
 1. One person opens **Transfer tickets**, starts **11** and waits for the other at 水道橋 Suidōbashi.
 2. The other person opens **P → View ticket 11**. Read the station names on the ticket. The coloured text below shows your companion’s location. If the ticket has changed, the old preview closes for travel. Select the new number to inspect it.
@@ -39,11 +59,11 @@ The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing ro
 
 ![With 29 seconds until departure and 56 until the local arrives, the open door carries a wait instruction](LetItPass.jpg)
 
-**Read the two clocks separately.** On this trip the top clock shows **00:29** until the rapid departs on track 4. The green clock shows **00:56** until Ren’s local arrives across the island. Let this rapid go. Wait for Ren to step off, cross the island and reach the rapid platform. Then board the same train. The station clock in the top corner advances faster than real time. Both countdowns use elapsed seconds.
+**Read the two clocks separately.** These two screenshots come from the [scripted 0.6.3 trip](#missed-departure-check). In the first, the top clock shows **00:29** until the rapid departs on track 4. The green clock shows **00:56** until Ren’s local arrives across the island. Let this rapid go. Wait for Ren to step off, cross the island and reach the rapid platform. Then board the same train. The station clock in the top corner advances faster than real time. Both countdowns use elapsed seconds.
 
 The ticket says **Let this train go** when the local reaches the station more than half a second after the rapid’s scheduled departure. The comparison uses the unrounded service times. It includes the time the rapid will spend at the platform. When the trains could overlap, the game asks you to wait for your companion without predicting their walking time.
 
-At an open door the **Board** hint stays hidden while you’re waiting. Your friend can ride the following local without a **Get off** hint at the starting station. Both actions remain available with the normal controls. The departure advice ends when the ticket or pairing ends, and also if the signal becomes stale.
+At an open door the **Board train** hint stays hidden while you’re waiting. Your friend can ride the following local without a **Get off** hint at the starting station. Both actions remain available with the normal controls. The departure advice ends when the ticket or pairing ends, and also if the signal becomes stale.
 
 ![The boarding prompt returns once the pair meet at the next rapid](BoardNow.jpg)
 
@@ -56,7 +76,7 @@ On the same transfer ticket, each of you gets directions under your companion’
 | On track 4 | Wait by the orange signs for the rapid toward Tokyo. Let a train go by if necessary. | Leave the local and walk across to the rapid. Follow the station signs and your companion’s marker. |
 | On the rapid | Check **On the same train** and get off at 神田 Kanda. | Check the same message and get off at Kanda. Open **K** on each machine to see the stamps. |
 
-The large number on the meeting card matches the platform sign. Its destination is the next stop on the connecting train. On ticket 11 that’s Kanda, while the train itself is bound for Tokyo. The green countdown requires a fresh reading from a friend who has actually boarded. It stops at the transfer station and makes no prediction about walking time. If a partner leaves the ride, changes tickets or stops sharing, follow your own ticket and the signs.
+Read **Meet your companion at** as the station and track where you should wait. The large number matches the platform sign. The arrow points to the destination printed on the train. **Ride to** tells you where to get off, which can be several stops away. On ticket 11, meet at Ochanomizu track 4, board toward Tokyo and get off at Kanda. The green countdown requires a fresh reading from a friend who has actually boarded. It stops at the transfer station and makes no prediction about walking time. If a partner leaves the ride, changes tickets or stops sharing, follow your own ticket and the signs.
 
 If you miss the rapid too, continue to the destination independently. Use the station signs if you lose the marker. A companion can always go elsewhere or stop sharing. There is no automatic boarding, teleporter or shared reward.
 
@@ -81,6 +101,8 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 [Ten policy tests](../Assets/Tests/EditMode/RidePosePrivacyTests.cs) cover both directions, connection reuse, initial visibility and join data. The 0.5.6 [local gallery](Launch.md) pairs English and Japanese images at five points in the walk. The headless, delayed and windowed rehearsals each checked 32 companion outcomes plus disappearance and restoration on both screens. The test host and guest use simulated identities.
 
 ## Verification
+
+For 0.6.5, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 

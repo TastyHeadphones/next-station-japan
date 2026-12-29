@@ -343,7 +343,10 @@ function club(p,starts=base(p).owners*p.join/100){
         contribution:sum(0,24,'earned')-sum(0,24,'variable')};
 }
 function clubBreakEven(p){
-    return needed(p.setup+24*p.fixed,club(p,1).contribution);
+    // Even with no fixed budget, a loss on every start cannot be
+    // recovered by recruiting more subscribers.
+    const margin=club(p,1).contribution;
+    return margin>0?needed(p.setup+24*p.fixed,margin):null;
 }
 // Stop every billing plan after month 24. Each annual renewal from months
 // 14–24 still has between one and eleven paid service months to deliver.
@@ -372,7 +375,7 @@ function windDown(p,c=club(p)){
 }
 function windDownBreakEven(p){
     const unit=windDown(p,club(p,1));
-    return needed(p.setup+unit.lastMonth*p.fixed,unit.contribution);
+    return unit.contribution>0?needed(p.setup+unit.lastMonth*p.fixed,unit.contribution):null;
 }
 function ownersNeeded(starts,join){
     if(starts===0)return 0;

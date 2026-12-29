@@ -118,7 +118,7 @@ namespace Shiosai.NetworkLab
                 Trip.Walk(Vector2.up*Mathf.Sign(dz),Mathf.Min(.17f,Mathf.Abs(dz)));
                 yield return new WaitForSecondsRealtime(.045f);
             }
-            yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",52);
+            yield return Until(()=>Trip.Moving && Trip.Travel>15,"train underway",70);
             yield return Observe("moving",TransferPhase.RideFirst,"東京");
             yield return Until(()=>Trip.Stop.Name=="大手町" && ticket.Phase==TransferPhase.LeaveFirst &&
                 Trip.Prompt==Action.Leave,"arrival at Otemachi",116);

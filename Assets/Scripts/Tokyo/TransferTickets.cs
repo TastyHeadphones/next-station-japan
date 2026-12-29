@@ -91,6 +91,14 @@ namespace Shiosai
         public int NextDirection {get;private set;}
         public int RemainingStops {get;private set;}
         public bool WrongWay {get;private set;}
+        // Only a scheduled stop between the two printed endpoints warrants
+        // a stay-aboard prompt. Detours and missed stops keep their own cues.
+        public bool ThroughStop=>!WrongWay && trip is {Riding:true,Moving:false} &&
+            (Phase==TransferPhase.RideFirst && RemainingStops>0 && RemainingStops<Ticket.FirstStops ||
+             Phase==TransferPhase.RideSecond && RemainingStops>0 && RemainingStops<Ticket.SecondStops);
+        public bool NeedsTransferWalk=>Phase==TransferPhase.Walk ||
+            Phase==TransferPhase.BoardSecond && WrongWay && trip.Line==Ticket.Second &&
+            trip.Index==Ticket.SecondHub && NextIndex==Ticket.Destination;
 
         readonly TokyoTrip trip;
         TokyoLine lastLine;

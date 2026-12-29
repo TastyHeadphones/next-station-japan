@@ -201,6 +201,12 @@ namespace Shiosai
             string detail=Trip.Riding?L("ticketStops")+"   "+run.RemainingStops+"     /     "+Route(l):
                 L("direction")+"   "+Towards(l,0,run.NextDirection)+"     /     "+L("ticketRide")+"   "+aim;
             if(walkNow)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
+            if(run.ThroughStop)
+            {
+                action=L("stayAboard");
+                target="";
+                detail=L("ticketRide")+"   "+aim+"     /     "+L("ticketStops")+"   "+run.RemainingStops;
+            }
             if(run.WrongWay && !leave)
             {
                 action=L("ticketWrong");

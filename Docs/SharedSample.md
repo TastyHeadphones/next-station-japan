@@ -21,7 +21,9 @@ These options also support isolated network rehearsals. Exclude lab results. Nei
 
 During the 24 hours beginning **168 hours after the assigned start**, ask each friend once in private, including those who missed the session. “Would you like to request another free journey in this game?” Keep the screen private. Never share one reply with the other person. Record an explicit yes, no, unsure or preference to skip. Mark late or absent replies missing. Close the pair after 192 hours. The observer verifies timing manually. Keep any scheduling information separate, obtain permission and delete it on schedule.
 
-**Withdraw & delete** removes both replies and session observations if either person withdraws. The anonymous allocation remains in the denominator. If permission does not cover retaining that allocation, stop the comparison. Use **Report safety issue & stop** for a privacy or safety concern. Investigate before any new study. Export after every session. Restore checks the plan, closed results, safety hold and withdrawals against the open tab. A fresh tab cannot detect stale copies. Delete superseded backups and keep the latest outside version control. There is no autosave.
+**Withdraw & delete** removes both replies and the session outcome if either person withdraws. The anonymous assignment remains in the denominator with an unknown result. **Any withdrawal keeps the comparison on hold** because access can no longer be verified. This applies to restored studies too. Never replace the pair. If permission does not cover retaining the assignment, stop the comparison.
+
+Use **Report safety issue & stop** for a privacy or safety concern. Investigate before any new study. Export after every session. Restore checks the plan, closed results, safety hold and withdrawals against the open tab. A fresh tab cannot detect stale copies. Delete superseded backups and keep the latest outside version control. There is no autosave.
 
 ## Interpret the comparison
 

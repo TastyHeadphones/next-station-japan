@@ -58,6 +58,15 @@ const inputs={eligible0:1000,unknown0:0,bought0:260,reversed0:20,gross0:2000,ret
     eligible1:1000,unknown1:0,bought1:270,reversed1:10,gross1:3100,returned1:115,
     nextCash:4000,handling:.4,extra0:1000,extra1:1000,reach:25000,comparable:true};
 const report=paid(inputs),e=model.revenue(report);
+assert.equal(e.status,'challenger');
+assert.equal(model.revenue(paid({...inputs,gross1:1100})).status,'baseline');
+assert.equal(model.revenue(paid({...inputs,gross1:1800})).status,'overlap');
+const unresolved=paid({...inputs,unknown0:100},{refundValue:11.76470588});
+assert.equal(model.revenue(unresolved).status,'overlap');
+assert.throws(()=>model.revenue(unresolved.replace('status,overlap','status,challenger')));
+assert.equal(model.revenue(paid(inputs,{returns:100})).arms[0].budget,null);
+assert.equal(model.revenue(paid(inputs,{returns:0})).arms[0].stage,Math.ceil(4000/(9.99*.8*.85*.92*.7-.4)));
+assert.equal(model.revenue(paid(inputs,{share:0})).status,'insufficient');
 assert.equal(e.arms[0].kept,240);assert.equal(e.arms[1].n,1000);
 assert.equal(e.extra,4000);assert.equal(e.arms[0].stage,1104);assert.equal(e.arms[1].stage,828);
 assert.equal(e.budget,105100);
@@ -73,6 +82,9 @@ assert.equal(model.next({study:s,pairs:free,paid:model.revenue(paid({...inputs,c
 assert.equal(model.next({paid:model.revenue(paid({},{share:0}))})[0],'Revisit costs before spending');
 for(const corrupt of ['Scenario,Metric,Value',report+'\nComparison,status,empty',report.replace('kept,240','kept,239'),
     report.replace('breakEven,28741','breakEven,28000'),report.replace('eligible,1000','eligible,-1'),
+    report.replace('status,challenger','status,baseline'),report.replace('handlingPerReversal,0.4','handlingPerReversal,80'),
+    report.replace('Scenario,returns,8','Scenario,returns,100'),report.replace('Scenario,refundValue,8','Scenario,refundValue,11'),
+    report.replace('Scenario,discount,15','Scenario,discount,35'),
     report.replace('target,100000','target,=test'),report.replace('incrementalBreakEven,1104','incrementalBreakEven,1')]){
     assert.throws(()=>model.revenue(corrupt));
 }

@@ -8,6 +8,14 @@ stone arch as you cross the Kanda River. The full build adds the
 Shinjuku West Exit walk, Ochanomizu islands, Tokyo Station underground
 transfer, Akasaka-mitsuke islands and tickets 09 to 16.
 
+Finding your platform at Ōtemachi
+
+On foot, hold N or D-pad Down to see the station map. The red marker
+follows you. During a transfer ticket's walk, follow the dotted path to
+the numbered platform. Release to look up. The train keeps running.
+For ticket 02, follow Chiyoda track 5 toward Yoyogi-uehara. Stay on the
+train at Nijūbashimae and get off at Hibiya.
+
 One stop with a paper ticket
 
 Start at 大手町 Ōtemachi on the Marunouchi Line toward 荻窪 Ogikubo.

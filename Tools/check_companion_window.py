@@ -57,8 +57,26 @@ def install_full_trip(work):
     shutil.copyfile(check_mac_window.ROOT / "Tools/PairTripProbe.cs", folder / "PairTripProbe.cs")
 
 
+def install_plan_hold(work):
+    """Simulate holding N during an unfocused screenshot in the disposable lab only."""
+    path = work / "Assets/Scripts/Tokyo/StationPlan.cs"
+    if (work.resolve() == check_mac_window.ROOT.resolve() or
+            work.resolve() not in path.resolve().parents or path.is_symlink() or path.stat().st_nlink != 1):
+        raise RuntimeError("Station plan instrumentation requires a private project copy")
+    text = path.read_text(encoding="utf-8")
+    marker = "        bool ViewingPlan=>"
+    focus = "Application.isFocused || Application.isBatchMode"
+    key = "(Down(Key.N) || Gamepad.current?.dpad.down.isPressed==true)"
+    if "ProbePlan" in text or any(text.count(token) != 1 for token in (marker, focus, key)):
+        raise RuntimeError("Unknown station plan hold guard")
+    text = text.replace(marker, "        public bool ProbePlan;\n" + marker)
+    text = text.replace(focus, "ProbePlan || " + focus).replace(key, "(ProbePlan || " + key[1:])
+    path.write_text(text, encoding="utf-8")
+
+
 def install_sample_trip(work):
     """Use the ordinary four-process admission test and continue to Hibiya."""
+    install_plan_hold(work)
     lab = work / "Assets/Tests/NetworkLab"
     # Only the two real passengers render. Both refusal clients stay headless.
     for name, before, after in (

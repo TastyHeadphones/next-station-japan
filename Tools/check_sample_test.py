@@ -1,15 +1,19 @@
 """Offline checks for the four launch profiles and pair ticket evidence."""
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
+import zlib
 
 if __package__:
     from . import check_journey as journey
     from . import check_local
+    from . import check_companion_window as trial
 else:
     import check_journey as journey
     import check_local
+    import check_companion_window as trial
 
 
 def observations():
@@ -31,6 +35,39 @@ def observations():
         mark(108, role+".sample.next", "C 5 日比谷")
         mark(108, role+".passed")
     return steps
+
+
+class PlanHoldTests(unittest.TestCase):
+    guard = ("        bool ViewingPlan=>!hidden && (Application.isFocused || Application.isBatchMode) &&\n"
+             "            (Down(Key.N) || Gamepad.current?.dpad.down.isPressed==true);\n")
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.source = self.work / "Assets/Scripts/Tokyo/StationPlan.cs"
+        self.source.parent.mkdir(parents=True)
+        self.source.write_text(self.guard)
+
+    def test_hold_bypasses_only_focus_and_key_in_copy(self):
+        trial.install_plan_hold(self.work)
+        installed = self.source.read_text()
+        self.assertIn("public bool ProbePlan;", installed)
+        self.assertIn("!hidden && (ProbePlan || Application.isFocused || Application.isBatchMode)", installed)
+        self.assertIn("(ProbePlan || Down(Key.N) || Gamepad.current?.dpad.down.isPressed==true)", installed)
+        with self.assertRaises(RuntimeError):
+            trial.install_plan_hold(self.work)
+        self.assertEqual(self.source.read_text(), installed)
+
+    def test_unknown_guard_or_source_tree_never_patched(self):
+        with patch.object(trial.check_mac_window, "ROOT", self.work), self.assertRaises(RuntimeError):
+            trial.install_plan_hold(self.work)
+        self.assertEqual(self.source.read_text(), self.guard)
+        unknown = self.guard.replace("Key.N", "Key.F")
+        self.source.write_text(unknown)
+        with self.assertRaises(RuntimeError):
+            trial.install_plan_hold(self.work)
+        self.assertEqual(self.source.read_text(), unknown)
 
 
 class SampleTests(unittest.TestCase):
@@ -107,20 +144,41 @@ class SampleTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 journey.verify_sample(self.steps, self.root, native=True)
 
-    def test_hibiya_requires_the_same_train_and_one_saved_stamp_each(self):
-        with self.assertRaises(RuntimeError):
-            journey.verify_sample_arrival(self.steps)
+    def arrival(self):
         self.steps["study.doors"] = {"seconds": 340, "value": "ok"}
+        labels = ["Meet your companion at", "会合地点", "Место встречи", "Punto de encuentro",
+                  "Ponto de encontro", "Treffpunkt", "Point de rencontre", "待ち合わせ場所",
+                  "Miejsce spotkania", "만날 곳"]
         for role in ("host", "guest"):
+            host = role == "host"
+            language = "en" if host else "ja"
+            dep = "Departs in" if host else "発車まで"
+            arr = "Arrives in" if host else "到着まで"
+            for i, code in enumerate("en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()):
+                if host or code == language:
+                    self.steps[role+".study.hall."+code] = dict(seconds=175+i*.25, value=labels[i])
+            start = 2350.343 + 43 + 543/17.5 + 17.5/.68
+            for phase, elapsed, text, remaining, label in (
+                    ("early", 5.26, "00:26", 25.74, dep), ("later", 10.28, "00:21", 20.72, dep),
+                    ("last", 30.21, "00:01", .79, dep), ("departed", 31.03, "01:11", 70.56244, arr)):
+                self.steps[role+".study.clock."+phase] = dict(seconds=438+elapsed,
+                    value=f"{language} {text} {start:.5f} {start+elapsed:.5f} 31 {remaining} 70.59244 {label}")
             for key, when, value in (
+                    ("study.language", 179, language),
+                    ("study.plan", 179.5, language+" B1 C 5 released"),
                     ("study.hall", 180, "M 大手町 Walk stamps=0"),
                     ("study.platform", 300, "C 大手町 BoardSecond stamps=0"),
                     ("study.service", 341, "2350.343"),
                     ("study.train", 363, "C 大手町 RideSecond stamps=0"),
                     ("study.through", 444, "C 二重橋前 RideSecond stamps=0"),
-                    ("study.arrival", 522, "C 日比谷 Complete stamps=1"),
-                    ("study.saved", 522, role + " tokyo-hibiya 1"), ("passed", 523, "ok")):
+                    ("study.arrival", 542, "C 日比谷 Complete stamps=1"),
+                    ("study.saved", 542, role + " tokyo-hibiya 1"), ("passed", 543, "ok")):
                 self.steps[role+"."+key] = {"seconds": when, "value": value}
+
+    def test_hibiya_requires_the_same_train_and_one_saved_stamp_each(self):
+        with self.assertRaises(RuntimeError):
+            journey.verify_sample_arrival(self.steps)
+        self.arrival()
         journey.verify_sample_arrival(self.steps)
         for key, bad in (("study.service", "2630.343"), ("study.service", "nan"),
                          ("study.hall", "M 大手町 Walk stamps=1"), ("study.through", "C 日比谷 Complete stamps=1"),
@@ -129,6 +187,73 @@ class SampleTests(unittest.TestCase):
             steps["host."+key] = dict(steps["host."+key], value=bad)
             with self.subTest(key=key), self.assertRaises(RuntimeError):
                 journey.verify_sample_arrival(steps)
+
+    def test_dwell_decreases_on_one_train_and_switches_to_arrival_only_after_departure(self):
+        self.arrival()
+        for key, before, after in (
+            ("early", "00:26", "0:26"), ("early", "25.74", "nan"), ("early", " 31 ", " 43 "),
+            ("later", "00:21", "00:26"), ("later", "20.72", "25.74"), ("later", "ja ", "en "),
+            ("later", "発車まで", "到着まで"), ("last", "00:01", "00:00"),
+            ("departed", "到着まで", "発車まで"), ("departed", "70.56244", "0.5"),
+        ):
+            name = "guest.study.clock."+key
+            event = self.steps[name]
+            mutated = dict(event, value=event["value"].replace(before, after))
+            with self.subTest(key=name, change=after), self.assertRaises(RuntimeError):
+                journey.verify_sample_arrival({**self.steps, name: mutated})
+        for key, offset in (("host.study.clock.later", 2), ("guest.study.clock.last", -2),
+                            ("guest.study.clock.departed", 2), ("guest.study.clock.early", -2)):
+            event = self.steps[key]
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                journey.verify_sample_arrival({**self.steps, key: dict(event, seconds=event["seconds"]+offset)})
+        # Both players could agree while the shared clock skips most of the stop.
+        for role in ("host", "guest"):
+            for phase in ("last", "departed"):
+                self.steps[f"{role}.study.clock.{phase}"]["seconds"] -= 12
+        with self.assertRaisesRegex(RuntimeError, "real-time dwell"):
+            journey.verify_sample_arrival(self.steps)
+
+    def test_all_translated_meeting_labels_and_both_passenger_languages_required(self):
+        self.arrival()
+        for key in self.steps:
+            if any(item in key for item in (".study.hall.", ".study.language", ".study.clock.", ".study.plan")):
+                bad = self.steps.copy()
+                del bad[key]
+                with self.subTest(key=key), self.assertRaises(RuntimeError):
+                    journey.verify_sample_arrival(bad)
+        bad = dict(self.steps["host.study.hall.ko"], value="Meet your companion at")
+        with self.assertRaises(RuntimeError):
+            journey.verify_sample_arrival({**self.steps, "host.study.hall.ko": bad})
+
+    def test_sample_requires_29_unique_native_frames(self):
+        def chunk(kind, data):
+            return struct.pack(">I", len(data))+kind+data+struct.pack(">I", zlib.crc32(kind+data))
+        def png(n, w=1280):
+            header = struct.pack(">IIBBBBB", w, 720, 8, 2, 0, 0, 0)
+            rows = (b"\0"+bytes([n, 10, 20])*w)*720
+            return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR", header)+chunk(b"IDAT", zlib.compress(rows, 1))
+                    +chunk(b"IEND", b""))
+        views = self.root / "views"
+        views.mkdir()
+        phases = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
+                  "second-train", "second-through", "second-through-later", "second-arrival")
+        names = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
+        names.update(f"second-hall-{code}-host.png" for code in journey.TICKET_LANGUAGES)
+        for n, name in enumerate(sorted(names)):
+            (views/name).write_bytes(png(n))
+        saved = journey.save_views(self.root, self.root/"captures", "sample")
+        self.assertEqual(set(saved), names)
+        self.assertEqual(len(set(saved.values())), 29)
+        later = views/"second-through-later-guest.png"
+        later.write_bytes((views/"second-through-guest.png").read_bytes())
+        with self.assertRaisesRegex(RuntimeError, "Duplicate"):
+            journey.save_views(self.root, self.root/"bad", "sample")
+        later.write_bytes(png(55, 1279))
+        with self.assertRaisesRegex(RuntimeError, "format"):
+            journey.save_views(self.root, self.root/"bad", "sample")
+        (views/"second-hall-zh-Hans-host.png").unlink()
+        with self.assertRaisesRegex(RuntimeError, "29"):
+            journey.save_views(self.root, self.root/"bad", "sample")
 
     def test_two_matching_passengers_on_same_service_and_correct_transfer(self):
         for key, value in (("guest.ready", "0"), ("guest.sample.service", "2095.151"),

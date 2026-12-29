@@ -60,17 +60,28 @@ function revenue(text){
     const cash=get('Scenario/cash'),labor=get('Scenario/time');
     check(whole(cash,1e8)&&whole(labor,1e8),bad);
     const tax=get('Scenario/tax'),share=get('Scenario/share'),support=get('Scenario/support');
-    check([tax,share,support].every(x=>x>=0&&x<=100),bad);
+    const regional=get('Scenario/regional'),discount=get('Scenario/discount');
+    const returns=get('Scenario/returns'),refund=get('Scenario/refundValue');
+    check([tax,share,support,discount,returns,refund].every(x=>x>=0&&x<=100)&&regional>=0&&regional<=200,bad);
+    // Older exports could retain checkout dollars even after every order
+    // was fully reversed. The zero and full reversal endpoints must match.
+    check((returns===0)===(refund===0)&&(returns===100)===(refund===100),bad);
     const extra=rows.has('Next spend only/fixedCash')?get('Next spend only/fixedCash',true):null;
-    check(extra===null||extra>=0,bad);
+    const handling=extra===null?0:get('Next spend only/handlingPerReversal');
+    const costPerOrder=handling*returns/100;
+    check(extra===null||extra>=0&&extra<=1e11&&handling>=0&&handling<=1e11&&
+        get('Next spend only/handlingPerGrossOrder')===costPerOrder,bad);
     const arms=prices.map(price=>{
         const prefix='$'+price+' ',calc=prefix+'calculation/';
         const margin=get(calc+'margin'),budget=get(calc+'breakEven',true);
+        // Paid evidence exports round-trip numbers at full precision.
+        const checkout=Number(price)*regional/100*(1-discount/100);
+        check(margin===checkout*(1-refund/100)*(1-tax/100)*share/100-support*(1-returns/100),bad);
         check(get(calc+'price')===Number(price)&&budget===(cash+labor===0?0:margin>0?Math.ceil((cash+labor)/margin):null),bad);
         const stage=extra===null?null:get(prefix+'next spend only/incrementalBreakEven',true);
         if(extra!==null){
             const unit=get(prefix+'next spend only/marginAfterHandling');
-            check(stage===(unit>0?Math.ceil(extra/unit):null),bad);
+            check(unit===margin-costPerOrder&&stage===(unit>0?Math.ceil(extra/unit):null),bad);
         }
         const raw=['eligible','unknown','bought','reversed','gross','returned'].map(k=>get(prefix+'input/'+k,true));
         const state=raw.every(v=>v===null)?'empty':raw.some(v=>v===null)?'incomplete':'complete';
@@ -81,16 +92,21 @@ function revenue(text){
         const kept=bought-reversed,net=get(calc+'net');
         check(raw.slice(0,4).every(v=>whole(v,1e8))&&n>0&&bought+unknown<=n&&kept>=0&&
             gross>=returned&&returned>=0&&(reversed>0)===(returned>0)&&(kept>0)===(gross>returned)&&
-            get(calc+'kept')===kept&&Math.abs(net-((gross-returned)*(1-tax/100)*share/100-kept*support))<.0001,bad);
+            get(calc+'kept')===kept&&net===(gross-returned)*(1-tax/100)*share/100-kept*support,bad);
         return {...arm,n,unknown,kept,net};
     });
     const status=rows.get('Comparison/status');
     const matched=get('Comparison/comparable');
     check([0,1].includes(matched),bad);
-    const expected=arms.every(v=>v.state==='empty')?['empty']:
-        arms.some(v=>v.state!=='complete')?['incomplete']:!matched?['descriptive']:
-        arms.some(v=>v.net<=0||!v.kept)?['insufficient']:['overlap','baseline','challenger'];
-    check(expected.includes(status),bad);
+    // Rebuild the Revenue comparison from assignments and receipts. Include
+    // unresolved outcomes in the upper end of each 97.5% Wilson interval.
+    const bound=(a,high)=>solo.wilson(a.kept+(high?a.unknown:0),a.n,2.2414027276)[high?1:0]*(a.net/a.kept);
+    const [a,b]=arms;
+    const expected=arms.every(v=>v.state==='empty')?'empty':
+        arms.some(v=>v.state!=='complete')?'incomplete':!matched?'descriptive':
+        arms.some(v=>v.net<=0||!v.kept)?'insufficient':
+        bound(a,false)>bound(b,true)?'baseline':bound(b,false)>bound(a,true)?'challenger':'overlap';
+    check(expected===status,bad);
     return {budget:cash+labor,extra,arms,status};
 }
 

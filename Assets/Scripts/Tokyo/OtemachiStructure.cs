@@ -61,6 +61,7 @@ namespace Shiosai
             this.network=network;
             finish=new Material(skin);
             finish.SetFloat("_Interchange",1);
+            finish.SetTexture("_StationPlan",Resources.Load<Texture2D>("Showa/StationPlan"));
             g=new(finish);
             foreach(var d in Decks)Platform(d);
             foreach(var f in Flights)Stair(f);

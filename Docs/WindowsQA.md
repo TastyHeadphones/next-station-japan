@@ -2,17 +2,20 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
+The 0.6.5 full build passed the archive check in `Builds/RideTest/Verification/WindowsPackage.json`. That report records `package-only` and `windowsGameplayVerified: false`. To test the player on Windows, use the matching `Builds/RideTest/WindowsQA` kit or prepare a new one below.
+
 ## Prepare the kit
 
 Run this from the repository root. Replace the example package directory with the current candidate from [Steam deployment](SteamDeployment.md). Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SampleTest/Packages --kit Builds/WindowsQA --report Builds/WindowsPackage.json
+python3 -B Tools/check_windows.py --packages Builds/RideTest/Packages --kit Builds/WindowsQA-065 --report Builds/WindowsPackage-065.json
+python3 -B Tools/check_windows.py --packages Builds/RideDemo/Packages --kit Builds/WindowsDemoQA-065 --report Builds/WindowsDemoPackage-065.json
 ```
 
-For the demo, choose the demo package directory and different output names. The command leaves both players closed. It matches the Windows ZIP and every extracted file against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.6.5 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
-The Windows checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. The silent and offline switches must be present in the validated code.
+The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
 Copy the kit to the test PC through a trusted channel. Retain the builder’s JSON with the release records and give the tester the `zipSha256` value separately. The digest binds the test to one archive. It does not establish who supplied the scripts.
 
@@ -29,12 +32,23 @@ Copy the kit to the test PC through a trusted channel. Retain the builder’s JS
 
 Both runs launch the executable directly with `-noaudio -nsj-offline` and request a 1280 × 720 window. The tool never changes system sound controls, simulates input or uploads results. The silent batch launcher is checked as data. The temporary installation and player logs are removed at the end.
 
+## Check ticket 02 by hand after the timed rides
+
+Wait until **WindowsQA.json** records a successful run. The two timed rides require exact stamp counts. For this separate check, extract the entire verified ZIP to a fresh folder and run `Windows\Start-silent.cmd`. This opens the same edition with audio and Steam disabled. Use the same disposable Windows profile. The extra journey changes its saves.
+
+1. Open **Transfer tickets** with **K**, choose **02** and select **Start journey**. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
+2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and reopen the map. Check the position and direction against the signs. The timetable should keep running.
+3. At the green Chiyoda island, walk toward track **6** without boarding. Look for **Wrong direction**. The map should still point to **5**. Cross the island to track 5 and confirm the warning clears. Board toward Yoyogi-uehara.
+4. Stand near a door at Nijūbashimae. With doors open, check **Stay on the train**, one stop remaining and a decreasing departure countdown. There should be no instruction to get off. Stay aboard without pressing **E** or skipping time. After departure the timer should change to arrival at Hibiya. Get off there and check the ticket 02 stamp.
+
+Record each outcome separately with the edition, ZIP digest, language, screen size and input device. Note clipped labels, an unreadable map, missing warnings or conflicting prompts. The checker does not observe these steps.
+
 ## Decide whether the candidate passed
 
 Keep **WindowsQA.json** with the builder’s report. Require matching `zipSha256`, `gameplaySha256`, edition and version, exit code 0, `mode` equal to `windows-play`, and both `passed` and `windowsGameplayVerified` true. A `package-only` report cannot satisfy this check.
 
 The player must initialize the packaged engine and a Direct3D 11 or 12 renderer, avoid recognized runtime, graphics, content and online faults, and exit cleanly twice. The guest counter must advance from zero to one to two. The registry journal must contain first `M`, then both `M` and `T`. This verifies that progress survived a process restart. The report includes the Windows build, renderer API, flags, exit codes and progress checks. It omits account names, paths, raw logs and GPU identifiers. On failure, read `stage`, `failure`, any `logFault` and the local console message. A missing report is inconclusive.
 
-Record visible rendering or control defects separately. The saved line stamps cannot establish the exact stops, picture quality or frame rate. This test leaves Steam installation, entitlement, overlays, Cloud, multiplayer and commercial signing for the publisher’s [Steam checks](SteamReadiness.md).
+Keep the ticket 02 observations with the report. The saved line stamps cannot establish the exact stops, map behaviour, picture quality or frame rate. Steam installation, entitlement, overlays, Cloud, multiplayer and commercial signing remain separate [publisher checks](SteamReadiness.md).
 
 Run `python3 -B Tools/check_windows_test.py` for simulated package, registry, crash, timeout and evidence checks on either OS. It never launches the game.

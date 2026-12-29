@@ -118,6 +118,8 @@ namespace Shiosai
         public ulong Target=>check.Target;
         public ulong Sender {get;private set;}
         double nextLaunch;
+        string notice;
+        double noticeUntil;
 
         public bool Begin(ulong target,ulong sender,double now)
         {
@@ -134,13 +136,26 @@ namespace Shiosai
                 if(now<nextLaunch)return false;
                 nextLaunch=now+2;
             }
+            notice=null;
             Sender=sender;
             check.Begin(target,now);
             return true;
         }
 
-        public void Clear(){check.Clear();Sender=0;}
+        public void Clear(){check.Clear();Sender=0;notice=null;}
         public void Observe(ulong lobby,ulong member,bool success)=>check.Observe(lobby,member,success);
+
+        // A failed preview is separate from the current search, retry or ride.
+        // Retain only a local message key, never an account, lobby or URL.
+        public void Report(string problem,double now,bool ignored)
+        {
+            if(ignored || Pending || !double.IsFinite(now) || now<0 ||
+                problem is not ("unavailable" or "timeout" or "rideClosed" or "incompatible"))return;
+            notice=problem;
+            noticeUntil=now+6;
+        }
+
+        public string Notice(double now)=>now<noticeUntil?notice:null;
 
         // Do not consult cached metadata until Steam acknowledges this lobby.
         public bool Resolve(double now,Func<ulong,bool?> lookup,out bool? world,out string problem)

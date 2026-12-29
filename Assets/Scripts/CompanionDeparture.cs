@@ -171,7 +171,8 @@ namespace Shiosai
 
         string TrackText(int track)=>string.Format(L("changeTrack"),track);
 
-        // Match the colour, number and first stop on the platform signs.
+        // The arrow always points toward the train's signed destination.
+        // Name the passenger's stop separately, even for a one-stop ride.
         // The countdown here belongs only to the arriving companion.
         void MeetingBoard(TransferTicket t,float x,float y)
         {
@@ -179,8 +180,8 @@ namespace Shiosai
             int track=OnwardTrack(t);
             int arrival=CompanionArrival;
             string station=Call(line.Stops[t.SecondHub]);
-            string next=Call(line.Stops[t.SecondHub+t.SecondDirection]);
-            float h=arrival<0?106:144;
+            string direction=Towards(line,t.SecondHub,t.SecondDirection);
+            float h=arrival<0?135:173;
             Box(x,y,321,h,Charcoal,.95f,5);
             Box(x,y+8,4,h-16,line.Colour);
             Write(L("pairMeet"),x+14,y+3,294,29,16,Mint,true);
@@ -195,11 +196,12 @@ namespace Shiosai
             }
             float w=x+309-left;
             Write(station,left,y+5,w,34,19,Linen,true);
-            Write(Route(line)+"   →   "+next,left,y+37,w,30,16,Brass);
+            Write(Route(line)+"   →   "+direction,left,y+37,w,30,16,Brass);
+            Write(L("ticketRide")+"   "+Call(line.Stops[t.Destination]),left,y+66,w,30,16,Linen,true);
             if(arrival<0)return;
-            Box(x+14,y+74,293,1,0x63706b);
-            Write(L("trainDue"),x+14,y+77,224,33,16,Mint);
-            Right(Seconds(arrival),x+242,y+77,65,33,18,Mint,true);
+            Box(x+14,y+103,293,1,0x63706b);
+            Write(L("trainDue"),x+14,y+106,224,33,16,Mint);
+            Right(Seconds(arrival),x+242,y+106,65,33,18,Mint,true);
         }
 
         void DepartureBoard(DepartureCue cue,float x,float y)

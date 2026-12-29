@@ -90,7 +90,10 @@
     // Stress non-delivery against shared access, allowing every affected
     // solo pair to be positive and every affected shared pair negative.
     const supported=shared.deliveredYes-(solo.n-solo.deliveredNo);
-    const decision=solo.wrong+shared.wrong+solo.unverified+shared.unverified+shared.failed?'access':
+    // Withdrawal removes the session outcome as well as the answers.
+    // Never infer verified access from an erased slot, including old backups.
+    const decision=solo.wrong+shared.wrong+solo.unverified+shared.unverified+shared.failed+
+      solo.withdrawn+shared.withdrawn?'access':
       100*delta<d.n*d.lift?'below':
       100*low<d.n*d.lift?'uncertain':
       100*supported<d.n*d.lift?'exposure':'repeat';
@@ -150,6 +153,7 @@ function showStudy(m){
       Object.entries(metrics).map(([k,label])=>'<tr '+(k==='yes'?'class="key"':'')+'><td>'+label+'</td><td>'+
         (pairOnly.includes(k)?'—':s.solo[k])+'</td><td>'+s.shared[k]+'</td></tr>').join('')+'</tbody></table>';
     if(!data.stop&&!s.finished)html+='<p>Results stay hidden until all pairs have been assigned and every seven-day follow-up is closed or withdrawn.</p>';
+    if(!data.stop&&(s.solo.withdrawn||s.shared.withdrawn))html+='<p class="notice">Withdrawal erased the session outcome. Access cannot be verified, so this comparison stays on hold. Keep all assignments and never replace a withdrawn pair.</p>';
     if(s.delta!=null){
       const rate=g=>g.yes+' / '+n+' ('+(100*g.yes/n).toFixed(1)+'%)';
       html+='<div class="callout"><h3>Joint requests · '+points(s.delta)+'</h3><p>Solo '+rate(s.solo)+

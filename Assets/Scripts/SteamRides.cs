@@ -312,7 +312,16 @@ namespace Shiosai
             if(!invitePreview.Begin(target.m_SteamID,friend.m_SteamID,Time.unscaledTimeAsDouble))return;
             if(SteamMatchmaking.RequestLobbyData(target))return;
             invitePreview.Clear();
-            if(friend!=CSteamID.Nil)Say("unavailable");
+            ShowInviteProblem("unavailable",friend.m_SteamID);
+        }
+
+        void ShowInviteProblem(string reason,ulong sender)
+        {
+            if(SampleTrip.Solo)return;
+            bool ignored=IsIgnored(sender);
+            // A launch URL has no sender. Never interrupt gameplay for it.
+            if(Page is Page.Title or Page.Together)invitePreview.Report(reason,Time.unscaledTimeAsDouble,ignored);
+            else if(sender!=0 && !ignored)Say(reason);
         }
 
         void CheckPreview(double now)
@@ -321,12 +330,12 @@ namespace Shiosai
             if(!steam || !room.CanOfferInvitation || HasInvitation || target==lobby || pendingRemoval)
             {invitePreview.Clear();return;}
             if(!invitePreview.Resolve(now,id=>InvitationWorld(new CSteamID(id)),out var world,out var problem))return;
-            if(IsIgnored(friend.m_SteamID))return;
             if(problem!=null || !SteamUser.BLoggedOn())
             {
-                if(friend!=CSteamID.Nil)Say(problem??"unavailable");
+                ShowInviteProblem(problem??"unavailable",friend.m_SteamID);
                 return;
             }
+            if(IsIgnored(friend.m_SteamID))return;
             // Only a confirmed destination can supersede a cancellable search.
             if(room.State==Stage.Browsing)CancelConnection();
             if(Page!=Page.Together || online)Show(Page.Together);

@@ -46,6 +46,8 @@ async function exercise(){
     ok(button('study').disabled && contains('study','50.0% – 100.0%'),'Validated study import');
     await open('paid','bad data');
     ok(by('feedback').textContent && !button('paid').disabled,'Reject wrong CSV');
+    await open('paid',report.replace('handlingPerReversal,0.4','handlingPerReversal,80'));
+    ok(contains('feedback','unchanged Paid evidence')&&!button('paid').disabled,'Reject stale next expense');
     await open('paid',report);
     ok(button('paid').disabled && contains('paid','1,104') && contains('paid','828'),'Calculator export');
     fit('sources');

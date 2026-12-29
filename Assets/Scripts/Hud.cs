@@ -89,7 +89,8 @@ namespace Shiosai
             height=Screen.height/scale;
             BeginMenuPad();
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
-            if(Page==Page.Title) Title();
+            if(ViewingPlan)StationPlan();
+            else if(Page==Page.Title) Title();
             else if(Page==Page.Graphics) VideoPanel();
             else if(Page==Page.Passenger) PassengerPanel();
             else if(Page==Page.Album)AlbumPanel();
@@ -109,7 +110,21 @@ namespace Shiosai
             else Menu();
             LensReadout();
             RecoveryHud();
+            InviteFeedback();
             EndMenuPad();
+        }
+
+        void InviteFeedback()
+        {
+            if(Event.current.type!=EventType.Repaint || Page is not (Page.Title or Page.Together) ||
+                HasInvitation || !room.CanOfferInvitation)return;
+            string problem=invitePreview.Notice(Time.unscaledTimeAsDouble);
+            if(problem==null)return;
+            float x=width*.5f-318;
+            Box(x,7,636,44,Charcoal,.97f,7);
+            Center("Steam",x+8,7,84,44,17,Brass);
+            Box(x+99,18,1,22,Brass,.65f);
+            Center(L(problem),x+112,7,510,44,18,Linen);
         }
 
         void Menu()

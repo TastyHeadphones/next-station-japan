@@ -75,8 +75,8 @@ def verify_png(path, companion=False, *, dimensions=None):
     return read_capture(path, companion, dimensions=dimensions)[0]
 
 
-SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-platform",
-                "second-train", "second-through", "second-arrival")
+SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan", "second-platform",
+                "second-train", "second-through", "second-through-later", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
@@ -93,6 +93,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
     if missed:
         phases += ("open", "missed", "waiting")
     expected = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
+    if case == "sample":
+        expected.update(f"second-hall-{code}-host.png" for code in TICKET_LANGUAGES)
     if companion:
         expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
     if missed:
@@ -102,7 +104,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
         raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     native = companion or case == "sample"
-    digests = {name: verify_png(source / name, native) for name in sorted(expected)}
+    dimensions = (1280, 720) if case == "sample" else None
+    digests = {name: verify_png(source / name, native, dimensions=dimensions) for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
     destination.mkdir(parents=True, exist_ok=False)
@@ -559,6 +562,80 @@ def verify_sample(steps, root, *, native=False):
     return {"standardRefused": True, "overflowId": denied, "notice": observers["overflow"].refusal}
 
 
+def verify_sample_hud(steps):
+    """Cross-check localized labels and both readings of the same intermediate stop."""
+    source = Path(__file__).resolve().parents[1] / "Assets/Resources/Passenger.txt"
+    rows = [s.split("|") for s in source.read_text(encoding="utf-8-sig").splitlines()]
+    labels = {row[0]: dict(zip(rows[0][1:], row[1:])) for row in rows if row[0] in ("pairMeet", "dep", "arr")}
+    clocks = {}
+    for role, codes in (("host", WAIT_LANGUAGES["host"]), ("guest", ("ja",))):
+        last = 0
+
+        def read(suffix):
+            nonlocal last
+            key = role + "." + suffix
+            mark = steps.get(key)
+            if not isinstance(mark, dict) or not isinstance(mark.get("value"), str):
+                raise RuntimeError("Missing sample HUD observation "+key)
+            when = mark.get("seconds")
+            if type(when) not in (int, float) or not 0 <= when < math.inf or when + .15 < last:
+                raise RuntimeError("Invalid sample HUD timing at "+key)
+            last = max(last, when)
+            return mark["value"]
+
+        read("sample.next")
+        for code in codes:
+            if read("study.hall."+code) != labels.get("pairMeet", {}).get(code):
+                raise RuntimeError("Missing translated meeting prompt for "+code)
+        if read("study.language") != codes[0]:
+            raise RuntimeError("Did not restore "+role+" language")
+        if read("study.plan") != codes[0]+" B1 C 5 released":
+            raise RuntimeError("Missing live station plan for "+role)
+        read("study.hall")
+        service = float(read("study.service"))
+        read("study.train")
+        # Chiyoda, 543 m to Nijubashimae and 785 m to Hibiya. Both legs
+        # reach cruising speed. The 43 s hub dwell precedes the first leg.
+        predicted = service + 43 + 543/17.5 + 17.5/.68
+        samples = clocks[role] = []
+        for phase in ("early", "later", "last", "departed"):
+            if phase == "later":
+                read("study.through")
+            key = "study.clock."+phase
+            try:
+                code, text, start, now, dwell, remaining, run, label = read(key).split(" ", 7)
+                start, now, dwell, remaining, run = map(float, (start, now, dwell, remaining, run))
+            except ValueError as error:
+                raise RuntimeError("Malformed sample HUD timer "+key) from error
+            moving = phase == "departed"
+            elapsed = now-start
+            expected = dwell-elapsed + (run if moving else 0)
+            if (not all(map(math.isfinite, (start, now, dwell, remaining, run))) or
+                    abs(start-predicted) > .01 or dwell != 31 or abs(run-(785/17.5+17.5/.68)) > .01 or
+                    not 0 < remaining < 120 or abs(remaining-expected) > .02 or
+                    code != codes[0] or label != labels.get("arr" if moving else "dep", {}).get(code)):
+                raise RuntimeError("Wrong stop, timer or language at "+role+"."+key)
+            seconds = math.ceil(remaining)
+            if text != f"{seconds//60:02}:{seconds%60:02}":
+                raise RuntimeError("Incorrect HUD time "+text)
+            if not ({"early": 5 <= elapsed <= 6.25, "later": 10 <= elapsed <= 11.25,
+                     "last": 30 <= elapsed < 31, "departed": 31 <= elapsed <= 32}[phase]):
+                raise RuntimeError("Unexpected departure timing at "+phase)
+            samples.append((now, seconds, last))
+        read("study.arrival")
+        a, b = samples[:2]
+        if not (4 <= b[0]-a[0] <= 6 and 4 <= a[1]-b[1] <= 6 and 3.5 <= b[2]-a[2] <= 7):
+            raise RuntimeError("Frozen or mistimed departure countdown")
+        # The independent parent clock should advance with the train as well.
+        # Leave margin for PNG encoding and the mark directory's 120 ms poll.
+        for now, _, observed in samples[2:]:
+            if abs((observed-a[2])-(now-a[0])) > 2.5:
+                raise RuntimeError("Unexpected real-time dwell length at Nijubashimae")
+    for a, b in zip(clocks["host"], clocks["guest"]):
+        if abs(a[0]-b[0]) > 1 or abs(a[1]-b[1]) > 1 or abs(a[2]-b[2]) > 1.5:
+            raise RuntimeError("Passenger clocks disagree at Nijubashimae")
+
+
 def verify_sample_arrival(steps):
     """Require both players to make the entire transfer on one service."""
     services = []
@@ -591,6 +668,7 @@ def verify_sample_arrival(steps):
                 raise RuntimeError("Unexpected "+key)
     if abs(services[0]-services[1]) > .01:
         raise RuntimeError("Different Chiyoda services")
+    verify_sample_hud(steps)
 
 
 def companion_app(exe):
