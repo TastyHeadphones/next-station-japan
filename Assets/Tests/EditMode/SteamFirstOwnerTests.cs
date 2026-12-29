@@ -1,0 +1,197 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Stage=Shiosai.SteamLobbyFlow.Stage;
+using State=Shiosai.SteamLobbyFlow.Readiness;
+
+namespace Shiosai.Tests
+{
+    public sealed class SteamFirstOwnerTests
+    {
+        sealed class Directory : IRideDirectory
+        {
+            public ulong Owner {get;set;}=10;
+            public ulong Self {get;set;}=11;
+            public readonly HashSet<ulong> Members=new(){10,11};
+            public readonly HashSet<ulong> Listening=new();
+            public readonly List<ulong> Queries=new();
+            public bool Contains(ulong user)=>Members.Contains(user);
+            public bool Ready(ulong user)
+            {
+                Assert.AreEqual(Owner,user);
+                Assert.AreNotEqual(Self,user);
+                Assert.IsTrue(Members.Contains(user));
+                Queries.Add(user);
+                return Listening.Contains(user);
+            }
+            public ulong Identify(string address)=>0;
+            public string Address(ulong user)=>throw new System.NotSupportedException();
+            public void SetReady(bool ready)=>Assert.Fail("A new guest cannot publish readiness.");
+            public bool Transfer(ulong user)=>throw new System.NotSupportedException();
+        }
+
+        SteamLobbyFlow flow;
+        Directory lobby;
+        HashSet<ulong> denied;
+
+        [SetUp]
+        public void SetUp()
+        {
+            flow=new SteamLobbyFlow();
+            lobby=new Directory();
+            denied=new HashSet<ulong>();
+            flow.Enter(Stage.Joining,0);
+            Assert.IsTrue(flow.AwaitFirstOwner(lobby,1));
+        }
+
+        void Poll(double time,State result,ulong target=0,bool idle=true)
+        {
+            Assert.AreEqual(result,flow.FirstOwner(lobby,time,idle,denied.Contains,out ulong owner));
+            Assert.AreEqual(target,owner);
+            Assert.AreEqual(0,flow.Retries,"A first join must not spend a recovery retry.");
+        }
+
+        void FirstDial()
+        {
+            lobby.Listening.Add(10);
+            Poll(1,State.Ready,10);
+            flow.Enter(Stage.Connecting,1);
+            Assert.AreEqual(29,flow.Deadline);
+        }
+
+        [Test]
+        public void EntryBeforeElectionOrListeningWaitsForTheConfirmedLiveOwner()
+        {
+            Assert.AreEqual(Stage.WaitingOwner,flow.State);
+            Assert.IsTrue(flow.Pending);
+            Assert.IsFalse(flow.CanOfferInvitation);
+            lobby.Owner=0;
+            Poll(1,State.Waiting);
+            lobby.Owner=12;
+            Poll(1.25,State.Waiting);
+            lobby.Members.Add(12);
+            Poll(1.5,State.Waiting);
+            Assert.AreEqual(1,lobby.Queries.Count);
+            lobby.Listening.Add(12);
+            Poll(1.6,State.Waiting); // no busy polling
+            Poll(1.75,State.Waiting,idle:false);
+            Assert.AreEqual(1,lobby.Queries.Count);
+            Poll(2,State.Ready,12);
+        }
+
+        [Test]
+        public void ReadyFromTheFormerOwnerCannotOpenTheNewOwnersSocket()
+        {
+            Poll(1,State.Waiting);
+            lobby.Owner=12;
+            lobby.Members.Add(12);
+            lobby.Listening.Add(10);
+            Poll(1.25,State.Waiting);
+            lobby.Listening.Add(12);
+            Poll(1.5,State.Ready,12);
+        }
+
+        [Test]
+        public void DisconnectBeforeTheElectionWaitsForOneDifferentHostAndPreservesRecovery()
+        {
+            FirstDial();
+            Assert.IsTrue(flow.AwaitFirstOwner(lobby,3));
+            Poll(3,State.Waiting); // old host still named and marked ready
+            Assert.AreEqual(1,lobby.Queries.Count);
+            lobby.Members.Remove(10);
+            Poll(3.25,State.Waiting);
+            lobby.Owner=0;
+            Poll(5.5,State.Waiting);
+            lobby.Owner=12;
+            lobby.Members.Add(12);
+            Poll(6,State.Waiting);
+            lobby.Listening.Add(12);
+            Poll(6.25,State.Ready,12);
+            flow.Enter(Stage.Connecting,6.25);
+            lobby.Owner=13;
+            Assert.IsFalse(flow.AwaitFirstOwner(lobby,7),"No chain of automatic redials.");
+            flow.Enter(Stage.Online,8);
+            Assert.IsTrue(flow.Recover(9));
+            Assert.AreEqual(1,flow.Retries);
+            Assert.AreEqual(11,flow.Deadline);
+            Assert.IsTrue(flow.WaitForOwner(11));
+        }
+
+        [Test]
+        public void RefusalFromTheSameOwnerNeverDialsAgain()
+        {
+            FirstDial();
+            Assert.IsTrue(flow.AwaitFirstOwner(lobby,3));
+            Poll(3,State.Waiting);
+            Poll(4.75,State.Waiting);
+            Poll(5,State.Unavailable);
+            Assert.AreEqual(1,lobby.Queries.Count);
+        }
+
+        [Test]
+        public void AStalledElectionHasOneDeadlineEvenIfOwnersKeepChanging()
+        {
+            for(int i=0;i<48;i++)
+            {
+                lobby.Owner=(ulong)(50+i);
+                lobby.Members.Add(lobby.Owner);
+                Poll(1+i*.25,State.Waiting);
+                Assert.IsFalse(flow.AwaitFirstOwner(lobby,1+i*.25));
+            }
+            lobby.Listening.Add(lobby.Owner);
+            Poll(13,State.Timeout);
+        }
+
+        [TestCase("blocked")]
+        [TestCase("elected self")]
+        [TestCase("lost membership")]
+        [TestCase("invalid self")]
+        public void NoNewSocketAfterConsentOrMembershipIsLost(string reason)
+        {
+            Poll(1,State.Waiting);
+            switch(reason)
+            {
+                case "blocked":denied.Add(lobby.Owner);break;
+                case "elected self":lobby.Owner=lobby.Self;break;
+                case "lost membership":lobby.Members.Remove(lobby.Self);break;
+                case "invalid self":lobby.Self=0;break;
+            }
+            lobby.Listening.Add(lobby.Owner);
+            Poll(1.25,State.Unavailable);
+            Assert.AreEqual(1,lobby.Queries.Count);
+        }
+
+        [Test]
+        public void CancellationAndAReplacementLobbyDiscardTheOldOwnerAndDeadline()
+        {
+            FirstDial();
+            var replacement=new Directory();
+            Assert.IsFalse(flow.AwaitFirstOwner(replacement,2));
+            Assert.IsTrue(flow.AwaitFirstOwner(lobby,2));
+            int generation=flow.Generation;
+            flow.Enter(Stage.Idle,2.1);
+            Assert.IsFalse(flow.Pending);
+            Assert.IsFalse(flow.Current(Stage.WaitingOwner,generation));
+            Poll(3,State.Unavailable);
+            flow.Enter(Stage.Joining,20);
+            Assert.IsTrue(flow.AwaitFirstOwner(replacement,21));
+            Poll(21,State.Unavailable);
+            lobby=replacement;
+            lobby.Listening.Add(10);
+            Poll(21,State.Ready,10);
+        }
+
+        [TestCase(Stage.Creating)]
+        [TestCase(Stage.Browsing)]
+        [TestCase(Stage.Idle)]
+        [TestCase(Stage.Online)]
+        [TestCase(Stage.Recovering)]
+        public void OnlyTheFirstGuestDialCanAwaitASuccessor(Stage stage)
+        {
+            FirstDial();
+            flow.Enter(stage,2);
+            Assert.IsFalse(flow.AwaitFirstOwner(lobby,3));
+            flow.Enter(Stage.Connecting,4);
+            Assert.IsFalse(flow.AwaitFirstOwner(lobby,5));
+        }
+    }
+}

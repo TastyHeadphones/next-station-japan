@@ -16,8 +16,8 @@ namespace Shiosai
         public bool SharedClock=>online || Recovering;
         public bool Hosting=>online && NetworkServer.active;
         public bool IsMuted(int id)=>peers.TryGetValue(id,out var p) && p.Muted;
-        bool CanLead(ulong user)=>user!=0 && directory.Contains(user) &&
-            !IsIgnored(user) && !Excluded.Contains(RoomId,user);
+        bool DeniedOwner(ulong user)=>IsIgnored(user) || Excluded.Contains(RoomId,user);
+        bool CanLead(ulong user)=>user!=0 && directory.Contains(user) && !DeniedOwner(user);
 
         // A replacement host may still be disconnecting from its old server.
         // Allow time to publish readiness, without consuming a transport retry.
@@ -25,19 +25,29 @@ namespace Shiosai
         {
             if(directory==null || online || room.State==Stage.Connecting)return;
             double now=Time.unscaledTimeAsDouble;
-            ulong owner=directory.Owner,self=directory.Self;
+            bool first=room.State==Stage.WaitingOwner;
+            bool idle=net.mode==NetworkManagerMode.Offline && !NetworkClient.active && !NetworkServer.active;
+            ulong owner;
+            if(first)
+            {
+                var state=room.FirstOwner(directory,now,idle,DeniedOwner,out owner);
+                if(state==SteamLobbyFlow.Readiness.Waiting)return;
+                if(state!=SteamLobbyFlow.Readiness.Ready)
+                {Fail(state==SteamLobbyFlow.Readiness.Timeout?"timeout":"unavailable");return;}
+            }
+            else owner=directory.Owner;
+            ulong self=directory.Self;
             bool hosting=self==owner;
             if(!directory.Contains(self) || self==0 || Excluded.Contains(RoomId,self))
             {Fail("lost");return;}
-            if(Recovering && (owner==0 || !directory.Contains(owner) || !hosting && !directory.Ready(owner)
-                || net.mode!=NetworkManagerMode.Offline || NetworkClient.active || NetworkServer.active))
+            if(Recovering && (owner==0 || !directory.Contains(owner) || !hosting && !directory.Ready(owner) || !idle))
             {
                 if(!room.WaitForOwner(now))Fail("timeout");
                 return;
             }
             if(!CanLead(owner) || hosting && !joinedOnce && room.State!=Stage.Creating)
             {Fail("unavailable");return;}
-            if(joinedOnce && InLobby && (!Compatible(lobby,out bool tokyo) || tokyo!=TokyoLobby))
+            if((first || joinedOnce) && InLobby && (!Compatible(lobby,out bool tokyo) || tokyo!=TokyoLobby))
             {Fail("incompatible");return;}
             // Recheck before opening any socket, including after host migration.
             if(!RequireSteamRelay()){Fail("unavailable");return;}
@@ -90,6 +100,10 @@ namespace Shiosai
 
         void BeginRecovery()
         {
+            // If the first socket closed during a handoff, wait for Steam to
+            // identify the successor. Do not clear or synchronize a solo trip.
+            if(!joinedOnce && steam && InLobby && !pendingRemoval && !fullNotice &&
+                room.AwaitFirstOwner(directory,Time.unscaledTimeAsDouble))return;
             online=false;
             DismissInvitation();
             ClearPeers();

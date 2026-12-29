@@ -120,6 +120,21 @@ In 0.5.6 the hidden 1280 × 720 Metal player repeated the four views with Busy c
 | High | 6.58 / 8.58 | 4.23 / 6.26 | 1.95 / 4.09 | 1.86 / 3.53 |
 | Ultra | 8.28 / 11.86 | 5.66 / 8.95 | 3.84 / 5.49 | 3.21 / 5.17 |
 
+### Focus timing in 0.5.7
+
+A separate [lens run](Focus.md#reproduce-the-checks) used the native Metal player at 1280 × 720 on High with Busy crowds, after the other builds had finished. The hidden window ran uncapped. The camera panned over a paused scene. Each of two cycles per scene measured Off, 2 m, 2 m and Off at f/2.8. Each pass recorded 120 real frame intervals after 36 warm-up frames. The table pools 480 intervals per cell in milliseconds. The 95th percentile uses the nearest rank.
+
+| Scene | Off median | Off 95th | 2 m median | 2 m 95th |
+| --- | ---: | ---: | ---: | ---: |
+| Marunouchi platform | 4.317 | 5.126 | 4.324 | 5.131 |
+| Marunouchi bench | 1.792 | 2.456 | 1.797 | 2.459 |
+
+The median difference was smaller than the variation between passes. These samples include system scheduling and do not isolate GPU time, moving crowds, visible presentation or long sessions. The separate four-preset run included simultaneous builds. See `Builds/FocusTest/Verification/Lens.json` and `Frames.json` for individual samples.
+
+### Tunnel entrances
+
+The [carriage view](Focus.md#inside-the-carriage) exposed daylight through a gap around the tracks as the train left Ōtemachi. The model now closes the space between and beside the bores at both ends of the four platforms. The new walls use the existing track clearances. They are estimates.
+
 ## Implementation and checks
 
 [OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.

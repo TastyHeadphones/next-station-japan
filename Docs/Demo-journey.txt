@@ -83,6 +83,13 @@ sway to 50% or Off for a steadier ride. Try a colour profile and film
 grain. Hold Space or the right trigger to hide the panel and preview
 the image. Quality presets keep these camera choices.
 
+In Graphics, leave Focus distance Off to keep the whole scene sharp.
+Try 2 m and f/1.8 to pick out a reader across the aisle. Hold Z, the
+right mouse button or LT for a close look. Turn the mouse wheel, tap
+[ or ] or press D-pad left or right to change focus. Release the zoom
+to return to your saved distance. H hides the display. The pocket
+guide stays sharp at every setting.
+
 With a gamepad, use either stick in menus. Tap the D-pad for fine movement.
 Press A to select, B or Start to go back. Use the bumpers or triggers
 above a route or station list to scroll. During a ride, use the left stick

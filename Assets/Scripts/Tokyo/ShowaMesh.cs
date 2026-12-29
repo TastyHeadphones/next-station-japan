@@ -9,7 +9,7 @@ namespace Shiosai
     {
         public const int Terrazzo=10, Tile=11, Cement=12, Steel=13, Enamel=14, Cloth=15,
             Brick=16, Bright=17, Ivory=18, Vinyl=19, Poster=20, Street=24, Grip=28, Soffit=29,
-            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Map=64;
+            Plaster=30, Porcelain=31, Screen=32, GlassBlack=33, Backlit=34, Timber=35, Rotor=36, Hide=37, Print=40, Map=64;
         public const int Black=0x191b1c, Aluminium=0xb5b8b6, Nickel=0x949b99, Cream=0xf5efda;
         public ShowaMesh(Material skin,Material windows=null)
         {
@@ -85,6 +85,19 @@ namespace Shiosai
                     SoftFace(p+a*tube,q+b*tube,q+e*tube,p+d*tube,a,b,e,d,colour,finish);
                 }
             }
+        }
+
+        public void Handhold(float x,float z,bool moving)
+        {
+            int first=uv.Count;
+            Box(x,1.889f,z,.018f,.208f,.034f,0xc2aa87,Ivory);
+            Box(x,1.973f,z,.035f,.051f,.044f,0x514333,Steel);
+            Box(x,1.797f,z,.025f,.036f,.038f,0x8d744f,Timber);
+            Box(x,1.818f,z,.024f,.009f,.01f,Nickel,Bright);
+            Hoop(new(x,1.717f,z),.068f,.009f,0xf0e1bd,Ivory);
+            // These finishes use object-space texture coordinates. Reserve
+            // UV0 for the fulcrum along the rail on the boarded service.
+            if(moving)for(int j=first;j<uv.Count;j++)uv[j]=new(z,-2);
         }
 
         public void Blade(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float centre)

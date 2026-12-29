@@ -233,6 +233,38 @@ namespace Shiosai
             mesh.Bake("駅名標",board);
         }
 
+        // The running tunnel moves on a different grid and only covers the
+        // active track. Close both ends of each platform around the openings.
+        // All dimensions here are from track centre, positive toward the
+        // platform. Opposing side platforms share the central dividing wall.
+        void Portal(Deck deck,int side,int end)
+        {
+            float x=side*deck.Mid,lip=deck.Half,top=deck.Height;
+            float z=end*(lip+11.95f);
+            const float depth=24.1f;
+            float free=deck.Pair?1.96f:2.16f;
+            float height=Mathf.Min(3.22f,top-.08f);
+            g.Box(x,3.565f,z,free*2+.05f,.25f,depth,0x322f2c,Cement);
+            g.Box(x,-1.224f,z,free*2+.04f,.214f,depth,0x34302b,Cement);
+            g.Box(x-side*1.77f,1.082f,z,.30f,4.81f,depth,0x474139,Cement);
+            if(!deck.Pair || side==1)
+                g.Box(x+side*free,1.082f,z,.32f,4.81f,depth,0x352f2e,Cement);
+            float lintel=top-height+.2f;
+            g.Box(x+side*.2f,height+lintel*.5f,end*lip,free+1.92f,lintel,.51f,0x71665b,Cement);
+            for(int s=-1;s<=1;s+=2)
+            {
+                float wall=x+s*side*(s<0?1.63f:free-.14f);
+                g.Box(wall,height*.5f-.47f,end*lip,.138f,height+1.24f,.43f,0x534c41,Steel);
+                for(int k=0;k<3;k++)
+                    g.Tube(wall-s*side*.061f,.08f+k*.112f,z,depth,.035f,0x353430,Steel,8);
+                for(int k=0;k<5;k++)
+                    g.Box(wall,1.11f,end*(lip+1.6f+4.8f*k),.137f,4.31f,.117f,0x37322d,Steel);
+                float rail=x+s*(deck.Pair?.715f:.534f);
+                g.Box(rail,-.927f,z,.08f,.116f,depth,0x5e5247,Steel);
+            }
+            g.Box(x-side*1.56f,2.37f,end*(lip+2),.036f,.073f,1.23f,0xf3cf81,Lamp);
+        }
+
         void Platform(Deck d)
         {
             var line=network.Line(d.Code);
@@ -321,17 +353,8 @@ namespace Shiosai
                     }
                 }
                 g.Box(0,h*.5f,s*(l-.02f),d.Width,h,.22f,wall,Porcelain);
-                // A short dark throat on the off-side track hides the end of the
-                // model. Keep the active bore open for the passenger train.
-                float trackSide=d.Pair?sign:s;
-                if(!d.Pair || s==sign)
-                {
-                    for(int end=-1;end<=1;end+=2)
-                    {
-                        g.Box(trackSide*d.Mid,3.65f,end*(l+7),3.6f,.31f,14,0x242527,Cement);
-                        g.Box(trackSide*(w+3.37f),1.21f,end*(l+7),.32f,5.1f,14,0x332f2b,Cement);
-                    }
-                }
+                if(!behind)
+                    for(int end=-1;end<=1;end+=2)Portal(d,s,end);
                 g.Box(0,1.1f,s*(l-.155f),1.34f,2.2f,.16f,0x535c58,Steel);
                 g.Box(0,1.63f,s*(l-.245f),.729f,.298f,.045f,White,Backlit);
                 Label(parent,"関係者以外",0,1.63f,s*(l-.28f),.126f,Black,s<0?180:0);

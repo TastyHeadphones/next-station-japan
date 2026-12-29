@@ -44,6 +44,73 @@ async function exercise(){
     by('csv').click();
     ok((await blob.text()).split('\r\n').at(-1).startsWith('24,'),'Short ledger');
     by('reset').click();
+    tab('paid');
+    ok(shows('No paid evidence') && by('eligible0').value==='' && by('reach').value==='','Empty paid cohorts');
+    ok(!shows('Would the next expense') && shows('20,537') && shows('15,436'),'No stage by default and cash thresholds');
+    input('handling',.40);
+    ok(shows('Enter the proposed outlay') && shows('$0.0320'),'Unit handling without invented spending');
+    input('nextCash',4000);
+    ok(shows('1,104') && shows('828') && !shows('Result after spend'),'Prospective outlay only');
+    input('extra0',1000);
+    input('extra1',1000);
+    ok(shows('No paid evidence') && shows('−$375.16') && shows('$833.49') &&
+        shows('104 orders') && shows('Covered'),'Separate gross lift by price');
+    tab('paid');
+    by('csv').click();
+    const stage=await blob.text();
+    ok(stage.includes('Next spend only,fixedCash,4000') &&
+        stage.includes('$9.99 next spend only,incrementalBreakEven,1104') &&
+        stage.includes('$12.99 next spend only,incrementalBreakEven,828'),'Separate next-spend export');
+    input('extra1',1000.1);
+    ok(!by('problem').hidden && by('csv').disabled,'Whole incremental orders only');
+    input('extra1',0);
+    input('handling',-1);
+    ok(!by('problem').hidden && by('csv').disabled,'No negative handling');
+    input('handling',100);
+    ok(shows('No break-even') && shows('−$4,000.00'),'No positive stage contribution');
+    for(const key of ['handling','extra0','extra1','nextCash'])input(key,'');
+    ok(!shows('Would the next expense'),'Removing the stage restores original results');
+    input('reach',25000);
+    ok(shows('No paid evidence') && shows('Short 3,741') && shows('86.41%'),'Budget hurdle without sales data');
+    input('reach','');
+    const values={
+        eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
+        eligible1:1000,unknown1:0,bought1:360,reversed1:10,gross1:4180,returned1:115
+    };
+    input('eligible0',1000);
+    ok(shows('Awaiting both cohorts') && !shows('NaN'),'Incomplete cohort stays partial');
+    for(const [key,value] of Object.entries(values))input(key,value);
+    ok(shows('Descriptive only') && shows('20.00%') && !shows('What if the same rates held?'),'Comparison held');
+    by('comparable').click();
+    input('reach',25000);
+    ok(shows('$12.99 merits a retest') && shows('25,000 eligible wishlisters'),'Conditional price signal');
+    tab('paid');
+    by('csv').click();
+    const report=await blob.text();
+    ok(report.includes('Comparison,status,challenger') && report.includes('$9.99 input,unknown,0') &&
+        !report.includes('Archive Club') && !report.includes('conversion,'),'Separate paid evidence export');
+    input('unknown0',420);
+    ok(shows('No clear difference'),'Unresolved outcomes widen range');
+    input('unknown0',781);
+    ok(!by('problem').hidden && by('csv').disabled && !by('result').innerText,'Outcomes must fit cohort');
+    input('unknown0',0);
+    input('returned0',0);
+    ok(!by('problem').hidden && by('csv').disabled,'Refund mismatch');
+    input('returned0',180);
+    input('reach',-1);
+    ok(!by('problem').hidden && by('csv').disabled,'Invalid reach');
+    input('reach',0);
+    tab('base');
+    input('cash',0);input('time',0);
+    tab('paid');
+    ok(shows('$12.99 merits a retest') && by('reach').value==='0' && shows('Full budget') &&
+        by('result').querySelector('.kpis div:last-child dd').innerText==='$0','Shared costs and persistent evidence');
+    window.confirm=()=>false;
+    by('reset').click();
+    ok(by('eligible0').value==='1000','Cancelled reset preserves evidence');
+    window.confirm=()=>true;
+    by('reset').click();
+    ok(shows('No paid evidence') && !by('comparable').checked,'Reset clears evidence');
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');
     document.documentElement.dataset.result='passed';
     if(window!==parent)parent.postMessage('passed','*');

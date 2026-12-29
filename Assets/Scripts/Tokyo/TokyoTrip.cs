@@ -27,6 +27,24 @@ namespace Shiosai
         public float Time {get;private set;}
         public float Travel {get;private set;}
         public float Speed {get;private set;}
+
+        // Equilibrium deflection of a freely suspended strap. Differentiate
+        // the same half-cosine velocity profile used for train travel. Pitch
+        // reverses under braking. A small lateral roll follows track distance.
+        // Sampling the timetable also works after a seek or a shared late join.
+        public Vector2 StrapAngles
+        {
+            get
+            {
+                if(!Riding || !Moving || Speed<=0)return default;
+                float t=Time-Dwell,run=Run;
+                float phase=Mathf.Clamp01(Mathf.Min(t,run-t)/Ramp);
+                float acceleration=.34f*Mathf.PI*Mathf.Sin(Mathf.PI*phase);
+                float pitch=Mathf.Atan(acceleration/9.81f)*Direction*(t<run*.5f?1:-1);
+                float roll=(.014f*Mathf.Sin(Travel*.297f)+.008f*Mathf.Sin(Travel*.549f))*Mathf.Clamp01(Speed/12);
+                return new(pitch,roll);
+            }
+        }
         public float TrainZ {get;private set;}
         internal const float HubDwell=43;
         public float Dwell => Stop.Name=="新宿" || Stop.Name=="東京" || Stop.Name=="大手町"?HubDwell:31;

@@ -72,13 +72,22 @@ td.positive{color:var(--jade);font-weight:660}
 .key i{width:10px;height:10px;display:inline-block;border-radius:2px;margin-right:5px}
 footer{margin-top:21px;border-top:1px solid #b9c4be;padding-bottom:24px}
 a{color:var(--jade)}
+.guide{margin-top:9px;max-width:65ch}
+.evidence label span{max-width:87%}
+.evidence .match{align-items:flex-start;justify-content:flex-start;line-height:1.5;font-size:13px}
+.evidence .match input{flex:none;margin-top:3px}
+.evidence fieldset p{clear:both;margin:5px 0 10px}
+.decision th,.decision td{white-space:normal}
+.decision td:not(:first-child){overflow-wrap:anywhere}
+.decision th:first-child{width:39%}
 @media(max-width:805px){
  .wrap{padding-inline:16px}main{padding-top:22px}.grid{grid-template-columns:minmax(0,1fr);gap:14px}
  #result{display:contents}#result .summary{grid-row:1}.summary[hidden]{display:none}.grid section .box+.box{margin-top:0}
  .box{padding:16px}.kpis{grid-template-columns:1fr}
  .kpis>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
  .kpis dd{text-align:right;font-size:18px}nav button{font-size:13px;padding:10px 6px}
- nav{gap:3px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}nav button{font-size:12px;padding:9px 2px;text-align:left}.brand{font-size:16px}input{font-size:16px}
+ nav{gap:3px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}nav button{font-size:13px;padding:9px 2px;text-align:left}.brand{font-size:16px}input{font-size:16px}
+ .decision td,.decision th{font-size:12px}
 }
 </style>
 </head>
@@ -87,14 +96,14 @@ a{color:var(--jade)}
 <div class="wrap"><main>
 <div class="spread"><div><h1>What pays for the game?</h1><p>Illustrative assumptions. Enter your own costs and store data. All calculations stay in this tab.</p></div>
 <div class="buttons"><button id="reset">Reset all</button><button id="csv">Export CSV ↓</button></div></div>
-<nav aria-label="Business model"><button data-page="base" aria-pressed="true">Base game</button><button data-page="pack" aria-pressed="false">Supporter Pack</button><button data-page="club" aria-pressed="false">Archive Club</button></nav>
+<nav aria-label="Business model"><button data-page="base" aria-pressed="true">Base game</button><button data-page="paid" aria-pressed="false">Paid evidence</button><button data-page="pack" aria-pressed="false">Supporter Pack</button><button data-page="club" aria-pressed="false">Archive Club</button></nav>
 <div id="problem" role="alert" hidden></div>
 <div class="grid">
 <aside class="box" id="controls"></aside>
 <section id="result" aria-label="Model output" aria-live="polite" aria-atomic="true"></section>
 </div>
 <footer><p>Planning model in USD before income tax, withholding, finance costs and publisher splits. Store share is an editable assumption. Confirm against your agreement. Optional products are separate experiments and never subsidize the base case here. Values are rounded for display. Averages can generate fractions of expected orders.</p>
-<p><a href="../Docs/Commercial.md">Read the commercial plan and sources</a> · No purchase, renewal or data collection occurs on this page.</p></footer>
+<p><a href="../Docs/Commercial.md">Read the commercial plan and sources</a> · <a href="../Docs/PriceDecision.md">How to compare paid cohorts</a> · No purchase, renewal or data collection occurs on this page.</p></footer>
 <noscript>Enable JavaScript to calculate offline scenarios.</noscript>
 </main></div>
 <script id="model">
@@ -170,6 +179,126 @@ function base(p){
         cashBreakEven:needed(p.cash,contribution),goal:needed(cost+p.target,contribution),
         reversedOrders:p.orders*p.returns/100,refund:p.orders*paid*refunded,tax:p.orders*collected*p.tax/100,
         store:p.orders*afterTax*(1-p.share/100)};
+}
+// Paid cohorts never inherit order, wishlist or conversion examples. Count
+// each eligible account once, including those with unknown outcomes.
+const paidFields=[
+    ['eligible','Eligible wishlisters',1],['unknown','Unresolved outcomes',0],
+    ['bought','Confirmed orders',0],['reversed','Fully reversed orders',0],
+    ['gross','Checkout total ($)',0,.01],['returned','Returned total ($)',0,.01]
+];
+function score(success,n){
+    // Two independent 97.5% Wilson intervals for one planned comparison.
+    const z=2.2414027276, p=success/n, a=z*z/n;
+    const half=z*Math.sqrt(p*(1-p)/n+a/(4*n));
+    return [success===0?0:(p+a/2-half)/(1+a),success===n?1:(p+a/2+half)/(1+a)];
+}
+function paidArm(p,x,i){
+    const price=i?12.99:9.99, model=base({...p,price});
+    const v=paidFields.map(([key])=>x[key+i]);
+    const [n,unknown,bought,reversed,gross,returned]=v;
+    const arm={price,margin:model.contribution,cashBreakEven:model.cashBreakEven,breakEven:model.breakEven,goal:model.goal};
+    // Pre-sale stress test. No assumed conversion rate or inferred sales.
+    if(x.reach!=null){
+        const minimum=orders=>orders===0?0:orders===null||!x.reach||orders>x.reach?null:orders/x.reach;
+        const missing=orders=>orders===null?null:Math.max(0,orders-x.reach);
+        arm.minimumRate=minimum(model.breakEven);
+        arm.goalRate=minimum(model.goal);
+        arm.outsideMinimum=missing(model.breakEven);
+        arm.outsideGoalMinimum=missing(model.goal);
+    }
+    if(v.every(a=>a==null))return {...arm,state:'empty'};
+    if(v.some(a=>a==null))return {...arm,state:'incomplete'};
+    const error=reason=>({...arm,state:'invalid',reason});
+    if(v.some((a,j)=>!Number.isFinite(a)||a<paidFields[j][2]||
+        (j<4?!Number.isSafeInteger(a)||a>1e8:a>1e11||Math.abs(a-Math.round(a*100)/100)>.00001)))
+        return error('Use whole counts and nonnegative USD amounts to the cent.');
+    if(bought+unknown>n)return error('Orders plus unresolved outcomes exceed eligible wishlisters.');
+    if(reversed>bought)return error('More reversals than confirmed orders.');
+    const kept=bought-reversed;
+    if((bought>0)!==(gross>0) || (reversed>0)!==(returned>0) || returned>gross ||
+        (kept>0)!==(gross>returned))return error('Reconcile dollars with orders and full reversals.');
+    const net=(gross-returned)*(1-p.tax/100)*p.share/100-kept*p.support;
+    const perKept=kept?net/kept:null;
+    const low=score(kept,n)[0],high=score(kept+unknown,n)[1];
+    const left=value=>needed(Math.max(0,model.cost-value),model.contribution);
+    const observed={...arm,state:'complete',kept,net,perKept,confirmed:net/n,
+        orderRate:bought/n,keptRate:kept/n,low,high,outside:left(net)};
+    // Without a retained buyer there is no price/mix estimate. Do not
+    // substitute illustrative unit economics to infer a winning price.
+    if(!kept)return observed;
+    const floor=Math.min(low*perKept,high*perKept),ceiling=Math.max(low*perKept,high*perKept);
+    const range={...observed,floor,ceiling};
+    if(x.reach==null)return range;
+    const conservative=x.reach*floor,optimistic=x.reach*ceiling;
+    return {...range,shortfallLow:left(optimistic),shortfallHigh:left(conservative),
+        surplusLow:conservative-model.cost,surplusHigh:optimistic-model.cost};
+}
+// Standalone cash decision. A proposed campaign must pay for itself with
+// additional orders only. Neither prior receipts nor sunk costs enter here.
+function nextSpend(p,x,arms){
+    const cash=x.nextCash??null, handling=x.handling??0;
+    if([cash,x.handling,x.extra0,x.extra1].every(v=>v==null))return null;
+    if([cash,handling].some(v=>v!=null&&(!Number.isFinite(v)||v<0||v>1e11||
+        Math.abs(v-Math.round(v*100)/100)>.00001))||
+        [x.extra0,x.extra1].some(v=>v!=null&&(!Number.isSafeInteger(v)||v<0||v>1e8)))
+        return {error:'Enter nonnegative costs to the cent and whole incremental orders.'};
+    // The base contribution already deducts reversed dollars and charges
+    // support only for retained copies. Handling follows units, not dollars.
+    const costPerOrder=handling*p.returns/100;
+    const offers=arms.map((arm,i)=>{
+        const margin=arm.margin-costPerOrder, extra=x['extra'+i]??null;
+        const threshold=cash==null||margin<=0?null:needed(cash,margin);
+        const result=extra==null||cash==null?null:extra*margin-cash;
+        const gap=threshold==null||extra==null?null:Math.max(0,threshold-extra);
+        return {price:arm.price,margin,threshold,extra,result,gap};
+    });
+    return {cash,handling,costPerOrder,offers};
+}
+function paidStudy(p,x={}){
+    const arms=[paidArm(p,x,0),paidArm(p,x,1)];
+    const stage=nextSpend(p,x,arms);
+    const [a,b]=arms;
+    const parity=a.margin>0 && b.margin>0?a.margin/b.margin:null;
+    const decision=stage?.error||arms.some(v=>v.state==='invalid')?'invalid':
+        arms.every(v=>v.state==='empty')?'empty':
+        arms.some(v=>v.state!=='complete')?'incomplete':
+        !x.comparable?'descriptive':
+        arms.some(v=>!(v.perKept>0))?'insufficient':
+        a.floor>b.ceiling?'baseline':b.floor>a.ceiling?'challenger':'overlap';
+    return {arms,decision,parity,stage};
+}
+function paidRows(p,x){
+    const {arms,decision,parity,stage}=paidStudy(p,x);
+    if(stage?.error)throw Error(stage.error);
+    if(decision==='invalid')throw Error('Reconcile paid cohorts first.');
+    // Independent export so a measured cohort is never mixed with the
+    // illustrative order, survey or subscription assumptions.
+    const rows=[['Paid evidence USD','Metric','Value'],['Comparison','status',decision],
+        ['Comparison','comparable',Number(!!x.comparable)],['Scenario','futureReach',x.reach??''],
+        ['Scenario','volumeParityRatio',parity??'Unavailable']];
+    for(const key of ['cash','time','target','tax','share','support','regional','discount','returns'])
+        rows.push(['Scenario',key,p[key]]);
+    rows.push(['Scenario','refundValue',refundRate(p)]);
+    if(stage){
+        rows.push(['Next spend only','fixedCash',stage.cash??''],
+            ['Next spend only','handlingPerReversal',stage.handling],
+            ['Next spend only','handlingPerGrossOrder',stage.costPerOrder]);
+        for(const v of stage.offers){
+            const section='$'+v.price+' next spend only';
+            rows.push([section,'marginAfterHandling',v.margin],
+                [section,'incrementalBreakEven',v.threshold??(stage.cash==null?'':'Unreachable')],
+                [section,'extraGrossOrders',v.extra??''],[section,'incrementalResult',v.result??''],
+                [section,'missingGrossOrders',v.gap??'']);
+        }
+    }
+    arms.forEach((arm,i)=>{
+        const group='$'+arm.price;
+        for(const [key] of paidFields)rows.push([group+' input',key,x[key+i]??'']);
+        for(const [key,val] of Object.entries(arm))
+            rows.push([group+' calculation',key,val??'Unavailable']);
+    });
+    return rows;
 }
 function pack(p){
     const orders=base(p).owners*p.attach/100;
@@ -274,7 +403,25 @@ const pc=n=>format(n,1)+'%';
 const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
 const amount=(n,d=0)=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n,d)+'</span>';
 const sections={base:['game','shared','costs','demand'],pack:['extra','shared','game'],club:['club','clubCost','shared','game']};
-let p=defaults(),page='base';
+let p=defaults(),page=globalThis.location?.hash==='#paid'?'paid':'base',paidInputs={};
+function paidControls(){
+    const field=(id,label,min,step=1)=>'<label><span>'+label+'</span><input type="number" id="'+id+
+        '" min="'+min+'" step="'+step+'" max="'+(step===1?1e8:1e11)+'" value="'+(paidInputs[id]??'')+'"></label>';
+    return '<fieldset><legend>Audience stress test</legend>'+field('reach','Future wishlisters',0)+
+        '<p>Optional. Try a separate audience size even before any sales. Edit costs and store assumptions in Base game.</p></fieldset>'+
+        '<fieldset><legend>Next spend · optional</legend>'+
+        field('nextCash','Proposed cash outlay ($)',0,.01)+field('handling','Handling per reversal ($)',0,.01)+
+        '<p>Only new costs for this stage. Blank handling means $0. Exclude sunk costs, owner time and expenses already counted in the base budget.</p>'+
+        field('extra0','Extra orders at $9.99',0)+field('extra1','Extra orders at $12.99',0)+
+        '<p>Optional gross sales above what you would expect without this spend. Use a separate estimate at each price.</p></fieldset>'+
+        [9.99,12.99].map((price,i)=>
+        '<fieldset><legend>$'+price+(i?' · Challenger':' · Baseline')+'</legend>'+
+        '<p>One 30-day group. Enter zeros explicitly.</p>'+
+        paidFields.map(([key,label,min,step])=>field(key+i,label,min,step)).join('')+'</fieldset>').join('')+
+        '<fieldset><legend>Comparison</legend><label class="match"><input id="comparable" type="checkbox"'+
+        (paidInputs.comparable?' checked':'')+'><span>Independent groups with comparable markets, exposure, timing and refund follow-up. The comparison was planned in advance.</span></label>'+
+        '<p>Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
+}
 function controls(){
     const notes={
         game:'Reversed orders reduce the owner count. Refunded sales are the share of gross dollars returned. Unlink the rates when refunded orders had a different average price.',
@@ -285,7 +432,8 @@ function controls(){
         club:'All starts occur evenly across the first 12 months. No further signups in year 2. Loss is a haircut to collections after churn. Avoid counting failures twice.',
         clubCost:'Include billing service, content production, curation, customer support, regional review and taxes paid by the studio where relevant.'
     };
-    el('controls').innerHTML=sections[page].map(g=>{
+    el('controls').classList.toggle('evidence',page==='paid');
+    el('controls').innerHTML=page==='paid'?paidControls():sections[page].map(g=>{
         const [title,fields]=groups[g];
         return '<fieldset><legend>'+title+'</legend>'+fields.map(([k,label,,min,max,step])=>{
             const refund=k==='refundValue', linked=refund && p.refundValue==null;
@@ -336,6 +484,86 @@ function core(a){
         table(['Orders','Studio receipts','Surplus'],[3000,10000,30000].map(orders=>{
             const s=base({...p,orders});return [format(orders),money(s.receipts),amount(s.surplus)];
         })));
+}
+function spendPanel(stage,grid){
+    if(!stage)return '';
+    const pair=(label,fn)=>[label,...stage.offers.map(fn)];
+    const rows=[pair('Per extra gross order',v=>amount(v.margin,4)),
+        pair('Extra orders to cover spend',v=>stage.cash==null?'—':qty(v.threshold))];
+    if(stage.offers.some(v=>v.extra!=null)){
+        rows.push(pair('Assumed extra orders',v=>v.extra==null?'—':format(v.extra)),
+            pair('Result after spend',v=>v.result==null?'—':amount(v.result,2)),
+            pair('Still needed',v=>v.gap==null?'—':v.gap?format(v.gap)+' orders':'Covered'));
+    }
+    return panel('Would the next expense pay for itself?',
+        '<p>'+(stage.cash==null?'Enter the proposed outlay to calculate the threshold.':
+        'Recover '+money(stage.cash,2)+' in new cash from incremental sales alone.')+
+        ' This comparison excludes the existing launch budget, owner time and past purchases.</p>'+
+        grid(rows)+
+        '<p class="small">Each kept copy incurs '+money(p.support,2)+' in support. At '+pc(p.returns)+
+        ' unit reversals, '+money(stage.handling,2)+' in extra handling per reversal costs '+money(stage.costPerOrder,4)+
+        ' per gross order. The refunded sales deduction is already included.</p>'+
+        '<p class="obligations">Treat extra orders as a hypothesis until you can show a lift against a comparable unexposed group. This separate calculation changes no cohort or project totals.</p>');
+}
+function paidView(){
+    const {arms,decision,parity,stage}=paidStudy(p,paidInputs);
+    const outcomes={
+        empty:['No paid evidence','Enter a future audience size to see what it would take to cover costs. Leave unavailable sales data blank.'],
+        incomplete:['Awaiting both cohorts','A complete cohort can show its own costs. A price comparison needs both.'],
+        descriptive:['Descriptive only','These groups have not been confirmed as comparable. Differences may reflect who saw each offer.'],
+        insufficient:['No positive comparison','Both groups need a retained buyer and positive contribution per kept copy.'],
+        overlap:['No clear difference','The ranges overlap. Keep spending capped and review the sample before acting.'],
+        baseline:['$9.99 merits a retest','The baseline leads under these assumptions. Replicate before setting a price.'],
+        challenger:['$12.99 merits a retest','The challenger leads under these assumptions. Replicate before setting a price.']
+    };
+    const [title,note]=outcomes[decision];
+    const pct=x=>format(x*100,2)+'%';
+    const status=v=>({empty:'No data',incomplete:'Partial',complete:'Ready'})[v.state];
+    const row=(label,fn)=>[label,...arms.map((arm,i)=>arm.state==='complete'?fn(arm,i):'—')];
+    const range=(low,high,fn)=>fn(low)+' – '+fn(high);
+    const unit=x=>money(x,4);
+    const grid=rows=>'<div class="decision">'+table(['Metric','$9.99','$12.99'],rows)+'</div>';
+    const compare=arms.some(v=>v.state==='complete');
+    const priceInfo=parity===null?'Both model margins must be positive to compare volumes.':
+        'With this mix, $12.99 needs <strong>'+pct(parity)+'</strong> of the $9.99 gross order volume to match contribution.';
+    const hurdle=(v,rate,missing)=>v[missing]==null?'No break-even':v[missing]>0?
+        'Short '+format(v[missing]):pct(v[rate]);
+    return summary('Paid evidence · 30-day window',title,note,[
+        ['$9.99 cohort',status(arms[0])],['$12.99 cohort',status(arms[1])],['Full budget',money(p.cash+p.time)]])+
+        spendPanel(stage,grid)+
+        (compare?panel('What the sample covers',
+        '<p>Purchases by eligible wishlisters within 30 days. Only settled orders count. Each price is evaluated separately against the full budget.</p>'+
+        grid([row('Gross purchase rate',v=>pct(v.orderRate)),row('Kept copies',v=>format(v.kept)),
+            row('Kept share of eligible',v=>pct(v.keptRate)),row('Contribution per kept copy',v=>v.perKept===null?'Unknown':money(v.perKept,2)),
+            row('Confirmed contribution',v=>amount(v.net,2)),row('Other orders needed',v=>qty(v.outside))])+
+        '<p class="small">Confirmed contribution uses observed dollars after refunds, then applies the shared tax, studio share and support costs. Other gross orders use the base model at each list price. No second refund deduction on observed dollars.</p>')+
+        panel('Contribution per eligible wishlister',
+        '<p>Compare the value generated by equal audiences. This accounts for both conversion and the money left after reversals.</p>'+
+        grid([row('Confirmed',v=>unit(v.confirmed)),row('Kept rate range',v=>range(v.low,v.high,pct)),
+            row('Low estimate',v=>v.floor==null?'Unknown':unit(v.floor)),
+            row('High estimate',v=>v.ceiling==null?'Unknown':unit(v.ceiling))])+
+        '<p class="small">Two 97.5% Wilson intervals give roughly 95% joint coverage for a planned comparison. Unresolved cases count as lost at one end and kept at the other. The observed dollar mix per kept copy is fixed. Selection bias, promotions and future changes in that mix are outside the range.</p>'):'')+
+        (paidInputs.reach!=null && compare?panel('What if the same rates held?',
+        '<p>A separate group of '+format(paidInputs.reach)+' eligible wishlisters at either price. Each scenario starts at zero sales.</p>'+
+        grid([row('Low result after budget',v=>v.surplusLow==null?'Unknown':amount(v.surplusLow)),
+            row('High result after budget',v=>v.surplusHigh==null?'Unknown':amount(v.surplusHigh)),
+            row('Other orders at low result',v=>v.floor==null?'Unknown':qty(v.shortfallHigh)),
+            row('Other orders at high result',v=>v.ceiling==null?'Unknown':qty(v.shortfallLow))])+
+        '<p class="small">These are conditional scenarios. The extra orders needed must come from outside this 30-day group. Reach and purchases are unverified.</p>'):'')+
+        (paidInputs.reach!=null?panel('Could this audience cover the budget alone?',
+        '<p>Minimum 30-day gross purchase rate among '+format(paidInputs.reach)+' future wishlisters, using base game assumptions at each price. No observed orders or extra sales are included.</p>'+
+        grid([['To cover costs',...arms.map(v=>hurdle(v,'minimumRate','outsideMinimum'))],
+            ['For '+money(p.target)+' surplus',...arms.map(v=>hurdle(v,'goalRate','outsideGoalMinimum'))]])+
+        '<p class="small">“Short” counts additional gross orders needed even if everyone bought once. These thresholds say nothing about likely buyer behavior.</p>'):'')+
+        panel('Which counts belong here?',
+        '<p>Use two non-overlapping groups of existing wishlisters with verified, same-window paid outcomes. Include everyone eligible at the start. Unresolved means the purchase or refund outcome is still unknown. Exclude unresolved transactions from confirmed counts and dollars.</p>'+
+        '<p class="guide">Include fully reversed purchases in confirmed orders and checkout dollars. Use total USD before tax removal and the corresponding returned dollars. Exclude partial refunds and mixed products from this analysis by choosing a clean cohort.</p>'+
+        '<p class="obligations">A wishlist, demo completion or survey answer cannot count as a sale. Leave the form empty if you cannot match outcomes to one group. <a href="../Docs/PriceDecision.md">Read the evidence rules</a>.</p>')+
+        panel('Base game assumptions', '<p>'+priceInfo+'</p>'+
+        grid([['Per additional order',...arms.map(v=>money(v.margin,4))],
+            ['Cash costs · gross orders',...arms.map(v=>qty(v.cashBreakEven))],
+            ['Including owner time · gross orders',...arms.map(v=>qty(v.breakEven))]])+
+        '<p class="small">Both groups use '+pc(p.tax)+' tax, '+pc(p.share)+' studio share and '+money(p.support,2)+' support per kept copy. Additional orders assume '+pc(p.regional)+' regional pricing, '+pc(p.discount)+' discount, '+pc(p.returns)+' unit reversals and '+pc(refundRate(p))+' refunded sales. Change these examples in Base game. Export CSV here saves only this comparison and its assumptions.</p>');
 }
 function supporter(a){
     const d=pack(p);
@@ -397,6 +625,23 @@ function recurring(a){
         }))+'<p class="small">This scenario excludes any impact on base-game reviews, sales and other DLC. A positive result alone does not justify recurring billing.</p>');
 }
 function draw(){
+    if(page==='paid'){
+        const inputs=el('controls');
+        const invalid=inputs.querySelector('input:invalid');
+        inputs.querySelectorAll('input[type=number]').forEach(node=>
+            paidInputs[node.id]=node.value===''?null:node.valueAsNumber);
+        paidInputs.comparable=el('comparable').checked;
+        const study=paidStudy(p,paidInputs);
+        const bad=study.stage?.error||study.arms.find(a=>a.state==='invalid');
+        el('problem').hidden=!invalid&&!bad;
+        el('csv').disabled=!!invalid||!!bad;
+        if(invalid||bad){
+            el('problem').textContent=invalid?'Check '+invalid.parentElement.textContent+'. '+invalid.validationMessage:
+                study.stage?.error||money(bad.price,2)+' group. '+bad.reason;
+            el('result').innerHTML='';
+        }else el('result').innerHTML=paidView();
+        return;
+    }
     const linked=el('linkRefunds').checked;
     el('refundValue').disabled=linked;
     if(linked)el('refundValue').value=el('returns').value;
@@ -412,10 +657,10 @@ function draw(){
     el('result').innerHTML=({base:core,pack:supporter,club:recurring})[page](base(p));
 }
 function csv(){
-    const rows=csvRows(p);
+    const rows=page==='paid'?paidRows(p,paidInputs):csvRows(p);
     const file=new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(file);a.download='next-station-scenario.csv';
+    a.href=URL.createObjectURL(file);a.download=page==='paid'?'next-station-paid-evidence.csv':'next-station-scenario.csv';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 el('controls').addEventListener('input',draw);
@@ -423,7 +668,11 @@ document.querySelectorAll('nav button').forEach(button=>button.addEventListener(
     if(el('controls').querySelector('input:invalid')){el('controls').querySelector('input:invalid').reportValidity();return}
     page=button.dataset.page;controls();
 }));
-el('reset').addEventListener('click',()=>{p=defaults();controls()});
+el('reset').addEventListener('click',()=>{
+    if(Object.values(paidInputs).some(v=>v!=null && v!==false) &&
+        !confirm('Clear paid cohort entries and reset all assumptions? Export first to keep a copy.'))return;
+    p=defaults();paidInputs={};controls();
+});
 el('csv').addEventListener('click',csv);
 controls();
 </script>

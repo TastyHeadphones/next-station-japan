@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.5.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.7 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-[Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
+[Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
 ## What a player would buy
 
@@ -17,6 +17,23 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Price and spending review for 0.5.7
+
+agy and Claude worked separately from the same text brief. Neither played the game, saw sales data or verified a distribution contract. The brief and responses are in `Builds/FocusTest/Reviews/`. Both favour one purchase. agy recommends dropping the subscription permanently. Claude recommends leaving it disabled. Keep both Archive Club designs out of sale and leave the current demo intact for the first comparison. Claude’s concern that eight guided trips may satisfy players is a reason to measure repeat play and the value of the additional routes.
+
+Both checked the arithmetic for the illustrative $105,100 total, including $30,000 of owner time. The example retains 80% of the US price after regional mix and 85% after promotions. It assumes 8% full reversals at equal order values, 8% tax removal on kept sales, a 70% studio share and $0.40 support per retained order. These are inputs for sensitivity testing. The results give the gross orders required to cover each budget.
+
+| Example | $9.99 | $12.99 |
+| --- | ---: | ---: |
+| $75,100 cash only | 20,537 | 15,436 |
+| $105,100 with owner time | 28,741 | 21,602 |
+| Claude’s downside, 70% left after promotions, with owner time | 35,669 | 26,663 |
+| agy’s downside, 70% regional and 75% after promotions, with owner time | 38,366 | 28,618 |
+
+The higher price has to keep about 75.16% of the lower price’s volume for equal contribution under the baseline. Neither reviewer measured that retention. Both highlighted the risk that one friend will decline to buy or fail to join. Observe [consenting pairs](Companions.md#observer-protocol) on a real private Playtest before spending on acquisition. Record individual access, completed invitations, journeys and return sessions. Keep wishlist activity separate from sales.
+
+Use [Paid evidence](PriceDecision.md) to decide what incremental spending could recover. Include support on reversed orders, keep sunk costs separate and leave unavailable cohorts blank. Even a promising comparison warrants a repeat with new observations. None of the example figures establishes demand.
 
 ### Passenger and offer review for 0.5.6
 

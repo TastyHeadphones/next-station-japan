@@ -213,7 +213,8 @@ namespace Shiosai
     // the passenger's newer session.
     public sealed class SteamLobbyFlow
     {
-        public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online }
+        public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online, WaitingOwner }
+        public enum Readiness { Waiting, Ready, Unavailable, Timeout }
         public Stage State {get;private set;}
         public int Generation {get;private set;}
         public bool Pending => State!=Stage.Idle && State!=Stage.Online;
@@ -247,16 +248,72 @@ namespace Shiosai
             Generation++;
             State=stage;
             if(stage==Stage.Idle || stage==Stage.Online)Retries=0;
+            if(stage is not (Stage.WaitingOwner or Stage.Connecting))
+            {
+                firstLobby=null;
+                firstOwner=previousOwner=0;
+            }
             Deadline=now+(stage switch {
                 Stage.Connecting=>28,
                 Stage.Browsing=>22,
                 Stage.Recovering=>Retries==1?2:5,
+                Stage.WaitingOwner=>0,
                 _=>16
             });
             return Generation;
         }
 
-        double ownerDeadline;
+        // A newly joined lobby may already be electing a replacement. This
+        // passenger is still solo until Welcome, so do not use Recovering or
+        // its shared clock and retry budget. Only one handoff is allowed.
+        IRideDirectory firstLobby;
+        ulong firstOwner,previousOwner;
+        double ownerDeadline,electionDeadline;
+
+        public bool AwaitFirstOwner(IRideDirectory directory,double now)
+        {
+            if(directory==null || !double.IsFinite(now))return false;
+            if(State==Stage.Joining)firstLobby=directory;
+            else if(State==Stage.Connecting && directory==firstLobby && firstOwner!=0 && previousOwner==0)
+            {
+                // Disconnect can arrive before Steam's new owner callback.
+                // Never retry a refusal from the same host.
+                previousOwner=firstOwner;
+                electionDeadline=now+2;
+            }
+            else return false;
+            Enter(Stage.WaitingOwner,now);
+            ownerDeadline=now+12;
+            return true;
+        }
+
+        public Readiness FirstOwner(IRideDirectory directory,double now,bool transportIdle,
+            Func<ulong,bool> denied,out ulong owner)
+        {
+            owner=0;
+            if(State!=Stage.WaitingOwner || firstLobby==null || directory!=firstLobby || !double.IsFinite(now))
+                return Readiness.Unavailable;
+            if(now>=ownerDeadline)return Readiness.Timeout;
+            if(!Due(now))return Readiness.Waiting;
+            ulong current=directory.Owner,self=directory.Self;
+            if(self==0 || !directory.Contains(self) || current==self || current!=0 && denied(current))
+                return Readiness.Unavailable;
+            if(current!=0 && directory.Contains(current))
+            {
+                if(current==previousOwner)
+                {
+                    if(now>=electionDeadline)return Readiness.Unavailable;
+                }
+                else if(transportIdle && directory.Ready(current))
+                {
+                    firstOwner=owner=current;
+                    return Readiness.Ready;
+                }
+            }
+            Deadline=Math.Min(ownerDeadline,now+.25);
+            return Readiness.Waiting;
+        }
+
         public bool WaitForOwner(double now)
         {
             if(!Due(now) || State!=Stage.Recovering || now>=ownerDeadline)return false;

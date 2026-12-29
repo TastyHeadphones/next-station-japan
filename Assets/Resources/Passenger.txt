@@ -151,6 +151,8 @@ getOffNext|Let's get off next stop.|下一站下车吧。|Выйдем на сл
 thanks|Thank you!|谢谢！|Спасибо!|¡Gracias!|Valeu!|Danke!|Merci !|ありがとう！|Dziękuję!|고마워요!
 goodbye|See you later!|回头见！|До встречи!|¡Hasta luego!|Até mais!|Bis später!|À bientôt !|またね！|Do zobaczenia!|다음에 봐요!
 fieldOfView|Field of view|视野角度|Угол обзора|Campo de visión|Campo de visão|Sichtfeld|Champ de vision|視野角|Pole widzenia|시야각
+focusDistance|Focus distance|对焦距离|Дистанция фокуса|Distancia de enfoque|Distância de foco|Fokusentfernung|Mise au point|ピントの距離|Odległość ostrzenia|초점 거리
+aperture|Aperture|光圈|Диафрагма|Apertura|Abertura|Blende|Ouverture|絞り|Przysłona|조리개
 cameraMotion|Camera sway|镜头晃动|Качание камеры|Balanceo de cámara|Balanço da câmera|Kamerawackeln|Balancement|カメラの揺れ|Kołysanie kamery|카메라 흔들림
 exposure|Exposure|曝光|Экспозиция|Exposición|Exposição|Belichtung|Exposition|露出|Ekspozycja|노출
 reconnecting|Reconnecting to the group…|正在重新连接团队…|Возвращаемся в группу…|Reconectando con el grupo…|Reconectando ao grupo…|Gruppe wird wieder verbunden…|Reconnexion au groupe…|グループに再接続中…|Ponowne łączenie z grupą…|그룹에 다시 연결하는 중…

@@ -15,6 +15,12 @@ namespace Shiosai
         public int angleStep,motionReduction,exposureStep,film,grain;
         // Older saves omit crowd. Zero keeps normal foot traffic at the station.
         public int crowd;
+        // Optical focus is optional. Zero keeps old saves sharp at every distance.
+        public int focus,aperture;
+        public static readonly float[] Distances={0,.45f,.6f,.8f,1,1.2f,1.5f,1.8f,2,2.5f,3,4,6,10,20,50};
+        public static readonly float[] FStops={1.8f,2.8f,4,5.6f,8,11};
+        public float FocusMetres=>Distances[focus];
+        public float FStop=>FStops[aperture];
         public int CrowdLimit=>crowd switch {-2=>0,-1=>12,1=>36,_=>24};
         public int FieldOfView=>66+angleStep*4;
         public float Motion=>1-motionReduction*.5f;
@@ -41,6 +47,8 @@ namespace Shiosai
             result.film=film;
             result.grain=grain;
             result.crowd=crowd;
+            result.focus=focus;
+            result.aperture=aperture;
             return result;
         }
 
@@ -49,7 +57,8 @@ namespace Shiosai
             aa is >=0 and <=4 && shadow is >=0 and <=3 && reflections is >=0 and <=3 &&
             frameRate>=0 && frameRate<Rates.Length && angleStep is >=-4 and <=5 &&
             motionReduction is >=0 and <=2 && exposureStep is >=-8 and <=8 &&
-            film is >=0 and <=3 && grain is >=0 and <=2 && crowd is >=-2 and <=1;
+            film is >=0 and <=3 && grain is >=0 and <=2 && crowd is >=-2 and <=1 &&
+            focus>=0 && focus<Distances.Length && aperture>=0 && aperture<FStops.Length;
 
         public static VideoSettings Decode(string data)
         {

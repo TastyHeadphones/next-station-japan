@@ -1,0 +1,63 @@
+# What would make $12.99 worth testing?
+
+Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts blank until you can verify paid outcomes.** The game has no supplied sales history. Both prices are proposals for a one-time base purchase. This worksheet cannot establish a launch date, a profitable audience or an approved Steam price.
+
+## Before a sale
+
+1. In **Base game**, replace the example cash budget, owner time, regional mix, discount, tax, studio share, support and refund assumptions. Use the same USD basis throughout. The other tabs retain their separate example inputs.
+2. Return to **Paid evidence**. The bottom panel compares contribution per additional gross order. Divide the $9.99 contribution by the $12.99 contribution to get the share of volume that the higher price must retain. Under the original examples the threshold is about 75.16%. The model uses unrounded margins throughout. If either price loses money per order, revise costs or scope first.
+3. Enter an audience size under **Future wishlisters**. The stress test divides the required gross orders for break-even or your surplus goal by that audience size. If the required conversion exceeds 100%, it shows the minimum number of other orders needed even if every wishlister bought once. No purchase rate is assumed.
+4. Use [Playtest](../Tools/Playtest.html) for hypothetical intent, demo results and launch wishlist scenarios. Keep its prespecified comparison intact. Neither that study, store visits, clicks, wishlists nor a reviewer recommendation supplies paid orders.
+
+## Would the next expense pay for itself?
+
+Use **Next spend** in [Paid evidence](../Tools/Revenue.html#paid) to test one optional expense at a time. Separate this decision from recovering the full game budget. Cash already spent cannot be recovered by cancelling the proposal. Owner time remains part of the full economic test. Exclude both from the proposed cash outlay. If an expense is already in the launch budget, isolate it first and count it once in any later project forecast.
+
+1. Enter the proposed additional cash, such as the cost of one campaign. Leave the field blank to withhold a threshold. An explicit zero is a costless proposal.
+2. Enter only additional support or processing cost per fully reversed order. Blank means zero. The calculation already deducts refunded dollars and support on kept copies. It multiplies handling by the percentage of **units** reversed, even when returned dollars follow a different rate. These extra handling costs apply only to new orders in the proposed stage.
+3. Divide the proposed outlay by the resulting contribution per gross order and round up. A nonpositive contribution cannot fund new spending. The panel compares $9.99 and $12.99 separately. Neither price inherits any orders from the game budget, past buyers or the wishlist stress test.
+4. Optionally enter incremental gross orders at each price. Estimate the difference from a comparable unexposed group over the same period. Exclude people likely to buy anyway. The result is incremental contribution less the proposed expense. “Covered” applies only to the entered scenario. Hold spending if incremental demand lacks support or a credible downside would erase the margin. Verify invitations and group access on real Steam accounts before funding a multiplayer campaign.
+
+**Worked sensitivity checks.** These inputs illustrate the two independent reviews of 0.5.7. The table keeps the original 8% reversal rate, 8% included tax, 70% studio share and $0.40 support per kept copy. Each price column gives whole gross orders rounded up using full precision.
+
+| Cash or cost decision | Regional price | Discount | $9.99 | $12.99 |
+| --- | ---: | ---: | ---: | ---: |
+| Existing cash budget of $75,100 | 80% | 15% | 20,537 | 15,436 |
+| Full $105,100 including owner time | 80% | 15% | 28,741 | 21,602 |
+| Full budget under agy’s regional and promotion stress | 70% | 25% | 38,366 | 28,618 |
+| Full budget under Claude’s promotion stress | 80% | 30% | 35,669 | 26,663 |
+| Proposed $4,000 alone, zero extra handling | 80% | 15% | 1,094 | 823 |
+| Proposed $4,000 alone, $0.40 per reversal | 80% | 15% | 1,104 | 828 |
+
+Both reviewers’ published whole-order thresholds reproduce. The $12.99 result for Claude’s discount stress and the two $4,000 examples are additional calculations. The original coefficient before support is 0.4028864 times list price. Using the rounded 0.40289 can shift a whole-order threshold. In the last example handling adds $0.032 per gross order, leaving $3.624835136 or $4.833494336. Use the separate **Next spend only** rows in the paid CSV to review the inputs and results. These scenarios never modify observed or whole-project results.
+
+## When a cohort is knowable
+
+Identify one group of eligible existing wishlisters at the start of a defined offer. Count each person once. Measure purchases in the following 30 days, then allow a consistent follow-up period to reconcile refunds and chargebacks. Record the reporting window, offer, audience definition and evidence source separately. Use aggregate counts here. Do not enter account IDs or customer details.
+
+Use only reports with the **same cohort, product, currency basis and time window**. Never divide all base-game sales by wishlist additions. Never use net wishlist changes as the starting audience. If only one offer has attributable sales, enter that group alone. If the store cannot identify refunds and dollars for those buyers, keep the affected fields blank. A total store refund rate cannot fill that gap.
+
+| Field | Include |
+| --- | --- |
+| Eligible wishlisters | Everyone eligible at the start, including people who bought nothing and anyone lost to follow-up. |
+| Unresolved outcomes | Eligible people whose purchase or final refund outcome remains unknown. Keep their transactions out of all four fields below. |
+| Confirmed orders | Unique, settled purchasers during the 30-day window, including fully reversed orders. |
+| Fully reversed orders | Confirmed orders fully refunded or charged back by the common cutoff. |
+| Checkout total | USD collected at checkout for confirmed orders before reversals, tax removal and store share. Use the actual amount paid after discounts. |
+| Returned total | Corresponding gross USD reversed on those same orders using the same exchange-rate basis. |
+
+Enter zero only when verified. The worksheet models one paid copy per eligible person and full reversals. Bundles, gifts, partial credits or repeat purchases require a different reconciliation. Define the eligible population before seeing results. Avoid dropping unfavorable outcomes retrospectively.
+
+## Reading a result
+
+**Measured group.** Subtract returned dollars from checkout dollars. Apply the assumed tax removal and studio share once, then deduct support for kept copies. The result estimates contribution from settled transactions. Subtract it from the full budget and divide any remaining shortfall by modeled contribution per additional gross order at that price, rounding up. This is a remaining sales requirement. Do not add modeled first-year sales or converted wishlists on top of the same customers.
+
+**Price comparison.** The main metric is contribution per eligible wishlister, which accounts for unequal audience sizes. Before checking the comparison box, verify independent, disjoint groups, comparable markets, offer exposure, timing, content, discounts, refund follow-up and a planned endpoint. Ordinary before/after price changes can confound timing with demand. Keep those comparisons descriptive. This workflow assumes no access to per-account pricing and does not ask you to change prices or run a store experiment.
+
+For each group the lower bound is the lower Wilson score limit with every unresolved outcome counted as lost. The upper bound uses every unresolved outcome as a kept purchase. Each interval uses a two-sided 97.5% level, giving approximately 95% simultaneous coverage for two rates under independent sampling. Multiply each limit by the group's contribution per kept copy, holding that observed value fixed. This captures sampling error in kept conversion and missing outcomes. It excludes uncertainty in checkout amounts, exchange rates, acquisition cost, recruitment bias and repeat testing. Small samples and rare events deserve particular caution.
+
+Only separated ranges with positive observed contribution per kept copy in both groups warrant a retest at one price. An empty, wholly reversed or unresolved cohort cannot identify unit value. A lead in this comparison can still imply a loss at either price.
+
+**Future audience.** Enter a separate reach assumption to see conditional results at both ends of the range. Each case starts with zero prior orders. It estimates contribution from a future 30-day audience against the entire budget. Additional orders needed must come from outside that group or window without counting anyone twice. Verify how to reach them and what acquisition will cost before committing money. Keep the [commercial gates](Commercial.md) in force.
+
+**Saving.** Export CSV from Paid evidence for its own inputs, status and results. Rates in calculated CSV rows are fractions. Scenario tax, share, regional pricing, discount and refund inputs are percentages. Other tabs export their separate planning model. The page sends no data and retains no entries after it closes. Export before leaving. Run `node Tools/test_revenue.cjs` for model checks and `node Tools/test_revenue_browser.cjs "/path/to/Chrome"` for muted, offline interaction checks.

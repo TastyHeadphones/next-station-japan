@@ -140,7 +140,7 @@ namespace Shiosai
             // players still have the crowd control without a window-size row.
             bool window=CanChangeDisplay;
             float rows=window?136:80;
-            float x=width*.962f-544,y=height*.5f-70-rows;
+            float x=width*.962f-544,y=height*.5f-182-rows;
             Box(x-32,y,576,rows,Charcoal,.975f,8);
             Box(x-32,y,7,rows,Rust,1,4);
             int density=preview.crowd+2;
@@ -161,11 +161,26 @@ namespace Shiosai
             Explanation(L("displayFailed"),x,y-86,512,65,Brass);
         }
 
+        string FocusLabel(float distance)=>distance==0?L("off"):distance.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" m";
+        static string StopLabel(float fStop)=>"f/"+fStop.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture);
+
+        void LensReadout()
+        {
+            if(hidden || Page!=Page.Ride || inspect<=0 || ReadingMap || overlayActive)return;
+            float x=width*.5f-216,y=height*.69f;
+            Box(x,y,432,43,Charcoal,.91f,6);
+            Write(L("focusDistance"),x+17,y,166,43,17,Fog);
+            string f=LensDistance==0?"":"    "+StopLabel(Video.FStop);
+            string keys=Gamepad.current?.leftTrigger.isPressed==true?"←  →":"[  ]";
+            Center(FocusLabel(LensDistance)+f,x+183,y,166,43,18,Linen);
+            Center(keys,x+348,y,72,43,19,Brass);
+        }
+
         void CameraPanel()
         {
-            float x=width*.962f-544,y=height*.5f-58;
-            Box(x-32,y,576,433,Charcoal,.975f,8);
-            Box(x-32,y,7,433,Rust,1,4);
+            float x=width*.962f-544,y=height*.5f-170;
+            Box(x-32,y,576,545,Charcoal,.975f,8);
+            Box(x-32,y,7,545,Rust,1,4);
             Write(L("camera"),x,y+9,219,51,25,Linen,true);
             Right(L("lookCloser")+"   Z / LT",x+224,y+10,288,51,16,Brass);
             Box(x,y+63,512,2,0x37454b);
@@ -176,7 +191,9 @@ namespace Shiosai
             preview.exposureStep=VideoRow("exposure",ev,x,y+193,preview.exposureStep+8,17,false)-8;
             preview.film=VideoRow("film",L(FilmLooks[preview.film]),x,y+249,preview.film,FilmLooks.Length);
             preview.grain=VideoRow("grain",L(GrainLevels[preview.grain]),x,y+305,preview.grain,GrainLevels.Length);
-            Center(L("holdPreview")+"    SPACE  /  RT",x,y+368,512,46,17,Fog);
+            preview.focus=VideoRow("focusDistance",FocusLabel(preview.FocusMetres),x,y+361,preview.focus,VideoSettings.Distances.Length);
+            preview.aperture=VideoRow("aperture",StopLabel(preview.FStop),x,y+417,preview.aperture,VideoSettings.FStops.Length,false);
+            Center(L("holdPreview")+"    SPACE  /  RT",x,y+480,512,46,17,Fog);
         }
 
         void VideoPanel()

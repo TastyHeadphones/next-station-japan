@@ -43,6 +43,40 @@ namespace Shiosai
             bool held=Down(Key.Z) || Mouse.current?.rightButton.isPressed==true || pad?.leftTrigger.isPressed==true;
             inspect=Mathf.MoveTowards(inspect,held?1:0,Time.unscaledDeltaTime*5.8f);
         }
+        // Rolling the focus ring during a close look is a temporary override.
+        // Never write it into a saved setup, or send it to other passengers.
+        int focusOverride=-1;
+        float wheelReady;
+        public float LensDistance=>sky.FocusDistance;
+
+        void FocusLens(Gamepad pad)
+        {
+            bool inspectNow=Page==Page.Ride && inspect>0 && !overlayActive && !ReadingMap;
+            if(!inspectNow)focusOverride=-1;
+            else
+            {
+                int tick=0;
+                float wheel=Mouse.current?.scroll.ReadValue().y??0;
+                if(Mathf.Abs(wheel)>.01f && Time.unscaledTime>=wheelReady)
+                {
+                    tick=wheel>0?1:-1;
+                    wheelReady=Time.unscaledTime+.07f;
+                }
+                if(Press(Key.RightBracket) || pad?.dpad.right.wasPressedThisFrame==true)tick=1;
+                if(Press(Key.LeftBracket) || pad?.dpad.left.wasPressedThisFrame==true)tick=-1;
+                if(tick!=0)
+                {
+                    int start=focusOverride<0?Video.focus:focusOverride;
+                    // From the all-sharp view, either direction can engage the lens.
+                    if(start==0 && tick<0)start=VideoSettings.Distances.Length;
+                    focusOverride=Mathf.Clamp(start+tick,0,VideoSettings.Distances.Length-1);
+                }
+            }
+            float distance=focusOverride<0?Video.FocusMetres:VideoSettings.Distances[focusOverride];
+            // Preserve the full printed route guide and the portrait preview.
+            sky.Focus(ReadingMap || Page==Page.Passenger?0:distance,Video.FStop,rig.Lens.FieldOfView);
+        }
+
         public Vector3 Position => Rider.World(Train);
         public float TimeOfDay => (Atmosphere.Start[Hour] + (float)(Clock/360.0)) % 24;
         public Camera View { get; private set; }
@@ -321,6 +355,7 @@ namespace Shiosai
             TickNetwork();
             if(Page==Page.Passenger)UpdatePortrait();
             UpdateView();
+            FocusLens(pad);
         }
 
         void UpdateView()

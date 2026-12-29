@@ -12,6 +12,21 @@ namespace Shiosai
         readonly ColorAdjustments grade;
         readonly WhiteBalance balance;
         readonly FilmGrain grain;
+        readonly DepthOfField lens;
+        public float FocusDistance=>lens.active?lens.focusDistance.value:0;
+
+        // Unity's Bokeh pass takes millimetres for the lens, metres for
+        // focus distance and a vertical field of view from Cinemachine.
+        // Use a 24 mm film height, including the temporary inspection zoom.
+        internal void Focus(float metres,float fStop,float verticalAngle)
+        {
+            lens.active=metres>0;
+            if(!lens.active)return;
+            lens.focusDistance.value=metres;
+            lens.aperture.value=fStop;
+            lens.focalLength.value=12/Mathf.Tan(.5f*verticalAngle*Mathf.Deg2Rad);
+        }
+
         public void Configure(VideoSettings settings)
         {
             // Preserve the original neutral rendering for existing saves. The
@@ -58,6 +73,11 @@ namespace Shiosai
             grade=post.profile.Add<ColorAdjustments>(true);
             balance=post.profile.Add<WhiteBalance>(true);
             grain=post.profile.Add<FilmGrain>(true);
+            lens=post.profile.Add<DepthOfField>(true);
+            lens.mode.value=DepthOfFieldMode.Bokeh;
+            lens.bladeCount.value=6;
+            lens.bladeCurvature.value=.58f;
+            lens.active=false;
             glow.threshold.value=.94f;
             glow.intensity.value=.245f;
             glow.scatter.value=.52f;

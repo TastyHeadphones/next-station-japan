@@ -77,6 +77,7 @@ namespace Shiosai
             Set("Posters","Posters");Set("Street","Street");
             coach=new Material(skin);
             coach.SetFloat("_CarBody",1);
+            coach.SetTexture("_CarriagePrint",Resources.Load<Texture2D>("Showa/CarriagePrint"));
             coach.SetTexture("_CarriageMaps",Resources.Load<Texture2D>("Showa/CarriageMaps"));
             passengers=new TokyoPassengers(root);
             reflection=new RenderTexture(640,360,24,RenderTextureFormat.DefaultHDR)
@@ -114,6 +115,8 @@ namespace Shiosai
 
         public void Update(TokyoTrip trip,float hour,double clock,int crowdLimit)
         {
+            var angles=trip.StrapAngles;
+            coach.SetVector("_StrapAngles",new Vector4(angles.x,angles.y,0,0));
             bool hereAkasaka=trip.Akasaka!=null;
             float offset=hereAkasaka?trip.FromZ:trip.ToZ;
             bool viewAkasaka=(hereAkasaka || AkasakaWalk.Available(trip.Line,trip.Next)) && Mathf.Abs(offset)<385;

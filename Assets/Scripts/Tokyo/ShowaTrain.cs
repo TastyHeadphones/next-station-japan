@@ -6,7 +6,7 @@ using static Shiosai.ShowaMesh;
 
 namespace Shiosai
 {
-    sealed class ShowaTrain
+    sealed partial class ShowaTrain
     {
         public readonly Transform Body;
         readonly TokyoLine line;
@@ -47,6 +47,7 @@ namespace Shiosai
                 car.localPosition=new(0,0,line.Centre(i));
                 for(int k=0;k<4;k++)leaves.Add(car.GetChild(k));
             }
+            if(playerTrain)PackRacks();
             leading=Cab(1);trailing=Cab(-1);
             g=glass=null; // The meshes are uploaded. Drop staging buffers for parked trains.
         }
@@ -74,6 +75,11 @@ namespace Shiosai
                         g.Box(x,1.453f+j*.415f,z,.07f,.035f,.495f,Black,Enamel);
                     }
                     glass.Box(x-s*.009f,1.448f,z,.01f,.806f,.448f,Glass);
+                    // Two-sided decal on the lower corner of the droplight.
+                    // Each half travels with its own sliding leaf.
+                    float labelZ=z-part*.121f;
+                    PrintCard(s,x-s*.016f,1.135f,labelZ,.164f,0);
+                    PrintCard(-s,x-s*.002f,1.135f,labelZ,.164f,0);
                     g.Box(x,.98f,z-part*.317f,.083f,2.05f,.024f,Black);
                     // A flush finger pull fits inside the sliding door pocket.
                     g.Box(x-s*.046f,.891f,z-part*.195f,.011f,.192f,.057f,Nickel,Bright);
@@ -268,6 +274,20 @@ namespace Shiosai
                 if(k<0?a==0:a==line.Doors)continue;
                 float centre=z+k*(span-pocket)*.5f;
                 g.Box(s*1.461f,1.422f,centre,.049f,1.056f,pocket,paint,Enamel);
+                // On longer cars alternate the framed cards with plain
+                // pockets so one view never repeats an entire row of artwork.
+                if(k<0 && (a==line.Doors || (a+(s>0?0:1))%2==1))
+                {
+                    g.Box(s*1.276f,1.46f,centre,.022f,.315f,.462f,Nickel,Bright);
+                    g.Box(s*1.264f,1.46f,centre,.005f,.301f,.449f,0x574b37,Enamel);
+                    PrintCard(s,s*1.26f,1.46f,centre,.421f,2);
+                }
+                else if(k>0)
+                {
+                    int face=a==0?3:1;
+                    g.Box(s*1.278f,1.734f,centre,.023f,.138f,.206f,0x6a6055,Steel);
+                    PrintCard(s,s*1.265f,1.734f,centre,.192f,face);
+                }
                 g.Box(s*1.299f,1.431f,centre,.026f,1.014f,pocket+.008f,0xe0d7c1,Ivory);
                 g.Box(s*1.283f,1.431f,centre+k*.252f,.011f,.983f,.012f,Nickel,Bright);
                 clear-=pocket;
@@ -327,11 +347,7 @@ namespace Shiosai
             for(int k=0;k<straps;k++)
             {
                 float b=z+(k-(straps-1)*.5f)*(span-.15f)/straps;
-                g.Box(s*.65f,1.889f,b,.018f,.208f,.034f,0xc2aa87,Ivory);
-                g.Box(s*.65f,1.973f,b,.035f,.051f,.044f,0x514333,Steel);
-                g.Box(s*.65f,1.797f,b,.025f,.036f,.038f,0x8d744f,Timber);
-                g.Box(s*.65f,1.818f,b,.024f,.009f,.01f,Nickel,Bright);
-                g.Hoop(new(s*.65f,1.717f,b),.068f,.009f,0xf0e1bd,Ivory);
+                g.Handhold(s*.65f,b,playerTrain);
                 if(k==0)continue;
                 float seam=b-(span-.15f)/straps*.5f;
                 g.Box(s*.919f,.501f,seam,.417f,.004f,.007f,welt,Cloth);

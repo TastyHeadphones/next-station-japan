@@ -70,9 +70,12 @@ def check(app, log, options, expected):
     return records
 
 
-def frame_summary(lines):
+def frame_summary(lines, pairs=False):
     views = {'M': 'Marunouchi platform', 'C': 'Chiyoda passage',
              'Tunnel': 'Marunouchi window', 'Rain': 'Yamanote window in rain'}
+    if pairs:
+        views = {'M': 'Marunouchi platform', 'Readers': 'Marunouchi bench'}
+    steps = 8 if pairs else 4
     results = []
     for line in lines:
         if not line.startswith('[WindowFrames] '):
@@ -80,12 +83,13 @@ def frame_summary(lines):
         _, route, level, draws, numbers = line.split()
         values = [int(t) for t in numbers.split(',')]
         key = len(results)
-        if (key >= 4 * len(views) or route != tuple(views)[key // 4] or int(level) != key % 4 or
+        if (key >= steps * len(views) or route != tuple(views)[key // steps] or int(level) != key % steps or
                 int(draws) < 120 or len(values) != 120 or min(values) <= 0):
             raise RuntimeError('Unexpected frame data')
         results.append({
             'view': views[route],
-            'preset': ('Low', 'Balanced', 'High', 'Ultra')[int(level)],
+            **({'preset': 'High', 'focusMetres': 2 if key % 4 in (1, 2) else 0,
+                'fStop': 2.8, 'step': int(level)} if pairs else {'preset': ('Low', 'Balanced', 'High', 'Ultra')[int(level)]}),
             'cameraRenders': int(draws),
             'meanFps': round(1e6 / statistics.mean(values), 2),
             'medianMs': statistics.median(values) / 1000,
@@ -93,9 +97,21 @@ def frame_summary(lines):
             'over33ms': sum(t > 1e6 / 30 for t in values),
             'intervalsUs': values,
         })
-    if len(results) != 4 * len(views):
+    if len(results) != steps * len(views):
         raise RuntimeError('Missing frame observations')
     return results
+
+
+def measure_lens(app, work):
+    log = work / 'lens.log'
+    info = check(app, log, ['-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height',
+                           '720', '-nsj-frame-test', '-nsj-focus-pairs'], 'PASS-Lens')
+    rows = frame_summary(log.read_text(errors='replace').splitlines(), True)
+    return {'player': info[-1],
+            'method': 'Hidden native Mac player at High, Busy crowds. Simulation stopped, 36 warm-up '
+                      'frames, 120 real intervals per pan. Per scene, off / 2 m / 2 m / off twice, '
+                      'f/2.8. Includes background load. Not a visible or sustained benchmark.',
+            'measurements': rows}
 
 
 def main():
@@ -106,7 +122,10 @@ def main():
     parser.add_argument('--tickets', type=Path, help='New folder for tickets 13 through 16 in all ten languages')
     parser.add_argument('--portraits', type=Path, help='New folder for front and side views of all six passengers')
     parser.add_argument('--timings', type=Path, help='New JSON path for an optional four-view frame interval sample')
+    parser.add_argument('--lens', type=Path, help='Fresh paired focus timing JSON, without changing display preferences')
     args = parser.parse_args()
+    if args.lens and (args.lens.exists() or args.report or args.menus or args.tickets or args.portraits or args.timings):
+        parser.error('Run --lens alone with a fresh report path')
     if args.tickets and (args.tickets.exists() or args.tickets in (args.report, args.menus, args.portraits, args.timings)):
         parser.error('Choose a separate new ticket capture folder')
     if args.timings and (args.timings.exists() or args.timings in (args.report, args.menus, args.portraits)):
@@ -127,6 +146,12 @@ def main():
         work = Path(folder)
         configure(work)
         app = build(work, unity)
+        if args.lens:
+            data = measure_lens(app, work)
+            with args.lens.open('x', encoding='utf-8') as output:
+                json.dump(data, output, indent=2)
+                output.write('\n')
+            return
         if args.timings:
             log = work / 'frames.log'
             info = check(app, log, ['-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height',

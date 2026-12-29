@@ -8,6 +8,142 @@ const {base, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, o
     require('node:vm').runInNewContext(js + '\n({base,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
+const {paidStudy,paidRows,score}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score})',{});
+// Synthetic fixtures stay in tests. No example enters the evidence form.
+const group={
+    eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
+    eligible1:1000,unknown1:0,bought1:360,reversed1:10,gross1:4180,returned1:115
+};
+const cohort={...group,comparable:true,reach:25000};
+const study=paidStudy(p,cohort);
+const [first,second]=study.arms;
+assert.equal(paidStudy(p).decision,'empty');
+const hurdles=paidStudy(p,{reach:25000});
+assert.equal(hurdles.decision,'empty');
+assert.equal(hurdles.arms[0].minimumRate,null);
+assert.equal(hurdles.arms[0].outsideMinimum,3741);
+assert.equal(hurdles.arms[1].outsideMinimum,0);
+close(hurdles.arms[1].minimumRate,21602/25000);
+assert.equal(hurdles.arms[1].outsideGoalMinimum,17154);
+assert.equal(paidStudy(p,{reach:0}).arms[0].outsideMinimum,28741);
+assert.equal(paidStudy({...p,share:0},{reach:25000}).arms[0].outsideMinimum,null);
+assert.equal(paidStudy(p,{...cohort,eligible0:null}).decision,'incomplete');
+assert.equal(paidStudy(p,group).decision,'descriptive');
+assert.equal(study.decision,'challenger');
+assert.equal(study.stage,null);
+// Reviewer checks. Start from the same base assumptions, stress the mix
+// and the discount independently. Keep full precision through ceiling.
+for(const [regional,discount,values] of [
+    [80,15,[[3.656835136,20537,28741],[4.865494336,15436,21602]]],
+    [70,25,[[2.73940948,27415,38366],[3.67256548,20449,28618]]],
+    [80,30,[[2.946570112,25488,35669],[3.941936512,19052,26663]]]
+]){
+    const arms=paidStudy({...p,regional,discount}).arms;
+    values.forEach(([margin,cash,full],i)=>{
+        close(arms[i].margin,margin);
+        assert.equal(arms[i].cashBreakEven,cash);
+        assert.equal(arms[i].breakEven,full);
+    });
+}
+close(first.margin,9.99*.4028864-.368);
+close(second.margin,12.99*.4028864-.368);
+close(first.margin/.92,3.9748208);
+close(second.margin/.92,5.2885808);
+close(1-study.parity,.2484144706647953);
+const tranche={...cohort,nextCash:4000,handling:.4,extra0:1000,extra1:1000};
+const withSpend=paidStudy(p,tranche);
+assert.deepEqual(withSpend.arms,study.arms);
+assert.equal(withSpend.decision,study.decision);
+const [cheap,high]=withSpend.stage.offers;
+close(withSpend.stage.costPerOrder,.032);
+close(cheap.margin,3.624835136);
+close(high.margin,4.833494336);
+assert.equal(cheap.threshold,1104);
+assert.equal(high.threshold,828);
+assert.equal(cheap.gap,104);
+assert.equal(high.gap,0);
+close(cheap.result,-375.164864);
+close(high.result,833.494336);
+for(const offer of [cheap,high]){
+    assert.ok(offer.margin*offer.threshold>=4000);
+    assert.ok(offer.margin*(offer.threshold-1)<4000);
+}
+const costsIgnored=paidStudy({...p,cash:0,time:0,orders:0,wishlists:0},tranche);
+assert.deepEqual(costsIgnored.stage,withSpend.stage);
+const noFee=paidStudy(p,{nextCash:4000}).stage;
+assert.equal(noFee.offers[0].threshold,1094);
+assert.equal(noFee.offers[1].threshold,823);
+assert.equal(noFee.offers[1].result,null);
+assert.equal(paidStudy(p,{handling:1,extra1:500}).stage.offers[1].threshold,null);
+assert.equal(paidStudy(p,{handling:1,extra1:500}).stage.offers[1].result,null);
+assert.equal(paidStudy(p,{nextCash:0,extra0:0}).stage.offers[0].threshold,0);
+assert.equal(paidStudy(p,{nextCash:0,extra0:0}).stage.offers[0].result,0);
+assert.equal(paidStudy({...p,returns:0},tranche).stage.costPerOrder,0);
+const unmatched={...p,returns:10,refundValue:18};
+const separate=paidStudy(unmatched,tranche);
+close(separate.stage.offers[0].margin,separate.arms[0].margin-.04);
+assert.equal(paidStudy(p,{...tranche,handling:100}).stage.offers[0].threshold,null);
+for(const patch of [{nextCash:-1},{handling:1.005},{handling:Infinity},{extra0:1.5},{extra1:-1}]){
+    assert.equal(paidStudy(p,patch).decision,'invalid');
+    assert.throws(()=>paidRows(p,patch),/nonnegative/);
+}
+const stageCsv=paidRows(p,tranche);
+assert.equal(stageCsv.find(r=>r[1]==='fixedCash')[2],4000);
+assert.equal(stageCsv.find(r=>r[1]==='handlingPerReversal')[2],.4);
+assert.equal(stageCsv.find(r=>r[1]==='incrementalBreakEven')[2],1104);
+assert.equal(stageCsv.find(r=>r[1]==='missingGrossOrders')[2],104);
+assert.equal(paidRows(p,{handling:.4}).find(r=>r[1]==='incrementalBreakEven')[2],'');
+assert.equal(paidRows(p,{nextCash:4000,handling:100}).find(r=>r[1]==='incrementalBreakEven')[2],'Unreachable');
+assert.ok(!paidRows(p,cohort).some(r=>r[1]==='fixedCash'));
+close(study.parity,3.656835136/4.865494336);
+assert.equal(first.breakEven,28741);
+assert.equal(second.breakEven,21602);
+assert.equal(first.kept,200);
+close(first.orderRate,.22);
+close(first.keptRate,.20);
+close(first.net,(1950-180)*.92*.70-200*.4);
+close(first.confirmed,first.net/1000);
+close(first.perKept,first.net/200);
+assert.equal(first.outside,Math.ceil((105100-first.net)/3.656835136));
+close(first.floor,first.low*first.perKept);
+close(first.surplusHigh,25000*first.ceiling-105100);
+assert.equal(first.shortfallHigh,Math.ceil(-first.surplusLow/3.656835136));
+assert.ok(first.shortfallHigh>first.shortfallLow);
+assert.equal(paidStudy(p,{...cohort,reach:null}).arms[0].surplusHigh,undefined);
+assert.equal(paidStudy(p,{...cohort,reach:0}).arms[0].shortfallLow,28741);
+assert.equal(paidStudy(p,{...cohort,reach:1e7}).arms[0].shortfallHigh,0);
+assert.equal(paidStudy({...p,orders:0,wishlists:0,conversion:0},cohort).arms[0].net,first.net);
+assert.equal(paidStudy({...p,discount:100,returns:90,refundValue:99},cohort).arms[0].outside,null);
+assert.equal(paidStudy({...p,discount:100,returns:90,refundValue:99},cohort).arms[0].net,first.net);
+assert.equal(paidStudy({...p,cash:0,time:0},cohort).arms[0].outside,0);
+assert.equal(paidStudy(p,{...cohort,eligible1:5000}).decision,'baseline');
+assert.equal(paidStudy(p,{...cohort,eligible1:2200}).decision,'overlap');
+assert.equal(paidStudy(p,{...cohort,unknown0:420}).decision,'overlap');
+assert.equal(paidStudy(p,{...cohort,unknown0:780}).arms[0].high,score(980,1000)[1]);
+assert.equal(paidStudy(p,{...cohort,unknown0:0}).arms[0].low,first.low);
+assert.equal(score(0,1)[0],0);
+assert.equal(score(1,1)[1],1);
+close(score(0,1)[1],2.2414027276**2/(1+2.2414027276**2));
+const emptySales=paidStudy(p,{...cohort,bought0:0,gross0:0,reversed0:0,returned0:0});
+assert.equal(emptySales.decision,'insufficient');
+assert.equal(emptySales.arms[0].net,0);
+assert.equal(emptySales.arms[0].perKept,null);
+assert.equal(emptySales.arms[0].floor,undefined);
+assert.equal(emptySales.arms[0].outside,28741);
+assert.equal(paidStudy(p,{...cohort,reversed0:220,returned0:1950}).decision,'insufficient');
+const loss=paidStudy({...p,support:20},cohort);
+assert.equal(loss.decision,'insufficient');
+assert.ok(loss.arms[0].floor<loss.arms[0].ceiling && loss.arms[0].ceiling<0);
+for(const patch of [{eligible0:0},{unknown0:781},{bought0:1},{gross0:180},{returned0:0},
+    {reversed0:0},{reversed0:220},{eligible1:0.5},{unknown1:-1},{gross0:NaN},{returned0:.001}]){
+    assert.equal(paidStudy(p,{...cohort,...patch}).decision,'invalid');
+    assert.throws(()=>paidRows(p,{...cohort,...patch}),/Reconcile/);
+}
+const paidCsv=paidRows(p,cohort);
+assert.equal(paidCsv.find(r=>r[1]==='status')[2],'challenger');
+assert.equal(paidCsv.find(r=>r[1]==='net')[2],first.net);
+assert.ok(!paidCsv.some(r=>['wishlists','orders','conversion','join'].includes(r[1])));
+assert.equal(paidRows(p,{}).find(r=>r[1]==='bought')[2],'');
 const b = base(p);
 close(b.gross, 101932);
 close(b.gross, b.receipts+b.store+b.refund+b.tax);
@@ -176,4 +312,4 @@ app.p.renew=0;
 app.draw();
 assert.match(nodes.result.innerHTML,/No renewed annual terms/);
 assert.doesNotMatch(nodes.result.innerHTML,/NaN|Infinity|undefined|month 35/);
-console.log('Passed base, add-on, refunds, 24-month and final-term scenarios, controls and CSV checks.');
+console.log('Passed base, paid evidence, add-on, refunds, 24-month and final-term scenarios, controls and CSV checks.');

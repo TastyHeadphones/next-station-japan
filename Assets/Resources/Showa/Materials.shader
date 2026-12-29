@@ -17,6 +17,7 @@ Shader "Showa/Station and rolling stock"
     _FloorA("Floor ARM",2D)="white"{}
     _TileA("Tile ARM",2D)="white"{}
     _SteelA("Steel ARM",2D)="white"{}
+    _CarriagePrint("Carriage plates",2D)="white"{}
     _Posters("Advertising",2D)="white"{}
     [HideInInspector] _CarriageMaps("Line guides",2D)="white"{}
     [HideInInspector] _CarBody("Rolling stock",Float)=0
@@ -36,6 +37,40 @@ Shader "Showa/Station and rolling stock"
  SubShader
  {
     Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    float _CarBody;
+    float4 _StrapAngles;
+    // Rotate the complete ring, buckle and loop as one rigid pendulum.
+    // Forward shading, the depth prepass and the shadow caster agree.
+    void AnimateCoach(inout float3 p,inout float3 n,float finish,float2 uv)
+    {
+        if(_CarBody>.5 && uv.y< -1)
+        {
+            float3 pivot=float3(sign(p.x)*.65,2,uv.x);
+            float3 d=p-pivot;
+            float2 sn,cs;
+            sincos(_StrapAngles.xy,sn,cs);
+            float2x2 pitch=float2x2(cs.x,-sn.x,sn.x,cs.x);
+            float2x2 roll=float2x2(cs.y,-sn.y,sn.y,cs.y);
+            d.yz=mul(pitch,d.yz);
+            d.xy=mul(roll,d.xy);
+            p=pivot+d;
+            n.yz=mul(pitch,n.yz);
+            n.xy=mul(roll,n.xy);
+        }
+        // Each fan stores its own centre on the car axis in the first UV.
+        if(_CarBody>.5 && abs(finish*255-36)<.25)
+        {
+            float sn,cs;
+            sincos(_Time.y*5.3+uv.x*2.52,sn,cs);
+            float2x2 rotor=float2x2(cs,-sn,sn,cs);
+            float2 pivot=float2(0,uv.x);
+            p.xz=mul(rotor,p.xz-pivot)+pivot;
+            n.xz=mul(rotor,n.xz);
+        }
+    }
+    ENDHLSL
     Pass
     {
         Tags { "LightMode"="UniversalForwardOnly" }
@@ -52,14 +87,14 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Floor); TEXTURE2D(_Tile); TEXTURE2D(_Concrete); TEXTURE2D(_Steel); TEXTURE2D(_Cloth); TEXTURE2D(_Brick);
         TEXTURE2D(_FloorN); TEXTURE2D(_TileN); TEXTURE2D(_ConcreteN); TEXTURE2D(_SteelN); TEXTURE2D(_ClothN); TEXTURE2D(_BrickN);
         TEXTURE2D(_FloorA); TEXTURE2D(_TileA); TEXTURE2D(_SteelA);
-        TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps);
+        TEXTURE2D(_CarriagePrint); TEXTURE2D(_Posters); TEXTURE2D(_Street); TEXTURE2D(_CarriageMaps);
         SAMPLER(sampler_Floor);
         TEXTURE2D(_ContactMap); SAMPLER(sampler_ContactMap); float4 _ContactRect;
         TEXTURE2D(_TubeMap); float4 _TubeRect;
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
-        float _CarBody,_KandaTunnel,_KandaOrigin,_Riverside;
+        float _KandaTunnel,_KandaOrigin,_Riverside;
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
@@ -74,16 +109,7 @@ Shader "Showa/Station and rolling stock"
         V Vert(float4 p:POSITION,float3 n:NORMAL,float4 c:COLOR,float2 uv:TEXCOORD0)
         {
             V o;
-            // Each fan stores its own centre on the car axis in the first UV.
-            if(_CarBody>.5 && abs(c.a*255-36)<.25)
-            {
-                float sn,cs;
-                sincos(_Time.y*5.3+uv.x*2.52,sn,cs);
-                float2x2 rotor=float2x2(cs,-sn,sn,cs);
-                float2 pivot=float2(0,uv.x);
-                p.xz=mul(rotor,p.xz-pivot)+pivot;
-                n.xz=mul(rotor,n.xz);
-            }
+            AnimateCoach(p.xyz,n,c.a,uv);
             o.p=TransformObjectToWorld(p.xyz);
             o.relative=p.xyz*float3(length(GetObjectToWorldMatrix()._m00_m10_m20),1,1);
             o.clip=TransformWorldToHClip(o.p);
@@ -275,6 +301,24 @@ Shader "Showa/Station and rolling stock"
                 c*=lerp(.99,.50+dot(MAP(_Cloth,t),float3(2,3,1)),resolved);
                 if(mapped)tangent=MAP(_ClothN,t)*2-1;
                 tangent.xy*=sign(fold)*.47;
+            }
+            else if(f==37)
+            {
+                float2 t=uv*float2(6.2,8.3);
+                float grain=MAP(_Concrete,t).r;
+                c*=.78+grain*.92;
+                if(mapped)tangent=MAP(_ConcreteN,t)*2-1;
+                tangent.xy*=.42;
+                gloss=.23;
+                roughness=.39;
+            }
+            else if(f>=40 && f<44)
+            {
+                uint cell=(uint)(f-40);
+                float2 t=(.009+.982*i.uv+float2(cell&1u,1u-(cell>>1u)))*.5;
+                c*=MAP(_CarriagePrint,t);
+                gloss=f==43?.3:.055;
+                roughness=.42;
             }
             else if(f==16)
             {
@@ -750,7 +794,65 @@ Shader "Showa/Station and rolling stock"
         }
         ENDHLSL
     }
-    UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-    UsePass "Universal Render Pipeline/Lit/DepthNormals"
+    Pass
+    {
+        Name "ShadowCaster"
+        Tags { "LightMode"="ShadowCaster" }
+        ColorMask 0
+        HLSLPROGRAM
+        #pragma target 3.5
+        #pragma vertex Shadow
+        #pragma fragment Solid
+        #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+        float3 _LightDirection,_LightPosition;
+        float4 Shadow(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0):SV_POSITION
+        {
+            AnimateCoach(p,n,col.a,uv);
+            float3 world=TransformObjectToWorld(p);
+            #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+            float3 source=normalize(_LightPosition-world);
+            #else
+            float3 source=_LightDirection;
+            #endif
+            float3 biased=ApplyShadowBias(world,TransformObjectToWorldNormal(n),source);
+            return ApplyShadowClamping(TransformWorldToHClip(biased));
+        }
+        half4 Solid():SV_Target{return 0;}
+        ENDHLSL
+    }
+    Pass
+    {
+        Name "DepthNormals"
+        Tags { "LightMode"="DepthNormals" }
+        HLSLPROGRAM
+        #pragma target 3.5
+        #pragma vertex Surface
+        #pragma fragment Normals
+        #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+        #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
+        struct DepthV {float4 clip:SV_POSITION;float3 n:TEXCOORD0;};
+        DepthV Surface(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0)
+        {
+            AnimateCoach(p,n,col.a,uv);
+            DepthV o;
+            o.clip=TransformObjectToHClip(p);
+            o.n=TransformObjectToWorldNormal(n);
+            return o;
+        }
+        void Normals(DepthV i,out half4 normal:SV_Target0
+            #if defined(_WRITE_RENDERING_LAYERS)
+                ,out uint layers:SV_Target1
+            #endif
+        )
+        {
+            normal=half4(PackNormalWSToTexture(normalize(i.n)),0);
+            #if defined(_WRITE_RENDERING_LAYERS)
+                layers=EncodeMeshRenderingLayer();
+            #endif
+        }
+        ENDHLSL
+    }
  }
 }

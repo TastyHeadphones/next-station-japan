@@ -106,6 +106,7 @@ namespace Shiosai
                 NetworkHud();
             }
             else Menu();
+            LensReadout();
             RecoveryHud();
             EndMenuPad();
         }

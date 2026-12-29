@@ -550,7 +550,9 @@ namespace Shiosai
             if(!Compatible(id,out bool tokyo) || tokyo!=(invitedWorld??TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
-            ConnectToOwner();
+            // LobbyEnter confirms membership, not a listening game server.
+            // TickNetwork resolves this after all Steam callbacks in the batch.
+            if(!room.AwaitFirstOwner(directory,Time.unscaledTimeAsDouble))Fail("unavailable");
         }
 
         // Queue the refusal so StopClient runs outside Mirror's receive callback.
@@ -683,12 +685,12 @@ namespace Shiosai
             ulong owner=directory.Owner;
             if(owner!=roomOwner)
             {
-                if(owner!=0 && (IsIgnored(owner) || Excluded.Contains(RoomId,owner))){Fail("lost");return;}
+                if(owner!=0 && DeniedOwner(owner)){Fail("lost");return;}
                 RetryConnection();
                 return;
             }
             // Membership can reflect a departure before the election callback.
-            if(online && !directory.Contains(owner)){RetryConnection();return;}
+            if((online || steam && !joinedOnce) && !directory.Contains(owner)){RetryConnection();return;}
             if(!CanLead(owner)){Fail("lost");return;}
             if(!online)return;
             if(steam)
@@ -755,7 +757,7 @@ namespace Shiosai
             if(room.State==Stage.Recovering && NetworkServer.active)StopTransport();
             if(room.Due(now))
             {
-                if(room.State==Stage.Recovering)ConnectToOwner();
+                if(room.State is Stage.Recovering or Stage.WaitingOwner)ConnectToOwner();
                 else if(room.State==Stage.Connecting && joinedOnce)RetryConnection();
                 else Fail("timeout");
             }

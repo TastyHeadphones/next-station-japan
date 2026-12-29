@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.5.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.5.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -138,6 +138,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+[Leaving Ōtemachi](Focus.md) shows the 0.5.7 camera. The local silent edit at `Builds/FocusTest/Focus.mp4` shows closing doors, the platform giving way to the tunnel, a shift in focus along the handgrips, a newspaper reader and reflections in the side window. The five scripted gameplay shots last 24 seconds in total. Both editions include these features. Keep [the reader](Departure.jpg) and the [near](Focus.jpg) and [far](FocusFar.jpg) comparisons as drafts. Make fresh visible-player captures on shipping hardware before publication.
 
 [The evening ride](EveningRide.jpg) and [the stairs](OtemachiSteps.jpg) are in both editions. The 24-second silent edit at `Builds/StrideTest/Passengers.mp4` follows a passenger along the platform and up the stairs, then cuts to the aisle and the opposite bench. The [illustrated newspaper](Motion.md) is fictional. Only background passengers hold it. Players can open a route guide. These four shots are from scripted play in the editor.
 
