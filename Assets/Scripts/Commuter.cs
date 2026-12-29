@@ -5,7 +5,7 @@ using Part=Shiosai.PassengerTailor.Part;
 
 namespace Shiosai
 {
-    public sealed class Commuter
+    public sealed partial class Commuter
     {
         public readonly Transform Body;
         internal bool Carrying;
@@ -18,12 +18,15 @@ namespace Shiosai
         readonly bool portrait;
         readonly int identity;
         readonly MeshRenderer[] shoes=new MeshRenderer[2];
-        readonly MaterialPropertyBlock leather=new();
+        readonly MaterialPropertyBlock leather=new(),jacket=new();
+        static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
         const float Thigh=.412f,Shin=.364f,Sole=.09f,Tau=2*Mathf.PI;
         int count,style=-1,colour=-1;
-        float scale,stride,waving,progress;
-        bool initialized,anklesActive;
+        float scale,stride,waving,progress,pace=1.31f,heading;
+        const float CarFloor=.0135f; // top of the vinyl in ShowaTrain
+        float Floor=>saloon?CarFloor/scale:0;
+        bool initialized;
         int seed;
 
         public Commuter(Transform parent,int colour,int style,bool portrait=false)
@@ -52,7 +55,7 @@ namespace Shiosai
             for(int i=0;i<2;i++)
             {
                 int s=i*2-1;
-                arms[i]=Joint(Part.Sleeve,torso,new(s*.2f,.438f,0));
+                arms[i]=Joint(Part.Sleeve,torso,new(s*.193f,.421f,.007f));
                 wrists[i]=Joint(i==0?Part.LeftHand:Part.RightHand,arms[i],new(0,-.265f,0));
                 legs[i]=Joint(Part.Leg,hips,new(s*.09f,0,0));
                 calves[i]=Joint(Part.Shin,legs[i],new(0,-Thigh,0));
@@ -69,6 +72,7 @@ namespace Shiosai
             int layer=riding?SaloonReflection.Layer:0;
             for(int i=0;i<count;i++)cloth[i].gameObject.layer=layer;
             if(guide)guide.gameObject.layer=layer;
+            if(paper)paper.gameObject.layer=layer;
         }
 
         Transform guide;
@@ -110,13 +114,14 @@ namespace Shiosai
             var props=Tailor.Dye;
             props.SetColor("_Jacket",Paint(jacket));
             props.SetFloat("_Studio",portrait?1:0);
+            props.SetFloat("_Pattern",profile);
             for(int i=0;i<count;i++)
             {
                 if(profile!=style)meshes[i].sharedMesh=Tailor.Get(profile,parts[i]);
                 cloth[i].SetPropertyBlock(props);
             }
+            cloth[0].GetPropertyBlock(this.jacket);
             style=profile;colour=jacket;
-            anklesActive=false;
             scale=style switch {1=>.953f,2=>1.036f,3=>.984f,4=>.967f,5=>1.021f,_=>1};
             Body.localScale=Vector3.one*scale;
             // Leave room for the toe to pivot outside the rest-pose mesh.
@@ -133,26 +138,47 @@ namespace Shiosai
                 seed=identity+Mathf.RoundToInt(position.x*71+position.z*97);
                 progress=Offset(seed);
             }
-            float length=Length(seed,1.31f);
             stride=seated?0:Mathf.MoveTowards(stride,walking?1:0,dt*7);
             waving=Mathf.MoveTowards(waving,wave?1:0,dt*4.4f);
-            if(stride>0)
+            float metres=0;
+            if(stride>0 && dt>0)
             {
                 var travel=position-Body.position;
                 travel.y=0;
-                float metres=travel.magnitude;
-                // Ignore scene rebases and train motion. The studio walks in place.
-                if(portrait || metres>dt*3.8f)metres=dt*1.31f;
-                else if(Vector3.Dot(travel,Body.forward)<0)metres=-metres;
-                progress=Mathf.Repeat(progress+metres/(length*scale),1);
+                metres=travel.magnitude;
+                // A sprint reaches 4.87 m/s. Ignore jumps between scenes and
+                // cars, but keep the true pace through a normal running step.
+                if(portrait || metres>dt*7)
+                {
+                    metres=dt*1.31f;
+                    pace=1.31f;
+                    heading=0;
+                }
+                else if(metres>.00001f)
+                {
+                    float angle=Mathf.DeltaAngle(yaw,Mathf.Atan2(travel.x,travel.z)*Mathf.Rad2Deg);
+                    // Step backwards instead of turning the head through 180°.
+                    if(Mathf.Abs(angle)>108)
+                    {
+                        angle=Mathf.DeltaAngle(180,angle);
+                        metres=-metres;
+                    }
+                    heading=Mathf.MoveTowardsAngle(heading,angle,dt*580);
+                    pace=Mathf.MoveTowards(pace,Mathf.Abs(metres)/dt,dt*17);
+                }
             }
-            Ground(position,yaw,seated,Time.timeAsDouble,seed,progress,length,stride,waving);
+            else heading=0;
+            float length=Length(seed,pace/scale);
+            progress=Mathf.Repeat(progress+metres/(length*scale),1);
+            float offset=heading*stride;
+            Ground(position,yaw+offset,seated,Time.timeAsDouble,seed,progress,length,stride,waving,Running(pace),-offset);
         }
 
+        static float Running(float speed)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.55f,4.4f,speed));
         static float Fraction(double x)=>(float)(x-System.Math.Floor(x));
         static float Offset(int seed)=>Fraction(seed*.61803398875);
         static float Length(int seed,float speed)=>Mathf.Clamp((.61f+.46f*speed)*
-            (.94f+.12f*Fraction(seed*.414213562)),.54f,1.32f);
+            (.94f+.12f*Fraction(seed*.414213562)),.54f,2.88f);
 
         // Sample a constant-speed walking segment directly. No frame history or
         // local game clock is needed when a pooled passenger enters the view.
@@ -161,7 +187,7 @@ namespace Shiosai
             float length=Length(seed,Mathf.Abs(speed)/scale);
             float cycle=Fraction(Offset(seed)+seconds*speed/(length*scale));
             Ground(position,yaw,seated,seconds,seed,cycle,length,
-                walking && !seated?Mathf.Clamp01(Mathf.Abs(speed)*3):0,wave?1:0);
+                walking && !seated?Mathf.Clamp01(Mathf.Abs(speed)*3):0,wave?1:0,Running(Mathf.Abs(speed)),0);
         }
 
         // Targets are ankle positions relative to the passenger's floor point.
@@ -176,48 +202,79 @@ namespace Shiosai
             }
         }
 
-        static Foot Step(float cycle,float length,float amount,float rest)
+        static Foot Step(float cycle,float length,float amount,float rest,float run)
         {
             if(amount==0)return new(rest,Sole);
-            // A planted foot moves backwards in local space at exactly the
-            // body's forward velocity. Double support lasts 6% at each exchange.
-            float u=Mathf.Clamp01((cycle-.56f)/.44f);
+            // During contact the shoe travels back at body speed. The first
+            // 6% overlaps the other foot when walking. At running pace there
+            // is instead a short airborne phase between footfalls.
+            float stance=Mathf.Min(.56f,.738f/length);
+            float u=Mathf.Clamp01((cycle-stance)/(1-stance));
             float advance=u*u*(3-2*u);
-            float z=Mathf.Lerp(rest,length*(.255f-cycle+advance),amount);
+            float z=Mathf.Lerp(rest,length*(stance*.5f-.025f-cycle+advance),amount);
             float clearance=Mathf.Sin(Mathf.PI*u);
-            // Roll from heel to toe about the sole's actual contact point.
-            float pitch=amount*(.42f*Mathf.SmoothStep(0,1,(cycle-.42f)/.2f)
-                -.58f*Mathf.SmoothStep(0,1,(cycle-.62f)/.29f)
+            // Roll about the heel or toe. Let the heel trace a higher arc
+            // behind the knee at speed, then unfold for the next contact.
+            float pitch=amount*((.42f+.52f*run)*Mathf.SmoothStep(0,1,(cycle-.75f*stance)/(.25f*stance+.06f))
+                -(.58f+.52f*run)*Mathf.SmoothStep(0,1,(u-.14f)/.66f)
                 -.16f*(1-Mathf.SmoothStep(0,1,cycle/.09f)));
             float pivot=pitch>0?.215f:-.077f;
             float c=Mathf.Cos(pitch),s=Mathf.Sin(pitch);
-            return new(z+pivot*(1-c)+Sole*s,Sole*c+pivot*s+.067f*amount*clearance*clearance,pitch);
+            float lift=amount*clearance*clearance*(.067f+run*(.17f-.14f*u));
+            return new(z+pivot*(1-c)+Sole*s,Sole*c+pivot*s+lift,pitch);
         }
 
-        void Ground(Vector3 position,float yaw,bool seated,double seconds,int seed,float cycle,float length,float amount,float wave)
+        void Ground(Vector3 position,float yaw,bool seated,double seconds,int seed,float cycle,float length,
+                    float amount,float wave,float run,float facing)
         {
             Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
             float clock=Offset(seed)*Tau;
             float shift=Mathf.Sin(clock+(float)(seconds*.76%Tau));
-            float rest=portrait?0:(.052f*Fraction(seed*.73205)-.026f);
+            float rest=portrait?0:(.117f*Fraction(seed*.73205)-.0585f);
             float rock=Mathf.Sin(Tau*(cycle-.04f));
-            float sway=Mathf.Lerp(portrait?0:.023f*shift+.38f*rest,.023f*rock,amount);
+            float sway=Mathf.Lerp(portrait?0:.032f*shift+.32f*rest,.023f*rock,amount);
             float swing=Mathf.Cos(Tau*cycle)*amount;
-            Foot left=Step(Mathf.Repeat(cycle+.5f,1),length,amount,-rest);
-            Foot right=Step(cycle,length,amount,rest);
-            float height=seated?.535f/scale:Mathf.Lerp(.86f,.844f+.012f*(2*rock*rock-1),amount);
+            Foot left=Step(Mathf.Repeat(cycle+.5f,1),length,amount,-rest,run);
+            Foot right=Step(cycle,length,amount,rest,run);
+            float height=Mathf.Lerp(.86f,.844f+.012f*(2*rock*rock-1),amount);
+            run*=amount;
+            if(seated)
+            {
+                // Hip height is fixed by the seat, not by the model's height.
+                // Place each ankle below or slightly ahead of its knee.
+                height=.535f/scale;
+                float drop=height-Floor-Sole-Shin;
+                float knee=Mathf.Sqrt(Thigh*Thigh-drop*drop);
+                float lead=(Offset(seed+13)-.5f)*.149f;
+                left=new(knee+.009f+lead,Sole);
+                right=new(knee+.009f-lead,Sole);
+                sway=0;
+            }
+            else if(run>0)
+            {
+                float phase=Mathf.Repeat(cycle*2,1);
+                float bounce=Mathf.Cos(Tau*(phase-.80f));
+                height=Mathf.Lerp(height,.833f+.051f*bounce,run);
+            }
+            left=new(left.z,left.y+Floor,left.pitch);
+            right=new(right.z,right.y+Floor,right.pitch);
+            height+=seated?0:Floor;
             if(contact)
             {
                 contact.localScale=Vector3.one;
-                contact.localPosition=new(0,.012f,seated?.427f:.049f+(left.z+right.z)*.5f);
+                contact.localPosition=new(0,Floor+.012f,.069f+(left.z+right.z)*.5f);
             }
-            Animate(seated,seconds,seed,seated?0:sway,height,left,right,amount,swing,wave,false);
+            Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing);
         }
 
         // Position.y follows the continuous walking ramp. Each stone tread
         // instead has a flat top, one riser above the starting edge going up,
         // or level with the starting edge going down.
-        public void PoseOnSteps(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise)
+        public void PoseOnSteps(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise)=>
+            StairPose(position,yaw,seconds,seed,distance,tread,rise,0,0);
+
+        internal void StairPose(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise,
+                                float wave,float facingOffset)
         {
             Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
             float index=distance/tread;
@@ -240,35 +297,56 @@ namespace Shiosai
             }
             float sway=s*.036f*lift;
             Animate(false,seconds,seed,sway,.839f+.011f*lift,right?free:planted,right?planted:free,
-                1,s*.64f*Mathf.Cos(Mathf.PI*t),0,true);
+                1,s*.64f*Mathf.Cos(Mathf.PI*t),wave,true,0,facingOffset);
         }
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
-                     float amount,float swing,float wave,bool stairs)
+                     float amount,float swing,float wave,bool stairs,float run,float facing)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
             float look=Mathf.Sin(phase+(float)(seconds*(.55+.21*Offset(seed))%Tau));
-            float rest=seated||portrait?0:1-amount;
+            float rest=seated?0:1-amount;
             if(!seated)height=Mathf.Min(height,Mathf.Min(left.Limit(sway),right.Limit(sway)));
             hips.localPosition=new(sway,height,0);
-            float turn=swing*6+rest*look*3;
-            torso.localRotation=Quaternion.Euler((seated?8:stairs?7:1.75f+amount*2)+breath*.38f,turn,sway*48);
-            head.localRotation=Quaternion.Euler((seated?8:stairs?6:-1)+1.1f*breath+rest*(seed%3==1?5:0),
-                look*(portrait?2:seated?9:11-amount*6)-turn*.86f,.68f*breath-sway*28);
+            float glance=Mathf.Sin(phase*3+(float)(seconds*.33%Tau));
+            float lookAcross=Mathf.Clamp(facing,-98,98);
+            float settle=Fraction(seed*.8137+.31);
+            float turn=swing*(7+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
+            float lean=seated?Mathf.Lerp(4,13,settle):stairs?7:1.75f+amount*2+run*9;
+            float tilt=seated?glance*1.8f:sway*58+rest*glance*1.9f;
+            torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
+            // The head steadies the gaze while the shoulders counter-rotate.
+            head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
+                1.1f*breath+rest*(!portrait && seed%3==1?5:0),
+                look*(portrait?2:seated?15:14-amount*8)-turn*.86f+lookAcross*.94f,
+                1.2f*breath-tilt*.62f);
             if(mapLine!=null)
                 head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
                 float raise=i==1?wave:0;
-                // The forearm pivots at the elbow, so a seated hand can rest
-                // over the lap and a greeting does not lift a rigid sleeve.
-                float elbow=Mathf.Lerp(seated?-71:-11-6*amount+5*swing*s-rest*(i==(seed&1)?8:0),-8,raise);
-                arms[i].localRotation=Quaternion.Euler(Mathf.Lerp(seated?-12:3+swing*s*17+rest*s*look*3,-17,raise),
-                    0,s*Mathf.Lerp(seated?3:5+rest*breath,103,raise));
-                wrists[i].localRotation=Quaternion.Euler(elbow,(seated?-s*19:0)*(1-raise),
-                    Mathf.Lerp(seated?-s*14:-s*4,53+Mathf.Sin((float)(seconds*12%Tau))*16,raise));
+                // Round the shoulder forward on the reach and ease it back
+                // on the return. Each shoulder also lifts with a greeting.
+                float phaseArm=s*swing;
+                float relax=rest*(.5f+.5f*s*glance);
+                float lift=.026f*raise+.004f*breath-.007f*relax;
+                arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
+                    .007f-.021f*phaseArm+.017f*relax+.019f*raise);
+                float upper=2+phaseArm*(20+13*run)+9*relax+run*19;
+                float elbow=-17-6*amount+8*phaseArm-24*relax-54*run;
+                arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
+                wrists[i].localRotation=Quaternion.Euler(elbow,0,-s*(7+relax*5));
+                if(seated && mapLine==null && !newspaper)RestArm(i,settle,height,glance);
+                if(raise>0)
+                {
+                    float beat=Mathf.Sin((float)(seconds*10.5%Tau));
+                    arms[i].localRotation=Quaternion.Slerp(arms[i].localRotation,
+                        Quaternion.Euler(-25,-8,68+5*beat),raise);
+                    wrists[i].localRotation=Quaternion.Slerp(wrists[i].localRotation,
+                        Quaternion.Euler(-7,2,109+beat*15)*Quaternion.AngleAxis(84,Vector3.up),raise);
+                }
                 if(mapLine!=null)
                 {
                     arms[i].localRotation=Quaternion.Euler(-23+breath,0,9*s);
@@ -281,21 +359,48 @@ namespace Shiosai
                     arms[i].localRotation=Quaternion.Euler(1+swing*7,0,9);
                     wrists[i].localRotation=Quaternion.Euler(-9+swing*2,0,-6);
                 }
-                if(seated)
-                {
-                    legs[i].localRotation=Quaternion.Euler(-86,0,0);
-                    calves[i].localRotation=Quaternion.Euler(88,0,0);
-                    if(anklesActive)Shoe(i,Quaternion.identity);
-                }
-                else Plant(i,i==0?left:right,height,sway,s*(stairs?0:8-amount*5));
+                Plant(i,i==0?left:right,height,sway,s*(stairs?0:seated?5:8-amount*5));
             }
+            // The thigh lifts the front hem. Keep the back hanging behind
+            // the legs and taper the deformation to zero above the pockets.
+            float drape=seated?.106f:.018f*amount;
+            float hitch=seated?0:(.028f*amount+.048f*run)*swing;
+            jacket.SetVector(Hem,new Vector4(drape,hitch,seated?1:0,0));
+            cloth[0].SetPropertyBlock(jacket);
+            if(newspaper)HoldPaper(breath,glance,look);
             if(mapLine!=null)
             {
                 var leftGrip=wrists[0].TransformPoint(new Vector3(0,-.34f,0));
                 guide.rotation=torso.rotation*Quaternion.Euler(17+breath,0,0);
                 guide.position=(leftGrip+RightGrip)*.5f+(guide.up*.054f-guide.forward*.019f)*scale;
             }
-            anklesActive=!seated;
+        }
+
+        // Solve from the palm back to the shoulder. Aim the elbow
+        // down and slightly out so the sleeve stays clear of the ribs.
+        void RestArm(int i,float settle,float height,float glance)
+        {
+            float side=2*i-1;
+            float distance=.268f+.079f*settle+.032f*side*glance;
+            float high=height-Floor-Shin-Sole;
+            float top=.119f-high*distance/Thigh;
+            var palm=new Vector3(side*(.087f+.017f*glance),top,distance);
+            Reach(i,Quaternion.Inverse(torso.localRotation)*palm-arms[i].localPosition,side*73);
+        }
+
+        void Reach(int i,Vector3 toPalm,float roll)
+        {
+            float side=2*i-1;
+            float length=toPalm.magnitude;
+            var axis=toPalm/length;
+            const float upper=.265f,fore=.34f;
+            float reach=(length*length+upper*upper-fore*fore)/(2*length);
+            var outward=Vector3.ProjectOnPlane(new Vector3(side*.26f,-1,-.35f),axis).normalized;
+            var elbow=axis*reach+outward*Mathf.Sqrt(Mathf.Max(0,upper*upper-reach*reach));
+            var arm=Quaternion.FromToRotation(Vector3.down,elbow);
+            var hand=Quaternion.FromToRotation(Vector3.down,toPalm-elbow);
+            arms[i].localRotation=arm;
+            wrists[i].localRotation=Quaternion.Inverse(arm)*hand*Quaternion.AngleAxis(roll,Vector3.down);
         }
 
         // Two rigid trouser sections meet at the knee. The shoe pivots inside

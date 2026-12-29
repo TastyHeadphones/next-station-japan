@@ -140,7 +140,7 @@ namespace Shiosai
                     eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
                     if(Trip.Riding)eye=TokyoCarCamera.Resolve(Trip,target,eye);
-                    else if(Trip.Hub!=null)eye=Trip.Hub.Camera(eye);
+                    else if(Trip.Hub!=null)eye=city.UnderSigns(Trip.Hub.Camera(eye));
                     else if(Trip.Central!=null)eye=Trip.Central.Camera(eye);
                     else if(Trip.West!=null)eye=Trip.West.Camera(eye);
                     else if(Trip.Akasaka!=null)eye=Trip.Akasaka.Camera(eye);
@@ -167,7 +167,7 @@ namespace Shiosai
                     var feet=Trip.Feet;
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
                     visitor.ReadMap(reading?Trip.Line:null,reading);
-                    visitor.Pose(feet,facing,Trip.Seated,moving,Time.time<waveUntil);
+                    visitor.PoseTraveller(Trip,feet,facing,moving,Time.time<waveUntil);
                 }
                 if(visitor!=null)
                 {

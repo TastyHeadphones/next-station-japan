@@ -12,6 +12,8 @@ namespace Shiosai
         readonly RenderTexture reflection;
         readonly SaloonReflection panes;
         public bool ReflectPassenger=>panes.Enabled;
+        public Vector3 UnderSigns(Vector3 eye)=>complex!=null && complex.Body.gameObject.activeInHierarchy
+            ?complex.UnderSigns(eye):eye;
         public void ReflectWindows(TokyoTrip trip,Transform passenger)
         {
             panes.Draw(train?.CarAt(trip.Feet.z),passenger);

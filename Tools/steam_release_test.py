@@ -43,6 +43,33 @@ class ReleaseChecks(unittest.TestCase):
             result.extend(struct.pack("<I", len(content)) + content)
         return result
 
+    def native_metadata(self, base):
+        # Synthetic headers and a blank section. No executable code.
+        for name in release.WINDOWS_NATIVE:
+            path = base / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            image = bytearray(1024)
+            image[:2] = b"MZ"
+            struct.pack_into("<I", image, 60, 64)
+            flags = 0x2022 if path.suffix == ".dll" else 0x22
+            struct.pack_into("<4sHH12xHH", image, 64, b"PE\0\0", 0x8664, 1, 240, flags)
+            struct.pack_into("<H", image, 88, 0x20b)
+            burst = path.name == "lib_burst_generated.dll"
+            struct.pack_into("<I", image, 88+16, 0 if burst else 4096)
+            struct.pack_into("<I", image, 88+60, 512)
+            struct.pack_into("<I", image, 88+108, 16)
+            struct.pack_into("<8sIIII12xI", image, 328, b".text", 512, 4096, 512, 512, 0x60000020)
+            if name != "UnityCrashHandler64.exe":
+                struct.pack_into("<II", image, 88+112, 4096, 128)
+                struct.pack_into("<I", image, 512+12, 4096+40)
+                exported = path.name if path.suffix == ".dll" else "WindowsPlayer.exe"
+                if burst:
+                    exported = "1"*32 + ".dll"
+                struct.pack_into("<64s", image, 552, exported.encode("ascii"))
+            suffix = "_example" if name == "UnityCrashHandler64.exe" else " (example)"
+            struct.pack_into("<96s", image, 640, ("ProductVersion\0" + "6000.7.0f1" + suffix).encode("utf-16-le"))
+            path.write_bytes(image)
+
     def player_metadata(self, data, version, target=19):
         (self.root / "ProjectSettings").mkdir(exist_ok=True)
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
@@ -139,6 +166,72 @@ class ReleaseChecks(unittest.TestCase):
         (source / "notes.txt").touch()
         with self.assertRaises(release.Invalid):
             release.copy_player(source, self.root / "second", "Windows")
+
+    def test_windows_installs_need_app_local_dependencies_and_no_stray_plugins(self):
+        with self.commercial_fixture() as (args, data):
+            base = data.parent
+            for name in ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "dstorage.dll",
+                         "dstoragecore.dll", "D3D12/D3D12Core.dll", "MonoBleedingEdge/EmbedRuntime/MonoPosixHelper.dll"):
+                path = base / name
+                original = path.read_bytes()
+                path.unlink()
+                with self.subTest(name=name), self.assertRaisesRegex(release.Invalid, "Missing Windows native.*" + name):
+                    release.stage(args)
+                path.write_bytes(original)
+                self.assertFalse(args.out.exists())
+            shutil.copyfile(base / "UnityPlayer.dll", data / "Plugins/x86_64/old.dll")
+            with self.assertRaisesRegex(release.Invalid, "Unexpected Windows native.*old.dll"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_windows_native_files_need_complete_x64_images_and_executable_code_sections(self):
+        self.native_metadata(self.root)
+        path = self.root / "Next Station Japan.exe"
+        original = path.read_bytes()
+        for cut in (1, 70, 87, 96, 340, 1023):
+            path.write_bytes(original[:cut])
+            with self.subTest(length=cut), self.assertRaises(release.Invalid):
+                release.win64(path, "6000.7.0f1")
+        for offset, fmt, bad, reason in (
+            (68, "<H", 0xaa64, "x86-64"), (86, "<H", 0x2022, "EXE/DLL"),
+            (88, "<H", 0x10b, "PE32"), (88+16, "<I", 1, "entry point"),
+            (88+60, "<I", 128, "headers"), (88+112, "<I", 4600, "export directory"),
+            (328+20, "<I", 128, "section"), (328+36, "<I", 0x40000040, "entry point"),
+        ):
+            changed = bytearray(original)
+            struct.pack_into(fmt, changed, offset, bad)
+            path.write_bytes(changed)
+            with self.subTest(offset=offset), self.assertRaisesRegex(release.Invalid, reason):
+                release.win64(path, "6000.7.0f1")
+
+    def test_renamed_x64_libraries_and_wrong_engine_cannot_be_staged(self):
+        with self.commercial_fixture(demo=True) as (args, data):
+            base = data.parent
+            steam = data / "Plugins/x86_64/steam_api64.dll"
+            original = steam.read_bytes()
+            shutil.copyfile(base / "vcruntime140.dll", steam)
+            with self.assertRaisesRegex(release.Invalid, "Wrong Windows module.*steam_api64.dll"):
+                release.stage(args)
+            steam.write_bytes(original)
+            player = base / "UnityPlayer.dll"
+            player.write_bytes(player.read_bytes().replace("6000.7".encode("utf-16-le"), "6000.6".encode("utf-16-le")))
+            with self.assertRaisesRegex(release.Invalid, "engine mismatch.*UnityPlayer.dll"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_verified_preview_rechecks_native_certificate_bounds_after_rehash(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            path = data.parent / "UnityPlayer.dll"
+            image = bytearray(path.read_bytes())
+            struct.pack_into("<II", image, 88+144, len(image), 16)
+            path.write_bytes(image + bytes(16))  # Bounds only. No publisher signature implied.
+            release.stage(args)
+            staged = args.out / "content/Windows/UnityPlayer.dll"
+            staged.write_bytes(staged.read_bytes()[:-1])
+            manifest = args.out / "manifest.json"
+            manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), files=release.hashes(args.out))))
+            with self.assertRaisesRegex(release.Invalid, "certificate table.*UnityPlayer.dll"):
+                release.verify(args.out)
 
     def test_null_and_skipped_test_runs_do_not_pass(self):
         xml = '<test-run result="Passed" total="1" passed="1" skipped="0" inconclusive="0" failed="0">' \
@@ -444,11 +537,7 @@ class ReleaseChecks(unittest.TestCase):
             self.player_metadata(data, "0.4.1")
             (base / "Licenses").mkdir()
             (base / release.guide_name(demo, playtest)).write_text("test guide" if playtest else "solo guide" if demo else "guide")
-            for file in [base / (release.GAME + ".exe"), base / "UnityPlayer.dll",
-                         base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
-                         data / "Plugins/x86_64/steam_api64.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_bytes(b"MZ" + b"\0"*58 + struct.pack("<I", 64) + b"PE\0\0\x64\x86")
+            self.native_metadata(base)
             (data / "boot.config").write_bytes(b"fixture")
             (data / "StreamingAssets/nsj-steam.txt").write_text(app)
             assembly = data / "Managed/Shiosai.dll"
@@ -858,7 +947,8 @@ class ReleaseChecks(unittest.TestCase):
             release.check_mac(self.root, False, "0.4.0")
 
     def test_commercial_receipt_and_identity_bind_the_game_assembly(self):
-        with patch.object(release, "ROOT", self.root), patch.object(release, "win64"):
+        self.native_metadata(self.root)
+        with patch.object(release, "ROOT", self.root):
             (self.root / "Licenses").mkdir()
             (self.root / "Docs").mkdir()
             (self.root / "Docs/First-journey.txt").write_text("guide")
@@ -1085,7 +1175,8 @@ class ReleaseChecks(unittest.TestCase):
         guide.write_text("solo guide")
         out = self.root / "Packages"
         args = argparse.Namespace(command="demo", builds=self.root, windows_only=True, out=out)
-        with patch.object(release, "ROOT", self.root), patch.object(release, "win64"), patch("builtins.print"):
+        self.native_metadata(base)
+        with patch.object(release, "ROOT", self.root), patch("builtins.print"):
             release.stage(args)
             release.verify(out)
             self.assertFalse((out / "scripts").exists())
@@ -1112,6 +1203,7 @@ class ReleaseChecks(unittest.TestCase):
     def test_changed_or_added_content_fails_verification(self):
         (self.root / "content/Windows").mkdir(parents=True)
         base = self.root / "content/Windows"
+        self.native_metadata(base)
         (base / "First-journey.txt").write_text("guide")
         data = base / (release.GAME + "_Data")
         (data / "Managed").mkdir(parents=True)

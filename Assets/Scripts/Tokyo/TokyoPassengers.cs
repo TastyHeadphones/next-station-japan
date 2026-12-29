@@ -102,6 +102,7 @@ namespace Shiosai
                     if(curved)yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
                     else seat.z+=t.TrainZ;
                     person.ReadMap(i==(car&1)?line:null);
+                    person.ReadPaper(count>2 && i==(1-(car&1)));
                     person.Pose(seat,yaw,true,false);
                 }
             }

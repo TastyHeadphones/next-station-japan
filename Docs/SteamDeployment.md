@@ -115,7 +115,13 @@ done
 
 ## Sign and verify on the target systems
 
-On Windows, have the publisher sign and timestamp the Windows player using its release process. Verify the publisher and signature on a clean PC. Staging checks x64 PE headers on the game launcher, UnityPlayer, Mono, Burst and Steam libraries. It cannot verify the Windows publisher signature. Check the final installed game's launch, save path, Steam Overlay, controller navigation, frame pacing and clean uninstall on each supported system.
+### Windows x64 native files
+
+Keep all 19 native files emitted by this Unity build. The launcher imports `UnityPlayer.dll` and `VCRUNTIME140.dll`. The engine also imports `DSTORAGE.dll`, `MSVCP140.dll` and `VCRUNTIME140_1.dll`. An installed developer runtime can hide missing libraries on the build PC. Retain Unity's complete Visual C++ runtime set, DirectStorage pair, D3D12 core, Mono helpers, crash handler, Steam and Burst plug-ins in their original locations.
+
+Staging and standalone `verify` check the expected native paths, x64 PE32+ file types, section and certificate table bounds, entry points, exported module names where present, and the Unity engine version on the launcher, player and crash handler. Recheck `WINDOWS_NATIVE` and these layout assumptions after an engine or native plug-in upgrade. Replace damaged files with a complete fresh build.
+
+Have the publisher sign and timestamp the player using its release process. The packaging tool cannot verify signature authenticity or publisher identity. Check both on a clean Windows PC and test the installed game's launch, save path, Steam Overlay, controller navigation, frame pacing and clean uninstall.
 
 ### Mac language resources and signing order
 

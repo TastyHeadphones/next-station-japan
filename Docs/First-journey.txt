@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.5.5
+Next Station Japan   /   Tokyo, October 1980   /   0.5.6
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -148,8 +148,11 @@ or Light for a quieter walk. Seated commuters remain in the car.
 
 In Travel together → Chat & privacy you can switch off text, opt in to
 voice, or undo a game block. The host relays messages. Your Steam identity
-and position are shared in a group. Do not share sensitive details. A block
-stops messages in both directions. Blocking the host leaves that group.
+and position are shared in a group. Do not share sensitive details.
+The host still receives positions to manage shared seats. A block
+stops the host forwarding live positions and messages between you.
+Your last position may remain on the other screen for up to four seconds.
+Blocking the host leaves the group.
 Steam passenger progress and offline guest progress are stored separately.
 
 Camera settings let you adjust the field of view and exposure. Set camera

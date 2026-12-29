@@ -111,6 +111,15 @@ In 0.5.5, the same hidden 1280 × 720 Metal player also boarded two moving train
 | High | 4.62 / 5.83 | 2.63 / 3.83 | 1.77 / 1.96 | 1.62 / 1.81 |
 | Ultra | 5.90 / 7.46 | 4.02 / 5.30 | 3.24 / 3.44 | 2.95 / 3.20 |
 
+In 0.5.6 the hidden 1280 × 720 Metal player repeated the four views with Busy crowds while other builds ran on this Mac. After 36 warm-up frames it measured 120 intervals per view and preset. Values give median / 95th percentile in milliseconds. Use the [passenger comparisons](Motion.md) to assess the poses separately. These intervals include scheduling and cannot predict a sustained frame rate. The raw samples are in `Builds/StrideTest/Verification/Frames.json`.
+
+| Preset | Red platform | Chiyoda passage | Red train window | Yamanote night rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 3.22 / 4.49 | 1.94 / 2.91 | 0.87 / 2.28 | 0.87 / 2.10 |
+| Balanced | 5.97 / 7.53 | 3.02 / 4.62 | 1.55 / 2.89 | 1.40 / 3.03 |
+| High | 6.58 / 8.58 | 4.23 / 6.26 | 1.95 / 4.09 | 1.86 / 3.53 |
+| Ultra | 8.28 / 11.86 | 5.66 / 8.95 | 3.84 / 5.49 | 3.21 / 5.17 |
+
 ## Implementation and checks
 
 [OtemachiMeet.cs](../Assets/Scripts/Tokyo/OtemachiMeet.cs) uses the station’s shared coordinates for group travel. A matching X and Z alone cannot identify a walking surface. It checks the floor, deck, landing, stair lane and clearances before selecting a position 0.68 or 1.02 metres from the other passenger. This accounts for the station structure and the chosen passenger. It does not reserve space against a third arrival. The normal four-line walk needs no roster or menu.

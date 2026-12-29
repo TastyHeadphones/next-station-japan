@@ -13,6 +13,31 @@ namespace Shiosai
         readonly Material finish;
         readonly ShowaMesh g;
         readonly List<Texture2D> floorMaps=new();
+        readonly List<(Vector3 centre,Vector3 half)> signs=new();
+
+        // Store the horizontal footprint at construction. The platform can
+        // change under a transfer or a train reversal, so always convert the
+        // current camera position to station coordinates before testing.
+        public Vector3 UnderSigns(Vector3 eye)
+        {
+            var site=Body.InverseTransformPoint(eye);
+            float limit=site.y;
+            foreach(var sign in signs)
+            {
+                var d=site-sign.centre;
+                if(d.y<-.67f || d.y>1.75f)continue;
+                float x=Mathf.Max(0,Mathf.Abs(d.x)-sign.half.x);
+                float z=Mathf.Max(0,Mathf.Abs(d.z)-sign.half.z);
+                if(x*x+z*z>=3.24f)continue;
+                // Dip before the near clip plane crosses the fascia. Easing
+                // back out prevents a camera pop as the walker passes it.
+                float away=Mathf.InverseLerp(.43f,1.8f,Mathf.Sqrt(x*x+z*z));
+                float low=sign.centre.y-.66f;
+                limit=Mathf.Min(limit,Mathf.SmoothStep(low,site.y,away));
+            }
+            eye.y+=limit-site.y;
+            return eye;
+        }
         readonly List<Transform> beltSteps=new();
         readonly List<(Transform hour,Transform minute)> clocks=new();
         const int Mocha=0xad8568, Pearl=0xe7e2cf, Charcoal=0x292823;
@@ -67,6 +92,11 @@ namespace Shiosai
             float width=count==0?3.1f:pitch*count;
             if(count==1 && reverse!=null)width=2.06f;
             const float y=2.48f;
+            var centre=Body.InverseTransformPoint(mount.TransformPoint(Vector3.up*y));
+            var axis=Body.InverseTransformDirection(mount.right);
+            var half=Mathf.Abs(axis.x)>.5f?new Vector3(width*.5f+.035f,0,.12f):
+                                         new Vector3(.12f,0,width*.5f+.035f);
+            signs.Add((centre,half));
             for(int s=-1;s<=1;s+=2)
                 box.Box(s*width*.38f,(ceiling+y)/2,0,.043f,ceiling-y,.042f,Nickel,Steel);
             box.Box(0,y,0,width+.07f,.56f,.135f,0x504f48,Enamel);

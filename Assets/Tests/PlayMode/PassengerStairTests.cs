@@ -1,0 +1,156 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Shiosai.Tests
+{
+    public sealed class PassengerStairTests
+    {
+        Commuter local,remote;
+        TokyoNetwork network;
+        TokyoTrip trip;
+        readonly MaterialPropertyBlock block=new();
+
+        [UnitySetUp]
+        public IEnumerator Setup()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            network=new TokyoNetwork(false);
+            var m=network.Line("M");
+            trip=new TokyoTrip(m,m.Index("大手町"),1);
+            local=new Commuter(null,0x463f39,0);
+            remote=new Commuter(null,0x463f39,0);
+        }
+
+        [TearDown]
+        public void Cleanup()
+        {
+            if(local?.Body)Object.Destroy(local.Body.gameObject);
+            if(remote?.Body)Object.Destroy(remote.Body.gameObject);
+        }
+
+        // Follow the sole through the ankle transform applied in the shader.
+        // Check the centred stance and both ends against the same stone tread.
+        void Support(Commuter who,Vector3 axis,float centre,float top)
+        {
+            var contact=who.Body.Find("Contact");
+            Assert.That(contact.position.y-top,Is.InRange(.009f,.013f));
+            Assert.That(Vector3.Dot(axis,contact.position),Is.EqualTo(centre).Within(.001f));
+            int leg=contact.localPosition.x>0?1:0;
+            var shin=who.Body.Find("Hips").GetChild(leg+1).Find("Shin");
+            shin.GetComponent<MeshRenderer>().GetPropertyBlock(block);
+            var v=block.GetVector("_Ankle");
+            var ankle=new Quaternion(v.x,v.y,v.z,v.w);
+            foreach(float z in new[]{-.077f,.069f,.215f})
+            {
+                var sole=shin.TransformPoint(new Vector3(0,-.364f,0)+ankle*new Vector3(0,-.09f,z));
+                Assert.That(sole.y,Is.EqualTo(top).Within(.001f));
+                Assert.That(Mathf.Abs(Vector3.Dot(axis,sole)-centre),Is.LessThan(.16f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ShoulderCameraDipsUnderTheTransferBoardOnBothPlatforms()
+        {
+            var game=Object.FindAnyObjectByType<Journey>();
+            foreach(int sign in new[]{1,-1})
+            {
+                game.Visit("M","大手町",sign);
+                game.ThirdPerson=true;
+                game.Show(Page.Options);
+                var t=game.Trip;
+                t.Yaw=0;
+                t.Walk(Vector2.up,37.03f-t.Feet.z);
+                Assert.That(t.Hub.OnStairs,Is.True);
+                foreach(float pitch in new[]{3f,12f,21f})
+                {
+                    t.Pitch=pitch;
+                    for(int k=0;k<5;k++)yield return null;
+                    Vector3 eye=game.View.transform.position;
+                    Assert.That(eye.z,Is.InRange(34.6f,35.5f),"Keep enough boom length to see the walker");
+                    Assert.That(eye.y,Is.InRange(1.73f,1.98f),"Clear the lower sign edge at 2.20 m");
+                }
+                t.Walk(Vector2.up,4.49f);
+                for(int k=0;k<5;k++)yield return null;
+                Assert.That(game.View.transform.position.y,Is.GreaterThan(4f),"Resume shoulder height at the landing");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LocalAndPeerShareStoneThroughTurnsReverseAndViewerRebase()
+        {
+            var t=network.Line("T");
+            var viewer=new TokyoTrip(t,t.Index("大手町"),1);
+            trip.Yaw=0;
+            trip.Walk(Vector2.up,37.03f-trip.Feet.z);
+            Assert.IsTrue(trip.Hub.OnStairs);
+            // Lower flight, fourth stone. Local +Z maps to the observer's
+            // +X. Its platform is one floor below the walker's.
+            foreach(float yaw in new[]{0,90,179,-179,0})
+            {
+                trip.Yaw=yaw;
+                local.PoseTraveller(trip,trip.Feet,yaw,false,false);
+                var pose=TokyoPresence.Describe(trip);
+                Assert.True(TokyoPresence.TryProject(viewer,pose,out var display,out float projected));
+                remote.PosePeer(network,pose,display,projected);
+                Support(local,Vector3.forward,37.12f,.66f);
+                Support(remote,Vector3.right,display.x+37.12f-trip.Feet.z,5.28f+.66f);
+                Assert.Greater(local.Body.forward.z,.999f);
+                Assert.Greater(remote.Body.forward.x,.999f);
+            }
+            trip.Walk(Vector2.down,.035f);
+            local.PoseTraveller(trip,trip.Feet,0,true,true);
+            Assert.Less(local.Body.forward.z,-.999f);
+            Support(local,Vector3.forward,37.12f,.66f);
+            trip.Walk(Vector2.up,41.6f-trip.Feet.z);
+            local.PoseTraveller(trip,trip.Feet,0,true,false);
+            Assert.That(local.Body.Find("Contact").localScale,Is.EqualTo(Vector3.one));
+            trip.Walk(Vector2.up,42.21f-trip.Feet.z);
+            local.PoseTraveller(trip,trip.Feet,0,true,false);
+            Support(local,Vector3.forward,42.24f,2.805f);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BothUnderpassMouthsUseRealNosingsAndExcludeOtherLevelsAndBelt()
+        {
+            var pose=TokyoPresence.Describe(trip);
+            void Sample(Vector3 site,float bearing)
+            {
+                pose.feet=site;
+                pose.yaw=bearing;
+                remote.PosePeer(network,pose,site,bearing);
+            }
+            void Flat()=>Assert.That(remote.Body.Find("Contact").localScale,Is.EqualTo(Vector3.one));
+            foreach(int side in new[]{-1,1})
+            {
+                float x=254+side*5.6f;
+                // The underpass landing extends 16 cm beyond the ramp foot.
+                Sample(new(x+side*.1f,-.91f,1),90*side);
+                Flat();
+                Assert.That(remote.Body.position.y,Is.EqualTo(-.96f).Within(.001f));
+                for(int k=0;k<6;k++)
+                {
+                    float d=.21f+k*.32f;
+                    Sample(new(x+side*d,-.96f+d*.5f,1),90*side);
+                    Support(remote,Vector3.right,x+side*(k+1)*.32f,(k-5)*.16f);
+                }
+                Sample(new(x+side*.21f,-5.28f,1),90);
+                Flat();
+            }
+            Sample(new(195.2f,.515625f,-3),-90);
+            Support(remote,Vector3.right,196.2f-1.12f,.66f);
+            Sample(new(-1.8f,5.28f/11.2f,20),180);
+            Flat();
+            Sample(new(.8f,.515625f,20),180);
+            Support(remote,Vector3.forward,21-1.12f,.66f);
+            pose.riding=true;
+            remote.PosePeer(network,pose,pose.feet,pose.yaw);
+            Flat();
+            yield return null;
+        }
+    }
+}

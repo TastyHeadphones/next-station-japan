@@ -4,6 +4,7 @@ namespace Shiosai
 {
     // Closed paths in Tokyo Station metres. Each straight and tangent arc
     // is sampled by distance so a pedestrian never snaps through a U-turn.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class CentralTraffic
     {
         public const int Capacity=32;

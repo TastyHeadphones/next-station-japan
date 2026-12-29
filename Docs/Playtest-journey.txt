@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.5
+Next Station Japan   /   Steam Playtest   /   0.5.6
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -52,6 +52,10 @@ check leaves your group before you join. The last place can still go.
 
 Voice is off when you join. Under Chat & privacy you can turn chat off.
 Mute or block unwanted contact. Hosts can remove passengers with Manage.
+The host still receives positions to manage shared seats. A block
+stops the host forwarding live positions and messages between you.
+Your last position may remain on the other screen for up to four seconds.
+Blocking the host leaves the group.
 Test with people you trust. Do not share personal details in chat.
 
 If you report a problem, include the version above, your platform, line,

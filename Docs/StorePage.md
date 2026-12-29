@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.5.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.5.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -138,6 +138,8 @@ The original images linked below are framing references. Their resolution falls 
 **Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
+
+[The evening ride](EveningRide.jpg) and [the stairs](OtemachiSteps.jpg) are in both editions. The 24-second silent edit at `Builds/StrideTest/Passengers.mp4` follows a passenger along the platform and up the stairs, then cuts to the aisle and the opposite bench. The [illustrated newspaper](Motion.md) is fictional. Only background passengers hold it. Players can open a route guide. These four shots are from scripted play in the editor.
 
 Use [the yellow local](LocalSun.jpg) and [the night ride](AfterDark.jpg) in full-game material. The [river view](BridgeWindow.jpg) and [subway window](CarriageGlass.jpg) are available in the demo too. In `Builds/WindowTest/Windows.mp4` the first 15 seconds show the demo routes and the final 10 show paid routes. Show the train entering daylight before the arch so viewers can distinguish the river from the reflected cabin. The blue-green jacket belongs to the player. Show an outfit change in any future trailer that cuts between similar reflections.
 

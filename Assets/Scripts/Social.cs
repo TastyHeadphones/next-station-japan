@@ -157,7 +157,7 @@ namespace Shiosai
                 p.Visible=true;
                 if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
                 p.Model.InSaloon(InTokyo && pose.riding);
-                p.Model.Pose(p.Display,yaw,pose.seat>=0,pose.walking,pose.wave);
+                p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw);
                 p.Voice?.Move(p.Display,p.Muted || !voiceEnabled);
             }
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO

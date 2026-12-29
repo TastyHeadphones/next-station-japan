@@ -30,10 +30,13 @@ async function exercise(){
             check(document.documentElement.lang===language,'Language');
             check(by('pairs').hidden===(focus!=='routes'),'Transfer diagram');
             if(focus==='routes')check(by('pairs').children.length===4,'Missing transfer');
-            if(focus==='weather')check(/demo|体験版/.test(by('station').textContent),'Free features');
+            if(focus==='weather'){
+                check(/demo|体験版/.test(by('station').textContent),'Free features');
+                check(/Yamanote Line|山手線/.test(document.querySelector('h1').textContent),'Paid route');
+            }
             const text=['body','more','stop'].map(k=>by(k).textContent).join(' ');
             offer??=text;
-            check(text.includes('9.99') && text===offer,'Different price or prompt');
+            check(text.includes('9.99') && /share interior designs|共通の内装/.test(text) && text===offer,'Different price or prompt');
             by('more').click();
             await loaded();
             check(image.src.endsWith('/AkasakaStairs.jpg') && by('pairs').hidden,'Different destination');

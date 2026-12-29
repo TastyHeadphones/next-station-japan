@@ -13,7 +13,8 @@ namespace Shiosai
         readonly Mesh[,] patterns=new Mesh[Styles,7];
         public readonly Material Cloth;
         readonly Mesh shade;
-        Mesh guide;
+        Mesh guide,paper;
+        public Mesh Paper=>paper??=EveningPaper.Fold();
         public Mesh Guide=>guide??=PocketGuide.Fold();
         readonly Material shadow;
         public readonly MaterialPropertyBlock Dye=new();
@@ -27,6 +28,7 @@ namespace Shiosai
             Cloth=new Material(Resources.Load<Shader>("Showa/Passenger"));
             Cloth.SetTexture("_Weave",Resources.Load<Texture2D>("Showa/denim_fabric_Diffuse"));
             Cloth.SetTexture("_Cards",Resources.Load<Texture2D>("Showa/CarriageMaps"));
+            Cloth.SetTexture("_Paper",Resources.Load<Texture2D>("Showa/EveningPaper"));
             Cloth.SetTexture("_Faces",Resources.Load<Texture2D>("Showa/Commuters"));
         }
 
@@ -48,6 +50,7 @@ namespace Shiosai
             if(shadow)Object.Destroy(shadow);
             if(shade)Object.Destroy(shade);
             if(guide)Object.Destroy(guide);
+            if(paper)Object.Destroy(paper);
         }
 
         public Mesh Get(int style,Part part)
@@ -87,7 +90,7 @@ namespace Shiosai
             g.PassengerTriangle(a,b,c);g.PassengerTriangle(a,c,d);
         }
 
-        enum Form { Plain, Crease, Last, Palm }
+        enum Form { Plain, Crease, Last, Palm, Coat }
         static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
         {
             int first=g.PassengerStart;
@@ -99,6 +102,22 @@ namespace Shiosai
                     float a=j*2*Mathf.PI/n,x=Mathf.Sin(a),z=Mathf.Cos(a);
                     float y=r.h+r.slant*(x*.8f-z*.6f);
                     float dye=1;
+                    if(form==Form.Coat)
+                    {
+                        // Two back darts draw the cloth in at the waist. Roll
+                        // the lower front edge up around the opening.
+                        float waist=Mathf.Clamp01(1-Mathf.Abs(y-148)/192);
+                        float fold=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-.36f)*6)*
+                            Mathf.SmoothStep(1,0,(Mathf.Abs(x)-.53f)*6);
+                        if(z<0)
+                        {
+                            z+=.052f*waist*fold;
+                            dye*=1-.19f*waist*fold;
+                        }
+                        float hem=Mathf.Clamp01((81-y)/156);
+                        y+=hem*(9*x*x+Mathf.Max(z,0)*34*Mathf.Pow(1-Mathf.Abs(x),6));
+                        dye*=1-.29f*Mathf.Pow(Mathf.Abs(x),6)*Mathf.Clamp01(1-Mathf.Abs(y-329)/149);
+                    }
                     if(form==Form.Crease)
                     {
                         // A pressed ridge down the front and back of each leg.
@@ -178,8 +197,8 @@ namespace Shiosai
             // opposite directions where the elbow compresses the wool.
             int f=style is 1 or 4?-4:style==2?3:0;
             Cut(g,White,Wool,18,Form.Plain,
-                new(48,13,19),new(37,40,51),new(15,57+f,66),new(-17,67+f,74),
-                new(-58,65+f,72),new(-118,59+f,68,-2,0,-6),new(-157,57+f,63,-2,0,-14),
+                new(49,12,18),new(39,34,48),new(18,53+f,65),new(-14,63+f,73),
+                new(-58,62+f,71),new(-118,57+f,67,-2,0,-6),new(-157,57+f,63,-2,0,-14),
                 new(-172,59+f,65,-3,0,-11),new(-181,56+f,62,-4,0,-8),
                 new(-204,54+f,61,-4,0,4),new(-214,59+f,64,-2,0,7),
                 new(-222,58+f,63,-1,0,6),new(-230,52+f,56,0,0,5),
@@ -190,7 +209,7 @@ namespace Shiosai
         {
             int f=style==2?4:style is 1 or 4?-5:0;
             Cut(g,dye,Fabric,20,Form.Crease,
-                new(81,19,24),new(49,71,98),new(-23,79,94),new(-82,83+f,102,1,0,12),
+                new(70,19,24),new(36,69,87),new(-23,79,94),new(-82,83+f,102,1,0,12),
                 new(-112,85+f,101,0,0,8),new(-136,81+f,98,2,0,4),
                 new(-211,81+f,99),new(-303,74+f,88),new(-348,72+f,83,0,0,-9),
                 new(-363,74+f,85,0,0,-9),new(-375,71+f,81,0,0,-6),
@@ -256,16 +275,16 @@ namespace Shiosai
             bool scarf=style is 1 or 4;
             int waist=scarf?156:style==2?183:171;
             Section[] coat={
-                new(526,75,79),new(511,126,96),new(498,166,105),new(477,209,114),
-                new(455,226,119),new(419,218,125,3),new(378,204,135,7),
+                new(526,75,79),new(511,115,96),new(493,154,105),new(474,194,114),
+                new(451,218,119),new(419,215,125,3),new(378,202,135,7),
                 new(349,196,139,9),new(313,189,139,9),new(269,182,134,8),
                 new(210,waist+4,124,4),new(165,waist,120,1),
                 new(143,waist+3,123,0,0,6),new(131,waist+6,126,1,0,8),
                 new(117,waist+2,123,2,0,5),new(96,waist+7,130,1),
-                new(37,191,144),new(-33,199,155),new(-65,202,157),
+                new(37,191,144),new(-33,199,153),new(-65,201,155),
                 new(-76,201,156),new(-79,194,151),new(-80,35,31)
             };
-            Cut(g,White,Wool,26,Form.Plain,coat);
+            Cut(g,White,Wool,26,Form.Coat,coat);
             Cut(g,skin,Cabin,18,Form.Plain,new(629,48,48,19),new(580,50,52,10),
                 new(539,55,57,5),new(508,63,64),new(474,67,69));
 

@@ -203,12 +203,20 @@ namespace Shiosai
             connection.isAuthenticated=true;
             if(id==0)host=info.user;
             connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
-                sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
+                sync=Game.ScheduleNow(),anchor=JoinAnchor(Game.LocalPose())});
             foreach(var other in members.Values) connection.Send(other);
             members[id]=info;
             privacy.Join(id,info.user);
             SendMembers(info);
         }
+
+        // Steam admission checks host/guest blocks before rendezvous. Share
+        // only the host's navigation data, never a passenger snapshot. The
+        // Shiosai guest starts independently and needs no position at all.
+        public static Pose JoinAnchor(Pose host)=>host.route==0?new Pose{seat=-1}:new Pose {
+            route=host.route,stop=host.stop,direction=host.direction,arrival=host.arrival,
+            riding=host.riding,feet=host.feet,yaw=host.yaw,seat=-1
+        };
 
         // Reliable introductions and moderation events also reach a passenger
         // whose Welcome is in flight. Never send them to a refused connection.
@@ -358,8 +366,12 @@ namespace Shiosai
         void Publish(Pose p)
         {
             lastSeen[p.id]=Time.unscaledTime;
+            // Keep server seat arbitration authoritative even when passengers
+            // cannot see each other. Never fan out coordinates to the room.
             positions[p.id]=p;
-            NetworkServer.SendToAll(p,Channels.Unreliable,sendToReadyOnly:true);
+            foreach(int id in members.Keys)
+                if(privacy.AllowsPose(p.id,id) && NetworkServer.connections.TryGetValue(id,out var observer) &&
+                    observer.isReady)observer.Send(p,Channels.Unreliable);
         }
 
         void ReceiveChat(NetworkConnectionToClient c,ChatLine m)

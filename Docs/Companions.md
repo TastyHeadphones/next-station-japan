@@ -25,6 +25,14 @@ The host checks both passengers’ text permissions and filters before forwardin
 
 The group already exchanges poses to draw avatars. Pairing adds an on-screen aid using that data. Only the two endpoints receive the companion notices, with the host processing the requests. Stopping the marker leaves ordinary group visibility, roster locations and nearby name labels in place. Use the privacy controls to limit contact or leave the group to stop sending game positions. No contact list or pairing history is saved.
 
+## Visibility and blocking
+
+In 0.5.6 the host waits for both passengers’ preferences for the current pair of identities before forwarding live positions, poses, gestures and ticket updates. A mute suppresses incoming chat and voice. A block hides the other model locally and ends live pose forwarding in both directions once the host receives it. The other person can see the last pose until it times out, up to four seconds after the last update. Reopening visibility does not renew an invitation.
+
+The host still receives positions and arbitrates seats. Joining a Tokyo session provides the host’s navigation data so the guest can start nearby. It omits the host’s seat, appearance, gestures and ticket. The coastal start needs no host position. Roster membership is still visible. A guest blocking the host leaves the session and a host can remove a blocked guest. To stop sending your location to the host, leave the session.
+
+[Ten policy tests](../Assets/Tests/EditMode/RidePosePrivacyTests.cs) cover both directions, connection reuse, initial visibility and join data. The 0.5.6 [local gallery](Launch.md) pairs English and Japanese images at five points in the walk. The headless, delayed and windowed rehearsals each checked 32 companion outcomes plus disappearance and restoration on both screens. The test host and guest use simulated identities.
+
 ## Verification
 
 The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
@@ -55,6 +63,8 @@ python3 -B Tools/check_journey.py --case companion --impaired --port 28441 \
 ```
 
 The guest uses a temporary loopback port. The [test relay](../Tools/companion_relay.py) schedules each direction independently at 50–90 ms per datagram and drops one in every 25. Different delays can reorder packets. Run `python3 -B Tools/companion_relay_test.py` to check the schedule and socket cleanup.
+
+In 0.5.6 the relay received 467 packets from the guest and 448 from the host. Each way, 18 were dropped and two were still queued at shutdown. The scheduled delays were 50–90 ms. The largest measured delays reached 1,443 ms from the guest and 144 ms from the host while other builds were running. These times include scheduling on the same Mac. See `Builds/StrideTest/Verification/companion-impaired.json`.
 
 In the 0.5.1 run both players passed 16 stages apiece. From guest to host the relay received 397 packets, forwarded 379, dropped 16 and still held two at shutdown. In the other direction it received 390, forwarded 374 and dropped 16. The observed mean delays were 74.7 and 73.7 ms respectively. Scheduling pauses pushed individual samples above the configured range. No Steam or internet endpoint was used.
 

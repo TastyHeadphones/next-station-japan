@@ -270,6 +270,10 @@ def verify_companion(steps):
     # A new invitation is necessary each time a passenger restores consent.
     # The saved trip must survive the complete interaction on both machines.
     for i, role in enumerate(("host", "guest")):
+        for state, expected in (("hidden", "hidden meet=0 tickets=1"), ("restored", "visible tickets=2")):
+            key = f"{role}.privacy.{state}"
+            if steps.get(key, {}).get("value") != expected:
+                raise RuntimeError(f"Missing or unexpected passenger privacy check {key}, expected {expected}")
         moved = False
         for phase in ("roster", "invitation", "declined", "reverse", "paired", "hud", "walking",
                       "muted", "unmuted", "renew", "renewed", "blocked", "unblocked",

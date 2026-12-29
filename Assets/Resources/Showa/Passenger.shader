@@ -4,9 +4,12 @@ Shader "Showa/Passenger"
     {
         _Jacket("Wool dye",Color)=(.13,.25,.38,1)
         _Studio("Portrait lighting",Float)=0
+        [HideInInspector] _Pattern("Cloth cut",Float)=0
+        [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
         _Cards("Rail diagrams",2D)="white"{}
         _Rows("Four lines",Vector)=(0,3,4,8)
+        _Paper("Evening edition",2D)="white"{}
         _Faces("Passenger faces",2D)="white"{}
         [HideInInspector] _Ankle("Ankle rotation",Vector)=(0,0,0,0)
         [HideInInspector] _Cull("Cull",Float)=2
@@ -20,8 +23,8 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _Jacket, _Ankle, _Rows;
-        float _Studio;
+        float4 _Jacket, _Ankle, _Rows, _Hem;
+        float _Studio, _Pattern;
         CBUFFER_END
 
         // The shin mesh includes trousers (finish 7) and shoe (finish 0).
@@ -47,6 +50,15 @@ Shader "Showa/Passenger"
                 p.y=lerp(p.y,.016,w*.995);
                 p.z+=w*.0007;
             }
+            if((_Hem.x!=0 || _Hem.y!=0) && p.y<.128)
+            {
+                float bottom=1-smoothstep(-.103,.12,p.y);
+                float front=smoothstep(-.04,.081,p.z);
+                float lift=max(0,_Hem.x+_Hem.y*clamp(9*p.x,-1,1));
+                p.z+=bottom*front*lift*(.83+.33*_Hem.z);
+                p.y+=bottom*front*lift;
+                n=normalize(n+float3(0,front*bottom*lift*3,0));
+            }
             if(_Ankle.w!=0 && p.y<-.296)
             {
                 float weight=finish==0?1:saturate((-p.y-.296)*6.5);
@@ -69,6 +81,7 @@ Shader "Showa/Passenger"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_Weave); SAMPLER(sampler_Weave);
+            TEXTURE2D(_Paper); SAMPLER(sampler_Paper);
             TEXTURE2D(_Cards); SAMPLER(sampler_Cards);
             TEXTURE2D(_Faces); SAMPLER(sampler_Faces);
             float _PassengerInside,_Day,_ShowaDetail;
@@ -113,6 +126,17 @@ Shader "Showa/Passenger"
                     backdrop*=1-.78*exp2(-dot(base,base));
                     return half4(SRGBToLinear(backdrop),1);
                 }
+                if(finish==45)
+                {
+                    float2 uv=i.comb;
+                    float gutter=step(.5,uv.x)*.5;
+                    uv.x=clamp(uv.x,gutter+.001,gutter+.499);
+                    float3 ink=SAMPLE_TEXTURE2D(_Paper,sampler_Paper,uv).rgb;
+                    float crease=exp2(-abs(i.local.x)*150)+.44*exp2(-abs(i.local.y)*238);
+                    float sheen=.64+.27*abs(dot(n,normalize(float3(.53,.62,-.73))));
+                    float grain=Thread((i.local.x+i.local.y*.312)*1415);
+                    return half4(ink*(sheen-.123*crease+.033*grain),1);
+                }
                 if(finish==44)
                 {
                     float2 f=float2(i.comb.x,(1-i.comb.y)*4);
@@ -154,6 +178,15 @@ Shader "Showa/Passenger"
                     if(finish==9)
                     {
                         float2 p=i.local.xy;
+                        // Thin chalk stripes follow the panels around the chest.
+                        float across=(abs(p.x)+.13*i.local.z-.068*p.y);
+                        float stripe=pow(saturate(.5+.5*Thread(451*across)),7);
+                        if(_Pattern==0 || _Pattern==3)c+=float3(.022,.024,.027)*textureFade*stripe;
+                        if(_Pattern==2)
+                        {
+                            float crossThread=Thread(p.y*154);
+                            c*=1+textureFade*(.074*Thread(across*154)+.058*crossThread);
+                        }
                         float bend=p.y+.44*p.x-.16*i.local.z;
                         float elbow=1-smoothstep(.008,.085,abs(p.y+.215));
                         float cuff=1-smoothstep(.001,.004,abs(p.y+.236));

@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.5.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.5.6 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,15 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### Passenger and offer review for 0.5.6
+
+agy and Claude independently reviewed a brief, the [two readers](EveningRide.jpg), the [stair climb](OtemachiSteps.jpg), an earlier Akasaka-mitsuke image and two end cards. Neither played. Both chose the extra routes card and a **one-time $9.99 test**. Both recommended delaying subscriptions and higher pricing. Both flagged the absence of live Steam tests. No purchase or wishlist data is available.
+
+- **agy** saw stiff figures and sparse platforms. The four additional interchanges were easy to identify. The rain headline buried the paid route behind effects the demo already has. Check how many demo players visit the store and wishlist after seeing the specific differences.
+- **Claude** raised the risk of players expecting 25 distinct station designs or thinking real operators were involved. A result among people who finish the demo may overstate broader interest. A future Steam study could set a wishlist target in advance for people who earn at least four stamps. Keep this separate from the eight-stamp pilot below. Review refund reasons after launch.
+
+The revised [rain card](../Tools/NextTrip.html#weather) names the Yamanote Line first. It still discloses that the demo includes rain, night and reflections. Both this and the [routes card](../Tools/NextTrip.html#routes) now explain shared interiors before a click, in English and Japanese. The original five images, prompt and reviews are in `Builds/StrideTest/Reviews/`. Compare the original 4.jpg and 5.jpg with the revised routes.png and weather.png. Record the revision used in a trial. The cards change the picture and wording together and both show the same price. A difference in responses cannot tell us which element mattered or establish willingness to pay.
 
 ### Window review for 0.5.5
 

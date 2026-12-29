@@ -101,11 +101,11 @@ function render(){
     get('body').textContent='';
   }else if(stage===0){
     title.textContent=routes?words('Ride 25 more services across Tokyo','東京の地下鉄や近郊電車がさらに25系統'):
-      weather?words('Ride through Tokyo after dark in the rain','雨の東京を夜の電車で旅しよう'):
+      weather?words('Ride the Yamanote Line on a rainy night','雨の夜に山手線に乗ろう'):
       walk?
       words('Change trains on foot across two floors at Akasaka-mitsuke','赤坂見附駅の上下のホームを歩いて乗り換えよう'):
       words('Ride 25 more subway and suburban services across Tokyo','東京の地下鉄や近郊電車のさらに25系統に乗ろう');
-    get('body').textContent=words('Proposed price of US$9.99 for the full game, paid once.','製品版の想定価格は9.99米ドルです。お支払いは一度だけです。');
+    get('body').textContent=words('Proposed price of US$9.99 for the full game, paid once. Most stations outside the five walkable interchanges share interior designs.','製品版の想定価格は9.99米ドルです。お支払いは一度だけです。徒歩で乗り換えられる5駅以外では、多くの駅で共通の内装を使用しています。');
     if(scene.complete && !scene.naturalWidth){
       title.textContent=words('The image is missing. Please tell the host.','画像が表示されません。担当者にお知らせください。');
       get('body').textContent='';

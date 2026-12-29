@@ -73,15 +73,24 @@ namespace Shiosai
             return true;
         }
 
-        // Wait for both endpoints to apply their saved blocks after Meet.
-        // Muting affects reception only. A block applies in both directions.
+        // Both endpoints have to apply their saved filters to the current
+        // identities first. Mute affects incoming communication only. A
+        // block also stops live location, gestures and ticket sharing.
+        static bool PairAllows(int from,int to,Passenger sender,Passenger recipient,bool communication)=>
+            recipient.Filters.TryGetValue(from,out var incoming) && !incoming.blocked &&
+            (!communication || !incoming.muted) &&
+            sender.Filters.TryGetValue(to,out var outgoing) && !outgoing.blocked;
+
+        public bool AllowsPose(int from,int to)=>from!=to &&
+            passengers.TryGetValue(from,out var sender) && passengers.TryGetValue(to,out var recipient) &&
+            PairAllows(from,to,sender,recipient,false);
+
         public bool Allows(int from,int to,bool voice)
         {
             if(!passengers.TryGetValue(from,out var sender) || !passengers.TryGetValue(to,out var recipient))return false;
             if(voice ? !sender.Voice || !recipient.Voice : !sender.Text || !recipient.Text)return false;
             if(from==to)return !voice; // Local text echo only.
-            return recipient.Filters.TryGetValue(from,out var incoming) && !incoming.muted && !incoming.blocked &&
-                   sender.Filters.TryGetValue(to,out var outgoing) && !outgoing.blocked;
+            return PairAllows(from,to,sender,recipient,true);
         }
 
         // Requests share the moderation flood budget. The server binds the

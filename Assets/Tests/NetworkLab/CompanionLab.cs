@@ -104,6 +104,21 @@ namespace Shiosai.NetworkLab
                 Vector3.Distance(game.World(pose),expected)<.015f && Vector3.Distance(model.Body.position,expected)<.015f;
         }
 
+        // A locally hidden avatar alone would pass even if the server kept
+        // sending both players each other's route and precise coordinates.
+        bool CompanionGone(int id)
+        {
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            var peer=peers[id];
+            if(peer==null || game.TicketRiders(2)!=1)return false;
+            var type=peer.GetType();
+            var model=(Commuter)type.GetField("Model").GetValue(peer);
+            return (bool)type.GetField("Seen").GetValue(peer) &&
+                Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>=4 &&
+                !(bool)type.GetField("Visible").GetValue(peer) && model!=null &&
+                model.Body && !model.Body.gameObject.activeInHierarchy;
+        }
+
         IEnumerator Companions()
         {
             bool host=role=="host";
@@ -145,7 +160,7 @@ namespace Shiosai.NetworkLab
                 bool panel=phase is "roster" or "invitation" or "paired";
                 bool capture=companionViews && (panel || phase is "hud" or "walking");
                 bool Matches()=>game.CompanionStatus==expected && game.CompanionId==(expected==None?-1:id) &&
-                    game.CompanionVisible==paired && (phase=="blocked" || CompanionPose(id,6-z));
+                    game.CompanionVisible==paired && (phase=="blocked"?CompanionGone(id):CompanionPose(id,6-z));
                 yield return Until(Matches,"companion "+phase+" expected "+expected,20);
                 Unchanged();
                 if(panel)Check(game.OpenCompanions() && game.Page==Page.Together,"open companion panel "+phase);
@@ -153,6 +168,12 @@ namespace Shiosai.NetworkLab
                 if(panel)game.Show(Page.Ride);
                 yield return Until(Matches,"companion panel preserved "+phase,10);
                 Unchanged();
+                if(phase=="blocked")
+                {
+                    Check(!game.MeetPeer(id),"blocked location cannot be joined");
+                    Mark(role+".privacy.hidden","hidden meet=0 tickets=1");
+                }
+                if(phase=="unblocked")Mark(role+".privacy.restored","visible tickets=2");
                 string key=".companion."+phase;
                 Mark(role+key,string.Format(Invariant,"{0} peer={1} visible={2} ticket={3} z={4:F2}",
                     game.CompanionStatus,game.CompanionId,game.CompanionVisible?1:0,ticket.Ticket.Ordinal,Trip.Feet.z));

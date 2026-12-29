@@ -29,6 +29,16 @@ PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
                 "steam-playtest": "NSJ_STEAM_PLAYTEST_APP_ID"}
 WIN, MAC = "Windows", "macOS"
+# Native files emitted by the pinned Unity Windows x64 Mono build. Keep the
+# app-local runtimes even when the builder already has Visual C++ installed.
+WINDOWS_NATIVE = {
+    GAME + ".exe", "UnityCrashHandler64.exe", "UnityPlayer.dll", "D3D12/D3D12Core.dll",
+    "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll", "MonoBleedingEdge/EmbedRuntime/MonoPosixHelper.dll",
+    GAME + "_Data/Plugins/x86_64/steam_api64.dll", GAME + "_Data/Plugins/x86_64/lib_burst_generated.dll",
+    "dstorage.dll", "dstoragecore.dll", "concrt140.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
+    "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll", "vcruntime140.dll", "vcruntime140_1.dll",
+    "vcruntime140_threads.dll",
+}
 TESTS = {"EditMode": "Shiosai.Edit.dll", "PlayMode": "Shiosai.Play.dll"}
 BANNED = {".key", ".pem", ".p12", ".pfx", ".pdb", ".log", ".vdf", ".dmp", ".mdb", ".zip", ".env",
           ".ppk", ".jks", ".kdbx", ".keystore", ".cer", ".csr", ".mobileprovision", ".gpg", ".asc",
@@ -181,14 +191,11 @@ def copy_player(source, destination, platform, demo=False, playtest=False):
     require(source.is_dir() and not source.is_symlink(), f"Missing build folder {source}")
     destination.mkdir(parents=True)
     common = {guide_name(demo, playtest), "Licenses"}
-    allowed = common | ({GAME + ".app"} if platform == MAC else
-                        {GAME + ".exe", GAME + "_Data", "MonoBleedingEdge", "D3D12",
-                         "UnityCrashHandler64.exe", "UnityPlayer.dll"})
+    allowed = common | ({GAME + ".app"} if platform == MAC else {p.split("/")[0] for p in WINDOWS_NATIVE})
     for item in sorted(source.iterdir()):
         if item.name in {".DS_Store", GAME + "_BackUpThisFolder_ButDontShipItWithYourGame"}:
             continue
-        dll = platform == WIN and re.fullmatch(r"(?:concrt140|dstorage(?:core)?|msvcp140(?:_\w+)?|vcruntime140(?:_\w+)?)\.dll", item.name)
-        require((item.name in allowed or dll) and not item.is_symlink(), f"Unrecognized build item {item}")
+        require(item.name in allowed and not item.is_symlink(), f"Unrecognized build item {item}")
         target = destination / item.name
         if item.is_dir():
             check_tree(item)
@@ -207,12 +214,78 @@ def nonempty(path):
     return path
 
 
-def win64(path):
-    with nonempty(path).open("rb") as f:
-        require(f.read(2) == b"MZ", f"Invalid Windows file {path}")
-        f.seek(60)
-        f.seek(struct.unpack("<I", f.read(4))[0])
-        require(f.read(6) == b"PE\0\0\x64\x86", f"Expected x86-64 binary {path}")
+def win64(path, engine):
+    """Check this player's native PE32+ files without loading any executable."""
+    with nonempty(path).open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as image:
+        def u32(offset):
+            return struct.unpack_from("<I", image, offset)[0]
+
+        size = len(image)
+        require(size >= 64 and image[:2] == b"MZ", f"Invalid Windows file {path}")
+        pe = u32(60)
+        require(64 <= pe <= size-24 and image[pe:pe+6] == b"PE\0\0\x64\x86", f"Expected x86-64 binary {path}")
+        count, optional, flags = struct.unpack_from("<H12xHH", image, pe+6)
+        dll = path.suffix == ".dll"
+        header = pe + 24
+        table = header + optional
+        require(flags & 2 and bool(flags & 0x2000) == dll and 1 <= count <= 96 and optional == 240
+                and table + 40*count <= size and image[header:header+2] == b"\x0b\x02"
+                and u32(header+108) == 16, f"Invalid Windows PE32+ image or EXE/DLL type in {path}")
+        end = u32(header+60)
+        require(table + 40*count <= end <= size, f"Incomplete Windows PE headers in {path}")
+        entry = u32(header+16)
+        # Unity Burst is a library with no initialization routine.
+        entry_ok = entry == 0 and path.name == "lib_burst_generated.dll"
+        sections = []
+        for i in range(count):
+            section = table + 40*i
+            rva, length, start = struct.unpack_from("<III", image, section+12)
+            if not length:
+                continue
+            require(end <= start and start+length <= size, f"Incomplete or overlapping Windows section in {path}")
+            end = start + length
+            sections.append((rva, start, length))
+            if u32(section+36) & 0x20000000 and rva <= entry < rva+length:
+                entry_ok = True
+        require(entry_ok, f"Missing Windows executable entry point in {path}")
+        # Unlike other PE data directories the certificate uses a file offset.
+        cert, length = struct.unpack_from("<II", image, header+144)
+        require((cert == length == 0) or (end <= cert and length >= 8 and cert+length <= size),
+                f"Incomplete Windows certificate table in {path}")
+
+        def mapped(rva, length):
+            for address, start, span in sections:
+                if address <= rva and rva+length <= address+span:
+                    return start + rva - address
+            raise Invalid(f"Invalid Windows export directory in {path}")
+
+        if path.name != "UnityCrashHandler64.exe":
+            # Match each module's own export name independently of its imports.
+            export = mapped(u32(header+112), 40)
+            name = mapped(u32(export+12), 1)
+            stop = image.find(b"\0", name, name+128)
+            require(stop > name, f"Invalid Windows export name in {path}")
+            module = image[name:stop].lower()
+            if path.name == "lib_burst_generated.dll":
+                matches = re.fullmatch(rb"[0-9a-f]{32}\.dll", module)
+            else:
+                matches = module == (path.name.lower().encode("ascii") if dll else b"windowsplayer.exe")
+            require(matches, f"Wrong Windows module in {path}")
+        if not dll or path.name == "UnityPlayer.dll":
+            suffix = "_" if path.name == "UnityCrashHandler64.exe" else " ("
+            version = ("ProductVersion\0" + engine + suffix).encode("utf-16-le")
+            require(image.find(version) >= 0, f"Windows Unity engine mismatch in {path}")
+
+
+def check_windows(base, engine):
+    managed = player_data(base, WIN) / "Managed"
+    actual = {p.relative_to(base).as_posix() for p in base.rglob("*")
+              if p.is_file() and p.suffix.lower() in (".dll", ".exe") and p.parent != managed}
+    missing, extra = WINDOWS_NATIVE - actual, actual - WINDOWS_NATIVE
+    require(not missing, f"Missing Windows native files: {', '.join(sorted(missing))}")
+    require(not extra, f"Unexpected Windows native files: {', '.join(sorted(extra))}")
+    for name in sorted(WINDOWS_NATIVE):
+        win64(base / name, engine)
 
 
 def check_mac_languages(app, info, demo):
@@ -446,6 +519,7 @@ def player_identity(data, platform, version, *, packaged=False):
     require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
     check_assemblies(data, platform)
     check_player_fonts(data / "resources.assets", packaged)
+    return engine.decode("ascii")
 
 
 def player_data(base, platform):
@@ -460,11 +534,9 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
         require(checksum(nonempty(licenses / name)) == checksum(ROOT / "Licenses" / name), f"Outdated license {name}")
     guide = nonempty(base / guide_name(demo, playtest))
     data = player_data(base, platform)
+    engine = player_identity(data, platform, version)
     if platform == WIN:
-        for path in [base / (GAME + ".exe"), base / "UnityPlayer.dll", data / "Plugins/x86_64/steam_api64.dll",
-                     base / "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll", data / "Plugins/x86_64/lib_burst_generated.dll"]:
-            win64(path)
-    player_identity(data, platform, version)
+        check_windows(base, engine)
     boot = (data / "boot.config").read_text()
     require(not re.search(r"^\s*(?:wait-for-native-debugger|player-connection-debug|player-connection-enable|"
                           r"wait-for-managed-debugger|connect-to-profiler)\s*=\s*(?:[1-9]|true)", boot, re.M | re.I),
@@ -732,7 +804,9 @@ def verify(out, reviewed_preview=None):
         require({p.name for p in base.glob("*-journey.txt")} == {guide_name(demo, playtest)},
                 f"Unexpected {platform} guide for {edition}")
         data = player_data(base, platform)
-        player_identity(data, platform, metadata["version"], packaged=True)
+        engine = player_identity(data, platform, metadata["version"], packaged=True)
+        if platform == WIN:
+            check_windows(base, engine)
         check_edition(data, platform, app, demo, playtest)
     archives = {archive_name(p, demo, playtest) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},

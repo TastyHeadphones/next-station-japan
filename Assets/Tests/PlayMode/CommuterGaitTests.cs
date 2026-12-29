@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -93,6 +94,108 @@ namespace Shiosai.Tests
             Assert.That(hips.position.y,Is.EqualTo(.535f).Within(.001f));
             Assert.That(shadow.localScale,Is.EqualTo(Vector3.one));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedPassengersReachThePlatformAndTheHigherCarFloorInEveryOutfit()
+        {
+            var setSaloon=typeof(Commuter).GetMethod("InSaloon",BindingFlags.NonPublic|BindingFlags.Instance);
+            foreach(bool aboard in new[]{false,true,false})
+            {
+                setSaloon.Invoke(person,new object[]{aboard});
+                float floor=aboard?.0135f:0;
+                for(int profile=0;profile<6;profile++)
+                {
+                    person.Dress(0x565279,profile);
+                    person.PoseAt(Vector3.zero,0,false,true,.17,profile,4.87f);
+                    person.PoseAt(Vector3.zero,0,true,false,1.42,profile,0);
+                    Assert.That(hips.position.y,Is.EqualTo(.535f).Within(.001f));
+                    Assert.That(shadow.position.y-floor,Is.InRange(.009f,.013f));
+                    for(int leg=0;leg<2;leg++)
+                    foreach(float z in new[]{-.077f,.215f})
+                        Assert.That(Sole(leg,z).y,Is.EqualTo(floor).Within(.001f),$"style {profile}, shoe {leg}");
+                    Assert.That(person.RightGrip.y,Is.InRange(.54f,.67f));
+                    Assert.That(person.RightGrip.z,Is.InRange(.21f,.42f));
+                    if(!aboard)continue;
+                    person.PoseAt(Vector3.zero,0,false,false,1.91,profile,0);
+                    for(int leg=0;leg<2;leg++)
+                        Assert.That(Sole(leg).y,Is.EqualTo(floor).Within(.001f));
+                }
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SprintHasFlightAndContactWithoutSkatingOrSinking()
+        {
+            const float speed=4.87f;
+            for(int profile=0;profile<6;profile++)
+            {
+                person.Dress(0x344853,profile);
+                int air=0,planted=0;
+                Vector3? last=null;
+                for(int j=0;j<=120;j++)
+                {
+                    double seconds=j/120.0;
+                    person.PoseAt(new(0,0,(float)seconds*speed),0,false,true,seconds,profile,speed);
+                    float a=Mathf.Min(Sole(0,-.077f).y,Sole(0,.215f).y);
+                    float b=Mathf.Min(Sole(1,-.077f).y,Sole(1,.215f).y);
+                    Assert.That(Mathf.Min(a,b),Is.GreaterThan(-.001f));
+                    if(a>.01f && b>.01f)air++;
+                    if(b<.001f && Mathf.Abs(Sole(1,-.077f).y-Sole(1,.215f).y)<.001f)
+                    {
+                        var at=Sole(1);
+                        if(last.HasValue)
+                        {
+                            Assert.That(Vector3.Distance(at,last.Value),Is.LessThan(.0015f));
+                            planted++;
+                        }
+                        last=at;
+                    }
+                    else last=null;
+                }
+                Assert.That(air,Is.GreaterThan(10));
+                Assert.That(planted,Is.GreaterThan(4));
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FoldedPaperStaysInBothHandsAndSharesItsMeshAcrossCars()
+        {
+            var game=Object.FindAnyObjectByType<Journey>();
+            game.Visit("M","大手町");
+            game.Show(Page.Options);
+            Assert.That(game.Trip.Use(),Is.EqualTo(Action.Board));
+            game.Trip.Advance(game.Trip.Dwell-game.Trip.Time+18);
+            yield return null;
+            yield return null;
+            Mesh shared=null;
+            int readers=0;
+            foreach(var filter in Object.FindObjectsByType<MeshFilter>())
+            {
+                if(filter.name!="夕刊")continue;
+                readers++;
+                if(shared)Assert.That(filter.sharedMesh,Is.SameAs(shared));
+                shared=filter.sharedMesh;
+                var material=filter.GetComponent<MeshRenderer>().sharedMaterial;
+                var ink=material.GetTexture("_Paper");
+                Assert.That(ink.width,Is.EqualTo(1536));
+                Assert.That(ink.height,Is.EqualTo(1024));
+                Assert.That(filter.gameObject.layer,Is.EqualTo(28));
+                var sheet=filter.transform;
+                Assert.That(sheet.parent.name,Is.EqualTo("Jacket"));
+                for(int i=0;i<2;i++)
+                {
+                    var hand=sheet.parent.GetChild(1+i).GetChild(0);
+                    var grasp=hand.TransformPoint(new Vector3(0,-.34f,0));
+                    var print=sheet.InverseTransformPoint(grasp);
+                    Assert.That(print.x,Is.EqualTo((i*2-1)*.188f).Within(.003f));
+                    Assert.That(print.y,Is.EqualTo(-.092f).Within(.003f));
+                    Assert.That(print.z,Is.EqualTo(-.006f).Within(.003f));
+                }
+            }
+            Assert.That(readers,Is.GreaterThanOrEqualTo(2));
         }
     }
 }
