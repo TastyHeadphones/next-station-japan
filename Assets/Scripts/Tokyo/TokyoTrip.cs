@@ -320,7 +320,7 @@ namespace Shiosai
             return false;
         }
 
-        float SeatSide=>Mathf.Sign(Feet.x+.32f*Mathf.Sin(Yaw*Mathf.Deg2Rad));
+        public float SeatSide=>Mathf.Sign(Feet.x+.32f*Mathf.Sin(Yaw*Mathf.Deg2Rad));
 
         public Action Prompt
         {

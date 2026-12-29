@@ -79,6 +79,25 @@ Ask the open questions above first. Then ask “How would this work if a friend 
 
 If people miss the fourth page, test discovery before changing the offer. If they see it but expect a free guest or a shared stamp, revise the copy and test with fresh riders. A stated wish to bring a friend is distinct from [both friends requesting another ride](SharedSample.md#ask-after-seven-days). Neither supplies purchase evidence.
 
+### Finding the details in 0.7.3
+
+**Can first-time riders find and explain the offer on their own?** The [two reviewers](Commercial.md#what-players-can-discover-in-073) saw the details already open. Use a new group for this check. Keep the earlier preview protocols, solo price study and private paired Playtest separate. No prices, invitations or store pages appear in this exercise.
+
+1. Before recruitment, fix the build, language, device mix and closing date. Stop at the first **30 finishers** or that date, whichever comes first. Obtain permission for anonymous observation. Use a fresh offline demo journal and the ticket 02 instruction above. Mention neither the album nor the controls. Keep the observer’s notes out of sight.
+2. After the first transfer stamp, silently allow two minutes of free choice. Count an opening only when the rider actually displays the screen. A hover or a glance at the footer does not count. Details can open from any photo. Stop observing if the rider quits. Do not direct them back into the game.
+3. On paper or in an offline file, mark the following once per rider. Use **yes**, **no** or **unknown**. A missed observation is unknown. An observed immediate exit counts as no open. No names, IDs, quotes, screen capture, clipboard access or telemetry. Erase a withdrawn observation and keep only the anonymous withdrawal count if permitted.
+
+| Observer tally | Report against |
+| --- | --- |
+| Earned the first transfer stamp | Every starter, including early exits |
+| Returned to the ticket book, opened the preview, opened **What’s included?**, saw the fourth photo, boarded another ticket | Each separately over all finishers |
+| Opened details without a hint | Also over all unaided preview openers. Record the first photo from which they opened it. |
+| Explained one full-game benefit without prompting | All finishers. Show answers from unaided details openers separately. |
+
+After the observation ends, ask “What could you do in this version? What would change in the full game?” Mark the answer before asking about routes, stamps or friends. If the rider agrees, ask them to explain the train choices, what they would keep and how they would ride together. Score those replies separately. Listen for the difference between a selectable service and a guided ticket, a fresh journal, Shiosai in both versions and one full copy per friend. Record any assumption that only ticket 11 supports companions. Only now offer to show the details. Keep these prompted views out of discovery counts.
+
+Use the earlier placement checks of five unaided preview opens and 15 unaided explanations in 30 finishers. If fewer than half of preview openers find the details, try a clearer button with new riders. If openers find it but still misunderstand the terms, test new wording first. Hold judgment if recruitment falls short or unknowns could reverse a decision. These are exploratory usability rules. People who choose to read more may already be more interested. Differences between readers and others cannot establish a sales effect.
+
 ## Solo price study
 
 The [0.6.9 reviews](Commercial.md#boarding-together-in-069) proposed a solo test. Keep this new cohort separate from the earlier four-price study. Use the same English-language demo and recruit in one market where participants normally see US dollar prices. Before recruiting, set the same mix of railway enthusiasts and general players across recruitment channels. Use one person per household or friend group. Do not advertise a price or reward a particular answer.

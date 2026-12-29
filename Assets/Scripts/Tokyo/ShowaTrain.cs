@@ -303,6 +303,74 @@ namespace Shiosai
             g.Rod(centre-Vector3.up*.087f,centre-Vector3.up*.085f,.033f,0x31574d,Enamel,16);
         }
 
+        // A continuous pad with a rolled front and a shallow crown. The hip
+        // still rests on the 501 mm plane, clear of the raked back cushion.
+        // Follow each section from underneath, up the aisle side, then down
+        // the window side. Millimetres in a right-hand bay.
+        static readonly Vector2[] Cushion={
+            new(705,359),new(666,365),new(642,379),new(629,403),new(626,430),
+            new(630,454),new(644,477),new(668,491),new(705,497),new(803,501),
+            new(988,501),new(1065,499),new(1100,493),new(1120,479),
+            new(1127,458),new(1127,376),new(1106,359)
+        };
+        static readonly Vector2[] Backrest={
+            new(1161,452),new(1139,464),new(1128,485),new(1126,524),
+            new(1139,639),new(1155,755),new(1171,875),new(1178,905),
+            new(1191,936),new(1214,956),new(1247,964),new(1274,957),
+            new(1294,934),new(1302,905),new(1302,471),new(1280,452)
+        };
+
+        void Upholstery(int side,float z,float span,int seats,Vector2[] section,int cord,Vector2 centre)
+        {
+            // Only three strips per section, independent of seat count. The
+            // short bevel folds the cover around each end by the partition.
+            float half=span*.5f-.126f;
+            float flat=half-.014f;
+            Vector3 Point(Vector2 p,float along)=>new(side*p.x*.001f,p.y*.001f,z+side*along);
+            Vector2 Fold(Vector2 p)=>Vector2.MoveTowards(p,centre,11);
+            Vector3 Normal(int i)
+            {
+                var a=section[(i+section.Length-1)%section.Length];
+                var b=section[i];var c=section[(i+1)%section.Length];
+                var v=((b-a).normalized+(c-b).normalized).normalized;
+                return new(-side*v.y,v.x,0);
+            }
+            // UV0.x is the seat number. UV0.y measures cloth around the
+            // curve from the piping. The positive offset distinguishes seat
+            // faces from ordinary cloth and from the moving strap pivots.
+            float Phase(float d)=>seats*(.5f+d/(span-.15f));
+            float arc=3;
+            for(int i=1;i<=cord;i++)arc-=Vector2.Distance(section[i-1],section[i])*.001f;
+            for(int i=0;i<section.Length;i++)
+            {
+                int j=(i+1)%section.Length;
+                var a=section[i];var b=section[j];
+                var na=Normal(i);var nb=Normal(j);
+                var foldedA=Fold(a);var foldedB=Fold(b);
+                float next=arc+Vector2.Distance(a,b)*.001f;
+                for(int k=-1;k<=1;k++)
+                {
+                    float l=k<0?-half:k>0?flat:-flat;
+                    float r=k>0?half:k<0?-flat:flat;
+                    var al=Point(k<0?foldedA:a,l);var ar=Point(k>0?foldedA:a,r);
+                    var bl=Point(k<0?foldedB:b,l);var br=Point(k>0?foldedB:b,r);
+                    var outwards=Vector3.forward*(side*k);
+                    Vector3 Turn(Vector3 n)=>(n*.31f+outwards).normalized;
+                    int start=g.PassengerStart;
+                    g.SoftFace(al,ar,br,bl,
+                        k<0?Turn(na):na,k>0?Turn(na):na,k>0?Turn(nb):nb,k<0?Turn(nb):nb,seat,Cloth);
+                    g.PassengerUV(start,new(Phase(l),arc));
+                    g.PassengerUV(start+1,new(Phase(r),arc));
+                    g.PassengerUV(start+2,new(Phase(r),next));
+                    g.PassengerUV(start+3,new(Phase(l),next));
+                    if(k==0)continue;
+                    var c=Point(centre,k*half);
+                    g.Face(c,k<0?al:br,k<0?bl:ar,c,seat,Cloth);
+                }
+                arc=next;
+            }
+        }
+
         void Bay(int s,float z,float span,bool end,int a)
         {
             float x=1.436f*s;
@@ -365,14 +433,10 @@ namespace Shiosai
             g.Box(x,1.407f,start+clear-.04f,.122f,1.046f,.091f,paint,Enamel);
             g.Box(s*1.312f,.927f,z,.19f,.039f,span,Nickel,Bright);
             g.Box(s*.997f,.208f,z,.591f,.369f,span-.085f,0x8b8072,Steel);
-            g.Box(s*.986f,.429f,z,.606f,.144f,span-.082f,seat,Cloth);
-            g.Tube(s*.687f,.439f,z,span-.084f,.061f,seat,Cloth,10);
-            g.Box(s*1.224f,.677f,z,.159f,.485f,span-.087f,seat,Cloth,roll:-s*7);
-            g.Tube(s*1.249f,.909f,z,span-.062f,.058f,seat,Cloth,10);
-            int welt=line.Small?0x632329:0x183550;
-            int piping=line.Small?0xa84643:0x41688b;
-            g.Tube(s*.714f,.499f,z,span-.112f,.0065f,piping,Cloth,6);
-            g.Tube(s*1.166f,.875f,z,span-.112f,.0065f,piping,Cloth,6);
+            int straps=Mathf.RoundToInt(span/.476f);
+            g.Box(s*1.208f,.422f,z,.203f,.091f,span-.256f,0x413b35,Steel);
+            Upholstery(s,z,span,straps,Cushion,8,new(890,431));
+            Upholstery(s,z,span,straps,Backrest,6,new(1221,694));
             g.Box(s*.701f,.338f,z,.014f,.028f,span-.109f,0x463d38,Steel);
             for(int r=0;r<3;r++)
                 g.Box(s*.698f,.122f+r*.041f,z,.01f,.014f,span-.268f,0x413e37,Steel);
@@ -381,25 +445,25 @@ namespace Shiosai
                 float b=z+k*(span*.5f-.103f);
                 g.Rod(new(s*.651f,.151f,b),new(s*.651f,1.994f,b),.022f,Aluminium,Bright,12);
                 g.Rod(new(s*.65f,.774f,b),new(s*1.345f,.774f,b),.023f,Aluminium,Bright,12);
-                g.Box(s*.989f,.563f,b,.61f,.346f,.033f,0xd3c4a3,Ivory);
-                g.Box(s*.685f,.574f,b,.021f,.365f,.038f,Nickel,Bright);
-                g.Box(s*.981f,.739f,b,.601f,.022f,.043f,Nickel,Bright);
+                // A steel rim captures the dark gasket and the warm laminate.
+                // Cap nuts show on both faces of the low end screen.
+                g.Box(s*.987f,.568f,b,.620f,.360f,.035f,Nickel,Bright);
+                g.Box(s*.987f,.568f,b,.596f,.334f,.038f,0x675843,Enamel);
+                g.Box(s*.987f,.568f,b,.587f,.325f,.041f,0xd3c4a3,Ivory);
+                for(int endX=-1;endX<=1;endX+=2)
+                    g.Tube(s*(.987f+endX*.261f),.699f,b,.046f,.008f,Nickel,Bright,8);
+                g.Box(s*.976f,.748f,b,.607f,.011f,.042f,0x675843,Timber);
+                g.Tube(s*.651f,.774f,b,.058f,.032f,Nickel,Bright,10);
                 g.Box(s*.651f,.127f,b,.074f,.255f,.074f,0x77756c,Bright);
                 g.Tube(s*.651f,2,b,.068f,.035f,Nickel,Bright,10);
                 g.Rod(new(s*.65f,2,b),new(s*1.37f,2,b),.025f,Aluminium,Bright);
             }
             g.Tube(s*.65f,2,z,span,.024f,Aluminium,Bright);
             for(int n=0;n<6;n++)g.Tube(s*(.79f+n*.085f),1.982f,z,span,.013f,Aluminium,Bright,8);
-            int straps=Mathf.RoundToInt(span/.476f);
             for(int k=0;k<straps;k++)
             {
                 float b=z+(k-(straps-1)*.5f)*(span-.15f)/straps;
                 g.Handhold(s*.65f,b,playerTrain);
-                if(k==0)continue;
-                float seam=b-(span-.15f)/straps*.5f;
-                g.Box(s*.919f,.501f,seam,.417f,.004f,.007f,welt,Cloth);
-                g.Box(s*1.148f,.691f,seam,.011f,.382f,.008f,welt,Cloth,roll:-s*7);
-                g.Box(s*1.147f,.691f,seam+.008f,.011f,.382f,.004f,piping,Cloth,roll:-s*7);
             }
             if(!end)
             {

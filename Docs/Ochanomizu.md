@@ -29,13 +29,21 @@ Choose **Transfer tickets** before starting a stamp journey. Alight at both the 
 
 Complete any of the eight transfer tickets in the offline demo to earn your first transfer stamp. Open **Transfer tickets** with **K**, then choose **Full game preview** or press **P**. If you have a transfer or a paper ticket in progress, finish that journey first.
 
-The first three pictures follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. **Back** or **Esc** returns to the same ticket selection. The album leaves your journal unchanged. Stamps stay in the [demo profile](../Assets/Scripts/SteamRides.cs) when you move to the full game. It grants no trial, extra rides or stamps. Ticket 11 is playable in the full game. The footer describes the full edition. Its 16 transfer tickets include the eight in the demo. The 29 [services](Tokyo1980.md) use compressed journeys. The fourth shows a friend waving beside the yellow train. Each player needs a copy of the full game and keeps their own progress. Multiplayer needs separate Steam verification.
+Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. The first three photographs follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. The fourth returns to Suidōbashi, where a friend waves beside the yellow train.
 
 ![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
 
 ![A friend waves from Suidōbashi on page four of the preview](TravelTogether.png)
 
-The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the new [platform finish](Paving.md). The last comes from two local clients in the private test. The [Mac preview check](../Tools/check_journey11.py) passed all 41 views at 1920 × 1080, covering the English ticket selector and four pages in each of ten languages.
+Choose **What’s included?** beneath any photograph, press **D** or use the top controller face button (**Y**). **Back**, **Esc** or controller **B** returns to the same photo. Go back once more to return to the selected ticket.
+
+The five stations on the right illustrate how the game counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. These count as two of the 17 national rail services. The other 12 services are subway routes, including two branches.
+
+![What’s included? The local stops at all five stations. The rapid stops only at Ōchanomizu and Yotsuya on this section.](TicketDetails.png)
+
+Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. The album grants no trial, additional ticket or stamp. Your stamps stay in the [demo journal](../Assets/Scripts/SteamRides.cs). The planned private ride requires a full copy for each friend, with separate progress. The demo stays offline.
+
+The [four stills](../Assets/Resources/Journey11) come from 0.7.2 Mac players with the HUD hidden. The three solo shots show the [platform finish](Paving.md). The fourth comes from two local test clients. In 0.7.3 the [Mac preview check](../Tools/check_journey11.py) passed 51 views at 1920 × 1080, covering the English selector plus four photographs and the details screen in each of ten languages. The local report is `Builds/BenchTest/Cards/report.json`. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

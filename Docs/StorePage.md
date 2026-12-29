@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.2 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -62,6 +62,8 @@ English copy for the full game, based on the 0.7.2 project. The quoted passages 
 
 Insert before the reconstruction paragraph only after both journeys pass the Steam checks below. If online features remain accessible in the submitted build, describe their actual scope and interactions even if the launch plan changes.
 
+Hold any **Sit together** claim until [two people try it through Steam](SteamPlaytest.md#try-sitting-together). Check whether the second passenger can find and take an adjacent seat without coaching and whether both screens agree. The suggestion cannot reserve a seat. Keep local lab footage out of live Steam claims.
+
 > **Meet on the platform**
 >
 > Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. On a shared Tokyo transfer ticket, the two of you can follow directions to meet again if one misses the train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
@@ -80,7 +82,9 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 The demo uses a [separate local profile](../Assets/Scripts/SteamRides.cs). Check both installation orders on a clean account before publishing this wording.
 
-After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a fourth photo of two passengers back at the starting station. Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its screenshots. Before publishing, confirm the fourth caption matches the actual online offer and each rider’s access requirements. Remove the invitation claim if shared rides do not ship.
+After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a fourth photo of two passengers back at the starting station. **What’s included?** opens a [five-station example](TicketDetails.png) showing why the local and rapid count separately. Check both the fourth caption and the details screen against the actual access terms before publishing. Remove the invitation wording from both if shared rides do not ship.
+
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. The 51 Mac captures under `Builds/BenchTest/Cards/` document the selector, photographs and details in the local demo. They show how the offer appears, without establishing customer understanding or Steam access.
 
 ## Publisher worksheet
 

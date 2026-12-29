@@ -88,10 +88,16 @@ namespace Shiosai
                 return;
             }
             var departure=ReadConnection(out var status);
+            bool nearby=NearbySeat(out var seat);
+            if(status is null or "pairAboard" or "pairOnTrain")
+            {
+                if(SittingTogether)status="pairSeated";
+                else if(nearby)status="pairBench";
+            }
             float boardY=y+81;
             if(status!=null)
             {
-                int colour=status is "pairReady" or "pairAboard" or "pairOnTrain"?Mint:
+                int colour=status is "pairReady" or "pairAboard" or "pairOnTrain" or "pairBench" or "pairSeated"?Mint:
                     status is "pairWalking" or "pairRiding"?Linen:Brass;
                 Box(x,boardY,321,37,Charcoal,.95f,5);
                 Box(x,boardY+6,4,25,colour);
@@ -105,7 +111,7 @@ namespace Shiosai
                 if(drawn>0)panelBottom=boardY+drawn;
             }
             string cue=departure==DepartureCue.None?PairCue(p):null;
-            if(cue!=null)
+            if(cue!=null && status==null)
             {
                 Box(x,y+81,321,37,Charcoal,.95f,5);
                 Center(cue,x+10,y+81,301,37,17,Brass);
@@ -122,6 +128,7 @@ namespace Shiosai
                 Write(location,x+15,y+37,290,32,16,ink,true);
                 return;
             }
+            if(nearby)SeatPointer(seat,x,panelBottom);
             var bearing=new CompanionBearing(p.Display-MyFeet,View.transform.eulerAngles.y);
             string distance=bearing.Metres+" m";
             string level=bearing.Level>0?L("companionUp"):bearing.Level<0?L("companionDown"):null;

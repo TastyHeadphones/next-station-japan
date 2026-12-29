@@ -82,7 +82,7 @@ SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
-def save_views(root, destination, case="platform", complete=False, missed=False, gap=False):
+def save_views(root, destination, case="platform", complete=False, missed=False, gap=False, bench=False):
     source = root / "views"
     companion = case == "companion"
     if missed:
@@ -92,6 +92,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     phases = SAMPLE_VIEWS if case == "sample" else COMPANION_VIEWS if companion else PLATFORM_PHASES
     if gap:
         phases += ("signal", "absent", "resumed")
+    if bench:
+        phases += ("bench-walk", "bench-near", "bench-seated")
     if complete:
         phases = phases + FINISH_VIEWS
     if missed:
@@ -460,6 +462,41 @@ def verify_gap(steps, board_gap=False):
             raise RuntimeError("Independent boarding ended on different services or at incompatible positions")
 
 
+def verify_bench(steps):
+    seats = {}
+    previous = 0
+    # The lab uses a barrier at each phase. A poll may see several markers
+    # at the same time, but neither player can proceed before both arrive.
+    for phase, expected in (("pair.aboard", None), ("bench.walk", ("seated", "approaching")),
+                            ("bench.near", ("seated", "sit beside")), ("bench.seated", None),
+                            ("bench.stood", ("standing clear", "standing clear"))):
+        current = previous
+        for index, role in enumerate(("host", "guest")):
+            item = steps.get(f"{role}.{phase}", {})
+            observed = item.get("value")
+            seconds = item.get("seconds")
+            if (type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < previous or
+                    expected and observed != expected[index]):
+                raise RuntimeError(f"Missing or out-of-order {role} bench observation at {phase}")
+            current = max(current, seconds)
+            if phase == "bench.seated":
+                fields = observed.split() if isinstance(observed, str) else []
+                if len(fields) != 6 or fields[0] != "together":
+                    raise RuntimeError(f"Missing {role} seated positions")
+                try:
+                    seats[role] = tuple(map(float, fields[1:]))
+                except ValueError as exc:
+                    raise RuntimeError(f"Invalid {role} seated positions") from exc
+                if not all(map(math.isfinite, seats[role])):
+                    raise RuntimeError(f"Nonfinite {role} seated positions")
+        previous = current
+    # Both players report the run start, their own X/Z and the peer's received X/Z.
+    h, g = seats["host"], seats["guest"]
+    if (abs(h[0]-g[0]) > .05 or math.dist(h[1:3], g[3:]) > .02 or math.dist(g[1:3], h[3:]) > .02 or
+            abs(h[1]-.988) > .01 or abs(g[1]-.988) > .01 or abs(g[2]-h[2]-.64) > .01):
+        raise RuntimeError("Passengers disagree on the service or adjacent bench positions")
+
+
 def verify_companion(steps, complete=False, missed=False):
     if missed:
         complete = True
@@ -777,9 +814,11 @@ def stop_trial(exe, root, role, launcher):
 
 
 def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False,
-             board_gap=False):
+             board_gap=False, bench=False):
     gap = gap or board_gap
     complete = complete or missed
+    if bench and (case != "companion" or complete or gap):
+        raise ValueError("Bench seating requires the standard companion trip")
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
     if views and case not in ("platform", "companion", "sample"):
@@ -815,6 +854,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
             flags.append("-nsj-signal-gap")
         if board_gap:
             flags.append("-nsj-board-gap")
+        if bench:
+            flags.append("-nsj-bench")
         if missed:
             flags.append("-nsj-missed")
         if case == "shiosai-swap":
@@ -907,6 +948,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     verify_platform(steps, views)
                 if done and case == "companion":
                     verify_companion(steps, complete, missed)
+                    if bench:
+                        verify_bench(steps)
                     if relay is not None:
                         relay.verify()
                         if gap:
@@ -980,6 +1023,7 @@ def main():
                               help="Interrupt both directions for 5.4 seconds while both wait at the open door")
     interruption.add_argument("--board-gap", action="store_true",
                               help="Host boards during the interruption, guest joins after fresh positions return")
+    interruption.add_argument("--bench", action="store_true", help="Walk to a free seat beside a companion on ticket 11")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
@@ -992,6 +1036,8 @@ def main():
         parser.error("Lab port must be between 1024 and 65535")
     if args.complete and (args.case != "companion" or not args.captures):
         parser.error("--complete requires the temporary companion player and --captures")
+    if args.bench and (args.complete or args.case != "companion"):
+        parser.error("--bench requires the standard --case companion rehearsal")
     if args.gap or args.board_gap:
         if args.complete or args.case != "companion":
             parser.error("--gap and --board-gap require the standard --case companion rehearsal")
@@ -1013,7 +1059,7 @@ def main():
         root = Path(temp)
         relay = CompanionRelay(args.port) if args.impaired else None
         result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete,
-                          missed=args.missed, gap=args.gap, board_gap=args.board_gap)
+                          missed=args.missed, gap=args.gap, board_gap=args.board_gap, bench=args.bench)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
@@ -1022,9 +1068,11 @@ def main():
             report["missedDeparture"] = True
         if args.board_gap:
             report["boardingDuringGap"] = "host"
+        if args.bench:
+            report["bench"] = True
         if args.captures:
             report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed,
-                                                   args.gap or args.board_gap)
+                                                   args.gap or args.board_gap, args.bench)
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

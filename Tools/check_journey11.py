@@ -1,4 +1,4 @@
-"""Check the four localized journey cards in an isolated, silent macOS demo."""
+"""Check the four localized photographs and details in an isolated, silent macOS demo."""
 import argparse
 import hashlib
 import json
@@ -14,9 +14,11 @@ import check_mac_window as window
 from check_journey import verify_png, TICKET_LANGUAGES
 
 PHOTOS = ("Local", "Crossing", "Rapid", "Together")
-VIEWS = [("selector", 0)] + [(lang + "-" + photo, page)
-                            for lang in ("en", *TICKET_LANGUAGES)
-                            for page, photo in enumerate(PHOTOS, 1)]
+VIEWS = [("selector", 0)]
+for lang in ("en", *TICKET_LANGUAGES):
+    VIEWS.extend((lang + "-" + photo, page) for page, photo in enumerate(PHOTOS, 1))
+    # Details is a returnable panel on the fourth photo, not another page.
+    VIEWS.append((lang + "-Details", 4))
 
 
 def configure(work):
@@ -57,7 +59,8 @@ def verify(work):
         raise RuntimeError("Duplicate photo or capture")
     return {"version": records[-1].split()[-1], "edition": "Offline demo", "renderer": "Metal",
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
-            "localized pages", "keyboard navigation and wraparound", "Back and Escape", "unchanged trip and journal",
+            "localized pages and details", "keyboard navigation and wraparound", "Back and Escape",
+            "gamepad details and return", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 
 

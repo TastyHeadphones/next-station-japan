@@ -3,7 +3,7 @@
 Use the full local QA player. The commercial game, Playtest and both demos disable the local host and guest switches. Reserve UDP port 27831 for a single run. The [test script](../Tools/check_local.py) uses KCP on loopback and starts up to 17 headless player processes. All run with `-batchmode -noaudio -nographics -nsj-offline`. The test never starts the Unity editor or requests a microphone.
 
 ```sh
-player="Builds/HonedTest/Packages/content/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan"
+player="Builds/BenchTest/Packages/content/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan"
 python3 -B Tools/check_local.py --exe "$player" --capacity --hold 10 --tokyo --report 16tokyo.json
 python3 -B Tools/check_local.py --exe "$player" --capacity --hold 10 --report 16shiosai.json
 ```
@@ -19,12 +19,14 @@ For Windows, point `--exe` at the local `Next Station Japan.exe`. For a smaller 
 
 ## Packaged macOS QA results
 
-**0.7.2 passed on both routes.** The refused guest stayed in the same process through the vacancy and retry. Both runs reported 240 visible relationships, 240 during refusal, 210 after departure and 240 after retry. See `Builds/HonedTest/Verification/16tokyo.json` and `16shiosai.json` and their matching logs. The local page `Builds/HonedTest/Review.html` links to the current captures and raw test evidence.
+**0.7.3 passed on both routes.** The refused guest stayed in the same process through the vacancy and retry. Both runs reported 240 visible relationships, 240 during refusal, 210 after departure and 240 after retry. See `Builds/BenchTest/Verification/16tokyo.json` and `16shiosai.json` and their matching logs. The local page `Builds/BenchTest/Review.html` links to the current captures and raw test evidence.
 
-Times are cumulative seconds from process launch through the observation. Versions 0.4.7 through 0.7.2 use ten-second holds and the same guest. Earlier versions used seven seconds and launched a fresh replacement. Other Unity builds ran during the 0.4.9 and 0.5.0 checks. Treat these timings as evidence of the event sequence only.
+Times are cumulative seconds from process launch through the observation. Versions 0.4.7 through 0.7.3 use ten-second holds and the same guest. Earlier versions used seven seconds and launched a fresh replacement. Other Unity builds ran during the 0.4.9 and 0.5.0 checks. Treat these timings as evidence of the event sequence only.
 
 | Version | Mode | 16 steady | 17th refused | 15 remaining | 16 restored | Summed RSS at steady / overflow / restored (MiB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0.7.3 | Tokyo at Ōtemachi | 21.6 | 33.5 | 37.2 | 47.9 | 750 / 760 / 751 |
+| 0.7.3 | Shiosai | 19.2 | 30.9 | 34.3 | 44.8 | 590 / 677 / 556 |
 | 0.7.2 | Tokyo at Ōtemachi | 20.7 | 32.2 | 35.5 | 46.2 | 1218 / 1233 / 1013 |
 | 0.7.2 | Shiosai | 18.6 | 29.9 | 33.2 | 43.9 | 994 / 1071 / 940 |
 | 0.7.1 | Tokyo at Ōtemachi | 20.3 | 31.6 | 34.9 | 45.4 | 1308 / 1369 / 1344 |
@@ -86,10 +88,11 @@ Times are cumulative seconds from process launch through the observation. Versio
 
 RSS is the sum of resident memory snapshots from `ps` across 16, 17 and 16 processes respectively. Shared pages can count multiple times, and residency can change under memory pressure. The 0.4.5 through 0.4.8 and the 0.5.1, 0.6.1 and 0.6.2 checks overlapped local builds and isolated lab sessions on other ports. Use these times to reproduce the sequence. Reserve a separate run on an idle machine for benchmarks. The lower 0.4.5 samples alone do not establish memory savings.
 
-The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for these runs. The 0.7.2 digest matches the local package manifest and the original Mac player.
+The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for these runs. The 0.7.3 digest matches the local package manifest and the original Mac player.
 
 | Version | Build directory | SHA-256 |
 | --- | --- | --- |
+| 0.7.3 | `Builds/BenchTest` | `4ef297949baebe1a96f3d00bba6c3ddd0ee2e7323e7d3256be49ede58dd9b2db` |
 | 0.7.2 | `Builds/HonedTest` | `206b561707920380ff8f9a24308a6a5104c0d4f77efb6626ec7240cae5e4fd58` |
 | 0.7.1 | `Builds/RelayTest` | `60ded6ecfb88c63d1ae3da9f115f67362ad1b02278e1182bd600f98e7a772713` |
 | 0.7.0 | `Builds/ArrowTest` | `fcf3174e6e590254b2c7a53357d258334cbae4abea424a787dfe9dd2eacb7219` |
@@ -122,7 +125,7 @@ The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for t
 
 ## Warnings and remaining tests
 
-The six runs before 0.4.7 reported 25 KCP `RawSend invalid connectionId` warnings each for the refused connection. The [local kcp2k patch](../Tools/mirror.py) drops unreliable datagrams from unknown endpoints before allocating a new connection. Only a reliable hello can begin a handshake. The [regression tests](../Assets/Tests/EditMode/KcpLifecycleTests.cs) cover this path. All fifty-two 0.4.7 through 0.7.2 room tests recorded zero invalid sends. Repeat them after transport upgrades.
+The six runs before 0.4.7 reported 25 KCP `RawSend invalid connectionId` warnings each for the refused connection. The [local kcp2k patch](../Tools/mirror.py) drops unreliable datagrams from unknown endpoints before allocating a new connection. Only a reliable hello can begin a handshake. The [regression tests](../Assets/Tests/EditMode/KcpLifecycleTests.cs) cover this path. All fifty-four 0.4.7 through 0.7.3 room tests recorded zero invalid sends. Repeat them after transport upgrades.
 
 The 0.7.0 Tokyo room opened slowly while other builds were running. Separate two-player checks on the same Mac also hit startup deadlines, stale guidance and a ten-second disconnect under load. The room counts above cannot establish resilience to those stalls. For the next hardware test, keep host and guest logs and record frame time, memory use, packet gaps and operating system load on both machines. Repeat the Ōtemachi transfer and reassignment of a vacant seat with the original timeout settings.
 

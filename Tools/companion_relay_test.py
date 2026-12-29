@@ -83,6 +83,62 @@ def udp():
     return sock
 
 
+class BenchTests(unittest.TestCase):
+    def record(self):
+        # Both roles measure the car from the same origin, in opposite order.
+        data = {}
+        for role, samples in (
+                ("host", ("seated", "seated", "together 966.838 .988 -5.567 .988 -4.927")),
+                ("guest", ("approaching", "sit beside", "together 966.838 .988 -4.927 .988 -5.567"))):
+            data[role+".pair.aboard"] = {"seconds": 100}
+            for i, (phase, value) in enumerate(zip(("walk", "near", "seated", "stood"),
+                                                    (*samples, "standing clear"))):
+                data[role+".bench."+phase] = {"seconds": 101+i, "value": value}
+        return data
+
+    def test_simultaneous_barriers_in_one_poll_are_valid(self):
+        steps = self.record()
+        journey.verify_bench(steps)
+        for step in steps.values():
+            step["seconds"] = 102.24
+        journey.verify_bench(steps)
+
+    def test_both_players_must_observe_each_stage(self):
+        for key in self.record():
+            steps = self.record()
+            del steps[key]
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                journey.verify_bench(steps)
+        for seconds in (102.5, float("inf"), float("nan"), "101", -1, False):
+            steps = self.record()
+            steps["host.bench.walk"]["seconds"] = seconds
+            with self.subTest(seconds=seconds), self.assertRaises(RuntimeError):
+                journey.verify_bench(steps)
+        steps = self.record()
+        steps["host.bench.walk"]["seconds"] = 101.9
+        steps["guest.bench.near"]["seconds"] = 101.5
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(steps)
+
+    def test_each_client_needs_a_valid_prompt_service_and_reciprocal_pose(self):
+        for phase, value in (("near", "take a seat"), ("stood", "seated"), ("seated", None),
+                             ("seated", "together nan .988 -4.927 .988 -5.567"),
+                             ("seated", "together 990 .988 -4.927 .988 -5.567"),
+                             ("seated", "together 966.838 .988 -4.927 .988 -5.000"),
+                             ("seated", "together 966.838 -.988 -4.927 .988 -5.567")):
+            steps = self.record()
+            steps["guest.bench."+phase]["value"] = value
+            with self.subTest(phase=phase, value=value), self.assertRaises(RuntimeError):
+                journey.verify_bench(steps)
+
+    def test_reciprocal_claims_cannot_share_one_place(self):
+        steps = self.record()
+        for role in ("host", "guest"):
+            steps[role+".bench.seated"]["value"] = "together 966.838 .988 -5.567 .988 -5.567"
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(steps)
+
+
 class RelayTests(unittest.TestCase):
     def test_interruption_drops_pending_and_new_packets_then_requires_both_directions(self):
         r = net.CompanionRelay(28441)
@@ -249,7 +305,7 @@ class RelayTests(unittest.TestCase):
             (data / "Managed").mkdir(parents=True)
             (data / "Managed/Shiosai.NetworkLab.dll").touch()
             out = root / "evidence.json"
-            for option in (None, "--impaired", "--gap", "--board-gap"):
+            for option in (None, "--impaired", "--gap", "--board-gap", "--bench"):
                 argv = ["journey", "--exe", str(exe), "--case", "companion", "--report", str(out)]
                 if option:
                     argv.append(option)
@@ -259,9 +315,12 @@ class RelayTests(unittest.TestCase):
                 self.assertEqual(run.call_args.kwargs["gap"], option == "--gap")
                 self.assertEqual(run.call_args.kwargs["board_gap"], option == "--board-gap")
                 self.assertEqual(evidence.get("boardingDuringGap"), "host" if option == "--board-gap" else None)
-                self.assertEqual(run.call_args.kwargs["relay"] is not None, bool(option))
-                self.assertEqual("relay" in evidence, bool(option))
-                if option:
+                self.assertEqual(run.call_args.kwargs["bench"], option == "--bench")
+                self.assertEqual(evidence.get("bench", False), option == "--bench")
+                impaired = option in ("--impaired", "--gap", "--board-gap")
+                self.assertEqual(run.call_args.kwargs["relay"] is not None, impaired)
+                self.assertEqual("relay" in evidence, impaired)
+                if impaired:
                     self.assertEqual(evidence["relay"]["address"], "127.0.0.1")
                     self.assertEqual(evidence["relay"]["dropEvery"], 25)
 

@@ -218,7 +218,8 @@ namespace Shiosai
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
                 case Page.Tickets:
-                    if(Journey11Page!=0)PreviewJourney11(0);
+                    if(Journey11Details)ToggleJourney11Details();
+                    else if(Journey11Page!=0)PreviewJourney11(0);
                     else if(confirmTrip)confirmTrip=false;
                     else if(ticketsFromPair)
                     {

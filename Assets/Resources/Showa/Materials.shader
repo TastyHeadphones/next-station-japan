@@ -219,6 +219,16 @@ Shader "Showa/Station and rolling stock"
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
+            bool upholstery=f==15 && _CarBody>.5 && i.uv.y>1.5;
+            if(upholstery)
+            {
+                // The pile follows the roll of the pad, even at the nose
+                // where planar projection would switch texture axes.
+                float side=sign(i.relative.x);
+                u=float3(0,0,side);
+                w=float3(axis.y*side,-axis.x*side,0);
+                uv=float2(side*i.relative.z,i.uv.y-3);
+            }
             float2 pixel=fwidth(uv);
             float resolved=1-smoothstep(.004,.065,max(pixel.x,pixel.y));
             // Low retains period colours and filtered joints. Balanced adds
@@ -402,7 +412,37 @@ Shader "Showa/Station and rolling stock"
                 c*=lerp(.99,.50+dot(MAP(_Cloth,t),float3(2,3,1)),resolved);
                 if(mapped)tangent=MAP(_ClothN,t)*2-1;
                 tangent.xy*=sign(fold)*.47;
-                if(_CarBody>.5 && _ShowaDetail>=2)
+                if(upholstery)
+                {
+                    // Each channel falls halfway between a pair of straps.
+                    // Soften the crease and the rolled cord independently as
+                    // each approaches the pixel size at an oblique angle.
+                    float across=(frac(i.uv.x+.5)-.5)*.45;
+                    float groove=softBand(across,.0035);
+                    float cord=softBand(uv.y,.003);
+                    float foldShadow=softBand(abs(uv.y)-.004,.002);
+                    c*=1-.47*groove+.35*cord-.24*foldShadow;
+                    gloss=.019;
+                    roughness=.89;
+                    if(mapped)
+                    {
+                        tangent.x-=sign(across)*.28*softBand(abs(across)-.006,.006);
+                        tangent.y+=sign(uv.y)*.34*foldShadow;
+                    }
+                    if(_ShowaDetail>=2)
+                    {
+                        // Narrow lockstitch beside the seam, a little pile
+                        // compression at the tuck and soft grazing light.
+                        float seam=softBand(across-.006,.0012);
+                        float stitch=cos(uv.y*1047.2)*(1-smoothstep(.0008,.003,pixel.y));
+                        float wear=bands(across,10)*resolved;
+                        float roll=bands(uv.y,11);
+                        float sheen=pow(1-saturate(dot(n,v)),3);
+                        c*=1.02-.18*wear+.11*roll+seam*(.30+.22*stitch);
+                        c+=(.12*c+float3(.012,.011,.009))*sheen*(.64+grit);
+                    }
+                }
+                else if(_CarBody>.5 && _ShowaDetail>=2)
                 {
                     // Light catches the nap on the rolled cushion edge.
                     float edge=bands(abs(i.relative.x)-.692,10)*bands(i.relative.y-.47,9);

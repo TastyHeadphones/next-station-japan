@@ -111,7 +111,7 @@ namespace Shiosai
         // Arrival changes the run stamp and sometimes the direction, but never
         // the carriage coordinates. Two packets can straddle that instant only
         // while both legs of this exact service pass the live clock checks.
-        static bool AcrossArrival(TokyoNetwork n,Pose a,Pose b,double now)
+        internal static bool AcrossArrival(TokyoNetwork n,Pose a,Pose b,double now)
         {
             if(!a.riding || !b.riding || a.route!=b.route || a.stop==b.stop)return false;
             var line=Line(n,a);

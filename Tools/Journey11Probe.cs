@@ -60,23 +60,24 @@ namespace Shiosai
                 InputSystem.QueueStateEvent(kb,new KeyboardState());
                 yield return null;
             }
-            void Unchanged(int page)
+            void Unchanged(int page,bool details=false)
             {
-                Check(Page==Page.Tickets && Journey11Page==page && CanPreviewJourney11 &&
+                Check(Page==Page.Tickets && Journey11Page==page && Journey11Details==details && CanPreviewJourney11 &&
                     chosenTicket==1 && !confirmTrip && CurrentTicket==null && Trip==trip &&
                     !Playing && !online && journal.Export()==saved && PlayerPrefs.GetString(journalKey)==saved,
                     "unexpected selection, trip or save on page "+page);
             }
-            IEnumerator Shot(string name,int page)
+            IEnumerator Shot(string name,int page,bool details=false)
             {
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                Unchanged(page);
+                Unchanged(page,details);
                 var frame=ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(directory,name+".png"),frame.EncodeToPNG());
                 Destroy(frame);
                 Debug.Log("[WindowTest] Card "+name+" page="+page);
             }
+            yield return Tap(Key.D);
             yield return Shot("selector",0);
             string[] photos={"Local","Crossing","Rapid","Together"};
             Check(!PreviewJourney11(-1) && !PreviewJourney11(5) && Journey11Page==0,"invalid page admitted");
@@ -85,7 +86,8 @@ namespace Shiosai
             {
                 Text.Choose(i);
                 foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid",
-                    "journeyTogether","journeyCopies","social"})
+                    "journeyTogether","journeyCopies","social","journeyDetails","journeyRoutes","journeyNetwork",
+                    "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 yield return Tap(Key.P);
                 for(int j=0;j<photos.Length;j++)
@@ -95,6 +97,14 @@ namespace Shiosai
                         journeyPhoto.width==1920 && journeyPhoto.height==1080,"incorrect photo "+photos[j]);
                     yield return Shot(Words.Codes[i]+"-"+photos[j],j+1);
                 }
+                var photo=journeyPhoto;
+                yield return Tap(Key.D);
+                yield return Shot(Words.Codes[i]+"-Details",4,true);
+                yield return Tap(Key.RightArrow);
+                Unchanged(4,true);
+                yield return Tap(Key.Escape);
+                Unchanged(4);
+                Check(journeyPhoto==photo,"details lost the selected photograph");
                 yield return Tap(Key.Enter);
                 Unchanged(4);
                 yield return Tap(Key.LeftArrow);
@@ -116,6 +126,28 @@ namespace Shiosai
                 Check(!journeyPhoto,"photo left open");
             }
             Text.Choose(0);
+            // A single pad press opens the guide. Cancel returns to the photo.
+            yield return Tap(Key.P);
+            var pad=InputSystem.AddDevice<Gamepad>();
+            pad.MakeCurrent();
+            IEnumerator Face(GamepadButton button)
+            {
+                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(button));
+                yield return null;
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                yield return null;
+            }
+            yield return Face(GamepadButton.North);
+            Unchanged(1,true);
+            yield return Face(GamepadButton.East);
+            Unchanged(1);
+            InputSystem.RemoveDevice(pad);
+            yield return Tap(Key.D);
+            Unchanged(1,true);
+            Show(Page.Title);
+            Check(Journey11Page==0 && !Journey11Details && !journeyPhoto,"guide left open on page change");
+            Show(Page.Tickets);
+            Unchanged(0);
             Check(!StartTicket(11) && StartTicket(2),"demo ticket limits");
             Show(Page.Tickets);
             var active=CurrentTicket;

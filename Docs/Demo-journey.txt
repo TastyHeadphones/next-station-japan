@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.2
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.3
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -33,7 +33,16 @@ Preview a journey with a friend
 After earning your first transfer stamp, open Transfer tickets with K.
 Choose Full game preview or press P. Finish any active transfer or
 paper ticket journey first. Turn the pages with the left and right
-arrows or shoulder buttons. Back or Esc returns to your selection.
+arrows or shoulder buttons. Choose What’s included? beneath any photo,
+press D or use the top gamepad face button (Y) to compare editions.
+Back, Esc or B on a controller returns to that photo. Go back once
+more to return to the same transfer ticket.
+
+The full game's 29 Tokyo services are 12 subway and 17 national rail
+services. You can choose a starting station on each. Between Ochanomizu
+and Yotsuya, the local stops at Suidōbashi, Iidabashi and Ichigaya.
+The rapid skips those stops. They count as two services. Both editions
+also include the seaside Shiosai Line. Demo stamps stay in the demo.
 
 The first three photos follow ticket 11 from Suidōbashi to Kanda.
 The fourth takes you back to Suidōbashi to see two friends travelling

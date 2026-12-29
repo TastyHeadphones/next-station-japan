@@ -55,7 +55,7 @@ namespace Shiosai.NetworkLab
         {
             yield return new WaitForEndOfFrame();
             Check(companionViews && game.Silent && !NetworkVoice() && game.Online &&
-                game.Page==page && !game.ThirdPerson && companionRepaint==Time.frameCount &&
+                game.Page==page && game.ThirdPerson==(phase=="bench-seated") && companionRepaint==Time.frameCount &&
                 typeof(Journey).GetField("type",PrivateField).GetValue(game)!=null,
                 "companion IMGUI did not render "+phase);
             var frame=ScreenCapture.CaptureScreenshotAsTexture();
@@ -329,6 +329,8 @@ namespace Shiosai.NetworkLab
             var args=System.Environment.GetCommandLineArgs();
             bool gap=System.Array.IndexOf(args,"-nsj-signal-gap")>=0;
             bool boardGap=System.Array.IndexOf(args,"-nsj-board-gap")>=0;
+            bool bench=System.Array.IndexOf(args,"-nsj-bench")>=0;
+            Check(!bench || !gap,"bench uses an uninterrupted boarding");
             Check(!boardGap || gap,"independent boarding requires the relay interruption");
             if(host)
             {
@@ -406,6 +408,7 @@ namespace Shiosai.NetworkLab
             if(host)
             {
                 Check(Trip.Use()==Action.Board,"host boards");
+                if(bench)Trip.Yaw=0;
                 Trip.Walk(Vector2.up,2.1f);
                 Trip.Yaw+=180;
             }
@@ -419,6 +422,103 @@ namespace Shiosai.NetworkLab
                 game.CurrentTicket.Phase==TransferPhase.RideFirst,"same service");
             Check(TokyoPresence.Valid(game.Network1980,Partner(),game.RailTime),"valid partner service");
             yield return Barrier("aboard",true);
+            if(bench)yield return ShareBench(id,Partner);
+        }
+
+        IEnumerator ShareBench(int id,System.Func<Pose> partner)
+        {
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            var ticket=game.CurrentTicket;
+            var run=Trip.RunStart;
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            // JB's regular passenger blocks the nearer side of this seat.
+            // The guest must see and approach the vacant side past the host.
+            var first=new Vector3(.988f,0,Trip.Line.DoorNear(Trip.Feet.z)+2.1f);
+            var second=first+Vector3.forward*.64f;
+            bool Live(bool seated,Vector3 expected)
+            {
+                if(!game.Silent || NetworkVoice() || !game.Online || game.Page!=Page.Ride ||
+                    game.PeerCount!=1 || game.CompanionStatus!=Paired || game.CompanionId!=id ||
+                    !game.CompanionVisible || game.CompanionSignalLost || game.CurrentTicket!=ticket ||
+                    ticket.Ticket.Ordinal!=11 || ticket.Phase!=TransferPhase.RideFirst || game.TicketRiders(11)!=2 ||
+                    !Trip.Shared || !Trip.Riding || System.Math.Abs(Trip.RunStart-run)>.05)return false;
+                var p=partner();
+                var peer=peers[id];
+                var model=(Commuter)peer.GetType().GetField("Model").GetValue(peer);
+                if(model==null || !model.Body || !model.Body.gameObject.activeInHierarchy)return false;
+                var hips=model.Body.Find("Hips");
+                float height=hips.position.y-model.Body.position.y;
+                return p.id==id && p.riding && p.ticket==11 && p.seat==(seated?1:-1) &&
+                    TokyoPresence.Valid(game.Network1980,p,game.RailTime) &&
+                    TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),p) &&
+                    Vector3.Distance(p.feet,expected)<.02f && Vector3.Distance(model.Body.position,game.World(p))<.02f &&
+                    (seated?Mathf.Abs(height-.535f)<.015f:height>.7f);
+            }
+            IEnumerator Stage(string key,System.Func<bool> ready,string result,bool capture=true)
+            {
+                yield return Until(ready,"live bench "+key,8);
+                if(companionViews && capture)yield return CompanionView("bench-"+key,Page.Ride);
+                Check(ready(),"stable bench "+key);
+                Mark(role+".bench."+key,result);
+                yield return Until(()=>Marked(other+".bench."+key),"partner bench "+key,12);
+            }
+            Check(!Trip.Seated && !game.SittingTogether && !game.CanSitBeside,"standing after boarding");
+            if(host)
+            {
+                Trip.Yaw=90;
+                Check(game.UseTokyoAction()==Action.Sit && Trip.Seated && Vector3.Distance(Trip.Feet,first)<.01f,
+                    "ordinary first seat");
+            }
+            else yield return Until(()=>Live(true,first) && game.NearbySeat(out _),"guest sees vacant seat");
+            IEnumerator Approach(bool near)
+            {
+                if(!host)
+                {
+                    Check(game.NearbySeat(out var seat) && Vector3.Distance(seat,second)<.01f,"free side of bench");
+                    // Deliberately finish 18 cm off centre to exercise the sit adjustment.
+                    var goal=new Vector3(-.02f,0,seat.z+(near?.18f:-1.50f));
+                    Trip.Yaw=0;
+                    while(Vector3.Distance(goal,Trip.Feet)>.005f)
+                    {
+                        var d=goal-Trip.Feet;
+                        float step=Mathf.Min(.14f,d.magnitude);
+                        Trip.Walk(new Vector2(d.x,d.z).normalized,step);
+                        Check(Vector3.Distance(Trip.Feet,goal)<d.magnitude,"walk to seat without obstruction");
+                        yield return null;
+                    }
+                    var delta=seat-Trip.Feet;
+                    Trip.Yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;
+                    Trip.Pitch=near?36:20;
+                }
+                else {Trip.Yaw=near?-55:-133;Trip.Pitch=2;}
+                bool Ready()=>!game.SittingTogether && (host?
+                    Trip.Seated && Trip.Prompt==Action.Stand && Live(false,new(-.02f,0,second.z+(near?.18f:-1.50f))) :
+                    Live(true,first) && !Trip.Seated && game.NearbySeat(out var seat) &&
+                    Vector3.Distance(seat,second)<.01f && game.CanSitBeside==near &&
+                    (!near || Trip.Prompt==Action.Sit));
+                yield return Stage(near?"near":"walk",Ready,host?"seated":near?"sit beside":"approaching");
+            }
+            yield return Approach(false);
+            yield return Approach(true);
+            if(!host)Check(game.CanSitBeside && game.UseTokyoAction()==Action.Sit &&
+                Vector3.Distance(Trip.Feet,second)<.01f,"guest aligned on sitting");
+            bool Together()=>Trip.Seated && Trip.Prompt==Action.Stand && game.SittingTogether &&
+                !game.CanSitBeside && !game.NearbySeat(out _) && Live(true,host?second:first);
+            yield return Until(Together,"both seated");
+            Trip.Yaw=host?-100:-136;
+            Trip.Pitch=6;
+            game.ThirdPerson=companionViews;
+            yield return new WaitForSecondsRealtime(.65f);
+            var rider=partner();
+            yield return Stage("seated",Together,string.Format(Invariant,"together {0:F3} {1:F3} {2:F3} {3:F3} {4:F3}",
+                run,Trip.Feet.x,Trip.Feet.z,rider.feet.x,rider.feet.z));
+            game.ThirdPerson=false;
+            first.x=second.x=0;
+            if(!host)yield return Until(()=>Trip.Seated && !game.SittingTogether && Live(false,first),"host stood first");
+            Check(game.UseTokyoAction()==Action.Stand && !Trip.Seated,"ordinary stand");
+            yield return Stage("stood",()=>Live(false,host?second:first) && !game.SittingTogether &&
+                !game.CanSitBeside && !game.NearbySeat(out _),"standing clear",false);
         }
 
         // Both observations come from the received pose and rendered body.

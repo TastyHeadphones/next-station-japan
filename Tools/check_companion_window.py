@@ -127,9 +127,10 @@ def main():
     interruption = parser.add_mutually_exclusive_group()
     interruption.add_argument("--gap", action="store_true", help="Verify stalled and recovered boarding guidance")
     interruption.add_argument("--board-gap", action="store_true", help="Host boards during the outage, guest joins after recovery")
+    interruption.add_argument("--bench", action="store_true", help="Walk up to the adjacent seat and sit together on ticket 11")
     args = parser.parse_args()
-    if (args.gap or args.board_gap) and (args.sample or args.complete or args.missed):
-        parser.error("Use --gap or --board-gap on the standard two-player trip")
+    if (args.gap or args.board_gap or args.bench) and (args.sample or args.complete or args.missed):
+        parser.error("Use --gap, --board-gap or --bench on the standard two-player trip")
     if args.sample and (args.complete or args.missed):
         parser.error("Choose either the Ōtemachi sample or the full-game companion journey")
     if args.missed:
@@ -164,6 +165,8 @@ def main():
             command.append("--gap")
         if args.board_gap:
             command.append("--board-gap")
+        if args.bench:
+            command.append("--bench")
         if args.complete:
             command.append("--complete")
         if args.missed:

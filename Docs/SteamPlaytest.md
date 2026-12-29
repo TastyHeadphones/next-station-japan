@@ -2,7 +2,7 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** The 0.7.2 local test reports show 736 Edit Mode and 49 Play Mode tests passed. For the Steam rehearsal, check `Builds/HonedTest/Verification/Preview.json` on this Mac. Require the same counts for each of the game, offline demo and Playtest, matching Windows x64 and Apple silicon player receipts, and a verified Windows packaging preview for each edition. Git ignores this local report.
+**Local rehearsal only.** For 0.7.3 the full game, offline demo and Playtest each passed 743 Edit Mode and 49 Play Mode tests. All three editions passed the Windows packaging preview. We matched the Windows x64 and Apple silicon players to their build records. The local report at `Builds/BenchTest/Verification/Preview.json` lists each edition’s tests and assembly hashes. Git ignores this report.
 
 The local rehearsal uses synthetic IDs. The Mac build still needs publisher signing and notarization. No real IDs, Steam sign-in, upload or live access test are recorded. Never submit the dummy VDFs or distribute those ZIPs.
 
@@ -10,7 +10,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.7.2 builds with protocol 17 for standard rides**. The local `HonedTest` and `HonedDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
+Use matching **0.7.3 builds with protocol 17 for standard rides**. The local `BenchTest` and `BenchDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest.
 
 Keep the optional Steam Playtest Friend Invites setting off for this first fixed group. Valve describes it as experimental, with a 30-day Steam friendship requirement and outstanding invitations that survive pausing. Keep access free. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
@@ -53,7 +53,19 @@ Both passengers accept companion guidance first. The guest then opens ticket 02 
 
 The report should list 39 distinct, hash-checked images. Compare both riders’ views at `second-open`, `second-one` and `second-both`. The first passenger aboard should see that their companion is still outside. Confirm both screens agree after the other boards. Inspect the host’s meeting instructions in all ten languages and the English and Japanese `second-hall-plan` views. The temporary project simulates holding and releasing the map. Check the north route via the Ōtemachi Building passage. Compare `second-platform`, `second-empty`, `second-incoming` and `second-open`. Each passenger should see the old train leaving, the empty track, the next arrival and finally a boarding action at their own open door. The verifier checks language, track, cue, action and countdown at all four points. At Nijūbashimae compare `second-through` with `second-through-later` for each passenger. The departure time should count down over about five seconds with no instruction to get off. The test checks both clocks and both passengers’ progress. Image hashes cannot detect clipped text, and the scripted path cannot tell us whether new riders find track 5 unaided. Record those observations separately with the [first-time rider worksheet](Wayfinding.md).
 
-For manual evaluation on this Mac, use `Builds/HonedTest/Private/Solo.command`. The folder also contains Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
+For manual evaluation on this Mac, look for `Builds/BenchTest/Private/Solo.command` with the local Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
+
+## Try sitting together
+
+**What the local run showed.** In `Builds/BenchTest/Verification/Bench.json`, two scripted passengers on ticket 11 agreed on seats 0.64 m apart and both stood again. Compare the host and guest images under `Builds/BenchTest/Bench/`. This used two local clients over KCP. It cannot establish whether people discover the cue or whether the seats agree over Steam.
+
+**What to observe through Steam.** After the [access checks](#verify-real-access-before-inviting-testers), run a separate, silent trial with two consenting people on different devices, networks and entitled accounts. Use the standard Playtest without the Ōtemachi options. Ticket 11 falls outside the eight-ticket sample.
+
+1. Invite a friend to a private Tokyo ride. Have both accept [companion guidance](Companions.md#find-each-other) and board the same car of the yellow local at Suidōbashi on ticket 11. Ask only “Can you sit next to each other before the next stop?” Give no directions until the attempt ends.
+2. Observe both screens. Once one person sits, look for **Seat beside your friend** on the other display. With room on that bench, approaching the space and facing it should offer **Sit together**. **E** or **A** takes the seat. Check for **Sitting together** on both displays. Stand up and confirm the shared status clears. Finish the change at Ōchanomizu and check each ticket at Kanda.
+3. Record whether both sat unaided, whether they needed help, or why the attempt ended. Keep failed joins, no space, missed trains and unknown outcomes separate. Repeat with the guest sitting first. In a separate staff check, have another passenger take the suggested seat. Confirm that nobody is displaced or shown sitting in the same spot. End pairing and verify the suggestion disappears while each person keeps their ticket.
+
+The [seat suggestion](../Assets/Scripts/CompanionBench.cs) reserves nothing. Keep public claims on hold until the live checks pass. Record the Playtest build and platform alongside the observations. Do not count a successful rehearsal as a purchase or a repeat-play request.
 
 ## Prepare a separate app
 

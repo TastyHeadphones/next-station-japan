@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.7.2
+## A first trip for two in 0.7.3
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -25,6 +25,22 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 5. Either person can choose **Travel companion → Stop sharing** at any time. Both markers disappear. Your train, seat, ticket and earned stamps stay with you.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
+
+### Sit together
+
+Board the **same car** on a Tokyo train. Either companion can sit first. You can use different tickets or ride without one.
+
+1. Step clear of the doorway, face a free place on the bench and press **E** or the **bottom face button (A)** when **Take a seat** appears.
+2. The standing passenger should look for **Seat beside your friend** under their companion’s name. Walk along the aisle and look down at the bench. A green triangle marks the suggested place when it’s in view within five metres. If someone is already sitting on the nearer side, walk past your friend and check the other side.
+3. Wait for **Sit together** before pressing **E** or **A**. If you still see **Take a seat**, move along the bench a little and face the marked cushion. The ordinary prompt seats you where you are.
+
+![Ren sees the green triangle on the blue bench beside Aki and 隣に座る, Sit together, at the bottom of the screen.](BenchGuest.png)
+
+Check for **Sitting together** on both screens. Press **Tab** or the **top face button (Y)** for a third-person view. Press **E** or **A** to stand up before walking to the door. Each person stands independently.
+
+![Aki’s third-person view at Suidōbashi shows Ren in yellow beside Aki in red, with Sitting together under Ren’s name.](BenchHost.png)
+
+**The marker doesn’t reserve a seat.** The game checks again when you sit. If another rider gets there first, try a different place. If you lose the [companion signal](#when-the-signal-pauses) or stop sharing, the shared seat guidance disappears. You can still sit and stand normally. The train keeps moving on schedule.
 
 ### When the signal pauses
 
@@ -171,6 +187,26 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+
+### Sitting together in 0.7.3
+
+Run `--bench` separately from the interruption, sample and full-journey options. The first command builds a temporary Mac player and captures both screens. The second uses a fresh [headless network lab](../README.md#shared-journey-rehearsal) and adds [delay and packet loss](#testing-network-delay). Choose new output paths. Both runs disable Steam and audio.
+
+```sh
+python3 -B Tools/check_companion_window.py --bench --port 31812 \
+  --report "$NSJ_BUILD_ROOT/Bench.json" --captures "$NSJ_BUILD_ROOT/BenchViews"
+python3 -B Tools/check_journey.py --case companion --bench --impaired --port 31813 \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --report "$NSJ_BUILD_ROOT/BenchImpaired.json"
+```
+
+The [bench tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover different cars and services, occupied places, the opposite bench, doors and station arrivals. The [seat suggestion](../Assets/Scripts/CompanionBench.cs) targets a spot 64 cm from the first passenger. The second player has to walk within 34 cm along the bench and select that side before sitting.
+
+In the **native Mac run**, the [two local players](../Assets/Tests/NetworkLab/CompanionLab.cs) boarded the same ticket 11 train at Suidōbashi. Aki sat first. Ren walked past Aki and stopped 18 cm beyond the suggested place. The normal sit action aligned Ren with it. Both players checked the other passenger’s rendered posture and reported the same service (`966.838`) and positions 64 cm apart by 135.20 seconds from launch. Aki stood first. By 135.57 seconds both were standing and the seat guidance had cleared.
+
+The [two pictures above](#sit-together) come from the 37 verified views in `Builds/BenchTest/Bench`. The checkpoints and image hashes are in `Builds/BenchTest/Verification/Bench.json`. The first attempt under heavy load timed out during the earlier unblock check, before seating began. See `Builds/BenchTest/Verification/Bench-first.log`. The repeat passed over direct local KCP. The separate [local relay test](../Tools/companion_relay_test.py) also passed with `--bench --impaired`. The relay dropped 125 guest packets and 127 host packets. It scheduled a delay of 50–90 ms each way. Actual forwarding averaged 73.6 and 73.9 ms, with isolated delays above one second on this machine. By 103 seconds both players had sat side by side on the same service and stood up again. See `Builds/BenchTest/Verification/BenchImpaired.json`.
+
+**Still to verify on Steam** — Use two accounts on separate machines. Check the prompts in both HUD layouts and try the controller buttons. Have one person stop sharing while the other approaches the seat. Confirm the suggestion clears and the seated rider stays put.
 
 ### Boarding alone in 0.7.2
 

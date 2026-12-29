@@ -93,7 +93,7 @@ namespace Shiosai
             if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
             {
                 if(Trip.AtStairs){OpenAtlas();return;}
-                if(!TakeTicket())Trip.Use();
+                if(!TakeTicket())UseTokyoAction();
             }
             else
             {

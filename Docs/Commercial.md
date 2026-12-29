@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.2 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.3 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,24 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### What players can discover in 0.7.3
+
+**Keep all 16 tickets playable solo. Test $9.99 once per player, with $12.99 as the comparison.** Both reviewers preferred the lower starting price and advised against recurring charges. The $19.98 cost for two copies at the lower US price is still a hypothesis. Keep the free offline demo and its separate journal. No subscription, shared stamp or friend pass is active.
+
+**What was actually reviewed.** agy and Claude independently inspected all 13 numbered stills and the same brief in `Builds/BenchTest/Reviews/`. These are model assessments. Neither played, tested a Steam account or interviewed a buyer. No press coverage, player observations, wishlists, sales or refunds have been supplied. The earlier 0.7.2 review used a different set of 12 frames.
+
+| Evidence | Finding and limit |
+| --- | --- |
+| 01–06 · Offline demo | Both read the [details](TicketDetails.png) correctly on the 12 subway and 17 national rail services, eight additional tickets and separate stamps. Both wondered whether private rides were limited to Suidōbashi. They were shown the answer page directly. The 51 local Mac captures in `Cards/report.json` establish rendering, without showing who finds it. |
+| 07–11 · Two local clients | Both recognized the adjacent seat, **E** prompt and seated status. The view facing away from the friend was harder to read. `Verification/Bench.json` records two scripted riders 0.64 m apart. A seat suggestion gives no reservation. The ×10 label applies to the clock. Departure seconds are real time. |
+| 12–13 · Same Ōtemachi camera | Both preferred the 0.7.3 cushions and fittings in 13 to the 0.7.2 interior in 12. Both questioned the floor shine and dark patches around the windows. Inspect these in motion before selecting store footage. |
+
+**Where the recommendations diverged.** agy doubted that sitting together would sell a second copy and put solo demand and stamp carryover first. Claude saw an appealing first ride but little incentive to return and favoured letting friends try it before buying. Neither opinion establishes willingness to pay. The two assessments leave different questions to test.
+
+1. **Can a new rider explain the upgrade?** Run the [unprompted details check](Wayfinding.md#finding-the-details-in-073). Keep its participants out of the [price study](Wayfinding.md#solo-price-study). If the offer is understood but the demo feels sufficient, investigate repeat play before expanding the network.
+2. **Would both friends ask to ride again?** After authorized access checks, observe [two people finding adjacent seats](SteamPlaytest.md#try-sitting-together) on ticket 11. Separately, run the free [private paired Playtest comparison](SharedSample.md) on ticket 02. Count day-seven requests from both friends separately from actual returns. Keep demo-to-retail joining and guest access out of the offer.
+3. **Can paid orders cover the work?** Only measure store actions once a real approved destination and authorized data exist. Report press referrals, visits, wishlists, Playtest invitations and [retained purchases](PriceDecision.md) separately. Missing attribution stays unknown. agy’s 15–20% wishlist suggestion is unvalidated. Neither a screenshot nor a signup funds production.
 
 ### A private ride in the 0.7.2 preview
 
