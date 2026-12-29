@@ -338,10 +338,10 @@ namespace Shiosai
                     int slot=(car&3)*4+i;
                     if(i<count)
                     {
-                        var c=readers[slot]??=new Commuter(Body.parent,TokyoPassengers.Coat(slot),slot+slot/4);
+                        var c=readers[slot]??=new Commuter(Body.parent,0x343948,slot+slot/4);
                         var p=TokyoPassengers.Seat(line,car,i);
                         float yaw=p.x>0?-90:90;
-                        c.ReadMap(i==(car&1)?line:null);
+                        TokyoPassengers.Prepare(c,line,car,i,count);
                         c.Pose(p+new Vector3(x,0,offset),yaw,true,false);
                     }
                     if(readers[slot]!=null)readers[slot].Body.gameObject.SetActive(i<count);

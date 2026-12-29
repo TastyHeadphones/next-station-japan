@@ -63,6 +63,7 @@ namespace Shiosai
             void Unchanged(int page,bool details=false)
             {
                 Check(Page==Page.Tickets && Journey11Page==page && Journey11Details==details && CanPreviewJourney11 &&
+                    (page==4 || !Journey11Alternate) &&
                     chosenTicket==1 && !confirmTrip && CurrentTicket==null && Trip==trip &&
                     !Playing && !online && journal.Export()==saved && PlayerPrefs.GetString(journalKey)==saved,
                     "unexpected selection, trip or save on page "+page);
@@ -89,6 +90,7 @@ namespace Shiosai
                     "journeyThrough","journeyWalk","journeyDetails","journeyRoutes","journeyNetwork",
                     "journeyDemo","journeySample","journeyTransfers","journeyBoth","journeyFull","journeyPreviewBack",
                     "journeyGreen","journeyWest","journeyIsland","journeyArcade","journeyUpper",
+                    "journeyFlip","journeyRed","journeyPlaza","journeyRiver","journeySouth","journeyClimb",
                     "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 yield return Tap(Key.P);
@@ -105,16 +107,26 @@ namespace Shiosai
                     yield return Shot(Words.Codes[i]+"-"+photos[j],j+1);
                 }
                 yield return Tap(Key.RightArrow);
-                Check(!journeyPhoto && Journey11Page==4 && PreviewJourney11(4),"expected printed transfer guide");
+                Check(!journeyPhoto && Journey11Page==4 && PreviewJourney11(4) && !Journey11Alternate,
+                    "expected first side of printed transfer guide");
                 yield return Shot(Words.Codes[i]+"-Transfers",4);
+                yield return Tap(Key.F);
+                Check(Journey11Alternate && !journeyPhoto,"second side of printed transfer guide");
+                yield return Shot(Words.Codes[i]+"-Alternates",4);
                 yield return Tap(Key.D);
                 yield return Shot(Words.Codes[i]+"-Details",4,true);
                 Check(!steam && !SharedClock && !HasInvitation && !InLobby,"preview attempted online access");
                 yield return Tap(Key.RightArrow);
+                if(i==0)yield return Tap(Key.F);
                 Unchanged(4,true);
                 yield return Tap(Key.Escape);
                 Unchanged(4);
-                Check(!journeyPhoto,"details left the transfer guide");
+                Check(!journeyPhoto && Journey11Alternate,"details lost the selected side");
+                if(i==0)
+                {
+                    yield return Tap(Key.F);
+                    Check(!Journey11Alternate,"did not flip back");
+                }
                 yield return Tap(Key.Enter);
                 Unchanged(4);
                 yield return Tap(Key.LeftArrow);
@@ -151,6 +163,17 @@ namespace Shiosai
             Unchanged(1,true);
             yield return Face(GamepadButton.East);
             Unchanged(1);
+            yield return Face(GamepadButton.LeftShoulder);
+            Unchanged(4);
+            yield return Face(GamepadButton.West);
+            Check(Journey11Alternate,"pad flip");
+            yield return Face(GamepadButton.North);
+            Unchanged(4,true);
+            yield return Face(GamepadButton.East);
+            Unchanged(4);
+            Check(Journey11Alternate,"pad lost second side");
+            yield return Face(GamepadButton.RightShoulder);
+            Unchanged(1);
             InputSystem.RemoveDevice(pad);
             yield return Tap(Key.D);
             Unchanged(1,true);
@@ -158,8 +181,9 @@ namespace Shiosai
             Check(Journey11Page==0 && !Journey11Details && !journeyPhoto,"guide left open on page change");
             Show(Page.Tickets);
             Unchanged(0);
-            for(int i=1;i<5;i++)
-                Check(!StartTicket(TransferExample(i).number),"printed ticket became playable");
+            foreach(bool alternate in new[]{false,true})
+                for(int i=1;i<5;i++)
+                    Check(!StartTicket(TransferExample(i,alternate).number),"printed ticket became playable");
             Check(StartTicket(2),"demo ticket limits");
             Show(Page.Tickets);
             var active=CurrentTicket;

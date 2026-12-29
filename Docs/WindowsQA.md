@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-The 0.7.8 Windows packages passed the offline archive checks for both editions on this Mac. Windows execution is still unverified. For 0.7.8, look for the kits in `Builds/SatinTest/WindowsQA/` and `Builds/SatinDemo/WindowsQA/`. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+The 0.7.9 Windows packages passed the offline archive checks for both editions on this Mac. Windows execution is still unverified. For 0.7.9, look for the kits in `Builds/RailTest/WindowsQA/` and `Builds/RailDemo/WindowsQA/`. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
 ## Prepare the kit
 
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SatinTest/Packages --kit Builds/WindowsQA-078 --report Builds/WindowsPackage-078.json
-python3 -B Tools/check_windows.py --packages Builds/SatinDemo/Packages --kit Builds/WindowsDemoQA-078 --report Builds/WindowsDemoPackage-078.json
+python3 -B Tools/check_windows.py --packages Builds/RailTest/Packages --kit Builds/WindowsQA-079 --report Builds/WindowsPackage-079.json
+python3 -B Tools/check_windows.py --packages Builds/RailDemo/Packages --kit Builds/WindowsDemoQA-079 --report Builds/WindowsDemoPackage-079.json
 ```
 
-The first command prepares the 0.7.8 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.7.9 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -51,11 +51,11 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 
 1. After completing ticket 02, reopen **Transfer tickets** with **K**. Note the stamp count. Select **Full game preview** or press **P**.
 2. Turn the pages with the on-screen arrows, left and right arrow keys or controller shoulder buttons. The three photos follow the yellow local at Suidōbashi, the crossing from track 3 to 4 at Ochanomizu and the orange rapid to Kanda.
-3. Check page four, **Change trains on foot**. Verify that 02 Ōtemachi is in both editions and the four extra walks are full-game only. Match 09 Shinjuku, 11 Ochanomizu, 13 Tokyo and 15 Akasaka-mitsuke to the correct rows. Check the distinction between riding through Tokyo Station and changing there on foot. Wrap around in both directions. The guide should replace the photo completely each time.
+3. Check page four, **Change trains on foot**. Verify that 02 Ōtemachi is in both editions and the four extra walks are full-game only. Match 09 Shinjuku, 11 Ochanomizu, 13 Tokyo and 15 Akasaka-mitsuke to the correct rows. Choose **Other 5 tickets**. Repeat with **F** and controller **X**. Verify that side B shows 01 in both editions and 10, 12, 14 and 16 in the full game. Open Details and go back. Side B should still be visible. Compare [the reverse](TransferReturn.png). Check the distinction between riding through Tokyo Station and changing there on foot. Wrap around in both directions. The guide should replace the photo completely each time.
 4. From pages one and four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes all eight plus eight more and covers 12 subway and 17 other rail services. The local should stop at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid should serve only the two endpoints on that stretch. Confirm that both editions include Shiosai and that the text explains copying selected stamps under the same computer login while preserving the originals.
 5. While viewing the details, try an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page, including the transfer guide. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare with the corresponding 0.7.8 Mac views under `Builds/SatinTest/Cards/`, including `en-Transfers.png`. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+Check legibility in each advertised language on Windows and record untested combinations. Compare with the corresponding 0.7.9 Mac views under `Builds/RailTest/Cards/`, including `en-Transfers.png` and `en-Alternates.png`. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 
 ## Copy demo stamps by hand
 

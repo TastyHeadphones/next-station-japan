@@ -47,7 +47,7 @@ If the Steam account changes or the game can no longer verify it, use **Quit**. 
 On an Apple silicon Mac with the [project editor](../ProjectSettings/ProjectVersion.txt), choose a new destination and run the following command from the checkout.
 
 ```sh
-python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-078
+python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-079
 ```
 
 The [runner](../Tools/check_demo_import.py) gives the two editions a shared temporary application identity. It checks the identity, disables audio and launches offline. The [probe](../Tools/DemoImportProbe.cs) creates synthetic saves inside this temporary profile. It runs five processes in order.
@@ -60,6 +60,6 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 | Full game | Restores all additions and checks for a duplicate offer. |
 | Demo | Verifies the original journal, station stamps and journey count. |
 
-For 0.7.8, check the hashes of all 19 captures against `Builds/SatinTest/Import/report.json`. Read the confirmation in all ten languages and compare the remaining marks after each copy.
+For 0.7.9, check the hashes of all 19 captures against `Builds/RailTest/Import/report.json`. Read the confirmation in all ten languages and compare the remaining marks after each copy.
 
-The 0.7.8 run passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`. The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.
+The 0.7.9 run passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`. The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.

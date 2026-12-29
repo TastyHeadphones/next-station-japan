@@ -38,6 +38,31 @@ namespace Shiosai.Tests
 
         static Type Model(string name)=>typeof(TokyoNetwork).Assembly.GetType("Shiosai."+name,true);
 
+        [Test]
+        public void ChangingAtOtemachiChangesTheFloorButPreservesDoorAlignment()
+        {
+            var network=new TokyoNetwork(false);
+            var type=Model("ShowaMesh");
+            var vinyls=new HashSet<Color32>();
+            foreach(string code in new[]{"C","I","T","M"})
+            {
+                var floor=(Geometry)Activator.CreateInstance(type,new object[]{null,null});
+                var line=network.Line(code);
+                type.GetMethod("CoachFloor").Invoke(floor,new object[]{line,line.CarLength-.27f});
+                var colours=(List<Color32>)typeof(Geometry).GetField("colours",Instance).GetValue(floor);
+                var uv=(List<Vector2>)typeof(Geometry).GetField("uv",Instance).GetValue(floor);
+                Assert.That(uv,Is.Not.Empty);
+                Assert.That(colours.Count,Is.EqualTo(uv.Count));
+                Assert.IsTrue(vinyls.Add(colours[0]),code);
+                for(int i=0;i<uv.Count;i++)
+                {
+                    Assert.AreEqual(19,colours[i].a);
+                    for(int j=0;j<line.Doors;j++)
+                        Assert.AreEqual(line.Door(j),-uv[i].x+j*uv[i].y,.00001f,code);
+                }
+            }
+        }
+
         [TestCase("JX",2)]
         [TestCase("M",3)]
         [TestCase("T",4)]

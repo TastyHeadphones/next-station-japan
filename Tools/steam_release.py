@@ -560,7 +560,7 @@ def check_assemblies(data, platform):
             f"Invalid {platform} Unity assembly index")
     registered = set(names)
     required = {"UnityEngine.CoreModule.dll", "Unity.Cinemachine.dll", "Mirror.dll",
-                "FizzySteamworks.dll", "com.rlabrecque.steamworks.net.dll"}
+                "FizzySteamworks.dll", STEAM_BINDING}
     require(required <= registered, f"Unregistered {platform} dependencies: {', '.join(sorted(required - registered))}")
     managed = set()
     for path in (data / "Managed").iterdir():
@@ -570,6 +570,7 @@ def check_assemblies(data, platform):
     # Mono framework libraries are loaded without a Unity registration.
     missing = (registered | {"mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"}) - managed
     require(not missing, f"Missing {platform} managed assemblies: {', '.join(sorted(missing))}")
+    check_steam_binding(data / "Managed" / STEAM_BINDING, platform)
     init = json.loads(nonempty(data / "RuntimeInitializeOnLoads.json").read_text(encoding="utf-8"))
     methods = init.get("root") if isinstance(init, dict) else None
     require(isinstance(methods, list) and methods and all(
@@ -586,12 +587,13 @@ def check_assemblies(data, platform):
 # platform conditionals and deliberately do not belong to this set.
 LOCAL_TRANSPORT = ("Mirror.Transports.dll", "kcp2k.dll")
 SHARED_MANAGED = ("Shiosai.dll", "Mirror.dll", "FizzySteamworks.dll") + LOCAL_TRANSPORT
+STEAM_BINDING = "com.rlabrecque.steamworks.net.dll"
 
 
-def managed_payload(path):
+def managed_image(path):
     """Read the pinned Unity Mono PE32 method bodies and metadata without loading code."""
     raw = nonempty(path).read_bytes()
-    problem = f"Invalid shared Mono assembly {path}"
+    problem = f"Invalid Steamworks.NET assembly {path}" if path.name == STEAM_BINDING else f"Invalid shared Mono assembly {path}"
     try:
         def word(pos):
             return struct.unpack_from("<I", raw, pos)[0]
@@ -639,11 +641,77 @@ def managed_payload(path):
         require(b"\0" + path.name.encode("ascii") + b"\0" in raw[lo:hi], problem)
         lo, hi = streams[b"#GUID"]
         require(hi-lo == 16, problem)
-        # Ignore the PE timestamp, module version GUID and trailing debug/PDB
-        # records. Keep executable IL, signatures, constants and user strings.
-        return raw[start:lo] + raw[hi:end]
+        return raw, start, end, streams
     except struct.error as exc:
         raise Invalid(problem) from exc
+
+
+def managed_payload(path):
+    # Ignore the PE timestamp, module version GUID and trailing debug/PDB
+    # records. Keep executable IL, signatures, constants and user strings.
+    raw, start, end, streams = managed_image(path)
+    lo, hi = streams[b"#GUID"]
+    return raw[start:lo] + raw[hi:end]
+
+
+def check_steam_binding(path, platform):
+    """Follow Steamworks.NET's P/Invoke for Steam initialization to its native module."""
+    expected = b"steam_api64" if platform == WIN else b"steam_api"
+    problem = f"Invalid {platform} Steamworks.NET binding in {path}. Expected {expected.decode()} for Steam initialization."
+    raw, _, _, streams = managed_image(path)
+    tables = raw[slice(*streams[b"#~"])]
+    strings = raw[slice(*streams[b"#Strings"])]
+    # ECMA-335 II.24.2.6. The heap flags and row counts determine the
+    # widths of indexes in the compressed metadata tables.
+    require(len(tables) >= 24, problem)
+    heaps = tables[6]
+    mask = struct.unpack_from("<Q", tables, 8)[0]
+    rows = [0] * 64
+    cursor = 24
+    for i in range(64):
+        if mask & (1 << i):
+            require(cursor + 4 <= len(tables), problem)
+            rows[i] = struct.unpack_from("<I", tables, cursor)[0]
+            cursor += 4
+
+    def width(bits, *indexes):
+        return 4 if max(rows[i] for i in indexes) >= 1 << (16 - bits) else 2
+
+    s, guid, blob = (4 if heaps & flag else 2 for flag in (1, 2, 4))
+    idx = [width(0, i) for i in range(64)]
+    type_ref = width(2, 2, 1, 27)
+    has_attr = width(5, 6, 4, 1, 2, 8, 9, 10, 0, 14, 23, 20, 17, 26, 27, 32, 35, 38, 39, 40, 42, 44, 43)
+    # ECMA-335 II.22, physical table order 0x00..0x19. Skip to ModuleRef
+    # (0x1a), then past TypeSpec (0x1b) to ImplMap (0x1c).
+    sizes = (
+        2+s+3*guid, width(2, 0, 26, 35, 1)+2*s, 4+2*s+type_ref+idx[4]+idx[6],
+        idx[4], 2+s+blob, idx[6], 8+s+blob+idx[8], idx[8], 4+s, idx[2]+type_ref,
+        width(3, 2, 1, 26, 6, 27)+s+blob, 2+width(2, 4, 8, 23)+blob, has_attr+width(3, 6, 10)+blob,
+        width(1, 4, 8)+blob, 2+width(2, 2, 6, 32)+blob, 6+idx[2], 4+idx[4], blob,
+        idx[2]+idx[20], idx[20], 2+s+type_ref, idx[2]+idx[23], idx[23], 2+s+blob,
+        2+idx[6]+width(1, 20, 23), idx[2]+2*width(1, 6, 10))
+    modules = cursor + sum(n * size for n, size in zip(rows, sizes))
+    mapping = modules + rows[26] * s + rows[27] * blob
+    member = width(1, 4, 6)
+    stride = 2 + member + s + idx[26]
+    require(rows[26] and rows[28] and mapping + rows[28] * stride <= len(tables), problem)
+
+    def read(pos, size):
+        return int.from_bytes(tables[pos:pos+size], "little")
+
+    # Searching the file for the expected DLL name can match a constant or
+    # unrelated module. Require exactly one real import with the right target.
+    hits = 0
+    for i in range(rows[28]):
+        at = mapping + i * stride + 2
+        if strings.startswith(b"SteamInternal_SteamAPI_Init\0", read(at + member, s)):
+            method = read(at, member)
+            module = read(at + member + s, idx[26])
+            require(method & 1 and 1 <= method >> 1 <= rows[6] and 1 <= module <= rows[26], problem)
+            name = read(modules + (module - 1) * s, s)
+            require(strings.startswith(expected + b"\0", name), problem)
+            hits += 1
+    require(hits == 1, problem)
 
 
 def managed_modules(data):

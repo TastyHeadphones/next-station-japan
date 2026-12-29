@@ -115,6 +115,7 @@ namespace Shiosai
         {
             introductions.Forget(id);
             if(!peers.TryGetValue(id,out Peer p))return;
+            for(int i=0;i<rosterRows.Length;i++)rosterRows[i].Forget(p);
             if(p.Model!=null && p.Model.Body) Destroy(p.Model.Body.gameObject);
             p.StopVoice();
             RevokeCompanion(p);
@@ -404,14 +405,15 @@ namespace Shiosai
                 string self=localLabel==null?"":"    "+localLabel;
                 Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / "+SteamLobbyPolicy.Capacity+self+
                     (Hosting?"    "+L("hostRole"):""),x,y+55,349,38,18,Mint,true);
-                int pages=Mathf.Max(1,(peers.Count+4)/5);
+                int size=rosterRows.Length;
+                int pages=Mathf.Max(1,(peers.Count+size-1)/size);
                 if(rosterPage>=pages)rosterPage=0;
                 if(pages>1 && Button((rosterPage+1)+" / "+pages,x+361,y+52,131,43))rosterPage=(rosterPage+1)%pages;
                 int index=0;
                 foreach(var pair in peers)
                 {
-                    int row=index++-rosterPage*5;
-                    if(row<0 || row>=5)continue;
+                    int row=index++-rosterPage*size;
+                    if(row<0 || row>=size)continue;
                     float top=y+102+row*61;
                     Peer p=pair.Value;
                     bool ignored=steam && SteamIgnored(p.Info.user);
@@ -419,16 +421,19 @@ namespace Shiosai
                     Write(p.Info.name,x,top,140,24,16,pair.Key==0?Mint:Paper);
                     var line=TokyoPresence.Line(Network1980,p.Pose);
                     bool meet=InTokyo && !p.Blocked && CompanionFresh(p) && line!=null;
+                    bool manage=Hosting && pair.Key!=0;
+                    bool armed=rosterRows[row].Observe(p,(p.Muted,p.Blocked,ignored,manage),meet?p.Pose:null,
+                        Time.frameCount,Event.current.type==EventType.Repaint,GUIUtility.hotControl!=0,out bool samePlace);
                     if(meet)
                     {
                         string place=Route(line)+"  "+Call(line.Stops[p.Pose.stop]);
                         Write(place,x,top+23,140,21,14,Mint);
-                        if(MenuButton(R(x,top,140,46),GUIContent.none,GUIStyle.none))ChooseMeeting(p);
+                        if(MenuButton(R(x,top,140,46),GUIContent.none,GUIStyle.none) && samePlace)ChooseMeeting(p);
                     }
-                    if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))SetMuted(pair.Key,!p.Muted);
-                    if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))SetBlocked(pair.Key,!p.Blocked);
+                    if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,"") && armed)SetMuted(pair.Key,!p.Muted);
+                    if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,"") && armed)SetBlocked(pair.Key,!p.Blocked);
                     if(pair.Key==0)Center(L("hostRole"),x+382,top,110,45,15,Mint);
-                    else if(Hosting && Button(L("manage"),x+382,top,110,45,false,""))managed=p;
+                    else if(manage && Button(L("manage"),x+382,top,110,45,false,"") && armed)managed=p;
                 }
                 if(InTokyo)Write(L("meet"),x,y+400,270,42,14,Fog);
                 if(Button("P    "+L("companion"),x+278,y+399,214,42,companion.State!=CompanionState.None,""))

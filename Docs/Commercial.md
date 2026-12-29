@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.8 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.9 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,19 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.7.9
+
+**Test the one-time purchase with new riders. Hold the paid launch.** agy and Claude separately inspected 24 numbered game captures, including four pairs with version labels hidden. Both identified the four free subway services, eight included tickets, five full-game interchanges and the shared offline save. Neither saw a price in the game, played a ride or measured demand. The prompt, images and both responses are in `Builds/RailTest/Reviews/` on the development Mac.
+
+| Question | agy | Claude |
+| --- | --- | --- |
+| Which train looks more convincing? | Preferred the new Tōzai, Chiyoda and Mita views. Called Marunouchi a tie. | Preferred the new Tōzai frame, where a coat accompanies the hands. Called the other exteriors ties. |
+| What still breaks the illusion? | The blue-green reflection looks too strong. Passengers need better contact shadows and the four cars repeat posters and fittings. | Reflections look absent at some angles. The same passengers sit in the same places in every aisle shot. |
+| What might stop a purchase? | The service count does little to demonstrate the variety of travel, especially above ground. | Someone sharing a login could assume their copied stamps are private or follow them to a different computer. The two sets of five tickets can sound additive. |
+| Would they sell it? | Wait for unguided tests and stronger evidence of route variety. Start by testing $9.99. | Favors a single paid game after visual and save issues are resolved. Leans toward testing $12.99 given the additional services. |
+
+**Decision.** Both questioned recurring billing. Keep the monthly and annual options disabled. Use the [five-rider pilot](Wayfinding.md) to watch for an unaided transfer, then ask riders to explain what buying adds, how many tickets are included and who can see their stamps. Ask where those stamps will be on a second machine. If riders expect private or synchronized guest progress, revise the warning and repeat with fresh participants. Show a continuous above-ground ride alongside the underground change in the next visual review. Keep price questions out of the pilot. Use separate participants for [the price study](PriceDecision.md) and distinguish stated preference from purchases net of refunds.
 
 ### Independent reviews of 0.7.8
 

@@ -11,7 +11,7 @@ namespace Shiosai
         public readonly Transform Body;
         readonly TokyoLine line;
         readonly ShowaMesh g,glass;
-        readonly int paint,belt,seat;
+        readonly int paint,belt,seat,lining,wall,divider,posterOffset;
         readonly float length;
         readonly Transform leading,trailing;
         readonly Transform[] cars;
@@ -37,7 +37,15 @@ namespace Shiosai
                 _=>line.National?line.Colour:0xbcbfbb
             };
             belt=line.Small?0xf6e9cb:twoTone?line.Code=="JO"?0xefe1b6:0xdd6e21:line.Colour;
-            seat=line.Small?0x8c3134:0x274f72;
+            // Each fleet has its own combination of moquette, wall covering
+            // and end panels. Keep the finish on the mesh, not the shared
+            // material, so two trains can meet without exchanging colours.
+            (seat,lining,wall,divider,posterOffset)=line.Code switch {
+                "C"=>(0x8d414a,Veneer,0xd3a676,0xb58455,1),
+                "I"=>(0x235858,Ivory,0xc3d2c6,0x97afa1,3),
+                "T"=>(0x274f72,Ivory,0xdedacd,0xb9b5a4,2),
+                _=>(line.Small?0x8c3134:0x274f72,Ivory,0xe0d7c1,0xd3c4a3,0)
+            };
             var prototype=Root("Car 1",Body);
             Shell(prototype);
             cars=new Transform[line.Cars];
@@ -106,7 +114,7 @@ namespace Shiosai
                 g.Fillet(.99f*s,2.031f,0,.35f,.379f,d,s>0?90:180,s>0?0:90,0xefe6d1,Ivory);
                 g.CoachPanel(line,x,2.171f,0,.113f,.285f,d,paint);
                 g.Box(s*1.481f,2.294f,0,.041f,.052f,d,0x7e3931,Steel);
-                g.Box(x-s*.081f,2.151f,0,.078f,.218f,d,0xe5ddc6,Ivory);
+                g.Box(x-s*.081f,2.151f,0,.078f,.218f,d,wall,lining);
                 g.CoachPanel(line,s*1.455f,-.04f,0,.064f,.107f,d,paint);
                 for(int j=0;j<line.Doors;j++)
                 {
@@ -125,7 +133,7 @@ namespace Shiosai
                     for(int k=-1;k<=1;k+=2)
                     {
                         g.Box(s*1.465f,1.005f,z+k*.69f,.064f,2.024f,.074f,Black);
-                        g.Box(s*1.269f,1.033f,z+k*.709f,.118f,2.04f,.097f,0xeee3ca,Ivory);
+                    g.Box(s*1.269f,1.033f,z+k*.709f,.118f,2.04f,.097f,wall,lining);
                         g.Box(s*1.227f,1.432f,z+k*.71f,.028f,.126f,.071f,0xa44236,Enamel);
                     }
                 }
@@ -151,7 +159,7 @@ namespace Shiosai
                 }
                 for(int j=-1;j<=1;j+=2)
                 {
-                    g.Box(s*.889f,1.142f,j*d*.494f,.93f,2.29f,.061f,0xe2d8bd,Ivory);
+                    g.Box(s*.889f,1.142f,j*d*.494f,.93f,2.29f,.061f,wall,lining);
                     g.Box(s*.889f,1.43f,j*(d*.494f-.04f),.57f,.799f,.053f,Black,Enamel);
                     g.Box(s*.889f,1.43f,j*(d*.494f-.073f),.53f,.747f,.02f,0x384444,GlassBlack);
                     // End-wall droplight, aluminium surround and safety rail.
@@ -172,7 +180,7 @@ namespace Shiosai
                     for(int n=-2;n<=2;n++)
                         g.Box(s*.368f,2.172f+n*.021f,j*(d*.495f-.122f),.225f,.011f,.009f,0x353630,Enamel);
                 }
-                g.Box(0,2.201f,s*d*.495f,1.118f,.337f,.21f,0xe2dbc6,Ivory);
+                g.Box(0,2.201f,s*d*.495f,1.118f,.337f,.21f,wall,lining);
                 g.Box(0,.007f,s*d*.5f,.81f,.046f,.32f,0x6d706b,Steel);
                 g.Box(0,-.5f,s*d*.342f,2.239f,.409f,2.973f,0x282724,Steel);
                 for(int j=-1;j<=1;j+=2)
@@ -271,7 +279,7 @@ namespace Shiosai
                 for(int s=-1;s<=1;s+=2)
                 {
                     g.Box(.51f*s,2.354f,rail,.013f,.093f,.018f,Nickel,Bright);
-                    g.Box(.257f*s,2.16f,rail,.511f,.299f,.008f,White,Poster+((k+s+4+(s<0?1:0))&3));
+                    g.Box(.257f*s,2.16f,rail,.511f,.299f,.008f,White,Poster+((k+s+4+posterOffset+(s<0?1:0))&3));
                 }
                 g.Box(0,2.317f,rail,1.074f,.029f,.018f,Aluminium,Bright);
                 g.Box(0,2.007f,rail,1.036f,.012f,.013f,Nickel,Bright);
@@ -398,8 +406,8 @@ namespace Shiosai
             g.CoachPanel(line,x,1.997f,z,.097f,.17f,span,paint);
             g.CoachPanel(line,x+s*.047f,.686f,z,.024f,.18f,span,belt,true);
             g.CoachPanel(line,x+s*.05f,.535f,z,.021f,.029f,span,belt,true);
-            g.Box(x-s*.099f,.486f,z,.045f,.963f,span,0xd7cfb9,Ivory);
-            g.Box(x-s*.095f,1.997f,z,.041f,.172f,span,0xe4dcc5,Ivory);
+            g.Box(x-s*.099f,.486f,z,.045f,.963f,span,wall,lining);
+            g.Box(x-s*.095f,1.997f,z,.041f,.172f,span,wall,lining);
             // Leave a solid sliding pocket between each jamb and the first
             // window. A door leaf travels behind the lining when open.
             const float pocket=.61f;
@@ -423,7 +431,7 @@ namespace Shiosai
                     g.Box(s*1.278f,1.734f,centre,.023f,.138f,.206f,0x6a6055,Steel);
                     PrintCard(s,s*1.265f,1.734f,centre,.192f,face);
                 }
-                g.Box(s*1.299f,1.431f,centre,.026f,1.014f,pocket+.008f,0xe0d7c1,Ivory);
+                g.Box(s*1.299f,1.431f,centre,.026f,1.014f,pocket+.008f,wall,lining);
                 g.Box(s*1.283f,1.431f,centre+k*.252f,.011f,.983f,.012f,Nickel,Bright);
                 clear-=pocket;
                 if(k<0)start+=pocket;
@@ -435,7 +443,7 @@ namespace Shiosai
                 float m=start+stride*(j+.5f);
                 g.WindowSeal(s,m,stride);
                 g.CoachPanel(line,x,1.424f,m-stride*.5f,.111f,1.048f,.139f,paint);
-                g.Box(x-s*.089f,1.43f,m-stride*.5f,.078f,1.013f,.161f,Cream,Ivory);
+                g.Box(x-s*.089f,1.43f,m-stride*.5f,.078f,1.013f,.161f,wall,lining);
                 for(int k=-1;k<=1;k+=2)
                 {
                     g.Box(x,1.435f,m+k*(stride/2-.071f),.135f,1.035f,.062f,Black,Rubber);
@@ -471,9 +479,32 @@ namespace Shiosai
                 // Cap nuts show on both faces of the low end screen.
                 g.Box(s*.987f,.568f,b,.620f,.360f,.035f,Nickel,Bright);
                 g.Box(s*.987f,.568f,b,.596f,.334f,.038f,0x675843,Enamel);
-                g.Box(s*.987f,.568f,b,.587f,.325f,.041f,0xd3c4a3,Ivory);
+                g.Box(s*.987f,.568f,b,.587f,.325f,.041f,divider,lining);
+                if(line.Code=="I")
+                {
+                    // Twin rails across the open upper half of the partition.
+                    // Stay inside the divider's existing 41 mm thickness.
+                    for(int bar=0;bar<2;bar++)
+                    {
+                        float h=.927f+bar*.14f;
+                        Handrail(Post(h),new(s*1.272f,h,b),.014f);
+                        g.Tube(s*.653f,h,b,.041f,.031f,Nickel,Bright,12);
+                        g.Box(s*1.277f,h,b,.024f,.061f,.04f,Nickel,Bright);
+                    }
+                }
+                if(line.Code=="C")
+                {
+                    // Recessed edge band and raised D-shaped grab by the
+                    // door. Its foot fits between the glass and the cushion.
+                    Vector3 edge=new(s*1.264f,.774f,b),top=edge+Vector3.up*.341f;
+                    Handrail(edge,top,.017f);
+                    Handrail(top,Post(top.y),.017f);
+                    g.Tube(top.x,top.y,b,.04f,.027f,Nickel,Bright,12);
+                    g.Tube(s*.651f,top.y,b,.04f,.03f,Nickel,Bright,12);
+                    g.Box(s*.987f,.653f,b,.542f,.017f,.042f,0x72472d,Timber);
+                }
                 // Matching inset on the plinth with a scuff strip at shoe height.
-                g.Box(s*.997f,.221f,b+k*.063f,.553f,.298f,.008f,0xbcae93,Ivory);
+                g.Box(s*.997f,.221f,b+k*.063f,.553f,.298f,.008f,divider,lining);
                 g.Box(s*.997f,.057f,b+k*.064f,.565f,.034f,.011f,Nickel,Bright);
                 for(int endX=-1;endX<=1;endX+=2)
                     g.Tube(s*(.987f+endX*.261f),.699f,b,.046f,.008f,Nickel,Bright,8);
@@ -497,7 +528,7 @@ namespace Shiosai
             if(!end)
             {
                 for(int j=-1;j<=1;j++)
-                    g.Box(s*1.21f,2.249f,z+j*.705f,.029f,.37f,.638f,White,Poster+((a+j+(s+1))&3),roll:s*37);
+                    g.Box(s*1.21f,2.249f,z+j*.705f,.029f,.37f,.638f,White,Poster+((a+j+(s+1)+posterOffset)&3),roll:s*37);
             }
         }
 

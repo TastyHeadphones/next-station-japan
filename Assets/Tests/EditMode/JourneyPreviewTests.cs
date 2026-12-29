@@ -139,16 +139,17 @@ namespace Shiosai.Tests
             }
         }
 
-        [Test]
-        public void PrintedExamplesMatchPlayableJourneysWithoutExpandingDemoAccess()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PrintedExamplesMatchPlayableJourneysWithoutExpandingDemoAccess(bool alternate)
         {
             var full=TransferTickets.All(new TokyoNetwork(false));
             var demo=TransferTickets.All(new TokyoNetwork(true));
             string Name(TokyoStop stop)=>stop.Name+"|"+stop.Roman;
-            int[] numbers={2,9,11,13,15};
+            int[] numbers=alternate?new[]{1,10,12,14,16}:new[]{2,9,11,13,15};
             for(int i=0;i<numbers.Length;i++)
             {
-                var row=Journey.TransferExample(i);
+                var row=Journey.TransferExample(i,alternate);
                 var t=full.Single(ticket=>ticket.Ordinal==numbers[i]);
                 Assert.That(row.number,Is.EqualTo(t.Ordinal));
                 Assert.That(row.origin,Is.EqualTo(Name(t.First.Stops[t.Origin])));
@@ -161,10 +162,37 @@ namespace Shiosai.Tests
                 Assert.That(Journey.PreviewService(row.second),Is.EqualTo((t.Second.Name,t.Second.Roman)));
                 Assert.That(demo.Any(ticket=>ticket.Id==t.Id),Is.EqualTo(i==0));
                 Assert.That(row.number<=TransferTickets.DemoTotal,Is.EqualTo(i==0));
+                Assert.That(row.hub,Is.EqualTo(Journey.TransferExample(i,!alternate).hub));
             }
             int Hubs(TransferTicket[] tickets)=>tickets.Select(t=>t.First.Stops[t.FirstHub].Name).Distinct().Count();
             Claims("journeyTransfers",Hubs(demo),Hubs(full));
             Claims("journeyWalk",Hubs(full)-Hubs(demo));
+        }
+
+        [Test]
+        public void BothGuideSidesCoverEveryAdditionalTripAndUseActualTrackNumbers()
+        {
+            var full=TransferTickets.All(new TokyoNetwork(false));
+            var added=full.Where(t=>t.Ordinal>TransferTickets.DemoTotal).Select(t=>t.Ordinal);
+            var printed=Enumerable.Range(1,4).SelectMany(i=>new[]{
+                Journey.TransferExample(i).number,Journey.TransferExample(i,true).number
+            });
+            Assert.That(printed,Is.EquivalentTo(added));
+            Claims("journeyFlip",5);
+            foreach(bool alternate in new[]{false,true})
+            for(int i=0;i<5;i++)
+            {
+                var row=Journey.TransferExample(i,alternate);
+                var t=full.Single(ticket=>ticket.Ordinal==row.number);
+                int from=InterchangeTrack.Number(t.First,t.FirstHub,t.FirstDirection);
+                int to=InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection);
+                if(i==2)
+                {
+                    foreach(string tip in Translations(row.tip))
+                        StringAssert.IsMatch(from+@"\D*→\D*"+to,tip);
+                }
+                else if(i==0 || alternate && (i==1 || i==4))Claims(row.tip,to);
+            }
         }
 
         [Test]
@@ -201,6 +229,8 @@ namespace Shiosai.Tests
                 Fits(key,regular,16,894);
             Fits("journeyTransfers",bold,18,670);
             Fits("journeyScope",regular,16,580);
+            Fits("journeyFlip",bold,16,181);
+            for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);
             Fits("demoImportServices",bold,16,245);
             Fits("demoImportShared",bold,16,414);
             Fits("demoImportOffline",bold,16,421);

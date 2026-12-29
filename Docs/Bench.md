@@ -18,7 +18,7 @@ The [carriage model](../Assets/Scripts/Tokyo/ShowaTrain.cs) keeps the seat heigh
 
 Follow the [companion steps](Companions.md#find-each-other) and board the same Tokyo car. Have one person sit first. If **Seat beside your friend** appears, walk along the aisle and face the suggested place. Look for the small green triangle over the cushion. Press **E** or **A** when the action reads **Sit together**. Check for **Sitting together** on both screens. The suggestion leaves the place open to other riders. Try a [portrait together](Postcards.md#two-riders-in-one-frame) before standing up.
 
-![Blue benches and seated passengers on both sides of the Mita aisle at Ōtemachi](MitaAisle.png)
+![Green benches and seated passengers on both sides of the Mita aisle at Ōtemachi](MitaAisle.png)
 
 ## Reproduce the eight views
 
@@ -35,18 +35,20 @@ The [probe](../Tools/PlatformProbe.cs) boards each train in a temporary silent, 
 | Line | Files | What to look for |
 | --- | --- | --- |
 | Marunouchi | `M0.png`, `M1.png` | Red upholstery, three doors per side, close view to the left |
-| Tōzai, Chiyoda, Mita | `T0.png`, `T1.png`, `C0.png`, `C1.png`, `I0.png`, `I1.png` | Blue upholstery, four doors per side, close view to the right |
+| Tōzai | `T0.png`, `T1.png` | Blue upholstery and a low end panel |
+| Chiyoda | `C0.png`, `C1.png` | Wine-red upholstery and wood-grain panels |
+| Mita | `I0.png`, `I1.png` | Green upholstery and two horizontal rails |
 
 Compare matching filenames across versions. The original sets in `Builds/PortraitTest/Earlier` and `Builds/PortraitTest/Saloon` have identical camera records in `report.json`. Each report lists SHA-256 hashes for its eight PNGs. Check seating and prompts during play separately. These stills hide the interface.
 
 In the eight matched floor samples, the 95th percentile of brightness fell from 159–169 to 109–116 on a 0–255 scale. These values describe the captured pixels. The floor became darker overall as well. Check visibility in motion on a real display. The [comparison tool](../Tools/platform_pixels.py) reports changed pixels and nearest-rank percentiles using 20% red, 70% green and 10% blue. See `Builds/PortraitTest/Verification/CarriagePixels.json`. The separate analysis in `Coach.json` reproduced all 48 percentile values and sampled panel shadows and rail contrast.
 
-## Repeat the comparison in 0.7.8
+## Repeat the comparison in 0.7.9
 
-Pair the 0.7.3 reference in `Builds/SatinTest/Earlier` with the 0.7.8 views in `Builds/SatinTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/SatinTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
+The gallery slider compares the previous build in `Interior` with `Saloon`. To repeat the longer comparison against the original floor, pair the 0.7.3 reference in `Builds/RailTest/Earlier` with the 0.7.9 views in `Builds/RailTest/Saloon`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/RailTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
 
-The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/SatinTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.7 and 0.7.8.
+The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/RailTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.8 and 0.7.9.
 
 ```sh
-python3 -B Tools/platform_pixels.py Builds/SatinTest/Earlier Builds/SatinTest/Saloon
+python3 -B Tools/platform_pixels.py Builds/RailTest/Earlier Builds/RailTest/Saloon
 ```

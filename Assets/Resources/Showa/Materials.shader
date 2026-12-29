@@ -222,6 +222,8 @@ Shader "Showa/Station and rolling stock"
             int shellFinish=f;
             bool shell=shellFinish>=45 && shellFinish<=47;
             if(shell)f=14;
+            bool veneer=f==49;
+            if(veneer)f=18;
             float3 axis=_Interchange+_Riverside+_CarBody>0?i.localN:n;
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
@@ -452,6 +454,23 @@ Shader "Showa/Station and rolling stock"
                 }
                 gloss=f==17?.82:f==13?.48:f==14?.35:.14;
                 roughness=(f==17?.18:f==13?.38:f==14?.255:.49)+brushed*.18;
+                if(veneer)
+                {
+                    // A vertical printed grain under a smooth resin topcoat.
+                    // Keep the pattern in car metres, including at the ends
+                    // where U runs across the car rather than along it.
+                    float2 board=uv*float2(1.7,.29);
+                    float curl=MAP(_ConcreteN,board*.73).g-.5;
+                    float cut=board.x+curl*.042+.008*sin(board.y*12+board.x*4);
+                    float sap=MAP(_Concrete,float2(cut*2.42,board.y*.53)).g;
+                    float grain=sin(cut*79+sap*16);
+                    float fibre=sin(cut*394+sap*31+grain*3);
+                    float rings=.093*grain*(1-smoothstep(.004,.022,pixel.x));
+                    float lines=.061*fibre*(1-smoothstep(.0008,.004,pixel.x));
+                    c*=1+(.68*(sap-.32)+rings+lines)*float3(.68,.94,1);
+                    gloss=.19;
+                    roughness=.38+.12*grit;
+                }
                 if(_CarBody>.5 && f==17 && mapped)
                 {
                     // Draw the grain down the tube and along the horizontal
@@ -474,7 +493,7 @@ Shader "Showa/Station and rolling stock"
                     c*=1-dirt*float3(.24,.28,.31);
                     c*=1-.20*bands(uv.y-.875,120)*step(0,jamb);
                     float alloy=shellFinish==46?1:0;
-                    gloss=.41+alloy*.17-.1*dirt;
+                    gloss=.45+alloy*.32-.14*dirt;
                     roughness=.265+.17*dirt+.1*runoff.x;
                     if(_ShowaDetail>=2)
                     {
@@ -486,10 +505,11 @@ Shader "Showa/Station and rolling stock"
                         float relief=alloy*smoothstep(.02,.14,jamb)*(1-smoothstep(.008,.02,pixel.y))
                             *smoothstep(.11,.15,uv.y)*(1-smoothstep(.44,.48,uv.y));
                         float wave=sin((uv.y-.127)*87.26646);
-                        tangent.y+=.113*relief*wave;
-                        c*=1+relief*(.042*wave-.05*saturate(-wave));
+                        tangent.y+=.19*relief*wave;
+                        c*=1+relief*(.086*wave-.10*saturate(-wave));
                         float brush=MAP(_ConcreteN,uv*float2(.19,8.3)).g-.5;
-                        tangent.y+=brush*alloy*.096*resolved;
+                        tangent.y+=brush*alloy*.14*resolved;
+                        c*=1+alloy*resolved*brush*.44;
                         roughness+=.17*brush*alloy*resolved;
                         // Slight raised edge on the enamel stripe.
                         if(shellFinish==47)tangent.y+=.052*resolved*(bands(uv.y-.599,102)-bands(uv.y-.775,102));
@@ -1140,7 +1160,17 @@ Shader "Showa/Station and rolling stock"
                     float reach=max(.18,abs(ray.x));
                     float strip=softBand((3.27-uv.y)*reach-1.61*ray.y,.22);
                     float pavement=smoothstep(.03,.58,-ray.y);
-                    probe+=atStop*(float3(.42,.41,.36)*strip+float3(.21,.164,.117)*pavement);
+                    float brushed=shellFinish==46?1:0;
+                    float3 bent=TransformWorldToObjectDir(r,false);
+                    // A moving band of warm floor light breaks over each
+                    // stamped flute. Keep the narrow tubes on the smooth
+                    // normal so the grain never shatters their silhouette.
+                    float roll=smoothstep(-.72,-.19,bent.y);
+                    float edgeLight=softBand(bent.y+.51,.09);
+                    float3 deckLight=lerp(float3(.069,.059,.051),float3(.37,.295,.202),roll)
+                        +float3(.26,.25,.21)*edgeLight;
+                    probe+=atStop*(float3(.57,.56,.51)*strip+
+                        lerp(float3(.21,.164,.117),deckLight,brushed)*pavement);
                     if(_PlatformAmount>0 && abs(dot(float4(i.p,1),_PlatformPane))<.09 &&
                         dot(i.n,_PlatformPane.xyz)>.98)
                     {
@@ -1148,12 +1178,23 @@ Shader "Showa/Station and rolling stock"
                         // aluminium and lacquer. Back off in the dirtier skirt.
                         float2 rc=GetNormalizedScreenSpaceUV(i.clip);
                         rc.x=1-rc.x;
-                        float sheen=shellFinish==46?.53:.38;
-                        float blur=(shellFinish==46?4.35:3.41)+2*roughness;
+                        float sheen=lerp(.43,.73,brushed);
+                        float blur=lerp(2.84,3.32,brushed)+1.65*roughness;
+                        float2 spread=TransformWorldToViewDir(float3(0,1,0)).xy;
+                        rc+=spread*brushed*(bent.y-ray.y)*.15;
                         float3 scene=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,rc,blur).rgb;
-                        probe=lerp(probe,.034+min(scene,.94)*.88,_PlatformAmount*sheen);
+                        if(brushed>0)
+                        {
+                            // Grain runs along the car. Spread the specular
+                            // image across the grain in the vertical direction.
+                            float2 stepUV=spread*(.019+.054*roughness);
+                            float3 lobes=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,rc+stepUV,blur).rgb+
+                                SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,rc-stepUV,blur).rgb;
+                            scene=scene*.48+lobes*.26;
+                        }
+                        probe=lerp(probe,probe*.41+min(scene,1.12)*1.51,_PlatformAmount*sheen);
                     }
-                    if(shellFinish==46)pigment=.87;
+                    if(shellFinish==46)pigment=.53;
                 }
                 if(_CarBody>.5 && f==17 && inside>0)
                 {

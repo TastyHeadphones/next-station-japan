@@ -174,6 +174,22 @@ def compare_liveries(before, after):
                            "steps_ge_5": sum(d >= 50 for d in jumps)})
         headers[key] = {"rect_px": list(rect), "before": images[0], "after": images[1]}
     report["headers"] = headers
+    # In the T0 view the same blue bench is behind the passenger's left
+    # sleeve and the clear glass beside it. Measure that colour boundary
+    # independently of the bright hands below and the upper window trim.
+    # This is a diagnostic for the fixed camera, not a realism score.
+    patches = {"bench": (757, 315, 787, 390), "coat": (816, 315, 846, 390)}
+    glass = {"view": "T0", "rect_px": patches}
+    for name, folder in (("before", before), ("after", after)):
+        digest = json.loads((folder / "report.json").read_text())["sha256"]["T0"]
+        values = {}
+        for area, rect in patches.items():
+            pixels = _strip(folder / "T0.png", rect, digest)
+            values[area] = [round(sum(pixels[k::3]) * 3 / len(pixels), 3) for k in range(3)]
+        values["rgb_distance"] = round(sum((a-b)**2 for a, b in
+                                           zip(values["bench"], values["coat"]))**.5, 3)
+        glass[name] = values
+    report["glass"] = glass
     return report
 
 

@@ -17,7 +17,8 @@ PHOTOS = ("Local", "Crossing", "Rapid")
 VIEWS = [("selector", 0)]
 for lang in ("en", *TICKET_LANGUAGES):
     VIEWS.extend((lang + "-" + photo, page) for page, photo in enumerate((*PHOTOS, "Transfers"), 1))
-    # Details is a returnable panel on the fourth page, not another page.
+    # Page four has two printed sides, both with the same details overlay.
+    VIEWS.append((lang + "-Alternates", 4))
     VIEWS.append((lang + "-Details", 4))
 
 
@@ -60,8 +61,8 @@ def verify(work):
     return {"version": records[-1].split()[-1], "edition": "Offline demo", "renderer": "Metal",
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
             "localized pages and details", "first photo and five-transfer guide details", "no active Steam session",
-            "keyboard navigation and wraparound", "Back and Escape",
-            "gamepad details and return", "guide closed on exit", "unchanged trip and journal",
+            "keyboard navigation and wraparound", "Back and Escape", "both sides of transfer guide",
+            "gamepad flip, details and return", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 
 

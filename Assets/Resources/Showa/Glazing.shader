@@ -101,12 +101,18 @@ Shader "Showa/Laminated glass"
                 float3 primary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv,.54).rgb;
                 float2 shift=TransformWorldToViewDir(normal).xy*.004;
                 float3 secondary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv+shift,1.23).rgb;
-                float3 reflected=lerp(primary,secondary,.26)*float3(.78,.94,.96);
-                // Preserve transmission through both faces even at a grazing
-                // angle. A faint green cast collects by the meeting rail.
+                float3 reflected=lerp(primary,secondary,.18)*float3(.88,.974,.99);
+                // A bright cuff can otherwise be the only visible part of a
+                // traveller against a dark bench. Keep the low tones together
+                // and roll off the bright spots in the platform image.
+                float luminance=dot(reflected,float3(.2126,.7152,.0722));
+                float exposure=1.8/(1+1.86*luminance);
+                float film=smoothstep(.003,.102,luminance);
+                float incidence=pow(edge,2);
                 float gasket=exp2(-abs(i.local.y-1.477)*45);
-                float a=.177+.51*fresnel+.046*gasket;
-                float3 body=reflected*(.079+.57*fresnel)+float3(.002,.005,.005);
+                float a=.236+.19*incidence+.33*fresnel+.068*gasket+.126*(1-film);
+                float3 body=reflected*exposure*(.155+.24*incidence+.41*fresnel)
+                    +float3(.001,.004,.004)*(1-gasket);
                 tint=lerp(tint,body/a,_PlatformAmount);
                 alpha=lerp(alpha,a,_PlatformAmount);
             }

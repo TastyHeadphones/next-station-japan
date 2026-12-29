@@ -10,7 +10,23 @@ namespace Shiosai
         readonly Commuter[] people=new Commuter[Regulars+18];
 
         static readonly int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
-        internal static int Coat(int slot)=>colours[(slot+slot/PerCar)%colours.Length];
+        // The pool recycles four cars. Key clothes and reading material to the
+        // actual coach, including when viewed from the other Akasaka platform.
+        internal static int Wardrobe(TokyoLine line,int car,int rider)
+        {
+            int office=line.Code switch {"M"=>0,"T"=>5,"C"=>13,"I"=>19,_=>line.Diagram*7};
+            return (office+car*5+rider)%24;
+        }
+
+        internal static void Prepare(Commuter person,TokyoLine line,int car,int rider,int count)
+        {
+            int profile=Wardrobe(line,car,rider);
+            person.Dress(colours[profile%colours.Length],profile%PassengerTailor.Styles);
+            int guide=(car+(line.Code=="I"?2:line.Code=="C"?1:0))%count;
+            int newspaper=(guide+count-1)%count;
+            person.ReadMap(rider==guide?line:null);
+            person.ReadPaper(count>2 && rider==newspaper);
+        }
         public TokyoPassengers(Transform root)
         {
             for(int i=0;i<people.Length;i++)
@@ -117,8 +133,7 @@ namespace Shiosai
                     float yaw=seat.x>0?-90:90;
                     if(curved)yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
                     else seat.z+=t.TrainZ;
-                    person.ReadMap(i==(car&1)?line:null);
-                    person.ReadPaper(count>2 && i==(1-(car&1)));
+                    Prepare(person,line,car,i,count);
                     person.Pose(seat,yaw,true,false);
                 }
             }

@@ -9,6 +9,26 @@ namespace Shiosai.Tests
 
         [SetUp] public void Setup()=>network=new TokyoNetwork(false);
 
+        [Test]
+        public void AReusedPassengerSlotBelongsToItsCoachAndLine()
+        {
+            var wardrobe=typeof(TokyoNetwork).Assembly.GetType("Shiosai.TokyoPassengers",true)
+                .GetMethod("Wardrobe",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+            int Look(TokyoLine line,int car,int rider)=>(int)wardrobe.Invoke(null,new object[]{line,car,rider});
+            var profiles=new System.Collections.Generic.HashSet<int>();
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                var line=network.Line(code);
+                int first=Look(line,1,0);
+                Assert.IsTrue(profiles.Add(first),code);
+                // Same slot in the four-car pool. Walk back and find the
+                // original rider unchanged even after the slot was reused.
+                Assert.AreNotEqual(first,Look(line,5,0),code);
+                Assert.AreNotEqual(first,Look(line,1,1),code);
+                Assert.AreEqual(first,Look(line,1,0),code);
+            }
+        }
+
         static TokyoTrip Board(TokyoLine line)
         {
             var trip=new TokyoTrip(line,0,1);

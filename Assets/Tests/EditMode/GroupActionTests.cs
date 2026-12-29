@@ -6,6 +6,87 @@ namespace Shiosai.Tests
     public sealed class GroupActionTests
     {
         [Test]
+        public void PendingRosterPressCannotUnblockThePassengerWhoMovesUp()
+        {
+            var row=new RideRosterRow<object>();
+            var leaving=new object();
+            var next=new object();
+            var unblocked=(false,false,false,false);
+            var blocked=(false,true,false,false);
+            Assert.IsFalse(row.Observe(leaving,unblocked,null,10,true,false,out _));
+            Assert.IsTrue(row.Observe(leaving,unblocked,null,11,false,false,out _));
+            row.Forget(leaving);
+            // A controller selection may be dispatched during Layout, or
+            // during Repaint if the new row appeared between GUI passes.
+            Assert.IsFalse(row.Observe(next,blocked,null,11,false,false,out _));
+            Assert.IsFalse(row.Observe(next,blocked,null,11,true,false,out _));
+            Assert.IsTrue(row.Observe(next,blocked,null,12,false,false,out _));
+        }
+
+        [Test]
+        public void HeldClickRemainsCancelledThroughRepaintsAndReusedIds()
+        {
+            var row=new RideRosterRow<object>();
+            // Even a rejoin with both the same account and socket ID creates
+            // another admission. Reference identity distinguishes the two.
+            object original=(id:5,user:60UL),returning=(id:5,user:60UL);
+            Assert.AreEqual(original,returning);
+            Assert.AreNotSame(original,returning);
+            row.Observe(original,default,null,20,true,false,out _);
+            Assert.IsTrue(row.Observe(original,default,null,21,true,true,out _));
+            Assert.IsFalse(row.Observe(returning,default,null,22,true,true,out _));
+            Assert.IsFalse(row.Observe(returning,default,null,23,true,true,out _));
+            Assert.IsFalse(row.Observe(original,default,null,24,true,true,out _));
+            Assert.IsFalse(row.Observe(original,default,null,25,false,true,out _));
+            row.Observe(returning,default,null,25,true,false,out _);
+            Assert.IsTrue(row.Observe(returning,default,null,26,true,true,out _));
+            Assert.IsTrue(row.Observe(returning,default,null,27,false,true,out _));
+        }
+
+        [Test]
+        public void ChangedPermissionsOrHiddenRowsRequireANewVisibleChoice()
+        {
+            var row=new RideRosterRow<object>();
+            var person=new object();
+            row.Observe(person,default,null,40,true,false,out _);
+            row.Forget(new object());
+            Assert.IsTrue(row.Observe(person,default,null,41,false,false,out _));
+            foreach(var change in new[]{(true,false,false,false),(false,true,false,false),
+                         (false,false,true,false),(false,false,false,true)})
+                Assert.IsFalse(row.Observe(person,change,null,41,false,false,out _));
+            Assert.IsFalse(row.Observe(person,default,null,43,false,false,out _));
+        }
+
+        [Test]
+        public void MeetingUsesTheDisplayedStationAndBoardingStateButAllowsWalking()
+        {
+            var row=new RideRosterRow<object>();
+            var person=new object();
+            var location=new Pose{route=2,stop=7,direction=1};
+            row.Observe(person,default,location,70,true,false,out bool meet);
+            Assert.IsFalse(meet);
+            location.feet.z+=.6f;
+            location.sequence++;
+            Assert.IsTrue(row.Observe(person,default,location,71,true,true,out meet));
+            Assert.IsTrue(meet);
+            var aboard=location;
+            aboard.riding=true;
+            Assert.IsTrue(row.Observe(person,default,aboard,72,true,true,out meet));
+            Assert.IsFalse(meet);
+            row.Observe(person,default,location,73,false,true,out meet);
+            Assert.IsFalse(meet);
+            row.Observe(person,default,location,73,true,false,out _);
+            var next=location;
+            next.stop++;
+            row.Observe(person,default,next,74,false,false,out meet);
+            Assert.IsFalse(meet);
+            row.Observe(person,default,null,74,false,false,out meet);
+            Assert.IsFalse(meet);
+            row.Observe(person,default,location,74,false,false,out meet);
+            Assert.IsTrue(meet);
+        }
+
+        [Test]
         public void AllSignalsHaveUniqueTranslationsAndNoWireText()
         {
             using var words=new Words("english");

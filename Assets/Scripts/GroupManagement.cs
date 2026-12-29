@@ -2,8 +2,49 @@ using UnityEngine;
 
 namespace Shiosai
 {
+    // IMGUI dispatches a controller press before the new list is painted.
+    // A native button can also keep its control ID while a different person
+    // moves into that row between mouse-down and mouse-up. Bind both paths
+    // to the last displayed admission, not a reusable socket or account ID.
+    public struct RideRosterRow<T> where T : class
+    {
+        T passenger;
+        int painted;
+        (bool muted,bool blocked,bool ignored,bool manage) actions;
+        (byte route,ushort stop,sbyte direction,bool riding)? place;
+
+        public bool Observe(T current,(bool muted,bool blocked,bool ignored,bool manage) controls,
+            Pose? meeting,int frame,bool repaint,bool held,out bool samePlace)
+        {
+            bool same=current!=null && ReferenceEquals(passenger,current) &&
+                (frame==painted || frame==unchecked(painted+1)) && controls==actions;
+            (byte,ushort,sbyte,bool)? location=meeting is Pose p?(p.route,p.stop,p.direction,p.riding):null;
+            samePlace=same && location.HasValue && location==place;
+            if(repaint)
+            {
+                // Once a held click loses its target it stays cancelled, even
+                // if the original row comes back before the button is released.
+                if(held && !same)this=default;
+                else
+                {
+                    passenger=current;
+                    actions=controls;
+                    painted=frame;
+                    place=held && !samePlace?null:location;
+                }
+            }
+            return same;
+        }
+
+        public void Forget(T departing)
+        {
+            if(ReferenceEquals(passenger,departing))this=default;
+        }
+    }
+
     public sealed partial class Journey
     {
+        readonly RideRosterRow<Peer>[] rosterRows=new RideRosterRow<Peer>[5];
         Peer managed;
         enum Decision { None, Transfer, Remove }
         Decision decision;

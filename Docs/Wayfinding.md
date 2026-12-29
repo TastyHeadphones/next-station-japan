@@ -113,6 +113,12 @@ For a 0.7.6 repeat, keep the questions unchanged and record the tested version. 
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
+### Two-sided guide in 0.7.9
+
+Repeat the previous test with the two-sided preview. Count the first visit to page four separately from an unaided turn to side B. Record the input device and whether the rider opened Details. If someone inspects both sides, ask them to name a journey they would actually want to take and which edition includes it. If they mistake an example for a start button, note which control they tried. Keep early exits in the denominator.
+
+Use the same comprehension criterion as below. Report results by version and input device. Both sides show the same five interchanges with different journeys. The ten examples include two demo tickets and all eight additions. The full game includes all eight demo tickets, for sixteen in total. If a rider reports ten interchanges, record the misunderstanding. None of these measures establishes willingness to pay.
+
 ### Five-interchange guide in 0.7.8
 
 Use a fresh group of 30 first-time finishers and the same two minutes of free choice after ticket 02. Keep the controller and keyboard available. Do not point to the preview, a page number or the details button. A rider can reach the guide with one left arrow from the first photo.

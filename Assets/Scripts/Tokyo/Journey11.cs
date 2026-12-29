@@ -12,6 +12,7 @@ namespace Shiosai
             !confirmTrip && journal!=null && journal.TicketCount>0;
         public int Journey11Page {get;private set;}
         public bool Journey11Details {get;private set;}
+        public bool Journey11Alternate {get;private set;}
         const int Journey11Pages=4;
         Texture2D journeyPhoto;
 
@@ -51,6 +52,7 @@ namespace Shiosai
             }
             Journey11Page=page;
             Journey11Details=false;
+            Journey11Alternate=false;
             menuPad.ClearActions();
             GUIFocusReset();
             return true;
@@ -67,11 +69,22 @@ namespace Shiosai
             GUIFocusReset();
         }
 
+        // The guide is printed on both sides. The details overlay may cover
+        // either side, but closing the book or turning a page resets it.
+        void FlipJourney11Guide()
+        {
+            if(Journey11Page!=4 || Journey11Details || !CanPreviewJourney11)return;
+            Journey11Alternate=!Journey11Alternate;
+            menuPad.ClearActions();
+            GUIFocusReset();
+        }
+
         void Journey11Keys()
         {
             var pad=Gamepad.current;
             if(Press(Key.D) || pad?.buttonNorth.wasPressedThisFrame==true)ToggleJourney11Details();
             else if(Journey11Details)return;
+            else if(Journey11Page==4 && (Press(Key.F) || pad?.buttonWest.wasPressedThisFrame==true))FlipJourney11Guide();
             else if(Press(Key.LeftArrow) || pad?.leftShoulder.wasPressedThisFrame==true)TurnJourney11(-1);
             else if(Press(Key.RightArrow) || pad?.rightShoulder.wasPressedThisFrame==true)TurnJourney11(1);
         }
@@ -159,20 +172,27 @@ namespace Shiosai
 
         }
 
-        // Printed examples only. Keep the demo timetable and ticket book intact.
+        // Printed examples only. Each side shows one playable demo trip and
+        // four additional journeys, in the same interchange order.
         public static (int number,string origin,string hub,string destination,string first,string second,
-                       int firstInk,int secondInk,string tip) TransferExample(int row)=>row switch {
-            0=>(2,"東京|Tokyo","大手町|Ōtemachi","日比谷|Hibiya","M","C",0xcf3431,0x169569,"journeyGreen"),
-            1=>(9,"中野坂上|Nakano-sakaue","新宿|Shinjuku","曙橋|Akebonobashi","M","S",0xcf3431,0x8da644,"journeyWest"),
-            2=>(11,"水道橋|Suidōbashi","御茶ノ水|Ochanomizu","神田|Kanda","JB","JC",0xdfb324,0xed652c,"journeyIsland"),
-            3=>(13,"大手町|Ōtemachi","東京|Tokyo","新橋|Shimbashi","M","JO",0xcf3431,0x395888,"journeyArcade"),
-            4=>(15,"国会議事堂前|Kokkai-gijidōmae","赤坂見附|Akasaka-mitsuke","青山一丁目|Aoyama-itchōme","M","G",0xcf3431,0xe89521,"journeyUpper"),
+                       int firstInk,int secondInk,string tip) TransferExample(int row,bool alternate=false)=>(row,alternate) switch {
+            (0,false)=>(2,"東京|Tokyo","大手町|Ōtemachi","日比谷|Hibiya","M","C",0xcf3431,0x169569,"journeyGreen"),
+            (0,true)=>(1,"日本橋|Nihombashi","大手町|Ōtemachi","東京|Tokyo","T","M",0x1e9eba,0xcf3431,"journeyRed"),
+            (1,false)=>(9,"中野坂上|Nakano-sakaue","新宿|Shinjuku","曙橋|Akebonobashi","M","S",0xcf3431,0x8da644,"journeyWest"),
+            (1,true)=>(10,"新宿三丁目|Shinjuku-sanchōme","新宿|Shinjuku","中野坂上|Nakano-sakaue","S","M",0x8da644,0xcf3431,"journeyPlaza"),
+            (2,false)=>(11,"水道橋|Suidōbashi","御茶ノ水|Ochanomizu","神田|Kanda","JB","JC",0xdfb324,0xed652c,"journeyIsland"),
+            (2,true)=>(12,"秋葉原|Akihabara","御茶ノ水|Ochanomizu","四ツ谷|Yotsuya","JB","JC",0xdfb324,0xed652c,"journeyRiver"),
+            (3,false)=>(13,"大手町|Ōtemachi","東京|Tokyo","新橋|Shimbashi","M","JO",0xcf3431,0x395888,"journeyArcade"),
+            (3,true)=>(14,"新日本橋|Shin-nihombashi","東京|Tokyo","銀座|Ginza","JO","M",0x395888,0xcf3431,"journeySouth"),
+            (4,false)=>(15,"国会議事堂前|Kokkai-gijidōmae","赤坂見附|Akasaka-mitsuke","青山一丁目|Aoyama-itchōme","M","G",0xcf3431,0xe89521,"journeyUpper"),
+            (4,true)=>(16,"青山一丁目|Aoyama-itchōme","赤坂見附|Akasaka-mitsuke","四ツ谷|Yotsuya","G","M",0xe89521,0xcf3431,"journeyClimb"),
             _=>throw new System.ArgumentOutOfRangeException(nameof(row))
         };
 
         // These are the service names printed on the changed-to trains.
         // The demo can show their names without loading the full network.
         public static (string name,string roman) PreviewService(string code)=>code switch {
+            "M"=>("丸ノ内線","Marunouchi"),
             "C"=>("千代田線","Chiyoda"),
             "S"=>("新宿線","Shinjuku"),
             "JC"=>("中央線 快速","Chūō Rapid"),
@@ -183,14 +203,20 @@ namespace Shiosai
 
         void Journey11Transfers(float x,float y)
         {
+            // Register the button on every IMGUI pass, including mouse down.
+            Rect flip=R(x+993,y+609,246,51);
+            bool over=flip.Contains(MenuPointer);
+            if(MenuButton(flip,GUIContent.none,GUIStyle.none))FlipJourney11Guide();
             if(Event.current.type!=EventType.Repaint)return;
             const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
             Write(L("journeyTransfers"),x+24,y+6,670,59,30,ink,true);
             Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
-            Center(L("tickets"),x+997,y+14,240,44,20,muted);
+            Write(L("tickets"),x+995,y+14,185,44,19,muted,true);
+            Box(x+1193,y+16,41,39,ink,1,3);
+            Center(Journey11Alternate?"B":"A",x+1193,y+16,41,39,21,Linen);
             for(int i=0;i<5;i++)
             {
-                var t=TransferExample(i);
+                var t=TransferExample(i,Journey11Alternate);
                 bool both=t.number<=TransferTickets.DemoTotal;
                 float top=y+70+106*i,cy=top+53;
                 int stripe=both?0x186452:Rust;
@@ -228,7 +254,10 @@ namespace Shiosai
             }
             Box(x+24,y+600,928,2,rule);
             Center(L("journeyThrough"),x+24,y+602,928,61,21,ink,false);
-            Center("01 – 08   /   09 – 16",x+995,y+602,243,61,19,muted);
+            Box(x+993,y+609,246,51,over?Rust:ink,1,4);
+            Box(x+1005,y+619,32,31,Brass,1,4);
+            Center(menuPad.Active?"X":"F",x+1005,y+619,32,31,18,ink);
+            Center(L("journeyFlip"),x+1046,y+609,181,51,18,Linen);
         }
 
         void Journey11Guide(float x,float y)

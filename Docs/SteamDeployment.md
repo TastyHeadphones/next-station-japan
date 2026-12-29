@@ -45,6 +45,8 @@ Keep the entire Unity data directory together when transferring a build for sign
 
 Staging and `verify` check the serialized scene and resource lengths, target platform, texture offsets and byte counts, managed DLL registrations, core Mono libraries and Mirror startup registration. The checks derive texture lengths from the individual build. They assume the one-scene Mono layout, serialization format 26 and 16-byte stream alignment observed in this project's Unity 6000.7.0f1 players. Recheck these assumptions when changing the engine, scripting backend, scene layout or Mirror version.
 
+**Keep each platform's Steamworks.NET assembly with its own player.** Both files can have the same name and size. The verifier reads the native import for `SteamInternal_SteamAPI_Init` inside `Managed/com.rlabrecque.steamworks.net.dll`. The [pinned package](../Packages/manifest.json) uses `steam_api64` on Windows x64 and `steam_api` on macOS. If this check fails, restore the player from the matching build. Review these names when upgrading Steamworks.NET. Reading the import offline cannot confirm that Steam initializes on a customer machine.
+
 If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
 
 ### Verify an archived Mac player
@@ -110,7 +112,7 @@ Test both extracted demo players. Confirm the selector and journal offer exactly
 
 Keep the Unity company and product names (`Shiosai Works` and `Next Station: Japan`) and Mac bundle identifier (`jp.shiosai.nextstation`) consistent across both editions. Use separate install directories. Under the same disposable OS account, run the [manual stamp copy check](WindowsQA.md#copy-demo-stamps-by-hand) on Windows and macOS. Use the silent launcher for the appropriate OS. Verify that only an explicit confirmation in the full game adds the missing stamps. File checks alone cannot establish this behaviour.
 
-For 0.7.8, compare the local `Builds/SatinDemo` and `Builds/SatinTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Tokyo rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
+For 0.7.9, compare the local `Builds/RailDemo` and `Builds/RailTest` players with the [offline Mac example](DemoStamps.md#reading-the-numbers). Verify that clearing **Tokyo rail services** leaves the service counter unchanged when copying a ticket. Before release, test [changes during review](DemoStamps.md#if-the-review-closes) on the private branch and record [two-account tests](SteamReadiness.md#demo-stamp-copy) on each target.
 
 Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testing. No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
 

@@ -79,7 +79,7 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
 
     @staticmethod
-    def shared_image(name, label="", build=1):
+    def shared_image(name, label="", build=1, steam=None):
         # Synthetic PE/CLI metadata only. The two platforms have independent
         # module IDs, timestamps and debug records, but share the same payload.
         raw = bytearray(1536)
@@ -94,7 +94,17 @@ class ReleaseChecks(unittest.TestCase):
         meta = 640
         struct.pack_into("<4sHHII12sHH", raw, meta, b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, 5)
         cursor, payload = meta+32, meta+128
-        for field, data in ((b"#~", b"table"), (b"#Strings", b"\0"+name.encode()+b"\0"),
+        tables, strings = b"table", b"\0"+name.encode()+b"\0"
+        if steam:
+            # Include BOTH spellings and hold the assembly size fixed. Only the
+            # ImplMap row tells us which ModuleRef Steam initialization calls.
+            strings += b"steam_api\0steam_api64\0SteamInternal_SteamAPI_Init\0"
+            mask = (1 << 6) | (1 << 26) | (1 << 28)
+            tables = struct.pack("<IBBBBQQIII", 0, 2, 0, 1, 1, mask, 0, 1, 2, 1)
+            tables += bytes(16)  # MethodDef, four-byte string indexes
+            tables += struct.pack("<II", strings.index(b"steam_api\0"), strings.index(b"steam_api64\0"))
+            tables += struct.pack("<HHIH", 0x200, 3, strings.index(b"SteamInternal_"), steam)
+        for field, data in ((b"#~", tables), (b"#Strings", strings),
                             (b"#US", label.encode("utf-16-le")), (b"#GUID", bytes([build])*16),
                             (b"#Blob", b"protocol")):
             struct.pack_into("<II", raw, cursor, payload-meta, len(data))
@@ -203,7 +213,9 @@ class ReleaseChecks(unittest.TestCase):
         names = ["Shiosai.dll", "Unity.Cinemachine.dll", "UnityEngine.CoreModule.dll", "Mirror.dll",
                  "FizzySteamworks.dll", "Mirror.Transports.dll", "kcp2k.dll", "com.rlabrecque.steamworks.net.dll"]
         for name in names + ["mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"]:
-            if not (managed / name).exists():
+            if name == "com.rlabrecque.steamworks.net.dll":
+                (managed / name).write_bytes(self.shared_image(name, steam=2 if target == 19 else 1))
+            elif not (managed / name).exists():
                 (managed / name).write_bytes(self.shared_image(name) if name in release.SHARED_MANAGED else b"assembly")
         (data / "ScriptingAssemblies.json").write_text(json.dumps(dict(names=names, types=[16]*len(names))))
         (data / "RuntimeInitializeOnLoads.json").write_text(
@@ -805,6 +817,48 @@ class ReleaseChecks(unittest.TestCase):
                     release.stage(args)
                 self.assertFalse(args.out.exists())
                 path.write_bytes(original)
+
+    def test_steamworks_initialization_requires_the_platform_native_library(self):
+        for platform, target, wrong in (("Windows", 19, 1), ("macOS", 2, 2)):
+            self.player_metadata(self.root, "0.7.9", target)
+            path = self.root / "Managed/com.rlabrecque.steamworks.net.dll"
+            valid = path.read_bytes()
+            release.check_assemblies(self.root, platform)
+            crossed = self.shared_image(path.name, steam=wrong)
+            self.assertEqual(len(valid), len(crossed))
+            for reason, broken in (("other OS", crossed), ("truncated", valid[:-1]),
+                                   ("missing map", self.shared_image(path.name)),
+                                   ("out of bounds", self.shared_image(path.name, steam=3)),
+                                   ("missing init", valid.replace(b"SteamInternal_", b"XteamInternal_"))):
+                path.write_bytes(broken)
+                with self.subTest(platform=platform, reason=reason), self.assertRaisesRegex(
+                        release.Invalid, "Steamworks.NET"):
+                    release.check_assemblies(self.root, platform)
+
+    def test_mixed_steamworks_binding_stops_staging_and_rehashed_preview(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            original = data / "Managed/com.rlabrecque.steamworks.net.dll"
+            valid = original.read_bytes()
+            crossed = self.shared_image(original.name, steam=1)
+            original.write_bytes(crossed)
+            with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+            original.write_bytes(valid)
+            release.stage(args)
+            out = args.out
+            release.review_preview(out)
+            (out / "content/Windows" / data.name / "Managed" / original.name).write_bytes(crossed)
+            release.archive(out, release.WIN, playtest=True)
+            manifest = out / "manifest.json"
+            metadata = json.loads(manifest.read_text())
+            name = release.archive_name(release.WIN, False, True)
+            metadata["archives"][name] = digest = release.checksum(out / name)
+            metadata["files"] = release.hashes(out)
+            manifest.write_text(json.dumps(metadata))
+            (out / "SHA256SUMS").write_text(f"{digest}  {name}\n")
+            with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
+                release.review_preview(out)
 
     def test_sample_switches_are_exclusive_to_playtest_players(self):
         with self.commercial_fixture() as (args, data):

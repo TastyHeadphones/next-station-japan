@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.8
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.9
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -38,6 +38,9 @@ from Suidōbashi to Kanda via Ochanomizu. Page four shows five places
 to change trains on foot. Try ticket 02 at Ōtemachi in this demo.
 The other four walks are in the full game on tickets 09 at Shinjuku,
 11 at Ochanomizu, 13 at Tokyo and 15 at Akasaka-mitsuke.
+On page four, press F or the left gamepad face button (X) to turn
+the guide over. Compare 01 at Ōtemachi with tickets 10, 12, 14 and
+16 at the other four stations. Press it again to return to side A.
 
 From any page, choose What’s included?, press D or use the top
 gamepad face button (Y). Back to preview, Esc or B on a controller

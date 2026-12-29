@@ -12,7 +12,7 @@ else:
     from platform_pixels import _unfilter, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 
 
-def frame(rgb, *, alpha=None, ceiling=0, speck=False):
+def frame(rgb, *, alpha=None, ceiling=0, speck=False, coat=None):
     """Unfiltered frame with a flat floor starting at row 960 and independent ceiling."""
     def chunk(kind, payload):
         return (struct.pack(">I", len(payload)) + kind + payload +
@@ -24,6 +24,10 @@ def frame(rgb, *, alpha=None, ceiling=0, speck=False):
     middle = b"\x00" + (bytes(3) + a)*1920
     bottom = b"\x00" + (bytes(rgb) + a)*1920
     rows = bytearray(top*800 + middle*160 + bottom*120)
+    if coat:
+        for y in range(315, 390):
+            start = y*len(top) + 1 + 816*(3+len(a))
+            rows[start:start+30*(3+len(a))] = (bytes(coat) + a)*30
     if speck:
         rows[1000*len(bottom) + 1 + 1000*(3+len(a))] ^= 255
     stream = zlib.compress(rows, 1)
@@ -148,12 +152,16 @@ class PlatformPixelsTests(unittest.TestCase):
             report = folder / "report.json"
             meta = json.loads(report.read_text().replace("doors=4", "livery=1"))
             for key in meta["sha256"]:
-                (folder / (key + ".png")).write_bytes(data)
-                meta["sha256"][key] = hashlib.sha256(data).hexdigest()
+                pixels = frame((100, 100, 100), ceiling=100, coat=(97, 104, 100)) if (
+                    folder == after and key == "T0") else data
+                (folder / (key + ".png")).write_bytes(pixels)
+                meta["sha256"][key] = hashlib.sha256(pixels).hexdigest()
             report.write_text(json.dumps(meta))
         report = compare_liveries(before, after)
         views = report["livery"]
         self.assertEqual(set(report["headers"]), {"M1", "C1", "T1", "I1"})
+        self.assertEqual(report["glass"]["before"]["rgb_distance"], 0)
+        self.assertEqual(report["glass"]["after"]["rgb_distance"], 5)
         for patch in report["headers"].values():
             self.assertEqual(patch["before"]["brightness"]["p50"], 80)
             self.assertEqual(patch["after"]["brightness"]["p50"], 100)
