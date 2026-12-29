@@ -41,6 +41,58 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void PreviewCountsServicePatternsInEveryLanguage()
+        {
+            // Local and rapid services can share tracks. The short footer and
+            // private ride caption must use the same unit as the details page.
+            string[] services={"services","运营路线","маршрут","servicios","serviços",
+                               "Verbindungen","dessertes","系統","połączeń","운행 계통"};
+            Assert.That(services.Length,Is.EqualTo(Words.Codes.Length));
+            foreach(string key in new[]{"journeyScope","journeyRoutes","journeyTogether"})
+            {
+                var values=Translations(key);
+                for(int i=0;i<values.Length;i++)
+                    StringAssert.Contains(services[i],values[i],key+" "+Words.Codes[i]);
+            }
+        }
+
+        [Test]
+        public void StampCopyIdentifiesThisDeviceAndDisclosesCloudSync()
+        {
+            string[] device={"this device","本机","этом устройстве","este dispositivo","neste dispositivo",
+                             "diesem Gerät","cet appareil","この端末","tym urządzeniu","이 기기"};
+            Assert.That(device.Length,Is.EqualTo(Words.Codes.Length));
+            foreach(string key in new[]{"journeyStamps","demoImportShared"})
+            {
+                var values=Translations(key);
+                for(int i=0;i<values.Length;i++)
+                    Assert.That(values[i].IndexOf(device[i],StringComparison.OrdinalIgnoreCase),
+                        Is.GreaterThanOrEqualTo(0),key+" "+Words.Codes[i]);
+            }
+            foreach(var warning in Translations("demoImportWarn"))
+                StringAssert.Contains("Steam Cloud",warning);
+            foreach(string key in new[]{"demoImport","demoImportTitle","demoImportBody","demoImportAccept",
+                                        "demoImportDone","demoImportFailed","demoImportProfile","demoImportOffline"})
+                Assert.That(Translations(key).Any(string.IsNullOrWhiteSpace),Is.False,key);
+        }
+
+        [Test]
+        public void StampSelectionHasLocalizedLabelsAndAnOfflineNoticeWithoutCloudClaims()
+        {
+            foreach(string key in new[]{"demoImportPaper","demoImportTip","demoImportAdded",
+                                        "demoImportNone","demoImportNew"})
+                Assert.That(Translations(key).Any(string.IsNullOrWhiteSpace),Is.False,key);
+
+            var local=Translations("demoImportLocal");
+            for(int i=0;i<local.Length;i++)
+            {
+                Assert.That(string.IsNullOrWhiteSpace(local[i]),Is.False,Words.Codes[i]);
+                Assert.That(local[i].IndexOf("Steam",StringComparison.OrdinalIgnoreCase),Is.EqualTo(-1),Words.Codes[i]);
+                Assert.That(local[i].IndexOf("Cloud",StringComparison.OrdinalIgnoreCase),Is.EqualTo(-1),Words.Codes[i]);
+            }
+        }
+
+        [Test]
         public void PrivateRideScopeIncludesBothWorldsAndDistinguishesTheExample()
         {
             var network=new TokyoNetwork(false);

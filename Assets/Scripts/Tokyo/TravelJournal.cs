@@ -41,6 +41,13 @@ namespace Shiosai
             foreach(var ticket in Tickets)if(HasStamp(ticket))codes.Add("@T"+ticket.Id);
             return string.Join(",",codes);
         }
+        internal string PreviewMerge(string additional)
+        {
+            var preview=new TravelJournal(network);
+            preview.Merge(Export());
+            preview.Merge(additional);
+            return preview.Export();
+        }
         public void Merge(string saved)
         {
             if(string.IsNullOrEmpty(saved)||saved.Length>512)return;
@@ -138,13 +145,24 @@ namespace Shiosai
         void Journal()
         {
             Box(0,0,width,height,Charcoal,.79f);
+            if(reviewingDemo){DemoReviewPanel();return;}
             float x=(width-992)/2,y=(height-718)/2;
             Box(x,y,992,718,Charcoal,.98f,8);
-            Write(L("journal"),x+40,y+24,612,54,37,Linen,true);
-            Right(journal.Count+" / "+Network1980.Lines.Count,x+695,y+27,254,44,26,Brass);
+            bool offer=demoOffer!=null;
+            Write(L("journal"),x+40,y+24,offer?403:612,54,37,Linen,true);
+            if(offer)
+            {
+                if(TicketButton(L("demoImport"),x+461,y+25,333,50,false,menuPad.Active?"A":"I"))
+                {ReviewDemoStamps();return;}
+                Box(x+461,y+35,4,30,Mint);
+            }
+            Right(journal.Count+" / "+Network1980.Lines.Count,x+802,y+27,147,44,26,Brass);
             Box(x+41,y+91,910,4,0x37454b);
             Box(x+41,y+91,910f*journal.Count/Network1980.Lines.Count,4,Rust);
-            Write(L("journalTip"),x+40,y+110,journal.Kept?551:910,40,18,Fog);
+            string tip=demoNotice=="demoImportDone"?L("demoImportDone")+"   ·   "+L("demoImportAdded")+"   "+copiedCount:
+                L(demoNotice??"journalTip");
+            Write(tip,x+40,y+110,journal.Kept?551:910,40,18,
+                demoNotice==null?Fog:demoNotice=="demoImportDone"?Mint:Brass);
             if(journal.Kept)
             {
                 if(Event.current.type==EventType.Repaint)Card(2,x+651,y+104,106);

@@ -36,6 +36,14 @@ The model approximates relative bustle. The yearbook gives no count for a partic
 
 Ten [walking circuits](../Assets/Scripts/Tokyo/OtemachiTraffic.cs) cover both ends of the Marunouchi platforms, the island platforms, Chiyoda escalator, ticket lanes, divided bank stairs and Tōzai underpass. Walkers take shorter steps on stairs and stand on the escalator. The [door routes](../Assets/Scripts/Tokyo/OtemachiExchange.cs) use the train’s actual door spacing. An arriving passenger can walk up to the gates, return and queue for a later train. At Busy, up to four door positions per direction are active on the current line.
 
+### West hall comparison
+
+At the west end of the Tōzai platform, go upstairs to B2. Follow the signs for Marunouchi to the divided staircase. Turn around and watch a complete group arrive at the landing. The [two shared circuits](../Assets/Scripts/Tokyo/OtemachiTraffic.cs) bring walkers down one side and back up the other. The platform circuits continue east through the dip.
+
+In [Okuyama et al., pp. 83–84](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf/-char/ja#page=3), the observers worked on weekdays from 11 a.m. to 3 p.m. between 10 and 25 December 1978. Figure 4 starts at entry B of the Tōzai west exit. Figure 5 shows the space occupied by the main walking paths. Compare where groups diverge and cross in those drawings against the repeated turn beside the game’s ticket office. The simulation uses fixed paths. The survey includes more destinations and gives no October 1980 rush-hour count. The drawings have not been used to set the dimensions of the Mita platform.
+
+### Passengers in view
+
 The [station renderer](../Assets/Scripts/Tokyo/OtemachiCrowd.cs) reuses nearby figures. Background travellers do not occupy reservable seats or block the player. Their routes repeat, and people can overlap when paths cross. The clothes, faces, briefcases, walking speeds and crowd sizes are artistic choices. The [historical notes](Otemachi.md#what-the-historical-record-supports) identify the plans and photos available for the building.
 
 ## Two players across the tracks

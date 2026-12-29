@@ -2,18 +2,20 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-Both local editions passed **0.7.3 → 0.7.4 → 0.7.3 → 0.7.4** followed by a clean reinstall of 0.7.4. The Mac ran the packaged managed code from the Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
+Both local editions passed **0.7.4 → 0.7.5 → 0.7.4 → 0.7.5** followed by a clean reinstall of 0.7.5. The two runs used separate synthetic journals. The Mac can run the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
 
-Check both reports under `Builds/PortraitTest/Verification/`. Use `Test.json` for the full game and `Demo.json` for the demo. On both platforms the paper ticket survived in the local export and the simulated remote file from update through reinstall. Both reported writable slot 0, nine journeys after rollback and all three seaside stamps. The table gives fresh filenames for an independent rerun after copying the packages to `Builds/`.
+Check `Test.json` for the full game and `Demo.json` for the demo under `Builds/StampTest/Verification/`. On both platforms expect the paper ticket in the local export and simulated remote file from update through reinstall, writable slot 0, nine journeys after rollback and all three seaside stamps. The table gives fresh filenames for independent runs.
 
-| Edition | 0.7.3 package folder | 0.7.4 package folder | Rerun report in `Builds/` | Expected entries |
+| Edition | 0.7.4 package folder | 0.7.5 package folder | Rerun report in `Builds/` | Expected entries |
 | --- | --- | --- | --- | --- |
-| Local full | `BenchTest` | `PortraitTest` | `FullUpdate-074.json` | 47 |
-| Offline demo | `BenchDemo` | `PortraitDemo` | `DemoUpdate-074.json` | 14 |
+| Local full | `PortraitTest` | `StampTest` | `FullUpdate-075.json` | 47 |
+| Offline demo | `PortraitDemo` | `StampDemo` | `DemoUpdate-075.json` | 14 |
 
-The full journal covers 29 Tokyo services, 16 transfer tickets, the Ōtemachi walk and the paper ticket. The demo includes four services, eight transfer tickets and the same two souvenirs. Opening the [ticket 11 preview](WindowsQA.md#check-the-demo-preview) should preserve both the selected ticket and the journal. Verify that separately in the player. The new [two-person postcards](SteamPlaytest.md#try-sitting-together) are local images. This rehearsal does not check the album or its files.
+The full journal covers 29 Tokyo services, 16 transfer tickets, the Ōtemachi walk and the paper ticket. The demo includes four services, eight transfer tickets and the same two souvenirs. The three Shiosai stamp bits use a separate passport.
 
-**Earlier evidence.** The 0.7.2 → 0.7.3 rehearsal under `Builds/BenchTest/Verification/` passed update, rollback, restore and reinstall for both local editions. Both platform file sets retained the paper ticket, nine journeys and three seaside stamps. The 0.7.1 → 0.7.2 reports under `Builds/HonedTest/Verification/` also recorded writable slot 0 and `stampBits` equal to 7.
+**Check older demo saves by hand.** The [Mac copy test](DemoStamps.md#reproduce-the-mac-check) used both editions of 0.7.5. The [packager](SteamDeployment.md#offline-ōtemachi-demo) checks the new demo marker starting at 0.7.5. The save rehearsal keeps the editions separate. Under a disposable OS login, [test the copy action](WindowsQA.md#copy-demo-stamps-by-hand) using a 0.7.4 demo save and the 0.7.5 full game. After confirming, roll the full game back to 0.7.4. The copied marks should remain readable and the copy action should be absent. Update again and check that existing stamps are never counted twice. Test the [demo preview](WindowsQA.md#check-the-demo-preview) and [two-person postcards](SteamPlaytest.md#try-sitting-together) separately.
+
+**Earlier evidence.** The 0.7.3 → 0.7.4 rehearsal under `Builds/PortraitTest/Verification/` and 0.7.2 → 0.7.3 under `Builds/BenchTest/Verification/` passed update, rollback, restore and reinstall for both local editions. Both platform file sets retained the paper ticket, nine journeys and three seaside stamps. The 0.7.1 → 0.7.2 reports under `Builds/HonedTest/Verification/` also recorded writable slot 0 and `stampBits` equal to 7.
 
 The earlier 0.6.0 fixture includes the stamped paper ticket `@P`. On both platforms in each edition, 0.5.9 preserved the newer synthetic remote file and used local slot 1. On return, 0.6.0 recovered the souvenir and the newly earned Chiyoda stamp in slot 0. The reinstall exported 47 tokens in the full game and 14 in the demo. The reports distinguish the local paper entry from the simulated cloud copy. The [native Mac run](Otemachi.md#reproduce-the-trip) also earned the paper by walking through the gate and riding to Tokyo.
 
@@ -25,14 +27,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/BenchTest/Packages --current Builds/PortraitTest/Packages --report Builds/FullUpdate-074.json
-python3 -B Tools/check_install.py --previous Builds/BenchDemo/Packages --current Builds/PortraitDemo/Packages --report Builds/DemoUpdate-074.json
+python3 -B Tools/check_install.py --previous Builds/PortraitTest/Packages --current Builds/StampTest/Packages --report Builds/FullUpdate-075.json
+python3 -B Tools/check_install.py --previous Builds/PortraitDemo/Packages --current Builds/StampDemo/Packages --report Builds/DemoUpdate-075.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-074.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-075.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.

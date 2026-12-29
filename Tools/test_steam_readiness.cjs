@@ -5,7 +5,8 @@ const m=require('./SteamReadiness');
 const candidate={type:'game',app:999991,build:1234,targets:'both'};
 const clean=m.start(candidate);
 const alias=(n,both=true)=>Array.from({length:n},(_,i)=>(both&&i%2?'M':'W')+(i+1)+'/A'+(i+1)+'/N'+(1+i%2)).join(' ');
-const setup={pair:alias(2),three:alias(3),four:alias(4),room:alias(17),install:alias(2),cloud:'W1/A1/N1 M2/A1/N1',switch:'W1/A1/N1 W1/A2/N1'};
+const setup={pair:alias(2),three:alias(3),four:alias(4),room:alias(17),install:alias(2),cloud:'W1/A1/N1 M2/A1/N1',
+    switch:'W1/A1/N1 W1/A2/N1',copy:'W1/A1/N1 W1/A2/N1 M2/A1/N1 M2/A2/N1'};
 function observation(id,extra={}){
     const kind=m.checks.find(q=>q.id===id).kind;
     return {id,state:'pass',reference:'QA-17',seats:setup[kind]||'',date:'2024-03-01',
@@ -20,7 +21,7 @@ const add=(d,id,extra)=>{
     return m.append(d,r);
 };
 const reject=(id,extra,d=clean)=>assert.throws(()=>add(d,id,extra));
-assert.equal(m.report(m.empty()).pending.length,25);
+assert.equal(m.report(m.empty()).pending.length,26);
 assert.equal(m.report(clean).issues.length,0);
 for(const d of [clean,m.empty()])assert.deepEqual(m.restore(m.backup(d)),d);
 for(const edit of [{app:480},{app:-1},{build:0},{app:1.3},{build:'1234'},{type:'demo'},{targets:'linux'}])
@@ -51,6 +52,27 @@ for(const [id,minimum] of [['joins',98],['returns',30]]){
 const playtest=m.start({...candidate,type:'playtest'});
 reject('budget',{},playtest);
 assert.equal(m.report(playtest).total,19);
+assert.equal(m.report(clean).total,26);
+assert.equal(m.report(clean).groups[2].items.length,7);
+assert.ok(m.report(clean).groups[2].items.some(q=>q.id==='demoCopy'));
+assert.match(m.checks.find(q=>q.id==='voice').detail,/Ōtemachi B2.*B3.*3 m.*12 m/);
+assert.ok(!m.report(playtest).pending.some(q=>q.id==='demoCopy'));
+for(const state of ['pass','blocked','fail'])reject('demoCopy',{state},playtest);
+assert.deepEqual(Object.keys(m.criteria('demoCopy',windows.candidate)),['WCancel','WCopy','WSwitch']);
+assert.deepEqual(Object.keys(m.criteria('demoCopy',candidate)),['WCancel','WCopy','WSwitch','MCancel','MCopy','MSwitch']);
+const copyWindows=add(windows,'demoCopy',{seats:setup.switch});
+assert.deepEqual(m.restore(m.backup(copyWindows)),copyWindows);
+assert.throws(()=>m.append(clean,observation('demoCopy')));
+for(const seats of ['',setup.switch,'W1/A1/N1 W2/A2/N2 M3/A1/N1 M3/A2/N2',
+    'W1/A1/N1 W1/A1/N2 M2/A2/N1 M2/A3/N2','W1/A1/N1 W1/A2/N2 M2/A1/N1 M2/A1/N2',
+    'W1/A1/N1 W1/A2/N1 W1/A3/N1 M2/A1/N1','W1/A1/N1 W1/A2/N1 W2/A1/N1 W2/A2/N1',
+    setup.copy+' M2/A3/N1'])reject('demoCopy',{seats});
+for(const seats of [setup.copy,'W1/A1/N1 W2/A2/N1','W1/A1/N1 W1/A1/N2'])reject('demoCopy',{seats},windows);
+add(clean,'demoCopy',{seats:'W1/A1/N1 M2/A3/N2 W1/A2/N1 M2/A4/N2'});
+reject('demoCopy',{proof:copyWindows.entries[0].proof});
+const copyBlocked=add(clean,'demoCopy',{state:'blocked',seats:''});
+reject('demoCopy',{reference:'QA-18'},copyBlocked);
+add(copyBlocked,'demoCopy',{reference:'QA-18',resolved:true});
 assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
 assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
 for(const d of [clean,playtest]){
@@ -90,12 +112,32 @@ reject('chat',{date:'2023-03-01',reference:'QA-18',resolved:true},issue);
 const retest=add(issue,'chat',{reference:'QA-18',resolved:true});
 assert.equal(m.report(retest).next.id,'defects');
 assert.equal(m.report(add(retest,'defects',{reference:'OK-23'})).pending.length,0);
-assert.equal(full.entries.length,25);
+assert.equal(full.entries.length,26);
+// A complete pre-0.7.5 scorecard lacks any explicit stamp-copy evidence.
+const previous=m.restore(JSON.stringify({...full,entries:full.entries.filter(r=>r.id!=='demoCopy')}));
+assert.equal(previous.entries.length,25);
+assert.deepEqual(m.report(previous).pending.map(q=>q.id),['demoCopy']);
+assert.equal(m.report(add(previous,'demoCopy')).pending.length,0);
+const copyRow=full.entries.find(r=>r.id==='demoCopy');
+for(const k of Object.keys(copyRow.proof)){
+    const proof={...copyRow.proof};
+    delete proof[k];
+    reject('demoCopy',{proof});
+    const changed=JSON.parse(m.backup(full));
+    changed.entries.find(r=>r.id==='demoCopy').proof[k]=false;
+    assert.throws(()=>m.restore(JSON.stringify(changed)));
+}
+const unverified=JSON.parse(m.backup(full));
+delete unverified.entries.find(r=>r.id==='demoCopy').proof;
+assert.equal(m.report(m.restore(JSON.stringify(unverified))).next.id,'demoCopy');
+const mixed=JSON.parse(m.backup(full));
+mixed.entries.find(r=>r.id==='demoCopy').seats=setup.switch;
+assert.throws(()=>m.restore(JSON.stringify(mixed)));
 for(const bad of ['{','null', ' '.repeat(m.maxBytes+1), '{"__proto__":{}}',
     JSON.stringify({...full,candidate:{...candidate,build:8}}),JSON.stringify({...full,version:'other'}),
     JSON.stringify({...full,passed:true}),JSON.stringify({...full,entries:Array(1001).fill(full.entries[0])}),
     JSON.stringify({...full,entries:[{...full.entries[1],reference:'<svg onload=>'}]})])assert.throws(()=>m.restore(bad));
-console.log('Passed readiness rules, score recomputation, isolation, thresholds, retests and restore.');
+console.log('Passed readiness rules, platform-specific stamp copying, isolation, thresholds, retests and legacy restore.');
 
 // Optional browser exercise. The file is copied to a temporary folder with
 // synthetic input only. Use a separate, muted, offline Chromium process.
@@ -119,7 +161,7 @@ async function exercise(){
     select('product','game');select('targets','both');select('appid','480');select('buildid','1234');
     el('create').requestSubmit();ok(el('createError').textContent,'Rejected sample');
     select('appid','999991');el('create').requestSubmit();fit();
-    ok(el('decision').textContent.includes('0 / 25'),'Empty build');
+    ok(el('decision').textContent.includes('0 / 26'),'Empty build');
     document.querySelector('#list [data-check=load]').click();select('state','pass');
     ok(el('scenarios').querySelectorAll('input:required').length===4,'Both worlds, ticket and timeout');
     select('state','blocked');ok(el('scenarios').hidden&&!el('scenarios').children.length,'Blocker takes no confirmations');
@@ -130,7 +172,7 @@ async function exercise(){
     ok(el('entry').open&&el('entryError').textContent,'Wrong setup');
     ok(el('entry').scrollWidth<=el('entry').clientWidth,'Dialog width');
     el('seats').value='W1/A1/N1 M2/A2/N2';el('review').requestSubmit();
-    ok(!el('entry').open&&el('decision').textContent.includes('1 / 25'),'Saved result');
+    ok(!el('entry').open&&el('decision').textContent.includes('1 / 26'),'Saved result');
     const backup=await save();
     ok(JSON.parse(backup).entries[0].reference==='QA-42','Backup content');
     log();select('state','blocked');el('reference').value='bug-1';el('confirmed').checked=true;
@@ -141,14 +183,25 @@ async function exercise(){
     ok(el('apply').disabled&&el('importError').textContent,'Invalid restore blocked');
     await upload(backup);ok(!el('apply').disabled&&!el('agree').checked&&!el('confirmReplace').checkValidity(),'Restore preview');
     el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
-    ok(el('decision').textContent.includes('1 / 25')&&el('printout').textContent.includes('QA-42'),'Restored and printable');
+    ok(el('decision').textContent.includes('1 / 26')&&el('printout').textContent.includes('QA-42'),'Restored and printable');
     document.querySelector('[data-stage="2"]').click();
     ok(el('list').textContent.includes('Group return'),'Stage navigation');
+    document.querySelector('#list [data-check=demoCopy]').click();select('state','pass');
+    const checks=el('scenarios').querySelectorAll('input:required');
+    ok(checks.length===6&&el('entry').scrollWidth<=el('entry').clientWidth,'Copy checks on both platforms');
+    el('reference').value='qa-43';el('confirmed').checked=true;el('seats').value='W1/A1/N1 W1/A2/N1';
+    ok(!el('review').checkValidity(),'Requires copy and cancellation evidence');
+    for(const box of checks)box.checked=true;
+    el('review').requestSubmit();ok(el('entry').open&&el('entryError').textContent,'Missing Mac evidence');
+    el('seats').value='W1/A1/N1 W1/A2/N1 M2/A1/N2 M2/A2/N2';el('review').requestSubmit();
+    ok(!el('entry').open&&el('decision').textContent.includes('2 / 26'),'Copy signoff');
+    ok(JSON.parse(await save()).entries[1].proof.MSwitch&&el('printout').textContent.includes('QA-43'),'Saved copy proofs');
     document.querySelector('[data-filter=issues]').click();ok(!el('list').querySelector('article'),'Empty filter');
     click('reset');el('agree').checked=true;el('confirmReplace').requestSubmit();
     ok(el('workspace').hidden&&el('save').disabled,'Reset');
     select('product','playtest');select('targets','windows');select('appid','999992');select('buildid','1234');
     el('create').requestSubmit();document.querySelector('#list [data-check=solo]').click();
+    ok(!document.querySelector('#list [data-check=demoCopy]'),'No paid stamp copy check for Playtest');
     ok(el('detail').textContent.includes('subscribed Playtest access'),'Playtest specific instructions');
     select('state','pass');el('seats').value='W1/A1/N1';el('reference').value='QA-92';el('confirmed').checked=true;
     ok(!el('review').checkValidity(),'Require specific startup outcomes');

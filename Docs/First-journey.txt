@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.7.4
+Next Station Japan   /   Tokyo, October 1980   /   0.7.5
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -191,6 +191,18 @@ stops the host forwarding live positions and messages between you.
 Your last position may remain on the other screen for up to four seconds.
 Blocking the host leaves the group.
 Steam passenger progress and offline guest progress are stored separately.
+
+Bring stamps from the offline demo
+From the title screen, open Travel journal. If new demo stamps are
+available under this computer login, choose Copy demo stamps or press I.
+Check the current profile. Copy only your own stamps. Choose Cancel or
+press Esc to leave them untouched. Choose Copy stamps or press Enter
+to add the missing marks. They may sync to the current Steam account.
+Existing stamps and the original demo stay intact. The copy includes
+the four demo services, up to eight transfer tickets, the walk, the
+souvenir paper ticket and Shiosai station stamps you have earned.
+Journey totals, preferences, photos and social settings stay separate.
+Open the journal again after earning more stamps in the demo.
 
 Camera settings let you adjust the field of view and exposure. Set camera
 sway to 50% or Off for a steadier ride. Try a colour profile and film

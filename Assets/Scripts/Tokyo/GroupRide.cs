@@ -225,6 +225,21 @@ namespace Shiosai
             return true;
         }
 
+        // Test the vertical gap only after conversion to a shared frame.
+        // A train floor is always zero in carriage space, including B3 at
+        // Ōtemachi. The two long transfer shafts have no intervening slab.
+        static bool VoiceRange(TokyoNetwork n,Pose a,Pose b,Vector3 delta)
+        {
+            if(!(delta.sqrMagnitude<144))return false;
+            if(Mathf.Abs(delta.y)<3)return true;
+            if(a.riding || b.riding)return false;
+            static bool CentralFlight(Vector3 p)=>p.z is >CentralWalk.Lower and <CentralWalk.Upper &&
+                Mathf.Abs(p.x-CentralWalk.Axis)<=3.6f;
+            static bool WestFlight(Vector3 p)=>p.z is >ShinjukuWalk.Lower and <ShinjukuWalk.Upper;
+            return Central(n,a) && Central(n,b) && CentralFlight(a.feet) && CentralFlight(b.feet) ||
+                West(n,a) && West(n,b) && WestFlight(a.feet) && WestFlight(b.feet);
+        }
+
         public static bool Nearby(TokyoNetwork n,Pose a,Pose b,double now)
         {
             if(Akasaka(n,a) && Akasaka(n,b))
@@ -233,13 +248,12 @@ namespace Shiosai
                 // the stairs may talk across the mid-flight coordinate change.
                 Vector3 Point(Pose x)=>x.riding?x.feet+AkasakaWalk.Origin(Line(n,x).Code,x.direction):x.feet;
                 bool Dwell(Pose x)=>!x.riding || now>=x.arrival && now-x.arrival<=31;
-                if(a.riding && b.riding && SameTrain(a,b))return (a.feet-b.feet).sqrMagnitude<144;
+                if(a.riding && b.riding && SameTrain(a,b))return VoiceRange(n,a,b,a.feet-b.feet);
                 if(!Dwell(a) || !Dwell(b))return false;
-                var d=Point(a)-Point(b);
-                return Mathf.Abs(d.y)<3 && d.sqrMagnitude<144;
+                return VoiceRange(n,a,b,Point(a)-Point(b));
             }
             if(!Visible(n,a,b))return false;
-            if(a.riding==b.riding)return (a.feet-b.feet).sqrMagnitude<144;
+            if(a.riding==b.riding)return VoiceRange(n,a,b,a.feet-b.feet);
             var rider=a.riding?a:b;
             var walker=a.riding?b:a;
             var station=Line(n,rider).Stops[rider.stop].Name;
@@ -253,7 +267,7 @@ namespace Shiosai
             else if(River(n,rider))walker.feet=KandaWalk.Track(Line(n,rider).Code,rider.direction,walker.feet);
             else if(Central(n,rider))walker.feet=CentralWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
             else if(West(n,rider))walker.feet=ShinjukuWalk.RiderFrame(Line(n,rider),rider.direction,walker.feet);
-            return (rider.feet-walker.feet).sqrMagnitude<144;
+            return VoiceRange(n,rider,walker,rider.feet-walker.feet);
         }
     }
 

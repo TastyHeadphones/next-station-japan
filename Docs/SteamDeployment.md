@@ -84,9 +84,21 @@ python3 -B Tools/steam_release.py demo --builds "$NSJ_BUILD_ROOT" --out "$NSJ_BU
 python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Packages"
 ```
 
-The `demo` command checks the guide and the compiled `OtemachiDemo` save prefix, rejects Steam identity files and compiled host/client flags, and produces `Next-Station-Japan-Demo-*.zip` archives without SteamPipe scripts. The `local` and `steam` commands reject the demo prefix even if someone replaces its guide.
+The `demo` command checks the guide, rejects Steam identity files and compiled host/client flags, and produces `Next-Station-Japan-Demo-*.zip` archives without SteamPipe scripts.
 
-Test both extracted players. Confirm the selector and journal offer exactly the full Marunouchi, Tōzai, Chiyoda and Mita routes. Walk all three transfers from Marunouchi, ride a stop and get off to earn a stamp. Restart and verify that demo progress stays separate from the full game. Try the Shiosai day pass, gate and station stamps. Check that no lobby, voice or Steam Cloud path is available. The shared XML test reports alone cannot establish those player behaviors.
+From 0.7.5 the full game can read the local demo journal. The packager checks the following strings in the compiled gameplay assembly for **both** desktop targets. A marker appended outside the managed payload fails verification.
+
+| Player | `OtemachiDemo` preference prefix | `nsj-demo-journal-v1` marker |
+| --- | --- | --- |
+| Offline demo and Steam demo | Required | Required |
+| Local full game and Steam full game | Required | Forbidden |
+| Steam Playtest | Forbidden | Forbidden |
+
+The verifier uses the packaged version for [rollback checks](InstallRehearsal.md). Through 0.7.4 only the demo contains the prefix and no player contains the marker.
+
+Test both extracted demo players. Confirm the selector and journal offer exactly the full Marunouchi, Tōzai, Chiyoda and Mita routes. Walk all three transfers from Marunouchi, ride a stop and get off to earn a stamp. Try the Shiosai day pass, gate and station stamps. Restart and confirm the demo has its own progress with no lobby, voice or Steam Cloud access.
+
+Keep the Unity company and product names (`Shiosai Works` and `Next Station: Japan`) and Mac bundle identifier (`jp.shiosai.nextstation`) consistent across both editions. Use separate install directories. Under the same disposable OS account, run the [manual stamp copy check](WindowsQA.md#copy-demo-stamps-by-hand) on Windows and macOS. Use the silent launcher for the appropriate OS. Verify that only an explicit confirmation in the full game adds the missing stamps. File checks alone cannot establish this behaviour.
 
 Use the separate [Steam demo workflow](DemoDeployment.md) for distribution testing. No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
 

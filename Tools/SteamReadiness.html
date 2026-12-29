@@ -77,7 +77,7 @@ dialog::backdrop{background:rgba(15,40,46,.59)}[role=alert]{color:var(--rust);fo
 <label>Test scope<select id="targets" required><option value="">Choose platforms</option><option value="both">Windows + Apple silicon</option><option value="windows">Windows only</option></select></label></div>
 <div class="pair"><label>Steam App ID<input id="appid" required inputmode="numeric" maxlength="10" pattern="[1-9][0-9]{0,9}"></label>
 <label>Steam build ID<input id="buildid" required inputmode="numeric" maxlength="10" pattern="[1-9][0-9]{0,9}"></label></div>
-<p class="note">The candidate is fixed when you start. Use a new scorecard for each build or app. Playtest results cannot clear paid release checks.</p>
+<p class="note">Use a new scorecard for each build or app. Steam Playtest has 19 checks. The base game requires 26, including a separate demo stamp copy test on every target.</p>
 <p role="alert" id="createError"></p><button class="primary">Create scorecard →</button>
 </form></section></div>
 <div id="workspace" hidden>
@@ -101,7 +101,7 @@ dialog::backdrop{background:rgba(15,40,46,.59)}[role=alert]{color:var(--rust);fo
 <label>Observation date<input id="date" type="date" required></label></div>
 <label>Evidence reference<input id="reference" required maxlength="15" placeholder="QA-17" aria-describedby="privacy"></label>
 <p id="privacy" class="sub">Use a short issue or report reference only. Keep names, account IDs, credentials, raw logs, voice and chat out of this file.</p>
-<div id="stations"><label>Machine / account / network slots<textarea id="seats" rows="2" maxlength="240" placeholder="W1/A1/N1 M2/A2/N2" aria-describedby="seatRule syntax"></textarea></label>
+<div id="stations"><label>Machine / account / network slots<textarea id="seats" rows="2" maxlength="240" aria-describedby="seatRule syntax"></textarea></label>
 <p class="sub" id="seatRule"></p><p id="syntax" class="sub">W = Windows, M = Apple silicon. Number machines and accounts 1–32, networks 1–8. One group per seat, separated by spaces. Keep slots consistent throughout.</p></div>
 <div id="counts" class="pair"><label><span id="denom"></span><input id="total" type="number" min="1" max="1000000" step="1"></label>
 <label><span id="numer"></span><input id="success" type="number" min="0" max="1000000" step="1"></label></div>

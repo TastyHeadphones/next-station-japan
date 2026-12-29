@@ -92,6 +92,89 @@ namespace Shiosai.Tests
             Assert.IsFalse(Route(1,1));
         }
 
+        static TokyoTrip AtStop(TokyoNetwork network,string code,string stop)
+        {
+            var line=network.Line(code);
+            int station=line.Index(stop);
+            var trip=new TokyoTrip(line,station,1);
+            trip.SyncTo(line.Timetable.Offset(station,1)+5);
+            return trip;
+        }
+
+        static Pose At(TokyoTrip trip,float x,float y,float z)
+        {
+            var p=TokyoPresence.Describe(trip);
+            p.feet=new Vector3(x,y,z);
+            return p;
+        }
+
+        static void BothWays(TokyoNetwork network,Pose a,Pose b,double now,bool audible)
+        {
+            Assert.That(TokyoPresence.Valid(network,a,now),a.feet.ToString());
+            Assert.That(TokyoPresence.Valid(network,b,now),b.feet.ToString());
+            Assert.IsTrue(TokyoPresence.Visible(network,a,b),"Keep the shared station frame for meeting.");
+            Assert.AreEqual(audible,TokyoPresence.Nearby(network,a,b,now));
+            Assert.AreEqual(audible,TokyoPresence.Nearby(network,b,a,now));
+        }
+
+        [Test]
+        public void OtemachiPassageCannotHearThePlatformOrTheTrainDirectlyBelow()
+        {
+            var network=new TokyoNetwork(false);
+            var trip=AtStop(network,"T","大手町");
+            double now=trip.RunStart+5;
+            var hall=At(trip,265,0,2);
+            var platform=At(trip,265,-5.28f,2);
+            BothWays(network,hall,platform,now,false);
+            BothWays(network,hall,At(trip,266,0,2),now,true);
+            BothWays(network,platform,At(trip,266,-5.28f,2),now,true);
+            BothWays(network,At(trip,254,-.96f,-1.2f),At(trip,254,-5.28f,-1.2f),now,false);
+            Assert.IsTrue(TokyoPresence.TryProject(trip,hall,out var point,out _));
+            Assert.That(point.y,Is.EqualTo(5.28f).Within(.001f));
+
+            Assert.AreEqual(Action.Board,trip.Use());
+            trip.Feet=new Vector3(0,0,9);
+            var rider=TokyoPresence.Describe(trip);
+            // Hall and carriage both transmit Y=0 in different frames.
+            Assert.AreEqual(rider.feet.y,hall.feet.y);
+            BothWays(network,rider,hall,now,false);
+            BothWays(network,rider,platform,now,true);
+            Assert.IsTrue(TokyoPresence.TryProject(trip,hall,out point,out _));
+            Assert.That(point.y,Is.EqualTo(5.28f).Within(.001f));
+        }
+
+        [Test]
+        public void OchanomizuGalleryAndIslandStaySeparateAtTheThreeMetreCutoff()
+        {
+            var network=new TokyoNetwork(false);
+            var trip=AtStop(network,"JB","御茶ノ水");
+            double now=trip.RunStart+5;
+            var lower=At(trip,-8.26f,0,76);
+            var gallery=At(trip,-8.26f,4,76);
+            BothWays(network,lower,gallery,now,false);
+            var bottom=At(trip,-8.26f,0,64);
+            BothWays(network,bottom,At(trip,-8.26f,3,70),now,false);
+            BothWays(network,bottom,At(trip,-8.26f,2.99f,69.98f),now,true);
+            BothWays(network,gallery,At(trip,-8.26f,3,70),now,true);
+        }
+
+        [Test]
+        public void WalkersOnOneOpenFlightKeepTheTwelveMetreLimitAcrossRouteChanges()
+        {
+            var network=new TokyoNetwork(false);
+            var m=AtStop(network,"M","大手町");
+            BothWays(network,At(m,219.34f,1.32f,199.44f),At(m,218.12f,1.98f,198.16f),780,true);
+            // These are the positions on either side of the Tokyo lab's
+            // change from subway to national railway coordinates.
+            var upper=At(AtStop(network,"M","東京"),-59.4f,-5.5f,35);
+            var lower=At(AtStop(network,"JO","東京"),-60.6f,-8.5f,29);
+            BothWays(network,upper,lower,780,true);
+            var west=AtStop(network,"S","新宿");
+            var stairs=At(west,-88.41f,-4,-401);
+            BothWays(network,stairs,At(west,-88.41f,-7,-409),780,true);
+            BothWays(network,stairs,At(west,-88.41f,-12.5f,-422),780,false);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void ReceiverRejectsStaleSpeechAndOutOfRangeQueuesEvenWithAVisibleModel(bool tokyo)

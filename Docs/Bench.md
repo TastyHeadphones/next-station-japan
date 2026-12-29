@@ -8,7 +8,7 @@ At Ōtemachi, board a Marunouchi train and step away from the doorway. Face the 
 
 ![Earlier carriage with bright reflections and a square support under the bench partition](BenchBefore.png)
 
-**0.7.4** · Light from the ceiling leaves softer streaks on the worn vinyl. The pole picks up bands of light and ends in a tapered socket beside a brushed metal strip. The partition has a lighter edge.
+**0.7.4 finish, captured in 0.7.5** · Light from the ceiling leaves softer streaks on the worn vinyl. The pole picks up bands of light and ends in a tapered socket beside a brushed metal strip. The partition has a lighter edge.
 
 ![Revised steel pole, cream partition, rounded red seats and worn floor beside the doorway](Bench.png)
 
@@ -37,6 +37,6 @@ The [probe](../Tools/PlatformProbe.cs) boards each train in a temporary silent, 
 | Marunouchi | `M0.png`, `M1.png` | Red upholstery, three doors per side, close view to the left |
 | Tōzai, Chiyoda, Mita | `T0.png`, `T1.png`, `C0.png`, `C1.png`, `I0.png`, `I1.png` | Blue upholstery, four doors per side, close view to the right |
 
-Compare matching filenames across versions. The local sets in `Builds/PortraitTest/Earlier` and `Builds/PortraitTest/Saloon` have identical camera records in `report.json`. Each report lists SHA-256 hashes for its eight PNGs. Check seating and prompts during play separately. These stills hide the interface.
+Compare matching filenames across versions. The latest repeat is in `Builds/StampTest`. The original sets in `Builds/PortraitTest/Earlier` and `Builds/PortraitTest/Saloon` have identical camera records in `report.json`. Each report lists SHA-256 hashes for its eight PNGs. Check seating and prompts during play separately. These stills hide the interface.
 
 In the eight matched floor samples, the 95th percentile of brightness fell from 159–169 to 109–116 on a 0–255 scale. These values describe the captured pixels. The floor became darker overall as well. Check visibility in motion on a real display. The [comparison tool](../Tools/platform_pixels.py) reports changed pixels and nearest-rank percentiles using 20% red, 70% green and 10% blue. See `Builds/PortraitTest/Verification/CarriagePixels.json`. The separate analysis in `Coach.json` reproduced all 48 percentile values and sampled panel shadows and rail contrast.

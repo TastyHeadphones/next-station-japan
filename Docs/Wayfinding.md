@@ -75,7 +75,7 @@ Use a separate anonymous tally with permission. The worksheet does not log page 
 | Reached the fourth picture unaided | Also report over independent openers. A left arrow from page one goes straight to page four. Record the pages actually seen. |
 | Explained the offer without hints | All finishers, with a separate breakdown for those who saw page four unaided |
 
-Ask the open questions above first. Then ask “How would this work if a friend joined you?” and “What would happen to your progress?” Tally spontaneous and prompted answers separately. Check each point individually. The full game has eight additional guided tickets, 29 selectable Tokyo services, and private rides requiring a copy per person. Each friend has their own ticket and progress. Demo stamps stay in the demo. Anyone can complete the full set solo. Explain these details only after recording the answers.
+Ask the open questions above first. Then ask “How would this work if a friend joined you?” and “What would happen to your progress?” Tally spontaneous and prompted answers separately. Check each point individually. The full game has eight additional guided tickets, 29 selectable Tokyo services, and private rides requiring a copy per person. Each friend has their own ticket and progress. The original demo keeps its stamps. Under the same computer login you can choose which ones to copy into the full game. Anyone can complete the full set solo. Explain these details only after recording the answers.
 
 If people miss the fourth page, test discovery before changing the offer. If they see it but expect a free guest or a shared stamp, revise the copy and test with fresh riders. A stated wish to bring a friend is distinct from [both friends requesting another ride](SharedSample.md#ask-after-seven-days). Neither supplies purchase evidence.
 
@@ -97,6 +97,17 @@ If people miss the fourth page, test discovery before changing the offer. If the
 After the observation ends, ask “What could you do in this version? What would change in the full game?” Mark the answer before asking about routes, stamps or friends. If the rider agrees, ask them to explain the train choices, what they would keep and how they would ride together. Score those replies separately. Listen for the difference between a selectable service and a guided ticket, a fresh journal, Shiosai in both versions and one full copy per friend. Record any assumption that only ticket 11 supports companions. Only now offer to show the details. Keep these prompted views out of discovery counts.
 
 Use the earlier placement checks of five unaided preview opens and 15 unaided explanations in 30 finishers. If fewer than half of preview openers find the details, try a clearer button with new riders. If openers find it but still misunderstand the terms, test new wording first. Hold judgment if recruitment falls short or unknowns could reverse a decision. These are exploratory usability rules. People who choose to read more may already be more interested. Differences between readers and others cannot establish a sales effect.
+
+### Understanding the journal in 0.7.5
+
+**Do this after the five-rider pilot is scored.** The two [independent reviews](Commercial.md#taking-stamps-into-the-full-game-in-075) used stills of the copy window already open. Keep those opinions separate from actual player results. With permission, use the following optional debrief. Never use anyone’s personal profile for a permanent copy.
+
+1. On a disposable login, give the rider the full game’s title screen with both journals present. Ask “What can you keep from the demo?” Record whether they find the option unaided. Let them stop at any point. For anyone who needed a hint, mark all further observations as prompted.
+2. Ask “Whose stamps are these? Where would they go?” Listen for the difference between this computer’s demo and the currently displayed profile. If the person would copy another rider’s progress, stop before confirmation and revisit the warning.
+3. Ask the rider to keep the paper ticket and one seaside stamp. Before confirmation, ask how the collection total will change. With this selection the service count stays the same. Ask what would happen to the skipped stamps and the demo.
+4. Ask “What does 29 count?” Track confusion between services and distinct lines. Record any difficulty reading the check marks or understanding the red seals. Repeat with the preferred controller or mouse if requested. Keep second attempts separate.
+
+Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
 ## Solo price study
 

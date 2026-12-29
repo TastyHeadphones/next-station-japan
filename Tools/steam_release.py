@@ -27,6 +27,7 @@ ARCHIVED_058_GUIDE = "cd867d6ab496b46b29b27663dd80d7ff7fa88fd7c64651f9b4ffbbf616
 LANGUAGE_LABELS = ("English", "简体中文", "Русский", "Español", "Português (BR)",
                    "Deutsch", "Français", "日本語", "Polski", "한국어")
 DEMO_PREFIX = "OtemachiDemo".encode("utf-16-le")
+DEMO_MARKER = "nsj-demo-journal-v1".encode("utf-16-le")
 PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
                 "steam-playtest": "NSJ_STEAM_PLAYTEST_APP_ID"}
@@ -706,7 +707,7 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
     require(not re.search(r"^\s*(?:wait-for-native-debugger|player-connection-debug|player-connection-enable|"
                           r"wait-for-managed-debugger|connect-to-profiler)\s*=\s*(?:[1-9]|true)", boot, re.M | re.I),
             "Unexpected player debugger or development connection")
-    check_edition(data, platform, app_id, demo, playtest)
+    check_edition(data, platform, app_id, demo, playtest, version)
     if app_id:
         path = records / receipt_name(platform, playtest)
         receipt = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -723,17 +724,23 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
         check_mac(base / (GAME + ".app"), bool(app_id), version, demo=demo)
 
 
-def check_edition(data, platform, app_id, demo, playtest):
+def check_edition(data, platform, app_id, demo, playtest, version):
     require(not playtest or (app_id and not demo), "Playtest requires a separate Steam player")
     marker = data / "StreamingAssets/nsj-steam.txt"
     if marker.parent.exists():
         require(set(marker.parent.iterdir()) == ({marker} if app_id else set()),
                 f"Unexpected {platform} StreamingAssets contents or Steam identity")
-    # In Mono builds the edition-specific PlayerPrefs prefixes are UTF-16 literals.
-    # Check the runtime even if someone copied a guide and ID from another build.
+    # Starting with 0.7.5 the full game also reads the demo's PlayerPrefs.
+    # Use the verified player version, never the checkout's version, for rollback.
     modules = managed_modules(data)
     code = (data / "Managed/Shiosai.dll").read_bytes()
-    require((DEMO_PREFIX in code) == demo, f"{platform} NSJ_OTEMACHI_DEMO mismatch")
+    number_part = re.match(r"[0-9]+(?:\.[0-9]+)*", version)
+    require(number_part, f"Cannot check {platform} journal markers for player version {version}")
+    can_import = tuple(map(int, number_part[0].split("."))) >= (0, 7, 5)
+    require((DEMO_PREFIX in code) == (not playtest if can_import else demo),
+            f"{platform} NSJ_OTEMACHI_DEMO save prefix mismatch for {version}")
+    require((DEMO_MARKER in code) == (demo and can_import),
+            f"{platform} NSJ_OTEMACHI_DEMO journal marker mismatch for {version}")
     require((PLAYTEST_PREFIX in code) == playtest, f"{platform} NSJ_STEAM_PLAYTEST mismatch")
     runtime_marker = "nsj-steam.txt".encode("utf-16-le")
     local_markers = [flag.encode("utf-16-le") for flag in ("-nsj-host", "-nsj-client", "-nsj-tokyo")]
@@ -761,7 +768,7 @@ def check_edition(data, platform, app_id, demo, playtest):
     # Keep rejecting forbidden literals anywhere in the file. A required
     # marker must also occur in the loaded IL or metadata, not just a trailer.
     require(all(tag not in code or tag in modules["Shiosai.dll"]
-                for tag in (DEMO_PREFIX, PLAYTEST_PREFIX, runtime_marker, *local_markers, *study_markers)),
+                for tag in (DEMO_PREFIX, DEMO_MARKER, PLAYTEST_PREFIX, runtime_marker, *local_markers, *study_markers)),
             f"{platform} edition marker outside managed gameplay payload")
     return modules
 
@@ -1010,7 +1017,7 @@ def verify(out, reviewed_preview=None):
         engine = player_identity(data, platform, metadata["version"], packaged=True)
         if platform == WIN:
             check_windows(base, engine)
-        modules[platform] = check_edition(data, platform, app, demo, playtest)
+        modules[platform] = check_edition(data, platform, app, demo, playtest, metadata["version"])
     if MAC in platforms:
         check_paired_players(content, modules)
     archives = {archive_name(p, demo, playtest) for p in platforms}

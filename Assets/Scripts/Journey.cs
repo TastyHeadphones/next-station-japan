@@ -176,6 +176,7 @@ namespace Shiosai
         {
             if(next==Page.Other && SampleTrip.Active || next==Page.Together && (SampleTrip.Solo || TokyoNetwork.Demo))return;
             if(next!=Page.Ride)inspect=0;
+            if(Page==Page.Journal || next==Page.Journal)SetDemoOffer(next==Page.Journal);
             if(Page==Page.Album && next!=Page.Album)CloseRoll();
             if(Page==Page.Tickets && next!=Page.Tickets && Journey11Page!=0)PreviewJourney11(0);
             if(next==Page.Album)OpenRoll();
@@ -215,6 +216,7 @@ namespace Shiosai
                 case Page.Signals: case Page.Chat: case Page.Pause: Show(Page.Ride); break;
                 case Page.Ride: Show(Page.Pause); break;
                 case Page.Album: Show(Page.Pause); break;
+                case Page.Journal when reviewingDemo: CancelDemoReview(); break;
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
                 case Page.Tickets:
@@ -320,6 +322,8 @@ namespace Shiosai
             else if(Page==Page.Title && Press(Key.M))OpenAtlas();
             else if((Page==Page.Title || Page==Page.Ride && InTokyo) && Press(Key.K))Show(Page.Tickets);
             else if(Page==Page.Tickets)TicketKeys();
+            else if(Page==Page.Journal && reviewingDemo && (Press(Key.Enter) || Press(Key.NumpadEnter)))ConfirmDemoStamps();
+            else if(Page==Page.Journal && Press(Key.I) && !reviewingDemo)ReviewDemoStamps();
             else if(Page==Page.Passenger)PortraitKeys();
             else if(Page==Page.Album)AlbumKeys(pad);
             else if(Page==Page.Pause && Press(Key.C))Show(Page.Album);

@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.4 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.5 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -8,7 +8,7 @@
 
 | Offer | Test price in USD | Deliverable and decision |
 | --- | ---: | --- |
-| Steam demo | Free | Offline. Four complete Ōtemachi lines, eight transfer tickets, an interchange stamp, Shiosai and all 36 passenger combinations. Separate local progress. Keep this scope during evaluation. |
+| Steam demo | Free | Offline. Four complete Ōtemachi lines, eight transfer tickets, an interchange stamp, Shiosai and all 36 passenger combinations. Separate local progress. Players can bring selected stamps into the full game under the same computer login. Keep this scope during evaluation. |
 | Standard game | $9.99 baseline, $12.99 challenger, $14.99 conditional | One purchase. All 29 Tokyo services, five walkable interchanges, sixteen tickets, Shiosai, the journal and the same passenger options. Include hosting, joining and safety features once live Steam tests pass. Each group participant needs full-game access. No paid queue, seat, timetable or lobby advantage. |
 | Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
 | Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
@@ -16,7 +16,22 @@
 
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
-**Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+**Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Taking stamps into the full game in 0.7.5
+
+**Keep the offline demo free.** The [copy option](DemoStamps.md) answers a specific concern from the last two reviews. A player who earns a souvenir in the demo can keep it after buying the game. The demo has no identity check, so opening the full game never imports a shared computer’s progress automatically. Settings, journeys and postcards stay separate.
+
+agy and Claude independently reviewed two sets of still images. Their briefs, screenshots and responses are in `Builds/StampTest/Reviews/` and its `First/` folder. These are AI assessments. Neither reviewer played a session or observed a sale.
+
+| Evidence | Finding and decision |
+| --- | --- |
+| First 15 pictures | Both reviewers saw a total of six with only five identifiable marks. The paper ticket was missing from the list. Both questioned a Cloud warning on an offline profile. We added a souvenir row, individual choices, a running count and separate notices for offline and Steam recipients. |
+| Revised 18 pictures | Both identified the two marks copied first and the remaining four. The service counter moved only once. Both found the 4∶3 dialog readable. The offer and the copy use different sample journals. Their stamps cannot illustrate a single continuous trip. |
+| What remains unclear | The journal calls services “lines”. Shared stops, stamp codes and Japanese seal designs can be hard to interpret. Ask riders what 29 means and which marks they would keep before explaining it. Label modern route codes as navigation aids and check the difference between historical railway names and the fictional operators with Japanese readers. |
+| Price per passenger | agy favoured $9.99 as the first hypothesis. Claude saw a case for $12.99 if the solo experience lasts several hours and favoured $9.99 for friends. The two-copy totals are $19.98 and $25.98 before any taxes or discounts. Both questioned recurring charges for fixed content. |
+
+**Next test.** Start with the [five-person pilot](Wayfinding.md) and the optional [journal debrief](Wayfinding.md#understanding-the-journal-in-075). Watch for an independent second ride and ask about a return a week later using the [observer guide](Playtest.md). Keep failed starts and unknown outcomes. agy suggested tracking riders who earn a stamp and Claude suggested people who play for ten minutes. Each approach omits some early exits. Keep the full group visible and report those subsets separately if measured. No tracking or checkout was added. Use separate recruits for [the price study](Wayfinding.md#solo-price-study) and [paired Steam trial](SharedSample.md). Only [retained paid orders](PriceDecision.md) can establish whether sales cover the actual budget.
 
 ### What the postcard adds in 0.7.4
 

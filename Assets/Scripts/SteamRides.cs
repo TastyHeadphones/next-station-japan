@@ -78,6 +78,9 @@ namespace Shiosai
             profilePrefix="SteamPlaytest.Guest.";
 #endif
 #if NSJ_OTEMACHI_DEMO
+            // Separate the edition marker from the save prefix. Retail can now
+            // read demo stamps on request, but only the demo writes this profile.
+            Debug.Log("[NSJ] nsj-demo-journal-v1");
             profilePrefix="OtemachiDemo";
             localTest=false;
             return;

@@ -14,7 +14,7 @@ const SteamReadiness = (() => {
         [1,'train','Shared journey','three','Join a moving service, contest one seat, compare doors and meet across lines. Try both loop directions and different entrances at Ōtemachi.'],
         [1,'ticket','Ticket & identity','pair','Preview, decline, then opt in at the origin. Miss a train, recover and finish separately. Verify appearances at the gates and separate stamps after restart.'],
         [1,'chat','Moderation & consent','three','Test chat off, directed mute, two-way block, removal and unblock with an unaffected witness. Verify replacement guests inherit no filters.'],
-        [1,'voice','Voice privacy','three','Use separate authorized test hardware only. Verify default off, opt-in, permission denial, focus loss, distance limits, mute and bilateral blocks. Keep recordings out of evidence.'],
+        [1,'voice','Voice privacy','three','Use separate authorized audio hardware. Verify default off, opt-in, permission denial, focus loss, mute and bilateral blocks. Test both directions between Ōtemachi B2 and the B3 platform and stopped train. Expect silence across a 3 m height gap. On the same open transfer stairs at Tokyo or Shinjuku, speech can continue below 12 m. Exclude recordings.'],
         [1,'handoff','Planned handoff','three','Transfer through Manage. Verify the old host stays, exactly one owner is ready, invitations stay private, seats persist and mutes and exclusions survive.'],
         [1,'loss','Unexpected host loss','four','Force a host exit during motion, then a second loss. Test a blocked or removed successor. Check ownership, camera, seat, moderation history, recovery and solo fallback.'],
         [1,'load','Capacity & refusal','room','Test both worlds at 4, 8 and 16 passengers. Refuse the 17th guest and have that same guest retry. Test expiry separately. Review sustained frame times, memory, bandwidth and disconnects.'],
@@ -22,7 +22,8 @@ const SteamReadiness = (() => {
         [1,'conflict','Cloud failures','cloud','With expendable saves, test client conflicts, incompatible records, forced exit, quota failure and recovery. Confirm the other machine receives both files.'],
         [1,'isolation','Account isolation','switch','Switch accounts on one device and restart. Verify blocks, progress and journals stay separate from each other and offline guest progress.'],
         [1,'defects','Critical incidents','owner','Review every unresolved crash, privacy issue, lost save, blocked route and serious synchronization defect. Pass only after fixes and regression evidence.'],
-        [2,'demo','Demo boundary','install','Check the associated demo against its own recorded build on each target. Verify isolated saves and no multiplayer or Cloud. Confirm accurate paid differences and no guest promise.'],
+        [2,'demo','Demo boundary','install','Check the associated demo against its own recorded build on each target. Verify separate local saves and no multiplayer or Cloud. Confirm accurate paid differences and no guest promise.'],
+        [2,'demoCopy','Demo stamp copy','copy','Use the installed demo and full game on each target. Earn overlapping and distinct Tokyo and Shiosai stamps. In the full game, open Travel journal → Copy demo stamps. Verify the recipient and additions before confirming.'],
         [2,'joins','Eligible joins','joinCount','Use one complete authorized cohort across networks. Include failed joins and crashes. Exclude deliberate refusal tests under a rule agreed in advance. Minimum 98% of at least 100 attempts.'],
         [2,'returns','Group return','returnCount','Count distinct eligible testers with a full seven-day window, including non-returners. Require at least 30% returning to group play among 100 or more testers.'],
         [2,'value','Paid value & demand','owner','Review the independent demo study, price uncertainty, repeated scenery and reasons to upgrade. Separate stated interest from observed purchases. Validate all advertised languages.'],
@@ -31,7 +32,18 @@ const SteamReadiness = (() => {
     ].map(([stage,id,title,kind,detail])=>({stage,id,title,kind,detail}));
     const version='nsj.steam-readiness/1', maxBytes=500000;
     const empty=()=>({version,candidate:null,entries:[]});
+    const copyTargets=c=>c.targets==='both'?['W','M']:['W'];
     function criteria(id,c){
+        if(id==='demoCopy'&&c.type==='game'){
+            const proof={};
+            for(const target of copyTargets(c)){
+                const os=target==='W'?'Windows':'Apple silicon';
+                proof[target+'Cancel']=os+' · Cancel left the demo and full journals unchanged.';
+                proof[target+'Copy']=os+' · Only missing marks were added and survived restart. Originals and journey counts stayed intact.';
+                proof[target+'Switch']=os+' · After sync and restart under the same OS login, the second Steam account received no stamps automatically or after declining.';
+            }
+            return proof;
+        }
         if(id==='solo')return c.type==='playtest'?{
             denied:'Unavailable Steam, forced offline mode and a base-game-only account each prevented Playtest gameplay.',
             admitted:'Steam initialized with the correct App ID and subscribed Playtest access. The authorized tester could play.',
@@ -81,6 +93,8 @@ const SteamReadiness = (() => {
         if(k==='install')return (both?'List two machines.':'List one machine.')+systems;
         if(k==='cloud')return 'List the same account on two different machines, used in sequence.'+systems;
         if(k==='switch')return 'List two different accounts used on one machine in sequence.';
+        if(k==='copy')return 'List two different Steam accounts used in sequence under one OS login on '+
+            (both?'each machine, one Windows and one Apple silicon. Enter four slots.':'one Windows machine. Enter two slots.');
         return '';
     }
     function seats(k,c,text,registry,pass){
@@ -88,7 +102,7 @@ const SteamReadiness = (() => {
         if(!usesSeats(k)){requireThat(text==='','This review takes no device list.');return;}
         const tokens=text===''?[]:text.split(' ');
         requireThat(tokens.length<=17,'Record up to 17 seats.');
-        const devices=new Set(), accounts=new Set(), networks=new Set(), platforms=new Set();
+        const devices=new Set(), accounts=new Set(), networks=new Set(), platforms=new Set(), copyAccounts=new Map();
         for(const token of tokens){
             const match=/^([WM])([1-9]|[12][0-9]|3[0-2])\/A([1-9]|[12][0-9]|3[0-2])\/N([1-8])$/.exec(token);
             requireThat(match,'Use numbered aliases only, such as W1/A1/N1. Machine and account slots run from 1 to 32. Network slots run from 1 to 8.');
@@ -96,8 +110,20 @@ const SteamReadiness = (() => {
             requireThat(c.targets==='both'||os==='W','This candidate is Windows only.');
             requireThat(!registry.has(d)||registry.get(d)===os,'Machine '+d+' already has a different platform. Use another slot.');
             registry.set(d,os);devices.add(d);accounts.add(a);networks.add(n);platforms.add(os);
+            if(k==='copy'){
+                if(!copyAccounts.has(os))copyAccounts.set(os,new Set());
+                copyAccounts.get(os).add(a);
+            }
         }
         if(!pass)return;
+        if(k==='copy'){
+            // The registry binds each physical machine to one platform. Require
+            // exactly one machine and two distinct accounts per selected target.
+            const targets=copyTargets(c);
+            requireThat(tokens.length===targets.length*2 && devices.size===targets.length &&
+                targets.every(os=>copyAccounts.get(os)?.size===2),instructions(k,c));
+            return;
+        }
         const count=need[k]||(k==='install'&&c.targets==='windows'?1:2);
         const ready=tokens.length===count&&devices.size===(k==='switch'?1:count)&&
             (k==='install'||accounts.size===(k==='cloud'?1:count))&&
@@ -274,6 +300,8 @@ if(typeof document!=='undefined')(() => {
         $('review').reset();$('reviewTitle').textContent=current.title;$('detail').textContent=current.detail;
         $('date').max=$('date').value=api.today();
         $('stations').hidden=!api.usesSeats(current.kind);$('seatRule').textContent=api.instructions(current.kind,data.candidate);
+        $('seats').placeholder=current.kind==='copy'?'W1/A1/N1 W1/A2/N1'+(data.candidate.targets==='both'?' M2/A1/N1 M2/A2/N1':''):
+            'W1/A1/N1 '+(data.candidate.targets==='both'?'M':'W')+'2/A2/N2';
         $('denom').textContent=current.kind==='joinCount'?'Eligible attempts':'Eligible testers';
         $('numer').textContent=current.kind==='joinCount'?'Successful joins':'Returned within 7 days';
         choices();$('entry').showModal();

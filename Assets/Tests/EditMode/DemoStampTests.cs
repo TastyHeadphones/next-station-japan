@@ -1,0 +1,154 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Shiosai.Tests
+{
+    public sealed class DemoStampTests
+    {
+        TravelJournal full;
+        Passenger rider;
+        DemoStampPlan Plan(string saved,int bits=0)=>DemoStampPlan.Preview(full,rider.Stamps,i=>i==0?saved:null,bits);
+
+        [SetUp]
+        public void Setup()
+        {
+            full=new TravelJournal(new TokyoNetwork(false));
+            full.Merge("C,JB,@Tsuidobashi-kanda");
+            rider=new Passenger{Stamps=2,Journeys=4};
+        }
+
+        [Test]
+        public void PreviewShowsOnlyNewMarksAndNeverChangesEitherProfile()
+        {
+            var plan=Plan("C,M,M,@Ttokyo-hibiya,@O,@P",7);
+            Assert.AreEqual("M",plan.Lines);
+            Assert.AreEqual("02",plan.Tickets);
+            Assert.AreEqual("01   03",plan.Seaside);
+            Assert.AreEqual(6,plan.Count);
+            Assert.IsTrue(plan.Walk && plan.Paper);
+            Assert.AreEqual("C,JB,M,@O,@P,@Ttokyo-hibiya,@Tsuidobashi-kanda",plan.Result);
+            Assert.AreEqual("C,JB,@Tsuidobashi-kanda",full.Export());
+            Assert.AreEqual(2,rider.Stamps);
+        }
+
+        [Test]
+        public void AllDemoMarksAreAdditiveAndRepeatOffersAreEmpty()
+        {
+            var demo=new TravelJournal(new TokyoNetwork(true));
+            demo.Merge("M,C,I,T,@O,@P,"+string.Join(",",demo.Tickets.Select(t=>"@T"+t.Id)));
+            var original=demo.Export();
+            var offer=Plan(original,7);
+            Assert.AreEqual(15,offer.Count);
+            string saved=null;
+            Assert.IsTrue(offer.Apply(full,rider,(book,mask)=>{saved=book;Assert.AreEqual(7,mask);}));
+            Assert.AreEqual(5,full.Count);
+            Assert.AreEqual(9,full.TicketCount);
+            Assert.AreEqual(4,rider.Journeys);
+            Assert.AreEqual(7,rider.Stamps);
+            Assert.AreEqual(saved,full.Export());
+            Assert.AreEqual(original,demo.Export());
+            Assert.IsNull(Plan(original,7));
+            Assert.IsFalse(offer.Apply(full,rider,(_,_)=>Assert.Fail()));
+        }
+
+        [TestCase(-1)]
+        [TestCase(8)]
+        [TestCase(255)]
+        public void NoRetailOrMalformedMarksFromTheDemo(int bad)
+        {
+            Assert.IsNull(Plan("S,JC,@Tnakano-akebonobashi,@Takihabara-yotsuya,@Tinvalid,@Unknown,m,@p",bad));
+            Assert.IsNull(Plan("M,"+new string('x',511),bad));
+            Assert.IsNull(DemoStampPlan.Preview(new TravelJournal(new TokyoNetwork(true)),0,i=>"M",1));
+        }
+
+        [Test]
+        public void ReadThroughNewerSlotsAndStopAtFirstGap()
+        {
+            string[] slots={"M,@Unknown","T,@Ttokyo-hibiya",null,"I"};
+            var plan=DemoStampPlan.Preview(full,2,i=>slots[i],0);
+            Assert.AreEqual("M   T",plan.Lines);
+            Assert.AreEqual(3,plan.Count);
+            Assert.AreEqual("M,@Unknown",slots[0]);
+            Assert.IsTrue(plan.Matches(Plan("T,M,@Ttokyo-hibiya")));
+            Assert.IsFalse(plan.Matches(Plan("T,M,@Ttokyo-hibiya,@O")));
+        }
+
+        [Test]
+        public void ChangedDestinationRequiresANewPreview()
+        {
+            var plan=Plan("M",1);
+            full.Merge("T");
+            Assert.IsFalse(plan.Matches(Plan("M",1)));
+            Assert.IsFalse(plan.Apply(full,rider,(_,_)=>Assert.Fail()));
+            Assert.IsFalse(full.Has(new TokyoNetwork(false).Line("M")));
+            plan=Plan("I",4);
+            rider.Stamps=3;
+            Assert.IsFalse(plan.Apply(full,rider,(_,_)=>Assert.Fail()));
+        }
+
+        [Test]
+        public void LocalFailureDoesNotPublishStampsToMemory()
+        {
+            var plan=Plan("T,@P",4);
+            Assert.Throws<InvalidOperationException>(()=>plan.Apply(full,rider,(_,_)=>throw new InvalidOperationException()));
+            Assert.AreEqual("C,JB,@Tsuidobashi-kanda",full.Export());
+            Assert.AreEqual(2,rider.Stamps);
+            Assert.IsTrue(plan.Matches(Plan("T,@P",4)));
+        }
+
+        [Test]
+        public void IndividualChoicesOfferOnlyTheRemainder()
+        {
+            const string demo="M,C,@Ttokyo-hibiya,@O,@P";
+            var all=Plan(demo,5);
+            Assert.IsNull(all.Selected(full,0));
+            Assert.IsNull(all.Selected(full,all.All+1));
+            Assert.IsNull(all.Selected(full,-1));
+            for(int i=0;i<all.Count;i++)
+            {
+                var item=all.Selected(full,1<<i);
+                Assert.AreEqual(1,item.Count);
+                Assert.AreEqual(all.Marks[i].Bit,item.AddedBits);
+                Assert.AreEqual(all.Marks[i].Code??"",item.Source);
+            }
+            var pair=all.Selected(full,(1<<3)|(1<<5));
+            Assert.IsTrue(pair.Paper);
+            Assert.AreEqual(4,pair.AddedBits);
+            Assert.IsTrue(pair.Apply(full,rider,(_,_)=>{}));
+            Assert.AreEqual("C,JB,@P,@Tsuidobashi-kanda",full.Export());
+            Assert.IsNull(all.Selected(full,all.All));
+            var more=Plan(demo,5);
+            Assert.AreEqual(4,more.Count);
+            Assert.AreEqual(1,more.AddedBits);
+            Assert.IsFalse(more.Paper);
+        }
+
+        [Test]
+        public void FullPageCanSelectEachOfSeventeenMarks()
+        {
+            full=new TravelJournal(new TokyoNetwork(false));
+            rider.Stamps=0;
+            var all=Plan("M,T,C,I,@P,@O,"+string.Join(",",full.Tickets.Take(8).Select(t=>"@T"+t.Id)),7);
+            Assert.AreEqual(17,all.Count);
+            Assert.AreEqual(8,all.Marks.Count(m=>m.Row==1));
+            for(int i=0;i<all.Count;i++)
+            {
+                var plan=all.Selected(full,all.All^(1<<i));
+                Assert.AreEqual(16,plan.Count);
+                Assert.AreEqual(0,plan.Marks.Count(m=>m.Equals(all.Marks[i])));
+            }
+        }
+
+        [Test]
+        public void SeasideAloneDoesNotRequireATokyoJourney()
+        {
+            full=new TravelJournal(new TokyoNetwork(false));
+            var offer=Plan(null,3);
+            Assert.AreEqual(1,offer.Count);
+            Assert.IsTrue(offer.Apply(full,rider,(book,bits)=>Assert.IsEmpty(book)));
+            Assert.AreEqual(3,rider.Stamps);
+            Assert.IsNull(Plan(null,3));
+        }
+    }
+}

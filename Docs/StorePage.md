@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.7.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.7.5 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -78,7 +78,7 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 **Keep the offer clear.** The free offline demo has four Tokyo lines, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) count 12 subway patterns including two branches and 17 national railway patterns. Local and rapid services can share stations. Shiosai is separate.
 
-> The demo keeps its own journal. Your stamps stay in the demo. The full game includes the seaside ride and lets you earn all sixteen transfer stamps in a fresh journal.
+> Keep your demo stamps. In the full game, open Travel journal on the same computer login and choose which stamps to copy. Your originals stay in the demo. All sixteen transfer tickets and the seaside ride are playable solo.
 
 The demo uses a [separate local profile](../Assets/Scripts/SteamRides.cs). Check both installation orders on a clean account before publishing this wording.
 

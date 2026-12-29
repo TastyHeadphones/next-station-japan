@@ -73,7 +73,7 @@ def install(packages, root, pinned, report):
     data = release.player_data(base, WIN)
     engine = release.player_identity(data, WIN, version, packaged=True)
     release.check_windows(base, engine)
-    code = release.check_edition(data, WIN, None, demo, False)["Shiosai.dll"]
+    code = release.check_edition(data, WIN, None, demo, False, version)["Shiosai.dll"]
     require({p.name for p in base.glob("*-journey.txt")} == {release.guide_name(demo, False)},
             "Wrong player guide")
     gameplay = data / "Managed/Shiosai.dll"

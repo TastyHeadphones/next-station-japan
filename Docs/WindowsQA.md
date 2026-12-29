@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.7.4, look for the local kits in `Builds/PortraitTest/WindowsQA/` and `Builds/PortraitDemo/WindowsQA/`. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Both 0.7.4 archives passed this package check on macOS. Each candidate still needs its own two rides on Windows.
+For 0.7.5, look for the local kits in `Builds/StampTest/WindowsQA/` and `Builds/StampDemo/WindowsQA/`. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
 ## Prepare the kit
 
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/PortraitTest/Packages --kit Builds/WindowsQA-074 --report Builds/WindowsPackage-074.json
-python3 -B Tools/check_windows.py --packages Builds/PortraitDemo/Packages --kit Builds/WindowsDemoQA-074 --report Builds/WindowsDemoPackage-074.json
+python3 -B Tools/check_windows.py --packages Builds/StampTest/Packages --kit Builds/WindowsQA-075 --report Builds/WindowsPackage-075.json
+python3 -B Tools/check_windows.py --packages Builds/StampDemo/Packages --kit Builds/WindowsDemoQA-075 --report Builds/WindowsDemoPackage-075.json
 ```
 
-The first command prepares the 0.7.4 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.7.5 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -31,6 +31,8 @@ Copy the kit to the test PC through a trusted channel. Retain the builder’s JS
 4. The same installed player opens again. Choose **Travel journal**, check the Marunouchi stamp, then select the blue Tōzai line. Ride from Ōtemachi to Nihombashi and get off. Quit the same way. Each run has a five-minute limit. The checker terminates its child on timeout or interruption.
 
 Both runs launch the executable directly with `-noaudio -nsj-offline` and request a 1280 × 720 window. The tool never changes system sound controls, simulates input or uploads results. The silent batch launcher is checked as data. The temporary installation and player logs are removed at the end.
+
+For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides in both editions under one fresh Windows login. Leave **Copy demo stamps** alone during those runs. Then complete ticket 02 in the demo only and check its preview before copying.
 
 ## Check ticket 02 by hand after the timed rides
 
@@ -50,10 +52,22 @@ In the offline demo, the two timed rides earn line stamps only. Confirm **Full g
 1. After completing ticket 02, reopen **Transfer tickets** with **K**. Note the stamp count. Select **Full game preview** or press **P**.
 2. Cycle through four photographs with the on-screen arrows, left and right arrow keys or controller shoulder buttons. The first three highlights follow the yellow local at Suidōbashi, the crossing from track 3 to 4 at Ochanomizu and the orange rapid to Kanda.
 3. The fourth page returns to Suidōbashi with a two-person marker. Check that private Steam rides are labelled **Planned for the full game** and ticket 11 is an example. Each player needs the full game and keeps their own ticket and journal. Check that the text fits and both directions wrap around. This page should never open an invitation or online session.
-4. From the first and fourth photos, select **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes all eight plus eight more and covers 12 subway and 17 national rail services. The local should stop at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid should serve only the two endpoints on that stretch. Confirm that both editions include Shiosai and that demo stamps stay in the demo.
+4. From the first and fourth photos, select **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes all eight plus eight more and covers 12 subway and 17 national rail services. The local should stop at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid should serve only the two endpoints on that stretch. Confirm that both editions include Shiosai and that the text explains optional same-device copying while preserving the originals.
 5. While viewing the details, try an arrow key. **Back to photos**, **Esc** or controller **B** should return to the original photograph. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-Use `Builds/PortraitTest/Cards/` as a Mac reference for the selector and the five views per language. Check legibility in each advertised language on Windows and record untested combinations. The 51 Mac views cannot verify Windows rendering or the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+Check legibility in each advertised language on Windows and record untested combinations. The older 0.7.4 Mac captures in `Builds/PortraitTest/Cards/` predate stamp copying. Use them for layout only. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+
+## Copy demo stamps by hand
+
+Use the same disposable OS account throughout. Extract the two verified ZIPs into separate folders and open one player at a time with `Windows\Start-silent.cmd`. On Mac use `macOS/Start-silent.command`. The steps assume the two timed rides in each edition and ticket 02 in the demo only. On Mac, earn the same marks manually.
+
+1. In the demo, choose **Other journeys → Start journey**. At Asanagi, buy a day pass, enter the gate and use **E** at the red 印 desk. Pause to check Shiosai stamp **01**. Quit without boarding.
+2. In the full game, choose **Travel journal → Copy demo stamps** at the title or press **I** in the journal. Check the recipient is **Offline**. Expect **+3** for Chiyoda **C**, ticket **02** and Shiosai **01**. The two existing line stamps **M** and **T** should be absent from the additions.
+3. Select **Cancel** or press **Esc**. Check the full journal still has two lines and no transfer stamps. Reopen the offer and choose **Copy stamps** or press **Enter/Return**. Expect **Stamps copied**.
+4. Restart the full game. Confirm **M**, **T**, **C** and ticket **02** are present and there is no repeat offer. Start Shiosai and pause. Check **01** is stamped and **Journey complete** is still **2**. Reopen the demo and confirm all its marks remain.
+5. Earn an additional mark in the demo, such as **Ōtemachi on foot** or the [paper ticket](Otemachi.md#reproduce-the-trip). Close the demo, reopen the full game and confirm only the new mark is offered. Repeat with a separate clean OS login and check that no other user's stamps appear.
+
+Record the results separately from the timed runs. The [Steam account and Cloud checks](Cloud.md#copying-local-demo-stamps) need an authorized private branch.
 
 ## Inspect outdoor platforms in the full game
 

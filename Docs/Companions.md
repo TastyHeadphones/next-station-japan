@@ -192,6 +192,8 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
+The current images come from a repeat of this test in 0.7.5. Find both riders’ views and prints in `Builds/StampTest/Bench` and the results in `Builds/StampTest/Verification/Bench.json`. The earlier run is described below.
+
 The [two test players](../Assets/Tests/NetworkLab/CompanionLab.cs) sat 64 cm apart on service `966.838` at Suidōbashi. They switched from first person to the shared view, printed one card each and stood up. Both clients checked for the two seals in the saved pixels. The [motion test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) samples 600 seated poses across both directions and six outfits.
 
 The 41 images in `Builds/PortraitTest/Bench` include both shutter prompts and both prints. See `Builds/PortraitTest/Verification/Bench.json`. An earlier lab run used conflicting preference keys on one Mac. The lab now separates its test profiles. See `Print-first.log`. A separate headless check completed the seating sequence with 132 guest packets and 133 host packets dropped by the local relay. See `BenchImpaired.json`. It does not render postcards.

@@ -73,6 +73,28 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void OnlyApprovedDemoMarksEnterTheCurrentCloudProfile()
+        {
+            store.Journal="C,JB,@Tsuidobashi-kanda";
+            store.Files[Pass]=Passport(2,4);
+            Tick();
+            var plan=DemoStampPlan.Preview(journal,rider.Stamps,i=>i==0?"M,C,@P,@Ttokyo-hibiya":null,5);
+            Tick(5);
+            Assert.AreEqual(0,store.Attempts);
+            Assert.IsTrue(plan.Apply(journal,rider,(_,_)=>{}));
+            sync.RequestPassport();
+            sync.RequestJournal();
+            store.User++;
+            Tick(6);
+            Assert.AreEqual(0,store.Attempts);
+            store.User--;
+            store.Journal+=",S";
+            Tick(30);
+            Assert.AreEqual("C,JB,M,S,@P,@Ttokyo-hibiya,@Tsuidobashi-kanda",store.Journal);
+            CollectionAssert.AreEqual(Passport(7,4),store.Files[Pass]);
+        }
+
+        [Test]
         public void DowngradeKeepsTheNewerLocalJournalAndRecoversKnownGains()
         {
             // Simulate a reader unaware of a line in the original record.
