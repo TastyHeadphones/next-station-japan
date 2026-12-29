@@ -147,7 +147,7 @@ namespace Shiosai
             Write(stop.Name+"   "+stop.Roman,46,62,317,45,25,Linen,true);
             Box(width-237,26,211,94,Charcoal,.88f,5);
             Write(LocalTime,width-219,34,102,39,23,Linen,true);
-            Right(Mathf.RoundToInt(t.Speed*3.6f)+" km/h",width-131,34,88,39,16,Fog);
+            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L("nextTrain"),width-131,34,88,39,16,Fog);
             Write(L(t.Moving?"arr":"dep"),width-219,73,115,32,16,Linen);
             Right(Seconds(t.Remaining),width-119,73,75,32,17,Brass);
             float bottom=height-72;
@@ -171,7 +171,7 @@ namespace Shiosai
                 float x=width*.5f-144,y=height-158;
                 Box(x,y,288,56,Charcoal,.93f,4);
                 Box(x+9,y+9,38,38,Linen,1,3);
-                Center("E",x+9,y+9,38,38,19,Charcoal);
+                Center(UnityEngine.InputSystem.Gamepad.current==null?"E":"E / A",x+9,y+9,38,38,19,Charcoal);
                 Center(prompt,x+50,y,229,56,19,Linen);
             }
             if(noticeUntil>Time.unscaledTime)Banner(L(notice));

@@ -31,6 +31,7 @@ namespace Shiosai
 
         bool voiceEnabled,filterReady;
         uint poseSequence;
+        readonly SeatAttempt seatAttempt=new();
         Vector3 MyFeet=>InTokyo?Trip.Feet:Position;
         public Vector3 World(Pose p)=>Project(p,out var position,out _)?position:Vector3.positiveInfinity;
         internal bool WithinEarshot(Pose a,Pose b) => InTokyo?TokyoPresence.Nearby(Network1980,a,b,RailTime):
@@ -109,6 +110,7 @@ namespace Shiosai
 
         void ClearPeers()
         {
+            seatAttempt.Release();
             ResetCompanion();
             introductions.Clear();
             CloseManagement();
@@ -130,10 +132,14 @@ namespace Shiosai
 #endif
         void SendPose()
         {
+            // A stand and retry can both happen between two network ticks.
+            if(InTokyo ? !Trip.Seated : Rider.Seat<0)seatAttempt.Release();
             if(Time.unscaledTime>=nextPose)
             {
                 nextPose=Time.unscaledTime+.066f;
-                NetworkClient.Send(LocalPose(),Channels.Unreliable);
+                var outgoing=LocalPose();
+                seatAttempt.Sent(outgoing);
+                NetworkClient.Send(outgoing,Channels.Unreliable);
             }
             foreach(var p in peers.Values)
             {
@@ -203,9 +209,11 @@ namespace Shiosai
             else p.Model.Dress(Palette[pose.coat],pose.style);
             p.Motion.Push(pose,Time.unscaledTimeAsDouble);
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
+            if(pairPreview?.Rider==p && !CompanionFresh(p))pairPreview.Expired=true;
             p.SeenAt=Time.unscaledTime;
             if(p.Blocked)p.Model.Body.gameObject.SetActive(false);
             p.Pose=pose; p.Seen=true;
+            if(pairPreview?.Rider==p)CheckPairPreview();
         }
 
         public void ReadChat(ChatLine m)

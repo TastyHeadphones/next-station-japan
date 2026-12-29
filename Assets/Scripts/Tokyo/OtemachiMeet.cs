@@ -89,6 +89,9 @@ namespace Shiosai
             return false;
         }
 
+        internal static bool AtPlatform(TokyoNetwork network,Pose anchor)=>
+            Locate(network,anchor,out var floor) && floor.Hall==0 && floor.Flight==null;
+
         public static bool ValidWalker(TokyoNetwork network,Pose anchor)=>Locate(network,anchor,out _);
 
         public static bool TryMeet(TokyoTrip target,Pose anchor)

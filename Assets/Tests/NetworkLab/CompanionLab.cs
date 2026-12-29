@@ -38,7 +38,7 @@ namespace Shiosai.NetworkLab
 
         void Update()
         {
-            if(companionViews && (Time.realtimeSinceStartupAsDouble>140 || Marked("stop")))Application.Quit(4);
+            if(companionViews && (Time.realtimeSinceStartupAsDouble>225 || Marked("stop")))Application.Quit(4);
         }
 
         int companionRepaint=-1;
@@ -226,6 +226,130 @@ namespace Shiosai.NetworkLab
             yield return State("accepted",Paired);
             if(!host)Check(game.EndCompanion(),"end pairing voluntarily");
             yield return State("ended",None);
+            yield return PairTrip(id);
+        }
+
+        // Invite in reverse after the prior link ended. The guest leads a
+        // new trip. The host must positively choose a second, independent
+        // ticket. Files only order actions, never tell a player where to go.
+        IEnumerator PairTrip(int id)
+        {
+            bool host=role=="host";
+            string other=host?"guest":"host";
+            var original=game.CurrentTicket;
+            var place=Trip;
+            var passengers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            Pose Partner()
+            {
+                var p=passengers[id];
+                return (Pose)p.GetType().GetField("Pose").GetValue(p);
+            }
+            IEnumerator Barrier(string step,bool capture=false)
+            {
+                Check(game.Silent && !NetworkVoice() && game.CompanionStatus==Paired &&
+                    game.Online && game.TicketActive && game.CompanionId==id,"paired during "+step);
+                if(capture && companionViews)yield return CompanionView(step,game.Page);
+                string key=".pair."+step;
+                Mark(role+key,$"ticket={game.CurrentTicket.Ticket.Ordinal} partner={game.CompanionTicket} page={game.Page}");
+                yield return Until(()=>Marked(other+key),"pair partner "+step,30);
+            }
+            yield return new WaitForSecondsRealtime(3);
+            if(!host)Check(game.RequestCompanion(id),"request ticket pair");
+            else
+            {
+                yield return Until(()=>game.CompanionStatus==Received,"receive ticket pair");
+                Check(game.AcceptCompanion(),"consent to ticket pair");
+            }
+            yield return Until(()=>game.CompanionStatus==Paired && game.CompanionTicket==2,"pair ready");
+            yield return Barrier("ready");
+
+            if(!host)Check(game.StartTicket(13),"guest chooses Otemachi");
+            if(host)
+            {
+                yield return Until(()=>game.CompanionTicket==13,"see Otemachi ticket");
+                Check(game.OpenCompanions() && game.ViewCompanionTicket(13) && game.CanStartTogether,
+                    "inspect first offer at Otemachi");
+            }
+            yield return Barrier("review");
+            if(!host)Check(game.StartTicket(11),"guest changes to Suidobashi");
+            if(host)
+            {
+                yield return Until(()=>game.CompanionTicket==11,"see guest ticket change");
+                Check(!game.StartTogether() && game.CurrentTicket==original && Trip==place,
+                    "stale preview must preserve the host's ticket and location");
+            }
+            yield return Barrier("expired",true);
+            if(host)Check(game.OpenCompanions(),"return to card");
+            else Check(game.OpenCompanions(),"guest can still see the host's original ticket");
+            yield return Barrier("offer",true);
+            if(host)
+            {
+                Check(game.ViewCompanionTicket(11) && game.CanStartTogether && game.CurrentTicket==original,
+                    "inspect guest's ticket");
+                typeof(Journey).GetMethod("Back",PrivateField).Invoke(game,null);
+                Check(!game.StartTogether() && Trip==place && game.CurrentTicket==original &&
+                    game.Page==Page.Together,"cancel keeps ticket");
+                Check(game.ViewCompanionTicket(11) && game.CanStartTogether,"reopen shared route");
+                if(companionViews)
+                {
+                    for(int i=1;i<Words.Codes.Length;i++)
+                    {
+                        typeof(Words).GetProperty("Current").SetValue(game.Text,i);
+                        yield return CompanionView("ticket-"+Words.Codes[i],Page.Together);
+                    }
+                    typeof(Words).GetProperty("Current").SetValue(game.Text,0);
+                }
+            }
+            else
+            {
+                game.Show(Page.Ride);
+                Trip.Yaw=Trip.Side>0?-29:29;
+            }
+            yield return Barrier("confirm",true);
+            var before=Trip;
+            if(host)Check(game.StartTogether() && !game.StartTogether(),"explicit single opt-in");
+            yield return Until(()=>game.CompanionTicket==11 && game.CompanionVisible &&
+                game.TicketRiders(11)==2 && game.TicketRiders(2)==0,"meeting on the first platform");
+            var t=game.CurrentTicket.Ticket;
+            var local=TokyoPresence.Describe(Trip);
+            Check(game.Page==Page.Ride && (Trip!=before)==host && t.Ordinal==11 &&
+                Trip.Shared && Trip.Stop.Name=="水道橋" && Journey.AtTicketStart(t,local) &&
+                Journey.AtTicketStart(t,Partner()) && Vector3.Distance(local.feet,Partner().feet)>.85f &&
+                Trip.DoorGap<1.38f && game.CurrentTicket.Phase==TransferPhase.BoardFirst,"separate places by the same door");
+            if(companionViews)
+            {
+                var delta=Partner().feet-Trip.Feet;
+                Trip.Yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;
+                Trip.Pitch=5;
+            }
+            yield return Barrier("platform",true);
+            if(companionViews){Trip.Yaw=Trip.Side>0?-51:51;Trip.Pitch=1;}
+            // Wait for an actual scheduled opening, including the next
+            // departure if too little time remains to board both people.
+            if(host)
+            {
+                yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-11,"shared departure",146);
+                Mark("host.doors");
+            }
+            else yield return Until(()=>Marked("host.doors") && Trip.Boarding,"joint departure",150);
+            Check(Trip.Prompt==Action.Board,"door in reach");
+            yield return Barrier("doors",true);
+            if(host)
+            {
+                Check(Trip.Use()==Action.Board,"host boards");
+                Trip.Walk(Vector2.up,2.1f);
+                Trip.Yaw+=180;
+            }
+            else
+            {
+                yield return Until(()=>Partner().riding && Trip.Boarding,"observe host boarding",10);
+                Check(Trip.Use()==Action.Board,"guest boards");
+            }
+            yield return Until(()=>game.CompanionVisible && Partner().riding && Trip.Riding &&
+                TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),Partner()) &&
+                game.CurrentTicket.Phase==TransferPhase.RideFirst,"same service");
+            Check(TokyoPresence.Valid(game.Network1980,Partner(),game.RailTime),"valid partner service");
+            yield return Barrier("aboard",true);
         }
     }
 }

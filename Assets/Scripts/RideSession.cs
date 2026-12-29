@@ -31,6 +31,31 @@ namespace Shiosai
     public struct ChatLine : NetworkMessage { public int id; public byte signal; public string text; }
     public struct VoiceFrame : NetworkMessage { public int id; public byte[] bytes; }
 
+    // SeatTaken is reliable, but the poses it answers are not. Track the
+    // sequence range sent during one uninterrupted attempt to sit down.
+    public sealed class SeatAttempt
+    {
+        uint first,last;
+        bool active;
+
+        public void Release()=>active=false;
+
+        public void Sent(Pose pose)
+        {
+            if(!pose.riding || pose.seat<0){Release();return;}
+            if(!active)first=pose.sequence;
+            last=pose.sequence;
+            active=true;
+        }
+
+        public bool Denied(TokyoNetwork network,double now,Pose current,Pose rejected)
+        {
+            // Unsigned distances keep both endpoints inclusive across wrap.
+            if(!active || unchecked(rejected.sequence-first)>unchecked(last-first))return false;
+            return RideSession.SameClaim(current,rejected,network,now);
+        }
+    }
+
     public sealed class RideSession : NetworkManager
     {
         public Journey Game;
@@ -351,11 +376,13 @@ namespace Shiosai
         public static bool ValidReading(Pose p)=>!p.reading ||
             p.route!=0 && p.riding && p.seat==1 && !p.walking && !p.wave;
 
-        public static bool SameClaim(Pose current,Pose rejected)
+        public static bool SameClaim(Pose current,Pose rejected)=>SameClaim(current,rejected,null,0);
+
+        internal static bool SameClaim(Pose current,Pose rejected,TokyoNetwork network,double now)
         {
             if(!current.riding || !rejected.riding || current.route!=rejected.route ||
                 current.seat<0 || current.seat!=rejected.seat)return false;
-            return current.route==0 || TokyoPresence.Conflict(current,rejected);
+            return current.route==0 || TokyoPresence.Conflict(network,current,rejected,now);
         }
 
         void Reject(NetworkConnectionToClient c,Pose p)

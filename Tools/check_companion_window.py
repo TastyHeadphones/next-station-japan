@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ def configure(work):
     # Its graphics-settings test component must never start in this player.
     check_mac_window.configure(work)
     (work / "Assets/Scripts/WindowProbe.cs").unlink()
+    (work / "Assets/Scripts/PostcardProbe.cs").unlink()
     settings = work / "ProjectSettings/ProjectSettings.asset"
     text = settings.read_text()
     for before, after in ((check_mac_window.IDENTITY, check_journey.COMPANION_ID),
@@ -30,6 +32,24 @@ def configure(work):
     audio = (work / "ProjectSettings/AudioManager.asset").read_text().splitlines()
     if "  m_DisableAudio: 1" not in audio or "  m_Volume: 0" not in audio or "  companyName: NSJ Tests" not in text:
         raise RuntimeError("Temporary project lacks the required offline capture settings")
+
+
+def install_full_trip(work):
+    # Extend only the temporary network lab. The product assemblies and
+    # project under test stay untouched. Refuse to patch an unknown harness.
+    folder = work / "Assets/Tests/NetworkLab"
+    source = folder / "CompanionLab.cs"
+    text = source.read_text()
+    for marker, addition in (
+            ("            yield return PairTrip(id);", "\n            yield return FinishPairTrip(id);"),
+            ("        IEnumerator Companions()\n        {", "\n            FreshJournal();")):
+        if text.count(marker) != 1:
+            raise RuntimeError("Unknown companion rehearsal")
+        text = text.replace(marker, marker + addition)
+    if text.count("Time.realtimeSinceStartupAsDouble>225") != 1:
+        raise RuntimeError("Unexpected companion trial duration")
+    source.write_text(text.replace("Time.realtimeSinceStartupAsDouble>225", "Time.realtimeSinceStartupAsDouble>820"))
+    shutil.copyfile(check_mac_window.ROOT / "Tools/PairTripProbe.cs", folder / "PairTripProbe.cs")
 
 
 def build(work, unity):
@@ -54,8 +74,9 @@ def build(work, unity):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity", type=Path, help="Path to the Unity Editor executable")
+    parser.add_argument("--complete", action="store_true", help="Travel to Kanda and verify both saved stamps")
     parser.add_argument("--port", type=int, default=28432, help="Dedicated KCP loopback UDP port")
-    parser.add_argument("--captures", type=Path, help="New directory to retain ten verified PNGs")
+    parser.add_argument("--captures", type=Path, help="New directory to retain the paired views and translated ticket previews")
     parser.add_argument("--report", type=Path, help="New JSON report with state observations and image checksums")
     args = parser.parse_args()
     if sys.platform != "darwin":
@@ -77,12 +98,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nsj-companion-") as folder:
         work = Path(folder)
         configure(work)
+        if args.complete:
+            install_full_trip(work)
         exe = build(work, unity)
         command = [sys.executable, "-B", root / "Tools/check_journey.py", "--case", "companion",
                    "--exe", exe, "--port", str(args.port), "--captures", args.captures or work / "Captures"]
+        if args.complete:
+            command.append("--complete")
         if args.report:
             command.extend(["--report", args.report])
-        subprocess.run(command, check=True, timeout=230)
+        subprocess.run(command, check=True, timeout=865 if args.complete else 270)
 
 
 if __name__ == "__main__":

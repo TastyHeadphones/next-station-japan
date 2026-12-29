@@ -49,6 +49,7 @@ namespace Shiosai
         void ResetCompanion()
         {
             companion.Clear();
+            pairPreview=null;
             companionChoice=confirmMeet=displayedPeer=null;
             System.Array.Clear(companionRows,0,companionRows.Length);
             companionErrorUntil=companionUntil=0;
@@ -116,6 +117,7 @@ namespace Shiosai
 
         void TickCompanion()
         {
+            CheckPairPreview();
             if(companion.State==CompanionState.None)return;
             if(!CompanionAllowed(Partner)){companion.Clear();return;}
             if(companion.State!=CompanionState.Paired && Time.unscaledTimeAsDouble>=companionUntil+2)
@@ -196,6 +198,7 @@ namespace Shiosai
             Box(x,y,w,6,Mint);
             x+=30;
             Write(L("companion"),x,y+23,422,48,32,Paper,true);
+            if(pairPreview!=null){PairTicketPanel(x,y);return;}
             if(companion.State==CompanionState.None && companionChoice==null)
             {
                 int entries=0;
@@ -245,10 +248,13 @@ namespace Shiosai
             }
             Box(x,y+96,596,169,Linen,1,6);
             Box(x,y+96,596,8,selected.Seen?Palette[selected.Pose.coat]:Dim);
-            Write(L(paired?"companionOn":offer?"companionInvite":received?"companionAsked":"companionSent"),
+            string label=paired?L("companionOn"):L(offer?"companionInvite":received?"companionAsked":"companionSent");
+            if(paired && InTokyo && CompanionTicket>0)label=L("tickets")+"    /    "+Serial(CompanionTicket);
+            Write(label,
                 x+24,y+119,545,32,18,Rust,true);
             Write(selected.Info.name,x+23,y+154,550,55,32,Charcoal,true);
             Write(CompanionLocation(selected),x+24,y+211,550,34,19,Charcoal);
+            if(paired && InTokyo){PairedOptions(selected,x,y,armed);return;}
             if(!paired && !offer)
                 Box(x,y+275,596*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),4,Mint);
             Explanation(L(paired?"companionTogether":"companionInfo"),x+10,y+303,576,82,Fog);

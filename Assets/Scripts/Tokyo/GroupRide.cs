@@ -289,8 +289,8 @@ namespace Shiosai
 
         internal void RejectSeat(Pose rejected)
         {
-            // A reliable denial can arrive after a move to another seat or train.
-            if(!online || !RideSession.SameClaim(LocalPose(),rejected))return;
+            if(!online || !seatAttempt.Denied(Network1980,RailTime,LocalPose(),rejected))return;
+            seatAttempt.Release();
             if(InTokyo)Trip.Use();
             else Rider.Unseat();
             Say("seatBusy");

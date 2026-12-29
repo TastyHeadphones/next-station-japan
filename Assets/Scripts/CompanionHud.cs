@@ -38,6 +38,12 @@ namespace Shiosai
                 Box(x,y+74,321*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),3,ink);
                 return;
             }
+            string cue=PairCue(p);
+            if(cue!=null)
+            {
+                Box(x,y+81,321,37,Charcoal,.95f,5);
+                Center(cue,x+10,y+81,301,37,17,Brass);
+            }
             if(!CompanionVisible)
             {
                 Write(CompanionLocation(p),x+15,y+37,290,32,16,ink,true);

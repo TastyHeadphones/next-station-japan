@@ -413,6 +413,73 @@ def check_assemblies(data, platform):
             f"Missing {platform} Mirror startup registration")
 
 
+# These Mono assemblies implement the same gameplay, messages and transports
+# on both desktop targets. Steamworks.NET and the Unity modules have native
+# platform conditionals and deliberately do not belong to this set.
+LOCAL_TRANSPORT = ("Mirror.Transports.dll", "kcp2k.dll")
+SHARED_MANAGED = ("Shiosai.dll", "Mirror.dll", "FizzySteamworks.dll") + LOCAL_TRANSPORT
+
+
+def managed_payload(path):
+    """Read the pinned Unity Mono PE32 method bodies and metadata without loading code."""
+    raw = nonempty(path).read_bytes()
+    problem = f"Invalid shared Mono assembly {path}"
+    try:
+        def word(pos):
+            return struct.unpack_from("<I", raw, pos)[0]
+
+        pe = word(60)
+        opt = pe + 24
+        # PE32 CLI header and metadata both live in the first (.text) section.
+        require(raw[:2] == b"MZ" and raw[pe:pe+6] == b"PE\0\0L\x01" and
+                raw[opt:opt+2] == b"\x0b\x01" and word(opt+92) >= 15, problem)
+        text = opt + struct.unpack_from("<H", raw, pe+20)[0]
+        require(raw[text:text+8] == b".text\0\0\0", problem)
+        rva, size, start = struct.unpack_from("<III", raw, text+12)
+        cli = start + word(opt+96+14*8) - rva
+        require(text+40 <= start <= cli <= start+size-72 and start+size <= len(raw)
+                and word(cli) == 72 and word(cli+16) & 1, problem)
+        meta = start + word(cli+8) - rva
+        end = meta + word(cli+12)
+        require(cli+72 <= meta <= end-20 and end <= start+size and raw[meta:meta+4] == b"BSJB", problem)
+        flags = meta + 16 + word(meta+12)
+        require(flags+4 <= end and struct.unpack_from("<H", raw, flags+2)[0] == 5, problem)
+        cursor = flags + 4
+        streams = {}
+        for _ in range(5):
+            at, length = struct.unpack_from("<II", raw, cursor)
+            name = cursor+8
+            stop = raw.find(b"\0", name, min(name+32, end))
+            require(stop >= name, problem)
+            cursor = (stop+4) & ~3
+            streams[raw[name:stop]] = (meta+at, meta+at+length)
+        require(set(streams) == {b"#~", b"#Strings", b"#US", b"#GUID", b"#Blob"}, problem)
+        for lo, hi in sorted(streams.values()):
+            require(cursor <= lo <= hi <= end, problem)
+            cursor = hi
+        lo, hi = streams[b"#Strings"]
+        require(b"\0" + path.name.encode("ascii") + b"\0" in raw[lo:hi], problem)
+        lo, hi = streams[b"#GUID"]
+        require(hi-lo == 16, problem)
+        # Ignore the PE timestamp, module version GUID and trailing debug/PDB
+        # records. Keep executable IL, signatures, constants and user strings.
+        return raw[start:lo] + raw[hi:end]
+    except struct.error as exc:
+        raise Invalid(problem) from exc
+
+
+def check_paired_players(content):
+    windows = player_data(content / WIN, WIN) / "Managed"
+    mac = player_data(content / MAC, MAC) / "Managed"
+    for name in SHARED_MANAGED:
+        # KCP is compiled out of Steam and demo launch paths. Allow stripping
+        # on both sides. Full local QA always requires it in check_edition.
+        if name in LOCAL_TRANSPORT and not (windows / name).exists() and not (mac / name).exists():
+            continue
+        require(managed_payload(windows / name) == managed_payload(mac / name),
+                f"Windows and macOS have different {name} gameplay or network code. Rebuild both targets together.")
+
+
 def font_characters(font, name):
     """Read the exact TrueType subset produced by Tools/fonts.py without OS fallback."""
     def valid(condition):
@@ -582,6 +649,10 @@ def check_edition(data, platform, app_id, demo, playtest):
     else:
         require(not runtime_steam_check and (not any(local_flags) if demo else all(local_flags)),
                 "Expected an offline demo or a full local QA build with the matching transport flags")
+        if not demo:
+            registered = json.loads((data / "ScriptingAssemblies.json").read_text(encoding="utf-8"))["names"]
+            require(set(LOCAL_TRANSPORT).issubset(registered),
+                    f"Missing {platform} local multiplayer transport registration")
 
 
 def steam_scripts(folder, app_id, depots, version, upload=False, demo=False, playtest=False):
@@ -808,6 +879,8 @@ def verify(out, reviewed_preview=None):
         if platform == WIN:
             check_windows(base, engine)
         check_edition(data, platform, app, demo, playtest)
+    if MAC in platforms:
+        check_paired_players(content)
     archives = {archive_name(p, demo, playtest) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
             "Wrong, missing or unexpected ZIP archives")

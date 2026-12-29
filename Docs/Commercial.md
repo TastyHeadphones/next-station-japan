@@ -18,6 +18,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
 
+### First trip for two in 0.5.9
+
+agy and Claude independently reviewed five original Mac screenshots from the first version of the [handoff between two ticket holders](Companions.md#start-on-the-same-platform). Both said the wave prompt could be mistaken for automatic boarding. Both preferred the guest’s platform view. Neither played the game. The exact images, common brief and responses are in `Builds/PairTest/Reviews/`. The local copy of agy’s response links to the adjacent files.
+
+The updated player separates waving from boarding. It identifies the old and new tickets, shows a revised route after a change and offers a way to keep the current ticket. Try [the view at the train doors](BoardTogether.png) with the new instructions. Treat the screenshots as evidence of the interface only.
+
+**Access for two is the outstanding decision.** Two separate $9.99 copies cost $19.98 at the illustrative US price. Two $12.99 copies cost $25.98. agy favoured testing the lower price, access for a friend or a sample shared trip. Claude highlighted the absence of evidence for either price. Both advised keeping subscriptions off. Keep the demo solo and use a separate free private Playtest to measure multiplayer usability first. No friend pass, retail discount or group access is promised.
+
+Claude suggested testing first boarding with eight new pairs. agy wanted ten pairs to complete both boardings after a route change. Those are different outcomes. Keep the existing [eight-pair consent trial](Companions.md#observer-protocol) intact. For a separate challenge give ten new pairs the task of changing from 13 to 11, boarding the same two trains and earning both stamps without help. Count access failures, early exits, separation and prompts from staff as failures for the whole pair and record where they happened. Fewer than eight successful pairs would trigger another design pass. This is a proposed usability threshold. A pass cannot establish willingness to pay. Recheck repeat play and retained paid seats with the [study guide](StudyReview.md) before increasing spending.
+
 ### Postcard review for 0.5.8
 
 agy and Claude separately viewed the same five images from a silent Mac player. Both selected the [Ōtemachi platform print](Postcard.jpg) for a feature pitch and advised including postcards in both editions without a fee. Both considered $9.99 and $12.99 unproven. Neither played the game or observed real buyers. The exact earlier frames and replies are in `Builds/PostcardTest/Reviews/`. The saved agy copy uses relative links to those images.

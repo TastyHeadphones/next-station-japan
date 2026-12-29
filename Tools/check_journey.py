@@ -22,7 +22,9 @@ else:
 
 
 PLATFORM_PHASES = ("waiting", "boarded", "along", "moving", "clear")
-COMPANION_VIEWS = ("roster", "invitation", "paired", "hud", "walking")
+COMPANION_VIEWS = ("roster", "invitation", "paired", "hud", "walking", "expired", "offer",
+                   "confirm", "platform", "doors", "aboard")
+TICKET_LANGUAGES = ("zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
 COMPANION_ID = "jp.shiosai.companiontrial"
 VIEW_HEADINGS = {"waiting": (96, -84), "boarded": (98, -82), "along": (102, -78), "moving": (144, -36)}
 
@@ -66,13 +68,20 @@ def verify_png(path, companion=False):
     return hashlib.sha256(data).hexdigest()
 
 
-def save_views(root, destination, case="platform"):
+FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
+
+
+def save_views(root, destination, case="platform", complete=False):
     source = root / "views"
     companion = case == "companion"
     phases = COMPANION_VIEWS if companion else PLATFORM_PHASES
+    if complete:
+        phases = phases + FINISH_VIEWS
     expected = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
+    if companion:
+        expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
     if source.is_symlink() or not source.is_dir() or {p.name for p in source.iterdir()} != expected:
-        raise RuntimeError(f"Expected five complete pairs of {case} views")
+        raise RuntimeError(f"Expected {len(expected)} distinct {case} views")
     digests = {name: verify_png(source / name, companion) for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
@@ -260,7 +269,7 @@ def verify_platform(steps, views=False):
                 raise RuntimeError(f"Unexpected {key}: {evidence!r} ({error})") from error
 
 
-def verify_companion(steps):
+def verify_companion(steps, complete=False):
     try:
         ids = [int(steps[role + ".ready"]["value"]) for role in ("host", "guest")]
     except (ValueError, KeyError) as error:
@@ -294,6 +303,27 @@ def verify_companion(steps):
             observed = steps.get(key, {}).get("value")
             if observed != expected:
                 raise RuntimeError(f"Unexpected {key}: {observed!r}, expected {expected}")
+
+        for phase, first, second, panel in (
+                ("ready", 2, 2, False), ("review", 2, 13, True),
+                ("expired", 2, 11, True), ("offer", 2, 11, True),
+                ("confirm", 2, 11, True), ("platform", 11, 11, False),
+                ("doors", 11, 11, False), ("aboard", 11, 11, False)):
+            own, peer = (first, second) if not i else (second, first)
+            page = "Together" if phase == "offer" or panel and not i else "Ride"
+            key = f"{role}.pair.{phase}"
+            if steps.get(key, {}).get("value") != f"ticket={own} partner={peer} page={page}":
+                raise RuntimeError(f"Unexpected companion ticket result at {key}")
+
+        if complete:
+            for phase, value in zip(FINISH_VIEWS, (
+                    "JB 御茶ノ水 Walk stamps=0", "JC 御茶ノ水 BoardSecond stamps=0",
+                    "JC 御茶ノ水 RideSecond stamps=0", "JC 神田 Complete stamps=1")):
+                key = f"{role}.finish.{phase}"
+                if steps.get(key, {}).get("value") != value:
+                    raise RuntimeError(f"Missing or inconsistent completed journey at {key}")
+            if steps.get(f"{role}.journal", {}).get("value") != "11 x 1":
+                raise RuntimeError(f"Missing individual journal for {role}")
 
 
 def companion_app(exe):
@@ -334,7 +364,9 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
+def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False):
+    if complete and (case != "companion" or not views):
+        raise ValueError("A complete trip needs the isolated companion trial")
     if views and case not in ("platform", "companion"):
         raise ValueError("Rendered views require --case platform or companion")
     if relay is not None and (case != "companion" or relay.host_port != port):
@@ -386,7 +418,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
 
     try:
         launch(first)
-        while time.monotonic() - started < 180:
+        while time.monotonic() - started < (820 if complete else 225 if case == "companion" else 180):
             for role, proc in processes.items():
                 check(role, proc)
             for mark in sorted(root.iterdir()):
@@ -432,7 +464,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None):
                 if done and case == "platform":
                     verify_platform(steps, views)
                 if done and case == "companion":
-                    verify_companion(steps)
+                    verify_companion(steps, complete)
                     if relay is not None:
                         relay.verify()
             elif case == "shiosai-swap":
@@ -490,8 +522,9 @@ def main():
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--captures", type=Path, metavar="NEW_DIR",
-                        help="Save ten silent frames for --case platform (camera) or companion (including HUD)")
+                        help="Save silent frames for --case platform (camera) or companion (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
+    parser.add_argument("--complete", action="store_true", help="Verify the full two-train companion trial")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
@@ -499,6 +532,8 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("Lab port must be between 1024 and 65535")
+    if args.complete and (args.case != "companion" or not args.captures):
+        parser.error("--complete requires the temporary companion player and --captures")
     if args.impaired and args.case != "companion":
         parser.error("--impaired requires --case companion")
     if args.captures:
@@ -515,14 +550,14 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         relay = CompanionRelay(args.port) if args.impaired else None
-        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay)
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
             report["relay"] = relay.summary()
         if args.captures:
-            report["captureSha256"] = save_views(root, args.captures, args.case)
-            print(f"Verified ten {args.case} views in", args.captures)
+            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete)
+            print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")

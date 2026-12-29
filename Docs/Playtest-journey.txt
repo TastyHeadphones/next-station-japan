@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.5.7
+Next Station Japan   /   Steam Playtest   /   0.5.9
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -9,18 +9,24 @@ A first trip for two
 
 1. In Settings, choose your language and open My passenger. Choose a
    jacket so it is easy for your friend to spot you. Save with Apply.
-2. One person opens Transfer tickets, chooses 11 and starts the ride.
-   Press Esc, then Travel together. Host a private ride. Invite a friend.
-3. The other player accepts in Steam, then confirms the invitation in
-   the game. In Travel together, select the host's ticket and start it.
-   Each person chooses their own trip and earns their own stamp.
-4. Wait for one another on the platform at 水道橋 Suidōbashi. Press G to
-   wave. Press Q for a translated phrase. Look for the same yellow local.
-5. Step through an open door and ride one stop to 御茶ノ水 Ochanomizu.
-   Get off, cross the island to track 4 and take the orange rapid.
-   At 神田 Kanda, step off and press K to check the stamp.
-6. Try the coast from Other journeys in another session. To test a change
-   of host, open Travel together and use Manage, then Make host.
+2. Start in Tokyo. Open Travel together and host a private ride.
+   Invite a friend. They accept in Steam, then confirm in the game.
+3. Press P or click the right stick. Choose your friend and Invite.
+   Your friend opens the same panel and accepts. Neither of you moves.
+4. Let the guest choose Transfer tickets and start 11. Wait by the
+   doors on the platform at 水道橋 Suidōbashi. The other player
+   opens P and chooses View ticket 11. Check the yellow and orange
+   lines and choose Start at Suidōbashi. This moves only you.
+   If replacing a ticket, read both numbers before you change it.
+5. Look for the same yellow local. G waves. It never boards a train.
+   When the doors open, each of you presses E or the lower face button.
+   Both displays should say On the same train. If you miss it, use Q
+   to agree where to meet. The shared clock runs even in menus.
+6. Ride one stop to 御茶ノ水 Ochanomizu. Get off, cross the island
+   to track 4 and take the orange rapid. At 神田 Kanda, step off and
+   press K to check your own stamp. Both passengers finish separately.
+7. Try the coast from Other journeys in another session. To test a
+   change of host, open Travel together and use Manage, then Make host.
 
 Two levels at Akasaka-mitsuke
 
@@ -89,6 +95,14 @@ After you both agree, a marker shows your companion’s direction
 and straight-line distance. Follow station signs to change levels
 or cross tracks. If your trains separate, check the station name.
 Pairing preserves your current ticket, location and seat.
+
+In Tokyo, either person can start a transfer ticket. Wait at the
+first platform. Your companion can press P to view the route and
+start a separate ticket there. Keep ticket cancels a switch. If the
+number changes, check the updated route again. If someone has left,
+agree to meet before starting. The shortcut never boards for you.
+When the doors open, each player presses E or the lower face button.
+Look for On the same train. You earn your stamps separately.
 
 Either rider can stop sharing at any time. Muting, blocking, turning
 off text chat or leaving the group ends the link. If the host changes,

@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.5.7
+Next Station Japan   /   Tokyo, October 1980   /   0.5.9
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -189,6 +189,14 @@ After you both agree, a marker shows your companion’s direction
 and straight-line distance. Follow station signs to change levels
 or cross tracks. If your trains separate, check the station name.
 Pairing preserves your current ticket, location and seat.
+
+In Tokyo, either person can start a transfer ticket. Wait at the
+first platform. Your companion can press P to view the route and
+start a separate ticket there. Keep ticket cancels a switch. If the
+number changes, check the updated route again. If someone has left,
+agree to meet before starting. The shortcut never boards for you.
+When the doors open, each player presses E or the lower face button.
+Look for On the same train. You earn your stamps separately.
 
 Either rider can stop sharing at any time. Muting, blocking, turning
 off text chat or leaving the group ends the link. If the host changes,

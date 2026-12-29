@@ -15,6 +15,26 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
 
+## Start on the same platform
+
+![A ticket from Suidōbashi through Ochanomizu to Kanda, with the choice to keep ticket 02](PairTicket.png)
+
+**For the two people who want to ride together**, start in the same Tokyo group and pair using **P** or the right stick. A room invitation and a companion request are separate. Hosting gives no preference over the choice of ticket.
+
+1. One person opens **Transfer tickets**, starts **11** and waits for the other at 水道橋 Suidōbashi.
+2. The other person opens **P → View ticket 11**. Read the station names on the ticket. The coloured text below shows your companion’s location. If the ticket has changed, the old preview closes for travel. Select the new number to inspect it.
+3. Confirm the starting station. Starting moves only you to the first platform and ends your previous attempt. A change from **02 → 11** leaves earned stamps intact. **Keep ticket 02** or Esc returns to the panel with your trip unchanged.
+4. Wait for both people to reach the same door. **G** waves. When the yellow train opens, **each person presses E** or the lower face button. Check for **On the same train**. A count of two on ticket 11 only means two passengers selected that journey.
+5. Leave at 御茶ノ水 Ochanomizu. Cross the island to track 4, board the orange rapid and get off at 神田 Kanda. Check **K** on each machine. Each person must complete both legs and the walk for a stamp.
+
+![The host's view of the open doors and the guest at Suidōbashi](BoardTogether.png)
+
+The shortcut uses the last received position. A player who boards, changes direction or leaves the starting platform disables the open confirmation once the update arrives. If the other player returns, reopen the preview. Both can still choose journeys independently with **K**. If a train leaves, agree where to meet using **Q**. Menus leave the shared clock running. An update may arrive too late to prevent a missed train.
+
+The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing route number and pose. There is no additional position stream. Pairing alone never changes a ticket. A preview is bound to the passenger, current pairing, route and local trip. A route change, loss of consent or four seconds without a fresh pose prevents its use. Each transfer starts at the published origin, even if the guide has walked down the platform. The game tries to leave space by the same door when both positions coincide. It does not reserve a place.
+
+[Scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) check all 16 default starting points, doorway distance, cancellation, revocation, stale poses, boarding during confirmation and changes from one ticket to another and back. The [seat tests](../Assets/Tests/EditMode/SeatAttemptTests.cs) cover a separate problem. A refusal delayed in transit can no longer dislodge someone who already stood up and tried the same seat again.
+
 ### Keeping the ticket
 
 Inviting someone as a companion never moves either player. The older shortcut on the **Travel together** roster still lets a Tokyo passenger join another person’s location. If you have an active transfer ticket, the shortcut asks for confirmation before moving. Choose **Travel companion** to keep walking on your own, or **Cancel** to go back. **Move and end ticket** abandons the attempt.
@@ -50,6 +70,18 @@ python3 -B Tools/check_companion_window.py --port 28432 \
 
 The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Both people start independent copies of ticket 02. They decline the first request, accept a reverse invitation, close the gap from eight metres to four, and separately test mute, block and ending the link. The rehearsal checks each player’s ticket, position, remote model and link state. The captured run uses scripted actions and the aliases Aki and Ren. It tests the resulting screens in English and Japanese. It does not certify every button, physical controllers, Steam invitations, internet latency or real account filters.
 
+The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
+
+Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+
+### Full journey in 0.5.9
+
+![Aki’s stamped ticket at Kanda with Ren beside the orange train](KandaStamp.png)
+
+Two scripted Mac players ran the extended rehearsal. The host’s log recorded the yellow local at 98.69 seconds, alighting at 208.90, the other platform at 213.49 and the shared rapid at 278.08. Both passengers finished at about 394 seconds from process launch. Each player confirmed zero stamps before alighting at Kanda, one afterwards and one when reading its own saved record back. The repeated stamp attempt was refused. The test reads the saved value in the same process. It does not prove cross-device sync.
+
+The gallery under `Builds/PairTest/Review.html` uses 15 pairs of full-size captures plus nine translations of the English preview. The individual steps and image hashes are in `Builds/PairTest/Verification/Through.json`. See `CompanionWindow.json` for the separate 31-image run through first boarding.
+
 For a human trial, use different networks and repeat in each direction. Try a late invitation while the recipient switches menus, let a request expire, then change hosts and make sure a new invitation is necessary. Repeat at Ōtemachi on different floors and on Shiosai. Confirm that someone outside the pair never sees a marker for the pair.
 
 ## Testing network delay
@@ -63,6 +95,8 @@ python3 -B Tools/check_journey.py --case companion --impaired --port 28441 \
 ```
 
 The guest uses a temporary loopback port. The [test relay](../Tools/companion_relay.py) schedules each direction independently at 50–90 ms per datagram and drops one in every 25. Different delays can reorder packets. Run `python3 -B Tools/companion_relay_test.py` to check the schedule and socket cleanup.
+
+In 0.5.9 the two local players finished the same boarding check with the relay active. Of 3,212 packets from the guest, 128 were dropped, 3,082 forwarded and two still queued at shutdown. Of 3,215 packets in the other direction, 129 were dropped, 3,085 forwarded and one remained queued. This tests the first boarding. The longer trip to Kanda uses a direct local connection.
 
 In 0.5.6 the relay received 467 packets from the guest and 448 from the host. Each way, 18 were dropped and two were still queued at shutdown. The scheduled delays were 50–90 ms. The largest measured delays reached 1,443 ms from the guest and 144 ms from the host while other builds were running. These times include scheduling on the same Mac. See `Builds/StrideTest/Verification/companion-impaired.json`.
 

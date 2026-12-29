@@ -70,6 +70,75 @@ class ReleaseChecks(unittest.TestCase):
             struct.pack_into("<96s", image, 640, ("ProductVersion\0" + "6000.7.0f1" + suffix).encode("utf-16-le"))
             path.write_bytes(image)
 
+    @staticmethod
+    def shared_image(name, label="", build=1):
+        # Synthetic PE/CLI metadata only. The two platforms have independent
+        # module IDs, timestamps and debug records, but share the same payload.
+        raw = bytearray(1536)
+        raw[:2] = b"MZ"
+        struct.pack_into("<I", raw, 60, 128)
+        struct.pack_into("<4sHHI8xH", raw, 128, b"PE\0\0", 0x14c, 1, build, 224)
+        struct.pack_into("<H", raw, 152, 0x10b)
+        struct.pack_into("<I", raw, 152+92, 16)
+        struct.pack_into("<II", raw, 152+96+14*8, 8200, 72)
+        struct.pack_into("<8sIIII", raw, 376, b".text", 1024, 8192, 1024, 512)
+        struct.pack_into("<IIIII", raw, 520, 72, 0, 8192+128, 512, 1)
+        meta = 640
+        struct.pack_into("<4sHHII12sHH", raw, meta, b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, 5)
+        cursor, payload = meta+32, meta+128
+        for field, data in ((b"#~", b"table"), (b"#Strings", b"\0"+name.encode()+b"\0"),
+                            (b"#US", label.encode("utf-16-le")), (b"#GUID", bytes([build])*16),
+                            (b"#Blob", b"protocol")):
+            struct.pack_into("<II", raw, cursor, payload-meta, len(data))
+            raw[cursor+8:cursor+8+len(field)] = field
+            cursor += 8 + (len(field)+4)//4*4
+            raw[payload:payload+len(data)] = data
+            payload += (len(data)+3)//4*4
+        raw[meta+512] = build
+        return raw
+
+    def test_compiled_game_and_transport_match_across_different_build_ids(self):
+        content = self.root / "content"
+        for build, os_name in enumerate((release.WIN, release.MAC), 1):
+            managed = release.player_data(content / os_name, os_name) / "Managed"
+            managed.mkdir(parents=True)
+            for name in release.SHARED_MANAGED:
+                (managed / name).write_bytes(self.shared_image(name, "ticket", build))
+        release.check_paired_players(content)
+        for name in release.SHARED_MANAGED:
+            path = managed / name
+            raw = path.read_bytes()
+            # A changed method, metadata table, route string or constant can
+            # slip past version checks even when the size stays the same.
+            for offset in (608, raw.index(b"table"), raw.index("ticket".encode("utf-16-le")),
+                           raw.index(b"protocol")):
+                changed = bytearray(raw)
+                changed[offset] ^= 1
+                path.write_bytes(changed)
+                with self.subTest(name=name, offset=offset), self.assertRaisesRegex(release.Invalid, "different"):
+                    release.check_paired_players(content)
+            path.write_bytes(raw)
+            path.unlink()
+            with self.assertRaisesRegex(release.Invalid, "Missing or empty"):
+                release.check_paired_players(content)
+            path.write_bytes(raw)
+
+    def test_malformed_shared_managed_metadata_never_hides_changed_code(self):
+        path = self.root / "Shiosai.dll"
+        raw = self.shared_image(path.name)
+        for bad in (raw[:80], raw[:700], self.shared_image("Mirror.dll"),
+                    raw.replace(b"BSJB", b"none"), raw.replace(b"#GUID", b"#Blob")):
+            path.write_bytes(bad)
+            with self.assertRaisesRegex(release.Invalid, "Invalid shared"):
+                release.managed_payload(path)
+        for offset, value in ((60, 0xffffffff), (532, 0xffffffff), (raw.index(b"#GUID")-8, 0),
+                              (raw.index(b"#GUID")-4, 17)):
+            changed = bytearray(raw)
+            struct.pack_into("<I", changed, offset, value)
+            path.write_bytes(changed)
+            with self.assertRaisesRegex(release.Invalid, "Invalid shared"):
+                release.managed_payload(path)
+
     def player_metadata(self, data, version, target=19):
         (self.root / "ProjectSettings").mkdir(exist_ok=True)
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
@@ -97,7 +166,7 @@ class ReleaseChecks(unittest.TestCase):
         managed = data / "Managed"
         managed.mkdir(exist_ok=True)
         names = ["Shiosai.dll", "Unity.Cinemachine.dll", "UnityEngine.CoreModule.dll", "Mirror.dll",
-                 "FizzySteamworks.dll", "com.rlabrecque.steamworks.net.dll"]
+                 "FizzySteamworks.dll", "Mirror.Transports.dll", "kcp2k.dll", "com.rlabrecque.steamworks.net.dll"]
         for name in names + ["mscorlib.dll", "System.dll", "System.Core.dll", "netstandard.dll"]:
             if not (managed / name).exists():
                 (managed / name).write_bytes(b"assembly")
@@ -503,6 +572,42 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(release.Invalid, "Mirror startup registration"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
+
+    def test_local_transport_cannot_disappear_with_its_registration(self):
+        # A consistent but incomplete registration list used to pass even when
+        # the player still accepted -nsj-host and -nsj-client.
+        with self.commercial_fixture() as (args, data):
+            args.command = "local"
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            (data / "Managed/Shiosai.dll").write_bytes(
+                "-nsj-host -nsj-client -nsj-tokyo -nsj-offline".encode("utf-16-le"))
+            index = data / "ScriptingAssemblies.json"
+            original = json.loads(index.read_text())["names"]
+            for name in ("kcp2k.dll", "Mirror.Transports.dll"):
+                path = data / "Managed" / name
+                path.unlink()
+                registered = [item for item in original if item != name]
+                index.write_text(json.dumps(dict(names=registered, types=[16]*len(registered))))
+                with self.subTest(name=name), self.assertRaisesRegex(release.Invalid, "local multiplayer"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+                path.write_bytes(b"assembly")
+
+    def test_release_transport_stripping_can_match_across_both_players(self):
+        with self.commercial_fixture() as (args, data):
+            names = json.loads((data / "ScriptingAssemblies.json").read_text())["names"]
+            registered = [name for name in names if name not in release.LOCAL_TRANSPORT]
+            for name in release.LOCAL_TRANSPORT:
+                (data / "Managed" / name).unlink()
+            (data / "ScriptingAssemblies.json").write_text(
+                json.dumps(dict(names=registered, types=[16]*len(registered))))
+            release.stage(args)
+            for platform in (release.WIN, release.MAC):
+                folder = release.player_data(self.root / platform, platform) / "Managed"
+                folder.mkdir(parents=True)
+                for name in ("Shiosai.dll", "Mirror.dll", "FizzySteamworks.dll"):
+                    (folder / name).write_bytes(self.shared_image(name))
+            release.check_paired_players(self.root)
 
     @contextmanager
     def commercial_fixture(self, demo=False, playtest=False):
@@ -1010,13 +1115,14 @@ class ReleaseChecks(unittest.TestCase):
             for demo in (False, True):
                 args.command = "demo" if demo else "local"
                 args.out = args.builds / ("Test & check ! " + args.command)
-                for player in ([data] if args.windows_only else [data, mac]):
+                for build, player in enumerate(([data] if args.windows_only else [data, mac]), 1):
                     folder = next(p for p in player.parents if p.name in (release.WIN, release.MAC))
                     (folder / "First-journey.txt").unlink(missing_ok=True)
                     guide = release.guide_name(demo)
                     shutil.copyfile(self.root / "Docs" / guide, folder / guide)
                     code = "OtemachiDemo" if demo else "-nsj-host -nsj-client -nsj-tokyo -nsj-offline"
-                    (player / "Managed/Shiosai.dll").write_bytes(code.encode("utf-16-le"))
+                    for name in release.SHARED_MANAGED:
+                        (player / "Managed" / name).write_bytes(self.shared_image(name, code, build))
                 release.stage(args)
                 release.verify(args.out)
                 self.assertFalse(any((args.out / "content").rglob("Start-silent.*")))
@@ -1036,6 +1142,21 @@ class ReleaseChecks(unittest.TestCase):
                     self.assertIn('exec /usr/bin/open -n "./Next Station Japan.app" --args -noaudio -nsj-offline',
                                   script.read_text())
                     release.run("/bin/sh", "-n", script)  # Syntax only, never run the launcher.
+                    # Recreate a package where the Windows player was updated
+                    # separately but the project version and edition match.
+                    data_dir = release.player_data(args.out / "content/Windows", release.WIN)
+                    (data_dir / "Managed/Shiosai.dll").write_bytes(self.shared_image("Shiosai.dll", code+" old"))
+                    release.archive(args.out, release.WIN, demo, qa=True)
+                    manifest = args.out / "manifest.json"
+                    info = json.loads(manifest.read_text())
+                    info["files"] = release.hashes(args.out)
+                    name = release.archive_name(release.WIN, demo)
+                    info["archives"][name] = release.checksum(args.out / name)
+                    manifest.write_text(json.dumps(info))
+                    (args.out / "SHA256SUMS").write_text("".join(
+                        f"{sha}  {key}\n" for key, sha in sorted(info["archives"].items())))
+                    with self.assertRaisesRegex(release.Invalid, "different Shiosai.dll"):
+                        release.verify(args.out)
 
     def test_qa_launcher_rejects_substitutions_and_execute_permission_loss(self):
         name, script, mode = release.qa_launcher("macOS")

@@ -181,6 +181,9 @@ namespace Shiosai
             if(next==Page.Graphics)OpenGraphics();
             CloseManagement();
             safetyOpen=false;
+            pairPreview=null;
+            shownTicket=-1;
+            ticketsFromPair=false;
             companionsOpen=false;
             companionChoice=confirmMeet=null;
             if(next==Page.Tickets && Page!=Page.Tickets)PrepareTickets();
@@ -212,13 +215,20 @@ namespace Shiosai
                 case Page.Atlas: Show(prior); break;
                 case Page.Tickets:
                     if(confirmTrip)confirmTrip=false;
+                    else if(ticketsFromPair)
+                    {
+                        bool fromRide=companionShortcut;
+                        if(OpenCompanions())companionShortcut=fromRide;
+                        else Show(Page.Ride);
+                    }
                     else Show(ticketBack);
                     break;
                 case Page.Other: Show(Page.Title); break;
                 case Page.Together:
                     if(companionsOpen && !HasInvitation && !Recovering)
                     {
-                        if(companionChoice!=null)companionChoice=null;
+                        if(pairPreview!=null)pairPreview=null;
+                        else if(companionChoice!=null)companionChoice=null;
                         else CloseCompanions();
                         break;
                     }
