@@ -109,7 +109,7 @@ namespace Shiosai
         partial void InitLife()
         {
             for(int i=0;i<locals.Length;i++) locals[i]=new Commuter(original,Palette[(i+3)%6],i);
-            sound=new Soundscape(transform,Car);
+            if(!Silent)sound=new Soundscape(transform,Car);
         }
 
         partial void UpdateLife()
@@ -145,9 +145,9 @@ namespace Shiosai
             float phaseIn=Mathf.Clamp01((u-state.Trip.Dwell+9)/3.5f);
             float blend=phaseOut-phaseIn;
             walker.Pose(new(.62f-blend*4.37f,0,state.Z+6.4f),u<state.Trip.Dwell*.5f?-90:90,false,blend>0&&blend<1);
-            sound.Tick(state,sky.Weather,moving,step,Rider.Riding,Playing,VolumeLevel);
+            sound?.Tick(state,sky.Weather,moving,step,Rider.Riding,Playing,VolumeLevel);
         }
 
-        partial void PlayEffect(Action action) => sound.Effect(action);
+        partial void PlayEffect(Action action) => sound?.Effect(action);
     }
 }

@@ -94,7 +94,7 @@ namespace Shiosai
         {
             introductions.Clear();
             CloseManagement();
-            if(recording && steam)SteamUser.StopVoiceRecording();
+            if(!Silent && recording && steam)SteamUser.StopVoiceRecording();
             recording=false;draft="";focusChat=true;nextChat=lastChat=0;
             voiceEnabled=false;
             if(Rider!=null)Rider.Occupied=_=>false;
@@ -204,7 +204,7 @@ namespace Shiosai
 
         void TickVoice()
         {
-            if(!steam)return;
+            if(Silent || !steam)return;
             bool held=online && voiceEnabled && !overlayActive && Application.isFocused &&
                 Down(UnityEngine.InputSystem.Key.V) && Page==Page.Ride;
             // Steam can return a tail after StopVoiceRecording. Drain it before
@@ -229,7 +229,7 @@ namespace Shiosai
 
         public void Hear(VoiceFrame frame)
         {
-            if(!steam || !voiceEnabled || !peers.TryGetValue(frame.id,out Peer p) || p.Muted||p.Blocked||!p.Seen ||
+            if(Silent || !steam || !voiceEnabled || !peers.TryGetValue(frame.id,out Peer p) || p.Muted||p.Blocked||!p.Seen ||
                 frame.bytes==null || frame.bytes.Length is 0 or >4096 || !p.Visible || !WithinEarshot(LocalPose(),p.Pose))return;
             p.Voice??=new Voice(transform);
             p.Voice.Move(p.Display,false);
@@ -371,7 +371,7 @@ namespace Shiosai
                 Box(x,y,176,30,Navy,.82f,10);
                 Center(p.Info.name,x+9,y,158,30,15);
             }
-            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(steam && voiceEnabled?"     V  "+L("talk"):"");
+            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat")+"    Q  "+L("quick"):"")+"     G  "+L("wave")+(!Silent && steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
             Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
             bool editing=Page==Page.Chat;

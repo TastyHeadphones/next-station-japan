@@ -9,6 +9,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -27,7 +28,7 @@ WIN, MAC = "Windows", "macOS"
 TESTS = {"EditMode": "Shiosai.Edit.dll", "PlayMode": "Shiosai.Play.dll"}
 BANNED = {".key", ".pem", ".p12", ".pfx", ".pdb", ".log", ".vdf", ".dmp", ".mdb", ".zip", ".env",
           ".ppk", ".jks", ".kdbx", ".keystore", ".cer", ".csr", ".mobileprovision", ".gpg", ".asc",
-          ".bat", ".cmd", ".ps1", ".sh", ".cs", ".7z", ".tar", ".gz", ".bak", ".db", ".sqlite",
+          ".bat", ".cmd", ".command", ".ps1", ".sh", ".cs", ".7z", ".tar", ".gz", ".bak", ".db", ".sqlite",
           ".p8", ".keychain", ".keychain-db", ".toml", ".csv", ".yaml", ".yml", ".properties"}
 PRIVATE_NAME = re.compile(r"(^|[._-])(credentials?|passwords?|secrets?|tokens?|apikey|api[_-]key|"
                           r"id_rsa|id_ed25519|steamguard|loginusers|accountconfig)([._-]|$)")
@@ -366,7 +367,32 @@ def archive_name(platform, demo, playtest=False):
     return prefix + ("Windows-x64" if platform == WIN else "macOS") + ".zip"
 
 
-def archive(folder, platform, demo=False, playtest=False):
+def qa_launcher(platform):
+    # Generate these from constants only, never from the player or a user-supplied
+    # path. Finder and Explorer may start the script in an unrelated directory.
+    if platform == MAC:
+        text = ('#!/bin/sh\nset -eu\nCDPATH=\ncd -- "$(/usr/bin/dirname "$0")"\n'
+                f'exec /usr/bin/open -n "./{GAME}.app" --args -noaudio -nsj-offline\n')
+        return "macOS/Start-silent.command", text.encode("ascii"), 0o755
+    require(platform == WIN, "Unexpected launcher platform")
+    text = ('@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
+            f'start "" /D "%~dp0." "%~dp0{GAME}.exe" -noaudio -nsj-offline\r\n')
+    return "Windows/Start-silent.cmd", text.encode("ascii"), 0o644
+
+
+def check_qa_launcher(z, platform):
+    name, script, mode = qa_launcher(platform)
+    launchers = [entry for entry in z.infolist()
+                 if entry.filename.lower().rstrip(" .").endswith((".command", ".cmd"))]
+    require(len(launchers) == 1 and launchers[0].filename == name,
+            f"Missing or unexpected QA launcher for {platform}")
+    entry = launchers[0]
+    require(entry.create_system == 3 and (entry.external_attr >> 16) == (stat.S_IFREG | mode)
+            and entry.file_size == len(script) and z.read(entry) == script,
+            f"QA launcher content or permissions changed for {platform}")
+
+
+def archive(folder, platform, demo=False, playtest=False, *, qa=False):
     root = folder / "content"
     path = folder / archive_name(platform, demo, playtest)
     if platform == MAC:
@@ -376,6 +402,14 @@ def archive(folder, platform, demo=False, playtest=False):
             for entry in sorted((root / platform).rglob("*")):
                 if entry.is_file():
                     z.write(entry, entry.relative_to(root).as_posix())
+    if qa:
+        # Keep scripts out of the source, app bundle and staged depot trees.
+        name, script, mode = qa_launcher(platform)
+        entry = zipfile.ZipInfo(name)
+        entry.create_system = 3
+        entry.external_attr = (stat.S_IFREG | mode) << 16
+        with zipfile.ZipFile(path, "a") as z:
+            z.writestr(entry, script)
     with zipfile.ZipFile(path) as z:
         require(z.testzip() is None, f"Archive integrity failure {path}")
 
@@ -441,6 +475,10 @@ def verify(out):
     require((out / "SHA256SUMS").read_text(encoding="utf-8") == sums, "Archive checksum list changed")
     for name, digest in metadata["archives"].items():
         require(not (out / name).is_symlink() and checksum(out / name) == digest, f"Archive changed {name}")
+    if edition in ("demo", "local"):
+        for platform in platforms:
+            with zipfile.ZipFile(out / archive_name(platform, demo)) as z:
+                check_qa_launcher(z, platform)
 
 
 def stage(args):
@@ -484,7 +522,7 @@ def stage(args):
             base = package / "content" / platform
             copy_player(builds / platform, base, platform, demo, playtest)
             validate_player(base, platform, app, records, version, demo, playtest)
-            archive(package, platform, demo, playtest)
+            archive(package, platform, demo, playtest, qa=args.command in ("demo", "local"))
         if commercial:
             steam_scripts(package / "scripts", app, depots, version, args.upload_script, demo, playtest)
             (package / "output").mkdir()

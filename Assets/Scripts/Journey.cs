@@ -19,6 +19,11 @@ namespace Shiosai
         public Line.State Train => Line.At(Clock);
         public int Weather, Season, Hour, Coat, Style;
         public float VolumeLevel = .65f, Look = 1;
+        public bool Silent { get; private set; }
+        string[] arguments;
+        public static bool RequestsSilence(string[] args)=>args!=null &&
+            Array.Exists(args,arg=>string.Equals(arg,"-noaudio",StringComparison.OrdinalIgnoreCase));
+
         public bool ThirdPerson, Playing;
         // A temporary passenger-eye view for reading signs and paper maps.
         // Keep the chosen camera mode, seat and graphics settings intact.
@@ -60,6 +65,10 @@ namespace Shiosai
 
         void Awake()
         {
+            // Apply launch options before the demo and offline network paths
+            // can return. Silence belongs to this process, not the save file.
+            arguments=Environment.GetCommandLineArgs();
+            Silent=RequestsSilence(arguments);
             Application.runInBackground=true;
             InitNetwork();
             Text=new Words(steamLanguage);
@@ -68,8 +77,8 @@ namespace Shiosai
             Hour=Mathf.Clamp(PlayerPrefs.GetInt("Hour"),0,3);
             LoadPassenger();
             Look=PlayerPrefs.GetFloat("Look",1f);
-            VolumeLevel=PlayerPrefs.GetFloat("Sound",.64f);
-            AudioListener.volume=VolumeLevel;
+            VolumeLevel=Silent?0:PlayerPrefs.GetFloat("Sound",.64f);
+            if(!Silent)AudioListener.volume=VolumeLevel;
             View=Camera.main;
             var brain=View.gameObject.AddComponent<CinemachineBrain>();
             brain.UpdateMethod=CinemachineBrain.UpdateMethods.LateUpdate;
@@ -108,7 +117,7 @@ namespace Shiosai
             InTokyo=false;
             if(visitor!=null)visitor.Body.gameObject.SetActive(false);
             city.SetVisible(false);original.gameObject.SetActive(true);
-            sound.Attach(Car);
+            sound?.Attach(Car);
             Rider=NewRider();
             Clock=3;
             Playing=true;
@@ -218,7 +227,7 @@ namespace Shiosai
                 PlayerPrefs.SetInt("Season",Season);
             }
             PlayerPrefs.SetFloat("Look",Look);
-            PlayerPrefs.SetFloat("Sound",VolumeLevel);
+            if(!Silent)PlayerPrefs.SetFloat("Sound",VolumeLevel);
             PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
             PlayerPrefs.SetInt(Profile("Journeys"),Rider.Journeys);
             PlayerPrefs.Save();

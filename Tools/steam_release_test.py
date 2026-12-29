@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 import plistlib
 import shutil
+import stat
 import struct
+import sys
 import tempfile
 import time
 import unittest
@@ -70,7 +72,8 @@ class ReleaseChecks(unittest.TestCase):
         data.mkdir()
         for file in ["STEAM_APPID.TXT", "foo.PDB", "password.pfx", ".env", "config.vdf", "ssfn111",
                      "SteamGuard.bin", "credentials.ini", "loginusers.vdf", "publisher-api_key.txt", "id_ed25519",
-                     "Shiosai.NetworkLab.dll", "SHIOSAI.EDIT.DLL", "settings.json", ".netrc", "SteamCMD"]:
+                     "Shiosai.NetworkLab.dll", "SHIOSAI.EDIT.DLL", "settings.json", ".netrc", "SteamCMD",
+                     "Start-silent.cmd", "Start-silent.command"]:
             bad = data / file
             bad.touch()
             with self.assertRaises(release.Invalid):
@@ -231,6 +234,8 @@ class ReleaseChecks(unittest.TestCase):
             release.verify(out)
             self.assertFalse((out / "scripts/app_upload.vdf").exists())
             self.assertFalse(any((out / "content").rglob("*.xml")))
+            with zipfile.ZipFile(out / release.archive_name("Windows", False)) as z:
+                self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
             self.assertEqual(json.loads((out / "manifest.json").read_text())["verification"]["sourceSha256"],
                              release.source_fingerprint())
             args.out = builds / "Rejected"
@@ -262,6 +267,7 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertNotIn(banned, preview)
             self.assertFalse((out / "scripts/app_upload.vdf").exists())
             with zipfile.ZipFile(out / "Next-Station-Japan-Playtest-Windows-x64.zip") as z:
+                self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
                 self.assertEqual(z.read("Windows/Playtest-journey.txt"), b"test guide")
                 self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90020")
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
@@ -409,6 +415,7 @@ class ReleaseChecks(unittest.TestCase):
             with zipfile.ZipFile(out / "Next-Station-Japan-Demo-Windows-x64.zip") as z:
                 self.assertEqual(z.read("Windows/Demo-journey.txt"), b"solo guide")
                 self.assertEqual(z.read(f"Windows/{data.name}/StreamingAssets/nsj-steam.txt"), b"90010")
+                self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
                 self.assertNotIn("Windows/First-journey.txt", z.namelist())
             with self.assertRaisesRegex(release.Invalid, "Already exists"):
                 release.stage(args)
@@ -548,6 +555,97 @@ class ReleaseChecks(unittest.TestCase):
                     release.validate_player(self.root, "Windows", None, self.root, "1.0")
             mixed.write_bytes("-nsj-host-nsj-client-nsj-tokyo".encode("utf-16-le"))
             release.validate_player(self.root, "Windows", None, self.root, "1.0")
+
+    def test_qa_archives_have_only_the_generated_silent_launcher(self):
+        with self.commercial_fixture() as (args, data), patch.object(release, "check_mac"):
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            args.windows_only = sys.platform != "darwin"
+            if not args.windows_only:
+                base = args.builds / "macOS"
+                mac = release.player_data(base, "macOS")
+                shutil.copytree(data, mac)
+                self.player_metadata(mac, "0.4.1", target=2)
+                (base / "Licenses").mkdir()
+                binary = base / (release.GAME + ".app/Contents/MacOS/Next Station: Japan")
+                binary.parent.mkdir()
+                binary.write_bytes(b"fixture")
+                binary.chmod(0o755)
+            for demo in (False, True):
+                args.command = "demo" if demo else "local"
+                args.out = args.builds / ("Test & check ! " + args.command)
+                for player in ([data] if args.windows_only else [data, mac]):
+                    folder = next(p for p in player.parents if p.name in (release.WIN, release.MAC))
+                    (folder / "First-journey.txt").unlink(missing_ok=True)
+                    guide = release.guide_name(demo)
+                    shutil.copyfile(self.root / "Docs" / guide, folder / guide)
+                    code = "OtemachiDemo" if demo else "-nsj-host -nsj-client -nsj-tokyo -nsj-offline"
+                    (player / "Managed/Shiosai.dll").write_bytes(code.encode("utf-16-le"))
+                release.stage(args)
+                release.verify(args.out)
+                self.assertFalse(any((args.out / "content").rglob("Start-silent.*")))
+                with zipfile.ZipFile(args.out / release.archive_name("Windows", demo)) as z:
+                    self.assertIn("Windows/Next Station Japan.exe", z.namelist())
+                    self.assertEqual(z.read("Windows/Start-silent.cmd"),
+                                     b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
+                                     b'start "" /D "%~dp0." "%~dp0Next Station Japan.exe" -noaudio -nsj-offline\r\n')
+                if not args.windows_only:
+                    archive = args.out / release.archive_name("macOS", demo)
+                    dest = args.out / "Unpacked for QA"
+                    release.run("/usr/bin/ditto", "-x", "-k", archive, dest)
+                    script = dest / "macOS/Start-silent.command"
+                    self.assertTrue(os.access(script, os.X_OK))
+                    self.assertTrue(os.access(dest / binary.relative_to(args.builds), os.X_OK))
+                    self.assertIn('cd -- "$(/usr/bin/dirname "$0")"', script.read_text())
+                    self.assertIn('exec /usr/bin/open -n "./Next Station Japan.app" --args -noaudio -nsj-offline',
+                                  script.read_text())
+                    release.run("/bin/sh", "-n", script)  # Syntax only, never run the launcher.
+
+    def test_qa_launcher_rejects_substitutions_and_execute_permission_loss(self):
+        name, script, mode = release.qa_launcher("macOS")
+        path = self.root / "test.zip"
+        for entries in ([], [(name, script, 0o644)], [(name, script.replace(b"-noaudio", b"-noaudix"), mode)],
+                        [("macOS/Other.command", script, mode)],
+                        [(name, script, mode), ("macOS/extra.cmd", b"test", 0o644)]):
+            with zipfile.ZipFile(path, "w") as z:
+                for file, payload, permissions in entries:
+                    entry = zipfile.ZipInfo(file)
+                    entry.create_system = 3
+                    entry.external_attr = (stat.S_IFREG | permissions) << 16
+                    z.writestr(entry, payload)
+            with zipfile.ZipFile(path) as z, self.assertRaisesRegex(release.Invalid, "QA launcher"):
+                release.check_qa_launcher(z, "macOS")
+
+    def test_rehashing_an_archive_cannot_remove_the_offline_flag(self):
+        with self.commercial_fixture(demo=True) as (args, data):
+            args.command = "demo"
+            (data / "StreamingAssets/nsj-steam.txt").unlink()
+            release.stage(args)
+            path = args.out / release.archive_name("Windows", True)
+            with zipfile.ZipFile(path) as z:
+                contents = [(entry, z.read(entry)) for entry in z.infolist()]
+            with zipfile.ZipFile(path, "w") as z:
+                for entry, payload in contents:
+                    if entry.filename == "Windows/Start-silent.cmd":
+                        payload = payload.replace(b"-nsj-offline", b"")
+                    z.writestr(entry, payload)
+            digest = release.checksum(path)
+            manifest = args.out / "manifest.json"
+            metadata = json.loads(manifest.read_text())
+            metadata["archives"][path.name] = digest
+            manifest.write_text(json.dumps(metadata))
+            (args.out / "SHA256SUMS").write_text(f"{digest}  {path.name}\n")
+            with self.assertRaisesRegex(release.Invalid, "QA launcher"):
+                release.verify(args.out)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS ZIPs require ditto")
+    def test_commercial_mac_archives_remain_free_of_launchers(self):
+        folder = self.root / "content/macOS/Next Station Japan.app/Contents"
+        folder.mkdir(parents=True)
+        (folder / "Info.plist").write_bytes(b"fixture")
+        for demo, playtest in ((False, False), (True, False), (False, True)):
+            release.archive(self.root, "macOS", demo, playtest)
+            with zipfile.ZipFile(self.root / release.archive_name("macOS", demo, playtest)) as z:
+                self.assertFalse(any(p.endswith((".command", ".cmd")) for p in z.namelist()))
 
     def test_demo_staging_requires_offline_runtime_and_matching_guide(self):
         base = self.root / "Windows"

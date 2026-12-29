@@ -29,7 +29,9 @@ python3 -B Tools/steam_release.py local --builds "$NSJ_BUILD_ROOT" --out "$NSJ_B
 python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Packages"
 ```
 
-The local command expects the full game's loopback test switches. All packaging modes reject the separate network lab player, including a leftover `Shiosai.NetworkLab.dll` or registration in Unity's assembly list. Keep the lab in its own output root. All modes check the selected project version against the actual player data and require matching current guides and license files. Regenerate outdated players before staging. An existing package can still be checked against its own recorded contents with `verify`.
+The local command expects the full game's loopback test switches. All packaging modes reject the separate network lab player, including a leftover `Shiosai.NetworkLab.dll` or registration in Unity's assembly list. Keep the lab in its own output root. All modes check the selected project version against the actual player data and require matching current guides and license files. Regenerate outdated players before staging. Use `verify` to check an existing package against its recorded contents. Use the corresponding Git revision to verify older QA archives that predate the launchers.
+
+The local full game and offline demo ZIPs include a generated `Start-silent.command` on macOS or `Start-silent.cmd` on Windows. These launch the adjacent extracted game with `-noaudio -nsj-offline`. The scripts are added only to local ZIPs. They stay outside the signed app, content directories and Steam packages. Verification checks the script contents, relative path and permissions.
 
 ### Offline Ōtemachi demo
 

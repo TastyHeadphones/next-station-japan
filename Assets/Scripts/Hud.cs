@@ -144,7 +144,9 @@ namespace Shiosai
                 if(Row("time",L(Atmosphere.Hours[Hour]),x,y+64,!SharedClock))Hour=(Hour+1)%4;
                 if(Row("weather",L(Atmosphere.Skies[Weather]),x,y+128,!SharedClock))Weather=(Weather+1)%4;
                 if(Row("season",L(Atmosphere.Seasons[Season]),x,y+192,!SharedClock))Season=(Season+1)%4;
-                if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
+                if(Silent)SilentRow("volume",x,y+256);
+                else if(Row("volume",Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+256))
+                    VolumeLevel=(Mathf.RoundToInt(VolumeLevel*10)+1)%11*.1f;
                 if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
                 if(Row("myPassenger","",x,y+384)) Show(Page.Passenger);
                 Box(x+407,y+395,34,34,Palette[Coat],1,17);
@@ -156,6 +158,13 @@ namespace Shiosai
                     { Text.Choose(i); Save(); Show(Page.Options); }
             if(Page==Page.Together) LobbyHud(x,y);
             if(Page!=Page.Pause && Button(L("back"),x,y+519,492,53,false,"‹")) Back();
+        }
+
+        void SilentRow(string key,float x,float y)
+        {
+            Box(x,y,492,54,Navy,.92f,13);
+            Write(L(key),x+21,y,300,54,20,Fog,true);
+            Right(L("off"),x+329,y,142,54,18,Fog);
         }
 
         bool Row(string key,string value,float x,float y,bool enabled=true)

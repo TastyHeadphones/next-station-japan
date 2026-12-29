@@ -257,7 +257,7 @@ do
 done
 ```
 
-The 300 Edit Mode tests cover twelve complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. Thirteen Play Mode tests load the actual scene. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
+The 300 Edit Mode tests cover twelve complete transfer routes, wrong trains, interrupted walks, station directions, journal merging and both networks, including a ride from every Tokyo call in both directions, historical stop exclusions, loop closure, interchange names, the Ōtemachi walking circuit, both edges of every island there, the up escalator, stairways, door timing and font coverage. The 15 Play Mode tests include a launch flag check and scene tests. The silent launch test checks the sound preference, voice state and absence of audio sources through both worlds. They follow an occupied car over the Sōbu curve and check the short subway daylight interval. They also exercise the camera, seating, pause, both routes, transfers and the Shiosai ticket gates. Additional tests cover group schedules, privacy, the journal, the Tōzai underpass, graphics preview, passenger appearance and motion between network updates. Long rides use simulated time.
 
 In Unity choose **Shiosai → Build → macOS** or **Shiosai → Build → Windows x64**. The equivalent batch commands use [DesktopBuild.cs](Assets/Editor/DesktopBuild.cs).
 
@@ -270,6 +270,8 @@ mkdir -p Builds
 ```
 
 Outputs go to `Builds/macOS` and `Builds/Windows`. Set `NSJ_BUILD_ROOT` to a different parent folder to keep builds separate. For example, use `export NSJ_BUILD_ROOT="$PWD/Builds/Tokyo1980"` before the commands above. Pass the corresponding player path to `Tools/check_local.py --exe`. Preserve the sibling **Licenses** folder, player data and native plugins. Exclude Unity’s `*_BackUpThisFolder_ButDontShipItWithYourGame` directories, logs, editor preferences and development App ID files. The Builds directory is ignored by Git.
+
+For silent, offline play, extract the entire local test ZIP. Open **Start-silent.command** on Mac or **Start-silent.cmd** on Windows. Keep it beside the game. Both launchers set `-noaudio -nsj-offline`. The game skips audio sources and Steam voice, hides the talk shortcut and leaves your saved volume alone. Launching the application directly can play sound. Steam archives omit these scripts.
 
 Use [the deployment guide](Docs/SteamDeployment.md) to package desktop tests, the offline demo or a Steam candidate. The Windows and Mac builders have separate checks for the full game and the demo in both QA and Steam modes. The local development flags are absent from the demo and commercial builds. The demo disables Steam initialization.
 
@@ -301,7 +303,7 @@ The column order is `key|en|zh-Hans|ru|es-ES|pt-BR|de|fr|ja|pl|ko`. Text fits th
 
 The [Steam demo build](Docs/DemoDeployment.md) has its own app identity, separate saves and an offline-only feature set. For a group rehearsal use the [separate Steam Playtest](Docs/SteamPlaytest.md). Both friends need the same Playtest build. The [full game workflow](Docs/SteamDeployment.md) has its own app identity. Record real-account checks in the [offline scorecard](Tools/SteamReadiness.html) using its [guide](Docs/SteamReadiness.md).
 
-Version 0.4.8 passed 300 Edit Mode and 13 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
+Version 0.4.8 passed 300 Edit Mode and 15 Play Mode tests in Unity 6000.7.0f1. Windows x64 and Apple silicon builds were created locally. macOS builds use ad hoc signing. Unity Localization warns that it cannot update an Xcode project when building an app bundle directly. The in-game language tables load independently. Windows execution and target hardware performance remain unverified.
 
 A Mac loopback test connected a host and 15 guests in Tokyo, then separately on Shiosai. Each client displayed 15 remote avatars. Each full room refused the extra guest, then admitted that same guest after a departure. Neither run logged an invalid KCP send. The local lab also exercised host changes. Real Steam identity checks, lobby election, internet performance, voice and Cloud remain unverified. See [the release checklist](Docs/Launch.md) for remaining work.
 

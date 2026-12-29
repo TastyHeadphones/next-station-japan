@@ -35,7 +35,7 @@ namespace Shiosai
         void SendConsent()
         {
             if(!online || !NetworkClient.isConnected)return;
-            NetworkClient.Send(new VoiceConsent{enabled=voiceEnabled});
+            NetworkClient.Send(new VoiceConsent{enabled=!Silent && voiceEnabled});
             NetworkClient.Send(new TextConsent{enabled=textEnabled});
         }
 
@@ -84,7 +84,8 @@ namespace Shiosai
 
         void SafetyPanel(float x,float y)
         {
-            if(Button(L("voice")+"    "+L(voiceEnabled?"on":"off"),x,y,492,53,false,""))
+            if(Silent)SilentRow("voice",x,y);
+            else if(Button(L("voice")+"    "+L(voiceEnabled?"on":"off"),x,y,492,53,false,""))
             {
                 voiceEnabled=!voiceEnabled;
                 if(!voiceEnabled)
@@ -100,7 +101,7 @@ namespace Shiosai
                 SendConsent();
             }
             Write(L("relayInfo"),x,y+126,492,36,16,Fog);
-            Write("V    "+L("talk")+"   /   12 m",x,y+160,492,36,17,Mint);
+            if(!Silent)Write("V    "+L("talk")+"   /   12 m",x,y+160,492,36,17,Mint);
             Write(L("blocks")+"     "+blockedUsers.Count,x,y+217,344,40,21,Paper,true);
             int pages=Mathf.Max(1,(blockedUsers.Count+3)/4);
             blockPage=Mathf.Min(blockPage,pages-1);

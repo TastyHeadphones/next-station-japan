@@ -1,0 +1,100 @@
+"""Check native Mac window confirmation, rollback and saved settings in a temporary player."""
+import argparse
+import os
+from pathlib import Path
+import plistlib
+import re
+import subprocess
+import sys
+import tempfile
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+IDENTITY = 'jp.shiosai.windowtrial'
+
+
+def configure(work):
+    # Build with a clean preference domain, offline networking and a disabled mixer.
+    # The probe has its own Unity Library and save path.
+    for folder in ('Assets', 'Docs', 'Licenses', 'Packages', 'ProjectSettings'):
+        shutil.copytree(ROOT / folder, work / folder, ignore=shutil.ignore_patterns('.DS_Store'))
+    shutil.copyfile(ROOT / 'Tools/WindowProbe.cs', work / 'Assets/Scripts/WindowProbe.cs')
+    for filename, fields in (
+        ('ProjectSettings', {'  productName': 'NSJ Window Probe', '  companyName': 'NSJ Tests',
+                             '    Standalone': IDENTITY}),
+        ('AudioManager', {'  m_DisableAudio': '1', '  m_Volume': '0'})
+    ):
+        path = work / 'ProjectSettings' / (filename + '.asset')
+        text = path.read_text()
+        for key, value in fields.items():
+            pattern = '^' + re.escape(key) + ': ' + (re.escape('jp.shiosai.nextstation') if value == IDENTITY else '.*') + '$'
+            text, count = re.subn(pattern, key + ': ' + value, text, flags=re.M)
+            if count != 1:
+                raise RuntimeError(f'Unexpected {key} setting')
+        path.write_text(text)
+
+
+def build(work, unity):
+    log = work / 'editor.log'
+    result = subprocess.run([unity, '-batchmode', '-noaudio', '-nsj-offline', '-quit',
+                             '-projectPath', work, '-buildTarget', 'StandaloneOSX',
+                             '-executeMethod', 'Shiosai.Editor.DesktopBuild.Mac', '-logFile', log],
+                            env=dict(os.environ, NSJ_BUILD_ROOT=str(work / 'Builds')))
+    if result.returncode:
+        lines = log.read_text(errors='replace').splitlines()
+        for line in lines:
+            if 'error' in line.lower():
+                print(line[:220], file=sys.stderr)
+        raise RuntimeError('Unity build failed')
+    app = work / 'Builds/macOS/Next Station Japan.app'
+    info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    if info.get('CFBundleIdentifier') != IDENTITY:
+        raise RuntimeError('Wrong preference domain')
+    return app
+
+
+def check(app, log, options, expected):
+    # Launch hidden, without foreground activation. Batch mode disables display changes.
+    subprocess.run(['/usr/bin/open', '-g', '-j', '-n', '-W', app, '--args',
+                    '-noaudio', '-nsj-offline', '-nsj-window-test', '-logFile', log, *options],
+                   timeout=65, check=True)
+    lines = log.read_text(errors='replace').splitlines()
+    records = [line for line in lines if line.startswith('[WindowTest]')]
+    for line in records:
+        print(line, flush=True)
+    if any('Exception:' in line or 'Shader error:' in line or 'AudioClip.SetData failed' in line
+           for line in lines) or not records or expected not in records[-1]:
+        raise RuntimeError('Native player did not complete ' + expected)
+    return records
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--unity', type=Path, help='Path to the Unity Editor executable')
+    parser.add_argument('--report', type=Path, help='New text file for verified observations')
+    args = parser.parse_args()
+    if sys.platform != 'darwin':
+        parser.error('Run in a Mac desktop session')
+    if args.report and args.report.exists():
+        parser.error('Choose a fresh report path')
+    version = (ROOT / 'ProjectSettings/ProjectVersion.txt').read_text().splitlines()[0].split()[-1]
+    unity = args.unity or Path('/Applications/Unity/Hub/Editor') / version / 'Unity.app/Contents/MacOS/Unity'
+    if not unity.is_file():
+        parser.error('Pass --unity with a valid Unity executable')
+    with tempfile.TemporaryDirectory(prefix='nsj-window-') as folder:
+        work = Path(folder)
+        configure(work)
+        app = build(work, unity)
+        records = check(app, work / 'window.log', ['-screen-fullscreen', '0', '-screen-width', '1280',
+                        '-screen-height', '720'], 'PASS-Confirm')
+        restart = ['-nsj-restart'] + (['-nsj-70'] if 'fov=70 ' in records[-1] else [])
+        records += check(app, work / 'restart.log', restart, 'PASS-Restart')
+        if args.report:
+            with args.report.open('x', encoding='utf-8') as report:
+                report.write('Mac window test in a temporary offline player with sound disabled.\n')
+                report.write('Windowed mode only. Native dimensions reported by Unity.\n')
+                report.write('\n'.join(records) + '\n')
+
+
+if __name__ == '__main__':
+    main()

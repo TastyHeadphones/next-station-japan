@@ -25,8 +25,8 @@ Times are cumulative seconds from process launch through the observation. Versio
 
 | Version | Mode | 16 steady | 17th refused | 15 remaining | 16 restored | Summed RSS at steady / overflow / restored (MiB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 0.4.8 | Tokyo at Ōtemachi | 20.8 | 32.3 | 35.9 | 46.6 | 1007 / 932 / 1174 |
-| 0.4.8 | Shiosai | 17.8 | 29.2 | 32.7 | 43.3 | 1031 / 646 / 631 |
+| 0.4.8 | Tokyo at Ōtemachi | 18.2 | 29.5 | 32.8 | 43.3 | 2351 / 2123 / 1351 |
+| 0.4.8 | Shiosai | 17.6 | 28.7 | 32.0 | 42.3 | 2643 / 2945 / 1845 |
 | 0.4.7 | Tokyo at Ōtemachi | 18.5 | 29.8 | 33.0 | 43.2 | 2148 / 1452 / 1568 |
 | 0.4.7 | Shiosai | 17.1 | 28.2 | 31.5 | 42.2 | 2651 / 2245 / 2045 |
 | 0.4.6 | Tokyo at Ōtemachi | 13.8 | 22.1 | 27.5 | 35.8 | 2108 / 1338 / 1558 |
@@ -42,7 +42,7 @@ The packaged `Shiosai.dll` SHA-256 values identify the gameplay assemblies for t
 
 | Version | Build directory | SHA-256 |
 | --- | --- | --- |
-| 0.4.8 | `Builds/CarriageTest` | `87199326e85f3d2581579c8809e97d70d0f4cda62d650771c0adc23168d9d9ef` |
+| 0.4.8 | `Builds/CarriageTest` | `f2008aadfd66f625cbdd7a1a86cf300a49a52c98d8c926f05004a9ba6ec7b603` |
 | 0.4.7 | `Builds/GroupTest47` | `0d90dc6ca65c8c82f3dce68504399874379f863d79b8d6b96119a73908ed4d9c` |
 | 0.4.6 | `Builds/RiverTest` | `4028d5fc585de3bdea0ca66f3c7932f4cd0d7479622ff224245b31841d0d3796` |
 | 0.4.5 | `Builds/PassengerTest` | `ae797457f9fd6c7dce7c6635861cdecf54a44139fb80f308122d54b1a9ff424f` |

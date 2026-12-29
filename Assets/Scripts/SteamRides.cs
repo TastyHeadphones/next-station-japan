@@ -44,7 +44,6 @@ namespace Shiosai
         SteamLobbyLog steamLog;
         string status;
         double invitationUntil,checkOwnerAt;
-        string[] arguments;
         bool attempt=>room.Pending;
         public bool Online=>online;
         public bool RecoveringSession=>joinedOnce;
@@ -67,7 +66,6 @@ namespace Shiosai
 
         partial void InitNetwork()
         {
-            arguments=Environment.GetCommandLineArgs();
 #if NSJ_STEAM_PLAYTEST
 #if !NSJ_STEAM_RELEASE || NSJ_OTEMACHI_DEMO || NSJ_NETWORK_LAB
 #error Steam Playtest requires the isolated multiplayer release target.

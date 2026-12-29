@@ -163,8 +163,11 @@ namespace Shiosai
                 rig.transform.SetPositionAndRotation(eye,q);
             }
             sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock);
-            AudioListener.volume=VolumeLevel;
-            sound.City(Trip,city.BelowGround,sky.Weather,moving,step,!title&&Page==Page.Ride);
+            if(!Silent)
+            {
+                AudioListener.volume=VolumeLevel;
+                sound.City(Trip,city.BelowGround,sky.Weather,moving,step,!title&&Page==Page.Ride);
+            }
         }
 
         void LateUpdate()
