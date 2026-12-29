@@ -21,7 +21,7 @@ namespace Mirror.FizzySteam
         // changes for all sockets, including those from a previous hosting role.
         bool Live => !stopped && transport.IsCurrent(this);
 
-        private NextClient(FizzySteamworks transport)
+        protected NextClient(FizzySteamworks transport)
         {
             this.transport = transport;
             deadline = Time.realtimeSinceStartupAsDouble + Math.Max(1, transport.Timeout);
@@ -89,7 +89,7 @@ namespace Mirror.FizzySteam
             try
             {
                 if (closing != HSteamNetConnection.Invalid)
-                    SteamNetworkingSockets.CloseConnection(closing, 0, "Disconnected", false);
+                    CloseSocket(closing);
             }
             finally
             {
@@ -140,7 +140,7 @@ namespace Mirror.FizzySteam
                 Disconnect();
                 return;
             }
-            if (result == EResult.k_EResultNoConnection || result == EResult.k_EResultInvalidParam)
+            if (MustDisconnect(result, channelId))
                 Disconnect();
         }
 

@@ -25,7 +25,7 @@ namespace Mirror.FizzySteam
 
         bool Live => listener != HSteamListenSocket.Invalid && transport.IsCurrent(this);
 
-        private NextServer(FizzySteamworks transport, int maxConnections)
+        protected NextServer(FizzySteamworks transport, int maxConnections)
         {
             this.transport = transport;
             this.maxConnections = maxConnections;
@@ -106,7 +106,7 @@ namespace Mirror.FizzySteam
             users.Remove(connectionId);
             try
             {
-                Sockets.CloseConnection(socket, 0, "Disconnected", false);
+                CloseSocket(socket);
             }
             finally
             {
@@ -152,7 +152,7 @@ namespace Mirror.FizzySteam
                 Disconnect(connectionId);
                 return;
             }
-            if (result == EResult.k_EResultNoConnection || result == EResult.k_EResultInvalidParam)
+            if (MustDisconnect(result, channelId))
                 Disconnect(connectionId);
         }
 

@@ -1,6 +1,6 @@
 # Can a first-time passenger find Hibiya?
 
-Open [Finding Hibiya](../Tools/Wayfinding.html) with [Wayfinding.js](../Tools/Wayfinding.js) and [PlaytestModel.js](../Tools/PlaytestModel.js) in the same folder. The 0.7.0 worksheet runs offline and starts empty. Keep the observer screen private. It cannot inspect the game, check permission, record players or verify the build.
+Open [Finding Hibiya](../Tools/Wayfinding.html) with [Wayfinding.js](../Tools/Wayfinding.js) and [PlaytestModel.js](../Tools/PlaytestModel.js) in the same folder. The worksheet runs offline and starts empty. Keep the observer screen private. It cannot inspect the game, check permission, record players or verify the build.
 
 The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) raised a specific question. When the other train has open doors, do passengers board it, hesitate or correctly wait for track 5? Both reviewers could read the route in stills. Neither observed a first journey.
 
@@ -52,6 +52,15 @@ The [0.6.8 reviews](Commercial.md#the-walk-to-chiyoda-in-068) raised this questi
 Leave each uncertain field **Unknown** independently, including the departure if neither rides. A solo departure or opposite trains counts once as a split. Opposite trains also counts once as a wrong boarding. The worksheet combines these with any matching manual marks. A remark alone leaves the error-free result unchanged.
 
 Read each confirmed count against **all assigned pairs** and check its unknown count. A dash means no observations. The two counts can refer to different pairs. They cannot establish why anyone split or whether a cue caused an improvement.
+
+### Does the preview help after one stamp?
+
+Use a separate group for this observation in 0.7.1. Keep the preview and the private test out of the solo price study until that participant’s answers are locked. If a participant opens the preview during the price study, record the exposure before reviewing results. Keep those responses separate from the original unexposed sample.
+
+1. Start with empty demo journals. Count starts and completed transfers. Give each finisher two minutes to choose what to do after the stamp. Avoid pointing to **K** or **P**. Tally returns to the ticket book, unprompted preview opens, pages seen and next actions. Use **all finishers** as the denominator for preview opens, including people who leave immediately.
+2. Ask “What could you play today? What would you get if you bought it? What would you do next?” Write down the first answer before any prompts. Record separately whether the player understood the photo-only status of ticket 11, that the full game includes the eight free tickets and whether they spontaneously mentioned a private ride with a friend. Check for expectations of a free guest pass, live store or exact historical timetables.
+3. For non-openers, offer the preview after collecting the answer. Keep these observations in a separate column. Use anonymous counts only. A second exposure is useful for legibility, never spontaneous discovery.
+4. In an exploratory group of 30 finishers, revisit placement if fewer than five open it independently. Rework the explanation if fewer than half can name a paid-only experience unaided. If most people can explain the difference and still prefer another free trip, investigate the offer before spending more. Record the sample size and quote no conversion or income estimate from this exercise.
 
 ## Solo price study
 

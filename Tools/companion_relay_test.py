@@ -84,6 +84,61 @@ def udp():
 
 
 class RelayTests(unittest.TestCase):
+    def test_interruption_drops_pending_and_new_packets_then_requires_both_directions(self):
+        r = net.CompanionRelay(28441)
+        with self.assertRaises(RuntimeError):
+            r.interrupt()
+        r._socket = Mock()
+        r._socket.sendto.side_effect = lambda data, address: len(data)
+        with patch.object(net.time, "monotonic_ns", return_value=20_000_000) as clock:
+            def send_both(packet):
+                for port in (28443, 28441):
+                    r._receive(packet, (net.LOOPBACK, port))
+            send_both(b"stale")
+            self.assertEqual(len(r.schedule.pending), 2)
+            r.interrupt()
+            with self.assertRaises(RuntimeError):
+                r.interrupt()
+            self.assertFalse(r.schedule.pending)
+            clock.return_value += net.GAP_MS * net.NS_PER_MS - 1
+            send_both(b"lost")
+            self.assertFalse(r.schedule.pending)
+            with self.assertRaises(RuntimeError):
+                r.verify_interruption()
+            clock.return_value += 1
+            send_both(b"resumed")
+            r.schedule.dispatch(clock.return_value + 200_000_000, r._send)
+            r.verify_interruption()
+            self.assertEqual([a.args[0] for a in r._socket.sendto.call_args_list], [b"resumed"] * 2)
+            self.assertEqual(r.summary()["gapDrops"], {net.GUEST: 2, net.HOST: 2})
+            for direction in (net.GUEST, net.HOST):
+                self.assertEqual(r.summary()[direction]["pendingAtStop"], 0)
+
+    def test_gap_requires_verified_hold_expiry_and_recovery_on_both_players(self):
+        phases = [("pair.doors", ""), ("gap.signal", "held"), ("gap.absent", "hidden"),
+                  ("gap.resumed", "ready"), ("pair.aboard", "")]
+        steps = {role + "." + phase: {"seconds": i, "value": text}
+                 for role in ("guest", "host") for i, (phase, text) in enumerate(phases)}
+        journey.verify_gap(steps)
+        for key in ("guest.gap.signal", "host.gap.absent", "guest.gap.resumed"):
+            broken = dict(steps)
+            broken.pop(key)
+            with self.assertRaisesRegex(RuntimeError, "signal observation"):
+                journey.verify_gap(broken)
+        steps["host.gap.absent"]["seconds"] = 3
+        with self.assertRaisesRegex(RuntimeError, "signal observation"):
+            journey.verify_gap(steps)
+
+    def test_gap_never_activates_on_a_different_lab(self):
+        for options in ([], ["--case", "platform"], ["--case", "sample"],
+                        ["--case", "companion", "--complete", "--captures", "unused"]):
+            with patch.object(sys, "argv", ["journey", "--exe", "unused", "--gap", *options]), \
+                    patch.object(journey.subprocess, "Popen") as launch, redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    journey.main()
+                self.assertEqual(error.exception.code, 2)
+                launch.assert_not_called()
+
     def test_pinned_guest_and_host_only(self):
         with udp() as host, closing(net.CompanionRelay(host.getsockname()[1])) as relay:
             relay.open()

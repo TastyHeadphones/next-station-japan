@@ -55,7 +55,13 @@ namespace Shiosai
             p.Voice?.Dispose();
             p.Voice=null;
             lines.Clear();
-            if(block && p.Model!=null)p.Model.Body.gameObject.SetActive(false);
+            if(!block)return;
+            // Reopening visibility requires a new snapshot. Keep the last
+            // sequence so a duplicate cannot revive the old location.
+            p.SeenAt=float.NegativeInfinity;
+            p.Visible=false;
+            p.Motion.Clear();
+            if(p.Model!=null)p.Model.Body.gameObject.SetActive(false);
         }
 
         public bool SetMuted(int id,bool mute)
@@ -77,8 +83,8 @@ namespace Shiosai
 
         public bool MeetPeer(int id)
         {
-            if(!online || !InTokyo || !peers.TryGetValue(id,out var p) || !p.Seen || p.Blocked ||
-                Time.unscaledTime-p.SeenAt>=4 || !TokyoPresence.Valid(Network1980,p.Pose,RailTime))return false;
+            if(!online || !InTokyo || !peers.TryGetValue(id,out var p) || p.Blocked ||
+                !CompanionFresh(p) || !TokyoPresence.Valid(Network1980,p.Pose,RailTime))return false;
             MeetPassenger(p.Pose);
             return true;
         }

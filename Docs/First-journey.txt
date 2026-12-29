@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.7.0
+Next Station Japan   /   Tokyo, October 1980   /   0.7.1
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -21,6 +21,11 @@ In both modes, the train countdown stays hidden during a guided walk
 until you reach the correct platform edge for your train.
 The ×10 next to the time of day applies to the station clock.
 Countdowns use real seconds. You can take the next train on this ticket.
+
+If you see Companion signal lost, wait by the door for the arrow
+to return or choose Board on your own. Your friend may miss the train.
+Check your own destination before getting off. If you disconnect,
+pair again after rejoining. Voice stays off until you enable it.
 
 One stop with a paper ticket
 

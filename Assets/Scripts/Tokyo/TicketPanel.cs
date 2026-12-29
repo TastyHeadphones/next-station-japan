@@ -8,7 +8,16 @@ namespace Shiosai
     {
         public TransferRun CurrentTicket {get;private set;}
         public bool TicketActive=>CurrentTicket!=null && CurrentTicket.Phase is not (Complete or Interrupted);
-        public PlatformCue TicketPlatform=>TicketActive?CurrentTicket.PlatformInstruction(Connection):PlatformCue.None;
+        public PlatformCue TicketPlatform
+        {
+            get
+            {
+                if(!TicketActive)return PlatformCue.None;
+                var cue=CurrentTicket.PlatformInstruction(Connection);
+                return cue is PlatformCue.Board or PlatformCue.Approach && MissingBoardingSignal?
+                    PlatformCue.Hold:cue;
+            }
+        }
         int chosenTicket;
         Page ticketBack;
         bool confirmTrip;
@@ -16,7 +25,7 @@ namespace Shiosai
 
         // The group shares a route number only. No stamps or profile data go
         // over the wire and each passenger must make their own journey.
-        bool Offering(Peer p)=>p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 &&
+        bool Offering(Peer p)=>!p.Blocked && CompanionFresh(p) &&
             p.Pose.ticket>0 && p.Pose.ticket<=journal.Tickets.Length;
         public int HostTicket=>online && InTokyo && peers.TryGetValue(0,out var host) &&
             Offering(host)?host.Pose.ticket:0;
@@ -83,6 +92,8 @@ namespace Shiosai
         void TicketKeys()
         {
             if(Press(Key.K)){Back();return;}
+            if(Journey11Page!=0){Journey11Keys();return;}
+            if(Press(Key.P) && CanPreviewJourney11){PreviewJourney11();return;}
             if(Press(Key.Enter)){UseTicket();return;}
             if(confirmTrip)return;
             int n=journal.Tickets.Length;
@@ -94,6 +105,7 @@ namespace Shiosai
 
         void TicketPanel()
         {
+            if(Journey11Page!=0){Journey11Card();return;}
             const int tan=0xe2d5b8,ink=0x303333;
             Box(0,0,width,height,Charcoal,.77f);
             float a=(width-1056)*.5f,b=(height-688)*.5f;
@@ -169,6 +181,8 @@ namespace Shiosai
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
             Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
             if(TicketButton(L(confirmTrip?"cancel":"back"),a,b+617,228,58,false,"‹"))Back();
+            if(CanPreviewJourney11 && TicketButton(L("journeyPreview"),a+244,b+617,362,58,false,"P"))
+                PreviewJourney11();
             if(current && TicketButton(L("ticketDrop"),a+244,b+617,362,58,false,""))
             {
                 ClearTicket();
@@ -202,7 +216,7 @@ namespace Shiosai
                 L(door switch
                 {
                     PlatformCue.Board=>"board", PlatformCue.Approach=>"pairDoor",
-                    PlatformCue.Hold=>LetTrainPass?"pairPass":"pairHold",
+                    PlatformCue.Hold=>HoldMessage,
                     PlatformCue.Opening=>"doorsSoon", PlatformCue.Closing=>"closing",
                     PlatformCue.Departing=>"trainLeaving", PlatformCue.Arriving=>"trainComing",
                     _=>"wait"
@@ -244,6 +258,7 @@ namespace Shiosai
                     target=" /   "+TrackText(number);
                     detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+Route(l)+"   →   "+Towards(l,0,run.NextDirection);
                 }
+                else if(door==PlatformCue.Hold)detail=TrackText(number)+"   /   "+detail;
                 else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
             }
             float x=width*.5f-245;

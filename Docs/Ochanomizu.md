@@ -25,6 +25,16 @@ The two island platforms each serve one direction. For a same-direction change, 
 
 Choose **Transfer tickets** before starting a stamp journey. Alight at both the interchange and the printed destination. The tracks follow the [documented platform directions](https://stationjr.nengu.jp/JR_higashinihon/st0025.html). JC, JB and M are guide abbreviations. The [October 1980 network](Tokyo1980.md) uses fictional company names and modified trains.
 
+## Preview ticket 11 in the demo
+
+Complete any of the eight transfer tickets in the offline demo to earn your first transfer stamp. Open **Transfer tickets** with **K**, then choose **Full game preview** or press **P**. If you have a transfer or a paper ticket in progress, finish that journey first.
+
+The three pictures follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda. Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. **Back** or **Esc** returns to the same ticket selection. The album leaves your journal unchanged. It grants no trial, extra rides or stamps. Ticket 11 is playable in the full game. The footer describes the full edition. Its 16 transfer tickets include the eight in the demo. The 29 [services](Tokyo1980.md) use compressed journeys. The photos show solo travel. Multiplayer needs separate Steam verification.
+
+![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
+
+The [three stills](../Assets/Resources/Journey11) came from the offline Mac player in 0.7.0. The screenshot above shows the 0.7.1 demo displaying the middle still. The [Mac preview check](../Tools/check_journey11.py) passed all 31 views at 1920 × 1080, covering the English ticket selector and three pages in each of ten languages.
+
 ## Reading the photographs
 
 The strongest evidence for the station itself comes from a [February 1973 photographic series](https://dagashi.wpx.jp/rail/rail44.html). Compare the [river-side rapid track](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu01.jpg), [red train against the arch](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu03.jpg) and [enclosed stair and footbridge](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu04.jpg). The views of the [platform roofs](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu05.jpg) and [street behind them](https://dagashi.wpx.jp/rail/railpic/0081m0045ochanomizu06.jpg) informed the narrow building fronts, rooftop lettering and aerials. The 1983 office headquarters and 2013 redevelopment are absent.

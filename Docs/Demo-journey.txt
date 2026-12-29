@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.0
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.7.1
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -26,6 +26,12 @@ In both modes, the train countdown stays hidden during a guided walk
 until you reach the correct platform edge for your train.
 The ×10 next to the time of day applies to the station clock.
 Countdowns use real seconds. You can take the next train on this ticket.
+
+After your first transfer stamp, open the ticket book with K and select
+Full game preview. Press P or use the button. Turn the pages with the
+arrow keys or shoulder buttons. Back returns to the same eight tickets.
+The three pictures show a journey in the full game. Viewing them leaves
+your stamp collection unchanged.
 
 One stop with a paper ticket
 

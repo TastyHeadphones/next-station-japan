@@ -12,6 +12,7 @@ HOST = "hostToGuest"
 DELAY_MS = 70
 JITTER_MS = 20
 DROP_PERIOD = 25
+GAP_MS = 5400
 DROP_AT = {GUEST: 22, HOST: 15}
 MAX_DATAGRAM = 2048  # KCP's UDP MTU is smaller. Do not truncate larger datagrams.
 MAX_PENDING = 256
@@ -91,6 +92,9 @@ class CompanionRelay:
         self.guest_port = None
         self.ignored = 0
         self.schedule = PacketSchedule()
+        self.gap_start = None
+        self.gap_drops = {GUEST: 0, HOST: 0}
+        self.resumed = set()
         self._socket = None
 
     def open(self):
@@ -115,6 +119,16 @@ class CompanionRelay:
             self._socket = None
         self.schedule.pending.clear()
 
+    def interrupt(self):
+        """One loss burst. Do not release old queued movement when it ends."""
+        if self.gap_start is not None or self.guest_port is None or self._socket is None:
+            raise RuntimeError("Expected a live companion relay with no prior interruption")
+        self.gap_start = time.monotonic_ns()
+        for _, _, direction, _, _ in self.schedule.pending:
+            self.schedule.lanes[direction].dropped += 1
+            self.gap_drops[direction] += 1
+        self.schedule.pending.clear()
+
     def _receive(self, packet, sender):
         address, port = sender
         if address != LOOPBACK or port < 1024 or port == self.port:
@@ -132,12 +146,21 @@ class CompanionRelay:
                 self.ignored += 1
                 return
             direction = GUEST
-        self.schedule.enqueue(direction, packet, time.monotonic_ns())
+        now = time.monotonic_ns()
+        if self.gap_start is not None and now - self.gap_start < GAP_MS * NS_PER_MS:
+            lane = self.schedule.lanes[direction]
+            lane.received += 1
+            lane.dropped += 1
+            self.gap_drops[direction] += 1
+            return
+        self.schedule.enqueue(direction, packet, now)
 
     def _send(self, direction, payload):
         port = self.host_port if direction == GUEST else self.guest_port
         if self._socket.sendto(payload, (LOOPBACK, port)) != len(payload):
             raise RuntimeError("Incomplete KCP relay datagram")
+        if self.gap_start is not None:
+            self.resumed.add(direction)
 
     def pump(self, seconds):
         # Replace the harness's polling sleep. No worker can outlive the test.
@@ -158,6 +181,10 @@ class CompanionRelay:
                     continue
                 self._receive(packet, sender)
 
+    def verify_interruption(self):
+        if self.gap_start is None or not all(self.gap_drops.values()) or self.resumed != {GUEST, HOST}:
+            raise RuntimeError("Expected loss and subsequent delivery in both directions")
+
     def verify(self):
         for direction, lane in self.schedule.lanes.items():
             if not lane.forwarded or not lane.dropped or lane.min_ns == lane.max_ns:
@@ -165,7 +192,10 @@ class CompanionRelay:
 
     def summary(self):
         return {
-            "profile": "companion-v1", "address": LOOPBACK, "hostPort": self.host_port,
+            "profile": "companion-v1" if self.gap_start is None else "boarding-gap-v1",
+            **({} if self.gap_start is None else {
+                "gapMs": GAP_MS, "gapDrops": dict(self.gap_drops), "resumed": sorted(self.resumed)}),
+            "address": LOOPBACK, "hostPort": self.host_port,
             "relayPort": self.port, "guestSourcePort": self.guest_port,
             "oneWayDelayMs": DELAY_MS, "jitterMs": JITTER_MS, "dropEvery": DROP_PERIOD,
             "firstDrop": dict(DROP_AT), "maxQueued": MAX_PENDING, "peakQueued": self.schedule.peak,

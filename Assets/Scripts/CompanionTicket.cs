@@ -122,7 +122,10 @@ namespace Shiosai
             int n=CompanionTicket;
             bool current=n>0 && TicketActive && CurrentTicket.Ticket.Ordinal==n;
             var t=n>0?journal.Tickets[n-1]:null;
-            if(t==null)Explanation(L("pairHint"),x+10,y+277,576,78,Fog);
+            if(t==null)
+            {
+                if(!CompanionSignalLost)Explanation(L("pairHint"),x+10,y+277,576,78,Fog);
+            }
             else
             {
                 Box(x,y+285,6,53,t.First.Colour);
@@ -152,10 +155,14 @@ namespace Shiosai
             {
                 // A changed ticket may be inspected, never substituted into
                 // an existing confirmation. A new partner must start over.
-                int n=v.Rider==Partner && v.Token==companion.Token?CompanionTicket:0;
-                bool revised=n>0 && n!=v.Ticket.Ordinal && (!TicketActive || CurrentTicket.Ticket.Ordinal!=n);
+                bool same=v.Rider==Partner && v.Token==companion.Token;
+                int n=same?CompanionTicket:0;
+                // After an outage, even an unchanged ticket requires a new
+                // inspection and confirmation. Never revive the old preview.
+                bool revised=n>0 && (!TicketActive || CurrentTicket.Ticket.Ordinal!=n);
                 Center("No.  "+Serial(v.Ticket.Ordinal),x,y+125,596,60,34,Linen);
-                Explanation(L("pairChanged"),x+20,y+190,556,85,Brass);
+                Explanation(L(same && CompanionSignalLost?"pairSignal":
+                    revised && n==v.Ticket.Ordinal?"pairView":"pairChanged"),x+20,y+190,556,85,Brass);
                 if(revised)
                 {
                     Center(v.Rider.Info.name+"   /   "+CompanionLocation(v.Rider),x+4,y+325,588,46,20,Mint);

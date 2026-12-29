@@ -124,7 +124,10 @@ def main():
     parser.add_argument("--report", type=Path, help="New JSON report with state observations and image checksums")
     parser.add_argument("--missed", action="store_true", help="Take consecutive locals and meet on track 4")
     parser.add_argument("--sample", action="store_true", help="Rehearse ticket 02 through Hibiya in a private pair")
+    parser.add_argument("--gap", action="store_true", help="Verify stalled and recovered boarding guidance")
     args = parser.parse_args()
+    if args.gap and (args.sample or args.complete or args.missed):
+        parser.error("Use --gap on the standard two-player trip")
     if args.sample and (args.complete or args.missed):
         parser.error("Choose either the Ōtemachi sample or the full-game companion journey")
     if args.missed:
@@ -155,6 +158,8 @@ def main():
         exe = build(work, unity)
         command = [sys.executable, "-B", root / "Tools/check_journey.py", "--case", "sample" if args.sample else "companion",
                    "--exe", exe, "--port", str(args.port), "--captures", args.captures or work / "Captures"]
+        if args.gap:
+            command.append("--gap")
         if args.complete:
             command.append("--complete")
         if args.missed:

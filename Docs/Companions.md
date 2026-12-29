@@ -4,7 +4,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.7.0
+## A first trip for two in 0.7.1
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing.
 
@@ -18,13 +18,27 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 
 ### Find each other
 
-1. Both players need text chat enabled in **Chat & privacy**. Voice can stay off. Press **P** or click the **right stick** while playing, or choose **Travel together → Travel companion**. Select your friend, check their name and location, then choose **Invite**.
+1. Both players need text chat enabled in **Chat & privacy**. Voice can stay off. Press **P** or click the **right stick** while playing, or choose **Travel together → Travel companion**. Select your friend, check their name and location, then choose **Invite**. In **Private trip for two**, **1 / 1** in this panel means you can invite one other person. The room count includes you both.
 2. Your friend has 30 seconds to open the same panel and choose **Accept invitation** or **Decline**. You can cancel while waiting. After a decline, give them time to decide whether to invite you back.
-3. Choose **Return to game** in Tokyo or **Continue** on Shiosai. The dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is a straight line. If you see **Above you** or **Below you**, follow signs to a staircase or bridge. When you’re on separate trains, look for the station or journey under their name. After four seconds without a fresh position, the marker gives way to **Waiting for an update**.
+3. Choose **Return to game** in Tokyo or **Continue** on Shiosai. The dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is a straight line. If you see **Above you** or **Below you**, follow signs to a staircase or bridge. When you’re on separate trains, look for the station or journey under their name. If the marker changes to **Companion signal lost**, [check the signal before boarding](#when-the-signal-pauses).
 4. Stand at the same open door. Wave with **G** or the left bumper. Each person boards with **E** or the bottom face button. On the same Tokyo ticket, look for **On the same train**. If you miss it, follow the [meeting instructions](#if-one-of-you-misses-the-train). Use **Q** or the right bumper for quick chat.
 5. Either person can choose **Travel companion → Stop sharing** at any time. Both markers disappear. Your train, seat, ticket and earned stamps stay with you.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
+
+### When the signal pauses
+
+**Companion signal lost** means the game is waiting for your companion’s first position or has gone **1.5 seconds** without a fresh one. If you want to travel together, wait by the door. The train keeps running. The arrow, distance, shared ticket offer, meeting shortcut and your companion’s arrival estimate disappear. A nearby passenger can still be visible until **four seconds** after the last update. Their last position can be out of date.
+
+![At Suidōbashi the ticket and Ren’s panel say Companion signal lost. The train departs in 27 seconds.](BoardingSignal.png)
+
+On the same ticket, look for **Board on your own** at the open door. Press **E** or **A** to take the train independently. You stay paired, but your friend might miss this service. To wait, leave the key alone. The choice appears at the start of either leg. If you’re already inside, it also hides the suggestion to step back out there. You can still use the door. Follow your own ticket for scheduled exits and the dotted route through Ōtemachi. If you chose different tickets, your own boarding instructions continue.
+
+When a fresh position arrives and you’re still paired, the guidance returns automatically. Here the same local has **23 seconds** left. Both passengers can see **Both on the platform** and board separately. If the doors have shut, [agree where to meet](#if-one-of-you-misses-the-train). If you were reviewing a shared ticket, choose **View ticket** again before confirming it.
+
+![The same train at Suidōbashi. The arrow returns, Ren is one metre away and the Board train prompt is back.](BoardingResumed.png)
+
+**Reconnecting to the group…** means the connection ended. The game can try twice to rejoin your Steam group. If it times out, continue the trip offline. After reconnecting or changing hosts, [pair again](#consent-and-privacy). The four-second avatar timeout alone never ends a pairing.
 
 ### Change at Ōtemachi on ticket 02
 
@@ -67,7 +81,7 @@ For **ticket 11**, use the standard Tokyo game or standard Playtest. The private
 
 The shortcut uses the last received position. A player who boards, changes direction or leaves the starting platform disables the open confirmation once the update arrives. If the other player returns, reopen the preview. Both can still choose journeys independently with **K**. Menus leave the shared clock running. An update may arrive too late to prevent a missed train.
 
-The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing route number and pose. There is no additional position stream. Pairing alone never changes a ticket. A preview is bound to the passenger, current pairing, route and local trip. A route change, loss of consent or four seconds without a fresh pose prevents its use. Each transfer starts at the published origin, even if the guide has walked down the platform. The game tries to leave space by the same door when both positions coincide. It does not reserve a place.
+The [companion panel](../Assets/Scripts/CompanionTicket.cs) uses the existing route number and pose. There is no additional position stream. Pairing alone never changes a ticket. A preview is bound to the passenger, current pairing, route and local trip. A route change, loss of consent or 1.5 seconds without a fresh position invalidates that preview, even if the same ticket comes back. Each transfer starts at the published origin, even if the guide has walked down the platform. The game tries to leave space by the same door when both positions coincide. It does not reserve a place.
 
 [Scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) check all 16 default starting points, doorway distance, cancellation, revocation, stale poses, boarding during confirmation and changes from one ticket to another and back. The [seat tests](../Assets/Tests/EditMode/SeatAttemptTests.cs) cover a separate problem. A refusal delayed in transit can no longer dislodge someone who already stood up and tried the same seat again.
 
@@ -96,7 +110,7 @@ Read **Meet your companion at** as the station and track where you should wait. 
 
 If you miss the rapid too, continue to the destination independently. Use the station signs if you lose the marker. A companion can always go elsewhere or stop sharing. There is no automatic boarding, teleporter or shared reward.
 
-The [guide](../Assets/Scripts/CompanionDeparture.cs) checks the two poses against the timetable on each machine. A service is identified by its scheduled arrival at the start of the leg, including when the two clients briefly show different stops. Only a valid pose on the same ticket that arrived less than 1.5 seconds ago can give boarding instructions. The general location display has a separate four-second limit. These cues use the current pairing and existing data. They add no network messages, permanent pairing or location log.
+The [guide](../Assets/Scripts/CompanionDeparture.cs) checks the two poses against the timetable on each machine. A service is identified by its scheduled arrival at the start of the leg, including when the two clients briefly show different stops. Only a valid pose on the same ticket that arrived less than 1.5 seconds ago can give shared boarding instructions. Unpaired roster locations retain their four-second limit. These cues use the current pairing and existing data. They add no network messages, permanent pairing or location log.
 
 ### Keeping the ticket
 
@@ -104,13 +118,19 @@ Inviting someone as a companion never moves either player. The older shortcut on
 
 ### Consent and privacy
 
-The host checks both passengers’ text permissions and filters before forwarding an invitation. Muting, blocking, turning off text chat or disconnecting ends a link. Undoing a mute or block does not restore it. Pair again if the host changes. Voice remains a separate choice. A passenger can have one outstanding request or one companion. There is a two-second interval between requests from the same sender and a 30-second cooldown on inviting someone again after a decline, withdrawal or expiry.
+The host checks both passengers’ text permissions and filters before forwarding an invitation. Muting, blocking, turning off text chat or disconnecting ends a link. Undoing a mute or block does not restore it. Pair again if the host changes. Voice remains a separate choice.
+
+**If a paired guest leaves and rejoins the same host**, let the returning guest send a new request once both passengers’ privacy settings have reached the host. The person who stayed must wait 30 seconds before inviting them back. The new request needs a new acceptance.
+
+Each passenger can have one outstanding request or one companion. Allow two seconds between requests from the same sender. After a decline, withdrawal or expiry, the sender must wait 30 seconds to invite that person again. Disconnecting during a pending request also starts this wait. Rejoining the same host cannot bypass it. The recipient can choose to invite the original sender instead.
 
 The group already exchanges poses to draw avatars. Pairing adds an on-screen aid using that data. Only the two endpoints receive the companion notices, with the host processing the requests. Stopping the marker leaves ordinary group visibility, roster locations and nearby name labels in place. Use the privacy controls to limit contact or leave the group to stop sending game positions. No contact list or pairing history is saved.
 
 ## Visibility and blocking
 
-In 0.5.6 the host waits for both passengers’ preferences for the current pair of identities before forwarding live positions, poses, gestures and ticket updates. A mute suppresses incoming chat and voice. A block hides the other model locally and ends live pose forwarding in both directions once the host receives it. The other person can see the last pose until it times out, up to four seconds after the last update. Reopening visibility does not renew an invitation.
+The host waits for both passengers’ preferences for the current pair of identities before forwarding live positions, poses, gestures and ticket updates. A mute suppresses incoming chat and voice. A block immediately hides the other passenger locally and clears their old location and ticket from meeting and ticket controls. Live updates between the two passengers stop in both directions once the host receives the block. The other person can see the last pose for up to four seconds after its arrival.
+
+In 0.7.1, unblocking requires a newer position before that passenger can reappear. A duplicate of the last update cannot restore their location, ticket or meeting shortcut. When visibility returns, the two passengers still need to agree to a new pairing.
 
 The host still receives positions and arbitrates seats. Joining a Tokyo session provides the host’s navigation data so the guest can start nearby. It omits the host’s seat, appearance, gestures and ticket. The coastal start needs no host position. Roster membership is still visible. A guest blocking the host leaves the session and a host can remove a blocked guest. To stop sending your location to the host, leave the session.
 
@@ -118,9 +138,11 @@ The host still receives positions and arbitrates seats. Joining a Tokyo session 
 
 ## Verification
 
-For 0.7.0, the [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+For 0.7.1, the [signal tests](../Assets/Tests/EditMode/CompanionSignalTests.cs) check the 1.5-second cutoff, signal recovery, consent withdrawal, ticket mismatch, scheduled exits, onward boarding and preview expiry. The [scene tests](../Assets/Tests/PlayMode/CompanionTicketTests.cs) include a rapid block and unblock with an update in flight. The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check rejoining by either passenger, fresh filters, old replies and pending invitation cooldowns.
 
-The [server tests](../Assets/Tests/EditMode/CompanionPairsTests.cs) check mutual permission, expiry, concurrent requests, revocation and identity reuse. The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
+The [map tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the route endpoints on the printed map. The [ticket tests](../Assets/Tests/EditMode/TransferTicketTests.cs) cover reaching the wrong track, staying aboard at Nijūbashimae and getting off at Hibiya. The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cover temporary invitation errors and ignored senders. Verify an actual invitation separately with two Steam accounts.
+
+The [client tests](../Assets/Tests/EditMode/CompanionLinkTests.cs) exercise crossed requests, late confirmations, bearings, floor differences and translations. [Scene tests](../Assets/Tests/PlayMode/CompanionPanelTests.cs) check a seated passenger with a virtual keyboard and a roster entry disappearing during confirmation.
 
 After [building the network lab](../README.md#shared-journey-rehearsal), run the headless test. The second command uses a separate temporary Mac project and two hidden native players. Use new paths for each run.
 
@@ -138,6 +160,23 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+
+### Boarding interruption check in 0.7.1
+
+Use a fresh [network lab build](../README.md#shared-journey-rehearsal) for the headless check. For the second command, use a Mac desktop with the project’s Unity editor installed. It builds a temporary native player and captures both screens. Both commands disable game audio and Steam. Choose separate free UDP ports and new output paths.
+
+```sh
+python3 -B Tools/check_journey.py --case companion --gap --port 28451 \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --report "$NSJ_BUILD_ROOT/GapHeadless.json"
+python3 -B Tools/check_companion_window.py --gap --port 28452 \
+  --report "$NSJ_BUILD_ROOT/GapWindow.json" \
+  --captures "$NSJ_BUILD_ROOT/GapViews"
+```
+
+`--gap` includes the [delay and packet loss test](#testing-network-delay). The [relay](../Tools/companion_relay.py) also interrupts both directions for 5.4 seconds once both riders reach the open door at Suidōbashi. Run this separately from `--sample`, `--complete` and `--missed`. The [two players](../Assets/Tests/NetworkLab/CompanionLab.cs) must each report `signal=held`, `absent=hidden` and `resumed=ready` in order, then board the same train. The test checks that boarding alone remains available until shared guidance returns. It waits and boards both riders together. They keep the pairing, ticket 11 and the original service throughout the gap.
+
+The 0.7.1 native Mac run passed. The relay dropped 73 guest-to-host and 95 host-to-guest packets during the interruption. Both players reported restored guidance by 106.41 seconds from launch and boarding by 107.53 seconds. The two [screenshots above](#when-the-signal-pauses) come from the 37 captures under `Builds/RelayTest/Gap`. Their hashes, packet counts and checkpoints are in `Builds/RelayTest/Verification/Gap.json`. This run used scripted passengers and local KCP. Repeat with two Steam accounts to check real membership, disconnection and host changes.
 
 ### Missed departure check
 

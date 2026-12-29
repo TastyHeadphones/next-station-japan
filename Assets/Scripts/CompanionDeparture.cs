@@ -179,7 +179,7 @@ namespace Shiosai
             var p=Partner;
             pose=default;
             if(!InTokyo || !TicketActive || companion.State!=CompanionState.Paired ||
-               !CompanionAllowed(p) || !CompanionFresh(p) || Time.unscaledTime-p.SeenAt>=1.5f)
+               !CompanionAllowed(p) || !CompanionFresh(p))
                 return false;
             pose=p.Pose;
             return true;
@@ -192,6 +192,29 @@ namespace Shiosai
         }
 
         public DepartureCue Connection=>ReadConnection(out _);
+
+        // Never infer a train, platform or ETA from an old position. If the
+        // last confirmed ticket matches, keep boarding prompts neutral at
+        // that leg's origin. Scheduled exits and detours still take priority.
+        bool MissingBoardingSignal
+        {
+            get
+            {
+                if(!InTokyo || !TicketActive || !Trip.Shared || CurrentTicket.WrongWay ||
+                    !CompanionSignalLost)return false;
+                var p=Partner;
+                var t=CurrentTicket.Ticket;
+                if(!p.Seen || !float.IsFinite(p.SeenAt) || p.Pose.ticket!=t.Ordinal)return false;
+                return CurrentTicket.Phase switch
+                {
+                    TransferPhase.BoardFirst or TransferPhase.RideFirst=>Trip.Line==t.First && Trip.Index==t.Origin,
+                    TransferPhase.BoardSecond or TransferPhase.RideSecond=>Trip.Line==t.Second && Trip.Index==t.SecondHub,
+                    _=>false
+                };
+            }
+        }
+        string HoldMessage=>MissingBoardingSignal?"pairSignal":LetTrainPass?"pairPass":"pairHold";
+
         public string CompanionStatusKey
         {
             get

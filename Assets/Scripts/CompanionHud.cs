@@ -82,7 +82,7 @@ namespace Shiosai
                 Box(x,y+74,321*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),3,ink);
                 return;
             }
-            if(!CompanionFresh(p))
+            if(CompanionSignalLost)
             {
                 Write(L("pairSignal"),x+15,y+37,290,32,16,Brass);
                 return;

@@ -340,7 +340,9 @@ namespace Shiosai
             members.Remove(id);
             hostLabels.Leave(departing.user);
             privacy.Leave(id);
-            companions?.Tick(Time.unscaledTimeAsDouble);
+            // The returning passenger may request a fresh pairing. The
+            // other passenger still observes the post-pair cooldown.
+            companions?.Tick(Time.unscaledTimeAsDouble,id);
             positions.Remove(id);
             lastSeen.Remove(id);
             blockedUntil.Remove(id);

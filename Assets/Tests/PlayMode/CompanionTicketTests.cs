@@ -67,6 +67,39 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator RapidUnblockCannotRecoverOldLocationTicketOrPair()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            Setup();
+            try
+            {
+                var old=Publish(2);
+                var model=(Commuter)rider.GetType().GetField("Model").GetValue(rider);
+                Assert.That(game.TicketRiders(2),Is.EqualTo(2));
+                Assert.That(game.SetBlocked(17,true));
+                var inflight=old;
+                inflight.sequence=++sequence;
+                game.See(inflight);
+                Assert.That(game.SetBlocked(17,false));
+                Assert.That(game.CompanionStatus,Is.EqualTo(CompanionState.None));
+                Assert.That(game.CompanionVisible,Is.False);
+                Assert.That(game.MeetPeer(17),Is.False);
+                Assert.That(game.TicketRiders(2),Is.EqualTo(1));
+                game.See(old);
+                Assert.That(game.TicketRiders(2),Is.EqualTo(1));
+                Assert.That(model.Body.gameObject.activeSelf,Is.False);
+                old.sequence=++sequence;
+                game.See(old);
+                Assert.That(game.TicketRiders(2),Is.EqualTo(2));
+                Assert.That(game.CompanionTicket,Is.Zero);
+                Assert.That(game.CompanionStatus,Is.EqualTo(CompanionState.None));
+                Assert.That(rider.GetType().GetField("Model").GetValue(rider),Is.SameAs(model));
+            }
+            finally {Finish();}
+        }
+
+        [UnityTest]
         public IEnumerator AllSixteenStartsUseTheRightPlatformAndLeaveSpaceAtTheDoor()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

@@ -124,6 +124,11 @@ namespace Shiosai.NetworkLab
                 Trip.Prompt==Action.Leave,"arrival at Otemachi",116);
             Check(Trip.Use()==Action.Leave,"alight together");
             yield return Observe("change",TransferPhase.Walk,"大手町");
+            // Rendering and waiting for the other player can outlive a pose.
+            // Record the actual route only after the live guidance is ready.
+            yield return Until(()=>game.CompanionStatus==CompanionState.Paired && !game.CompanionSignalLost &&
+                game.Connection==DepartureCue.Change && game.ConnectionTrack==5,
+                "fresh onward track after both passengers alight",12);
             Mark(role+".sample.next",ticket.NextLine.Code+" "+game.ConnectionTrack.ToString(Invariant)+" "+
                 ticket.NextLine.Stops[ticket.NextIndex].Name);
         }

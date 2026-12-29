@@ -82,7 +82,7 @@ SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
 
 
-def save_views(root, destination, case="platform", complete=False, missed=False):
+def save_views(root, destination, case="platform", complete=False, missed=False, gap=False):
     source = root / "views"
     companion = case == "companion"
     if missed:
@@ -90,6 +90,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False)
             raise ValueError("Missed departure views require the companion case")
         complete = True
     phases = SAMPLE_VIEWS if case == "sample" else COMPANION_VIEWS if companion else PLATFORM_PHASES
+    if gap:
+        phases += ("signal", "absent", "resumed")
     if complete:
         phases = phases + FINISH_VIEWS
     if missed:
@@ -417,6 +419,17 @@ def verify_reunion(steps):
         raise RuntimeError("Expected the next rapid after letting the earlier train pass")
 
 
+def verify_gap(steps):
+    for role in ("host", "guest"):
+        previous = steps.get(role + ".pair.doors", {}).get("seconds")
+        for phase, expected in (("signal", "held"), ("absent", "hidden"), ("resumed", "ready")):
+            item = steps.get(role + ".gap." + phase, {})
+            if (item.get("value") != expected or previous is None or
+                    not previous < item.get("seconds", -1) < steps[role + ".pair.aboard"]["seconds"]):
+                raise RuntimeError(f"Missing or unordered {role} signal observation at {phase}")
+            previous = item["seconds"]
+
+
 def verify_companion(steps, complete=False, missed=False):
     if missed:
         complete = True
@@ -733,7 +746,7 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False):
+def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False):
     complete = complete or missed
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
@@ -741,6 +754,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
         raise ValueError("Rendered views require --case platform, companion or sample")
     if relay is not None and (case != "companion" or relay.host_port != port):
         raise ValueError("Impairment requires one companion guest and the selected lab host port")
+    if gap and (relay is None or complete):
+        raise ValueError("Use the impaired companion boarding rehearsal for --gap")
     sample = case == "sample"
     original = sample or case in ("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion")
     first = "host" if original else "first"
@@ -764,6 +779,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
             flags.append("-nsj-sample")
             if role != "standard":
                 flags.append("-nsj-otemachi-pair")
+        if gap:
+            flags.append("-nsj-signal-gap")
         if missed:
             flags.append("-nsj-missed")
         if case == "shiosai-swap":
@@ -812,6 +829,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 elapsed = round(time.monotonic() - started, 2)
                 steps[mark.name] = dict(seconds=elapsed, value=mark.read_text(encoding="utf-8"))
                 print(f"{elapsed:6.2f}  {mark.name}  {steps[mark.name]['value']}", flush=True)
+            if gap and relay.gap_start is None and all(role + ".pair.doors" in steps for role in ("host", "guest")):
+                relay.interrupt()
             if sample and "host.ready" in steps and "standard" not in processes:
                 launch("standard")
             if ("standard.passed" if sample else "host.ready") in steps and "guest" not in processes:
@@ -856,6 +875,9 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     verify_companion(steps, complete, missed)
                     if relay is not None:
                         relay.verify()
+                        if gap:
+                            relay.verify_interruption()
+                            verify_gap(steps)
             elif case == "shiosai-swap":
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
@@ -919,6 +941,8 @@ def main():
                         help="Save silent frames for --case platform (camera) or companion (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
     parser.add_argument("--complete", action="store_true", help="Verify the full two-train companion trial")
+    parser.add_argument("--gap", action="store_true",
+                        help="Interrupt both directions for 5.4 seconds at the open door, then verify recovery")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
@@ -931,6 +955,10 @@ def main():
         parser.error("Lab port must be between 1024 and 65535")
     if args.complete and (args.case != "companion" or not args.captures):
         parser.error("--complete requires the temporary companion player and --captures")
+    if args.gap:
+        if args.complete or args.case != "companion":
+            parser.error("--gap requires the standard --case companion rehearsal")
+        args.impaired = True
     if args.impaired and args.case != "companion":
         parser.error("--impaired requires --case companion")
     if args.captures:
@@ -947,7 +975,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         relay = CompanionRelay(args.port) if args.impaired else None
-        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete, missed=args.missed)
+        result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete, missed=args.missed, gap=args.gap)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
@@ -955,7 +983,7 @@ def main():
         if args.missed:
             report["missedDeparture"] = True
         if args.captures:
-            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed)
+            report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed, args.gap)
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

@@ -49,11 +49,11 @@ namespace Shiosai.Tests
             },now),Is.True);
         }
 
-        void Check(int index,int id,int peer,CompanionState state,uint token,ulong? user=null)
+        void Check(int index,int id,int peer,CompanionState state,uint token,ulong? user=null,ulong? recipient=null)
         {
             var sent=notices[index];
             Assert.That(sent.id,Is.EqualTo(id));
-            Assert.That(sent.user,Is.EqualTo(User(id)));
+            Assert.That(sent.user,Is.EqualTo(recipient??User(id)));
             Assert.That(sent.notice.peer,Is.EqualTo(peer));
             Assert.That(sent.notice.user,Is.EqualTo(user??User(peer)));
             Assert.That(sent.notice.token,Is.EqualTo(token));
@@ -234,6 +234,63 @@ namespace Shiosai.Tests
             Filter(0,1,now:7);
             Unavailable(1,0,7);
             Invite(0,1,8);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void RejoiningPassengerCanMakeANewRequestAfterBothFiltersArrive(int returning)
+        {
+            var old=Invite();
+            Accept(0,1,old,1);
+            int stayed=1-returning;
+            privacy.Leave(returning);
+            server.Tick(5,returning);
+            Both(0,1,CompanionState.None,old);
+            // A new connection for the same account still needs explicit
+            // two-way admission. The survivor cannot repeatedly prompt it.
+            const int replacement=7;
+            privacy.Join(replacement,User(returning));
+            Text(replacement,true,6);
+            Filter(replacement,stayed,now:6);
+            void Refused(double time)
+            {
+                Send(replacement,stayed,CompanionAction.Invite,0,time);
+                Assert.That(notices.Count,Is.EqualTo(1));
+                Check(0,replacement,stayed,CompanionState.Unavailable,0,recipient:User(returning));
+                notices.Clear();
+            }
+            Refused(6);
+            Filter(stayed,replacement,block:true,now:7,identity:User(returning));
+            Refused(8);
+            Filter(stayed,replacement,now:9,identity:User(returning));
+            Unavailable(stayed,replacement,9,User(returning));
+            Send(replacement,stayed,CompanionAction.Invite,0,10);
+            Assert.That(notices.Count,Is.EqualTo(2));
+            var offer=notices[1].notice;
+            Assert.That(offer.state,Is.EqualTo(CompanionState.Received));
+            Assert.That(offer.token,Is.Not.EqualTo(old));
+            Assert.That(offer.peer,Is.EqualTo(replacement));
+            Assert.That(offer.user,Is.EqualTo(User(returning)));
+            notices.Clear();
+            Send(stayed,replacement,CompanionAction.Accept,old,11,User(returning));
+            Assert.That(notices,Is.Empty);
+            Send(stayed,replacement,CompanionAction.Accept,offer.token,12,User(returning));
+            Assert.That(notices.Count,Is.EqualTo(2));
+            Assert.That(notices.TrueForAll(n=>n.notice.state==CompanionState.Paired));
+        }
+
+        [Test]
+        public void DisconnectDoesNotResetAPendingInvitationCooldown()
+        {
+            uint token=Invite();
+            privacy.Leave(0);
+            server.Tick(1,0);
+            Both(0,1,CompanionState.None,token);
+            Join(0);
+            Filter(0,1,now:2);
+            Filter(1,0,now:2);
+            Unavailable(0,1,3);
+            Invite(now:31);
         }
 
         [Test]

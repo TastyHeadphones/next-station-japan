@@ -106,11 +106,11 @@ namespace Shiosai.NetworkLab
 
         // A locally hidden avatar alone would pass even if the server kept
         // sending both players each other's route and precise coordinates.
-        bool CompanionGone(int id)
+        bool CompanionGone(int id,int ticket=2)
         {
             var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
             var peer=peers[id];
-            if(peer==null || game.TicketRiders(2)!=1)return false;
+            if(peer==null || game.TicketRiders(ticket)!=1)return false;
             var type=peer.GetType();
             var model=(Commuter)type.GetField("Model").GetValue(peer);
             return (bool)type.GetField("Seen").GetValue(peer) &&
@@ -326,14 +326,46 @@ namespace Shiosai.NetworkLab
             if(companionViews){Trip.Yaw=Trip.Side>0?-51:51;Trip.Pitch=1;}
             // Wait for an actual scheduled opening, including the next
             // departure if too little time remains to board both people.
+            bool gap=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-signal-gap")>=0;
             if(host)
             {
-                yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-11,"shared departure",146);
+                yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-(gap?16:11),"shared departure",146);
                 Mark("host.doors");
             }
             else yield return Until(()=>Marked("host.doors") && Trip.Boarding,"joint departure",150);
             Check(Trip.Prompt==Action.Board,"door in reach");
             yield return Barrier("doors",true);
+            if(gap)
+            {
+                var ticket=game.CurrentTicket;
+                var start=Trip.RunStart;
+                // Test a real interruption of the local network. Do not write
+                // to the peer, passenger clock, timetable or motion buffer.
+                bool SameRoom()=>game.Online && game.CompanionStatus==Paired && game.CompanionId==id &&
+                    game.PeerCount==1 && game.CurrentTicket==ticket && ticket.Ticket.Ordinal==11 &&
+                    Trip.Shared && Trip.Boarding && Trip.Prompt==Action.Board &&
+                    System.Math.Abs(Trip.RunStart-start)<.05 && game.Silent && !NetworkVoice();
+                bool Held()=>SameRoom() && game.CompanionSignalLost && !game.CompanionVisible &&
+                    game.CompanionStatusKey==null && game.CompanionArrival<0 && !game.LetTrainPass &&
+                    game.Connection==DepartureCue.None && game.ConnectionTrack==0 && game.CompanionTicket==0 &&
+                    game.TicketPlatform==PlatformCue.Hold && game.CanBoardSeparately && game.SuppressDoorPrompt && game.TicketRiders(11)==1;
+                bool Ready()=>SameRoom() && game.CompanionVisible && !game.CompanionSignalLost &&
+                    game.TicketRiders(11)==2 && game.CompanionTicket==11 && game.TicketPlatform==PlatformCue.Board &&
+                    game.Connection==DepartureCue.Board && !game.CanBoardSeparately && !game.SuppressDoorPrompt;
+                yield return Until(Held,"wait for a new companion position",5);
+                if(companionViews)yield return CompanionView("signal",Page.Ride);
+                Check(Held() && !game.MeetPeer(id),"old marker cannot be used");
+                Mark(role+".gap.signal","held");
+                yield return Until(()=>Held() && CompanionGone(id,11),"discard old passenger body",4);
+                if(companionViews)yield return CompanionView("absent",Page.Ride);
+                Check(Held() && CompanionGone(id,11),"no stale body");
+                Mark(role+".gap.absent","hidden");
+                yield return Until(Ready,"fresh pose on the original service",6);
+                if(companionViews)yield return CompanionView("resumed",Page.Ride);
+                Check(Ready(),"both confirmed at the door");
+                Mark(role+".gap.resumed","ready");
+                yield return Until(()=>Marked(other+".gap.resumed"),"both boarding prompts restored",5);
+            }
             if(host)
             {
                 Check(Trip.Use()==Action.Board,"host boards");

@@ -120,7 +120,7 @@ namespace Shiosai
                 Box(x+280,y+564,6,30,line.Colour);
                 Write(track+"     "+aim,x+301,y+557,416,42,18,Linen,true);
                 string cue=changing?hub.GuideTo(line.Code,run.NextDirection):
-                    Connection==DepartureCue.WaitHere?L(LetTrainPass?"pairPass":"pairHold"):
+                    MissingBoardingSignal || Connection==DepartureCue.WaitHere?L(HoldMessage):
                     L("ticketRide")+"  "+Call(line.Stops[run.NextIndex]);
                 Right(cue,x+725,y+557,254,42,18,Brass);
             }

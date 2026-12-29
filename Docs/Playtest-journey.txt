@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.7.0
+Next Station Japan   /   Steam Playtest   /   0.7.1
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the
@@ -36,6 +36,11 @@ The ×10 next to the time of day applies to the station clock.
 Countdowns use real seconds. You can take the next train on this ticket.
 
 The following suggestions are for the standard Playtest.
+
+If you see Companion signal lost, wait by the door for the arrow
+to return or choose Board on your own. Your friend may miss the train.
+Check your own destination before getting off. If you disconnect,
+pair again after rejoining. Voice stays off until you enable it.
 
 One stop with a paper ticket
 

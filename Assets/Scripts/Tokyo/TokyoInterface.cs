@@ -289,9 +289,17 @@ namespace Shiosai
                     Center(UnityEngine.InputSystem.Gamepad.current==null?"E":"E / A",x+6,y,58,48,18,Mint);
                     Center(L("stepBack"),x+68,y,297,48,17,Linen,false);
                 }
-                // When the earlier train actually opens, keep the reason
-                // for waiting next to the doorway, without an action key.
-                if(act==Action.Board && LetTrainPass)
+                // A lost signal leaves an explicit solo choice. An earlier
+                // train on a known split still shows the reason to wait.
+                if(CanBoardSeparately)
+                {
+                    float x=width*.5f-191,y=height-(CompactHud?82:158);
+                    Box(x,y,382,56,Charcoal,.95f,5);
+                    Box(x,y+7,5,42,Brass);
+                    Center(UnityEngine.InputSystem.Gamepad.current==null?"E":"E / A",x+8,y,58,56,18,Brass);
+                    Center(L("boardSolo"),x+69,y,301,56,18,Linen,false);
+                }
+                else if(act==Action.Board && LetTrainPass)
                 {
                     float x=width*.5f-184,y=height-(CompactHud?82:158);
                     Box(x,y,368,56,Charcoal,.95f,5);
@@ -317,9 +325,12 @@ namespace Shiosai
 
         // A door is still usable if the player chooses to travel separately.
         // On foot, the instruction to change lines takes priority even solo.
+        public bool CanBoardSeparately=>Trip?.Prompt==Action.Board && MissingBoardingSignal &&
+            TicketPlatform==PlatformCue.Hold;
+
         public bool SuppressDoorPrompt=>Trip!=null && TicketActive &&
             (Trip.Prompt==Action.Board && TicketPlatform!=PlatformCue.Board ||
-             Trip.Prompt==Action.Leave && CurrentTicket.ThroughStop ||
+             Trip.Prompt==Action.Leave && (CurrentTicket.ThroughStop || MissingBoardingSignal) ||
              ConflictingDoorHint(Trip.Prompt,CurrentTicket.Phase,Connection));
 
         public static bool ConflictingDoorHint(Action action,TransferPhase phase,DepartureCue cue)

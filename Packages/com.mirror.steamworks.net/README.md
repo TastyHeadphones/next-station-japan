@@ -10,8 +10,11 @@ The Next Station Japan changes cover the SteamNetworkingSockets path used by the
 uses a main-thread connection deadline and checks the outgoing handle and owner.
 `NextServer.cs` accepts only its own listener's incoming sockets and tracks pending
 identities before adding Mirror connections. `NextCommon.cs` releases unread native
-messages if a handler disconnects in the middle of a batch. Legacy networking
-is outside this change and remains disabled in the game.
+messages if a handler disconnects in the middle of a batch. Both endpoints close
+the affected connection if Steam refuses a reliable batch. Mirror has already
+removed that batch from its queue. Continuing could lose a block or consent change.
+Unreliable updates can still drop when the send queue fills. Legacy networking
+remains disabled in the game.
 
 Before updating, exercise cancellation during connection, rapid reconnect, duplicate
 connections from one account, host promotion and demotion, and shutdown from a message

@@ -222,7 +222,7 @@ namespace Shiosai
 
         public void See(Pose pose)
         {
-            if(!peers.TryGetValue(pose.id,out var p) || pose.coat>=Palette.Length || pose.style>=PassengerTailor.Styles ||
+            if(!peers.TryGetValue(pose.id,out var p) || p.Blocked || pose.coat>=Palette.Length || pose.style>=PassengerTailor.Styles ||
                 !float.IsFinite(pose.feet.sqrMagnitude) || !float.IsFinite(pose.yaw) ||
                 p.Seen && !RideSession.Newer(pose.sequence,p.Pose.sequence))return;
             if(InTokyo && !TokyoPresence.Valid(Network1980,pose,RailTime))return;
@@ -237,7 +237,6 @@ namespace Shiosai
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
             if(pairPreview?.Rider==p && !CompanionFresh(p))pairPreview.Expired=true;
             p.SeenAt=Time.unscaledTime;
-            if(p.Blocked)p.Model.Body.gameObject.SetActive(false);
             p.Pose=pose; p.Seen=true;
             if(pairPreview?.Rider==p)CheckPairPreview();
         }
@@ -403,7 +402,7 @@ namespace Shiosai
                     if(ignored&&!p.Blocked)ApplyFilter(p,p.Muted,true);
                     Write(p.Info.name,x,top,140,24,16,pair.Key==0?Mint:Paper);
                     var line=TokyoPresence.Line(Network1980,p.Pose);
-                    bool meet=InTokyo && p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 && line!=null;
+                    bool meet=InTokyo && !p.Blocked && CompanionFresh(p) && line!=null;
                     if(meet)
                     {
                         string place=Route(line)+"  "+Call(line.Stops[p.Pose.stop]);

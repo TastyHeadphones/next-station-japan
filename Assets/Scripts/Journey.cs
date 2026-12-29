@@ -177,6 +177,7 @@ namespace Shiosai
             if(next==Page.Other && SampleTrip.Active || next==Page.Together && (SampleTrip.Solo || TokyoNetwork.Demo))return;
             if(next!=Page.Ride)inspect=0;
             if(Page==Page.Album && next!=Page.Album)CloseRoll();
+            if(Page==Page.Tickets && next!=Page.Tickets && Journey11Page!=0)PreviewJourney11(0);
             if(next==Page.Album)OpenRoll();
             if(Page==Page.Passenger && next!=Page.Passenger)ClosePortrait();
             if(Page!=Page.Passenger && next==Page.Passenger)OpenPortrait();
@@ -217,7 +218,8 @@ namespace Shiosai
                 case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
                 case Page.Tickets:
-                    if(confirmTrip)confirmTrip=false;
+                    if(Journey11Page!=0)PreviewJourney11(0);
+                    else if(confirmTrip)confirmTrip=false;
                     else if(ticketsFromPair)
                     {
                         bool fromRide=companionShortcut;

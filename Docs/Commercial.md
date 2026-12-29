@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.7.0 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.7.1 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,21 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, cross-edition save transfer or online rides in the demo.
+
+### The offer after one stamp in 0.7.1
+
+**Test a single purchase at $9.99 first. Hold the paid launch.** Keep $12.99 as the second price to test. No recurring charge, paywall on earned stamps or guest-pass promise. Two people would each need access to play together in the paid edition. A free shared trip is a separate, unproven Playtest proposal.
+
+Both agy and Claude independently inspected the same nine Mac frames twice, with a revision between rounds. They saw an earned stamp, the three pages of [ticket 11](Ochanomizu.md#preview-ticket-11-in-the-demo) and five moments around a [connection gap](Companions.md#when-the-signal-pauses). They used stills and the supplied product description. Neither played the build, observed customers or tested a payment. The second set, brief and raw reviews are under `Builds/RelayTest/Reviews/` locally.
+
+| Question | First version | Revised version |
+| --- | --- | --- |
+| What does the full game add? | Both saw a new transfer and wanted to return to the free tickets. | Both read the ticket and service counts and the invitation to ride with friends. Both still preferred starting ticket 02. |
+| Can I board while waiting for a friend? | The normal prompt disappeared. Neither reviewer could tell that the door still worked. | Both recognized the solo option and the return to shared guidance. They still wanted to know what happens to a friend who misses the train. |
+
+**agy** proposed showing a social ride in the preview and testing store interest after there is a real store destination. Its suggested trial involved at least 300 demo players and 20 pairs. Treating a store visit as a wishlist would overstate demand. **Claude** wanted a clearer distinction between transfer tickets and services, and proposed tracking how many finishers open the preview and whether a stranded friend can recover. Both favoured $9.99, rejected a launch subscription and flagged glossy outdoor platforms and stiff passengers. The positive response to the tickets and stamps says little about hours of replay.
+
+First run the [unprompted preview check](Wayfinding.md#does-the-preview-help-after-one-stamp) separately from price testing. Then test a real shared trip with two accounts and observe any split at the door. Compare an actual shared ride to the current stills before committing to new production. A price or wishlist button must refer to a valid regional store listing. No store link or charge is active in this build. Reviewer thresholds are suggestions. Funding still depends on observed interest, completed trips, retained purchases and the [cost model](PriceDecision.md).
 
 ### Reading the doorway in 0.7.0
 

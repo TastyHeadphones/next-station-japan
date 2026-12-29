@@ -582,10 +582,11 @@ namespace Shiosai.NetworkLab
             var type=peer.GetType();
             var pose=(Pose)type.GetField("Pose").GetValue(peer);
             var model=(Commuter)type.GetField("Model").GetValue(peer);
+            float seenAt=(float)type.GetField("SeenAt").GetValue(peer);
             if(model==null || !model.Body || reader!=null && reader!=model ||
                 (bool)type.GetField("Blocked").GetValue(peer)!=blocked ||
                 (bool)type.GetField("Visible").GetValue(peer)==blocked ||
-                Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>1.5f ||
+                (blocked?!float.IsNegativeInfinity(seenAt):!float.IsFinite(seenAt) || Time.unscaledTime-seenAt>1.5f) ||
                 pose.id!=0 || pose.riding!=aboard || pose.seat!=(aboard?1:-1) || pose.reading!=reading ||
                 TokyoPresence.Line(game.Network1980,pose)!=Trip.Line || pose.stop!=Trip.Index ||
                 (aboard?!TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),pose):Trip.Stop.Name!="東京") ||

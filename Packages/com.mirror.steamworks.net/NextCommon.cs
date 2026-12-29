@@ -16,7 +16,22 @@ namespace Mirror.FizzySteam
         protected const int MAX_MESSAGES = 256;
         readonly IntPtr[] batch = new IntPtr[MAX_MESSAGES];
 
-        protected EResult SendSocket(HSteamNetConnection conn, byte[] data, int channelId)
+        // Mirror has already consumed this batch. Keeping the connection open
+        // after Steam rejects a reliable batch would silently skip control
+        // messages, including changes to privacy settings.
+        protected static bool MustDisconnect(EResult result, int channelId)
+        {
+            if (result == EResult.k_EResultOK) return false;
+            return channelId != Channels.Unreliable ||
+                   (result != EResult.k_EResultLimitExceeded && result != EResult.k_EResultIgnored);
+        }
+
+        protected virtual void CloseSocket(HSteamNetConnection socket)
+        {
+            Sockets.CloseConnection(socket, 0, "Disconnected", false);
+        }
+
+        protected virtual EResult SendSocket(HSteamNetConnection conn, byte[] data, int channelId)
         {
             Array.Resize(ref data, data.Length + 1);
             data[data.Length - 1] = (byte)channelId;

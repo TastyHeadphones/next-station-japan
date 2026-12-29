@@ -1,0 +1,118 @@
+// Injected only by check_journey11.py in the isolated, mixer-disabled Mac demo.
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void StartJourney11Trial()
+        {
+            var args=Environment.GetCommandLineArgs();
+            int at=Array.IndexOf(args,"-nsj-journey11");
+            if(Application.identifier!="jp.shiosai.windowtrial" || at<0 || at+1>=args.Length ||
+               Array.IndexOf(args,"-noaudio")<0 || Array.IndexOf(args,"-nsj-offline")<0 ||
+               Array.IndexOf(args,"-nsj-window-test")<0 || !Directory.Exists(args[at+1]))
+            {
+                Application.Quit(2);
+                return;
+            }
+            var game=FindAnyObjectByType<Journey>();
+            game.StartCoroutine(game.Journey11Trial(args[at+1]));
+        }
+
+        IEnumerator Journey11Trial(string directory)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            void Check(bool ok,string reason)
+            {
+                if(!ok)throw new InvalidOperationException("Journey 11: "+reason);
+            }
+            Check(Silent && !online && TokyoNetwork.Demo && Screen.width==1920 && Screen.height==1080 &&
+                SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Metal &&
+                FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)==null,"expected silent offline Metal demo");
+            Time.timeScale=0;
+            profilePrefix="Test.Journey11."+Guid.NewGuid().ToString("N")+".";
+            Text.Choose(0);
+            LoadJournal();
+            Show(Page.Tickets);
+            Check(journal.Tickets.Length==8 && journal.Export()=="" && !CanPreviewJourney11 &&
+                !PreviewJourney11() && Journey11Page==0,"empty book admitted");
+            string saved="@T"+journal.Tickets[0].Id;
+            PlayerPrefs.SetString(journalKey,saved);
+            LoadJournal();
+            PrepareTickets();
+            ticketBack=Page.Title;
+            Check(journal.TicketCount==1 && chosenTicket==1 && CanPreviewJourney11,"first stamp");
+            var trip=Trip;
+            var kb=InputSystem.AddDevice<Keyboard>();
+            kb.MakeCurrent();
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(kb,new KeyboardState(key));
+                yield return null;
+                InputSystem.QueueStateEvent(kb,new KeyboardState());
+                yield return null;
+            }
+            void Unchanged(int page)
+            {
+                Check(Page==Page.Tickets && Journey11Page==page && CanPreviewJourney11 &&
+                    chosenTicket==1 && !confirmTrip && CurrentTicket==null && Trip==trip &&
+                    !Playing && !online && journal.Export()==saved && PlayerPrefs.GetString(journalKey)==saved,
+                    "unexpected selection, trip or save on page "+page);
+            }
+            IEnumerator Shot(string name,int page)
+            {
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                Unchanged(page);
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(directory,name+".png"),frame.EncodeToPNG());
+                Destroy(frame);
+                Debug.Log("[WindowTest] Card "+name+" page="+page);
+            }
+            yield return Shot("selector",0);
+            string[] photos={"Local","Crossing","Rapid"};
+            Check(Words.Codes.Length==10,"language count");
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                Text.Choose(i);
+                foreach(string key in new[]{"journeyScope","journeyPreview","journeyLocal","journeyCross","journeyRapid"})
+                    Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
+                yield return Tap(Key.P);
+                for(int j=0;j<photos.Length;j++)
+                {
+                    if(j>0)yield return Tap(Key.RightArrow);
+                    Check(journeyPhoto && journeyPhoto==Resources.Load<Texture2D>("Journey11/"+photos[j]) &&
+                        journeyPhoto.width==1920 && journeyPhoto.height==1080,"incorrect photo "+photos[j]);
+                    yield return Shot(Words.Codes[i]+"-"+photos[j],j+1);
+                }
+                yield return Tap(Key.Enter);
+                Unchanged(3);
+                yield return Tap(Key.LeftArrow);
+                Unchanged(2);
+                if(i==0)Back();
+                else yield return Tap(Key.Escape);
+                Unchanged(0);
+                Check(!journeyPhoto,"photo left open");
+            }
+            Text.Choose(0);
+            Check(!StartTicket(11) && StartTicket(2),"demo ticket limits");
+            Show(Page.Tickets);
+            var active=CurrentTicket;
+            yield return Tap(Key.P);
+            Check(TicketActive && CurrentTicket==active && !CanPreviewJourney11 && !PreviewJourney11() &&
+                Journey11Page==0 && journal.Export()==saved,"active journey changed");
+            PlayerPrefs.DeleteKey(journalKey);
+            Debug.Log("[WindowTest] PASS-Journey11 "+Application.version);
+            Application.Quit(0);
+        }
+    }
+}
+#endif

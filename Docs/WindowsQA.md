@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-Both 0.7.0 kits in `Builds/ArrowTest/WindowsQA/` and `Builds/ArrowDemo/WindowsQA/` passed the archive checks. Each edition’s `Verification/WindowsPackage.json` recorded `package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+Both 0.7.1 kits in `Builds/RelayTest/WindowsQA/` and `Builds/RelayDemo/WindowsQA/` passed the archive checks. Each edition’s `Verification/WindowsPackage.json` recorded `package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
 ## Prepare the kit
 
 Run this from the repository root. Replace the example package directory with the current candidate from [Steam deployment](SteamDeployment.md). Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/ArrowTest/Packages --kit Builds/WindowsQA-070 --report Builds/WindowsPackage-070.json
-python3 -B Tools/check_windows.py --packages Builds/ArrowDemo/Packages --kit Builds/WindowsDemoQA-070 --report Builds/WindowsDemoPackage-070.json
+python3 -B Tools/check_windows.py --packages Builds/RelayTest/Packages --kit Builds/WindowsQA-071 --report Builds/WindowsPackage-071.json
+python3 -B Tools/check_windows.py --packages Builds/RelayDemo/Packages --kit Builds/WindowsDemoQA-071 --report Builds/WindowsDemoPackage-071.json
 ```
 
-The first command prepares the 0.7.0 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.7.1 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -42,6 +42,14 @@ Wait until **WindowsQA.json** records a successful run. The two timed rides requ
 4. Stand near a door at Nijūbashimae. With doors open, check **Stay on the train**, one stop remaining and a decreasing departure countdown. There should be no instruction to get off. Stay aboard without pressing **E** or skipping time. After departure the timer should change to arrival at Hibiya. Get off there and check the ticket 02 stamp.
 
 Record each outcome separately with the edition, ZIP digest, language, screen size and input device. Note clipped labels, an unreadable map, missing warnings or conflicting prompts. The checker does not observe these steps.
+
+## Check the demo preview
+
+In the offline demo, the two timed rides earn line stamps only. Confirm **Full game preview** is absent before earning a transfer ticket stamp and while ticket 02 is active.
+
+1. After completing ticket 02, reopen **Transfer tickets** with **K**. Note the stamp count. Select **Full game preview** or press **P**.
+2. Cycle through all three photographs with the on-screen arrows, left and right arrow keys or controller shoulder buttons. Check that the highlighted stop follows the yellow local at Suidōbashi, the crossing from track 3 to 4 at Ochanomizu and the orange rapid to Kanda. Confirm both directions wrap around.
+3. Choose **Back**. Confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
 ## Decide whether the candidate passed
 

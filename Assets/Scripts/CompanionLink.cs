@@ -10,6 +10,12 @@ namespace Shiosai
         public uint Token { get;private set; }
         public bool Accepting { get;private set; }
 
+        // A roster entry can outlive precise shared directions. Compare the
+        // timestamp to the cutoff at the same precision. Mono can otherwise
+        // compare a rounded float field to a wider intermediate result.
+        public static bool Fresh(float seenAt,float now,bool paired)=>
+            seenAt>(float)(now-(paired?1.5f:4f));
+
         public void Clear()
         {
             State=CompanionState.None;

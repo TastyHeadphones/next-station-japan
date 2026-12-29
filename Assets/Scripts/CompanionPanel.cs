@@ -14,7 +14,17 @@ namespace Shiosai
         public int CompanionId=>companion.Peer;
         Peer Partner=>peers.TryGetValue(companion.Peer,out var p) && companion.Matches(p.Info.id,p.Info.user)?p:null;
         bool CompanionAllowed(Peer p)=>p!=null && online && textEnabled && !p.Blocked && !p.Muted;
-        static bool CompanionFresh(Peer p)=>p.Seen && Time.unscaledTime-p.SeenAt<4;
+        bool CompanionFresh(Peer p)=>p.Seen && CompanionLink.Fresh(p.SeenAt,Time.unscaledTime,
+            companion.State==CompanionState.Paired && p==Partner);
+        public bool CompanionSignalLost
+        {
+            get
+            {
+                if(companion.State!=CompanionState.Paired)return false;
+                var p=Partner;
+                return CompanionAllowed(p) && !CompanionFresh(p);
+            }
+        }
         public bool CompanionVisible
         {
             get
@@ -207,7 +217,7 @@ namespace Shiosai
                 if(companionPage>=pages)companionPage=0;
                 if(pages>1 && Button((companionPage+1)+" / "+pages,x+453,y+23,143,44))
                     companionPage=(companionPage+1)%pages;
-                else if(pages==1)Right(entries+"   /   15",x+440,y+24,156,42,18,Mint);
+                else if(pages==1)Right(entries+"   /   "+(SteamLobbyPolicy.Capacity-1),x+440,y+24,156,42,18,Mint);
                 Explanation(L("companionInfo"),x,y+74,596,68,Fog);
                 if(entries==0)Center(L(textEnabled?"companionEmpty":"companionChat"),x,y+248,596,84,20,Brass);
                 int index=0;
@@ -253,7 +263,7 @@ namespace Shiosai
             Write(label,
                 x+24,y+119,545,32,18,Rust,true);
             Write(selected.Info.name,x+23,y+154,550,55,32,Charcoal,true);
-            Write(CompanionLocation(selected),x+24,y+211,550,34,19,Charcoal);
+            Write(CompanionSignalLost?L("pairSignal"):CompanionLocation(selected),x+24,y+211,550,34,19,Charcoal);
             if(paired && InTokyo){PairedOptions(selected,x,y,armed);return;}
             if(!paired && !offer)
                 Box(x,y+275,596*Mathf.Clamp01((float)(companionUntil-Time.unscaledTimeAsDouble)/30),4,Mint);
