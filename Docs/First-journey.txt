@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.3.0
+Next Station Japan   /   Tokyo, October 1980   /   0.4.0
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -22,12 +22,45 @@ For the opposite service, cross an island or take either end bridge on
 Marunouchi. Walk to an open door or press E, then use E by a seat to sit.
 
 WASD moves. Shift walks faster. Use the mouse or arrow keys to turn.
-Tab toggles the camera. H hides the display. Esc pauses or goes back.
-F advances to the next train, departure or approach. M opens the optional
+Tab toggles the camera. H hides the display. Esc opens the menu or goes back.
+Offline, F advances to the next train, departure or approach. M opens the optional
 line selector. At other stations R changes direction where possible.
 
 The four lines connect on foot within this Ōtemachi reconstruction.
 It draws on period records including a 1977 passage survey. The exact
 1980 layout, distances, fittings and schedules are partly estimated.
-The operators, advertisements and trains are fictional. Tokyo runs
-offline. The original Shiosai route and multiplayer are under Other journeys.
+The operators, advertisements and trains are fictional.
+
+Your travel journal
+
+Press J or choose Travel journal. Each ticket suggests a ride. Board,
+travel at least one stop and get off for a stamp. There are 29 lines.
+Choosing a new ticket or changing location in the line selector starts
+another journey. Your collected stamps stay on this computer.
+
+Travel together    /    Steam test
+
+Open Travel together and select Tokyo 1980 or Shiosai. With Steam active,
+create an invite-only room or a public ride, or find a public group.
+Use the roster to invite, mute, block or meet another Tokyo passenger.
+The host can remove players. Menus leave the shared clock running.
+Press T to chat and G to wave. Voice starts off. To use proximity voice,
+enable it in Travel together and hold V while riding or walking.
+Group play is in testing. No purchase or subscription is needed inside
+the game. You can always play offline.
+
+Choose Other journeys for the shorter Shiosai line, tickets and gates.
+
+From Travel journal choose Ōtemachi on foot. Visit all four lines before
+boarding to keep a separate stamp. The four rings mark your progress.
+
+Settings → Graphics previews four presets. Arrows fine-tune render scale,
+anti-aliasing, surface detail, shadows, floor reflections, bloom and frame
+rate. Apply keeps your preferences. Cancel restores the previous view.
+Confirm changes to windowed or borderless display within 15 seconds.
+
+In Travel together → Chat & privacy you can switch off text, opt in to
+voice, or undo a game block. The host relays messages. Your Steam identity
+and position are shared in a group. Do not share sensitive details. A block
+stops messages in both directions. Blocking the host leaves that group.
+Steam passenger progress and offline guest progress are stored separately.

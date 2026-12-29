@@ -1,0 +1,70 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {replay,sample} = require('./ArchiveClub.cjs');
+const account = 'owner', start='2028-02-01T00:00:00Z', end='2028-03-01T00:00:00Z';
+const secondEnd='2028-04-01T00:00:00Z';
+const month = {plan:'monthly',cents:299,currency:'USD'};
+const year = {plan:'annual',cents:2999,currency:'USD',agreement:'B'};
+const event = (seq,kind,at=start,extra={}) =>
+    ({account,app:'nsj-fixture',agreement:'A',seq,kind,at,...extra});
+const offer=event(1,'offer',start,month);
+const approve=event(2,'approve');
+const paid=event(3,'settled',start,{...month,order:'first',until:end});
+const series=[offer,approve,paid];
+const renew=event(4,'settled',end,{...month,order:'second',until:secondEnd});
+const cancel=event(4,'cancel');
+function view(log,at=start,online=true){
+    const v=replay(account,log,at,online);
+    assert.ok(v.baseGame && v.journal && !v.multiplayerPaywall);
+    return v;
+}
+assert.equal(view([]).archive,false);
+assert.equal(view([offer]).status,'awaiting approval');
+assert.equal(view([offer,approve]).archive,false);
+assert.equal(view([offer,event(2,'deny')]).canEnroll,true);
+assert.equal(view([offer,approve,event(3,'cancel')]).canEnroll,true);
+assert.throws(()=>view([offer,{...paid,seq:2}]),/valid agreement/);
+assert.throws(()=>view([offer,{...approve,account:'other'}]),/mismatch/);
+assert.throws(()=>view([{...offer,app:'other'}]),/mismatch/);
+assert.throws(()=>view([offer,approve,{...paid,cents:1}]),/amount/);
+assert.throws(()=>view([offer,approve,{...paid,currency:'JPY'}]),/amount/);
+assert.throws(()=>view([offer,approve,{...paid,until:secondEnd}]),/paid term/);
+assert.equal(view(series).archive,true);
+assert.equal(view(series,'2028-02-29T23:59:59Z').archive,true);
+assert.equal(view(series,end).archive,false);
+assert.equal(view(series,end).canEnroll,false);
+assert.equal(view(series,start,false).archive,false);
+assert.throws(()=>view(series,'2028-01-01T00:00:00Z'),/future/);
+assert.deepEqual(view([...series,paid]),view(series));
+assert.deepEqual(view([...series,{...paid,seq:4}]),view(series));
+assert.throws(()=>view([...series,{...paid,until:secondEnd}]),/Conflicting sequence/);
+assert.throws(()=>view([...series,{...paid,seq:4,until:secondEnd}]),/Conflicting order/);
+assert.equal(view([...series,{...cancel,seq:5}]).status,'reconcile missing report');
+assert.equal(view([...series,cancel]).archive,true);
+assert.equal(view([...series,cancel],end).archive,false);
+assert.equal(view([...series,cancel,event(5,'resume')]).renewal,true);
+assert.throws(()=>view([...series,cancel,event(5,'resume',end)],end),/Cannot resume/);
+assert.throws(()=>view([...series,cancel,{...renew,seq:5}],end),/valid agreement/);
+assert.equal(view([...series,renew],end).paidThrough,secondEnd);
+assert.equal(view([...series,event(4,'failed',end)],end).status,'payment failed');
+assert.equal(view([...series,event(4,'failed',end),{...renew,seq:5}],end).archive,true);
+assert.throws(()=>view([...series,event(4,'offer',start,year)]),/Conflicting/);
+assert.throws(()=>view([...series,cancel,event(5,'offer',start,year)]),/Conflicting/);
+const switched=[...series,cancel,event(5,'offer',end,year),event(6,'approve',end,year),
+    event(7,'settled',end,{...year,order:'annual',until:'2029-03-01T00:00:00Z'})];
+assert.equal(view(switched,end).plan,'annual');
+for (const kind of ['refund','chargeback']) {
+    const reversed=[...series,event(4,kind,start,{order:'first'})];
+    assert.equal(view(reversed).archive,false);
+    assert.equal(view([...reversed,{...paid,seq:5}]).archive,false);
+    assert.throws(()=>view([...series,event(4,kind,start,{order:'unknown'})]),/Unknown reversal/);
+    assert.equal(view([...switched,event(8,kind,end,{order:'first'})],end).archive,true);
+    assert.equal(view([...switched,event(8,kind,end,{agreement:'B',order:'annual'})],end).archive,false);
+}
+const closed=[...series,event(4,'close')];
+assert.equal(view(closed).archive,true);
+assert.equal(view(closed).renewal,false);
+assert.equal(view(closed,end).status,'closed');
+assert.throws(()=>view([...closed,event(5,'offer',end,year)],end),/disabled/);
+assert.equal(sample().at(-1).status,'closed');
+console.log('Passed simulated offers, renewals, switches, expiry, offline, reversals, report replay and closure.');

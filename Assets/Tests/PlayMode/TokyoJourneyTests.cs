@@ -9,6 +9,29 @@ namespace Shiosai.Tests
     public sealed class TokyoJourneyTests
     {
         [UnityTest]
+        public IEnumerator JournalPausesSoloAndMalformedSchedulesLeaveAValidClock()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            game.Visit("M","大手町");
+            game.Show(Page.Journal);
+            float at=game.Trip.Time;
+            double old=game.Clock;
+            yield return null;
+            Assert.That(game.Trip.Time,Is.EqualTo(at));
+            game.Sync(new Schedule {time=22});
+            game.Sync(new Schedule {time=double.NaN,version=RailClock.Protocol});
+            Assert.That(game.Clock,Is.EqualTo(old));
+            game.Show(Page.Ride);
+            yield return null;
+            Assert.That(game.Trip.Time,Is.GreaterThan(at));
+            game.Home();
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator BoardAtTokyoSitTransferAndReturnToShiosai()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

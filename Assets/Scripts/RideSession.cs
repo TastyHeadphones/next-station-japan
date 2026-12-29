@@ -7,11 +7,17 @@ namespace Shiosai
 {
     // Compact messages keep the train deterministic. Only the host publishes the
     // timetable, assigns peer IDs and resolves conflicting seat requests.
-    public struct Welcome : NetworkMessage { public int id; }
-    public struct Schedule : NetworkMessage { public double time; public byte weather,season,hour; }
+    public struct Welcome : NetworkMessage { public int id; public Schedule sync; public Pose anchor; }
+    public struct RemovedNotice : NetworkMessage { }
+    public struct Schedule : NetworkMessage { public double time,railEpoch; public ushort version; public byte weather,season,hour; }
     public struct Pose : NetworkMessage
     {
         public int id,seat;
+        public byte route;
+        public ushort stop;
+        public sbyte direction;
+        public double arrival;
+        public uint sequence;
         public Vector3 feet;
         public float yaw;
         public bool riding,wave,walking;
@@ -29,16 +35,19 @@ namespace Shiosai
         public int LocalId {get; private set;} = -1;
         readonly Dictionary<int, Pose> positions=new();
         readonly Dictionary<int, Introduction> members=new();
+        readonly RidePrivacyPolicy privacy=new();
         readonly Dictionary<int, float> chatAfter=new();
         readonly Dictionary<int, float> moveAfter=new();
         readonly Dictionary<int, float> voiceAfter=new();
         public readonly HashSet<ulong> Removed=new();
+        readonly Dictionary<int,float> lastSeen=new();
+        readonly Dictionary<int,float> blockedUntil=new();
         float nextClock;
 
         public override void Awake()
         {
             autoCreatePlayer=false;
-            maxConnections=16;
+            maxConnections=SteamLobbyPolicy.Capacity;
             dontDestroyOnLoad=false;
             transport=GetComponent<Transport>();
             sendRate=30;
@@ -47,7 +56,17 @@ namespace Shiosai
 
         public override void OnStartServer()
         {
-            positions.Clear(); members.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
+            positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
+            privacy.Clear();
+            NetworkServer.RegisterHandler<VoiceConsent>((c,m)=> {
+                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+            });
+            NetworkServer.RegisterHandler<TextConsent>((c,m)=> {
+                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+            });
+            NetworkServer.RegisterHandler<PeerFilter>((c,m)=> {
+                if(!privacy.Update(c.connectionId,Time.unscaledTimeAsDouble,m)) c.Disconnect();
+            });
             NetworkServer.RegisterHandler<Pose>(ReceivePose);
             NetworkServer.RegisterHandler<ChatLine>(ReceiveChat);
             NetworkServer.RegisterHandler<VoiceFrame>(ReceiveVoice);
@@ -55,14 +74,28 @@ namespace Shiosai
 
         public override void OnStartClient()
         {
-            NetworkClient.RegisterHandler<Welcome>(m=>{LocalId=m.id;Game.Connected();});
+            NetworkClient.RegisterHandler<Welcome>(m=>
+            {
+                if(m.sync.version!=RailClock.Protocol || (m.anchor.route!=0)!=Game.InTokyo ||
+                    !SteamLobbyPolicy.ValidClock(m.sync.time,m.sync.railEpoch,m.sync.weather,m.sync.hour,m.sync.season))
+                {
+                    NetworkClient.Disconnect();
+                    return;
+                }
+                LocalId=m.id;
+                Game.Sync(m.sync);
+                bool recovering=Game.RecoveringSession;
+                Game.Connected();
+                if(!recovering && !NetworkServer.active && Game.InTokyo)Game.MeetPassenger(m.anchor);
+            });
+            NetworkClient.RegisterHandler<RemovedNotice>(_=>Game.RemovedByHost());
             NetworkClient.RegisterHandler<Schedule>(Game.Sync);
             NetworkClient.RegisterHandler<Introduction>(Game.Meet);
             NetworkClient.RegisterHandler<Goodbye>(m=>Game.Forget(m.id));
             NetworkClient.RegisterHandler<ChatLine>(Game.ReadChat);
             NetworkClient.RegisterHandler<VoiceFrame>(Game.Hear);
             NetworkClient.RegisterHandler<Pose>(Game.See);
-            NetworkClient.RegisterHandler<SeatTaken>(m=>{if(Game.Rider.Seat==m.seat)Game.Rider.Unseat();});
+            NetworkClient.RegisterHandler<SeatTaken>(m=>Game.RejectSeat(m.seat));
         }
 
         public override void OnServerConnect(NetworkConnectionToClient connection)
@@ -70,17 +103,20 @@ namespace Shiosai
             int id=connection.connectionId;
             var info=Game.Identity(connection);
             if(info.user==0 || Removed.Contains(info.user)) {connection.Disconnect(); return;}
-            connection.Send(new Welcome{id=id});
-            connection.Send(Game.ScheduleNow());
+            foreach(var member in members.Values)
+                if(member.user==info.user){connection.Disconnect();return;}
+            connection.Send(new Welcome{id=id,sync=Game.ScheduleNow(),anchor=Game.LocalPose()});
             foreach(var other in members.Values) connection.Send(other);
             members[id]=info;
+            privacy.Join(id,info.user);
             NetworkServer.SendToAll(info);
         }
 
         public override void OnServerDisconnect(NetworkConnectionToClient connection)
         {
             int id=connection.connectionId;
-            members.Remove(id);positions.Remove(id);chatAfter.Remove(id);voiceAfter.Remove(id);moveAfter.Remove(id);
+            privacy.Leave(id);
+            members.Remove(id);positions.Remove(id);lastSeen.Remove(id);blockedUntil.Remove(id);chatAfter.Remove(id);voiceAfter.Remove(id);moveAfter.Remove(id);
             if(NetworkServer.active) NetworkServer.SendToAll(new Goodbye{id=id});
             base.OnServerDisconnect(connection);
         }
@@ -97,8 +133,19 @@ namespace Shiosai
                 && NetworkServer.connections.TryGetValue(id,out var connection))
             {
                 Removed.Add(user.user);
-                connection.Disconnect();
+                privacy.Leave(id);
+                members.Remove(id);
+                positions.Remove(id);
+                connection.Send(new RemovedNotice());
+                StartCoroutine(DisconnectRemoved(connection));
             }
+        }
+
+        System.Collections.IEnumerator DisconnectRemoved(NetworkConnectionToClient c)
+        {
+            yield return new WaitForSecondsRealtime(.25f);
+            if(NetworkServer.active && NetworkServer.connections.TryGetValue(c.connectionId,out var current)
+                && c==current)c.Disconnect();
         }
 
         public void Broadcast()
@@ -106,6 +153,8 @@ namespace Shiosai
             if(!NetworkServer.active || Time.unscaledTime<nextClock) return;
             nextClock=Time.unscaledTime+.45f;
             NetworkServer.SendToAll(Game.ScheduleNow());
+            foreach(var pair in lastSeen)
+                if(Time.unscaledTime-pair.Value>4)positions.Remove(pair.Key);
         }
 
         bool Accept(int id, Dictionary<int,float> deadlines,float spacing)
@@ -120,7 +169,21 @@ namespace Shiosai
         {
             p.id=c.connectionId;
             if(!Accept(p.id,moveAfter,.032f) || !float.IsFinite(p.yaw) || !float.IsFinite(p.feet.sqrMagnitude)
-                || p.coat>=6 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f) return;
+                || p.coat>=6) return;
+            if(positions.TryGetValue(p.id,out var previous) && !Newer(p.sequence,previous.sequence))return;
+            if(Game.InTokyo)
+            {
+                if(!TokyoPresence.Valid(Game.Network1980,p,Game.RailTime))return;
+                if(p.seat>=0)
+                {
+                    foreach(var other in positions.Values)
+                        if(other.id!=p.id && TokyoPresence.Conflict(p,other))
+                        {Reject(c,p);return;}
+                }
+                Publish(p);
+                return;
+            }
+            if(p.route!=0 || p.seat < -1 || p.seat>=24 || Mathf.Abs(p.feet.y)>.05f)return;
             if(p.riding)
             {
                 if(Mathf.Abs(p.feet.x)>1.2f||Mathf.Abs(p.feet.z)>8.5f)return;
@@ -132,9 +195,22 @@ namespace Shiosai
                 bool conflict=Line.Reserved(p.seat);
                 foreach(var other in positions.Values)
                     if(other.id!=p.id && other.seat==p.seat) conflict=true;
-                if(conflict) {c.Send(new SeatTaken{seat=p.seat});return;}
+                if(conflict){Reject(c,p);return;}
                 p.feet=Line.Seat(p.seat);
             }
+            Publish(p);
+        }
+
+        public static bool Newer(uint value,uint old)=>unchecked((int)(value-old))>0;
+
+        void Reject(NetworkConnectionToClient c,Pose p)
+        {
+            if(Accept(p.id,blockedUntil,.5f))c.Send(new SeatTaken{seat=p.seat});
+        }
+
+        void Publish(Pose p)
+        {
+            lastSeen[p.id]=Time.unscaledTime;
             positions[p.id]=p;
             NetworkServer.SendToAll(p,Channels.Unreliable);
         }
@@ -144,25 +220,37 @@ namespace Shiosai
             if(!Accept(c.connectionId,chatAfter,.65f)||string.IsNullOrWhiteSpace(m.text)||m.text.Length>160) return;
             m.id=c.connectionId;
             m.text=Clean(m.text);
-            NetworkServer.SendToAll(m);
+            if(m.text.Length==0)return;
+            foreach(var id in members.Keys)
+                if(privacy.Allows(m.id,id,false) && NetworkServer.connections.TryGetValue(id,out var recipient))
+                    recipient.Send(m);
         }
 
         public static string Clean(string line)
         {
             var clean=new System.Text.StringBuilder();
+            if(string.IsNullOrEmpty(line))return "";
             foreach(char ch in line)
-                if(!char.IsControl(ch) && !char.IsSurrogate(ch) && ch!='<' && ch!='>') clean.Append(ch);
+            {
+                var category=char.GetUnicodeCategory(ch);
+                if(!char.IsControl(ch) && !char.IsSurrogate(ch) && ch!='<' && ch!='>' &&
+                   category!=System.Globalization.UnicodeCategory.Format &&
+                   category!=System.Globalization.UnicodeCategory.LineSeparator &&
+                   category!=System.Globalization.UnicodeCategory.ParagraphSeparator)
+                    clean.Append(ch);
+                if(clean.Length>=160)break;
+            }
             return clean.ToString().Trim();
         }
 
         void ReceiveVoice(NetworkConnectionToClient c,VoiceFrame m)
         {
             m.id=c.connectionId;
-            if(!Accept(m.id,voiceAfter,.009f)||m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
+            if(!Accept(m.id,voiceAfter,.019f)||m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
                 || !positions.TryGetValue(m.id,out var sender)) return;
-            Vector3 origin=Game.World(sender);
+
             foreach(var other in positions.Values)
-                if(other.id!=m.id && (Game.World(other)-origin).sqrMagnitude<144 &&
+                if(privacy.Allows(m.id,other.id,true) && Game.WithinEarshot(sender,other) &&
                    NetworkServer.connections.TryGetValue(other.id,out var listener))
                     listener.Send(m,Channels.Unreliable);
         }

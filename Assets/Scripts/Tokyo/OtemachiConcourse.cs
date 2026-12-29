@@ -108,6 +108,92 @@ namespace Shiosai
             g.Bake("御影石",parent);
         }
 
+        // Short opposing flights in the public promenade between the two Tōzai
+        // ticket halls. The tunnel above is straight across the walking route.
+        void Underpass(OtemachiShadows shade)
+        {
+            const float width=8.2f, bottom=-Drop-.12f;
+            const int stone=0xb4b1a4, trim=0x407a84;
+            g.Box(Crossing,-Drop-.06f,0,2*Landing+StepLength,.12f,width,stone,Terrazzo);
+            g.Box(Crossing,Ceiling+.083f,0,2*Shoulder,.166f,width,0xd9dacb,Soffit);
+            g.Box(Crossing,(Ceiling+SoffitY)/2,0,2*TunnelHalf,Ceiling-SoffitY,width,Pearl,Soffit);
+            shade.Contact(Crossing,0,TunnelHalf,4,.18f);
+            for(int j=-4;j<=4;j++)
+                g.Box(Crossing+j*1.12f,SoffitY-.009f,0,.024f,.025f,width,Nickel,Steel);
+            for(int j=-1;j<=1;j++)
+                for(int s=-1;s<=1;s+=2)
+                    LampPair(Crossing+j*3.37f,SoffitY-.085f,s*2.12f,2.286f,true);
+
+            void Handrail(Vector3 a,Vector3 b)
+            {
+                g.Rod(a,b,.043f,0x774932,Timber,14);
+                g.Rod(a-Vector3.up*.059f,b-Vector3.up*.059f,.023f,Nickel,Bright,10);
+            }
+            for(int s=-1;s<=1;s+=2)
+            {
+                float edge=Crossing+s*TunnelHalf;
+                g.Box(edge,SoffitY+.072f,0,.063f,.144f,width,0x665d53,Steel);
+                g.Box(edge+s*.04f,SoffitY+.138f,0,.022f,.046f,width,0xd4a94f,Enamel);
+                g.Box(edge+s*.012f,SoffitY+.25f,0,.036f,.065f,width,Nickel,Bright);
+                // The side wall and its ceramic band continue below the normal floor.
+                float wall=s*width/2;
+                g.Box(Crossing,(Ceiling+bottom)/2,wall+s*.074f,2*Shoulder,Ceiling-bottom,.15f,
+                      0xcbd8d4,Porcelain);
+                void Band(float top,float height,float z,float depth,int color,int finish)
+                {
+                    g.Box(Crossing,top-Drop,z,2*Landing,height,depth,color,finish);
+                    float span=Shoulder-Landing;
+                    float angle=Mathf.Atan2(Drop,span)*Mathf.Rad2Deg;
+                    float length=Mathf.Sqrt(span*span+Drop*Drop);
+                    for(int end=-1;end<=1;end+=2)
+                        g.Box(Crossing+end*(Landing+span/2),top-Drop/2,z,
+                              length+.04f,height,depth,color,finish,roll:end*angle);
+                }
+                Band(2.223f,.119f,wall-s*.01f,.021f,trim,Enamel);
+                Band(2.322f,.026f,wall-s*.018f,.014f,Nickel,Bright);
+                g.Box(Crossing,-Drop+.106f,wall,2*Landing+.31f,.212f,.066f,0x625449,Steel);
+                shade.Contact(Crossing,wall,Shoulder,.05f,.92f);
+                Handrail(new(Crossing-Landing+RailEnd,.88f-Drop,s*SideRail),
+                         new(Crossing+Landing-RailEnd,.88f-Drop,s*SideRail));
+                for(int j=-2;j<=2;j++)
+                {
+                    float x=Crossing+2.11f*j;
+                    g.Rod(new(x,.811f-Drop,s*SideRail),new(x,.76f-Drop,wall),.025f,Nickel,Bright);
+                }
+                for(int j=0;j<Risers;j++)
+                {
+                    float x=Crossing+s*(Landing+(j+.5f)*StepLength);
+                    float h=(j+1)*StepRise-Drop;
+                    float run=j==Risers-1?StepLength/2:StepLength;
+                    g.Box(x+s*run/2,(h+bottom)/2,0,run,h-bottom,width,stone,Terrazzo);
+                    g.Box(x+s*.027f,h-.014f,0,.069f,.032f,width,Nickel,Steel);
+                    g.Box(x+s*.041f,h+.005f,0,.031f,.009f,width,0x474743,Grip);
+                    g.Box(x+s*.068f,h+.004f,0,.009f,.008f,width,0x504c45,Grip);
+                    for(int side=-1;side<=1;side+=2)
+                        g.Box(x+s*run/2,h+.106f,side*width/2,run,.212f,.066f,0x625449,Steel);
+                }
+                for(int k=-1;k<=1;k++)
+                {
+                    Vector3 low=new(Crossing+s*Landing,.88f-Drop,k*SideRail);
+                    Vector3 high=new(Crossing+s*Shoulder,.88f,k*SideRail);
+                    Vector3 extension=Vector3.right*(s*RailEnd);
+                    Handrail(low-extension,low);
+                    Handrail(low,high);
+                    Handrail(high,high+extension);
+                    void Post(Vector3 top)
+                    {
+                        var foot=top-Vector3.up*.88f;
+                        g.Rod(foot,top,.03f,Nickel,Bright,12);
+                        g.Rod(foot,foot+Vector3.up*.058f,.071f,Nickel,Steel,14);
+                        shade.Contact(foot.x,foot.z,.06f,.06f);
+                    }
+                    Post(low-extension);
+                    Post((low+high)*.5f);
+                    Post(high+extension);
+                }
+            }
+        }
+
         // Partition a union of rooms along wall ends and stair wells. Adjacent
         // rectangles have no internal wall. Flight mouths are the only portals.
         void Concourse(int level)
@@ -117,6 +203,12 @@ namespace Shiosai
                                    new OtemachiShadows(191,-13,175,25,6);
             var xs=new SortedSet<float>();
             var zs=new SortedSet<float>();
+            if(level==2)
+            {
+                xs.Add(Crossing-Shoulder);
+                xs.Add(Crossing+Shoulder);
+                Underpass(shade);
+            }
             foreach(Rect r in Halls[level])
             {
                 xs.Add(r.xMin);xs.Add(r.xMax);
@@ -173,6 +265,7 @@ namespace Shiosai
                 if(w<.001f||d<.001f)continue;
                 Vector3 p=new(x[i]-w/2,0,z[j]-d/2);
                 if(!InHall(level,p))continue;
+                if(level==2 && Mathf.Abs(p.x-Crossing)<Shoulder)continue;
                 bool hole=false;
                 foreach(var f in Flights)if(f.Upper==level&&!f.Shared&&f.Inside(p)){hole=true;break;}
                 if(!hole)g.Box(p.x,-.093f,p.z,w,.186f,d,0xc1b7a3,Terrazzo);
@@ -199,10 +292,12 @@ namespace Shiosai
                 for(int i=0;i<n;i++)
                 {
                     float x=x0+(east?spacing*i:0),z=z0+(east?0:spacing*i);
-                    LampPair(x,Ceiling-.084f,z,2.286f,east);
+                    if(level!=2 || Mathf.Abs(x-Crossing)>TunnelHalf+1.2f)
+                        LampPair(x,Ceiling-.084f,z,2.286f,east);
                     if(i%3!=1)continue;
                     float y=Ceiling-.021f;
                     x+=east?1.917f:0;z+=east?0:1.917f;
+                    if(level==2 && Mathf.Abs(x-Crossing)<TunnelHalf+.28f)continue;
                     g.Box(x,y,z,.52f,.052f,.47f,0x4d4b44,Steel);
                     for(int s=-5;s<=5;s++)g.Box(x+s*.043f,y-.033f,z,.019f,.025f,.436f,Nickel,Bright);
                 }

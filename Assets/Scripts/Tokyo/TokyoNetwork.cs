@@ -24,6 +24,8 @@ namespace Shiosai
     public sealed class TokyoLine
     {
         internal TokyoNetwork Network;
+        RailClock timetable;
+        public RailClock Timetable => timetable??=new RailClock(this);
         public readonly string Code, Name, Roman;
         public readonly int Colour;
         public readonly List<TokyoStop> Stops=new();
@@ -97,7 +99,14 @@ namespace Shiosai
             "明治神宮前"=>"原宿","春日"=>"後楽園",_=>name
         };
 
-        public TokyoNetwork()
+#if NSJ_OTEMACHI_DEMO
+        public static bool Demo=>true;
+#else
+        public static bool Demo=>false;
+#endif
+
+        public TokyoNetwork():this(Demo){}
+        public TokyoNetwork(bool otemachiOnly)
         {
             var rows=Resources.Load<TextAsset>("Tokyo1980").text.Split('\n');
             TokyoLine line=null;
@@ -109,9 +118,11 @@ namespace Shiosai
                 if(fields[0][0]=='@')
                 {
                     line=new TokyoLine(fields){Network=this};
-                    Lines.Add(line);
+                    if(otemachiOnly && line.Code is not ("M" or "T" or "C" or "I"))line=null;
+                    else Lines.Add(line);
                     continue;
                 }
+                if(line==null)continue;
                 var stop=new TokyoStop(fields);
                 line.Stops.Add(stop);
                 string key=Interchange(stop.Name);

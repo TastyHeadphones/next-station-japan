@@ -10,14 +10,32 @@ namespace Shiosai.Editor
 {
     public static class DesktopBuild
     {
+        enum Edition { Local, Demo, Steam }
+
         [MenuItem("Shiosai/Build/macOS")]
         public static void Mac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app");
 
         [MenuItem("Shiosai/Build/Windows x64")]
         public static void Windows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe");
 
-        static void Build(BuildTarget target,string platform,string filename)
+        [MenuItem("Shiosai/Build/Offline demo/macOS")]
+        public static void DemoMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.Demo);
+
+        [MenuItem("Shiosai/Build/Offline demo/Windows x64")]
+        public static void DemoWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Demo);
+
+        public static void SteamMac() => Build(BuildTarget.StandaloneOSX,"macOS","Next Station Japan.app",Edition.Steam);
+        public static void SteamWindows() => Build(BuildTarget.StandaloneWindows64,"Windows","Next Station Japan.exe",Edition.Steam);
+
+        static void Build(BuildTarget target,string platform,string filename,Edition edition=Edition.Local)
         {
+            bool commercial=edition==Edition.Steam, demo=edition==Edition.Demo;
+            string root=System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??
+                        (commercial?"Builds/Steam":demo?"Builds/Demo":"Builds");
+            string output=Path.Combine(root,platform);
+            string appId=commercial?ReleaseBuild.RequireAppId():null;
+            if((commercial || demo) && Directory.Exists(output) && Directory.GetFileSystemEntries(output).Length!=0)
+                throw new BuildFailedException($"Choose a fresh NSJ_BUILD_ROOT. {output} already contains files.");
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,target))
                 throw new BuildFailedException("Install the "+platform+" Mono module in Unity Hub.");
             if(target==BuildTarget.StandaloneOSX && LocalizationSettings.Metadata.GetMetadata<AppInfo>()==null)
@@ -26,10 +44,11 @@ namespace Shiosai.Editor
                 var info=new AppInfo();
                 LocalizationSettings.Metadata.AddMetadata(info);
             }
-            string output=Path.Combine(System.Environment.GetEnvironmentVariable("NSJ_BUILD_ROOT")??"Builds",platform);
             Directory.CreateDirectory(output);
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{"Assets/Scenes/Shiosai.unity"},
+                extraScriptingDefines=commercial?new[]{ReleaseBuild.Symbol}:
+                                      demo?new[]{"NSJ_OTEMACHI_DEMO"}:System.Array.Empty<string>(),
                 target=target,locationPathName=Path.Combine(output,filename),options=BuildOptions.StrictMode
             });
             if(report.summary.result!=BuildResult.Succeeded)
@@ -38,7 +57,9 @@ namespace Shiosai.Editor
             Directory.CreateDirectory(notices);
             foreach(string path in Directory.GetFiles("Licenses"))
                 if(!Path.GetFileName(path).StartsWith(".")) File.Copy(path, Path.Combine(notices,Path.GetFileName(path)),true);
-            File.Copy("Docs/First-journey.txt",Path.Combine(output,"First-journey.txt"),true);
+            string guide=demo?"Demo-journey.txt":"First-journey.txt";
+            File.Copy(Path.Combine("Docs",guide),Path.Combine(output,guide),true);
+            if(commercial)ReleaseBuild.WriteReceipt(root,platform,appId);
             Debug.Log($"Shiosai {platform} build complete ({report.summary.totalErrors} errors, {report.summary.totalWarnings} warnings).");
         }
     }

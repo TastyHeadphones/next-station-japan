@@ -64,14 +64,14 @@ namespace Shiosai.Tests
             for(int i=0;i<2;i++)
             {
                 var leg=Line.Legs[i];
-                game.Sync(new Schedule{time=t+leg.Dwell+leg.Run*.5f});
+                game.Sync(new Schedule{version=RailClock.Protocol,time=t+leg.Dwell+leg.Run*.5f});
                 yield return null;
                 Assert.That(game.Train.Speed,Is.GreaterThan(0));
                 Assert.That(game.Train.CanBoard,Is.False);
                 Assert.That(game.Car.position.z,Is.EqualTo(game.Train.Z).Within(.02f));
                 Assert.That(Mathf.Abs(game.Position.z-game.Car.position.z),Is.LessThan(9));
                 t+=leg.Duration;
-                game.Sync(new Schedule{time=t+4});
+                game.Sync(new Schedule{version=RailClock.Protocol,time=t+4});
                 yield return null;
                 Assert.That(game.Train.Station,Is.EqualTo(i+1));
                 Assert.That(game.Train.CanBoard);

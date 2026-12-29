@@ -8,6 +8,13 @@ namespace Shiosai
     public sealed class Atmosphere
     {
         readonly Light sun;
+        readonly Bloom glow;
+        public void Configure(VideoSettings settings)
+        {
+            glow.active=settings.bloom;
+            glow.highQualityFiltering.value=settings.detail>=2;
+            sun.shadows=settings.shadow switch {0=>LightShadows.None,1=>LightShadows.Hard,_=>LightShadows.Soft};
+        }
         readonly ParticleSystem drops;
         readonly Material sky;
         int weather = -1;
@@ -31,12 +38,16 @@ namespace Shiosai
             camera.nearClipPlane = .043f;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             post.profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var glow=post.profile.Add<Bloom>(true);
+            glow=post.profile.Add<Bloom>(true);
+            var grade=post.profile.Add<ColorAdjustments>(true);
+            grade.contrast.value=6;
+            grade.saturation.value=2;
+            grade.postExposure.value=.06f;
             glow.threshold.value=.94f;
-            glow.intensity.value=.29f;
+            glow.intensity.value=.245f;
             glow.scatter.value=.52f;
             var edge=post.profile.Add<Vignette>(true);
-            edge.intensity.value=.21f;
+            edge.intensity.value=.17f;
             edge.smoothness.value=.44f;
             drops=Root("Precipitation").gameObject.AddComponent<ParticleSystem>();
             drops.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);

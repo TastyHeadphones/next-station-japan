@@ -1,0 +1,144 @@
+# Next Station Japan · Commercial plan
+
+**Current decision — fund a demo and test demand. Hold the paid launch and keep recurring billing disabled.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and ride with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+
+[Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
+
+## What a player would buy
+
+| Offer | Test price in USD | Deliverable and decision |
+| --- | ---: | --- |
+| Steam demo | Free | One complete arrival, transfer and new boarding at Ōtemachi, plus a journal keepsake. Show the difference between a detailed interchange and a typical station. Keep the demo available while evaluating reviews. |
+| Standard game | $9.99 to test, $14.99 conditional | One purchase. Include all launch routes, offline play, the journal, social and safety features and all available multiplayer, including hosting and joining. No ongoing fee. Each Steam participant needs access to the game. No paid queue, seat, timetable or lobby advantage. |
+| Supporter Pack | $4.99 once | Proposed after launch. Three additional journal covers and three original portrait-format printable station cards. A separate permanent Steam DLC, with no ads in the ride. No release until files, translations, installation, refunds and support are proven. |
+| Future historical extension | $5.99–$7.99 once | Prefer a completed, costed district or era over a promise of future work. Only consider after validating demand and rights. Preserve common lobby compatibility and existing saves. |
+| Archive Club | $2.99/month or $29.99/year | Disabled design experiment. No current signup, checkout, recurring charge, funding assumption or promised release. Both plans have the same archive access. |
+
+These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
+
+### Evidence and price testing
+
+Both requested reviews of the 0.3.0 brief recommend delaying a full launch and dropping subscriptions for now. They disagree about price. **agy** proposed $7.99–$9.99 and **Claude** suggested $12.99 for Early Access and $14.99 for a polished 1.0. Both relied on the supplied brief. Neither performed a buyer survey or an independent audit of the current build. Test four price points, with no Early Access commitment. A lower price alone cannot address repetition or unreliable group trips.
+
+| Adjacent product on Steam | US list | Japan list | Why it matters |
+| --- | ---: | ---: | --- |
+| [On Track](https://store.steampowered.com/app/2836290/) | Free | Free | A relaxed train-seat experience can be free and offer optional support DLC. Window scenery alone is a weak reason to pay. |
+| [Platform 8](https://store.steampowered.com/app/2903560/Platform_8/) | [$3.99](https://store.steampowered.com/api/appdetails?appids=2903560&cc=us&l=english&filters=price_overview) | [¥470](https://store.steampowered.com/api/appdetails?appids=2903560&cc=jp&l=japanese&filters=price_overview) | Short, high-concept Japanese railway horror competes on a clear hook. Its genre limits comparison. |
+| [TRAIN CREW](https://store.steampowered.com/app/1618290/) | [$16.99](https://store.steampowered.com/api/appdetails?appids=1618290&cc=us&l=english&filters=price_overview) | [¥1,980](https://store.steampowered.com/api/appdetails?appids=1618290&cc=jp&l=japanese&filters=price_overview) | A railway operations game puts different expectations on a similar price. Show passenger play immediately. |
+| [JR EAST Train Simulator](https://store.steampowered.com/app/2111630/) | [$22.99](https://store.steampowered.com/api/appdetails?appids=2111630&cc=us&l=english&filters=price_overview) | [¥2,980](https://store.steampowered.com/api/appdetails?appids=2111630&cc=jp&l=japanese&filters=price_overview) | Official driving footage and route DLC set an authenticity benchmark. Operator affiliation and exact historical coverage would overstate this game's evidence. |
+
+Prices reflect the Steam store lookup during this review, before sale discounts. Links return live prices and will change. None of these comparisons establishes unit demand, audience size or subscriber retention.
+
+Use Valve’s [regional pricing tools](https://partner.steamgames.com/doc/store/pricing) as a starting point and compare the actual Japan, US and other major wishlist regions with local alternatives. Check currency formats, taxes and minimum transaction prices for each package. Do not set all territories from a single exchange rate. A 10% launch discount for seven days is an optional test. Stage it before release, check the 30-day rules, and avoid a price increase immediately before the sale. [Steam discount calendar and limits](https://partner.steamgames.com/doc/marketing/discounts).
+
+## What demand must support
+
+All values below are editable planning examples. **An order is a gross paid base-game purchase before reversals.** USD applies throughout. The base game must fund itself. Revenue estimates exclude future DLC, subscription income, keys, sponsorships and unproven long-tail effects.
+
+1. Start with $14.99 as the high-price case. Multiply by 80% for the weighted regional list in USD, then 85% for the average price paid after promotions. Average checkout is $10.1932. An annual average discount of 15% is independent of the proposed launch offer.
+2. Reverse 8% of orders including returns and chargebacks. Deduct 8% of the remaining money as included sales taxes. Enter tax as a fraction of the price paid. For a tax-inclusive price and a 10% statutory rate, the fraction is 10/110. Use actual reports when available.
+3. Illustrate a 70% studio share on the balance. Verify the applicable rate and any other deductions in the signed distribution agreement. Estimated receipts are $6.0393 per gross order. Deduct $0.40 in variable support per kept copy, or $0.368 per order. Contribution is $5.6713. Averages should be weighted by orders, with discount weighted by regional list value. For a mixed territory launch, reconcile each region separately with the [monthly Steam sales reports](https://partner.steamgames.com/doc/finance/payments_salesreporting/faq).
+4. Claude's sample cash budget sums to $75,100. It allows $15,000 language review, $40,000 art, $12,000 multiplayer QA, $8,000 launch assets and outreach, and $100 Steam Direct. Add agy's 1,000 owner hours at $30 for $105,100 total. Replace these estimates with quotes and include legal review, contingency and post-launch support. Do not count the same hours twice. This model conservatively omits [possible Steam Direct fee recoupment](https://partner.steamgames.com/doc/gettingstarted/appfee).
+5. Divide costs plus desired surplus by positive contribution and round up. These figures exclude income tax, withholding, publisher splits and financing. They do not model payout timing. Hold sufficient cash to cover work and support before the first payment, even if break-even looks achievable.
+
+| Test price | Contribution per order | Cash break-even | Including labor | Plus $100,000 surplus |
+| --- | ---: | ---: | ---: | ---: |
+| $7.99 | $2.85 | 26,342 | 36,864 | 71,939 |
+| $9.99 | $3.66 | 20,537 | 28,741 | 56,087 |
+| $12.99 | $4.87 | 15,436 | 21,602 | 42,154 |
+| $14.99 | $5.67 | 13,243 | 18,533 | 36,165 |
+
+At the same costs and mix, $14.99 must retain about 64.5% of the $9.99 order volume to match its total contribution. Measure the price response and uncertainty before choosing. The $100,000 input illustrates one definition of substantial surplus. Set it to the owner's actual goal.
+
+| Year 1 orders at $14.99 | Checkout total | Studio receipts | After variable costs, cash budget and labor |
+| --- | ---: | ---: | ---: |
+| 3,000 | $30,580 | $18,118 | −$88,086 |
+| 10,000 | $101,932 | $60,393 | −$48,387 |
+| 30,000 | $305,796 | $181,178 | +$65,038 |
+
+In a weaker region and discount mix of 70% of list, a 25% average sale, and 14% reversals, the high-price case needs **26,180 orders** to cover the same budget. This sensitivity is why a large checkout total can still fund a loss.
+
+### Check the two review examples
+
+- **agy** assumed $9.99 × 85% × 70% = $5.94405. That yields $17,832 of receipts for 3,000 orders, a $19,268 loss against $37,100 including time. Cash-only break-even is 1,195 orders at $7,100 cash cost. A $100,000 receipt goal needs 16,824 orders. A $100,000 surplus needs 23,066. The combined 15% deduction is optimistic relative to this model and the budget covers a smaller scope.
+- **Claude** approximated $6 per copy with $75,000 cost. The listed $75,100 actually requires 12,517 orders at $6 before labor or variable support. A first-week wishlist ratio cannot predict a full year. With 8,000 launch wishlists and a hypothetical 15% first-30-day conversion, only 1,200 purchases are accounted for. The $14.99 case still needs 17,333 other orders to break even. Never count those same buyers twice.
+
+### Measure before committing
+
+The following are internal test thresholds and decision rules. They are proposals, separate from Valve requirements. A passing threshold permits another test. It never guarantees revenue.
+
+| Stage | Test and evidence | Decision |
+| --- | --- | --- |
+| Prove the loop | Observe at least 30 unfamiliar players across Japanese and English. Time a transfer without a menu and ask who they expected to be in the game. | Require at least 24 successful transfers without help and 27 correct passenger-role expectations. Log every instance of unreadable signage, disorientation and repeated scenery. Correct before scaling. |
+| Establish reach | Run ten weeks of an approved Coming Soon page. Compare short passenger and social clips with distinct campaign tags. Use Steam's [wishlist reports](https://partner.steamgames.com/doc/marketing/wishlist) for net additions and regions. | Under 3,000 net additions calls for a new hook and another test. At 3,000–7,999, keep spend capped. At 8,000 or more, test paid demand. Campaigns must have a credible route to the remaining break-even volume. |
+| Validate depth | Release a [free demo](https://partner.steamgames.com/doc/store/application/demos). Observe at least 200 unique players including early exits. Track median session length and the share completing a transfer. Ask who would return within seven days. | Aim for 25 minutes median and 70% transfer completion. Under 10 minutes median or widespread complaints about repetition trigger a redesign. Use the game's [single Next Fest opportunity](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest) only when ready. |
+| Compare price | Randomize one hypothetical offer per participant after the same demo. Recruit at least 100 respondents per price, balanced by country and genre interest. Include a decline option. Count nonresponses separately, record reasons, and follow up with repeat players. | Test $14.99 only with at least four distinct, hand-authored station experiences, proven group play, and purchase intent above the relative contribution threshold. Treat survey data as directional. If the difference is within sampling uncertainty, collect more evidence. Never take preorders through the survey. |
+| Verify group value | Use real Steam accounts and external [Steam Playtest](https://partner.steamgames.com/doc/features/playtest) sessions across networks, platform combinations, full rooms and host loss. Count all join attempts, crashes, desyncs, blocked messages, moderation failures and repeat participants. | Require healthy real-account results at every advertised capacity. A preliminary minimum is 98% successful joins in 100 eligible attempts, no unresolved high-impact defects, reliable moderation and 30% seven-day group return among 100 eligible testers. The reviewers’ 80–85% technical gates would leave too many customers stranded. |
+| Commit a budget | Replace sample costs and distribution terms. Reconcile a conservative source-by-source order plan, refund sensitivity and runway. Check native review for all advertised languages, then repeat after patches. | Hold paid release if orders cannot plausibly fund the plan or if completing the product depends on subscriptions. Release timing and marketing claims remain owner decisions. |
+
+Use [Steam UTM analytics](https://partner.steamgames.com/doc/marketing/utm_analytics) for attributable visits to the same app. Demo activation and main-game wishlisting are separate events. Avoid inferring a tracked individual conversion by dividing unrelated aggregates. Use a voluntary, clearly disclosed research panel for transfer completion and return measures where Steam lacks event data. Keep contact details, chat and voice out of analysis. Do not incentivize positive reviews. Budget acquisition against **incremental** orders. At the modeled $5.6713 contribution, a $4,000 extra campaign needs at least 706 incremental base orders even before a safety margin. Avoid double-counting acquisition already inside the launch budget.
+
+## Optional permanent DLC
+
+Only spend on the Supporter Pack when the core stabilizes and a conservative owner study covers production plus a buffer. At $4.99 with the same region, tax and share assumptions, a separate 5% pack reversal allowance and no discount, each gross pack order contributes $2.44. Of 9,200 retained owners, a 5% attach rate gives 460 pack orders or $1,123 of receipts. At $1,800 of all-in production and support that loses **$677**. Break-even needs 738 orders, about 8.0% attachment. A 25% contingency raises the target to 922 orders. A survey response is weaker evidence than a completed sale.
+
+Create a distinct [Steam DLC App ID](https://partner.steamgames.com/doc/store/application/dlc) only once content exists. Use three original cover styles and three downloadable portrait cards with print instructions, credits and clear personal-use terms. Test all six assets, including typography, native review, color proofing, fresh installation and offline relaunch. Keep cards in a DLC depot and test entitlement with Steam's DLC installation APIs. Use a default cover if access is absent. The journal's trips and stamps remain intact. Never require a peer to own the pack. Exercise purchase while running, unchecked installation, reinstall, family access where applicable, refund, account switch and save restoration. Publish accurate screenshots of every extra. Avoid gating patches, fixes or high-traffic transfer routes.
+
+## Archive Club · Design under evaluation
+
+**No subscription is available for purchase.** Valve [warns about limited support and testing](https://partner.steamgames.com/doc/store/pricing/subscriptions). Both independent reviewers recommend against launching one. A premium base game with permanent optional packs fits the existing player-hosted model. Running a recurring program would create a separate service obligation and require a budget and owner approval.
+
+### What each plan would include
+
+| Option | Charge and term | Access and cancellation |
+| --- | --- | --- |
+| Remain a base owner | $0 additional | All routes in the purchased game, its shared trips, the personal journal, safety settings and permanent extras already owned. No card details, contract or online membership required. |
+| Monthly | $2.99 at signup, then $2.99 per month at the agreed local price until cancelled | Online access to all available archive issues during the paid term. Cancel in Steam before renewal. Access ends at the paid-through time. |
+| Annual | $29.99 at signup, then $29.99 per year until cancelled | Identical access. A full year saves $5.89, about 16.4% versus twelve US monthly payments. Only consider after proving delivery for a complete year. No overlapping charges. |
+
+One archive issue per month would include an original illustrated station plan, a researched bilingual essay with source notes and one optional guided itinerary over existing free-to-all base content. The gallery requires connectivity. Previously purchased cards, personal notes and completed journeys always remain separate. No paid access to chat, scheduling, invites, queue priority or moderation. No pay-to-earn loop, introductory price, forced trial conversion, stacked terms, transfer of access or external payment link. If the program never opens, issue one complete permanent art and history pack instead, subject to the same financial review as DLC.
+
+**Purchase presentation.** Keep the offer inside an intentionally opened archive page. Put all three choices on equal terms and default to the base plan. List actual available issues, last issue date, content languages, online requirement and next expected issue. Display the verified wallet-currency total due today, identical renewal amount and period, next charge date and timezone, cancellation path, refund rules and continued access after cancellation. Price changes require fresh review. Steam does not support raising recurring prices. Do not show the US example in territories with different terms. The button should say e.g. **Review $2.99 monthly in Steam**. Require explicit Steam confirmation. Provide a visible **Back to game** action. No prompts on startup or at a station gate.
+
+**Manage access.** The account panel shows plan, state, paid-through time, last confirmed charge, next renewal if any, any action needed and a link to [Steam account details](https://store.steampowered.com/account/). A member can cancel at any time in Steam. Keep access through the paid period, offer no extra retention screens, and confirm the effective end. Switching means cancel, wait for paid time to end, then separately authorize a new plan. Never automatically switch, prorate or upgrade. The [Steam refund policy](https://store.steampowered.com/steam_refunds/) allows requests for unused renewable terms within 48 hours of an initial charge or renewal, subject to Steam's definition of usage. Direct disputes and eligibility to Steam Support. Confirm how base-game usage is treated for this exact configuration with Valve before promising refundable access.
+
+### Billing approaches and lifecycle
+
+- **Premium purchase and DLC.** Let Steam sell and deliver the base package and any completed extras. No billing server in the current game. An installed DLC or base-game license is separate from a monthly archive agreement.
+- **Recurring Steam store package.** Check availability and testability for the actual App ID directly with Valve. Do not assume a self-service subscription SKU or make the base package a recurring license. Reject a configuration that could interrupt offline play when an agreement expires.
+- **In-game recurring billing.** The [Steam Wallet rules](https://partner.steamgames.com/doc/features/microtransactions), [billing guide](https://partner.steamgames.com/doc/features/microtransactions/recurring_billing) and [ISteamMicroTxn API](https://partner.steamgames.com/doc/webapi/ISteamMicroTxn) govern the integration. Steam-managed renewal is the preferred mode. Only the Game mode would have the operator call ProcessAgreement on due dates. Never schedule both. Both need a trusted operator service for orders, reconciliation, access and support. A successful payment initiation alone cannot grant access.
+
+| Stage | Proposed service behavior and player outcome |
+| --- | --- |
+| Offer | Authenticate the signed-in Steam account against the correct App ID. Read eligibility and wallet currency from Steam, obtain the approved local quote and check current agreement and paid time. Keep keys exclusively on the server. Bind unique order IDs to one account, plan, currency and amount. |
+| Authorization | Use InitTxn with the agreed recurrence parameters. Have Valve confirm calendar terms and supported currency formats, including JPY. Require customer authorization before FinalizeTxn. Steam permits one active agreement per game. Finalizing a replacement disables earlier agreements. Decline or cancellation gives no chargeable new access. |
+| Pending | If a response is lost, show **Checking payment**. Reconcile the original order before retrying. Never issue a duplicate charge. Verify finalized settlement, account, App ID, agreement, order, amount, currency and authoritative term end before granting. |
+| Active and renewal | Persist a durable per-account ledger. Poll GetReport at the documented cadence, reconcile the latest agreement with GetUserAgreementInfo and verify individual orders as needed. Handle paging, restarts, repeats and events arriving out of order. Reconcile delayed reports before applying them. Use server UTC for the exclusive term endpoint. |
+| Cancellation | Reconcile Steam account changes and display **Ends on [date]**. Confirm a resume through Steam before restoring renewal. Do not erase current paid time. |
+| Payment failure | Show **Update payment in Steam**. Access ends when paid time runs out. In Steam mode leave rebilling to Steam. In Game mode cap retries to Valve's guidance, at most once per day for a week, after checking cancellation and avoiding duplicate orders. Reconcile before restoring access. |
+| Refund or chargeback | Revoke the affected current term, reconcile renewal state and handle any remaining liability with Valve. A late refund for a superseded order cannot erase a newer valid term. Keep the base game and unrelated extras intact. |
+| Offline or unavailable | Keep offline travel and journal access. Disable archive access and purchase controls until a trusted sync succeeds. Explain the outage and provide the Steam management path. Never infer ownership from a peer, client clock, screenshot or editable save. |
+| Closure | Disable new signups, end renewals with Valve, notify members before further billing, honor all paid time and reserve funds for the remaining service. If delivery fails, coordinate refunds and remediation. Retain only records needed for financial and support duties under reviewed privacy terms. |
+
+### Feasibility and operating limits
+
+In the calculator the club opens after the base year, to its 9,200 retained owners. It attracts 184 paid starts evenly across 12 months at 2% conversion. A quarter choose annual terms. Monthly churn is 10% per month, annual renewal 55%, and collection losses 5% after churn. Setup is $15,000, monthly editorial and service overhead $1,500 plus $0.18 per active member-month. These are hypothetical stress inputs. Replace them with labor, rights, localization, operations, customer service, billing compliance and outage reserves. Never assume that 16-player sessions create 16 additional subscribers.
+
+- New cohorts stop after month 12. Each month, retained monthly accounts plus new monthly accounts pay once. Annual cohorts prepay on entry, renew once if retained and earn one twelfth of a term per active month. Replacement subscribers would require separate acquisition spend.
+- Estimated net billings over 24 months are $2,759. Earned value is $2,589 against costs of $51,340. The resulting **$48,751 loss** includes setup. About $170 of net annual receipts at month 24 still obligate future service. Reserve enough to deliver the remaining months even if it costs far more than those receipts. This is an operating illustration, separate from formal revenue recognition, tax and cash management.
+- The fixed-cost threshold is **4,172 paid starts**, 45.3% of these owners. At a 2% join rate that calls for roughly **208,600** retained owners. This comparison already assumes every owner is reachable. Even a positive 24-month result would need funding for annual terms extending beyond the horizon.
+- **Keep disabled** unless the team can demonstrate repeat use with a free pilot, three finished issues in reserve, rights and language review, written platform feasibility, a funded service and support plan through the last paid term and a conservative demand case covering all costs plus 25% contingency. Obtain owner approval before commissioning the service. A missed issue requires a support notice and a remediation decision before further billing.
+
+### Offline QA
+
+With a modern Node.js installation, run these checks from the repository root. They use no network, transactions, secrets or customer data.
+
+```sh
+node Tools/test_revenue.cjs
+node Tools/ArchiveClub.cjs
+node Tools/test_archive_club.cjs
+```
+
+[ArchiveClub.cjs](../Tools/ArchiveClub.cjs) replays a synthetic service ledger including the leap-year monthly term, an offline visit, renewal, cancellation, a later plan switch, refund and closure. An optional JSON filename supplies `account`, `serverAsOf`, `online` and `events`. Copy the fixture fields in [the tests](../Tools/test_archive_club.cjs). Only the synthetic app name and two USD test quotes are valid. The service's local sequence provides duplicate detection, and missing events withhold access. Fixture dates use explicit UTC seconds. Invalid or inconsistent events raise an error. This simulator is isolated from Unity and has no authority to sell anything or grant actual entitlements.
+
+Before real billing, separately test the full service and Steam checkout with permitted test facilities and accounts. Confirm with Valve which configurations are testable. Require evidence for authorization denial, timeout, duplicate settlement, refunds, chargebacks, renewal failure and recovery, overlapping plans, cancellation on another device, account switch, family access, unsupported currencies, clock changes, service restoration and closure. If a critical path cannot be validated, leave the program closed.

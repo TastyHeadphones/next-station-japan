@@ -13,6 +13,7 @@ namespace Shiosai
         readonly ShowaMesh g,glass;
         readonly int paint,belt,seat;
         readonly float length;
+        readonly Transform leading,trailing;
         readonly List<Transform> leaves=new();
         readonly TextMeshPro[] destination=new TextMeshPro[2];
         int direction;
@@ -39,7 +40,7 @@ namespace Shiosai
                 car.localPosition=new(0,0,line.Centre(i));
                 for(int k=0;k<4;k++)leaves.Add(car.GetChild(k));
             }
-            Cab(1);Cab(-1);
+            leading=Cab(1);trailing=Cab(-1);
         }
 
         void Shell(Transform car)
@@ -64,7 +65,10 @@ namespace Shiosai
                     }
                     glass.Box(x-s*.009f,1.448f,z,.01f,.806f,.448f,Glass);
                     g.Box(x,.98f,z-part*.317f,.083f,2.05f,.024f,Black);
-                    g.Box(x-s*.061f,.912f,z-part*.201f,.012f,.185f,.031f,Nickel,Bright);
+                    // A flush finger pull fits inside the sliding door pocket.
+                    g.Box(x-s*.046f,.891f,z-part*.195f,.011f,.192f,.057f,Nickel,Bright);
+                    g.Box(x-s*.053f,.891f,z-part*.195f,.005f,.159f,.035f,0x393934,Enamel);
+                    g.Box(x-s*.056f,.891f,z-part*.18f,.007f,.159f,.009f,Aluminium,Bright);
                 }
                 var door=g.Bake("Sliding doors",car);
                 glass.Bake("Door lights",door,default,true);
@@ -122,7 +126,23 @@ namespace Shiosai
                     g.Box(s*.889f,1.142f,j*d*.494f,.93f,2.29f,.061f,0xe2d8bd,Ivory);
                     g.Box(s*.889f,1.43f,j*(d*.494f-.04f),.57f,.799f,.053f,Black,Enamel);
                     g.Box(s*.889f,1.43f,j*(d*.494f-.073f),.53f,.747f,.02f,0x384444,GlassBlack);
+                    // End-wall droplight, aluminium surround and safety rail.
+                    float face=j*(d*.494f-.085f);
+                    for(int k=-1;k<=1;k+=2)
+                    {
+                        g.Box(s*.889f+k*.26f,1.43f,face,.018f,.744f,.016f,Nickel,Bright);
+                        g.Box(s*.889f,1.43f+k*.369f,face,.525f,.017f,.016f,Nickel,Bright);
+                        g.Tube(s*.889f+k*.311f,1.154f,face,.139f,.022f,Nickel,Bright,8);
+                    }
+                    g.Rod(new(s*.889f-.312f,1.154f,face-j*.067f),new(s*.889f+.312f,1.154f,face-j*.067f),.014f,Aluminium,Bright);
+                    g.Box(s*.889f,1.489f,face,.519f,.023f,.029f,Nickel,Bright);
+                    g.Box(s*.889f,1.511f,face-j*.016f,.099f,.024f,.033f,0x8c846a,Bright);
                     g.Box(s*.448f,1.04f,j*d*.498f,.096f,2.087f,.26f,0x34332f,Steel);
+                    g.Box(s*.451f,1.038f,j*(d*.498f-.134f),.072f,2.075f,.019f,0xaca697,Bright);
+                    g.Box(s*.451f,1.036f,j*(d*.498f-.146f),.021f,2.072f,.009f,0x514c43,Enamel);
+                    g.Box(s*.368f,2.172f,j*(d*.495f-.109f),.265f,.129f,.022f,0x837d70,Bright);
+                    for(int n=-2;n<=2;n++)
+                        g.Box(s*.368f,2.172f+n*.021f,j*(d*.495f-.122f),.225f,.011f,.009f,0x353630,Enamel);
                 }
                 g.Box(0,2.201f,s*d*.495f,1.118f,.337f,.21f,0xe2dbc6,Ivory);
                 g.Box(0,.007f,s*d*.5f,.81f,.046f,.32f,0x6d706b,Steel);
@@ -175,9 +195,13 @@ namespace Shiosai
                     g.Box(x,1.425f+k*.496f,m,.153f,.068f,stride-.066f,Black,Enamel);
                     g.Box(x-s*.075f,1.434f,m+k*(stride/2-.101f),.042f,.975f,.024f,Aluminium,Bright);
                     g.Box(x-s*.089f,1.427f+k*.465f,m,.035f,.033f,stride-.168f,Nickel,Bright);
+                    g.Box(x+s*.068f,1.427f+k*.461f,m,.021f,.021f,stride-.188f,Nickel,Bright);
+                    g.Box(x+s*.067f,1.427f,m+k*(stride/2-.107f),.018f,.924f,.017f,Nickel,Bright);
                 }
                 g.Box(x,1.477f,m,.145f,.041f,stride-.188f,Aluminium,Bright);
                 g.Box(x-s*.075f,1.501f,m,.065f,.044f,.162f,Nickel,Bright);
+                g.Box(x-s*.111f,1.502f,m,.014f,.019f,.093f,0x554f45,Enamel);
+                g.Box(x-s*.123f,1.516f,m,.035f,.012f,.098f,Aluminium,Bright);
                 glass.Box(x,1.431f,m,.013f,.947f,stride-.166f,Glass);
             }
             g.Box(x,1.407f,z+span*.5f-.04f,.122f,1.046f,.091f,paint,Enamel);
@@ -187,12 +211,23 @@ namespace Shiosai
             g.Tube(s*.687f,.439f,z,span-.084f,.061f,seat,Cloth,10);
             g.Box(s*1.224f,.677f,z,.159f,.485f,span-.087f,seat,Cloth,roll:-s*7);
             g.Tube(s*1.249f,.909f,z,span-.062f,.058f,seat,Cloth,10);
+            int welt=line.Small?0x632329:0x183550;
+            int piping=line.Small?0xa84643:0x41688b;
+            g.Tube(s*.714f,.499f,z,span-.112f,.0065f,piping,Cloth,6);
+            g.Tube(s*1.166f,.875f,z,span-.112f,.0065f,piping,Cloth,6);
+            g.Box(s*.701f,.338f,z,.014f,.028f,span-.109f,0x463d38,Steel);
+            for(int r=0;r<3;r++)
+                g.Box(s*.698f,.122f+r*.041f,z,.01f,.014f,span-.268f,0x413e37,Steel);
             for(int k=-1;k<=1;k+=2)
             {
                 float b=z+k*(span*.5f-.103f);
                 g.Rod(new(s*.651f,.151f,b),new(s*.651f,1.994f,b),.022f,Aluminium,Bright,12);
                 g.Rod(new(s*.65f,.774f,b),new(s*1.345f,.774f,b),.023f,Aluminium,Bright,12);
                 g.Box(s*.989f,.563f,b,.61f,.346f,.033f,0xd3c4a3,Ivory);
+                g.Box(s*.685f,.574f,b,.021f,.365f,.038f,Nickel,Bright);
+                g.Box(s*.981f,.739f,b,.601f,.022f,.043f,Nickel,Bright);
+                g.Box(s*.651f,.127f,b,.074f,.255f,.074f,0x77756c,Bright);
+                g.Tube(s*.651f,2,b,.068f,.035f,Nickel,Bright,10);
                 g.Rod(new(s*.65f,2,b),new(s*1.37f,2,b),.025f,Aluminium,Bright);
             }
             g.Tube(s*.65f,2,z,span,.024f,Aluminium,Bright);
@@ -203,8 +238,14 @@ namespace Shiosai
                 float b=z+(k-(straps-1)*.5f)*(span-.15f)/straps;
                 g.Box(s*.65f,1.889f,b,.018f,.208f,.034f,0xc2aa87,Ivory);
                 g.Box(s*.65f,1.973f,b,.035f,.051f,.044f,0x514333,Steel);
+                g.Box(s*.65f,1.797f,b,.025f,.036f,.038f,0x8d744f,Timber);
+                g.Box(s*.65f,1.818f,b,.024f,.009f,.01f,Nickel,Bright);
                 g.Hoop(new(s*.65f,1.717f,b),.068f,.009f,0xf0e1bd,Ivory);
-                if(k>0)g.Box(s*.991f,.503f,b-.238f,.572f,.002f,.004f,0x4a2425,Cloth);
+                if(k==0)continue;
+                float seam=b-(span-.15f)/straps*.5f;
+                g.Box(s*.919f,.501f,seam,.417f,.004f,.007f,welt,Cloth);
+                g.Box(s*1.148f,.691f,seam,.011f,.382f,.008f,welt,Cloth,roll:-s*7);
+                g.Box(s*1.147f,.691f,seam+.008f,.011f,.382f,.004f,piping,Cloth,roll:-s*7);
             }
             if(!end)
             {
@@ -213,7 +254,61 @@ namespace Shiosai
             }
         }
 
-        void Cab(int s)
+        void Headlamp(int s,float z)
+        {
+            const float y=2.309f;
+            g.Rod(new(0,y,z-s*.082f),new(0,y,z+s*.064f),.214f,0x343837,Steel,32,.199f);
+            g.Rod(new(0,y,z+s*.064f),new(0,y,z+s*.113f),.201f,Nickel,Bright,32,.18f);
+            g.Tube(0,y,z+s*.106f,.028f,.166f,Black,Enamel,32);
+            g.Tube(0,y,z+s*.119f,.014f,.153f,s>0?0xe7be7c:0x928d7a,Bright,32);
+            g.Rod(new(0,y,z+s*.125f),new(0,y,z+s*.144f),.139f,s>0?0xffcf8d:0x777566,s>0?Backlit:Bright,32,.124f);
+            g.Rod(new(0,y,z+s*.143f),new(0,y,z+s*.158f),.123f,s>0?0xffe6b2:0x454942,s>0?Lamp:Bright,32,.09f);
+            for(int i=0;i<6;i++)
+            {
+                float a=i*Mathf.PI/3;
+                g.Tube(Mathf.Cos(a)*.173f,y+Mathf.Sin(a)*.173f,z+s*.112f,.012f,.007f,0x514d45,Bright,6);
+            }
+        }
+
+        void Marker(int s,int k,float z)
+        {
+            float x=k*1.076f;
+            const float y=.365f;
+            g.Tube(x,y,z+s*.035f,.057f,.131f,0x3f3833,Steel,24);
+            g.Rod(new(x,y,z+s*.047f),new(x,y,z+s*.099f),.124f,Aluminium,Bright,24,.105f);
+            g.Tube(x,y,z+s*.097f,.017f,.094f,Black,Enamel,24);
+            g.Rod(new(x,y,z+s*.104f),new(x,y,z+s*.125f),.082f,0x831714,Enamel,24,.071f);
+            g.Rod(new(x,y,z+s*.124f),new(x,y,z+s*.138f),.07f,s<0?0xff2112:0xbb261f,s<0?Lamp:Enamel,24,.044f);
+            g.Tube(x,y,z+s*.138f,.005f,.031f,s<0?0xff6331:0x951c1a,s<0?Lamp:Enamel,20);
+            for(int i=-1;i<=1;i+=2)
+                g.Tube(x+i*.115f,y,z+s*.073f,.019f,.009f,0x665e52,Bright,6);
+        }
+
+        void Coupler(int s,float z)
+        {
+            // Drawbar, cast head, guiding horn and the recessed mating face.
+            g.Panel(0,-.294f,z+s*.111f,.593f,.319f,.061f,.045f,0x464642,Steel);
+            g.Tube(0,-.298f,z+s*.204f,.212f,.135f,0x252722,Steel,12);
+            g.Panel(0,-.3f,z+s*.311f,.411f,.245f,.106f,.042f,0x52524e,Steel);
+            g.Panel(0,-.3f,z+s*.366f,.36f,.192f,.022f,.022f,0x282823,Steel);
+            g.Box(s*.112f,-.295f,z+s*.412f,.113f,.164f,.103f,0x66665f,Steel,yaw:17);
+            g.Box(-s*.115f,-.294f,z+s*.382f,.116f,.122f,.016f,0x101311,Enamel);
+            g.Box(0,-.448f,z+s*.255f,.319f,.067f,.176f,0x46423c,Steel);
+            for(int k=-1;k<=1;k+=2)
+            {
+                for(int j=-1;j<=1;j+=2)
+                    g.Tube(k*.237f,-.296f+j*.092f,z+s*.143f,.027f,.023f,Nickel,Bright,6);
+                g.Tube(k*.79f,-.417f,z+s*.179f,.101f,.052f,0x676356,Bright,10);
+                g.Tube(k*.79f,-.417f,z+s*.231f,.011f,.032f,Black,Steel,10);
+                g.Box(k*.977f,-.244f,z+s*.111f,.31f,.18f,.053f,0x534f44,Steel);
+                g.Box(k*.977f,-.244f,z+s*.14f,.237f,.123f,.017f,0x191916,Steel);
+                g.Box(k*.977f,-.338f,z+s*.15f,.341f,.028f,.143f,0x777669,Bright);
+            }
+        }
+
+        // The two end meshes exchange places at a reversal, so lamp lenses can
+        // be baked with the bodywork. Route blinds remain on their own mounts.
+        Transform Cab(int s)
         {
             float end=length*line.Cars*.5f-.048f;
             float z=s*end;
@@ -225,7 +320,7 @@ namespace Shiosai
             g.Box(0,.531f,z+s*.017f,2.723f,.03f,.027f,belt,Enamel);
             g.Box(0,.049f,z,2.732f,.091f,.091f,0x2b2b25,Steel);
             g.Box(0,-.274f,z,2.367f,.33f,.204f,0x35342e,Steel);
-            g.Box(0,-.331f,z+s*.153f,.51f,.268f,.47f,0x22201c,Steel);
+            Coupler(s,z);
             g.Box(0,1.076f,z+s*.015f,.74f,2.096f,.023f,Black,Steel);
             g.Box(0,1.076f,z+s*.03f,.707f,2.046f,.03f,paint,Enamel);
             g.Box(0,.696f,z+s*.055f,.673f,.176f,.02f,belt,Enamel);
@@ -238,30 +333,46 @@ namespace Shiosai
                 g.Panel(x,1.457f,z+s*.116f,w-.061f,.848f,.016f,.058f,0x111513,Enamel);
                 g.Panel(x,1.457f,z+s*.126f,w-.086f,.82f,.013f,.051f,0x102025,GlassBlack);
                 if(k==0)continue;
-                g.Rod(new(x-.25f,1.013f,z+s*.16f),new(x+.223f,1.42f,z+s*.17f),.012f,Black,Steel);
-                g.Rod(new(x-.052f,1.391f,z+s*.168f),new(x+.266f,1.45f,z+s*.168f),.019f,Black,Steel);
-                g.Rod(new(k*1.066f,.384f,z),new(k*1.066f,.384f,z+s*.095f),.103f,Aluminium,Bright,20);
-                g.Rod(new(k*1.066f,.384f,z+s*.1f),new(k*1.066f,.384f,z+s*.111f),.081f,0x99190f,Enamel,20);
+                // Pantograph wiper linkage, rubber blade and its pivot nut.
+                g.Rod(new(x-s*.25f,1.013f,z+s*.16f),new(x+s*.105f,1.42f,z+s*.17f),.009f,0x464b47,Bright);
+                g.Rod(new(x-s*.207f,1.008f,z+s*.157f),new(x+s*.148f,1.42f,z+s*.166f),.006f,Nickel,Bright);
+                g.Rod(new(x-s*.077f,1.391f,z+s*.15f),new(x+s*.298f,1.45f,z+s*.15f),.015f,Black,Enamel);
+                g.Box(x+s*.123f,1.42f,z+s*.169f,.081f,.029f,.032f,Nickel,Bright,roll:9*s);
+                g.Tube(x-s*.207f,1.008f,z+s*.144f,.054f,.018f,Black,Steel);
+                g.Tube(x-s*.25f,1.013f,z+s*.183f,.017f,.017f,0x535854,Bright,6);
+                Marker(s,k,z);
+                g.Panel(k*.714f,.354f,z+s*.024f,.379f,.192f,.035f,.028f,0x383532,Steel);
+                g.Panel(k*.714f,.354f,z+s*.044f,.355f,.163f,.018f,.017f,Black,Enamel);
+                for(int j=-2;j<=2;j++)
+                    g.Box(k*.714f,.36f+j*.032f,z+s*.059f,.339f,.017f,.042f,paint,Enamel,pitch:31*s);
                 g.Panel(k*.826f,2.123f,z+s*.028f,.845f,.297f,.073f,.035f,0x262625,Steel);
                 g.Panel(k*.826f,2.123f,z+s*.066f,.781f,.251f,.011f,.023f,0x090d0c,Enamel);
                 g.Box(k*.826f,2.286f,z+s*.084f,.857f,.022f,.117f,paint,Enamel);
-                g.Rod(new(x-.25f,1.013f,z+s*.119f),new(x-.25f,1.013f,z+s*.182f),.03f,Nickel,Bright,14);
+                g.Rod(new(x-s*.25f,1.013f,z+s*.119f),new(x-s*.25f,1.013f,z+s*.182f),.03f,Nickel,Bright,14);
                 for(int n=0;n<4;n++)
                     g.Tube(k*1.276f,.16f+n*.055f,z+s*.022f,.028f,.012f,Nickel,Bright,8);
                 g.Rod(new(k*.413f,.09f,z+s*.01f),new(k*.413f,.09f,z+s*.149f),.026f,Black,Steel,12);
                 g.Rod(new(k*.413f,.09f,z+s*.149f),new(k*.49f,-.255f,z+s*.214f),.032f,Black,Steel,12);
                 g.Rod(new(k*.49f,-.255f,z+s*.214f),new(k*.79f,-.417f,z+s*.184f),.033f,Black,Steel,12);
                 g.Rod(new(k*.422f,.214f,z+s*.087f),new(k*.422f,.904f,z+s*.087f),.019f,Aluminium,Bright);
+                foreach(float y in new[]{.214f,.904f})
+                {
+                    g.Tube(k*.422f,y,z+s*.033f,.033f,.046f,0x383938,Steel);
+                    g.Tube(k*.422f,y,z+s*.071f,.069f,.023f,Nickel,Bright);
+                }
+                for(int j=-1;j<=1;j+=2)
+                    g.Tube(k*.826f+j*.4f,2.122f,z+s*.068f,.022f,.009f,Nickel,Bright,6);
             }
-            g.Hoop(new(0,2.28f,z+s*.113f),.159f,.013f,Nickel,Bright);
-            g.Box(.284f,.858f,z+s*.096f,.027f,.138f,.056f,Nickel,Bright);
-            for(int n=0;n<3;n++)g.Rod(new(0,2.28f,z+s*n*.041f),new(0,2.28f,z+s*(n+1)*.041f),.212f-.036f*n,
-                n==0?Black:n==1?Aluminium:0xffdfa2,n==2?Lamp:Bright,24);
+            g.Panel(s*.279f,.862f,z+s*.063f,.083f,.155f,.039f,.017f,0x636158,Bright);
+            g.Tube(s*.279f,.884f,z+s*.104f,.059f,.026f,Nickel,Bright);
+            g.Rod(new(s*.279f,.884f,z+s*.13f),new(s*.145f,.87f,z+s*.13f),.017f,Aluminium,Bright);
+            g.Tube(s*.279f,.822f,z+s*.085f,.012f,.013f,Black);
+            Headlamp(s,z);
             int yaw=s<0?0:180;
             destination[s>0?1:0]=Label(Body,"",-.826f*s,2.12f,z+s*.079f,.187f,0xffedc0,yaw);
             Label(Body,"  ３７  ",.826f*s,2.12f,z+s*.079f,.202f,0xffedbe,yaw);
             Label(Body,line.Small?"５１８":"３６２",0,.384f,z+s*.08f,.13f,Cream,yaw);
-            g.Bake("Cab • route blinds",Body);
+            return g.Bake("Cab • route blinds",Body);
         }
 
         public void Move(TokyoTrip trip,bool opposite=false)
@@ -274,6 +385,7 @@ namespace Shiosai
             if(direction!=service)
             {
                 direction=service;
+                leading.localRotation=trailing.localRotation=direction>0?Quaternion.identity:Quaternion.Euler(0,180,0);
                 foreach(var text in destination)
                 {
                     text.text=line.Direction(trip.Index,direction);

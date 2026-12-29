@@ -6,7 +6,7 @@ The playable network uses the names of real lines and stations. The three fictio
 
 ## Take a short trip
 
-Start at 大手町 on the Marunouchi Line. With the train to your right, walk forward up the south stairs and turn right beyond the ticket boxes. Follow the coloured rings to the [other three lines on foot](Otemachi.md). To take a short train trip, board the red train toward 荻窪 for 東京. Walk into a doorway or use **E**. Walk down the car to reach a seat. Press **F** to bring departure forward and again for the final approach. Stand and step off once the doors open.
+Start at 大手町 on the Marunouchi Line. With the train to your right, walk forward up the south stairs and turn right beyond the ticket boxes. Follow the coloured rings to the [other three lines on foot](Otemachi.md). To take a short train trip, board the red train toward 荻窪 for 東京. Walk into a doorway or use **E**. Walk down the car to reach a seat. In solo play press **F** to bring departure forward and again for the final approach. Stand and step off once the doors open.
 
 For a longer ride use the Chūō Rapid heading west from 御茶ノ水. Watch the cutting and the bridge from a window. The Yamanote runs continuously around its circuit. A train at the end of an open line reverses direction. At Ōtemachi, cross the island or use the end bridges to change direction. **R** selects the other direction at other intermediate stations.
 

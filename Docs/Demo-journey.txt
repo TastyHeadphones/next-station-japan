@@ -1,0 +1,45 @@
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980
+
+Extract the whole folder and keep Licenses with the game. Open Next Station
+Japan and choose Start journey. This demo is for solo play. It includes
+four Tokyo services and the fictional Shiosai Line.
+
+Find the light blue rings
+
+At 大手町 Ōtemachi, face the stairs with the red Marunouchi train on your
+right. Walk up, pass between the ticket boxes and turn right. Follow the
+light blue rings for 東西線 Tōzai. Turn left into the bank passage, then
+left again. Descend the divided stairs, pass through the gates and go
+down one more flight. You can make the whole transfer on foot.
+
+Try the green rings for 千代田線 Chiyoda or look for the dark blue rings
+for 三田線 Mita. Take a train in either direction on any of the four lines.
+To return for another walk, select 大手町 on the route map.
+
+Walk through an open door, or press E to board. Press E beside a seat to
+sit and E again to stand. Press F to advance to departure or approach.
+After riding at least one stop, get off to stamp the line in your travel
+journal. Try collecting all four.
+
+Take the Local to the river
+
+Choose Other journeys, then Start journey. At Asanagi press E at the
+ticket machine to buy a ¥420 day pass with in-game yen. Use E at the
+gate and board the Local to Kawamori. Find the red 印 stamp desk before
+you leave. Look for a desk at each of the three Shiosai stations.
+
+WASD walks. The mouse or arrow keys turn. Shift walks faster.
+Tab changes camera. H hides the display. M opens the route map in Tokyo
+or the timetable on Shiosai. Esc opens the menu or takes you back.
+
+The Tokyo reconstruction uses real place names and period sources,
+including a 1977 passage survey. Some dimensions, fittings, scenery and
+timings are estimates. Operators, advertisements and trains are fictional.
+
+Try Ōtemachi on foot from the title screen. Walk to all four platforms
+without boarding to earn the interchange stamp. J opens your journal.
+The demo uses its own save, separate from the full game.
+
+Open Settings → Graphics to see the four quality presets. Select Apply
+to keep your changes or Cancel to restore the previous view. Display mode
+changes revert after 15 seconds unless you confirm.

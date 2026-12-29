@@ -90,3 +90,47 @@ railway|Railway|铁路|Железная дорога|Ferrocarril|Ferrovia|Eisenb
 advance|Advance time|快进|Ускорить время|Avanzar el tiempo|Avançar o tempo|Zeit vorspulen|Avancer le temps|時間を進める|Przewiń czas|시간 넘기기
 other|Other journeys|其他旅程|Другие поездки|Otros viajes|Outras viagens|Weitere Fahrten|Autres voyages|ほかの旅|Inne podróże|다른 여행
 window|Look around|环顾|Осмотреться|Mirar alrededor|Olhar ao redor|Umsehen|Regarder autour|見回す|Rozejrzyj się|둘러보기
+journal|Travel journal|旅行手册|Журнал поездок|Diario de viaje|Diário de viagem|Reisetagebuch|Carnet de voyage|旅の手帳|Dziennik podróży|여행 수첩
+journalTip|Ride at least one stop and get off to stamp a line. Select a ticket to start.|至少乘坐一站，下车后收集线路印章。选择车票出发。|Проедьте хотя бы одну остановку и выйдите за печатью линии. Выберите билет для старта.|Recorre una parada y baja para conseguir el sello de la línea. Elige un billete.|Viaje uma parada e desça para ganhar o carimbo da linha. Escolha uma passagem.|Fahre eine Station und steige aus, um den Linienstempel zu erhalten. Wähle eine Fahrkarte.|Descendez après au moins un arrêt pour obtenir le tampon de la ligne. Choisissez un billet.|一駅以上乗って降りると路線のスタンプを獲得。きっぷを選んで出発。|Przejedź jeden przystanek i wysiądź, aby zdobyć pieczątkę linii. Wybierz bilet.|한 정거장 이상 타고 내리면 노선 도장을 받습니다. 승차권을 선택하세요.
+newStamp|New line stamp|获得线路印章|Новая печать линии|Nuevo sello de línea|Novo carimbo de linha|Neuer Linienstempel|Nouveau tampon de ligne|路線スタンプ獲得|Nowa pieczątka linii|새 노선 도장
+accept|Accept invitation|接受邀请|Принять приглашение|Aceptar invitación|Aceitar convite|Einladung annehmen|Accepter l’invitation|招待を受ける|Przyjmij zaproszenie|초대 수락
+decline|Decline|拒绝|Отклонить|Rechazar|Recusar|Ablehnen|Refuser|断る|Odrzuć|거절
+incompatible|Different game or build. Update before joining.|游戏或版本不匹配，请更新后加入。|Другая игра или версия. Обновите игру.|Juego o versión diferente. Actualiza el juego.|Jogo ou versão incompatível. Atualize o jogo.|Andere Spielversion. Bitte aktualisieren.|Jeu ou version incompatible. Installez la mise à jour.|ゲームまたはバージョンが異なります。更新してください。|Inna gra lub wersja. Zaktualizuj grę.|게임 또는 버전이 다릅니다. 업데이트하세요.
+timeout|Connection timed out|连接超时|Время ожидания истекло|Tiempo de conexión agotado|Tempo de conexão esgotado|Zeitüberschreitung|Délai de connexion dépassé|接続がタイムアウトしました|Upłynął czas połączenia|연결 시간 초과
+unavailable|Ride unavailable or full|房间已满或无法加入|Нет мест или поездка недоступна|Viaje lleno o no disponible|Viagem cheia ou indisponível|Fahrt voll oder nicht verfügbar|Voyage complet ou indisponible|満員または参加できません|Brak miejsc lub przejazd niedostępny|참가할 수 없거나 정원이 찼습니다
+soloAfterLoss|Connection lost. Continuing offline.|连接中断，已切换为离线模式。|Связь потеряна. Продолжаем без сети.|Sin conexión. Sigues jugando sin conexión.|Conexão perdida. Continuando offline.|Verbindung verloren. Du spielst offline weiter.|Connexion perdue. Le voyage continue hors ligne.|接続が切れたためオフラインで続行します|Utracono połączenie. Grasz dalej offline.|연결이 끊겨 오프라인으로 계속합니다.
+seatBusy|This seat is occupied|座位已被占用|Место занято|Este asiento está ocupado|Este lugar está ocupado|Dieser Platz ist besetzt|Place occupée|この席は使用中です|Miejsce zajęte|이미 사용 중인 좌석입니다
+meet|Select a passenger’s name to join their train or platform.|选择乘客姓名前往相同列车或站台。|Выберите имя, чтобы перейти в тот же поезд или на платформу.|Elige un nombre para ir a su tren o andén.|Escolha um nome para ir ao trem ou à plataforma.|Wähle einen Namen, um zum Zug oder Bahnsteig zu wechseln.|Sélectionnez un nom pour rejoindre son train ou son quai.|名前を選ぶと相手の列車またはホームに移動します|Wybierz imię, aby dołączyć do pociągu lub na peron.|이름을 선택해 같은 열차나 승강장으로 이동하세요.
+disconnect|Leave group|离开队伍|Покинуть группу|Salir del grupo|Sair do grupo|Gruppe verlassen|Quitter le groupe|グループを抜ける|Opuść grupę|그룹 나가기
+voice|Nearby voice chat|附近语音|Голосовой чат рядом|Voz de proximidad|Voz por proximidade|Sprachchat in der Nähe|Voix de proximité|近距離ボイスチャット|Czat głosowy w pobliżu|근거리 음성 대화
+on|On|开|Вкл.|Sí|Sim|Ein|Activé|オン|Wł.|켜짐
+off|Off|关|Выкл.|No|Não|Aus|Désactivé|オフ|Wył.|꺼짐
+safety|Chat & privacy|聊天和隐私|Чат и приватность|Chat y privacidad|Chat e privacidade|Chat & Datenschutz|Chat et confidentialité|チャットとプライバシー|Czat i prywatność|채팅 및 개인정보
+relayInfo|The player hosting this ride relays text and voice.|本次行程由房主转发文字和语音。|Ведущий передаёт текст и голос участников.|El anfitrión transmite el texto y la voz del grupo.|O anfitrião retransmite o texto e a voz do grupo.|Der Gastgeber leitet Text und Sprache weiter.|L’hôte relaie les messages et la voix du groupe.|ホストの端末を経由して文字と音声を送信します。|Gospodarz przekazuje tekst i głos uczestników.|방장이 문자와 음성을 중계합니다.
+blocks|Blocked in this game|游戏内已屏蔽|Заблокированы в игре|Bloqueados en el juego|Bloqueados no jogo|Im Spiel gesperrt|Bloqués dans le jeu|ゲーム内のブロック|Zablokowani w grze|게임 내 차단 목록
+tour|Ōtemachi on foot|步行探索大手町|Пешком по Отэмати|Ōtemachi a pie|Ōtemachi a pé|Ōtemachi zu Fuß|Ōtemachi à pied|大手町を歩く|Pieszo po Ōtemachi|오테마치 도보 여행
+walkHelp|Walk to all four platforms. Start up the stairs and follow the blue rings.|步行到达四条线路的站台。先上楼梯，再沿蓝色圆环前进。|Посетите все четыре линии пешком. Поднимитесь и идите по синим кольцам.|Visita los cuatro andenes a pie. Sube y sigue los círculos azules.|Visite as quatro plataformas a pé. Suba e siga os círculos azuis.|Gehe zu allen vier Bahnsteigen. Folge oben den blauen Ringen.|Rejoignez les quatre quais à pied. Montez et suivez les cercles bleus.|徒歩で四つの路線のホームへ。階段を上り、青い丸印をたどろう。|Odwiedź cztery perony. Wejdź po schodach i idź za niebieskimi kołami.|걸어서 네 노선의 승강장을 방문하세요. 계단을 올라 파란 고리를 따라가세요.
+walkComplete|Ōtemachi on foot   ·   All four lines visited|大手町步行之旅完成 · 已到达四条线路|Вы обошли все четыре линии Отэмати|Ōtemachi a pie · Las cuatro líneas visitadas|Ōtemachi a pé · Quatro linhas visitadas|Ōtemachi zu Fuß · Alle vier Linien besucht|Ōtemachi à pied · Quatre lignes visitées|大手町を歩く  ·  全四路線を踏破|Pieszo po Ōtemachi · Odwiedzono cztery linie|오테마치 도보 여행 · 네 노선 방문 완료
+graphics|Graphics|画面|Графика|Gráficos|Gráficos|Grafik|Graphismes|グラフィック|Grafika|그래픽
+preset|Quality preset|画质预设|Профиль качества|Preajuste de calidad|Predefinição de qualidade|Qualitätsprofil|Préréglage de qualité|画質プリセット|Ustawienia jakości|그래픽 품질
+low|Low|低|Низкий|Bajo|Baixa|Niedrig|Bas|低|Niskie|낮음
+balanced|Balanced|均衡|Сбалансированный|Equilibrado|Equilibrada|Ausgewogen|Équilibré|バランス|Zrównoważone|균형
+high|High|高|Высокий|Alto|Alta|Hoch|Élevé|高|Wysokie|높음
+ultra|Ultra|极高|Ультра|Ultra|Ultra|Ultra|Ultra|最高|Ultra|최고
+custom|Custom|自定义|Свой|Personalizado|Personalizada|Benutzerdefiniert|Personnalisé|カスタム|Własne|사용자 지정
+renderScale|Render scale|渲染比例|Масштаб рендера|Escala de renderizado|Escala de renderização|Renderauflösung|Échelle de rendu|レンダリング倍率|Skala renderowania|렌더링 배율
+smooth|Anti-aliasing|抗锯齿|Сглаживание|Suavizado de bordes|Suavização de bordas|Kantenglättung|Anticrénelage|アンチエイリアス|Wygładzanie krawędzi|안티앨리어싱
+shadows|Shadows|阴影|Тени|Sombras|Sombras|Schatten|Ombres|影|Cienie|그림자
+reflection|Floor reflections|地面反射|Отражения на полу|Reflejos en el suelo|Reflexos no piso|Bodenreflexionen|Reflets au sol|床の映り込み|Odbicia na podłodze|바닥 반사
+materials|Surface detail|表面细节|Детализация поверхностей|Detalle de superficies|Detalhes das superfícies|Oberflächendetails|Détail des surfaces|表面の精細度|Szczegóły powierzchni|표면 세부 묘사
+glow|Bloom|泛光|Свечение|Resplandor|Brilho difuso|Bloom|Halo lumineux|ブルーム|Poświata|블룸
+frameLimit|Frame rate|帧率|Частота кадров|Fotogramas por segundo|Taxa de quadros|Bildrate|Images par seconde|フレームレート|Liczba klatek na sekundę|프레임 속도
+unlimited|Uncapped|不限|Без ограничений|Sin límite|Sem limite|Unbegrenzt|Illimité|無制限|Bez limitu|무제한
+fullscreen|Borderless|无边框|Без рамки|Sin bordes|Sem bordas|Randlos|Sans bordure|ボーダーレス|Bez ramki|테두리 없음
+windowed|Windowed|窗口化|В окне|En ventana|Em janela|Fenstermodus|Fenêtré|ウィンドウ|W oknie|창 모드
+displayMode|Display mode|显示模式|Режим экрана|Modo de pantalla|Modo de exibição|Anzeigemodus|Mode d’affichage|画面モード|Tryb wyświetlania|화면 모드
+apply|Apply|应用|Применить|Aplicar|Aplicar|Anwenden|Appliquer|適用|Zastosuj|적용
+resetGraphics|Defaults|默认设置|По умолчанию|Predeterminados|Padrões|Standardwerte|Par défaut|初期設定|Domyślne|기본값
+revert|Revert|还原|Вернуть|Revertir|Reverter|Rückgängig|Rétablir|元に戻す|Cofnij|되돌리기
+keepDisplay|Keep changes?|保留更改吗？|Сохранить изменения?|¿Guardar los cambios?|Manter as alterações?|Änderungen behalten?|Conserver les changements ?|変更を保存しますか？|Zachować zmiany?|변경 사항을 유지할까요?
+cancel|Cancel|取消|Отмена|Cancelar|Cancelar|Abbrechen|Annuler|キャンセル|Anuluj|취소

@@ -1,0 +1,60 @@
+# Next Station Japan 0.4.0 · Publisher checklist
+
+**Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
+
+## What's available locally
+
+| Item | Location relative to the repository |
+| --- | --- |
+| Four-line offline demo, plus Shiosai | `Builds/OtemachiDemo/Packages/` |
+| Full game for QA, including the local multiplayer transport | `Builds/SteamTest/Packages/` |
+| Unity reports and local network results | `Builds/SteamTest/Verification/` |
+| 1080p preview footage, 33 seconds, silent | `Builds/SteamTest/Passenger-trailer.mp4` |
+| Interactive comparison of four camera positions | `Builds/SteamTest/Compare.html` |
+| Uncaptioned Unity game captures, including views with the normal HUD | `Builds/SteamTest/Captures/` |
+| Capsule, title, icon and hero candidates | `Builds/SteamTest/Artwork/` |
+| Common brief and original independent replies | `Builds/SteamTest/Reviews/` |
+
+Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
+
+## What the tests establish
+
+- Unity 6000.7.0f1 passed 57 Edit Mode and 5 Play Mode tests. Tests include network-wide train phases, late arrivals, seat conflicts, message consent, a continuous walk between the four lines, the Tōzai underpass, journal progress and graphics previews. The editor had no console errors at the end of the test.
+- Windows x64 and Apple silicon full and demo players built and passed archive checks. Both packaged Mac players started with Metal in silent batch mode. The Mac builder reported a Unity Localization Xcode metadata warning on a direct app bundle build. The Mac signature is ad hoc. Windows execution, display changes and target frame rates require hardware testing.
+- Two separate 16-process Mac tests ran the Tokyo and Shiosai worlds. In each group, the host and 15 clients each activated 15 remote avatars. The group then fell to 15 successfully. This was a short headless loopback check. It provides no internet, Steam Relay, host migration, microphone, audio or long-session performance evidence.
+- The commercial code path compiled on both desktop targets using an isolated dummy identifier. The Windows packaging tool emitted local preview configuration. No SteamCMD calls, uploads, publisher account changes or real billing occurred. The dummy build is excluded from the playable packages.
+- Ten packaging tests and the separate revenue and entitlement test suites passed. The entitlement tool simulates an agreement lifecycle. A release would require an actual supported, authorized service and further testing.
+
+## The two commercial reviews
+
+agy and Claude independently reviewed the same 0.3.0 product brief in separate command-line sessions. The brief supplied scope, risks, budget constraints and proposed prices. Neither reviewer tested a player, inspected the current code, accessed Steamworks or surveyed customers. Their numbers are proposals to test.
+
+| Review | Commercial position | Proposed early evidence |
+| --- | --- | --- |
+| agy | Target $7.99–9.99 with an Ōtemachi demo, clear objectives and included group rides. Avoid launch subscriptions. | 7,500 wishlists over 90 days, 25 minutes median demo playtime and 25% demo-to-wishlist conversion. |
+| Claude | Consider $12.99 in Early Access or $14.99 after more distinctive stations and reliable multiplayer. Avoid launch subscriptions. | 8,000 wishlists in ten weeks, 25 minutes median demo playtime and evidence of repeat group play. |
+
+The shared concern was repetition. This iteration adds a walkable goal, journal stamps, a dedicated demo, more detailed materials and group travel in Tokyo. One deep interchange still carries most of the experience. Both reviewers identified several more carefully built stations as a stronger reason to pay. Neither review predicts success. Use the [commercial plan](Commercial.md) for experiments and the [calculator](../Tools/Revenue.html) for break-even sensitivity. Their illustrative budgets differ. Count labor, cash costs and refunds consistently before comparing prices.
+
+## Decisions and actions for the account holder
+
+1. **Set the commercial boundary.** Confirm the publisher, rights to each asset and territory, title clearance, support address and a realistic development and marketing budget. Decide whether a complete purchase with no recurring fee is sustainable. Replace the example costs and platform share with actual terms. Do not market an exact historical replica. The [station evidence](Otemachi.md) distinguishes measured sections and estimates.
+2. **Register the product.** Complete [Steam Direct](https://partner.steamgames.com/steamdirect) with the legal account holder, including agreements, payment, bank, tax and identity checks. Reserve the main App ID and platform depots, then the associated [demo](https://partner.steamgames.com/doc/store/application/demos) and [Steam Playtest](https://partner.steamgames.com/doc/features/playtest) if used. Only the numeric IDs are needed to prepare the builds. Keep credentials, codes, signing keys and tax paperwork out of the repository and chat.
+3. **Authorize skilled review.** Arrange native-language QA, a period reference review, platform tests and consenting multiplayer testers. Review a privacy and moderation notice for voice, text, Steam identities, local blocks and saves. Assign someone to receive reports and handle abuse and refunds. Set an incident response time and retention policy before opening public lobbies. Do not request private chat or voice recordings by default.
+4. **Prepare distribution.** Supply the publisher’s signing identities through the secure build environment. Sign and notarize the Mac build, verify Windows publisher identity, configure Cloud quotas, launch paths and package access. Review the [store copy and content survey draft](StorePage.md), disclose applicable pre-generated AI content, check artwork and approve only tested platforms, languages and features.
+5. **Test demand before setting a paid date.** Approve the demo and Coming Soon page, recruit testers, observe real starts, completed walks, session length and repeat visits, and test the proposed prices. Include people who stop early. No analytics service is installed. Use voluntary testing and authorized Steamworks reports. Hold the release if expected orders cannot cover the agreed budget.
+6. **Control publication.** Review a private Steam beta, clean installs, updates and rollback first. Approve regional prices, reports, support coverage, and final release copy. Submit store presence and game build for [Valve review](https://partner.steamgames.com/doc/store/review_process). Observe the earliest date on your Steamworks dashboard, then authorize the [release](https://partner.steamgames.com/doc/store/releasing) yourself. Keep funds available for refunds and support.
+
+## Required acceptance checks before advertising multiplayer
+
+| Session | Test to record with build ID, devices, networks and result |
+| --- | --- |
+| Two separate Steam accounts | Launch from a clean library, accept and decline invites from running and closed games, discover only compatible public groups, verify private rooms stay hidden. |
+| Shared train | Board, sit, challenge one seat, join a moving train and meet again from another line. Compare doors at both ends of a long leg, both directions of a loop, and different Ōtemachi entrances. |
+| Real networks | Confirm the Relay path, test cross-platform joins, latency, interrupted connection, sleep, host exit, ownership change, reconnect and safe return to offline play. |
+| Full room | Exercise 4, 8 and 16 active people. Check the 17th is refused gracefully. Record frame times, peak memory and host bandwidth during a long trip and several line changes. |
+| Privacy and moderation | Confirm voice is off at entry. Test opt-in and focus loss on separate authorized audio hardware. Verify proximity boundaries, overlay, chat-off, mute, bilateral blocks, removal, unblock after a host block, and account switching. Confirm stale identity filters cannot apply to a new guest. |
+| Saves and recovery | Verify Cloud and local saves with two devices, different accounts, network loss, incompatible builds and offline starts. Confirm demo saves remain separate. |
+| Solo fallback | Confirm no Steam, no internet, disabled Cloud or unavailable lobbies never prevent a complete offline journey. |
+
+Treat repeatable crashes, privacy failures, lost progress or inability to finish a route as release blockers. Review complaints about sameness, realism and navigation before committing more content spend. Until the checks pass, keep online claims conditional.

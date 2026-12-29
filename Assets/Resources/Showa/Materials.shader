@@ -52,7 +52,7 @@ Shader "Showa/Station and rolling stock"
         TEXTURE2D(_Reflected); SAMPLER(sampler_Reflected);
         #define MAP(tex,u) SAMPLE_TEXTURE2D(tex,sampler_Floor,u).rgb
         float4 _Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
-        float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY;
+        float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
             float4 clip:SV_POSITION;
@@ -77,6 +77,22 @@ Shader "Showa/Station and rolling stock"
         }
         float hash(float2 p){float3 q=frac(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return frac((q.x+q.y)*q.z);}
         float bands(float d,float r){return exp2(-abs(d)*r);}
+        // Integrate the joint over the pixel footprint. At a grazing angle one
+        // axis can be sub-pixel while the perpendicular line is still sharp.
+        float joints(float2 cell,float2 halfWidth)
+        {
+            float2 fw=max(fwidth(cell),.0001);
+            float2 d=abs(frac(cell+.5)-.5);
+            float2 coverage=min(saturate((halfWidth-d)/fw+.5),2*halfWidth/fw);
+            coverage=lerp(coverage,2*halfWidth,smoothstep(.25,.9,fw));
+            return max(coverage.x,coverage.y);
+        }
+        float softBand(float x,float width)
+        {
+            float footprint=min(1.5,fwidth(x));
+            float filtered=width+footprint*.36;
+            return exp2(-abs(x)/filtered)*width/filtered;
+        }
         half4 Frag(V i):SV_Target
         {
             float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.p),p=i.p;
@@ -87,6 +103,11 @@ Shader "Showa/Station and rolling stock"
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
+            float2 pixel=fwidth(uv);
+            float resolved=1-smoothstep(.004,.065,max(pixel.x,pixel.y));
+            // Low retains period colours and filtered joints. Balanced adds
+            // mapped normal, roughness and occlusion data for nearby surfaces.
+            bool mapped=_ShowaDetail>=1;
             float3 tangent=float3(0,0,1);
             float gloss=.06,roughness=.55;
             float3 stains=MAP(_Concrete,uv*.274);
@@ -96,56 +117,75 @@ Shader "Showa/Station and rolling stock"
             {
                 float2 t=uv/2.85;
                 c*=.32+MAP(_Floor,t)*1.42;
-                tangent=MAP(_FloorN,t)*2-1;
-                roughness=MAP(_FloorA,t).g;
-                gloss=.24;
-                float2 seam=abs(frac(uv/.6)-.5);
-                c*=1-.33*smoothstep(.491,.499,max(seam.x,seam.y))*saturate(1-dist/23);
+                float3 arm=float3(1,.61,0);
+                if(mapped)
+                {
+                    tangent=MAP(_FloorN,t)*2-1;
+                    arm=MAP(_FloorA,t);
+                }
+                roughness=clamp(.12+.57*arm.g,.18,.67);
+                gloss=.34;
+                float seam=joints(uv/.6,float2(.0034,.0034));
+                c*=(1-.29*seam)*(.84+.16*arm.r);
+                gloss*=1-.73*seam;
+                tangent.xy*=.42;
             }
             else if(f==11||f==31)
             {
                 float2 t=uv*float2(.45,.28);
                 c*=.32+MAP(_Tile,t)*1.05;
-                tangent=MAP(_TileN,t)*2-1;
-                roughness=MAP(_TileA,t).g;
-                gloss=.24;
+                float3 arm=float3(1,.56,0);
+                if(mapped)
+                {
+                    tangent=MAP(_TileN,t)*2-1;
+                    arm=MAP(_TileA,t);
+                }
+                c*=.8+.2*arm.r;
+                roughness=.21+.55*arm.g;
+                gloss=.22;
+                tangent.xy*=.33;
                 if(f==31){
-                    float2 grout=abs(frac(uv*float2(5,10))-.5);
-                    c*=1-.36*smoothstep(.47,.5,max(grout.x,grout.y))*saturate(1-dist/17);
+                    float grout=joints(uv*float2(5,10),float2(.009,.018));
+                    c*=1-.27*grout;
+                    gloss*=1-.84*grout;
                 }
             }
             else if(f==12||f==30||f==29)
             {
                 c*=f==12?.2+stains*1.74:.72+stains*.61;
-                tangent=MAP(_ConcreteN,uv*.274)*2-1;
+                if(mapped)tangent=MAP(_ConcreteN,uv*.274)*2-1;
                 tangent.xy*=f==12?.84:.17;
                 if(f==29){
-                    float2 seams=abs(frac(uv*float2(4,.55))-.5);
-                    c*=1-.39*smoothstep(.483,.498,max(seams.x,seams.y))*saturate(1-dist/26);
+                    c*=1-.32*joints(uv*float2(4,.55),float2(.007,.0013));
                 }
             }
             else if(f==13||f==17||f==14||f==18)
             {
                 float2 t=uv*.56;
-                float amt=f==13?.54:f==17?.21:.065;
+                float amt=f==13?.32:f==17?.06:.014;
                 float3 plate=MAP(_Steel,t);
                 c*=lerp(1,.42+1.65*plate,amt);
-                tangent=MAP(_SteelN,t)*2-1;
-                tangent.xy*=amt*.26;
-                gloss=f==17?.86:f==13?.51:f==14?.46:.19;
-                roughness=MAP(_SteelA,t).g;
+                float brushed=.58;
+                if(mapped)
+                {
+                    tangent=MAP(_SteelN,t)*2-1;
+                    tangent.xy*=amt*.14;
+                    brushed=MAP(_SteelA,t).g;
+                }
+                gloss=f==17?.82:f==13?.48:f==14?.35:.14;
+                roughness=(f==17?.18:f==13?.38:f==14?.255:.49)+brushed*.18;
             }
             else if(f==15)
             {
                 float2 t=uv*2.1;
                 c*=.48+dot(MAP(_Cloth,t),float3(2,3,1));
-                tangent=MAP(_ClothN,t)*2-1;
+                if(mapped)tangent=MAP(_ClothN,t)*2-1;
                 tangent.xy*=.5;
             }
             else if(f==16)
             {
                 c*=MAP(_Brick,uv*.42)*1.8;
-                tangent=MAP(_BrickN,uv*.42)*2-1;
+                if(mapped)tangent=MAP(_BrickN,uv*.42)*2-1;
             }
             else if(f==19) { c*=.73+MAP(_Floor,uv*.61)*.71;gloss=.15; }
             else if(f>=20 && f<28)
@@ -155,10 +195,19 @@ Shader "Showa/Station and rolling stock"
                 c*=f<24?MAP(_Posters,t):MAP(_Street,t);
                 gloss=.11;
             }
-            else if(f==28) c*=.64+.31*sin(uv.y*570)*saturate(1-dist*.21);
-            else if(f==35) c*=.68+.36*stains.r+.15*sin(uv.y*330+9*stains.g);
+            else if(f==28) c*=.64+.31*sin(uv.y*570)*saturate(1-pixel.y*174);
+            else if(f==35) c*=.68+.36*stains.r+.15*sin(uv.y*330+9*stains.g)*saturate(1-pixel.y*110);
             if(f==7)c*=.64+dot(MAP(_Cloth,uv*2.8),float3(1.4,1.9,.74));
             if(f==4)c*=_Foliage.rgb;
+            // Ultra resolves small variations in polish beneath the larger
+            // floor and glaze patterns. Fade them below pixel resolution.
+            if(_ShowaDetail>=3 && (f==10||f==11||f==31||f==14||f==17))
+            {
+                float2 micro=MAP(_ConcreteN,uv.yx*1.63+.43).rg*2-1;
+                tangent.xy+=micro.yx*(f==10?.069:.026)*resolved;
+                roughness=saturate(roughness+micro.x*.14*resolved);
+            }
+            tangent.xy*=.12+.88*resolved;
             float3 perturb=u*tangent.x+w*tangent.y;
             n=normalize(n+(_Interchange>0?TransformObjectToWorldDir(perturb,false):perturb));
             float3 r=reflect(-v,n);
@@ -175,8 +224,9 @@ Shader "Showa/Station and rolling stock"
             float tube=.90+.1*cos(localZ*2.327);
             float l=station*tube*saturate((p.y+1.38)*.86);
             l*=.94+.11*n.y-.086*cos(localZ*1.16)*bands(deck,1.4);
-            float car=.615+.145*cos(i.relative.z*1.62);
-            car*=.91+.15*n.y+.15*saturate(p.y*.65);
+            float car=.63+.078*cos(i.relative.z*1.62);
+            car*=.86+.20*n.y+.19*saturate(p.y*.65);
+            car+=.16*bands(abs(p.x)-.76,1.75)*smoothstep(.12,1.95,p.y);
             car*=1-.31*bands(abs(i.relative.z)-_Showa.w*.5,2.8);
             float ambientOcclusion=1;
             #if defined(_SCREEN_SPACE_OCCLUSION)
@@ -200,7 +250,8 @@ Shader "Showa/Station and rolling stock"
                 ao*=1-.67*bands(min(foot,stall),2.7);
                 ao*=1-.48*bands(abs(p.x)-1.6,1.07);
             }
-            if(f==19)ao*=1-.52*bands(abs(p.x)-.77,3);
+            if(f==19)ao*=1-.58*bands(abs(p.x)-.77,3);
+            if(f==15)ao*=1-.33*bands(p.y-.46,9)*bands(abs(p.x)-1.19,5);
             if(f==11||f==31||f==29)ao*=.66+.34*saturate(min(abs(p.y)*1.65,abs(p.y-3.46)*2.3));
             if(f==18)ao*=.8+.2*saturate(abs(abs(p.x)-1.21)*3);
             float3 colour=c*response*ao;
@@ -209,9 +260,9 @@ Shader "Showa/Station and rolling stock"
             float top=lerp(3.13,2.31,inside);
             float3 hit=p+r*max(0,top-p.y)/max(.04,r.y);
             float strip=lerp(abs(abs(hit.x-st.z)-max(1.1,abs(st.z)-3.39)),abs(abs(hit.x)-.74),inside);
-            float fluorescent=bands(strip,9)*(1-.69*smoothstep(.45,.50,abs(frac((hit.z-st.x)/2.7)-.5)));
+            float fluorescent=softBand(strip,.055+.146*roughness)*(1-.49*smoothstep(.42,.5,abs(frac((hit.z-st.x)/2.7)-.5)));
             float specular=saturate(r.y*6)*(fluorescent*1.38+.09)*max(atStop,inside);
-            specular+=pow(saturate(dot(r,sun.direction)),85)*(1-under)*2;
+            specular+=pow(saturate(dot(r,sun.direction)),lerp(148,22,roughness))*(1-under)*sun.shadowAttenuation*1.6;
             colour+=bright*(colourTemp*specular+env*(.12+rim*.31)*(1-under))*ao;
             // Every wing rotates when the passenger changes train axes. Keep the
             // ceramic UVs, lamp pools and ambient fill fixed to each local room.
@@ -219,51 +270,116 @@ Shader "Showa/Station and rolling stock"
             {
                 float3 q=i.relative;
                 float3 d=TransformWorldToObjectDir(r,false);
-                float pulse=.5+.5*cos(q.z*1.57)*cos(q.x*1.57);
-                float age=.5+.5*sin(q.z*.53+q.x*.186);
-                float intensity=lerp(.46,.86,pulse)*(.84+.23*age);
-                float vLight=lerp(.57,1.13,smoothstep(-.8,1.15,q.y));
-                float3 white=lerp(float3(.88,1.035,1.02),float3(1.13,1.017,.829),age);
-                float fall=.64+.36*saturate(q.y*1.8+max(n.y,0));
-                float occlusion=fall*ambientOcclusion;
-                if(f==10 || f==11 || f==31 || f==29)
-                    occlusion*=.82+.21*saturate(1.41*abs(q.y-3.12)+max(n.y,0));
-                if(f==10 || f==12 || f==13)
+                // Each platform has its own long axis, width and twin rows of
+                // lamps. The local contact mask covers its width plus a 1 m rim.
+                float platform=step(.03,_ContactRect.z);
+                float promenade=step(.025,_ContactRect.w);
+                float halfDeck=.5/max(.02,_ContactRect.z)-1;
+                float sidePlatform=1-step(3.65,halfDeck);
+                float lampX=halfDeck-lerp(1.31,.94,sidePlatform);
+                float low=promenade*(1-smoothstep(5.6,7.52,abs(q.x-254)));
+                float height=q.y+.96*low;
+                float topY=lerp(3.01-1.28*low,lerp(3.24,3.82,sidePlatform),platform);
+                float crossLamp=lerp(abs(abs(q.z)-2.12),abs(abs(q.x)-lampX),platform);
+                float alongLamp=lerp(q.x,q.z,platform);
+                float pools=lerp(.62+.13*cos(q.z*1.51+q.x*.31)+.15*cos(q.x*1.4-q.z*.22),
+                    bands(crossLamp,.66)*(.94+.06*cos(alongLamp*2.327)),max(platform,promenade));
+                float age=.5+.29*sin(q.z*.197+q.x*.256)+.21*cos(q.z*.52-q.x*.092);
+                float variation=1;
+                if(_ShowaDetail>=2)
+                    variation=.945+.19*MAP(_Concrete,uv.yx*.064+float2(.21,.64)).g;
+                float intensity=(.402+.46*pools)*variation;
+                float vLight=lerp(.52,1.16,smoothstep(-1.1,1.25,height));
+                float3 white=lerp(float3(.897,1.028,1.053),float3(1.09,1.009,.89),age);
+                float occlusion=ambientOcclusion*(.62+.38*saturate(height*1.85+max(n.y,0)));
+                float ceilingY=lerp(3.12-1.28*low,lerp(3.42,4.8,sidePlatform),platform);
+                occlusion*=1-.25*bands(q.y-ceilingY,4.9)*(1-abs(n.y));
+                if(_ContactRect.z>0 && (f==10 || f==11 || f==12 || f==13 || f==31 || f==29))
                 {
                     float2 contactUV=(q.xz-_ContactRect.xy)*_ContactRect.zw;
                     float shade=SAMPLE_TEXTURE2D(_ContactMap,sampler_ContactMap,contactUV).r;
-                    occlusion*=lerp(shade,1,saturate(q.y*1.6))*(.91+.12*grit);
+                    float grounded=1-smoothstep(.02,.86,abs(height));
+                    float corners=1-smoothstep(.08,.47,abs(q.y-ceilingY));
+                    occlusion*=1-(1-shade)*(.79*grounded+.43*corners);
                 }
-                float3 light=white*intensity*(1+.19*n.y)*vLight;
-                float3 intercept=q+d*max(0,3.12-q.y)/max(.035,d.y);
-                float2 grid=abs(frac((intercept.xz+2)*.25)-.5)*4;
-                float stripe=bands(min(grid.x,grid.y),9)*saturate(3.5-2.3*max(grid.x,grid.y));
-                float polish=(.045+stripe*lerp(.24,.68,1-abs(n.y)))*saturate(d.y*6)+.083*rim;
-                if(f==10)polish*=.42;
+                float3 localNormal=normalize(i.localN);
+                float3 towardLamp=normalize(float3(sign(q.x)*lampX-q.x,max(.4,topY-q.y),.12));
+                float direct=lerp(saturate(.52+.48*n.y),saturate(dot(localNormal,towardLamp)),platform);
+                float3 light=white*intensity*(.81+.41*direct)*vLight;
+                light+=float3(.084,.069,.054)*(1-saturate(n.y))*saturate(height+.18);
+                float3 intercept=q+d*max(0,topY-q.y)/max(.05,d.y);
+                float delta=lerp(abs(abs(intercept.z)-2.12),abs(abs(intercept.x)-lampX),platform);
+                float stripe=softBand(delta,.07+.25*roughness);
+                float2 grid=abs(frac(intercept.xz*.25+.5)-.5)*4;
+                stripe=lerp(.57*softBand(min(grid.x,grid.y),.12),stripe,max(platform,promenade));
+                float polish=(.054+stripe*.84)*saturate(d.y*4)+.087*rim;
+                if(f==10)polish*=lerp(.68,.27,_ReflectOn);
                 colour=(c*light+white*polish*bright)*occlusion;
             }
             if(f==10 && n.y>.65 && _ReflectOn>0 && abs(p.y-_ReflectY)<.04)
             {
                 float2 rc=GetNormalizedScreenSpaceUV(i.clip);
-                rc+=float2(tangent.x,tangent.y)*.02+(grit-.36)*.006;
-                float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,1+roughness*2.3).rgb;
-                colour=lerp(colour,refl,(.095+rim*.39)*saturate(1.13-roughness*.42));
+                rc=saturate(rc+tangent.xy*.009+(grit-.36)*.0021);
+                float lod=.56+roughness*2.86;
+                float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,lod).rgb;
+                if(_ShowaDetail>=2)
+                {
+                    float2 blur=float2(0,.002+.007*roughness);
+                    refl=.5*refl+.25*(SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc+blur),lod).rgb
+                        +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc-blur),lod).rgb);
+                    if(_ShowaDetail>=3)
+                    {
+                        float2 diagonal=float2(blur.y*.39,blur.y*.65);
+                        float2 opposite=float2(-diagonal.x,diagonal.y);
+                        refl=.6*refl+.1*(SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc+diagonal),lod).rgb
+                            +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc-diagonal),lod).rgb
+                            +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc+opposite),lod).rgb
+                            +SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,saturate(rc-opposite),lod).rgb);
+                    }
+                }
+                colour=lerp(colour,refl,(.112+rim*.41)*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }
             if(f==2)colour+=.08*env*(1-under)+(.018+.11*rim)*tube;
             if(f==33)
             {
                 float3 direction=normalize(r+float3(grit*.007,0,0));
                 float3 over=p+direction*max(0,3.17-p.y)/max(.012,direction.y);
-                float rail=bands(abs(over.x-st.z)-(abs(st.z)-3.39),6);
+                float rail=softBand(abs(over.x-st.z)-(abs(st.z)-3.39),.17);
                 float falloff=1-smoothstep(.41,.5,abs(frac(over.z/2.7)-.5));
                 float glassLight=rail*falloff*step(.02,direction.y);
                 float skyline=smoothstep(.06,.18,direction.y);
                 colour=.004+float3(.03,.061,.075)*(.14+.74*skyline+rim);
                 colour+=float3(.92,.947,.87)*glassLight*.42+env*(.08+.23*skyline)*(1-under);
                 colour+=.043*bands(p.y-1.25,24)*(.39+grit);
+                if(_Interchange<.5 && abs(n.z)>.85 && p.y<2.15)
+                {
+                    // End windows reflect the platform behind the observer.
+                    // Fade the distant wall smoothly when looking along the rails.
+                    float side=max(.06,abs(direction.x));
+                    float travel=(abs(st.z)+1.8-sign(direction.x)*p.x)/side;
+                    float3 wall=p+direction*min(34,travel);
+                    float wallLight=smoothstep(.0,.87,wall.y)*(1-smoothstep(2.46,3.5,wall.y));
+                    float posts=abs(frac((wall.z-st.x)/5.4+.5)-.5)*5.4;
+                    wallLight*=1-.65*softBand(posts,.28);
+                    wallLight*=atStop*(1-smoothstep(18,34,travel));
+                    float fresnel=.038+.28*rim;
+                    colour+=float3(.29,.36,.38)*(.043+.056*skyline)*(.83+grit);
+                    colour+=float3(.76,.70,.59)*wallLight*(fresnel+.046);
+                    colour+=colourTemp*softBand(abs(hit.x)-.766,.091)*saturate(r.y*5)*inside*.24;
+                }
             }
-            if(f==14)colour+=float3(.064,.068,.059)*bands(p.y-2.26,10)*atStop;
-            if(f==13||f==17||f==14)colour*=.86+.14*saturate(p.y+.1);
+            if(f==13||f==17||f==14||f==18)
+            {
+                // Broad reflected walls, window surrounds and overhead strips.
+                // Preserve the base pigment on enamel, give bare metal contrast.
+                float metalWeight=f==17?.86:f==13?.57:.16;
+                float skyward=smoothstep(-.15,.49,r.y);
+                float band=softBand(r.y-.21,.038+roughness*.13);
+                float3 probe=lerp(float3(.052,.041,.032),float3(.19,.213,.223),skyward);
+                probe+=float3(.36,.354,.315)*band;
+                float source=_Interchange>0?1:saturate(atStop+inside+(1-under)*_Day);
+                colour=colour*(1-metalWeight*.34)+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
+            }
             if(f==1||f==34)colour=c*(f==1?4.4:1.18);
             if(f==5)
             {

@@ -37,7 +37,9 @@ namespace Shiosai
                 {
                     int n=crowd.Count;
                     var person=new Commuter(Body,coats[n%coats.Length],n+3,finish);
-                    Vector3 lane=Vector3.Cross(Vector3.up,(b-a).normalized)*((i%3-1)*1.32f+.33f);
+                    float offset=(i%3-1)*1.32f+.33f;
+                    if(a.y==Floor(2) && i%3==1)offset=.69f;
+                    Vector3 lane=Vector3.Cross(Vector3.up,(b-a).normalized)*offset;
                     crowd.Add((person,a+lane,b+lane));
                 }
             }
@@ -70,6 +72,7 @@ namespace Shiosai
                 var (body,start,end)=crowd[i];
                 float phase=Mathf.Repeat(Time.time*(1.21f+i%3*.09f)/Vector3.Distance(start,end)+i*.38197f,2);
                 var position=Vector3.Lerp(start,end,Mathf.PingPong(phase,1));
+                if(start.y==Floor(2))position.y=HallHeight(2,position);
                 float angle=Quaternion.LookRotation(end-start).eulerAngles.y+(phase>1?180:0);
                 body.Pose(Body.TransformPoint(position),angle-deck.Yaw,false,true);
             }
@@ -259,7 +262,9 @@ namespace Shiosai
                         g.Box(s*(w-.186f),.013f,z,.36f,.007f,.012f,0x4f4c48,Steel);
                     // The active track is supplied by TokyoScenery.
                     float track=s*d.Mid;
-                    g.Box(track,-1.232f,0,3.32f,.21f,l*2,0x514e49,Cement);
+                    // Leave no opening to the sky between the two track beds.
+                    float bed=d.Pair?3.59f:3.78f;
+                    g.Box(s*(w+.5f*bed),-1.232f,0,bed,.21f,l*2,0x514e49,Cement);
                     for(float z=-l+.3f;z<l;z+=.6f)g.Box(track,-1.082f,z,2.32f,.146f,.212f,0x514134,Timber);
                     for(int k=-1;k<=1;k+=2)
                     {

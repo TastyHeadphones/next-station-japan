@@ -38,7 +38,11 @@ namespace Shiosai
         float Ramp => Peak/.68f;
         public float Run => Distance/Peak+Ramp;
         public float Remaining => Moving?(Riding?Run:Wait)-Time+Dwell:Dwell-Time;
-        const float Wait=83;
+        double? service;
+        double lastSync;
+        public bool Shared {get;private set;}
+        public double RunStart => service ?? Line.Timetable.Arrival(Index,Direction,lastSync);
+        float Wait=>Shared?(float)Line.Timetable.Interval-Dwell:83;
         public float FromZ => -Direction*Travel;
         public float ToZ => Direction*(Distance-Travel);
         public float Stair => Layout.Flight(Feet.z);
@@ -82,7 +86,8 @@ namespace Shiosai
 
         // Opposing trains run half a service interval apart. Crossing an island
         // changes the active track, preserving the visible phase of both trains.
-        internal float OppositeTime => Mathf.Repeat(Time+(Wait+Dwell)*.5f,Wait+Dwell);
+        internal float OppositeTime => Shared && Hub!=null?
+            Line.Timetable.Phase(Index,-Direction,lastSync):Mathf.Repeat(Time+(Wait+Dwell)*.5f,Wait+Dwell);
         internal float DoorsAt(float time) => Mathf.SmoothStep(0,1,Mathf.Min(time-.7f,Dwell-1.2f-time)/1.6f);
         internal float OffsetAt(float time,int direction)
         {
@@ -98,8 +103,64 @@ namespace Shiosai
             Speed=0;
         }
 
+        // An online passenger waiting on the platform sees the latest service.
+        // A boarded passenger keeps their own run even on legs longer than one headway.
+        public void SyncTo(double now,float dt=0)
+        {
+            if(!double.IsFinite(now))return;
+            Shared=true;
+            lastSync=now;
+            if(!Riding)
+            {
+                service=null;
+                Hub?.Carry(dt);
+                Time=Line.Timetable.Phase(Index,Direction,now);
+                Travel=0;
+                TrainZ=OffsetAt(Time,Direction);
+                float time=Time-Dwell;
+                Speed=Moving?Mathf.Min(17,Mathf.Min(time,Wait-time)*.95f):0;
+                return;
+            }
+            service??=Line.Timetable.Arrival(Index,Direction,now);
+            // Cap catch-up work after system sleep. A stale ride can resume at a platform.
+            for(int i=0;i<128;i++)
+            {
+                float duration=Dwell+Run;
+                Time=Mathf.Max(0,(float)(now-service.Value));
+                if(!Moving){Travel=TrainZ=Speed=0;return;}
+                if(!Advance(0))return;
+                service+=duration;
+            }
+            Riding=Seated=false;
+            Arrive();
+            SyncTo(now);
+        }
+
+        internal void AnchorRun(double arrival)=>service=arrival;
+
+        public bool Rendezvous(double now,double arrival)
+        {
+            if(!double.IsFinite(now) || !double.IsFinite(arrival) ||
+               now-arrival < -1 || now-arrival>Dwell+Run+2 ||
+               System.Math.Abs(Line.Timetable.Arrival(Index,Direction,arrival+.1)-arrival)>.05)
+                return false;
+            service=arrival;
+            Riding=true; Seated=false;
+            Feet=new Vector3(0,0,Line.DoorNear(-4));
+            Yaw=0;
+            SyncTo(now);
+            return true;
+        }
+
+        public void LeaveGroup()
+        {
+            if(!Riding && Time>=Dwell+83)Time=0;
+            Shared=false;service=null;
+        }
+
         public void Skip()
         {
+            if(Shared)return;
             if(!Riding){ Time=3;TrainZ=Speed=0;return; }
             if(!Moving)Time=Dwell-.1f;
             else if(Remaining>8)Time=Dwell+Run-8;
@@ -130,7 +191,7 @@ namespace Shiosai
                 TrainZ=OffsetAt(Time,Direction);
                 return false;
             }
-            if(t>=Run)
+            if(Time>=Dwell+Run)
             {
                 PlatformDirection=Direction;
                 Index=Target;
@@ -169,10 +230,11 @@ namespace Shiosai
             {
                 case Action.Board:
                     Feet=new Vector3(.28f*Side,0,Line.DoorNear(Feet.z));
+                    if(Shared)service=RunStart;
                     Riding=true;Yaw=Line.Centre(Line.Car(Feet.z))>=Feet.z?0:180; Pitch=2;break;
                 case Action.Leave:
                     Feet=new Vector3(2.77f*Side,0,Line.DoorNear(Feet.z));
-                    Riding=false;Yaw=Side*90;Pitch=0;break;
+                    Riding=false;service=null;Yaw=Side*90;Pitch=0;break;
                 case Action.Sit:
                     float s=SeatSide;
                     Feet.x=.988f*s; Seated=true;Yaw=-s*90;Pitch=1;break;

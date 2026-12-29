@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Steamworks;
+
+namespace Shiosai
+{
+    // A line is credited only when the passenger actually alights after a leg.
+    // Stable line codes keep the save valid when route order changes.
+    public sealed class TravelJournal
+    {
+        readonly HashSet<string> entries=new();
+        readonly TokyoNetwork network;
+        public int Count=>entries.Count;
+        public bool Walked {get;private set;}
+        public bool CompleteWalk()
+        {
+            if(Walked)return false;
+            return Walked=true;
+        }
+        public TravelJournal(TokyoNetwork network){this.network=network;}
+        public bool Has(TokyoLine line)=>entries.Contains(line.Code);
+        public bool Collect(TokyoTrip trip)=>trip!=null && !trip.Riding && trip.Journeys>0 &&
+            network.Lines.Contains(trip.Line) && entries.Add(trip.Line.Code);
+        public string Export()
+        {
+            var codes=new List<string>(entries);
+            codes.Sort(StringComparer.Ordinal);
+            if(Walked)codes.Add("@O");
+            return string.Join(",",codes);
+        }
+        public void Merge(string saved)
+        {
+            if(string.IsNullOrEmpty(saved)||saved.Length>512)return;
+            foreach(var code in saved.Split(','))
+                if(code=="@O")Walked=true;
+                else if(network.Line(code)!=null)entries.Add(code);
+        }
+    }
+
+    public sealed partial class Journey
+    {
+        const string JournalKey="TokyoJournal1",JournalFile="tokyo-journal-v1.txt";
+        TravelJournal journal;
+        int journalPage;
+
+        void LoadJournal()
+        {
+            journal=new TravelJournal(Network1980);
+            journal.Merge(PlayerPrefs.GetString(Profile(JournalKey)));
+            if(!Cloud)return;
+            int size=SteamRemoteStorage.GetFileSize(JournalFile);
+            if(size<=0 || size>512)return;
+            var bytes=new byte[size];
+            if(SteamRemoteStorage.FileRead(JournalFile,bytes,size)!=size)return;
+            journal.Merge(System.Text.Encoding.ASCII.GetString(bytes));
+            PlayerPrefs.SetString(Profile(JournalKey),journal.Export());
+            PlayerPrefs.Save();
+        }
+
+        void StoreJournal()
+        {
+            var codes=journal.Export();
+            PlayerPrefs.SetString(Profile(JournalKey),codes);
+            PlayerPrefs.Save();
+            if(!Cloud)return;
+            var bytes=System.Text.Encoding.ASCII.GetBytes(codes);
+            SteamRemoteStorage.FileWrite(JournalFile,bytes,bytes.Length);
+        }
+
+        (int start,int direction) SuggestedRide(TokyoLine line)
+        {
+            string origin=line.Code switch
+            {
+                "M" or "T" or "C" or "I"=>"大手町",
+                "JC" or "JB"=>"御茶ノ水",
+                "S"=>"新宿","JY" or "JO" or "JK" or "JT"=>"東京",
+                "G"=>"浅草","H"=>"上野","Z"=>"渋谷","Y"=>"池袋",
+                "A"=>"浅草","JA"=>"赤羽","JE"=>"立川",_=>line.Stops[0].Name
+            };
+            int index=Math.Max(0,line.Index(origin));
+            return (index,index==line.Count-1?-1:1);
+        }
+
+        void Journal()
+        {
+            Box(0,0,width,height,Charcoal,.79f);
+            float x=(width-992)/2,y=(height-718)/2;
+            Box(x,y,992,718,Charcoal,.98f,8);
+            Write(L("journal"),x+40,y+24,612,54,37,Linen,true);
+            Right(journal.Count+" / "+Network1980.Lines.Count,x+695,y+27,254,44,26,Brass);
+            Box(x+41,y+91,910,4,0x37454b);
+            Box(x+41,y+91,910f*journal.Count/Network1980.Lines.Count,4,Rust);
+            Write(L("journalTip"),x+40,y+110,910,40,18,Fog);
+            const int pageSize=6;
+            int pages=(Network1980.Lines.Count+pageSize-1)/pageSize;
+            for(int i=0;i<pageSize;i++)
+            {
+                int k=journalPage*pageSize+i;
+                if(k>=Network1980.Lines.Count)break;
+                var l=Network1980.Lines[k];
+                float a=x+40+(i%2)*463,b=y+172+(i/2)*145;
+                var (origin,direction)=SuggestedRide(l);
+                var s=l.Stops[origin];
+                bool done=journal.Has(l);
+                Rect rect=R(a,b,448,129);
+                Box(a,b,448,129,rect.Contains(Event.current.mousePosition)?0xfff9ed:Linen,1,5);
+                Box(a,b,8,129,l.Colour,1,3);
+                Write(Route(l),a+23,b+12,309,29,19,Charcoal,true);
+                Write(s.Name+"   "+s.Roman,a+23,b+46,310,34,22,Charcoal,true);
+                Write("→   "+Call(l.Stops[l.Neighbour(origin,direction)]),a+23,b+84,306,32,17,0x49433a);
+                int ink=done?Rust:0xb5ab98;
+                Box(a+343,b+22,84,84,ink,1,42);
+                Box(a+346,b+25,78,78,Linen,1,39);
+                Center(done?"済":"昭 55",a+344,b+24,82,78,done?41:17,ink);
+                if(GUI.Button(rect,GUIContent.none,GUIStyle.none))Visit(l.Code,s.Name,direction);
+            }
+            if(TicketButton(L("back"),x+40,y+621,219,57,false,"‹"))Back();
+            if(TicketButton((journal.Walked?"済    ":"")+L("tour"),x+276,y+621,362,57,journal.Walked,"→"))StartWalk();
+            if(pages==1)return;
+            if(TicketButton("‹",x+671,y+621,79,57,false,""))journalPage=(journalPage+pages-1)%pages;
+            Center((journalPage+1)+" / "+pages,x+751,y+621,119,57,19,Brass);
+            if(TicketButton("›",x+870,y+621,79,57,false,""))journalPage=(journalPage+1)%pages;
+        }
+    }
+}

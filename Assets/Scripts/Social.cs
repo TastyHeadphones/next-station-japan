@@ -13,7 +13,8 @@ namespace Shiosai
             public Introduction Info;
             public Commuter Model;
             public Pose Pose;
-            public bool Seen,Muted,Blocked;
+            public bool Seen,Muted,Blocked,Visible;
+            public float SeenAt;
             public Voice Voice;
             public Vector3 Display;
         }
@@ -25,18 +26,47 @@ namespace Shiosai
         float nextPose,lastChat;
         int rosterPage;
 
-        public Vector3 World(Pose p)=>p.feet+(p.riding?Vector3.forward*Train.Z:Vector3.zero);
+        bool voiceEnabled,filterReady;
+        uint poseSequence;
+        Vector3 MyFeet=>InTokyo?Trip.Feet:Position;
+        public Vector3 World(Pose p)=>Project(p,out var position,out _)?position:Vector3.positiveInfinity;
+        internal bool WithinEarshot(Pose a,Pose b) => InTokyo?TokyoPresence.Nearby(Network1980,a,b,RailTime):
+            (World(a)-World(b)).sqrMagnitude<144;
+
+        internal Pose LocalPose()
+        {
+            Pose pose=InTokyo?TokyoPresence.Describe(Trip):new Pose {
+                feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding
+            };
+            pose.walking=moving;pose.coat=(byte)Coat;pose.wave=waveUntil>Time.time;
+            pose.sequence=++poseSequence;
+            return pose;
+        }
+
+        string Filter(string text,ulong user,bool name=false)
+        {
+            string safe=RideSession.Clean(text);
+            if(!steam || safe.Length==0)return safe;
+            if(!filterReady)filterReady=SteamUtils.InitFilterText();
+            if(!filterReady)return safe;
+            SteamUtils.FilterText((ETextFilteringContext)(name?3:2),new CSteamID(user),safe,out var output,2048);
+            return RideSession.Clean(output);
+        }
+
         bool SeatBusy(int seat)
         {
             foreach(var peer in peers.Values)
-                if(peer.Seen && peer.Pose.seat==seat) return true;
+                if(peer.Seen && Time.unscaledTime-peer.SeenAt<4 && peer.Pose.seat==seat) return true;
             return false;
         }
 
         public void Meet(Introduction m)
         {
             if(net.LocalId==m.id || peers.ContainsKey(m.id))return;
-            peers[m.id]=new Peer {Info=m,Blocked=steam && PlayerPrefs.GetInt("Blocked"+m.user)==1};
+            m.name=Filter(m.name,m.user,true);
+            if(m.name.Length>24)m.name=m.name.Substring(0,24);
+            peers[m.id]=new Peer {Info=m,Blocked=steam && IsIgnored(m.user)};
+            SendFilter(peers[m.id]);
             Debug.Log("Shiosai peer joined • count "+peers.Count);
         }
 
@@ -51,64 +81,100 @@ namespace Shiosai
         void ClearPeers()
         {
             if(recording && steam)SteamUser.StopVoiceRecording();
-            recording=false;drain=false;
+            recording=false;draft="";focusChat=true;
+            Trip?.LeaveGroup();
+            voiceEnabled=false;
+            if(Rider!=null)Rider.Occupied=_=>false;
             foreach(int id in new List<int>(peers.Keys))Forget(id);
             lines.Clear();
             rosterPage=0;
         }
 
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+        int lastVisible=-1;
+#endif
         void SendPose()
         {
             if(Time.unscaledTime>=nextPose)
             {
                 nextPose=Time.unscaledTime+.066f;
-                NetworkClient.Send(new Pose {
-                    feet=Rider.Riding?Rider.Feet:Position, yaw=Rider.Yaw, seat=Rider.Seat, riding=Rider.Riding,
-                    walking=moving,coat=(byte)Coat,wave=waveUntil>Time.time
-                },Channels.Unreliable);
+                NetworkClient.Send(LocalPose(),Channels.Unreliable);
             }
             foreach(var p in peers.Values)
             {
                 if(!p.Seen||p.Model==null)continue;
-                p.Model.Body.gameObject.SetActive(!p.Blocked);
-                if(p.Blocked)continue;
                 var pose=p.Pose;
-                p.Display=Vector3.Lerp(p.Display,pose.feet,1-Mathf.Exp(-Time.deltaTime*17));
-                var position=p.Display+(pose.riding?Vector3.forward*Train.Z:Vector3.zero);
-                float yaw=pose.seat<0?pose.yaw:pose.feet.x<0?90:-90;
-                p.Model.Pose(position,yaw,pose.seat>=0,pose.walking,pose.wave);
-                if(p.Voice!=null) p.Voice.Move(position,p.Muted);
+                Vector3 position=default;
+                float yaw=0;
+                bool show=!p.Blocked && Time.unscaledTime-p.SeenAt<4 && Project(pose,out position,out yaw);
+                p.Model.Body.gameObject.SetActive(show);
+                if(!show)
+                {
+                    if(p.Voice!=null){p.Voice.Dispose();p.Voice=null;}
+                    p.Visible=false;
+                    continue;
+                }
+                if(!p.Visible || (p.Display-position).sqrMagnitude>16)p.Display=position;
+                p.Visible=true;
+                p.Display=Vector3.Lerp(p.Display,position,1-Mathf.Exp(-Time.deltaTime*17));
+                if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
+                p.Model.Pose(p.Display,yaw,pose.seat>=0,pose.walking,pose.wave);
+                p.Voice?.Move(p.Display,p.Muted || !voiceEnabled);
             }
+#if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
+            if(localTest)
+            {
+                int visible=0;
+                foreach(var p in peers.Values)
+                    if(p.Visible && p.Model.Body.gameObject.activeInHierarchy)visible++;
+                if(visible!=lastVisible)
+                    Debug.Log($"Shiosai visible • {(InTokyo?"Tokyo":"Shiosai")} {visible}");
+                lastVisible=visible;
+            }
+#endif
         }
 
         public void See(Pose pose)
         {
-            if(!peers.TryGetValue(pose.id,out var p)||pose.coat>=Palette.Length)return;
+            if(!peers.TryGetValue(pose.id,out var p) || pose.coat>=Palette.Length ||
+                !float.IsFinite(pose.feet.sqrMagnitude) || !float.IsFinite(pose.yaw) ||
+                p.Seen && !RideSession.Newer(pose.sequence,p.Pose.sequence))return;
+            if(InTokyo && !TokyoPresence.Valid(Network1980,pose,RailTime))return;
+            if(!InTokyo && (pose.route!=0 || pose.feet.sqrMagnitude>2400000))return;
             if(!p.Seen||pose.coat!=p.Pose.coat)
             {
                 if(p.Model!=null)Destroy(p.Model.Body.gameObject);
                 p.Model=new Commuter(transform,Palette[pose.coat],(int)(p.Info.user%9));
                 Debug.Log("Shiosai avatar synchronized");
             }
-            if(!p.Seen || pose.riding!=p.Pose.riding || (pose.feet-p.Display).sqrMagnitude>16) p.Display=pose.feet;
+            if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
+            p.SeenAt=Time.unscaledTime;
+            if(p.Blocked)p.Model.Body.gameObject.SetActive(false);
             p.Pose=pose; p.Seen=true;
         }
 
         public void ReadChat(ChatLine m)
         {
+            if(!textEnabled)return;
             string name;
             if(m.id==net.LocalId)name=steam?RideSession.Clean(SteamFriends.GetPersonaName()):"Passenger "+(uint)m.id;
             else if(peers.TryGetValue(m.id,out var p)&&!p.Blocked&&!p.Muted) name=p.Info.name;
             else return;
             if(lines.Count>=5)lines.Dequeue();
-            lines.Enqueue(name+"   "+RideSession.Clean(m.text));
+            string message=Filter(m.text,m.id==net.LocalId?0:peers[m.id].Info.user);
+            if(message.Length==0)return;
+            lines.Enqueue(name+"   "+message);
             lastChat=Time.unscaledTime+8;
         }
 
         void TickVoice()
         {
             if(!steam)return;
-            bool held=Down(UnityEngine.InputSystem.Key.V) && Page==Page.Ride && Application.isFocused;
+            bool held=online && voiceEnabled && !overlayActive && Application.isFocused &&
+                Down(UnityEngine.InputSystem.Key.V) && Page==Page.Ride;
+            // Steam can return a tail after StopVoiceRecording. Drain it before
+            // a fresh capture so it cannot be sent in a later session.
+            if(drain && !recording)held=false;
             if(held!=recording)
             {
                 if(held) SteamUser.StartVoiceRecording();
@@ -120,6 +186,7 @@ namespace Shiosai
             if(result==EVoiceResult.k_EVoiceResultNotRecording && !recording)drain=false;
             if(result!=EVoiceResult.k_EVoiceResultOK || available==0)return;
             if(SteamUser.GetVoice(true,microphone,(uint)microphone.Length,out uint count)!=EVoiceResult.k_EVoiceResultOK || count>4096)return;
+            if(!held || !recording || count==0)return;
             byte[] packet=new byte[count];
             Buffer.BlockCopy(microphone,0,packet,0,(int)count);
             NetworkClient.Send(new VoiceFrame{bytes=packet},Channels.Unreliable);
@@ -127,71 +194,130 @@ namespace Shiosai
 
         public void Hear(VoiceFrame frame)
         {
-            if(!steam || !peers.TryGetValue(frame.id,out Peer p) || p.Muted||p.Blocked||!p.Seen ||
-                frame.bytes==null||frame.bytes.Length>4096||(World(p.Pose)-Position).sqrMagnitude>=144)return;
+            if(!steam || !voiceEnabled || !peers.TryGetValue(frame.id,out Peer p) || p.Muted||p.Blocked||!p.Seen ||
+                frame.bytes==null || frame.bytes.Length is 0 or >4096 || !p.Visible || !WithinEarshot(LocalPose(),p.Pose))return;
             p.Voice??=new Voice(transform);
+            p.Voice.Move(p.Display,false);
             p.Voice.Play(frame.bytes);
         }
 
         partial void LobbyHud(float x,float y)
         {
+            if(HasInvitation)
+            {
+                Center(InvitationDescription,x,y+40,492,68,19);
+                if(Button(L("accept"),x,y+130,492,58,true))AnswerInvite(true);
+                if(Button(L("decline"),x,y+204,492,58))AnswerInvite(false);
+                return;
+            }
+            if(safetyOpen){SafetyPanel(x,y);return;}
             if(!online)
             {
-                if(!steam) { Center(L("offline"),x,y+101,492,120,20,Fog);return; }
-                if(attempt){ Center(L("connecting"),x,y+105,492,70,22);return; }
-                if(InLobby && Button(L("retry"),x,y+408,492,54))ConnectToOwner();
-                if(Button(L("public"),x,y,492,54,true)) Host(false);
-                if(Button(L("private"),x,y+64,492,54)) Host(true);
-                if(Button(L("browse"),x,y+128,492,54)) Browse();
-                if(status!=null) Center(L(status),x,y+206,492,53,18);
+                if(attempt){Center(L("connecting"),x,y+105,492,70,22);return;}
+                if(!steam)
+                {
+                    Center(RideModeLabel(TokyoLobby),x,y+48,492,54,28,Mint);
+                    Center(L("offline"),x,y+114,492,76,18,Fog);
+                    if(Button(L("resume"),x,y+230,492,57,true))
+                    {
+                        if(Playing)Show(Page.Ride);
+                        else if(TokyoLobby)Visit(selected.Code,selected.Stops[start].Name,sign);
+                        else Begin();
+                    }
+                    return;
+                }
+                if(Button(RideModeLabel(TokyoLobby),x,y,492,46,false,"↔"))
+                {
+                    CancelConnection();
+                    TokyoLobby=!TokyoLobby;
+                }
+                if(Button(L("private"),x,y+57,492,50,true))Host(true);
+                if(Button(L("public"),x,y+116,242,48))Host(false);
+                if(Button(L("browse"),x+250,y+116,242,48))Browse();
+                if(status!=null)Center(L(status),x,y+177,492,44,18);
                 for(int i=0;i<matches.Count;i++)
                 {
                     var id=matches[i];
-                    string label=RideSession.Clean(SteamMatchmaking.GetLobbyData(id,"host"))+"   "+SteamMatchmaking.GetNumLobbyMembers(id)+"/16";
-                    if(Button(label,x,y+202+i*49,492,44)){Join(id);break;}
+                    if(Button(LobbyDescription(id),x,y+177+i*50,492,45)){Join(id);break;}
                 }
-                return;
+
             }
-            if(InLobby && Button(L("invite"),x,y,492,52,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
-            Write((peers.Count+1)+" / 16",x,y+69,233,43,19,Mint,true);
-            int pages=Mathf.Max(1,(peers.Count+5)/6);
-            if(rosterPage>=pages)rosterPage=0;
-            if(pages>1 && Button((rosterPage+1)+" / "+pages,x+332,y+68,160,41))rosterPage=(rosterPage+1)%pages;
-            int index=0,kick=-1;
-            foreach(var pair in peers)
+            else
             {
-                int row=index++-rosterPage*6;
-                if(row<0 || row>=6)continue;
-                float top=y+120+row*61;
-                Peer p=pair.Value;
-                Write(p.Info.name,x,top,140,45,17);
-                if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))p.Muted=!p.Muted;
-                if(Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))
+                if(InLobby && Button(L("invite"),x,y,492,48,true))SteamFriends.ActivateGameOverlayInviteDialog(lobby);
+                Write(RideModeLabel(InTokyo)+"    "+(peers.Count+1)+" / 16",x,y+55,349,38,18,Mint,true);
+                int pages=Mathf.Max(1,(peers.Count+4)/5);
+                if(rosterPage>=pages)rosterPage=0;
+                if(pages>1 && Button((rosterPage+1)+" / "+pages,x+361,y+52,131,43))rosterPage=(rosterPage+1)%pages;
+                int index=0,kick=-1;
+                foreach(var pair in peers)
                 {
-                    p.Blocked=!p.Blocked;
-                    if(steam)PlayerPrefs.SetInt("Blocked"+p.Info.user,p.Blocked?1:0);
-                    if(p.Blocked){p.Voice?.Dispose();p.Voice=null;lines.Clear();}
+                    int row=index++-rosterPage*5;
+                    if(row<0 || row>=5)continue;
+                    float top=y+102+row*61;
+                    Peer p=pair.Value;
+                    bool ignored=steam && SteamIgnored(p.Info.user);
+                    if(ignored&&!p.Blocked){p.Blocked=true;SendFilter(p);p.Voice?.Dispose();p.Voice=null;lines.Clear();}
+                    Write(p.Info.name,x,top,140,24,16);
+                    var line=TokyoPresence.Line(Network1980,p.Pose);
+                    bool meet=InTokyo && p.Seen && !p.Blocked && Time.unscaledTime-p.SeenAt<4 && line!=null;
+                    if(meet)
+                    {
+                        string place=Route(line)+"  "+Call(line.Stops[p.Pose.stop]);
+                        Write(place,x,top+23,140,21,14,Mint);
+                        if(GUI.Button(R(x,top,140,46),GUIContent.none,GUIStyle.none))MeetPassenger(p.Pose);
+                    }
+                    if(Button(L(p.Muted?"unmute":"mute"),x+144,top,114,45,false,""))
+                    {
+                        p.Muted=!p.Muted;
+                        SendFilter(p);
+                        if(p.Muted){p.Voice?.Dispose();p.Voice=null;lines.Clear();}
+                    }
+                    if(!ignored && Button(L(p.Blocked?"unblock":"block"),x+262,top,116,45,false,""))
+                    {
+                        p.Blocked=!p.Blocked;
+                        if(steam)RememberBlock(p.Info.user,p.Blocked);
+                        SendFilter(p);
+                        if(p.Blocked){p.Voice?.Dispose();p.Voice=null;lines.Clear();}
+                    }
+                    if(NetworkServer.active && Button(L("kick"),x+382,top,110,45,false,""))kick=pair.Key;
                 }
-                if(NetworkServer.active && Button(L("kick"),x+382,top,110,45,false,""))kick=pair.Key;
+                if(kick!=-1)net.Remove(kick);
+                if(InTokyo)Write(L("meet"),x,y+402,492,34,16,Fog);
             }
-            if(kick!=-1) net.Remove(kick);
+            if(steam && Button(L("safety"),x,y+449,online?237:492,51,false))
+            {
+                safetyOpen=true;
+                blockPage=0;
+            }
+            if(online && Button(L("disconnect"),x+245,y+449,247,51))
+            {
+                StopNetwork();
+                Show(Page.Ride);
+            }
         }
 
         partial void NetworkHud()
         {
             if(!online)return;
+            if(recording)
+            {
+                Box(width/2-103,26,206,41,Rust,.96f,5);
+                Center("●   "+L("voice"),width/2-94,26,188,41,16,Linen);
+            }
+            if(hidden && Page!=Page.Chat)return;
             foreach(var p in peers.Values)
             {
-                if(p.Blocked || !p.Seen || p.Model==null)continue;
+                if(p.Blocked || !p.Visible || p.Model==null)continue;
                 var pos=p.Model.Body.position;
-                if((Position-pos).sqrMagnitude>81)continue;
+                if((MyFeet-pos).sqrMagnitude>81)continue;
                 var screen=View.WorldToViewportPoint(pos+Vector3.up*(p.Pose.seat>=0?1.56f:1.94f));
                 if(screen.z<.14f)continue;
                 float x=screen.x*width-88, y=(1-screen.y)*height;
                 Box(x,y,176,30,Navy,.82f,10);
                 Center(p.Info.name,x+9,y,158,30,15);
             }
-            string controls=(peers.Count+1)+"/16    T  "+L("chat")+"     G  "+L("wave")+(steam?"     V  "+L("talk"):"");
+            string controls=(peers.Count+1)+"/16"+(textEnabled?"    T  "+L("chat"):"")+"     G  "+L("wave")+(steam && voiceEnabled?"     V  "+L("talk"):"");
             Box(29,201,418,43,Navy,.92f,12);
             Center(controls,40,201,396,43,16,recording?Geometry.Coral:Mint);
             bool editing=Page==Page.Chat;

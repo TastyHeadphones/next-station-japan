@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Next Station Japan · Steam economics</title>
+<style>
+:root{--ink:#122d36;--muted:#52646b;--edge:#d5dad5;--paper:#faf9f5;--jade:#006455;--red:#a23725;--gold:#ffd77e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#e9ece8;font:15px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white;border-top:5px solid #d76049}
+.wrap{max-width:1210px;padding:0 32px;margin:auto}
+header .wrap,.spread,.brand,nav,.buttons{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header .wrap{padding-block:23px}
+.brand{font-size:17px;font-weight:700}
+.mark{display:inline-block;width:27px;height:27px;background:transparent;border-radius:50%;border:6px solid var(--gold);position:relative}
+.mark:after{content:"";width:12px;height:6px;background:var(--gold);position:absolute;top:4px;left:-9px}
+.eyebrow,legend,th{font-size:11px;font-weight:750;letter-spacing:.095em;text-transform:uppercase}
+header .eyebrow{color:#c3dcda}
+main{padding:30px 0}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(30px,4vw,47px);line-height:1.12;letter-spacing:-.043em}
+h2{font-size:21px;line-height:1.28;letter-spacing:-.025em;margin-bottom:5px}
+h3{font-size:15px}
+p{color:var(--muted);font-size:14px}
+.spread p{margin-top:9px}
+button,input{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+button{cursor:pointer;border:1px solid #9faeaa;border-radius:6px;padding:9px 14px;background:var(--paper);font-size:14px;font-weight:620}
+button:hover{background:#d8e5df}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #bb6426;outline-offset:2px}
+.buttons{gap:8px}
+.buttons button:last-child{background:var(--jade);border-color:var(--jade);color:white}
+nav{margin:21px 0 19px;justify-content:flex-start;gap:5px;border-bottom:1px solid #b9c4be}
+nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;font-size:15px}
+nav button[aria-pressed=true]{color:var(--jade);border-color:var(--jade)}
+.grid{display:grid;gap:22px;grid-template-columns:minmax(290px,345px) minmax(0,1fr);align-items:start}
+section,aside{min-width:0}
+.box{background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:22px}
+section .box+.box{margin-top:16px}
+fieldset{border:0;padding:0;margin:0;min-inline-size:0}
+fieldset+fieldset{border-top:1px solid var(--edge);margin-top:19px;padding-top:15px}
+legend{color:var(--jade);display:block;float:left;width:100%;margin-bottom:9px}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;clear:both;font-size:13px;font-weight:520;padding:4px 0}
+input{width:100px;min-width:0;text-align:right;background:white;border:1px solid #bdc9c4;border-radius:4px;padding:6px 5px;font-size:14px;font-weight:600}
+input:invalid{background:#fee8e2;border-color:var(--red)}
+aside p,footer p,.small{font-size:12.5px;margin-top:12px}
+#problem{background:#ffe4da;color:var(--red);padding:15px;margin-bottom:14px;border-radius:6px}
+.summary{background:var(--ink);color:white;border-color:var(--ink)}
+.summary .eyebrow{color:#c1d6d9}
+.big{color:var(--gold);font-size:clamp(24px,4vw,42px);font-weight:740;letter-spacing:-.03em;margin-bottom:1px;overflow-wrap:anywhere}
+.summary p{color:#d6e6e9}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px;padding-top:14px;border-top:1px solid #466169}
+dt{font-size:12px;font-weight:600}
+dd{font-size:clamp(17px,2.3vw,23px);font-weight:710;letter-spacing:-.02em;overflow-wrap:anywhere}
+.rows{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--edge);white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);letter-spacing:.04em}
+tr:last-child td{border-bottom:0}
+.selected{background:#dcece4;font-weight:650}
+td.negative{color:var(--red);font-weight:660}
+td.positive{color:var(--jade);font-weight:660}
+.bar{display:flex;width:100%;height:18px;background:#e7e9e4;margin:15px 0 12px;border-radius:3px;overflow:hidden}
+.key{display:flex;gap:8px 16px;font-size:12px;flex-wrap:wrap}
+.key i{width:10px;height:10px;display:inline-block;border-radius:2px;margin-right:5px}
+footer{margin-top:21px;border-top:1px solid #b9c4be;padding-bottom:24px}
+a{color:var(--jade)}
+@media(max-width:805px){
+ .wrap{padding-inline:16px}main{padding-top:22px}.grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #result{display:contents}#result .summary{grid-row:1}.summary[hidden]{display:none}.grid section .box+.box{margin-top:0}
+ .box{padding:16px}.kpis{grid-template-columns:1fr}
+ .kpis>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .kpis dd{text-align:right;font-size:18px}nav button{font-size:13px;padding:10px 6px}
+ nav{gap:3px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}nav button{font-size:12px;padding:9px 2px;text-align:left}.brand{font-size:16px}input{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark"></span>Next Station Japan</div><span class="eyebrow">Studio planning &nbsp; / &nbsp; Steam &nbsp; / &nbsp; USD</span></div></header>
+<div class="wrap"><main>
+<div class="spread"><div><h1>What pays for the game?</h1><p>Illustrative assumptions. Enter your own costs and store data. All calculations stay in this tab.</p></div>
+<div class="buttons"><button id="reset">Reset all</button><button id="csv">Export CSV ↓</button></div></div>
+<nav aria-label="Business model"><button data-page="base" aria-pressed="true">Base game</button><button data-page="pack" aria-pressed="false">Supporter Pack</button><button data-page="club" aria-pressed="false">Archive Club</button></nav>
+<div id="problem" role="alert" hidden></div>
+<div class="grid">
+<aside class="box" id="controls"></aside>
+<section id="result" aria-label="Model output" aria-live="polite" aria-atomic="true"></section>
+</div>
+<footer><p>Planning model in USD before income tax, withholding, finance costs and publisher splits. Store share is an editable assumption. Confirm against your agreement. Optional products are separate experiments and never subsidize the base case here. Values are rounded for display. Averages can generate fractions of expected orders.</p>
+<p><a href="../Docs/Commercial.md">Read the commercial plan and sources</a> · No purchase, renewal or data collection occurs on this page.</p></footer>
+<noscript>Enable JavaScript to calculate offline scenarios.</noscript>
+</main></div>
+<script id="model">
+"use strict";
+const groups={
+    game:["First year",[
+        ["price","Base list price ($)",14.99,0.01,1000,.01],
+        ["orders","Orders before refunds",10000,0,10000000,1],
+        ["discount","Weighted discount (%)",15,0,100,.1],
+        ["returns","Reversed orders (%)",8,0,100,.1],
+        ["support","Support per kept copy ($)",.40,0,100,.01]
+    ]],
+    shared:["All products",[
+        ["regional","Regional list vs US (%)",80,0,200,.1],
+        ["tax","Tax inside price (%)",8,0,100,.1],
+        ["share","Studio share (%)",70,0,100,.1]
+    ]],
+    costs:["Core budget",[
+        ["cash","Production & launch ($)",75100,0,100000000,1],
+        ["time","Owner labor ($)",30000,0,100000000,1],
+        ["target","Surplus goal ($)",100000,0,100000000,1]
+    ]],
+    demand:["Demand check",[
+        ["wishlists","Wishlists at launch",8000,0,10000000,1],
+        ["conversion","30-day conversion (%)",15,0,100,.1]
+    ]],
+    extra:["Permanent DLC",[
+        ["packPrice","Pack list price ($)",4.99,.01,100,.01],
+        ["attach","Buyers among owners (%)",5,0,100,.1],
+        ["packDiscount","Pack discount (%)",0,0,100,.1],
+        ["packReturns","Reversed pack orders (%)",5,0,100,.1],
+        ["packCost","All-in production ($)",1800,0,1000000,1]
+    ]],
+    club:["Recurring · disabled",[
+        ["join","Owners joining in year 1 (%)",2,0,100,.1],
+        ["month","Monthly list ($)",2.99,.01,1000,.01],
+        ["year","Annual list ($)",29.99,.01,10000,.01],
+        ["annual","Choosing annual (%)",25,0,100,.1],
+        ["churn","Monthly plan churn (%)",10,0,100,.1],
+        ["renew","Annual plan renewal (%)",55,0,100,.1],
+        ["loss","Billing losses (%)",5,0,100,.1]
+    ]],
+    clubCost:["Delivery and service",[
+        ["setup","One-time setup ($)",15000,0,10000000,1],
+        ["fixed","Monthly fixed costs ($)",1500,0,1000000,1],
+        ["service","Per member-month ($)",.18,0,1000,.01]
+    ]]
+};
+function defaults(){
+    return Object.fromEntries(Object.values(groups).flatMap(g=>g[1].map(([key,,v])=>[key,v])));
+}
+function needed(cost,margin){
+    if(cost===0)return 0;
+    if(margin<=0)return null;
+    return Math.ceil(cost/margin);
+}
+function base(p){
+    const paid=p.price*p.regional/100*(1-p.discount/100);
+    const retained=1-p.returns/100;
+    const afterTax=paid*retained*(1-p.tax/100);
+    const per=afterTax*p.share/100;
+    const contribution=per-p.support*retained;
+    const cost=p.cash+p.time;
+    const wishes=Math.min(p.orders,p.wishlists*p.conversion/100);
+    return {paid,per,contribution,cost,wishes,owners:p.orders*retained,
+        gross:p.orders*paid,receipts:p.orders*per,cashSurplus:p.orders*contribution-p.cash,
+        surplus:p.orders*contribution-cost,breakEven:needed(cost,contribution),
+        cashBreakEven:needed(p.cash,contribution),goal:needed(cost+p.target,contribution),
+        refund:p.orders*paid*(1-retained),tax:p.orders*paid*retained*p.tax/100,
+        store:p.orders*afterTax*(1-p.share/100)};
+}
+function pack(p){
+    const orders=base(p).owners*p.attach/100;
+    const per=p.packPrice*p.regional/100*(1-p.packDiscount/100)*(1-p.packReturns/100)*(1-p.tax/100)*p.share/100;
+    return {orders,per,receipts:orders*per,surplus:orders*per-p.packCost,breakEven:needed(p.packCost,per)};
+}
+// Equal new cohorts in months 1–12. Annual access runs twelve months per paid term.
+// Loss is a revenue haircut. Service is still costed in full for active months.
+function club(p,starts=base(p).owners*p.join/100){
+    const net=p.regional/100*(1-p.loss/100)*(1-p.tax/100)*p.share/100;
+    const monthly=starts*(1-p.annual/100)/12, annual=starts*p.annual/1200;
+    const ledger=[];
+    let current=0,activeYear=0,deferred=0;
+    for(let m=1;m<=24;m++){
+        current=current*(1-p.churn/100)+(m<=12?monthly:0);
+        const newYear=annual*(m<=12?1:p.renew/100);
+        activeYear+=newYear-(m>12?annual:0);
+        const active=current+activeYear;
+        const billed=(current*p.month+newYear*p.year)*net;
+        const earned=(current*p.month+activeYear*p.year/12)*net;
+        const variable=active*p.service;
+        const costs=p.fixed+variable+(m===1?p.setup:0);
+        deferred+=billed-earned;
+        ledger.push({m,active,billed,earned,variable,costs,deferred,surplus:earned-costs});
+    }
+    const sum=(from,to,key)=>ledger.slice(from,to).reduce((a,b)=>a+b[key],0);
+    return {starts,ledger,y1:sum(0,12,'surplus'),y2:sum(12,24,'surplus'),earned:sum(0,24,'earned'),
+        cost:sum(0,24,'costs'),surplus:sum(0,24,'surplus'),billed:sum(0,24,'billed'),
+        contribution:sum(0,24,'earned')-sum(0,24,'variable')};
+}
+function clubBreakEven(p){
+    return needed(p.setup+24*p.fixed,club(p,1).contribution);
+}
+</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const format=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const qty=n=>n===null?'No break-even':format(Math.ceil(n));
+const money=(n,d=0)=>(n<0?'−':'')+'$'+format(Math.abs(n),d);
+const pc=n=>format(n,1)+'%';
+const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
+const amount=n=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n)+'</span>';
+const sections={base:['game','shared','costs','demand'],pack:['extra','shared','game'],club:['club','clubCost','shared','game']};
+let p=defaults(),page='base';
+function controls(){
+    const notes={
+        game:'Use the average discount across all sales, including full-price orders. Only orders and reversals set the owner pool for extras.',
+        shared:'Regional list is the unit-weighted local price converted to USD, before discounts. Enter effective tax as a fraction of collections after reversals.',
+        costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
+        demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
+        extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
+        club:'All starts occur evenly across the first 12 months. No further signups in year 2. Loss is a haircut to collections after churn. Avoid counting failures twice.',
+        clubCost:'Include billing service, content production, curation, customer support, regional review and taxes paid by the studio where relevant.'
+    };
+    el('controls').innerHTML=sections[page].map(g=>{
+        const [title,fields]=groups[g];
+        return '<fieldset><legend>'+title+'</legend>'+fields.map(([k,label,,min,max,step])=>
+            '<label>'+label+'<input required type="number" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+p[k]+'"></label>').join('')+
+            '<p>'+notes[g]+'</p></fieldset>';
+    }).join('');
+    document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));
+    draw();
+}
+function summary(title,main,detail,kpis){
+    return '<div class="box summary"><div class="eyebrow">'+title+'</div><div class="big">'+main+
+        '</div><p>'+detail+'</p><dl class="kpis">'+kpis.map(([label,v])=>'<div><dt>'+label+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></div>';
+}
+function panel(h,body){return '<div class="box"><h2>'+h+'</h2>'+body+'</div>'}
+function table(head,rows){
+    return '<div class="rows"><table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+
+        '</tr></thead><tbody>'+rows.map(r=>'<tr'+(r.highlight?' class="selected"':'')+'>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function scales(){
+    return [...new Set([7.99,9.99,12.99,14.99,p.price])].sort((a,b)=>a-b);
+}
+function picture(a){
+    const shades=['#0b796b','#ddb455','#759198','#ac513c'];
+    const parts=[['Studio receipts',a.receipts],['Store',a.store],['Included tax',a.tax],['Reversals',a.refund]];
+    return '<div class="bar" aria-hidden="true">'+parts.map(([,v],i)=>'<div style="background:'+shades[i]+';width:'+(a.gross?100*v/a.gross:0)+'%"></div>').join('')+'</div><div class="key">'+
+        parts.map(([k,v],i)=>'<span><i style="background:'+shades[i]+'"></i>'+k+' '+money(v)+'</span>').join('')+'</div>';
+}
+function core(a){
+    const covered=a.contribution<=0?'No positive contribution per order. Check prices and variable costs.':a.surplus<0?
+        qty(a.breakEven-p.orders)+' more orders needed to cover the full budget.':'The scenario covers the full budget.';
+    const lack=a.breakEven===null?'':format(Math.max(0,Math.ceil(a.breakEven-a.wishes)))+' orders outside that group are still needed for break-even.';
+    const excess=p.wishlists*p.conversion/100>p.orders?' Wishlist purchases exceed total orders. Reconcile these inputs.':'';
+    return summary('Base game · Year 1 after budget and owner time',money(a.surplus),covered,
+        [['Order contribution',money(a.contribution,2)],['Cash break-even',qty(a.cashBreakEven)],['Full break-even',qty(a.breakEven)]])+
+        panel('Where the money goes','<p>'+format(p.orders)+' gross orders at an average '+money(a.paid,2)+' paid. Total before adjustments is '+money(a.gross)+'.</p>'+
+            picture(a)+'<p class="small">Deduct '+money(a.owners*p.support)+' variable support and '+money(p.cash)+' cash costs to leave '+amount(a.cashSurplus)+' before owner time of '+money(p.time)+'.</p>')+
+        panel('Price sensitivity','<p>Order volume held constant. Higher prices may reduce demand.</p>'+
+            table(['List','Contribution','Break-even','Surplus'],scales().map(price=>{
+                const s=base({...p,price});const r=[money(price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
+                r.highlight=p.price===price;return r;
+            }))+'<p class="small">At '+money(p.price,2)+', '+(a.goal===null?'no positive target is feasible.':qty(a.goal)+' orders would cover the budget and '+money(p.target)+' additional surplus.')+'</p>')+
+        panel('Demand gap','<p>At '+pc(p.conversion)+' conversion, '+format(p.wishlists)+' launch wishlists imply '+format(p.wishlists*p.conversion/100)+' purchases in the first 30 days. '+lack+excess+'</p>'+
+        table(['Orders','Studio receipts','Surplus'],[3000,10000,30000].map(orders=>{
+            const s=base({...p,orders});return [format(orders),money(s.receipts),amount(s.surplus)];
+        })));
+}
+function supporter(a){
+    const d=pack(p);
+    return summary('Supporter Pack · 12 months after its launch',money(d.surplus),
+        'Incremental result for optional, permanent extras. '+format(a.owners)+' retained base owners eligible.',
+        [['Pack orders',format(d.orders)],['Net per order',money(d.per,2)],['Break-even attach',rate(d.breakEven,a.owners)]])+
+        panel('Can the extras pay for themselves?','<p>'+money(d.receipts)+' receipts less '+money(p.packCost)+' all-in cost. Break-even requires '+(d.breakEven===null?'positive contribution.':qty(d.breakEven)+' orders.')+'</p>'+
+        table(['Attach','Orders','Receipts','Surplus'],[...new Set([1,3,5,10,p.attach])].sort((a,b)=>a-b).map(attach=>{
+            const s=pack({...p,attach});const row=[pc(attach),format(s.orders),money(s.receipts),amount(s.surplus)];
+            row.highlight=attach===p.attach;return row;
+        })))+
+        panel('Before funding production','<p>Validate artwork, delivery and price with owners. This model assumes access to the full retained owner pool. Refunds, hidden ownership, reach and willingness to spend can make actual attachment much lower.</p><p class="small">Prospective extras include three original journal covers and three printable station cards. Core journeys and multiplayer stay available to every base owner.</p>');
+}
+function recurring(a){
+    const c=club(p),threshold=clubBreakEven(p);
+    const discount=1-p.year/(12*p.month);
+    return summary('Archive Club · Disabled · 24-month result',money(c.surplus),
+        'Separate feasibility test with '+format(c.starts)+' expected paid starts from '+format(a.owners)+' owners. No checkout is enabled.',
+        [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts to cover cost',qty(threshold)]])+
+        panel('Subscription exposure','<p>Break-even needs '+rate(threshold,a.owners)+' of the owner pool. '+(threshold===null||threshold>a.owners?'This cannot be reached with the current pool.':'')+
+        ' The annual price is '+pc(Math.abs(discount)*100)+(discount>=0?' below ':' above ')+'twelve monthly payments.</p>'+
+        '<p class="small">Over two years, '+money(c.billed)+' modeled net billings fund '+money(c.earned)+' of service against '+money(c.cost)+' of cost. Annual revenue is spread over twelve paid months. Only expenses for the displayed period are counted.</p>')+
+        panel('Monthly checkpoints','<p>Net billings estimate the studio share of purchases and renewals. Earned value tracks delivered access.</p>'+
+        table(['Month','Active','Billings','Earned','Surplus'],c.ledger.filter(r=>[1,3,6,12,13,18,24].includes(r.m)).map(r=>
+            [r.m,format(r.active,1),money(r.billed),money(r.earned),amount(r.surplus)]))+
+        '<p class="small">At month 12 reserve '+money(Math.max(0,c.ledger[11].deferred))+' in unearned annual receipts for future service. At month 24 that liability is '+money(Math.max(0,c.ledger[23].deferred))+'. Budget separately for service beyond month 24 before offering annual terms.</p>')+
+        panel('Churn sensitivity',table(['Monthly churn','Month 24 active','24-month surplus'],
+        [...new Set([5,10,20,p.churn])].sort((a,b)=>a-b).map(churn=>{
+            const t=club({...p,churn});const row=[pc(churn),format(t.ledger[23].active,1),amount(t.surplus)];
+            row.highlight=churn===p.churn;return row;
+        }))+'<p class="small">This scenario excludes any impact on base-game reviews, sales and other DLC. A positive result alone does not justify recurring billing.</p>');
+}
+function draw(){
+    const invalid=el('controls').querySelector('input:invalid');
+    el('problem').hidden=!invalid;el('csv').disabled=!!invalid;
+    if(invalid){
+        el('problem').textContent='Check '+invalid.parentElement.textContent+'. '+invalid.validationMessage;
+        el('result').innerHTML='';
+        return;
+    }
+    el('controls').querySelectorAll('input').forEach(node=>p[node.id]=node.valueAsNumber);
+    el('result').innerHTML=({base:core,pack:supporter,club:recurring})[page](base(p));
+}
+function csv(){
+    const rows=[['Scenario','Metric','Value']];
+    function record(section,obj){for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))rows.push([section,k,v===null?'Unreachable':+v.toFixed(6)])}
+    record('Assumptions USD and percent',p);
+    record('Base year 1',base(p));
+    record('Supporter Pack',pack(p));
+    const c=club(p);
+    record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
+    rows.push([],Object.keys(c.ledger[0]));
+    for(const row of c.ledger)rows.push(Object.values(row).map(v=>+v.toFixed(6)));
+    const file=new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(file);a.download='next-station-scenario.csv';
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+el('controls').addEventListener('input',draw);
+document.querySelectorAll('nav button').forEach(button=>button.addEventListener('click',()=>{
+    if(el('controls').querySelector('input:invalid')){el('controls').querySelector('input:invalid').reportValidity();return}
+    page=button.dataset.page;controls();
+}));
+el('reset').addEventListener('click',()=>{p=defaults();controls()});
+el('csv').addEventListener('click',csv);
+controls();
+</script>
+</body>
+</html>

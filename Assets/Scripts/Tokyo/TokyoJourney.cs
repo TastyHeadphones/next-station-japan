@@ -41,17 +41,20 @@ namespace Shiosai
 
         public void Visit(string route,string stop,int direction=1)
         {
-            if(online)return;
+            if(online && !InTokyo)return;
             var line=Network1980.Line(route);
             int index=line?.Index(stop)??-1;
             if(index<0)return;
             selected=line;start=index;sign=direction>=0?1:-1;
             Trip=new TokyoTrip(line,index,sign);
+            walkingTour=false;
             sign=Trip.Direction;
             InTokyo=Playing=true;ThirdPerson=hidden=false;
             original.gameObject.SetActive(false);
             city.SetVisible(true);
-            Clock=0;noticeUntil=0;
+            if(online)Trip.SyncTo(RailTime);
+            else Clock=0;
+            noticeUntil=0;
             Show(Page.Ride);
             CityView();
         }
@@ -71,7 +74,7 @@ namespace Shiosai
             if(Press(Key.H))hidden=!hidden;
             if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true)ThirdPerson=!ThirdPerson;
             if(Press(Key.G)||pad?.leftShoulder.wasPressedThisFrame==true)waveUntil=Time.time+2.5f;
-            if(Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true)Trip.Skip();
+            if(!online && (Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true))Trip.Skip();
             if(Press(Key.R))Trip.Reverse();
             Vector2 mouse=Mouse.current?.delta.ReadValue()??Vector2.zero;
             var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
@@ -100,10 +103,13 @@ namespace Shiosai
             }
             if(aboard&&!Trip.Riding&&Trip.Journeys>0)
             {
+                bool stamped=journal.Collect(Trip);
+                if(stamped)StoreJournal();
                 Rider.Journeys++;Trip.Journeys=0;
-                Save();Say("complete");
+                Save();Say(stamped?"newStamp":"complete");
             }
-            Trip.Advance(dt);
+            if(!online)Trip.Advance(dt);
+            TrackPlatforms();
         }
 
         void CityView()

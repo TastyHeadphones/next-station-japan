@@ -6,10 +6,15 @@ namespace Shiosai.Tests
     public sealed class OtemachiTests
     {
         TokyoTrip trip;
+        TokyoNetwork network;
+        PlatformWalk steps;
         void Start(string code,int sign)
         {
-            var line=new TokyoNetwork().Line(code);
+            network=new TokyoNetwork();
+            var line=network.Line(code);
             trip=new(line,line.Index("大手町"),sign);
+            steps=new PlatformWalk();
+            steps.Observe(trip);
         }
 
         // Run normal walking input at a fixed stride, testing the position in
@@ -26,6 +31,9 @@ namespace Shiosai.Tests
             {
                 var before=trip.Hub.Position;
                 trip.Walk(Vector2.up,v.magnitude/count);
+                if(!TokyoPresence.Valid(network,TokyoPresence.Describe(trip),0))
+                    Assert.Fail($"Rejected station coordinates at {trip.Hub.Position} on {trip.Line.Name}");
+                steps.Observe(trip);
                 Vector3 d=trip.Hub.Position-before;
                 if(d.magnitude>.205f || d.magnitude<.0001f ||
                    Mathf.Abs(Mathf.DeltaAngle(trip.Yaw+trip.Hub.Bearing,heading))>.01f)
@@ -75,6 +83,7 @@ namespace Shiosai.Tests
             Walk(-28.61f,-67);
             Walk(-28.61f,-87);
             Platform("I",1);
+            Assert.That(steps.Count,Is.EqualTo(4));
             Walk(-28.61f,-67);
             Walk(.61f,-67);
             Walk(.61f,23);
@@ -91,6 +100,8 @@ namespace Shiosai.Tests
             Walk(206.06f,235);
             Assert.That(trip.Use(),Is.EqualTo(Action.Board));
             Assert.That(trip.Next.Name,Is.EqualTo("淡路町"));
+            steps.Observe(trip);
+            Assert.That(steps.Count,Is.Zero);
             trip.Advance(trip.Dwell+trip.Run);
             Assert.That(trip.Hub,Is.Null);
         }

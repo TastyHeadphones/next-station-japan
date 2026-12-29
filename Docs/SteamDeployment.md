@@ -1,0 +1,115 @@
+# Shipping Next Station Japan on Steam
+
+The [desktop builder](../Assets/Editor/DesktopBuild.cs) has separate entry points for local QA, the offline demo and commercial Steam players. The [packaging tool](../Tools/steam_release.py) runs locally and never logs into Steam, uploads a depot, sets a branch live or changes prices. A successful packaging run proves local file checks only. It cannot establish ownership of an App ID, billing approval, online play quality, market demand or Valve acceptance.
+
+## Accounts and lead time
+
+The publishing account holder must complete the distribution agreement, bank, tax and identity checks and obtain a product App ID. Valve lists a USD 100 Steam Direct fee per product. For the first few titles, allow at least 21 days after paying the app fee and at least two weeks with a public Coming Soon page. Tax verification can take up to 30 days. Check the actual dashboard for your earliest eligible release date. [Steam Direct](https://partner.steamgames.com/steamdirect) and [onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)
+
+Set up one depot per operating system and attach the same game depots to the store and Developer Comp packages. Use the same game App ID on both platforms. Obtain the two depot IDs from Steamworks. Configure platform-specific launch options relative to the install directory, without development arguments. [Steam depots](https://partner.steamgames.com/doc/store/application/depots) and [launch options](https://partner.steamgames.com/doc/sdk/uploading)
+
+| OS | Executable field | Verify before listing |
+| --- | --- | --- |
+| Windows x64 | `Next Station Japan.exe` | A clean 64-bit PC launches and joins a game without Unity installed |
+| macOS | `Next Station Japan.app` | Apple silicon, microphone consent, Steam Overlay and notarization. Only advertise the architectures actually tested |
+
+Leave the sample ID 480 for development. Exclude `steam_appid.txt` from shipping content. The commercial player checks the ID from Steam against its own build-time expectation before enabling Steam services. The expectation never overrides the Steam client. Offline mode remains playable. [Steam API initialization](https://partner.steamgames.com/doc/sdk/api#initialization_and_shutdown)
+
+## Prepare players
+
+Use the Unity editor pinned in [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt) with both desktop Mono modules and Python 3.9 or newer. Close any other editor using this checkout first. The examples use a macOS builder. Supply your own Steamworks IDs in the shell. They are numeric identifiers. Keep account passwords, Steam Guard codes, certificates and publisher keys out of the project.
+
+For QA run the local `Windows` and `Mac` methods from the [README](../README.md#automated-tests-and-builds). Put Unity's two XML reports in `$NSJ_BUILD_ROOT/Verification`. Validate and package those local players with the following commands. Choose a new output folder each run.
+
+```sh
+python3 -B Tools/steam_release_test.py
+python3 -B Tools/steam_release.py local --builds "$NSJ_BUILD_ROOT" --out "$NSJ_BUILD_ROOT/Packages"
+python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Packages"
+```
+
+### Offline Ōtemachi demo
+
+Use `DemoWindows` and `DemoMac` for a separate QA build. These methods set `NSJ_OTEMACHI_DEMO` for the player only, default to `Builds/Demo` and copy [Demo-journey.txt](Demo-journey.txt). Use a fresh build root. The following example runs the shared project tests, builds both players and produces local archives. For Windows alone, omit the Mac build and add `--windows-only` to the demo packaging command.
+
+```sh
+set -eu
+UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+export NSJ_BUILD_ROOT="$PWD/Builds/Demo-$(git rev-parse --short HEAD)"
+mkdir -p "$NSJ_BUILD_ROOT/Verification"
+for suite in EditMode PlayMode; do
+  "$UNITY" -batchmode -noaudio -nsj-offline -projectPath "$PWD" \
+    -runTests -testPlatform "$suite" -testFilter Shiosai \
+    -testResults "$NSJ_BUILD_ROOT/Verification/$suite.xml" \
+    -logFile "$NSJ_BUILD_ROOT/$suite.log"
+done
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" \
+  -buildTarget StandaloneWindows64 -executeMethod Shiosai.Editor.DesktopBuild.DemoWindows \
+  -logFile "$NSJ_BUILD_ROOT/Windows.log"
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" \
+  -buildTarget StandaloneOSX -executeMethod Shiosai.Editor.DesktopBuild.DemoMac \
+  -logFile "$NSJ_BUILD_ROOT/macOS.log"
+python3 -B Tools/steam_release.py demo --builds "$NSJ_BUILD_ROOT" --out "$NSJ_BUILD_ROOT/Packages"
+python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Packages"
+```
+
+The `demo` command checks the guide and the compiled `OtemachiDemo` save prefix, rejects Steam identity files and compiled host/client flags, and produces `Next-Station-Japan-Demo-*.zip` archives without SteamPipe scripts. The `local` and `steam` commands reject the demo prefix even if someone replaces its guide.
+
+Test both extracted players. Confirm the selector and journal offer exactly the full Marunouchi, Tōzai, Chiyoda and Mita routes. Walk all three transfers from Marunouchi, ride a stop and get off to earn a stamp. Restart and verify that demo progress stays separate from the full game. Try the Shiosai day pass, gate and station stamps. Check that no lobby, voice or Steam Cloud path is available. The shared XML test reports alone cannot establish those player behaviors.
+
+No Steam demo App ID or signup has been configured. Keep these ZIPs for local testing. A public demo needs a separate associated App ID, its own depots, a reviewed distribution build path, a matching Content Survey and the Steamworks demo checklist. Never substitute the base game's IDs. [Valve's demo setup](https://partner.steamgames.com/doc/store/application/demos)
+
+### Commercial release
+
+For a **commercial** candidate, start from a clean revision and a fresh output root. Update the bundle version and player guide together. Set `NSJ_STEAM_APP_ID`, `NSJ_WINDOWS_DEPOT` and `NSJ_MAC_DEPOT` to the assigned values. Run this block in a fresh shell script from the repository root.
+
+```sh
+set -eu
+: "${NSJ_STEAM_APP_ID:?Set the actual game App ID}"
+: "${NSJ_WINDOWS_DEPOT:?Set the Windows depot ID}"
+: "${NSJ_MAC_DEPOT:?Set the Mac depot ID}"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+export NSJ_STEAM_APP_ID
+export NSJ_BUILD_ROOT="$PWD/Builds/Steam-$(git rev-parse --short HEAD)"
+mkdir -p "$NSJ_BUILD_ROOT/Verification"
+for suite in EditMode PlayMode; do
+  "$UNITY" -batchmode -noaudio -nsj-offline -projectPath "$PWD" \
+    -runTests -testPlatform "$suite" -testFilter Shiosai \
+    -testResults "$NSJ_BUILD_ROOT/Verification/$suite.xml" \
+    -logFile "$NSJ_BUILD_ROOT/$suite.log"
+done
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" \
+  -buildTarget StandaloneWindows64 -executeMethod Shiosai.Editor.DesktopBuild.SteamWindows \
+  -logFile "$NSJ_BUILD_ROOT/Windows.log"
+"$UNITY" -batchmode -noaudio -nsj-offline -quit -projectPath "$PWD" \
+  -buildTarget StandaloneOSX -executeMethod Shiosai.Editor.DesktopBuild.SteamMac \
+  -logFile "$NSJ_BUILD_ROOT/macOS.log"
+```
+
+[ReleaseBuild.cs](../Assets/Editor/ReleaseBuild.cs) uses a [per-build define](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/BuildPlayerOptions-extraScriptingDefines.html) named `NSJ_STEAM_RELEASE` and adds `nsj-steam.txt` via [Unity's StreamingAssets build callback](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html). Commercial builds disable the local host and client switches. Preserve each `Verification/Steam*.json` receipt alongside the build folders. The receipt binds the expected ID, platform, project version, Unity version and gameplay assembly digest. This detects accidental build mixing. It does not authenticate an account, prove a purchase or establish which Git revision the XML tests exercised.
+
+## Sign and verify on the target systems
+
+On Windows, have the publisher sign and timestamp the Windows player using its release process. Verify the publisher and signature on a clean PC. The local PE check confirms x64 headers only. Check the final installed game's launch, save path, Steam Overlay, controller navigation, frame pacing and clean uninstall on each supported system.
+
+On macOS, Valve requires new releases to be 64-bit and notarized. Review [Valve's Mac guidance](https://partner.steamgames.com/doc/store/application/platforms) with [Unity's signing instructions](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/apple-mac/macos-delivery/macos-building-notarization/macoscodesigning). A local ad hoc signature is insufficient. The [entitlement template](../Steam/macOS.entitlements) is specific to the Steam build. Review it against the actual Unity Mono runtime, Steam Overlay and [microphone access](https://developer.apple.com/documentation/BundleResources/Entitlements/com.apple.security.device.audio-input). Keep the hardened runtime enabled and limit exceptions to those the game requires. [Apple hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime)
+
+Sign nested libraries, native plug-ins and bundles first, then the outer app, using the publisher's Developer ID Application identity and secure timestamps. Apply the reviewed entitlements to the app executable. Submit the signed application for Apple notarization and staple the accepted ticket to the final app before packaging. Record the submission ID privately. [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) and [verification](https://developer.apple.com/documentation/security/resolving-common-notarization-issues)
+
+## Stage SteamPipe
+
+In the same shell environment, point `NSJ_BUILD_ROOT` at the signed output. Staging verifies both nonempty passing Unity test assemblies, the app identity and receipts, licenses, guide, compatible native libraries, required player data and absence of development artifacts. The Mac checks include the bundle identifier, executable bit, arm64 binaries, signature, Developer ID, Steam and microphone entitlements, stapled ticket and Gatekeeper assessment. It rejects suspicious files and symlinks. Review every included file independently.
+
+```sh
+python3 -B Tools/steam_release.py steam --builds "$NSJ_BUILD_ROOT" \
+  --windows-depot "$NSJ_WINDOWS_DEPOT" --mac-depot "$NSJ_MAC_DEPOT" \
+  --out "$NSJ_BUILD_ROOT/Preview"
+python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
+```
+
+The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, `scripts/app_preview.vdf`, ZIP archives, `manifest.json` and `SHA256SUMS`. The ZIPs and verification files sit outside the depot mappings. The optional `--windows-only` flag omits the Mac depot. Omit `--mac-depot` in that case. This option can validate a Windows candidate independently and gives no evidence of macOS readiness.
+
+1. Have the authorized builder install the Steamworks SDK ContentBuilder tools separately. Sign in to SteamCMD interactively outside the checkout. Run `run_app_build` with the absolute path to `scripts/app_preview.vdf`. Preview mode writes its file manifest and logs to `output/`. Verify the install paths and depot assignments against both the local manifests and Steamworks. [Valve SteamPipe documentation](https://partner.steamgames.com/doc/sdk/uploading)
+2. To prepare a real upload, rerun the staging command with `--upload-script` and a fresh output path ending in `Candidate`. Compare the two sets of `content/` checksums. Recheck `verify --out "$NSJ_BUILD_ROOT/Candidate"`. Only this explicit mode also generates `scripts/app_upload.vdf`. Neither VDF selects a live branch. The builder can then run `run_app_build` on the upload VDF to transfer the reviewed content.
+3. Assign the resulting build to a password-protected Steam beta branch. Test clean installs and an update from the previous build using separately entitled Steam accounts on different networks. Archive the Steam build ID, depot manifest IDs, local SHA-256 report, test revision, operating systems, hardware and results. Test a rollback to the previous known-good build on this branch.
+4. Exercise public discovery, private invitations while playing and from a cold launch, synchronized trains and transfers, late join, disconnect, migration, a full 16-player session, capacity rejection, moderation, Steam relay, cloud save restoration and opt-in voice with consenting testers. Verify actual supporter entitlements only if approved products exist. Confirm a returning player can use offline mode with Steam closed. Never use the local network harness as proof of Steam behavior.
+5. Submit the store presence first. Include actual game screenshots, honest platform and feature claims, supported languages, AI-generated content disclosures, customer support details and regional pricing. Complete the game build checklist with the intended build on the default branch and the matching package depots. Allow time for review and fixes. The authorized publisher controls the final release in Steamworks. [Review process](https://partner.steamgames.com/doc/store/review_process) and [release checklist](https://partner.steamgames.com/doc/store/releasing)

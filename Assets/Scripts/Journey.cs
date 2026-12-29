@@ -8,7 +8,7 @@ using static Shiosai.Geometry;
 
 namespace Shiosai
 {
-    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other }
+    public enum Page { Title, Ride, Pause, Options, Languages, Together, Chat, Board, Atlas, Other, Journal, Graphics }
 
     public sealed partial class Journey : MonoBehaviour
     {
@@ -42,15 +42,13 @@ namespace Shiosai
 
         void Awake()
         {
-            Application.targetFrameRate=60;
             Application.runInBackground=true;
-            QualitySettings.vSyncCount=0;
             InitNetwork();
             Text=new Words(steamLanguage);
-            Weather=PlayerPrefs.GetInt("Weather");
-            Season=PlayerPrefs.GetInt("Season");
-            Hour=PlayerPrefs.GetInt("Hour");
-            Coat=PlayerPrefs.GetInt("Coat");
+            Weather=Mathf.Clamp(PlayerPrefs.GetInt("Weather"),0,3);
+            Season=Mathf.Clamp(PlayerPrefs.GetInt("Season"),0,3);
+            Hour=Mathf.Clamp(PlayerPrefs.GetInt("Hour"),0,3);
+            Coat=Mathf.Clamp(PlayerPrefs.GetInt("Coat"),0,5);
             Look=PlayerPrefs.GetFloat("Look",1f);
             VolumeLevel=PlayerPrefs.GetFloat("Sound",.64f);
             AudioListener.volume=VolumeLevel;
@@ -74,13 +72,15 @@ namespace Shiosai
             PrepareHud();
             InitLife();
             SetupCity();
+            InitVideo();
+            LoadJournal();
             Show(Page.Title);
             UpdateView();
             StartNetwork();
         }
 
         Passenger NewRider() => new() {
-            Stamps=PlayerPrefs.GetInt("Stamps",0)&7, Journeys=PlayerPrefs.GetInt("Journeys",0)
+            Stamps=PlayerPrefs.GetInt(Profile("Stamps"),0)&7, Journeys=Mathf.Clamp(PlayerPrefs.GetInt(Profile("Journeys"),0),0,100000000)
         };
 
         public void Begin()
@@ -109,7 +109,16 @@ namespace Shiosai
 
         public void Show(Page next)
         {
-            if(next==Page.Board)back=Page;
+            if(Page==Page.Graphics && next!=Page.Graphics)CancelPreview();
+            if(next==Page.Graphics)OpenGraphics();
+            safetyOpen=false;
+            if(next==Page.Board || next==Page.Journal)back=Page;
+            if(next==Page.Together && !HasInvitation && !online)
+            {
+                TokyoLobby=InTokyo || !Playing && Page!=Page.Other;
+                matches.Clear();
+                status=null;
+            }
             if(next==Page.Pause || next==Page.Chat)hidden=false;
             if(next==Page.Options || next==Page.Together) back=Playing?Page.Pause:Page.Title;
             Page=next;
@@ -125,10 +134,17 @@ namespace Shiosai
             {
                 case Page.Chat: case Page.Pause: Show(Page.Ride); break;
                 case Page.Ride: Show(Page.Pause); break;
-                case Page.Board: Show(back); break;
+                case Page.Board: case Page.Journal: Show(back); break;
                 case Page.Atlas: Show(prior); break;
                 case Page.Other: Show(Page.Title); break;
-                case Page.Options: case Page.Together: Save(); Show(back); break;
+                case Page.Together:
+                    if(safetyOpen){safetyOpen=false;break;}
+                    CancelConnection();Show(back);break;
+                case Page.Graphics:
+                    if(displayDeadline>0)RevertDisplay();
+                    else Show(Page.Options);
+                    break;
+                case Page.Options: Save(); Show(back); break;
                 case Page.Languages: Show(Page.Options); break;
             }
         }
@@ -163,20 +179,24 @@ namespace Shiosai
 
         void Save()
         {
-            PlayerPrefs.SetInt("Weather",Weather);
-            PlayerPrefs.SetInt("Hour",Hour);
-            PlayerPrefs.SetInt("Season",Season);
+            if(!online)
+            {
+                PlayerPrefs.SetInt("Weather",Weather);
+                PlayerPrefs.SetInt("Hour",Hour);
+                PlayerPrefs.SetInt("Season",Season);
+            }
             PlayerPrefs.SetInt("Coat",Coat);
             PlayerPrefs.SetFloat("Look",Look);
             PlayerPrefs.SetFloat("Sound",VolumeLevel);
-            PlayerPrefs.SetInt("Stamps",Rider.Stamps);
-            PlayerPrefs.SetInt("Journeys",Rider.Journeys);
+            PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
+            PlayerPrefs.SetInt(Profile("Journeys"),Rider.Journeys);
             PlayerPrefs.Save();
             SaveCloud();
         }
 
         void Update()
         {
+            VideoTick();
             float dt=Time.deltaTime;
             var pad=Gamepad.current;
             if(Playing && (online || Page==Page.Ride)) Clock+=dt;
@@ -187,11 +207,12 @@ namespace Shiosai
             else if(Page==Page.Title && Press(Key.M))OpenAtlas();
             else if((Page==Page.Title || Overview) && (Press(Key.Enter)||pad?.buttonSouth.wasPressedThisFrame==true))
                 Visit(selected.Code,selected.Stops[start].Name,sign);
+            else if(Page==Page.Ride && online && textEnabled && Press(Key.T))Show(Page.Chat);
+            else if(Page==Page.Ride && InTokyo && Press(Key.J))Show(Page.Journal);
             else if(Page==Page.Ride && InTokyo)CityInput(pad,dt);
             else if(Page==Page.Ride)
             {
                 if(Press(Key.M) || pad?.selectButton.wasPressedThisFrame==true) { Show(Page.Board);return; }
-                if(online && Press(Key.T)) { Show(Page.Chat); return; }
                 if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true) ThirdPerson=!ThirdPerson;
                 if(Press(Key.H)) hidden=!hidden;
                 if(Press(Key.G) || pad?.leftShoulder.wasPressedThisFrame==true) waveUntil=Time.time+2.5f;
@@ -217,6 +238,7 @@ namespace Shiosai
                     if(moving) step+=d*4.15f;
                 }
             }
+            if(InTokyo && online)Trip.SyncTo(RailTime,dt);
             TickNetwork();
             UpdateView();
         }
@@ -264,6 +286,7 @@ namespace Shiosai
         {
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
+            DisposeVideo();
             city?.Dispose();
             EndNetwork();
             Text?.Dispose();

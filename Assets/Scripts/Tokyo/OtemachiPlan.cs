@@ -12,6 +12,26 @@ namespace Shiosai
         public const float Rise=5.28f, Run=11.2f, Span=5.12f, Ceiling=3.12f;
         public static float Floor(int level) => (2-level)*Rise;
 
+        // The east-west B2 passage ducks below the Marunouchi running tunnels.
+        // Keep both flights on B2. Walk the nosings' centre line continuously.
+        public const float Crossing=254, Landing=5.6f, StepLength=.32f, StepRise=.16f;
+        public const int Risers=6;
+        public const float Drop=Risers*StepRise, Shoulder=Landing+Risers*StepLength;
+        public const float RailEnd=.36f, SideRail=3.91f, TunnelHalf=5, SoffitY=1.84f;
+
+        public static float HallHeight(int level,Vector3 site)
+        {
+            if(level!=2)return Floor(level);
+            float depth=Shoulder-Mathf.Abs(site.x-Crossing);
+            return Floor(level)-Mathf.Clamp(depth*StepRise/StepLength,0,Drop);
+        }
+
+        public static bool CrossingSteps(Vector3 site)
+        {
+            float d=Mathf.Abs(site.x-Crossing);
+            return d>Landing && d<Shoulder;
+        }
+
         public sealed class Deck
         {
             public readonly string Code;
@@ -152,6 +172,16 @@ namespace Shiosai
 
         public static bool Clear(int level,Vector3 p,float margin)
         {
+            if(level==2)
+            {
+                float d=Mathf.Abs(p.x-Crossing);
+                if(d<Shoulder+RailEnd+margin)
+                {
+                    float z=Mathf.Abs(p.z);
+                    if(z>SideRail-margin-.05f)return false;
+                    if(d>Landing-RailEnd-margin && z<margin+.06f)return false;
+                }
+            }
             if(level==1)
             {
                 foreach(var post in HallColumns)

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using Mirror;
+
+namespace Shiosai
+{
+    public struct VoiceConsent : NetworkMessage { public bool enabled; }
+    public struct TextConsent : NetworkMessage { public bool enabled; }
+    // Bind a filter to the identity introduced by the host. An old message can
+    // arrive after a different person has been assigned the same connection ID.
+    public struct PeerFilter : NetworkMessage { public int peer; public ulong user; public bool muted,blocked; }
+
+    // Owned by the host. The sender always comes from the authenticated
+    // connection, never from a client's message. No filter list is broadcast.
+    public sealed class RidePrivacyPolicy
+    {
+        const int Burst=64, PerSecond=12;
+        sealed class Passenger
+        {
+            public ulong User;
+            public bool Voice,Text=true;
+            public double Updated,Allowance=Burst;
+            public readonly Dictionary<int,PeerFilter> Filters=new();
+        }
+        readonly Dictionary<int,Passenger> passengers=new();
+
+        public void Clear()=>passengers.Clear();
+
+        public void Join(int id,ulong user)
+        {
+            Leave(id);
+            passengers.Add(id,new Passenger{User=user});
+        }
+
+        public void Leave(int id)
+        {
+            if(!passengers.Remove(id))return;
+            foreach(var other in passengers.Values)other.Filters.Remove(id);
+        }
+
+        // A full roster can arrive as one reliable batch. Never silently drop
+        // a revocation. On a sustained flood close routing before disconnecting.
+        bool TryChange(int id,double now,out Passenger p)
+        {
+            if(!passengers.TryGetValue(id,out p))return false;
+            p.Allowance=Math.Min(Burst,p.Allowance+Math.Max(0,now-p.Updated)*PerSecond);
+            p.Updated=now;
+            if(p.Allowance>=1){p.Allowance--;return true;}
+            Leave(id);
+            return false;
+        }
+
+        public bool Update(int id,double now,VoiceConsent change)
+        {
+            if(!TryChange(id,now,out var p))return false;
+            p.Voice=change.enabled;
+            return true;
+        }
+
+        public bool Update(int id,double now,TextConsent change)
+        {
+            if(!TryChange(id,now,out var p))return false;
+            p.Text=change.enabled;
+            return true;
+        }
+
+        public bool Update(int id,double now,PeerFilter change)
+        {
+            if(!TryChange(id,now,out var p))return false;
+            if(id!=change.peer && passengers.TryGetValue(change.peer,out var target) && target.User==change.user)
+                p.Filters[change.peer]=change;
+            return true;
+        }
+
+        // Wait for both endpoints to apply their saved blocks after Meet.
+        // Muting affects reception only. A block applies in both directions.
+        public bool Allows(int from,int to,bool voice)
+        {
+            if(!passengers.TryGetValue(from,out var sender) || !passengers.TryGetValue(to,out var recipient))return false;
+            if(voice ? !sender.Voice || !recipient.Voice : !sender.Text || !recipient.Text)return false;
+            if(from==to)return !voice; // Local text echo only.
+            return recipient.Filters.TryGetValue(from,out var incoming) && !incoming.muted && !incoming.blocked &&
+                   sender.Filters.TryGetValue(to,out var outgoing) && !outgoing.blocked;
+        }
+    }
+}

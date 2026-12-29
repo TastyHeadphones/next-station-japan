@@ -1,0 +1,124 @@
+# Next Station: Japan · Steam store draft
+
+English copy for the full game, based on the 0.4.0 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+
+## Short description
+
+> Tokyo, October 1980. Follow the signs through Ōtemachi, change between four subway lines on foot and find a seat by the window. Explore the city by rail at your own pace in this first-person passenger simulator.
+
+## About this game
+
+> **Can you find your next train by reading the signs?**
+>
+> A red Marunouchi train waits beside you at Ōtemachi. Climb the stairs at the Tokyo end of the platform and slip between the ticket boxes. A row of light blue rings leads you into the old bank passage. Two flights down, you're on the Tōzai Line.
+>
+> **Find your way through Ōtemachi**
+>
+> Walk between the Marunouchi, Tōzai, Chiyoda and Mita lines without opening a route menu. Look for the Japanese and English signs overhead, check your position on the wall maps and cross the platform to catch a train going the other way. On the Marunouchi Line, take the bridge at either end.
+>
+> **Take the long way home**
+>
+> Step through the open doors, walk down the aisle and take a seat. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
+>
+> Circle Tokyo on the Yamanote Line or head west from Ochanomizu on the Chūō Rapid. The route selector lets you start at a stop of your choice across 29 subway and suburban rail services. Ride at least one stop and get off to stamp that service in your travel journal. Pick another ticket in the journal to try a new trip.
+>
+> **Head for the coast**
+>
+> For a change of scene, ride the fictional Shiosai Line. Buy a day pass with your in-game yen, scan it at the gate and take the Local to riverside Kawamori. Or ride straight through to the lighthouse at Akanehama. Each of the three stations has a stamp desk to find.
+>
+> **A reconstruction of Tokyo in 1980**
+>
+> The Tokyo routes use real line and station names. Period records, including a 1977 survey of the passages, helped shape Ōtemachi. Seven subway platforms across Ōtemachi, Tokyo and Shinjuku have individual layouts. Most other stations share designs. The scenery, distances and train timings are approximations. The operators, trains and advertisements are fictional.
+
+### Optional multiplayer paragraph
+
+Insert before the reconstruction paragraph only after both journeys pass the Steam checks below. If online features remain accessible in the submitted build, describe their actual scope and interactions even if the launch plan changes.
+
+> **Meet on the platform**
+>
+> Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
+
+## Demo and wishlist invitation
+
+Use in a launch announcement only once a free demo actually offers this trip and the full game has a public Coming Soon page. In the store, use Steam's native demo and wishlist controls. Keep external links and imitation buttons out of the description. [Steam description rules](https://partner.steamgames.com/doc/store/page/description)
+
+> Can you change trains at Ōtemachi using just the signs? Try the free demo. Arrive on one line, find another on foot and take home your first journal stamp. Add Next Station: Japan to your Steam wishlist to follow the full journey.
+
+Start with the demo button on the full game's page. Associate a separate demo App ID, configure its depots and test the actual demo from an account without the base game. A standalone demo page is optional. If used, prepare a demo-specific feature list, survey, marked artwork, trailer and at least five screenshots from the demo itself. [Steam demo setup](https://partner.steamgames.com/doc/store/application/demos)
+
+## Publisher worksheet
+
+### Discovery
+
+Proposed genre **Simulation**. Start the Tag Wizard in the order below and inspect the resulting similar games. Steam requires at least five tags, emphasizes the first five and uses up to twenty for discovery. [Steam tags](https://partner.steamgames.com/doc/store/tags)
+
+| Priority | Candidate tags | What players will see |
+| --- | --- | --- |
+| 1–5 | Trains, Walking Simulator, Exploration, First-Person, Relaxing | Passenger travel, navigation and a seat by the window |
+| 6–11 | Simulation, Historical, Atmospheric, Singleplayer, 3D, Third Person | Period setting, solo journeys and alternate camera |
+| Conditional | Multiplayer | Verified Steam group rides |
+
+Avoid train driving, open world, exact replica and photorealism claims. Only Ōtemachi offers the four-line walk. Check the [interchange evidence](Otemachi.md) and [network boundaries](Tokyo1980.md) when localizing.
+
+### Feature and platform decisions
+
+| Field | Draft selection | Before submission |
+| --- | --- | --- |
+| Single-player | Yes | Finish a solo transfer, earn a journal stamp, relaunch offline and recover the stamp. Test the Shiosai pass and desk separately. |
+| Online multiplayer | Hold | With two licensed accounts on separate machines, test private invites and public discovery, boarding together, seat conflicts, chat controls, host removal and disconnection on both routes. Test the full lobby before claiming a player count. Omit PvP, split screen and online co-op badges. |
+| Steam Cloud | Hold | Verify sync and local fallback for Tokyo journal stamps and Shiosai progress on separate devices. Do not promise synchronized settings or trip position. |
+| Input | Keyboard and mouse | Gamepad movement exists. Test all menus, settings and text entry before selecting any controller badge. Leave Steam Deck, VR and achievements unclaimed. |
+| Platforms | Candidates are Windows x64 and Apple silicon macOS | Confirm each clean Steam install. Measure minimum OS, processor, memory, graphics and free space on tested machines. Record resolution and frame rate in the busiest interchange. Check signing and Mac notarization. |
+| Languages | English interface first | Verify every screen in the release build. Review Japanese, Simplified Chinese, Russian, Spanish (Spain), Portuguese (Brazil), German, French, Polish and Korean before enabling each interface field. Retain the distinction between UI translations and Japanese station signs. Leave full audio and subtitles unchecked. |
+| Purchases | Single base game | No recurring billing or paid extras in this build. Keep proposed offers and test prices out of public copy. |
+
+Verify the title, developer and publisher identities, support contact, release window, pricing, rights and minimum specs with the publishing account holder. Use the same product name across capsules and Steamworks. Compare all selections with the installed release candidate before submitting. [Steam review process](https://partner.steamgames.com/doc/store/review_process) and [deployment checklist](SteamDeployment.md)
+
+### Content Survey and online interactions
+
+Complete the general, mature content and AI sections against the actual uploaded build before review. Inspect all included assets, even unused files, especially the small print and imagery on posters. The intended experience is everyday travel. Confirm the answers and any required age ratings in Steamworks. [Valve's Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)
+
+**Proposed AI disclosure** · Pre-generated content is present. No live generation was identified. Check the [asset inventory](../ASSETS.md), [interface translations](../Assets/Resources/Passenger.txt) and final marketing content for additional uses before filing.
+
+> We used generative AI during development to create fictional advertising posters, building façade details and tree cutouts, and to help write and translate interface text. These assets are included with the game. The game does not generate AI content while you play.
+
+**Proposed online interaction notice** · Use if Steam sessions ship. Confirm the exact scope of player data, logging, deletion, support and abuse reporting with the operator. Provide a reviewed privacy notice through the appropriate Steamworks fields.
+
+> Online rides are hosted by players. Public groups can include strangers. Your Steam ID, display name, in-game position and appearance are shared with the group. Session text is visible to other players. Nearby voice chat is off by default. If you enable it, hold the talk key to send voice through the host to nearby passengers. Other players' names and communications may contain material you find objectionable.
+
+Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through the host](../Assets/Scripts/RideSession.cs) and [local controls](../Assets/Scripts/Social.cs) before promising moderation or privacy protections. Blocks are saved locally. Proximity controls delivery and does not guarantee a private conversation.
+
+## Required creative assets
+
+The following is a production list. Check the dimensions against [Valve's asset table](https://partner.steamgames.com/doc/store/assets), [store templates](https://partner.steamgames.com/doc/store/assets/standard) and [library templates](https://partner.steamgames.com/doc/store/assets/libraryassets).
+
+| Deliverable | Pixels or format | Art direction |
+| --- | --- | --- |
+| Store header, small, main and vertical capsules | 920 × 430, 462 × 174, 1232 × 706, 748 × 896 | Frame the red train from a passenger's viewpoint with the transfer stairs in sight. Check title readability at 120 × 45. |
+| Library capsule and header | 600 × 900 and 920 × 430 | Use the same title treatment and recognizable red train. |
+| Library hero | 3840 × 1240 PNG | Artwork only. Keep the open doors inside the central 860 × 380 safe area. |
+| Library logo | Transparent PNG, 1280 wide or 720 high | Title and optional mark only. Test over the hero. |
+| Shortcut and app icons | 256 × 256 ICO or PNG and 184 × 184 JPG | Use an original train silhouette. |
+| Screenshots | At least five, 16:9, minimum 1920 × 1080 | Capture real gameplay without added captions or marketing overlays. |
+
+Use PG-13 appropriate capsule art with a readable title. Leave awards, prices, review quotes, calls to action and extra copy off the base artwork. [Valve's graphical asset rules](https://partner.steamgames.com/doc/store/assets/rules)
+
+### Capture order
+
+The original images linked below are framing references. Their resolution falls short of the store minimum. Capture fresh frames at native resolution in the approved build. Review age suitability individually and flag at least four all-ages screenshots if appropriate. [Screenshot guidance](https://partner.steamgames.com/doc/store/assets/standard)
+
+1. [Marunouchi platform](OtemachiMarunouchi.png) with open doors and the passenger's boarding prompt.
+2. [Transfer passage](OtemachiPassage.png) with a legible line choice and arrows.
+3. [Chiyoda stairs](OtemachiChiyoda.png) looking toward the platform.
+4. A seat inside the train as it leaves a typical station with a shared layout.
+5. [Chūō Rapid](Chuo1980.png) from a window above ground.
+6. [Shiosai carriage](Tide728.png) on the coastal journey.
+7. If approved, two consenting test passengers waving on the same platform. Keep names and chat out of the frame.
+
+**Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
+
+### Local draft materials
+
+The 0.4.0 [local review kit](Launch.md) contains 1920 × 1080 game captures and a silent 33-second H.264 draft. It follows a Tōzai descent, shows the green line interchange, boarding and the view through a carriage window, then opens the journal. Review and recapture from the intended release build as needed. The full-game trailer includes routes outside the offline demo. Do not use it as footage of the demo alone.
+
+On macOS, use `swift Tools/steam_artwork.swift` from the repository root to render the original logo, icons and capsule layouts with the default local `Builds/SteamTest/Captures/Ogikubo.png` train view. To change the output and input, pass the destination directory and source PNG as the two arguments. Separate wide hero captures are in the review kit. Keep **Graphics.png** for user support. It shows the editor display-mode label.

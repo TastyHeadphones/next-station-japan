@@ -75,9 +75,11 @@ namespace Shiosai
             height=Screen.height/scale;
             if(resetFocus){ GUI.FocusControl(null);resetFocus=false; }
             if(Page==Page.Title) Title();
+            else if(Page==Page.Graphics) VideoPanel();
+            else if(Page==Page.Journal) Journal();
             else if(Page==Page.Atlas) Atlas();
             else if(Page==Page.Other) Other();
-            else if(InTokyo && Page==Page.Ride){if(!hidden)CityHud();}
+            else if(InTokyo && (Page==Page.Ride||Page==Page.Chat)){if(!hidden && Page==Page.Ride)CityHud();NetworkHud();}
             else if(InTokyo && Page==Page.Pause)CityPause();
             else if(Page==Page.Ride || Page==Page.Chat)
             {
@@ -100,7 +102,7 @@ namespace Shiosai
             {
                 if(Button(L("resume"),x,y,492,59,true)) Show(Page.Ride);
                 if(Button(L("settings"),x,y+71,492,57)) Show(Page.Options);
-                if(Button(L("social"),x,y+140,492,57)) Show(Page.Together);
+                if(!TokyoNetwork.Demo && Button(L("social"),x,y+140,492,57)) Show(Page.Together);
                 Write(L("stamps"),x,y+232,391,44,22,Mint,true);
                 if(Button(L("timetable"),x+285,y+224,207,49)) Show(Page.Board);
                 for(int i=0;i<3;i++)
@@ -126,6 +128,7 @@ namespace Shiosai
                 if(Row("look",Look.ToString("F2")+"×",x,y+320)) Look=Look>=2 ? .5f:Look+.25f;
                 if(Row("coat","",x,y+384)) Coat=(Coat+1)%6;
                 Box(x+407,y+395,34,34,Palette[Coat],1,17);
+                if(Button(L("graphics"),x,y+448,492,54))Show(Page.Graphics);
             }
             if(Page==Page.Languages)
                 for(int i=0;i<10;i++)

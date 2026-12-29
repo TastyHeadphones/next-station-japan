@@ -13,7 +13,7 @@ namespace Shiosai
         int hall;
         const float Margin=.235f;
         public bool OnPlatform => hall==0 && flight==null;
-        public bool OnStairs => flight!=null;
+        public bool OnStairs => flight!=null || hall==2 && CrossingSteps(Position);
         public bool OnEscalator => flight!=null && flight.OnBelt(Position);
         internal void Carry(float seconds)
         {
@@ -24,7 +24,7 @@ namespace Shiosai
         public int Bearing => deck.Yaw;
         public Vector3 Position => Station(trip.Feet);
         Vector3 Station(Vector3 local) => deck.World(local.x-trip.Side*deck.Mid,local.z)+Vector3.up*local.y;
-        Vector3 Track(Vector3 site) => deck.Local(site)+Vector3.right*(trip.Side*deck.Mid);
+        internal Vector3 Track(Vector3 site) => deck.Local(site)+Vector3.right*(trip.Side*deck.Mid);
 
         internal OtemachiWalk(TokyoTrip trip)
         {
@@ -107,7 +107,11 @@ namespace Shiosai
                 if(!entry && (below?b>-.32f:b<Run+.32f) && !InLane(f,f.Across(q),Margin)
                    && x<f.Width*.5f+.06f && (below?b>a:b<a))return;
             }
-            if(FloorClear(q,Margin))p=q;
+            if(FloorClear(q,Margin))
+            {
+                if(hall!=0)q.y=HallHeight(hall,q);
+                p=q;
+            }
         }
 
         // Shorten the third person boom at an inside corner or a stair rail.
@@ -122,6 +126,11 @@ namespace Shiosai
                 if(flight==null)
                 {
                     if(!FloorClear(q,.13f))break;
+                    if(hall==2)
+                    {
+                        float ceiling=Mathf.Abs(q.x-Crossing)<TunnelHalf+.2f?SoffitY:Ceiling;
+                        q.y=Mathf.Clamp(q.y,HallHeight(2,q)+.19f,ceiling-.32f);
+                    }
                     foreach(var f in Flights)
                         if((hall==0?f.Platform==deck:hall==f.Upper)&&f.Inside(q))return result;
                 }

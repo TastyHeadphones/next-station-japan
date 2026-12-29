@@ -1,0 +1,147 @@
+using UnityEngine;
+
+namespace Shiosai
+{
+    public sealed partial class Journey
+    {
+        static readonly string[] Levels={"low","balanced","high","ultra"};
+        static readonly string[] Edges={"off","FXAA","MSAA 2×","MSAA 4×","MSAA 4× + SMAA"};
+        bool requestedBorderless;
+        int oldWidth,oldHeight;
+        FullScreenMode oldMode;
+        double displayDeadline;
+        bool CanChangeDisplay=>!Application.isEditor && !Application.isBatchMode;
+        void OpenGraphics()
+        {
+            preview=savedVideo;
+            requestedBorderless=Screen.fullScreen;
+        }
+        void VideoTick()
+        {
+            avgFrameTime=Mathf.Lerp(avgFrameTime,Time.unscaledDeltaTime,.08f);
+            if(displayDeadline>0 && Time.realtimeSinceStartupAsDouble>=displayDeadline)RevertDisplay();
+            if(!dirtyVideo)return;
+            dirtyVideo=false;
+            ApplyVideo(preview);
+        }
+
+        void CancelPreview()
+        {
+            if(displayDeadline>0)RevertDisplay();
+            dirtyVideo=false;
+            if(!Video.Equals(savedVideo))ApplyVideo(savedVideo);
+        }
+        void SaveVideo()
+        {
+            savedVideo=preview;
+            displayDeadline=0;
+            PlayerPrefs.SetString(VideoKey,JsonUtility.ToJson(savedVideo));
+            PlayerPrefs.Save();
+            ApplyVideo(savedVideo);
+            Show(Page.Options);
+        }
+
+        void ChangeDisplay()
+        {
+            if(!CanChangeDisplay || requestedBorderless==Screen.fullScreen){SaveVideo();return;}
+            oldWidth=Screen.width;oldHeight=Screen.height;oldMode=Screen.fullScreenMode;
+            int w=Screen.currentResolution.width,h=Screen.currentResolution.height;
+            if(requestedBorderless)Screen.SetResolution(w,h,FullScreenMode.FullScreenWindow);
+            else
+            {
+                int unit=Mathf.Max(1,Mathf.Min(100,w/19,h/11));
+                Screen.SetResolution(unit*16,unit*9,FullScreenMode.Windowed);
+            }
+            displayDeadline=Time.realtimeSinceStartupAsDouble+15;
+        }
+
+        void RevertDisplay()
+        {
+            displayDeadline=0;
+            Screen.SetResolution(oldWidth,oldHeight,oldMode);
+            requestedBorderless=oldMode!=FullScreenMode.Windowed;
+        }
+
+        bool Arrow(string glyph,float x,float y)
+        {
+            Rect hit=R(x,y,49,49);
+            bool hover=hit.Contains(Event.current.mousePosition);
+            Box(x,y,49,49,hover?0x526269:0x1b2529,1,4);
+            Center(glyph,x,y-2,49,49,27,hover?Brass:Linen);
+            return GUI.Button(hit,GUIContent.none,GUIStyle.none);
+        }
+
+        int VideoRow(string key,string value,float x,float y,int option,int count)
+        {
+            Box(x,y,512,49,0x263235,.95f,4);
+            Write(L(key),x+16,y,213,49,18,Linen);
+            Center(value,x+286,y,164,49,17,Brass);
+            if(Arrow("‹",x+231,y))return (option+count-1)%count;
+            if(Arrow("›",x+463,y))return (option+1)%count;
+            return option;
+        }
+
+        void VideoPanel()
+        {
+            if(displayDeadline>0)
+            {
+                float left=(width-502)*.5f,top=(height-214)*.5f;
+                Box(left,top,502,214,Charcoal,.98f,8);
+                Center(L("keepDisplay"),left+24,top+20,454,48,26,Linen);
+                Center(Screen.width+" × "+Screen.height+"    /    "+
+                    Mathf.CeilToInt((float)(displayDeadline-Time.realtimeSinceStartupAsDouble))+" s",
+                    left+24,top+68,454,42,20,Brass);
+                if(TicketButton(L("apply"),left+25,top+133,219,56,true,""))SaveVideo();
+                if(TicketButton(L("revert"),left+258,top+133,219,56,false,""))RevertDisplay();
+                return;
+            }
+            float x=width*.038f+32,y=(height-750)*.5f;
+            Box(x-32,y,576,750,Charcoal,.975f,8);
+            Box(x-32,y,7,750,Rust,1,4);
+            Write(L("graphics"),x,y+17,310,55,33,Linen,true);
+            int fps=Mathf.RoundToInt(1/Mathf.Max(avgFrameTime,.001f));
+            Right(Screen.width+" × "+Screen.height+"     "+fps+" FPS",x+288,y+23,224,45,16,Fog);
+            Box(x,y+79,512,2,0x37454b);
+            Write(L("preset"),x,y+88,375,36,18,Fog,true);
+            int preset=preview.Quality;
+            if(preset<0)Right(L("custom"),x+313,y+88,199,36,17,Brass);
+            VideoSettings previous=preview;
+            for(int i=0;i<4;i++)
+            {
+                float a=x+130*i;
+                Rect hit=R(a,y+132,122,46);
+                Box(a,y+132,122,46,i==preset?Linen:hit.Contains(Event.current.mousePosition)?0x414b4d:0x2c383a,1,5);
+                Center(L(Levels[i]),a+6,y+132,110,46,17,i==preset?Charcoal:Linen);
+                if(GUI.Button(hit,GUIContent.none,GUIStyle.none))preview=VideoSettings.Preset(i,preview.frameRate);
+            }
+            float b=y+197;
+            preview.scale=VideoRow("renderScale",VideoSettings.Percent[preview.scale]+"%",x,b,preview.scale,VideoSettings.Percent.Length);
+            preview.aa=VideoRow("smooth",preview.aa==0?L("off"):Edges[preview.aa],x,b+56,preview.aa,Edges.Length);
+            preview.detail=VideoRow("materials",L(Levels[preview.detail]),x,b+112,preview.detail,4);
+            preview.shadow=VideoRow("shadows",L(preview.shadow==0?"off":Levels[preview.shadow]),x,b+168,preview.shadow,4);
+            preview.reflections=VideoRow("reflection",L(preview.reflections==0?"off":Levels[preview.reflections]),x,b+224,preview.reflections,4);
+            preview.bloom=VideoRow("glow",L(preview.bloom?"on":"off"),x,b+280,preview.bloom?1:0,2)==1;
+            int cap=VideoSettings.Rates[preview.frameRate];
+            preview.frameRate=VideoRow("frameLimit",cap==0?"VSync":cap<0?L("unlimited"):cap+" FPS",
+                x,b+336,preview.frameRate,VideoSettings.Rates.Length);
+            if(CanChangeDisplay)
+                requestedBorderless=VideoRow("displayMode",L(requestedBorderless?"fullscreen":"windowed"),
+                    x,b+392,requestedBorderless?1:0,2)==1;
+            else
+            {
+                Box(x,b+392,512,49,0x263235,.95f,4);
+                Write(L("displayMode"),x+16,b+392,213,49,18,Fog);
+                Center("Unity Editor",x+286,b+392,164,49,16,Fog);
+            }
+            Box(x,y+656,512,2,0x37454b);
+            if(TicketButton(L("cancel"),x,y+676,145,51,false,"")){Show(Page.Options);return;}
+            if(TicketButton(L("resetGraphics"),x+152,y+676,162,51,false,""))
+            {
+                preview=VideoSettings.Preset(2);
+                requestedBorderless=Screen.fullScreen;
+            }
+            if(TicketButton(L("apply"),x+321,y+676,191,51,true,"")){ChangeDisplay();return;}
+            if(!preview.Equals(previous))dirtyVideo=true;
+        }
+    }
+}

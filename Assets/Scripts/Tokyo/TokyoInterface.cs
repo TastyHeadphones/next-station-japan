@@ -19,7 +19,7 @@ namespace Shiosai
             Rect area=R(x,y,w,h);
             bool hover=area.Contains(Event.current.mousePosition);
             Box(x,y,w,h,primary?(hover?0xda4e36:Rust):(hover?0x343e41:Charcoal),primary?1:.91f,4);
-            Write(label,x+20,y,w-63,h,20,Linen,true);
+            Write(label,x+20,y,w-(end==""?40:63),h,20,Linen,true);
             Right(end,x+w-42,y,26,h,23,primary?Linen:Brass);
             return GUI.Button(area,GUIContent.none,GUIStyle.none);
         }
@@ -32,12 +32,18 @@ namespace Shiosai
             Write("東 京     /     昭 和 五 十 五 年",x+54,49,288,44,19,Linen,true);
             Write("Next Station",x-5,y-28,574,103,81,Linen,true);
             Write("Japan",x-4,y+45,368,116,100,Linen,true);
-            Write("T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
-            float top=y+226;
+            Write(TokyoNetwork.Demo?"T O K Y O    1 9 8 0    /    D E M O":"T O K Y O     1 9 8 0",x+3,y+162,358,34,19,Brass,true);
+            float top=y+219;
             if(TicketButton(L("start"),x,top,338,61,true,"→")) Visit(selected.Code,selected.Stops[start].Name,sign);
             if(TicketButton(L("atlas"),x,top+71,338,56))OpenAtlas();
-            if(TicketButton(L("settings"),x,top+137,338,56))Show(Page.Options);
-            if(TicketButton(L("other"),x,top+203,338,53))Show(Page.Other);
+            if(TicketButton(L("journal"),x,top+137,338,56))Show(Page.Journal);
+            if(TokyoNetwork.Demo)
+            {
+                if(TicketButton(L("tour"),x,top+203,338,56))StartWalk();
+            }
+            else if(TicketButton(L("social"),x,top+203,338,56))Show(Page.Together);
+            if(TicketButton(L("settings"),x,top+269,164,51,false,""))Show(Page.Options);
+            if(TicketButton(L("other"),x+174,top+269,164,51,false,""))Show(Page.Other);
             if(GUI.Button(R(x,height-82,206,47),GUIContent.none,GUIStyle.none))
             {Show(Page.Options);Show(Page.Languages);}
             Write("◎   "+Words.Names[Text.Current]+"    ›",x,height-83,197,48,18,Linen,true);
@@ -66,22 +72,28 @@ namespace Shiosai
             Write(L("route"),x,y,480,54,34,Linen,true);
             Write("凪 海 電 鉄   /   潮 彩 線",x,y+53,420,31,16,Brass);
             if(TicketButton(L("start"),x,y+111,468,60,true))Begin();
-            if(TicketButton(L("social"),x,y+188,468,60))Show(Page.Together);
+            if(!TokyoNetwork.Demo && TicketButton(L("social"),x,y+188,468,60))Show(Page.Together);
             if(TicketButton("‹   "+L("back"),x,y+276,468,57,false,""))Back();
         }
 
         void CityPause()
         {
             Box(0,0,width,height,Charcoal,.53f);
-            float x=(width-453)/2,y=(height-432)/2;
-            Box(x-31,y-33,515,490,Charcoal,.96f,7);
+            float x=(width-453)/2,y=(height-558)/2;
+            Box(x-31,y-33,515,623,Charcoal,.96f,7);
             Write(Trip.Stop.Name+"   "+Trip.Stop.Roman,x,y,453,51,31,Linen,true);
             Write(Route(Trip.Line)+"    →    "+Towards(Trip.Line,Trip.Index,Trip.Direction),x,y+51,441,33,18,Brass);
             if(TicketButton(L("resume"),x,y+106,453,60,true))Show(Page.Ride);
             if(TicketButton(L("atlas"),x,y+173,453,60))OpenAtlas();
-            if(TicketButton(L("settings"),x,y+240,453,60))Show(Page.Options);
-            if(TicketButton(L("home"),x,y+307,453,60))Home();
-            Write(L("complete")+"     "+Rider.Journeys,x,y+383,452,43,17,Fog);
+            if(TicketButton(L("journal"),x,y+240,453,60))Show(Page.Journal);
+            if(TokyoNetwork.Demo)
+            {
+                if(TicketButton(L("tour"),x,y+307,453,60))StartWalk();
+            }
+            else if(TicketButton(L("social")+(online?"   "+(1+PeerCount)+"/16":""),x,y+307,453,60))Show(Page.Together);
+            if(TicketButton(L("settings"),x,y+374,453,60))Show(Page.Options);
+            if(TicketButton(L("home"),x,y+441,453,60))Home();
+            Write(L("complete")+"     "+Rider.Journeys,x,y+512,452,43,17,Fog);
         }
 
         void CityHud()
@@ -89,11 +101,13 @@ namespace Shiosai
             var t=Trip;
             var l=t.Line;
             var stop=t.Moving&&t.Riding?t.Next:t.Stop;
+            if(t.Hub!=null && !t.Riding)WalkHud();
             if(t.InPassage)
             {
                 Box(26,26,352,76,Charcoal,.88f,5);
                 Write("B"+t.Hub.Level+"F    "+L("switch"),46,32,312,29,16,Brass,true);
                 Write(stop.Name+"   "+stop.Roman,46,56,312,39,23,Linen,true);
+                if(noticeUntil>Time.unscaledTime)Banner(L(notice));
                 return;
             }
             Box(26,26,352,94,Charcoal,.88f,5);
@@ -109,7 +123,7 @@ namespace Shiosai
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
             bool reverse=t.Hub==null&&!t.Riding&&l.Neighbour(t.Index,-t.Direction)>=0;
-            string right="F   "+L("advance")+(reverse?"       R   "+L("reverse"):"");
+            string right=(online?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);
             Center("•",width/2-13,height/2-15,26,31,15);

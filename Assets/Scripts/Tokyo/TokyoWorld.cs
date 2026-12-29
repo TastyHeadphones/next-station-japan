@@ -10,6 +10,20 @@ namespace Shiosai
         readonly Material skin,windows,trees;
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
+        bool reflectionsEnabled;
+        public void ReflectionQuality(int level)
+        {
+            reflectionsEnabled=level>0 && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
+            int target=level switch {1=>480,2=>960,_=>1440};
+            if(reflectionsEnabled && reflection.width==target)return;
+            Shader.SetGlobalFloat("_ReflectOn",0);
+            mirror.targetTexture=null;
+            // Reuse the object referenced by each station material.
+            if(reflection.IsCreated())reflection.Release();
+            if(!reflectionsEnabled)return;
+            reflection.width=target;
+            reflection.height=target*9/16;
+        }
         TokyoPlatform platform,next;
         ShowaTrain train,opposite;
         OtemachiStructure complex;
@@ -142,7 +156,7 @@ namespace Shiosai
         public void Reflect(bool active,float floor)
         {
             Shader.SetGlobalFloat("_ReflectOn",0);
-            if(!active || !root.gameObject.activeSelf || view.transform.position.y<floor+.1f)return;
+            if(!reflectionsEnabled || !active || !root.gameObject.activeSelf || view.transform.position.y<floor+.1f)return;
             mirror.CopyFrom(view);
             mirror.enabled=false;mirror.targetTexture=reflection;
             mirror.allowMSAA=false;
