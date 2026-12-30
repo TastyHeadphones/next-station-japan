@@ -2,24 +2,24 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-Rehearse **0.8.6 → 0.8.7 → 0.8.6 → 0.8.7** followed by a clean reinstall of 0.8.7. Use separate synthetic journals for the full game and demo. On a Mac, the check runs the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
+Rehearse **0.8.7 → 0.8.8 → 0.8.7 → 0.8.8** followed by a clean reinstall of 0.8.8. Use separate synthetic journals for the full game and demo. On a Mac, the check runs the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
 
-The 0.8.7 file checks passed all 20 steps on the development Mac. Both editions retained their separate test journals through rollback, restore and clean install. See `Builds/ThresholdTest/Verification/Test.json` for the full game and `Demo.json` in the same folder for the demo. Require both platform file sets in each report. From update onward look for the paper ticket in both stores. Expect one fewer entry at update because the test earns Chiyoda during rollback. From rollback onward require the counts below, writable slot 0, nine journeys and three seaside stamps. The table gives separate output filenames for reruns.
+The 0.8.8 file checks passed all 20 steps on the development Mac. Both editions retained their separate test journals through rollback, restore and clean install. See `Builds/CursorTest/Verification/Test.json` for the full game and `Demo.json` in the same folder for the demo. Require both platform file sets in each report. From update onward look for the paper ticket in both stores. Expect one fewer entry at update because the test earns Chiyoda during rollback. From rollback onward require the counts below, writable slot 0, nine journeys and three seaside stamps. The table gives separate output filenames for reruns.
 
-| Edition | 0.8.6 package folder | 0.8.7 package folder | Rerun report in `Builds/` | Expected entries |
+| Edition | 0.8.7 package folder | 0.8.8 package folder | Rerun report in `Builds/` | Expected entries |
 | --- | --- | --- | --- | --- |
-| Local full | `MitaTest` | `ThresholdTest` | `FullUpdate-087.json` | 47 |
-| Offline demo | `MitaDemo` | `ThresholdDemo` | `DemoUpdate-087.json` | 14 |
+| Local full | `ThresholdTest` | `CursorTest` | `FullUpdate-088.json` | 47 |
+| Offline demo | `ThresholdDemo` | `CursorDemo` | `DemoUpdate-088.json` | 14 |
 
 The full journal covers 29 Tokyo services, 16 transfer tickets, the Ōtemachi walk and the paper ticket. The demo includes four services, eight transfer tickets and the same two souvenirs. The three Shiosai stamp bits use a separate passport.
 
-**Check older demo saves by hand.** The [Mac copy test](DemoStamps.md#reproduce-the-mac-check) uses a matching pair of editions. The save rehearsal keeps the editions separate. Under a disposable OS login, [test the copy action](WindowsQA.md#copy-demo-stamps-by-hand) using a 0.8.6 demo save and the 0.8.7 full game. Check that no stamps are selected. Select a subset, confirm the copy and check that the other stamps remain available and unchecked. Roll the full game back to 0.8.6. It should offer only the missing stamps, still unchecked. **Cancel** without saving. Update to 0.8.7 again and check the same remaining marks appear unchecked.
+**Check older demo saves by hand.** The [Mac copy test](DemoStamps.md#reproduce-the-mac-check) uses a matching pair of editions. The save rehearsal keeps the editions separate. Under a disposable OS login, [test the copy action](WindowsQA.md#copy-demo-stamps-by-hand) using a 0.8.7 demo save and the 0.8.8 full game. Check that no stamps are selected. Select a subset, confirm the copy and check that the other stamps remain available and unchecked. Roll the full game back to 0.8.7. It should offer only the missing stamps, still unchecked. **Cancel** without saving. Update to 0.8.8 again and check the same remaining marks appear unchecked.
 
-To test the former default separately, roll back to 0.8.2. That version should select all missing stamps. Cancel the copy and confirm an update to 0.8.7 restores the empty selection.
+To test the former default separately, roll back to 0.8.2. That version should select all missing stamps. Cancel the copy and confirm an update to 0.8.8 restores the empty selection.
 
-The service row reads **Tokyo rail services** in 0.8.2 through 0.8.7, **Rail services** in 0.7.9 and **Lines** in 0.7.5. The [demo marker](SteamDeployment.md#offline-ōtemachi-demo) and the copy action both date to 0.7.5. A rollback to 0.7.4 should retain copied progress without offering another copy. Test the [demo preview](WindowsQA.md#check-the-demo-preview) and [two-person postcards](SteamPlaytest.md#try-sitting-together) separately.
+The service row reads **Tokyo rail services** in 0.8.2 through 0.8.8, **Rail services** in 0.7.9 and **Lines** in 0.7.5. The [demo marker](SteamDeployment.md#offline-ōtemachi-demo) and the copy action both date to 0.7.5. A rollback to 0.7.4 should retain copied progress without offering another copy. Test the [demo preview](WindowsQA.md#check-the-demo-preview) and [two-person postcards](SteamPlaytest.md#try-sitting-together) separately.
 
-**Check the change in the players.** After the save rehearsal, try the [same Tokyo doorway](SteamDeployment.md#check-boarding-in-both-editions) in both versions. With **Camera sway** at 50% or 100%, expect the 0.8.7 view to carry you across the threshold. In 0.8.6 the view changes instantly. Select **Off** in 0.8.7 and check that the instant change returns. Reopen the [demo preview](DemoDeployment.md#check-the-local-demo-before-steam-testing) after each update. The stamp should persist across versions even though the controls change.
+**Check the change in the players.** Open the [demo preview](DemoDeployment.md#check-the-local-demo-before-steam-testing) after each update. In 0.8.7 use the controller pointer to choose a row. In 0.8.8 tap down twice on the D-pad and look for a single gold row. The stamp should persist across versions. In the full game check that the same journal opens after each change.
 
 ## Earlier rehearsals
 
@@ -49,8 +49,8 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/MitaTest/Packages --current Builds/ThresholdTest/Packages --report Builds/FullUpdate-087.json
-python3 -B Tools/check_install.py --previous Builds/MitaDemo/Packages --current Builds/ThresholdDemo/Packages --report Builds/DemoUpdate-087.json
+python3 -B Tools/check_install.py --previous Builds/ThresholdTest/Packages --current Builds/CursorTest/Packages --report Builds/FullUpdate-088.json
+python3 -B Tools/check_install.py --previous Builds/ThresholdDemo/Packages --current Builds/CursorDemo/Packages --report Builds/DemoUpdate-088.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use

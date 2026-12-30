@@ -21,6 +21,21 @@ Set up one depot per operating system and attach the same game depots to the sto
 
 Leave the sample ID 480 for development. Exclude `steam_appid.txt` from shipping content. The commercial player checks the ID from Steam against its own build-time expectation before enabling Steam services. The expectation never overrides the Steam client. Offline mode remains playable. [Steam API initialization](https://partner.steamgames.com/doc/sdk/api#initialization_and_shutdown)
 
+## Build both local editions
+
+On macOS with Python 3.9 or later, install the [pinned Unity editor](../ProjectSettings/ProjectVersion.txt) with the Mac and Windows Mono desktop modules. Choose a fresh output folder and allow space on the system disk for a temporary project.
+
+```sh
+python3 -B Tools/local_build_test.py
+python3 -B Tools/local_build.py --out Builds/Trial --lab
+```
+
+The [builder](../Tools/local_build.py) copies the saved project files into a temporary folder. It runs Edit Mode and Play Mode with audio disabled and the game offline, then builds and verifies two editions for each platform. The optional `--lab` adds a separate Mac network test player in `Lab/`. Keep it private. No IDs or Steam account are used.
+
+- In `Builds/Trial/Test/` and `Builds/Trial/Demo/`, use **Start-silent.command** or extract the appropriate ZIP in **Packages**. Each edition includes a [Windows QA kit](WindowsQA.md). The kit still needs a real Windows run.
+- Check `Logs/` if an editor step stops. Retain a failed run for diagnosis and choose a new output directory to retry. Editing game inputs during the run invalidates it.
+- `LocalBuild.json` appears only after both editions pass verification. It records the project fingerprint, editor version, test counts and archive hashes. Check the archive contents again with `python3 -B Tools/steam_release.py verify --out Builds/Trial/Test/Packages` and repeat for Demo.
+
 ## Prepare players
 
 Use the Unity editor pinned in [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt) with both desktop Mono modules and Python 3.9 or newer. Close any other editor using this checkout first. The examples use a macOS builder. Supply your own Steamworks IDs in the shell. They are numeric identifiers. Keep account passwords, Steam Guard codes, certificates and publisher keys out of the project.
@@ -47,6 +62,8 @@ Staging and `verify` check the serialized scene and resource lengths, target pla
 
 **Keep each platform's Steamworks.NET assembly with its own player.** Both files can have the same name and size. The verifier reads the native import for `SteamInternal_SteamAPI_Init` inside `Managed/com.rlabrecque.steamworks.net.dll`. The [pinned package](../Packages/manifest.json) uses `steam_api64` on Windows x64 and `steam_api` on macOS. If this check fails, restore the player from the matching build. Review these names when upgrading Steamworks.NET. Reading the import offline cannot confirm that Steam initializes on a customer machine.
 
+The native check also looks for 12 Steam API entry points used during startup, ownership checks and callback dispatch. It reads the Windows x64 export table and the Apple silicon export trie. This catches an incompatible library even if the file name and architecture match. A real Playtest with separate accounts is still needed to check those calls.
+
 If a dependency check fails, restore the complete output from the same build or rebuild into a fresh folder. A file of the correct size can still contain the wrong data. Review the signed preview and test a clean install on both operating systems before approving distribution.
 
 ### Verify an archived Mac player
@@ -63,11 +80,11 @@ Each product's guide must match the edition, player version and expected menu ac
 
 All editions share the same Unity resource collection. From 0.7.7, staging and `verify` require one resource key and one 1920 × 1080 texture header each for `Journey11/Local`, `Journey11/Crossing` and `Journey11/Rapid`. The old `Journey11/Together` key and texture must both be absent. The game draws page four from station and ticket data. Older packages keep their original resources during rollback. These checks cover the serialized names and dimensions. Use the [demo preview check](WindowsQA.md#check-the-demo-preview) to confirm that each photograph and the transfer guide render in the right place.
 
-Compare the 0.8.7 demo with the [74 Mac preview views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/`. Check the numbered shortcuts on both sides, then [switch to a physical controller](WindowsQA.md#repeat-with-a-physical-controller). Check that the green **A** opens the highlighted example and **LB** and **RB** cycle through just that side’s five rows. Only tickets 01–08 should remain playable. Use `Builds/MitaTest/Cards/` for the 0.8.6 layout before the new prompts.
+Compare the 0.8.8 demo with the [75 Mac preview views](Ochanomizu.md#verification-on-mac) in `Builds/CursorTest/Cards/`. Check the numbered shortcuts on both sides, then [switch to a physical controller](WindowsQA.md#repeat-with-a-physical-controller). Check that the green **A** opens the highlighted example and **LB** and **RB** cycle through just that side’s five rows. Only tickets 01–08 should remain playable. Use `Builds/MitaTest/Cards/` for the 0.8.6 layout before the new prompts.
 
 ### Check boarding in both editions
 
-Run these checks on the local 0.8.7 players in `Builds/ThresholdTest` and `Builds/ThresholdDemo` after packaging. Repeat on each installed Steam candidate. Use a disposable profile outside the timed Windows rides.
+Run these checks on the local 0.8.8 players in `Builds/CursorTest` and `Builds/CursorDemo` after packaging. Repeat on each installed Steam candidate. Use a disposable profile outside the timed Windows rides.
 
 1. In **Settings → Graphics**, set **Camera sway** to **100%** and apply. At Ōtemachi, face an open doorway from a little to one side. Press **E** to board. Check that the view lines up with the opening and moves continuously into the aisle. Turn your head as you cross. At the next stop, walk out onto the platform.
 2. Repeat at **50%** in third person. Expect the camera to come forward to eye level for the crossing and ease back once clear. Check both sides of the train for clipping or a second boarding action.

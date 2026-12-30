@@ -22,11 +22,85 @@ namespace Shiosai
         Pose last;
         double received;
 
-        public void Clear()=>count=0;
+        // Boarding changes coordinate systems immediately. Keep the old
+        // endpoint only for a short, already visible walk through an open gap.
+        Pose beforeDoor;
+        Vector3 offset,via,landing;
+        float duration,approach,length,side,dwell;
+        double began;
+
+        public void CancelDoor()
+        {
+            duration=0;
+            beforeDoor=default;
+        }
+
+        public void Clear(){count=0;CancelDoor();}
+
+        void BeginDoor(TokyoTrip viewer,Pose next,double now)
+        {
+            if(viewer==null || !viewer.Shared || last.riding==next.riding || last.seat!=-1 || next.seat!=-1 ||
+                !TokyoPresence.SameTrain(last,next) || Math.Abs(last.arrival-next.arrival)>.05)return;
+            var network=viewer.Line.Network;
+            var rider=next.riding?next:last;
+            var walker=next.riding?last:next;
+            if(!TokyoPresence.OnPlatform(network,walker) || !TokyoPresence.Valid(network,rider,viewer.SyncSeconds) ||
+                !TokyoPresence.TryProject(viewer,walker,out var platform,out _) ||
+                !TokyoPresence.TryProject(viewer,rider,out var train,out float heading) ||
+                Mathf.Abs(Mathf.DeltaAngle(heading,rider.yaw))>.01f)return;
+            var line=TokyoPresence.Line(network,rider);
+            var stop=line.Stops[rider.stop];
+            dwell=TokyoTrip.DwellAt(stop);
+            float phase=(float)(viewer.SyncSeconds-rider.arrival);
+            if(TokyoTrip.DoorsAt(phase,dwell)<=.97f)return;
+
+            // Express the walker in the stopped carriage's axes. Projection
+            // handles both station bearings and a viewer on the opposite track.
+            var outside=platform-train+rider.feet;
+            side=Mathf.Sign(outside.x);
+            if(viewer.Line==line && viewer.Index==rider.stop && viewer.Direction==rider.direction &&
+                side!=viewer.Side)return;
+            float edge=outside.x*side;
+            float door=line.DoorNear(rider.feet.z);
+            if(Mathf.Abs(outside.y)>.01f || edge<1.93f || edge>4.23f ||
+                Mathf.Abs(outside.z-door)>1.38f || Mathf.Abs(rider.feet.z-door)>1.22f ||
+                rider.feet.x*side<-.66f)return;
+            var end=next.riding?rider.feet:outside;
+            if(Mathf.Abs(end.z-door)>.01f || Mathf.Abs(end.x*side-(next.riding?.28f:2.77f))>.01f)return;
+            offset=next.riding?platform-train:train-platform;
+            via=new Vector3(side*(next.riding?1.91f:1.13f),0,door)-end;
+            approach=(offset-via).magnitude;
+            length=approach+via.magnitude;
+            duration=Mathf.Min(Mathf.Max(1.07f,1.2f*length/2.63f),Mathf.Max(.42f,dwell-phase-2.11f));
+            beforeDoor=last;
+            landing=next.feet;
+            began=now;
+        }
+
+        // Apply only to a successfully projected model. Never interpolate
+        // the stored pose used for voice, pairing, tickets or seat ownership.
+        public bool StepThroughDoor(TokyoTrip viewer,double now,ref Vector3 position,ref float yaw)
+        {
+            if(duration<=0)return false;
+            double elapsed=now-began;
+            if(viewer==null || !viewer.Shared || !double.IsFinite(now) || now<received || now-received>=Stale ||
+                elapsed>=duration || TokyoTrip.DoorsAt((float)(viewer.SyncSeconds-last.arrival),dwell)<=.5f ||
+                !TokyoPresence.TryProject(viewer,beforeDoor,out var start,out float fromYaw) ||
+                (start-position-offset).sqrMagnitude>.0004f)
+            {CancelDoor();return false;}
+            float t=(float)(elapsed/duration);
+            float d=length*TokyoDoorStep.Stride(t);
+            position+=d<approach?Vector3.Lerp(offset,via,d/approach):
+                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach));
+            float facing=side*(last.riding?-90:90);
+            yaw=t<.5f?Mathf.LerpAngle(fromYaw,facing,Mathf.SmoothStep(0,1,2*t)):
+                Mathf.LerpAngle(facing,yaw,Mathf.SmoothStep(0,1,2*t-1));
+            return true;
+        }
 
         // Call only for accepted poses, using the receiver's unscaled clock.
         // Several other messages also advance sequence, so gaps are not time.
-        public void Push(Pose pose,double now)
+        public void Push(Pose pose,double now,TokyoTrip visibleIn=null)
         {
             if(!double.IsFinite(now) || !float.IsFinite(pose.feet.sqrMagnitude) ||
                !float.IsFinite(pose.yaw) || !double.IsFinite(pose.arrival))return;
@@ -41,7 +115,10 @@ namespace Shiosai
                 float reach=Mathf.Clamp(.5f+7*(float)gap,1.25f,2.25f);
                 if(gap>=Stale || last.seat>=0 || pose.seat>=0 || last.riding!=pose.riding ||
                    !TokyoPresence.SameTrain(last,pose) || (last.feet-pose.feet).sqrMagnitude>reach*reach)
+                {
                     Clear();
+                    if(gap<Stale)BeginDoor(visibleIn,pose,now);
+                }
                 else if(gap<2*Tick)
                 {
                     // Smooth arrival jitter toward the expected cadence, but
@@ -49,6 +126,10 @@ namespace Shiosai
                     double expected=frames[head].time+Tick;
                     stamp=Math.Clamp(expected+.2*(now-expected),now-Tick*.5,now+Tick*.5);
                 }
+                // More than one update can arrive before the model is drawn
+                // again. A changed landing cancels the step even in a burst.
+                if(duration>0 && (Math.Abs(pose.arrival-beforeDoor.arrival)>.05 ||
+                    (pose.feet-landing).sqrMagnitude>.000004f))CancelDoor();
             }
             else Clear();
 

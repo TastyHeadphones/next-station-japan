@@ -11,6 +11,155 @@ namespace Shiosai.Tests
             sequence=sequence,feet=new Vector3(x,0,1),yaw=yaw
         };
 
+        static Pose Packet(TokyoTrip trip,uint sequence)
+        {
+            var pose=TokyoPresence.Describe(trip);
+            pose.id=11;
+            pose.sequence=sequence;
+            return pose;
+        }
+
+        [TestCase("M","東京",-1,false)]
+        [TestCase("M","大手町",-1,false)]
+        [TestCase("M","大手町",1,true)]
+        [TestCase("T","大手町",-1,true)]
+        [TestCase("I","大手町",1,false)]
+        [TestCase("C","大手町",1,false)]
+        [TestCase("C","日比谷",1,false)]
+        [TestCase("M","赤坂見附",-1,false)]
+        [TestCase("S","新宿",1,false)]
+        [TestCase("JB","御茶ノ水",1,false)]
+        [TestCase("JC","御茶ノ水",-1,false)]
+        public void ProjectedBodyCrossesTheJambWhileTheMessageChangesSidesImmediately(
+            string code,string station,int sign,bool opposite)
+        {
+            var line=new TokyoNetwork(false).Line(code);
+            var passenger=new TokyoTrip(line,line.Index(station),sign);
+            var observer=new TokyoTrip(line,passenger.Index,opposite?-passenger.Direction:passenger.Direction);
+            double clock=line.Timetable.Arrival(passenger.Index,passenger.Direction,4500)+5;
+            passenger.SyncTo(clock);
+            observer.SyncTo(clock);
+            foreach(bool boarding in new[]{true,false})
+            {
+                var buffer=new PassengerMotion();
+                var start=Packet(passenger,1);
+                buffer.Push(start,0);
+                Assert.AreEqual(boarding?Action.Board:Action.Leave,passenger.Use());
+                var end=Packet(passenger,2);
+                buffer.Push(end,Tick,observer);
+                Assert.IsTrue(TokyoPresence.TryProject(observer,start,out var previous,out _));
+                Assert.IsTrue(TokyoPresence.TryProject(observer,end,out var target,out _));
+                var inside=boarding?target:previous;
+                bool passed=false,finished=false;
+                for(int i=0;i<=144;i++)
+                {
+                    double now=Tick+i/60d;
+                    if(i>0 && i%4==0)
+                    {
+                        end.sequence++;
+                        buffer.Push(end,now,observer);
+                    }
+                    var pose=buffer.Sample(end,now);
+                    Assert.AreEqual(end.feet,pose.feet);
+                    Assert.AreEqual(boarding,pose.riding);
+                    Assert.IsTrue(TokyoPresence.TryProject(observer,pose,out var body,out float yaw));
+                    bool step=buffer.StepThroughDoor(observer,now,ref body,ref yaw);
+                    if(i==0)Assert.IsTrue(step,"Both endpoints should be observable.");
+                    Assert.IsTrue(float.IsFinite(yaw));
+                    Assert.Less(Vector3.Distance(body,previous),.045f,"frame "+i);
+                    float across=(body.x-inside.x)*passenger.Side+.28f;
+                    if(across>1.14f && across<1.9f)
+                    {
+                        Assert.AreEqual(inside.z,body.z,.0002f);
+                        passed=true;
+                    }
+                    previous=body;
+                    if(!step){finished=true;break;}
+                }
+                Assert.IsTrue(passed && finished);
+                Assert.AreEqual(target,previous);
+            }
+        }
+
+        [TestCase("not visible")]
+        [TestCase("different peer")]
+        [TestCase("different service")]
+        [TestCase("different stop")]
+        [TestCase("closed doors")]
+        [TestCase("missed updates")]
+        [TestCase("wrong door")]
+        [TestCase("meet passenger")]
+        [TestCase("seated")]
+        [TestCase("far platform")]
+        public void AChangeOfFrameAloneCannotStartACrossing(string reason)
+        {
+            var line=new TokyoNetwork(false).Line("C");
+            var trip=new TokyoTrip(line,line.Index("日比谷"),1);
+            double arrival=line.Timetable.Arrival(trip.Index,trip.Direction,3000);
+            trip.SyncTo(arrival+5);
+            var before=Packet(trip,1);
+            Assert.AreEqual(Action.Board,trip.Use());
+            var after=Packet(trip,2);
+            double now=Tick;
+            switch(reason)
+            {
+                case "different peer":after.id++;break;
+                case "different service":before.arrival-=line.Timetable.Interval;break;
+                case "different stop":before.stop++;break;
+                case "closed doors":trip.SyncTo(arrival+trip.Dwell-1);break;
+                case "missed updates":now=.35;break;
+                case "wrong door":after.feet.z+=line.CarLength;break;
+                case "meet passenger":after.feet.x=-.41f;break;
+                case "seated":after.seat=1;break;
+                case "far platform":before.feet.x=trip.Side*6;break;
+            }
+            var buffer=new PassengerMotion();
+            buffer.Push(before,0);
+            buffer.Push(after,now,reason=="not visible"?null:trip);
+            var feet=after.feet;
+            float yaw=after.yaw;
+            Assert.IsFalse(buffer.StepThroughDoor(trip,now,ref feet,ref yaw));
+            Assert.AreEqual(after.feet,feet);
+            Assert.AreEqual(after.yaw,yaw);
+        }
+
+        [TestCase("stale")]
+        [TestCase("block")]
+        [TestCase("hidden")]
+        [TestCase("motion off")]
+        [TestCase("closed")]
+        [TestCase("moved")]
+        public void ACancelledStepCannotResumeAfterASignalOrVisibilityGap(string reason)
+        {
+            var line=new TokyoNetwork(false).Line("C");
+            var trip=new TokyoTrip(line,line.Index("日比谷"),1);
+            double arrival=line.Timetable.Arrival(trip.Index,trip.Direction,3000);
+            trip.SyncTo(arrival+5);
+            var buffer=new PassengerMotion();
+            buffer.Push(Packet(trip,1),0);
+            Assert.AreEqual(Action.Board,trip.Use());
+            var end=Packet(trip,2);
+            buffer.Push(end,.1,trip);
+            var feet=end.feet;
+            float yaw=end.yaw;
+            Assert.IsTrue(buffer.StepThroughDoor(trip,.1,ref feet,ref yaw));
+            switch(reason)
+            {
+                case "block":buffer.Clear();break;
+                case "hidden":buffer.CancelDoor();break;
+                case "closed":trip.SyncTo(arrival+trip.Dwell-1);break;
+                case "moved":end.feet.z+=.05f;end.sequence++;buffer.Push(end,.2,trip);break;
+            }
+            feet=end.feet;
+            Assert.IsFalse(buffer.StepThroughDoor(reason=="motion off"?null:trip,reason=="stale"?.5:.2,
+                ref feet,ref yaw));
+            Assert.AreEqual(end.feet,feet);
+            trip.SyncTo(arrival+5.5);
+            end.sequence++;
+            buffer.Push(end,.55,trip);
+            Assert.IsFalse(buffer.StepThroughDoor(trip,.55,ref feet,ref yaw));
+        }
+
         [Test]
         public void StationMotionKeepsLatestLogicalStateAndUsesShortestTurn()
         {

@@ -182,6 +182,7 @@ namespace Shiosai
                 p.Model.Body.gameObject.SetActive(show);
                 if(!show)
                 {
+                    p.Motion.CancelDoor();
                     p.StopVoice();
                     // Retain arrival times while off camera so stale gestures
                     // expire even if this peer returns during a packet gap.
@@ -189,6 +190,8 @@ namespace Shiosai
                     p.Visible=false;
                     continue;
                 }
+                if(p.Motion.StepThroughDoor(InTokyo && Video.Motion>0?Trip:null,Time.unscaledTimeAsDouble,
+                    ref position,ref yaw))pose.walking=true;
                 p.Display=position;
                 p.Visible=true;
                 if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
@@ -243,7 +246,7 @@ namespace Shiosai
                 Debug.Log("Shiosai avatar synchronized");
             }
             else p.Model.Dress(Palette[pose.coat],pose.style);
-            p.Motion.Push(pose,Time.unscaledTimeAsDouble);
+            p.Motion.Push(pose,Time.unscaledTimeAsDouble,p.Visible && InTokyo && Video.Motion>0?Trip:null);
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
             if(pairPreview?.Rider==p && !CompanionFresh(p))pairPreview.Expired=true;
             // A fresh packet can arrive after a long frame before SendPose

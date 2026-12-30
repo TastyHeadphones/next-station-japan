@@ -31,7 +31,7 @@ figure{margin:0;min-width:0}
 #view{aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate;background:#292e29;--cut:48%;border-radius:3px}
 #view img,#clip,#slider,#view::after{width:100%;height:100%;position:absolute;inset:0;display:block;user-select:none}
 #clip{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
-#view.close img{transform:scale(2);transform-origin:50% 93%}
+#view.close img{transform:scale(2);transform-origin:var(--focus,50% 93%)}
 #view::after{content:"";width:2px;left:var(--cut);background:#fff9ea;box-shadow:0 0 3px #0005;pointer-events:none}
 #slider{z-index:2;margin:0;cursor:ew-resize;opacity:0}
 #view:focus-within{outline:3px solid #2377b6;outline-offset:4px}
@@ -110,7 +110,7 @@ h2{font-size:22px}
 </figure>
 <aside>
 <div><label for="mode">Compare</label>
-<select id="mode"><option value="preset">Quality presets</option><option value="mirror">Floor reflections</option><option value="surface">Surface detail</option></select>
+<select id="mode"><option value="preset">Quality presets</option><option value="mirror">Floor reflections</option><option value="surface">Surface · Low to Balanced</option><option value="glaze">Surface · Balanced to High</option></select>
 <div id="pick"><div><label for="first">Left</label><select id="first"></select></div><div><label for="second">Right</label><select id="second"></select></div></div>
 <p id="guide"></p></div>
 <div><div class="timing">
@@ -131,13 +131,28 @@ const platforms={
  C:['Chiyoda','千代田線','Look at the stairs and the moving handrail beside them. The floor picks up the green train on the left and the signs above the landing.'],
  I:['Mita','三田線','Look down the island from the doorway. Compare the floor joints, the reflections of the lights and the lettering on the suspended sign.']
 };
+// The same High, reflections-off capture also isolates the last step
+// from the Balanced surface pass. Zoom into the wall on each platform.
+const walls={
+ M:['0% 9%','Follow the white lights along the tiled wall above the posters and around the brown column.'],
+ T:['0% 30%','Look across the tracks to the tile joints above the blue band.'],
+ C:['100% 35%','Compare the tiles above the green band and the light under the ceiling.'],
+ I:['100% 30%','Follow the tiled wall behind the columns, beside the posters.']
+};
 const names=['Low','Balanced','High','Ultra'];
 const buttons=[...document.querySelectorAll('nav button')];
 let current='M';
 const mode=el('mode'),first=el('first'),second=el('second');
 for(const select of [first,second])names.forEach((name,i)=>select.add(new Option(name,i)));
 second.value='2';
+function focusLabel(){
+ const zoom=el('view').classList.contains('close');
+ el('zoom').setAttribute('aria-pressed',zoom);
+ el('zoom').textContent=zoom?'Show full frame':mode.value==='glaze'?'Wall detail　2×':'Floor detail　2×';
+}
 function show(){
+ el('view').style.setProperty('--focus',mode.value==='glaze'?walls[current][0]:'50% 93%');
+ focusLabel();
  const [name,jp,caption]=platforms[current];
  for(const button of buttons){
    const selected=button.dataset.line===current;
@@ -151,6 +166,7 @@ function show(){
  const pair={
   preset:[first.value,second.value,names[first.value],names[second.value],'Drag the divider or use the arrow keys. Low renders at 80%, Balanced and High at 100%, and Ultra at 125%.'],
   mirror:['off','2','Off','High','Both sides use High quality. Only Reflections changes. The fluorescent lights still leave highlights when floor reflections are off.'],
+  glaze:['lit','off','Balanced detail','High detail','Both views use High with reflections off. Only Surface detail changes. '+walls[current][1]],
   surface:['plain','lit','Low detail','Balanced detail','Both sides start at High with Reflections off. Only Surface detail changes. Compare the pools of light under the tubes and the floor finish.']
  }[mode.value];
  el('pick').hidden=mode.value!=='preset';
@@ -185,9 +201,8 @@ slider.oninput=()=>{
  slider.setAttribute('aria-valuetext',slider.value+'% left');
 };
 el('zoom').onclick=()=>{
- const zoom=el('view').classList.toggle('close');
- el('zoom').setAttribute('aria-pressed',zoom);
- el('zoom').textContent=zoom?'Show full frame':'Floor detail　2×';
+ el('view').classList.toggle('close');
+ focusLabel();
 };
 show();
 </script>

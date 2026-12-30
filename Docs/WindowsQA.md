@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.8.7, look for the full and demo kits under `Builds/ThresholdTest/WindowsQA/` and `Builds/ThresholdDemo/WindowsQA/` after export. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+For 0.8.8, look for the full and demo kits under `Builds/CursorTest/WindowsQA/` and `Builds/CursorDemo/WindowsQA/` after export. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -11,11 +11,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/ThresholdTest/Packages --kit Builds/WindowsQA-087 --report Builds/WindowsPackage-087.json
-python3 -B Tools/check_windows.py --packages Builds/ThresholdDemo/Packages --kit Builds/WindowsDemoQA-087 --report Builds/WindowsDemoPackage-087.json
+python3 -B Tools/check_windows.py --packages Builds/CursorTest/Packages --kit Builds/WindowsQA-088 --report Builds/WindowsPackage-088.json
+python3 -B Tools/check_windows.py --packages Builds/CursorDemo/Packages --kit Builds/WindowsDemoQA-088 --report Builds/WindowsDemoPackage-088.json
 ```
 
-The first command prepares the 0.8.7 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.8.8 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -63,12 +63,12 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 
 Use a controller that the game recognizes. Record the model, input mode and whether any external remapping is active. Test direct commands before moving the pointer.
 
-1. Open the first photograph with **P**. Connecting an idle controller should leave **Esc** and **D** visible. Tap **LB** once to reach side A. Check that **LB**, **RB**, **B** and **Y** appear and stay visible on release. The five gold keys should change to green **A** buttons above the magnifiers. Press **X** for side B.
-2. Move the pointer with either stick and fine-tune with the D-pad. Press **A** over row 3. Expect ticket **12**, flanked by **10** and **14**. Use **RB** to reach 14, 16 and then 01. Press **LB** to wrap back to 16. The guide must stay on side B. Check the ticket number and interchange against the arrows at every step.
+1. Open the first photograph with **P**. Connecting an idle controller should leave **Esc** and **D** visible. Tap **LB** once to reach side A. Check that **LB**, **RB**, **B** and **Y** appear and stay visible on release. The five gold keys give way to a single highlighted row with a green **A**. Press **X** for side B.
+2. Use the D-pad or either stick to move down twice. Press **A** on the highlighted third row. Expect ticket **12**, flanked by **10** and **14**. Use **RB** to reach 14, 16 and then 01. Press **LB** to wrap back to 16. The guide must stay on side B. Check the ticket number and interchange against the arrows at every step.
 3. Press **←** to reach 14 and restore keyboard hints. Press **Esc** and check that gold **1–5** are back. Move the stick, then move the mouse. The active prompts should follow each change. Move a stick again and disconnect the controller. The keyboard prompts should return. Reconnect for the final check. None of these changes should start a journey.
 4. With the controller, open a row again. **B** returns to side B. **Y** opens details. Try both shoulder buttons while reading details. **B** should still return to side B. Go back once more and check the original selection and stamp count.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare the [three controller references](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/`. The Mac probe uses a virtual device. It cannot confirm Windows controller behavior.
+Check legibility in each advertised language on Windows and record untested combinations. Compare the [four controller references](Ochanomizu.md#verification-on-mac) in `Builds/CursorTest/Cards/`. The Mac probe uses a virtual device. It cannot confirm Windows controller behavior.
 
 For 0.8.6, see `Builds/MitaTest/Cards/`, including `en-Transfers.png`, `en-Alternates.png`, `en-Enlarged.png` and `ja-Enlarged.png`. Use `Builds/TailorTest/Cards/` for 0.8.5 before the row key labels, `Builds/GazeTest/Cards/` for 0.8.4 and `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 

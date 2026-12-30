@@ -1,8 +1,10 @@
-# Next Station Japan 0.8.7 · Publisher checklist
+# Next Station Japan 0.8.8 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+Open `Builds/CursorTest/Review.html` to compare the glaze, inspect the controller screens and choose a build. Use **Graphics** on the page to review the menu in ten languages. To rebuild both editions from source, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `ThresholdTest` links below document 0.8.7.
 
 Start either local edition with its silent launcher. Press **K** and pick ticket **02**. At Ōtemachi hold **N** or **D-pad Down** to [see the transfer](Otemachi.md#carry-the-station-map). Follow Chiyoda track 5 toward Yoyogi-uehara. Ride past Nijūbashimae and get off at Hibiya. Choose **Settings → Ride HUD (Tokyo)** to compare Compact and Full. In **Settings → Graphics** choose a preset or tune reflections, crowd size, field of view and other settings.
 
@@ -14,7 +16,7 @@ To try a longer journey, start the full game silently, press **K** and choose **
 
 Press **C** during a trip to take a [postcard](Postcards.md). Open **Pause → Postcards** and look for a bilingual print with the time and line colour. Use the album’s **Open folder** button to keep a copy.
 
-Choose **Settings → Graphics → Surface detail** and set High or Ultra. In a middle Mita car, watch a [standing passenger](Passengers.md#holding-a-strap-in-082) shift his weight as the train pulls away. From the Tōzai platform, look straight at the [carriage glass](Coachwork.md#carriage-light-and-glass-in-082), then along the side of the train. The earlier `Builds/ArrowTest/Review.html` shows eight carriage views. In the current gallery, drag the divider to compare the vinyl, partition and rail at Ōtemachi. Choose **Postcards** to compare both riders’ views and the two prints from Suidōbashi.
+Choose **Settings → Graphics → Surface detail** and set High or Ultra. In a middle Mita car, watch a [standing passenger](Passengers.md#holding-a-strap-in-082) shift his weight as the train pulls away. From the Tōzai platform, look straight at the [carriage glass](Coachwork.md#carriage-light-and-glass-in-082), then along the side of the train. The earlier `Builds/ArrowTest/Review.html` shows eight carriage views. In the 0.8.7 gallery, drag the divider to compare the vinyl, partition and rail at Ōtemachi. Choose **Postcards** to compare both riders’ views and the two prints from Suidōbashi.
 
 Try the [adjustable lens](Focus.md) on the Marunouchi Line. Hold Z and use the wheel to move focus between a nearby handgrip and the far end of the carriage. Watch the window as the train enters the tunnel.
 
@@ -22,14 +24,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/ThresholdTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/ThresholdDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/CursorTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/CursorDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.8.7 local gallery and packages | `Builds/ThresholdTest/Review.html` |
-| [Four lines in one visit](StationWalk/index.html) | `Builds/ThresholdTest/Walk/index.html` and [movement trace](StationWalk/path.csv) |
+| 0.8.8 local gallery and packages | `Builds/CursorTest/Review.html` |
+| 0.8.7 comparison gallery | `Builds/ThresholdTest/Review.html` |
+| [Four lines in one visit](StationWalk/index.html) | `Builds/CursorTest/Walk/index.html` and [movement trace](StationWalk/path.csv) |
 | [Floor reflections in 0.8.6](Otemachi.md#a-softer-reflection-on-the-station-floor) | `Builds/MitaTest/Verification/Polish.json` |
 | [Walk, board and depart](TozaiWalk.md) | `Builds/ThresholdTest/Uncut/Uncut.mp4` · 79 seconds, no audio |
 | [Silent footage from all four lines](Coachwork.md#watch-in-motion) | `Builds/ThresholdTest/Motion/Otemachi.mp4` · Scripted camera, 26 seconds |
@@ -43,7 +46,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | [Carriage finishes](Bench.md) | `Builds/ThresholdTest/Review.html#platforms` and `Builds/ThresholdTest/Verification/CarriagePixels.json` |
 | [Two riders in one frame](Postcards.md#two-riders-in-one-frame) | `Builds/ThresholdTest/Review.html#bench` and `Builds/ThresholdTest/Verification/Bench.json` |
 | [Choose demo stamps](DemoStamps.md) | `Builds/ThresholdTest/Review.html#marks` and `Builds/ThresholdTest/Import/report.json` |
-| Demo photos and transfers | [Instructions](Ochanomizu.md#preview-ticket-11-in-the-demo) and `Builds/ThresholdTest/Cards/report.json` |
+| Demo photos and transfers | [Instructions](Ochanomizu.md#preview-ticket-11-in-the-demo) and `Builds/CursorTest/Cards/report.json` |
 | Signal interruption and recovery | [Instructions](Companions.md#when-the-signal-pauses) and `Builds/HonedTest/Verification/Split.json` (0.7.2 images) and `Builds/ThresholdTest/Verification/BoardGap.json` |
 | Private solo preview | [English and Japanese guide](../Tools/Transfers.html) · five transfers, no account or billing |
 | Solo price study | [Protocol](Wayfinding.md#solo-price-study) and [offline worksheet](../Tools/Wayfinding.html) · one price per participant, no billing |
@@ -51,15 +54,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Ticket 02 local Mac rehearsal | `Builds/ThresholdTest/Private/Read first.txt` and `Builds/ThresholdTest/Verification/sample.json` |
 | Ticket 02 walk and both journals | `Builds/ThresholdTest/Verification/Whole.json` |
 | 0.7.0 silent video of the track 5 transfer and boarding | `Builds/ArrowTest/Track5.mp4` · 1080p at 30 fps, 24 seconds with cuts |
-| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/ThresholdTest/Presets/index.html` |
+| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/CursorTest/Presets/index.html` |
 | Missed train, both players | [Route](Companions.md#if-one-of-you-misses-the-train) and `Builds/SignalTest/Verification/Reunion.json` |
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/ThresholdTest/WindowsQA/` or `Builds/ThresholdDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/CursorTest/WindowsQA/` or `Builds/CursorDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
-| 0.8.7 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/ThresholdTest/Verification/Test.json` and `Demo.json` |
+| 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
 | Price comparison and spending decision | [Guide](PriceDecision.md) and [worksheet](../Tools/Revenue.html#paid) |
 | 0.5.6 silent passenger film, 24 seconds | `Builds/StrideTest/Passengers.mp4` |
 | 0.5.5 silent window preview, 25 seconds | `Builds/WindowTest/Windows.mp4` |
@@ -70,7 +73,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | 0.8.3 independent review files | `Builds/VistaTest/Reviews/agy.md` and `Builds/VistaTest/Reviews/Claude.md` |
 | 0.8.2 independent review files | `Builds/LumenTest/Reviews/agy.md` and `Builds/LumenTest/Reviews/Claude.md` |
 | 0.8.1 independent review files | `Builds/GripTest/Reviews/agy.md` and `Builds/GripTest/Reviews/Claude.md` |
-| Unity reports, silent startup and local network checks | `Builds/ThresholdTest/Verification/` |
+| Unity reports, silent startup and local network checks | `Builds/CursorTest/Verification/` |
 | End-of-demo study | [Extra routes](../Tools/NextTrip.html#routes) or [Yamanote in the rain](../Tools/NextTrip.html#weather) and the [study instructions](Commercial.md#window-review-for-055) |
 | 0.5.4 silent transfer preview, 20 seconds | `Builds/AkasakaTest/Akasaka.mp4` |
 | Offline pilot after the first demo stamp | [Two floors](../Tools/NextTrip.html#walk) or [Extra services](../Tools/NextTrip.html#rail) and [study instructions](Commercial.md#akasaka-mitsuke-review-for-054) |
@@ -111,6 +114,19 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.8.8
+
+The isolated build passed 962 Edit Mode and 59 Play Mode tests. The four local players built with zero errors and warnings. Both Mac archives opened silently after extraction. The two Windows kits passed their file checks. The [save rehearsal](InstallRehearsal.md) passed 20 steps. All 216 Python checks passed, including 79 packaging and seven local builder tests.
+
+The network lab completed 14 route and connection scenarios plus the impaired bench, boarding interruption and two-seat sample. The [room tests](RoomTest.md) use the packaged full player. These local runs do not test the Steam relay. For Steam, we built the game, demo and Playtest on both platforms with synthetic IDs, verified the player receipts and staged three Windows previews locally. See `Builds/CursorTest/Verification/Preview.json`. No signing identity, partner credentials or Steam uploads were used.
+
+- **Graphics.** Compare [the tiled platform and B1 transfer corridor](Otemachi.md#porcelain-and-fluorescent-light) and the 28 platform frames. The four-line walk reproduced the same movement trace. Ten localized settings panels loaded. Timeout and Cancel restored the original 1280 × 720 window, and the confirmed 1024 × 576 choice survived restart. The short graphics timings include other jobs running on this Mac.
+- **Controller.** The demo passed [75 native captures](Ochanomizu.md#verification-on-mac) and selected a row using a virtual controller without positioning a test pointer. Repeat the selector and enlarged-ticket checks on physical controllers.
+- **Remote passengers.** The [boarding cases](Companions.md#watch-a-friend-board-in-088) cover the projected crossing and interruptions. Check the resulting motion on separate computers with a real connection.
+- **Local builder.** Unity changed texture metadata and service settings during the first import. The first run stopped before packaging. The builder now imports into a disposable copy, checks the untouched source again during the run and keeps the logs outside the copy. The native library checks catch missing Steam functions. They cannot establish a live Steam connection.
+
+### Earlier local results
 
 - **0.8.7 doors.** Watch [32 to 33.2 seconds](TozaiWalk.md#cross-the-sill) in the silent Tōzai take. In the previous version one frame moved 2.63 m and turned about 88°. The new recording’s largest change between frames was 8.84 cm and 3.68° at 30 fps. Try boarding and leaving on both sides with the shoulder camera, then set Camera sway to Off to compare the immediate transition. Only the local view follows this path.
 - **0.8.7 jackets.** Compare the [shoulder and sleeve](Passengers.md#passing-commuters-in-087) across eight fixed views. Check the join beside the Chiyoda passenger’s collar and the jacket under the standing rider’s arm on Mita. Look for sharp seams while turning or waving.

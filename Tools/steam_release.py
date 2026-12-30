@@ -36,6 +36,15 @@ MAC_EXECUTABLE = "Next Station: Japan"
 MAC_NATIVE = ("MacOS/" + MAC_EXECUTABLE, "PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
               "Frameworks/UnityPlayer.dylib", "Frameworks/libmonobdwgc-2.0.dylib",
               "PlugIns/lib_burst_generated.bundle")
+# Required by SteamRides.InitNetwork and the Steamworks.NET callback pump.
+# A different SDK can have exactly the same library name and machine type.
+STEAM_EXPORTS = (
+    b"SteamAPI_IsSteamRunning", b"SteamInternal_SteamAPI_Init", b"SteamAPI_Shutdown",
+    b"SteamAPI_ISteamUtils_GetAppID", b"SteamAPI_ISteamUser_GetSteamID", b"SteamAPI_ISteamApps_BIsSubscribed",
+    b"SteamAPI_GetHSteamPipe", b"SteamAPI_ManualDispatch_Init", b"SteamAPI_ManualDispatch_RunFrame",
+    b"SteamAPI_ManualDispatch_GetNextCallback", b"SteamAPI_ManualDispatch_GetAPICallResult",
+    b"SteamAPI_ManualDispatch_FreeLastCallback",
+)
 DEPOT_VARIABLE = {
     "steam": {WIN: "NSJ_WINDOWS_DEPOT", MAC: "NSJ_MAC_DEPOT"},
     "steam-demo": {WIN: "NSJ_DEMO_WINDOWS_DEPOT", MAC: "NSJ_DEMO_MAC_DEPOT"},
@@ -308,6 +317,7 @@ def win64(path, engine):
         # Unity Burst is a library with no initialization routine.
         entry_ok = entry == 0 and path.name == "lib_burst_generated.dll"
         sections = []
+        executable = []
         for i in range(count):
             section = table + 40*i
             rva, length, start = struct.unpack_from("<III", image, section+12)
@@ -316,8 +326,10 @@ def win64(path, engine):
             require(end <= start and start+length <= size, f"Incomplete or overlapping Windows section in {path}")
             end = start + length
             sections.append((rva, start, length))
-            if u32(section+36) & 0x20000000 and rva <= entry < rva+length:
-                entry_ok = True
+            if u32(section+36) & 0x20000000:
+                executable.append(range(rva, rva+length))
+                if rva <= entry < rva+length:
+                    entry_ok = True
         require(entry_ok, f"Missing Windows executable entry point in {path}")
         # Unlike other PE data directories the certificate uses a file offset.
         cert, length = struct.unpack_from("<II", image, header+144)
@@ -342,6 +354,31 @@ def win64(path, engine):
             else:
                 matches = module == (path.name.lower().encode("ascii") if dll else b"windowsplayer.exe")
             require(matches, f"Wrong Windows module in {path}")
+            if path.name == "steam_api64.dll":
+                # Resolve named PE exports through their ordinal to a code
+                # address. Plain strings can survive in an incompatible DLL.
+                functions, names, addresses, labels, ordinals = struct.unpack_from("<5I", image, export+20)
+                addresses = mapped(addresses, 4*functions)
+                labels = mapped(labels, 4*names)
+                ordinals = mapped(ordinals, 2*names)
+                for symbol in STEAM_EXPORTS:
+                    problem = f"Missing Windows Steam export {symbol.decode()} in {path}"
+                    lo, hi = 0, names
+                    while lo < hi:  # The loader searches a sorted name pointer table.
+                        mid = (lo+hi)//2
+                        pos = mapped(u32(labels+4*mid), 1)
+                        token = image[pos:pos+len(symbol)+1].split(b"\0", 1)[0]
+                        if token == symbol and image[pos+len(symbol):pos+len(symbol)+1] == b"\0":
+                            index = struct.unpack_from("<H", image, ordinals+2*mid)[0]
+                            require(index < functions and any(u32(addresses+4*index) in section
+                                                              for section in executable), problem)
+                            break
+                        if token < symbol:
+                            lo = mid+1
+                        else:
+                            hi = mid
+                    else:
+                        raise Invalid(problem)
         if not dll or path.name == "UnityPlayer.dll":
             suffix = "_" if path.name == "UnityCrashHandler64.exe" else " ("
             version = ("ProductVersion\0" + engine + suffix).encode("utf-16-le")
@@ -419,6 +456,47 @@ def mac_info(app, version):
     return info
 
 
+def check_mac_steam_exports(trie, text_size, path):
+    """Follow dyld's compressed name edges within the Apple silicon slice."""
+    def value(at, limit):
+        # Sizes, child offsets and symbol addresses are unsigned LEB128.
+        number = 0
+        for shift in range(0, 64, 7):
+            require(at < limit, problem)
+            byte = trie[at]
+            at += 1
+            number |= (byte & 127) << shift
+            if byte < 128:
+                return number, at
+        raise Invalid(problem)
+
+    for symbol in STEAM_EXPORTS:
+        problem = f"Missing Mac arm64 Steam export {symbol.decode()} in {path}"
+        remaining, node = b"_" + symbol, 0
+        while True:
+            count, at = value(node, len(trie))
+            end = at + count
+            require(end <= len(trie), problem)
+            if not remaining:
+                flags, at = value(at, end)
+                address, _ = value(at, end)
+                # The pinned library exports regular functions in __TEXT.
+                require(flags in (0, 4) and 0 < address < text_size, problem)
+                break
+            require(end < len(trie), problem)
+            at = end+1
+            for _ in range(trie[end]):
+                stop = trie.find(b"\0", at)
+                require(stop > at, problem)
+                edge = trie[at:stop]
+                child, at = value(stop+1, len(trie))
+                if remaining.startswith(edge):
+                    remaining, node = remaining[len(edge):], child
+                    break
+            else:
+                raise Invalid(problem)
+
+
 def check_mac_image(path):
     """Check the loadable arm64 slice without running lipo, codesign or the player."""
     problem = f"Invalid or incomplete Mac arm64 image in {path}"
@@ -449,6 +527,7 @@ def check_mac_image(path):
                 and 8 * count <= length <= size - 32, problem)
         cursor, end = base + 32, base + 32 + length
         text = link = identity = mac = False
+        exports, text_size = None, 0
         for _ in range(count):
             require(cursor + 8 <= end, problem)
             command, span = struct.unpack_from("<II", image, cursor)
@@ -460,8 +539,16 @@ def check_mac_image(path):
                 require(start + length <= size, problem)
                 if name == b"__TEXT":
                     text = start == 0 and length >= end - base
+                    text_size = length
                 if name == b"__LINKEDIT":
                     link = start >= end - base and length > 0
+            elif command in (0x80000022, 0x80000033) and path.name == "libsteam_api.dylib":
+                # LC_DYLD_INFO_ONLY or LC_DYLD_EXPORTS_TRIE.
+                field = 40 if command == 0x80000022 else 8
+                require(span >= field+8 and exports is None, problem)
+                start, length = struct.unpack_from("<II", image, cursor+field)
+                require(0 < length and start+length <= size, problem)
+                exports = image[base+start:base+start+length]
             elif command == 0x32:  # LC_BUILD_VERSION, PLATFORM_MACOS
                 mac = span >= 24 and struct.unpack_from("<I", image, cursor + 8)[0] == 1
             elif main and command == 0x80000028:  # LC_MAIN
@@ -475,6 +562,8 @@ def check_mac_image(path):
                 identity = name.endswith(b".bundle") if path.suffix == ".bundle" else name == path.name.encode()
             cursor += span
         require(cursor == end and text and link and mac and identity, problem)
+        if path.name == "libsteam_api.dylib":
+            check_mac_steam_exports(exports or b"", text_size, path)
 
 
 def check_mac_payload(app, version, engine):

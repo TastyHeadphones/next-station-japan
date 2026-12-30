@@ -138,7 +138,8 @@ namespace Shiosai
         readonly MenuPadCursor menuPad=new();
         bool dispatchPad;
         static Rect MenuCanvas=>new(0,0,Screen.width,Screen.height);
-        Vector2 MenuPointer=>menuPad.Active?menuPad.Position:Event.current.mousePosition;
+        Vector2 MenuPointer=>Page==Page.Tickets && Journey11Pad?new Vector2(-1,-1):
+            menuPad.Active?menuPad.Position:Event.current.mousePosition;
 
         void MenuPadPage()
         {
@@ -148,12 +149,27 @@ namespace Shiosai
                         pad.buttonEast.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame);
             menuPad.Enter(Page,MenuCanvas,fromPad,InTokyo);
             dispatchPad=false;
-            if(menuPad.Active)Cursor.visible=false;
+            // Tickets have direct focus and commands. Never let the old
+            // pointer click through a change of ticket, page or overlay.
+            Journey11Pad=Page==Page.Tickets && menuPad.Active && !Press(Key.K);
+            if(Page==Page.Tickets)
+            {
+                menuPad.Release();
+                ticketDirections=default;
+                ticketDropFocus=false;
+            }
+            if(menuPad.Active || Journey11Pad)Cursor.visible=false;
         }
 
         void MenuPadTick(Gamepad pad)
         {
             if(!MenuPadCursor.IsMenu(Page))return;
+            if(Page==Page.Tickets)
+            {
+                TicketPadTick(Application.isFocused && !overlayActive?pad:null);
+                if(Cursor.visible==Journey11Pad)Cursor.visible=!Journey11Pad;
+                return;
+            }
             if(pad==null || !Application.isFocused || overlayActive)
             {
                 if(menuPad.Active)Cursor.visible=true;

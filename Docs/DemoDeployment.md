@@ -65,13 +65,13 @@ The tool also checks the absence of local host and client flags, the demo guide,
 
 ## Check the local demo before Steam testing
 
-Use the 0.8.7 QA packages in `Builds/ThresholdDemo/Packages/` for this rehearsal. Check `Demo-journey.txt` under both `content/Windows` and `content/macOS` against the [source guide](Demo-journey.txt). Repeat the checks on the actual Steam demo after installation.
+Use the 0.8.8 QA packages in `Builds/CursorDemo/Packages/` for this rehearsal. Check `Demo-journey.txt` under both `content/Windows` and `content/macOS` against the [source guide](Demo-journey.txt). Repeat the checks on the actual Steam demo after installation.
 
 1. Try [boarding and leaving](SteamDeployment.md#check-boarding-in-both-editions) at Ōtemachi. With **Camera sway** at 50% or 100%, look for a continuous step through an open doorway. Set it to **Off** and check that the view changes instantly. Use a playable demo route for any [store footage](StorePage.md#capture-order).
 2. After earning one transfer stamp, [open the preview](WindowsQA.md#check-the-demo-preview). Check the [three photos and transfer guide](SteamDeployment.md#check-the-preview-resources). Of the five interchanges, only Ōtemachi offers a walking transfer in the demo. On side A press **2** for ticket 09. Press **Esc** to return to the guide, then **F** to turn to side B. Press **3** for ticket 12.
-3. Compare the keyboard and controller layouts with the [74 reference screens](Ochanomizu.md#verification-on-mac) under `Builds/ThresholdTest/Cards/`. From ticket 12, press **RB** to see 14, **B** to return to side B and **X** to flip to side A. Exit the preview. Check the stamp count and selected ticket. No journey should have started.
+3. Compare the keyboard and controller layouts with the [75 reference screens](Ochanomizu.md#verification-on-mac) under `Builds/CursorTest/Cards/`. From ticket 12, press **RB** to see 14, **B** to return to side B and **X** to flip to side A. Exit the preview. Check the stamp count and selected ticket. No journey should have started.
 
-With a disposable profile, [roll back to 0.8.6](InstallRehearsal.md) using `Builds/MitaDemo/Packages/`. Look for the gold number on each row and the earlier enlarged view without neighboring ticket buttons. Update and confirm the same stamp still unlocks the 0.8.7 preview.
+With a disposable profile, [roll back to 0.8.7](InstallRehearsal.md) using `Builds/ThresholdDemo/Packages/`. Use the old controller pointer. Update and confirm the same stamp still unlocks the 0.8.8 preview. A single gold band should now follow the D-pad.
 
 For comparison, 0.8.5 in `Builds/TailorDemo/Packages/` supports enlargement with only a header shortcut hint. In 0.8.4 under `Builds/GazeDemo/Packages/`, expect the two-sided guide without row enlargement. Check that the original stamp remains in both versions. A separate rollback to 0.7.6 should restore that build’s fourth photo and guide. Update again and check both the new page and the original stamp.
 

@@ -4,9 +4,9 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.7
+## A first trip for two in 0.8.8
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.7 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/ThresholdTest` and `Builds/ThresholdDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.8 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/CursorTest` and `Builds/CursorDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -34,7 +34,7 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 4. Stand at the same open door. Wave with **G** or the left bumper. Each person boards with **E** or the bottom face button. On the same Tokyo ticket, look for **On the same train**. If you miss it, follow the [meeting instructions](#if-one-of-you-misses-the-train). Use **Q** or the right bumper for quick chat.
 5. Either person can choose **Travel companion → Stop sharing** at any time. Both markers disappear. Your train, seat, ticket and earned stamps stay with you.
 
-**At a Tokyo train door**, press **E** or the bottom face button once and let the step finish before walking again. You can look around as you cross. Your boarding status changes as soon as the action succeeds, so your friend may see you aboard before your own view reaches the aisle. Turn **Camera sway** off in Graphics for an immediate transition. The shared timetable keeps running either way.
+**At a Tokyo train door**, press **E** or the bottom face button once and let the step finish before walking again. You can look around as you cross. In 0.8.8 you can also [watch another passenger cross](#watch-a-friend-board-in-088). Their status may say they’re aboard while they’re still stepping into the aisle. Each player can turn **Settings → Graphics → Camera sway** off for immediate transitions on their own screen. The shared timetable keeps running either way.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
 
@@ -201,6 +201,18 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+
+### Watch a friend board in 0.8.8
+
+Use two entitled Steam accounts on separate machines with `-noaudio`. Join the same Tokyo ride, start ticket **02** on both machines and pair up. Leave **Camera sway** at 50% or 100% on both screens.
+
+1. At Tokyo, stand a few metres apart facing the same door. Wait for **Board train**. Have the host stand slightly to one side of the opening and board once. From the platform, watch their feet line up with the gap and cross the sill. The passenger should clear the door frame without sliding through the glass.
+2. Have the host turn back toward the platform. The guest now boards. Check for **On the same train** on both displays. At Ōtemachi, take turns getting off and watch the crossing from both sides.
+3. On Chiyoda track 5, turn **Camera sway** off on the guest’s machine only. Let the host board first. The guest should see the host switch straight to the carriage. The host can still see the guest step through if both positions arrive in time. Keep travelling through Nijūbashimae and get off at Hibiya.
+
+Each screen [draws the step locally](../Assets/Scripts/PassengerMotion.cs) from two visible positions at the same open door on the same service. A gap of **0.35 seconds** between position updates can skip or end the animation. The game can show the latest confirmed position directly. It won’t replay a missed walk on reconnection. This is separate from the [1.5-second companion signal timeout](#when-the-signal-pauses). The visual step changes neither seat ownership nor who can hear you.
+
+The 27 new [Edit Mode cases](../Assets/Tests/EditMode/PassengerMotionTests.cs) cover 11 platform views in both directions, including opposite tracks at Ōtemachi, 10 cases where a crossing must never start and six interruptions. They check the projected path and the original network position independently. They cannot establish how smooth a crossing looks over Steam. Record the observer’s motion setting, whether the step was visible and any clipping or sudden jump. Keep account names out of the notes.
 
 ### Ticket 11 boarding checks in 0.8.6
 

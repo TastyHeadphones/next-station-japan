@@ -248,6 +248,7 @@ Shader "Showa/Station and rolling stock"
             float3 tangent=float3(0,0,1);
             float gloss=.06,roughness=.55;
             float polishMask=1;
+            float glaze=0;
             float film=0;
             float3 stains=MAP(_Concrete,uv*.274);
             float grit=dot(stains,float3(.31,.55,.14));
@@ -309,7 +310,27 @@ Shader "Showa/Station and rolling stock"
                 roughness=.21+.55*arm.g;
                 gloss=.22;
                 tangent.xy*=.33;
-                if(f==31){
+                if(f==31 && _ShowaDetail>=2 && _TubeRect.z>0)
+                {
+                    // The source scan has 33 upright tiles across and 10 courses.
+                    // Its roughness channel follows the actual, slightly crooked
+                    // edges. Do not lay a second horizontal grid over them.
+                    float2 cell=t*float2(33,10)+float2(.53,.106);
+                    float face=(1-smoothstep(.235,.4,arm.g))*arm.r;
+                    float2 footprint=pixel*float2(14.85,2.8);
+                    float distinct=1-smoothstep(.2,.78,max(footprint.x,footprint.y));
+                    float batch=(hash(floor(cell))-.5)*distinct;
+                    float2 curve=frac(cell)-.5;
+                    // A slight bow and tilt to each fired face. Let the long
+                    // vertical edges disappear into the joint at grazing angles.
+                    tangent.xy+=face*(curve*float2(.044,.026)+batch*float2(.021,-.014))*distinct;
+                    float worn=MAP(_Concrete,uv*float2(.094,.65)+.31).r;
+                    glaze=face*saturate(1.08-.42*worn+batch*.28);
+                    c*=lerp(1.085,1.012,face)+batch*.142;
+                    roughness=lerp(.74,.19+.26*worn,glaze);
+                    gloss=lerp(.065,.34,glaze);
+                }
+                else if(f==31 && _TubeRect.z<=0){
                     float2 cell=uv*float2(5,10);
                     float grout=joints(cell,float2(.009,.018));
                     c*=1-.34*grout;
@@ -1013,8 +1034,11 @@ Shader "Showa/Station and rolling stock"
                         {
                             float footing=bands(height-.23,2.4);
                             float rainmark=MAP(_Concrete,uv*float2(.66,.133)+.83).g;
-                            c*=1-footing*saturate(.57-.84*rainmark);
+                            c*=1-footing*saturate(.68-.91*rainmark)*(.75+.43*(1-glaze));
                             c*=.88+.27*rainmark;
+                            // Lose some of the warm bounce where the mortar is
+                            // exposed. The ceramic faces catch the cooler tubes.
+                            light*=.92+.067*glaze;
                         }
                     }
                     // Retain readable steps even below the recessed landing.
@@ -1030,6 +1054,19 @@ Shader "Showa/Station and rolling stock"
                         float sheen=lerp(.11,.78,rim);
                         polish=.025+.029*energy+.103*rim+glow*lerp(1.95,.58,roughness);
                         if(f==10)polish=(.024+glow*sheen)*polishMask;
+                        if(f==31)
+                        {
+                            // The ceiling light map is in the room's frame, so
+                            // reflections stay attached as the interchange turns.
+                            // At eye height the ray runs nearly parallel to the
+                            // ceiling. Widen the lobe, then retire it smoothly.
+                            float grazing=1-smoothstep(.035,.34,d.y);
+                            float4 blur=SAMPLE_TEXTURE2D_LOD(_TubeMap,sampler_ContactMap,
+                                saturate(uvHit),1.1+grazing*1.9+roughness);
+                            float reflected=lerp(projected.a,blur.a,.24+.69*grazing);
+                            float spec=reflected*fade.x*fade.y*smoothstep(.036,.18,d.y);
+                            polish=.023+.11*rim+glaze*(.06*energy+spec*(1.9+3.6*rim));
+                        }
                         if(f==31 || f==14)polish+=.18*pow(saturate(dot(localNormal,source)),12);
                     }
                 }

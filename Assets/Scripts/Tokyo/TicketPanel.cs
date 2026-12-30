@@ -89,16 +89,103 @@ namespace Shiosai
                 MakeBoardingRoom(Trip,peers[0].Pose);
         }
 
+        // One axis at a time. The lower release threshold keeps a held
+        // stick steady. A slow frame delivers one move, never a queued burst.
+        public struct TicketDirections
+        {
+            Vector2Int held;
+            float repeat;
+            bool neutral;
+
+            public Vector2Int Step(Vector2 stick,Vector2 dpad,float now,bool interrupt=false)
+            {
+                var v=dpad.sqrMagnitude>.1f?dpad:stick;
+                float x=Mathf.Abs(v.x),y=Mathf.Abs(v.y);
+                if(interrupt || Mathf.Max(x,y)<.32f)
+                {
+                    neutral=interrupt && Mathf.Max(x,y)>=.32f;
+                    return held=default;
+                }
+                if(neutral)return default;
+                var move=x>y?new Vector2Int(v.x>0?1:-1,0):new Vector2Int(0,v.y>0?1:-1);
+                if(move!=held)
+                {
+                    if(Mathf.Max(x,y)<.55f)return default;
+                    // Avoid page turns when the stick grazes a diagonal.
+                    if(held!=default && Mathf.Abs(x-y)<.15f)return default;
+                    repeat=now+.39f;
+                    return held=move;
+                }
+                if(now<repeat)return default;
+                repeat=now+.135f;
+                return move;
+            }
+        }
+
+        TicketDirections ticketDirections;
+        Vector2Int ticketStep;
+        bool ticketDropFocus,ticketConfirm,ticketY,ticketX;
+        int ticketHorizontal;
+        bool OnCurrentTicket=>TicketActive && journal.Tickets[chosenTicket]==CurrentTicket.Ticket;
+
+        void TicketPadTick(Gamepad pad)
+        {
+            var mouse=Mouse.current;
+            bool desktop=Keys?.anyKey.wasPressedThisFrame==true || mouse!=null &&
+                (mouse.delta.ReadValue().sqrMagnitude>.01f || mouse.scroll.ReadValue().sqrMagnitude>.01f ||
+                 mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame || mouse.rightButton.isPressed);
+            bool wasPad=Journey11Pad;
+            ticketStep=default;
+            ticketConfirm=ticketY=ticketX=false;
+            ticketHorizontal=0;
+            if(pad==null)
+            {
+                Journey11Pad=ticketDropFocus=false;
+                ticketDirections=default;
+                return;
+            }
+            var left=pad.leftStick.ReadValue();
+            var right=pad.rightStick.ReadValue();
+            bool a=pad.buttonSouth.wasPressedThisFrame,b=pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame;
+            bool x=pad.buttonWest.wasPressedThisFrame,y=pad.buttonNorth.wasPressedThisFrame;
+            int shoulder=(pad.rightShoulder.wasPressedThisFrame?1:0)-(pad.leftShoulder.wasPressedThisFrame?1:0);
+            bool button=a || b || x || y || shoulder!=0;
+            ticketStep=ticketDirections.Step(left.sqrMagnitude>=right.sqrMagnitude?left:right,
+                pad.dpad.ReadValue(),Time.unscaledTime,desktop || button);
+            Journey11Pad=PreviewPadMode(wasPad,true,button || ticketStep!=default,desktop);
+            if(!Journey11Pad){ticketDropFocus=false;return;}
+            // First A after a mouse/keyboard handoff shows the target. Only
+            // a fresh press can start a journey or accept a replacement.
+            ticketConfirm=wasPad && a && !x && !y && !b && shoulder==0;
+            ticketY=y;
+            ticketX=x;
+            ticketHorizontal=shoulder!=0?shoulder:ticketStep.x;
+        }
+
+        void DropCurrentTicket()
+        {
+            if(!OnCurrentTicket || confirmTrip)return;
+            ClearTicket();
+            OpenWindow();
+            Show(Page.Ride);
+        }
+
         void TicketKeys()
         {
             if(Press(Key.K)){Back();return;}
             if(Journey11Page!=0){Journey11Keys();return;}
-            if(Press(Key.P) && CanPreviewJourney11){PreviewJourney11();return;}
-            if(Press(Key.Enter)){UseTicket();return;}
+            if((Press(Key.P) || ticketY) && CanPreviewJourney11){PreviewJourney11();return;}
+            if(ticketConfirm && ticketDropFocus){DropCurrentTicket();return;}
+            if(Press(Key.Enter) || ticketConfirm){UseTicket();return;}
             if(confirmTrip)return;
             int n=journal.Tickets.Length;
-            if(Press(Key.LeftArrow))chosenTicket=(chosenTicket+n-1)%n;
-            if(Press(Key.RightArrow))chosenTicket=(chosenTicket+1)%n;
+            int direction=Press(Key.LeftArrow)?-1:Press(Key.RightArrow)?1:ticketHorizontal;
+            if(direction!=0)
+            {
+                chosenTicket=(chosenTicket+n+direction)%n;
+                ticketDropFocus=false;
+            }
+            else if(ticketStep.y!=0)ticketDropFocus=ticketStep.y<0 && OnCurrentTicket;
         }
 
         static string Serial(int number)=>number.ToString("00");
@@ -111,7 +198,7 @@ namespace Shiosai
             float a=(width-1056)*.5f,b=(height-688)*.5f;
             Box(a-28,b-17,1112,723,Charcoal,.94f,9);
             var t=journal.Tickets[chosenTicket];
-            bool done=journal.HasStamp(t),current=TicketActive && t==CurrentTicket.Ticket;
+            bool done=journal.HasStamp(t),current=OnCurrentTicket;
             Write(L("tickets"),a,b+1,709,54,37,Linen,true);
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
             Write(L(t.First.Stops[t.FirstHub].Name switch
@@ -170,7 +257,7 @@ namespace Shiosai
                 float x=a+i*cell,z=b+446;
                 var rect=R(x,z,w,110);
                 bool active=chosenTicket==i,hover=rect.Contains(MenuPointer) && !confirmTrip;
-                int paper=active?Linen:hover?0x465155:0x2c3538;
+                int paper=active?(Journey11Pad && !ticketDropFocus?Brass:Linen):hover?0x465155:0x2c3538;
                 Box(x,z,w,110,paper,1,4);
                 Box(x,z,w*.5f,5,other.First.Colour);
                 Box(x+w*.5f,z,w*.5f,5,other.Second.Colour);
@@ -180,15 +267,25 @@ namespace Shiosai
             }
             string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
             Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
-            if(TicketButton(L(confirmTrip?"cancel":"back"),a,b+617,228,58,false,"‹"))Back();
-            if(CanPreviewJourney11)Journey11Button(a+244,b+617);
-            if(current && TicketButton(L("ticketDrop"),a+244,b+617,362,58,false,""))
+            if(Journey11Pad && !confirmTrip)
             {
-                ClearTicket();
-                OpenWindow();
-                Show(Page.Ride);
+                Center("←",a-28,b+446,28,110,22,Brass);
+                Center("→",a+1056,b+446,28,110,22,Brass);
             }
-            if(TicketButton(L(current?"resume":"start"),a+623,b+617,433,58,true,"→"))UseTicket();
+            bool Button(string label,float left,float size,bool primary,string key,string shortcut)
+            {
+                if(!Journey11Pad)return TicketButton(L(label),left,b+617,size,58,primary,key);
+                Box(left,b+617,size,58,primary?Rust:0x304148,1,4);
+                Write(L(label),left+17,b+617,size-76,58,20,Linen,true);
+                if(shortcut=="↑" || shortcut=="↓")Center(shortcut,left+size-46,b+617,34,58,24,Brass);
+                else PreviewFace(shortcut,left+size-49,b+628,36);
+                return MenuButton(R(left,b+617,size,58),GUIContent.none,GUIStyle.none);
+            }
+            if(Button(confirmTrip?"cancel":"back",a,228,false,"‹","B")){Back();return;}
+            if(CanPreviewJourney11)Journey11Button(a+244,b+617);
+            if(current && Button("ticketDrop",a+244,362,ticketDropFocus,"",ticketDropFocus?"A":"↓"))
+            {DropCurrentTicket();return;}
+            if(Button(current?"resume":"start",a+623,433,!ticketDropFocus,"→",ticketDropFocus?"↑":"A"))UseTicket();
         }
 
         void TicketHud()

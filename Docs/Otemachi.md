@@ -1,10 +1,20 @@
-# 大手町  Ōtemachi on foot · 0.8.7
+# 大手町  Ōtemachi on foot · 0.8.8
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
 
 ![The central Chiyoda stairs and escalator with directions to the other three lines](OtemachiChiyoda.png)
 
 The [station crowd notes](StationCrowds.md#what-moves) give the fiscal 1980 counts behind the different levels of platform activity. They explain which routes still use estimated spacing.
+
+## Porcelain and fluorescent light
+
+Stand on Marunouchi track 1 facing the transfer stairs. On **Settings → Graphics → Surface detail**, switch between **Balanced** and **High**. Look above the adverts, then at the pillar next to the train. At High and Ultra, bright patches follow the ceiling tubes and fall away in the grout. The [material](../Assets/Resources/Showa/Materials.shader) now uses the joints in the tile scan itself. The finer highlights soften as the tiles recede. The glaze and wear are artistic estimates.
+
+![Fluorescent highlights on the Marunouchi wall and tiled column](MarunouchiGlaze.jpg)
+
+Climb to B1 and turn toward the signs for the other three lines. At the corner, look at the vertical tile edges above the brown stripe. For comparison, see [the same corner in 0.8.7](StationWalk/03.jpg). The 0.8.8 local walk in `Builds/CursorTest/Walk/index.html` includes all 16 views. The 5,244 steps and the stops on each line match the [earlier trace](StationWalk/path.csv) byte for byte.
+
+![The B1 transfer passage on the way to Tōzai, Chiyoda and Mita](BankGlaze.jpg)
 
 ## Four lines in one visit
 
@@ -259,10 +269,10 @@ python3 -B Tools/check_polish.py Builds/TailorTest/Presets Builds/MitaTest/Prese
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-For 0.8.7, open `Builds/ThresholdTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+For 0.8.8, open `Builds/CursorTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
-- **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
+- **Surface · Low to Balanced** and **Surface · Balanced to High** keep the rest of the settings at High with reflections off. For the second pair, choose **Wall detail 2×**. Drag the divider along the wall above the posters. The button returns to the floor for the other comparisons.
 - **Shadows** sets the directional sunlight shadows. Underground, the fixtures and local shading account for much of the light and shade. Try Reflections and Surface detail there first.
 
 To reproduce all 28 captures in a new folder on a Mac desktop, run the following from the repository root.

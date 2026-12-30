@@ -226,6 +226,54 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void DirectionalTicketFocusDelaysRepeatWithoutCatchingUpAfterAStall()
+        {
+            var directions=new Journey.TicketDirections();
+            Vector2Int Hold(float t)=>directions.Step(Vector2.down,Vector2.zero,t);
+            Assert.AreEqual(Vector2Int.down,Hold(0));
+            Assert.AreEqual(Vector2Int.zero,Hold(.38f));
+            Assert.AreEqual(Vector2Int.down,Hold(.40f));
+            Assert.AreEqual(Vector2Int.zero,Hold(.53f));
+            Assert.AreEqual(Vector2Int.down,Hold(.54f));
+            Assert.AreEqual(Vector2Int.down,Hold(2));
+            Assert.AreEqual(Vector2Int.zero,Hold(2.01f));
+            Assert.AreEqual(Vector2Int.up,directions.Step(Vector2.up,Vector2.zero,2.02f));
+            directions.Step(Vector2.zero,Vector2.zero,2.03f);
+            Assert.AreEqual(Vector2Int.down,Hold(2.04f),"separate taps need no repeat delay");
+        }
+
+        [Test]
+        public void SmallStickDriftAndMouseTakeoverNeverMoveTheTicket()
+        {
+            var directions=new Journey.TicketDirections();
+            Assert.AreEqual(Vector2Int.zero,directions.Step(Vector2.left*.44f,Vector2.zero,0));
+            Assert.AreEqual(Vector2Int.right,directions.Step(Vector2.right,Vector2.zero,.02f));
+            Assert.AreEqual(Vector2Int.zero,directions.Step(new(.65f,.7f),Vector2.zero,.06f),"diagonal wobble");
+            Assert.AreEqual(Vector2Int.zero,directions.Step(Vector2.right,Vector2.zero,.5f,true));
+            Assert.AreEqual(Vector2Int.zero,directions.Step(Vector2.right,Vector2.zero,3f),"no repeat after input handoff");
+            directions.Step(Vector2.right*.25f,Vector2.zero,4f);
+            Assert.AreEqual(Vector2Int.down,directions.Step(Vector2.right,Vector2.down,4.01f),"D-pad takes priority");
+        }
+
+        [Test]
+        public void DPadTracksExactlyOneTransferOnBothSidesAndWrapsAtEachEnd()
+        {
+            var directions=new Journey.TicketDirections();
+            int focus=0;
+            int[] a={2,9,11,13,15},b={1,10,12,14,16};
+            for(int i=0;i<10;i++)
+            {
+                Assert.AreEqual(a[i%5],Journey.TransferExample(focus).number);
+                Assert.AreEqual(b[i%5],Journey.TransferExample(focus,true).number);
+                Vector2Int move=directions.Step(Vector2.zero,Vector2.down,i);
+                Assert.AreEqual(0,move.x,"vertical selection cannot turn the page");
+                focus=Journey.AdjacentPreviewRow(focus,-move.y);
+                directions.Step(Vector2.zero,Vector2.zero,i+.1f);
+            }
+            Assert.AreEqual(0,focus);
+        }
+
+        [Test]
         public void EnlargedArrowsBrowseOnlyTheFiveExamplesOnTheOpenSide()
         {
             foreach(bool alternate in new[]{false,true})
@@ -246,7 +294,7 @@ namespace Shiosai.Tests
         }
 
         [Test]
-        public void ShortcutAndControllerPointToTheSameRowAcrossBothSides()
+        public void ShortcutAndPointerPointToTheSameRowAcrossBothSides()
         {
             int[] sideA={2,9,11,13,15},sideB={1,10,12,14,16};
             var pad=new MenuPadCursor();
@@ -264,8 +312,8 @@ namespace Shiosai.Tests
                 Assert.IsFalse(area.Overlaps(new Rect(993,609,246,51)),"flip");
                 if(i>0)Assert.IsFalse(area.Overlaps(Journey.PreviewRow(i-1).bounds));
 
-                // Start where the ticket menu leaves the pointer. One press
-                // must target just the highlighted row, even on another pass.
+                // Keep the general pointer model as a geometry check. The
+                // live controller now uses directional focus for these rows.
                 for(int step=0;step<60 && !area.Contains(pad.Position);step++)
                 {
                     var stick=area.center.y<pad.Position.y?Vector2.up:Vector2.down;
@@ -431,6 +479,12 @@ namespace Shiosai.Tests
                                         "journeyStampLocal","journeyStampLimits"})
                 Fits(key,regular,16,894);
             Fits("journeyTransfers",bold,18,670);
+            Fits("tickets",bold,16,246);
+            Fits("journeyPreview",bold,16,235);
+            Fits("cancel",bold,18,152);
+            Fits("ticketDrop",bold,18,286);
+            Fits("start",bold,18,357);
+            Fits("resume",bold,18,357);
             Fits("journeyScope",regular,16,580);
             Fits("journeyScope",regular,15,536);
             Fits("journeyPreviewBack",bold,18,248);

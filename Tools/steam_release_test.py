@@ -76,6 +76,18 @@ class ReleaseChecks(unittest.TestCase):
                 struct.pack_into("<64s", image, 552, exported.encode("ascii"))
             suffix = "_example" if name == "UnityCrashHandler64.exe" else " (example)"
             struct.pack_into("<96s", image, 640, ("ProductVersion\0" + "6000.7.0f1" + suffix).encode("utf-16-le"))
+            if path.name == "steam_api64.dll":
+                image.extend(bytes(1024))
+                struct.pack_into("<III", image, 328+8, 1536, 4096, 1536)
+                count = len(release.STEAM_EXPORTS)
+                struct.pack_into("<5I", image, 512+20, count, count, 4352, 4416, 4480)
+                cursor = 1024
+                for i, symbol in enumerate(sorted(release.STEAM_EXPORTS)):
+                    struct.pack_into("<I", image, 768+4*i, 4300+i)
+                    struct.pack_into("<I", image, 832+4*i, 4096+cursor-512)
+                    struct.pack_into("<H", image, 896+2*i, i)
+                    image[cursor:cursor+len(symbol)] = symbol
+                    cursor += len(symbol)+1
             path.write_bytes(image)
 
     @staticmethod
@@ -381,6 +393,30 @@ class ReleaseChecks(unittest.TestCase):
             manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), files=release.hashes(args.out))))
             with self.assertRaisesRegex(release.Invalid, "certificate table.*UnityPlayer.dll"):
                 release.verify(args.out)
+
+    def test_steam_preview_requires_native_init_and_callback_exports_with_code(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            path = data / "Plugins/x86_64/steam_api64.dll"
+            image = path.read_bytes()
+            for field in (768, 832, 896):
+                # Keep the symbol strings intact but break the address,
+                # name pointer or ordinal of the first named export.
+                broken = bytearray(image)
+                struct.pack_into("<H", broken, field, 0xffff)
+                path.write_bytes(broken)
+                with self.subTest(field=field), self.assertRaisesRegex(release.Invalid, "Windows.*export"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+            path.write_bytes(image)
+            release.stage(args)
+            staged = args.out / "content/Windows" / path.relative_to(data.parent)
+            for symbol in (b"SteamInternal_SteamAPI_Init", b"SteamAPI_ManualDispatch_RunFrame"):
+                # An unrelated copy in a trailer cannot satisfy the export.
+                staged.write_bytes(image.replace(symbol, b"x"+symbol[1:]) + symbol + b"\0")
+                manifest = args.out / "manifest.json"
+                manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), files=release.hashes(args.out))))
+                with self.subTest(symbol=symbol), self.assertRaisesRegex(release.Invalid, "Windows Steam export"):
+                    release.review_preview(args.out)
 
     def test_null_and_skipped_test_runs_do_not_pass(self):
         xml = '<test-run result="Passed" total="1" passed="1" skipped="0" inconclusive="0" failed="0">' \
@@ -1496,8 +1532,22 @@ class ReleaseChecks(unittest.TestCase):
             else:
                 name = b"/tmp/generated.bundle" if path.suffix == ".bundle" else b"@loader_path/" + path.name.encode()
                 load += struct.pack("<III12x64s", 13, 88, 24, name)
-            header = struct.pack("<6I8x", 0xfeedfacf, 0x100000c, 0, 2 if main else 6, 4, len(load))
-            image = (header + load).ljust(640, b"\0")
+            trie = b""
+            if path.name == "libsteam_api.dylib":
+                # A shared prefix, then sorted edges to terminal nodes.
+                # All offsets are relative to this trie, not the fat header.
+                symbols = sorted(s.removeprefix(b"Steam") for s in release.STEAM_EXPORTS)
+                trie = b"\0\1_Steam\0\x0a\0" + bytes([len(symbols)])
+                cursor = len(trie)+sum(len(s)+3 for s in symbols)
+                leaf = b"\3\0\x80\3\0"  # regular __TEXT address 384
+                for symbol in symbols:
+                    trie += symbol + bytes([0, (cursor & 127) | 128, cursor >> 7])
+                    cursor += len(leaf)
+                trie += leaf*len(symbols)
+                load = bytearray(load) + struct.pack("<II32xII", 0x80000022, 48, 512, len(trie))
+                struct.pack_into("<Q", load, 72+48, len(trie))
+            header = struct.pack("<6I8x", 0xfeedfacf, 0x100000c, 0, 2 if main else 6, 4+bool(trie), len(load))
+            image = (header + load).ljust(512, b"\0") + (trie or bytes(128))
             if path.name == "libsteam_api.dylib":
                 # Universal plug-in, Intel first, then Apple silicon.
                 fat = struct.pack(">II", 0xcafebabe, 2)
@@ -1507,6 +1557,22 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
             if main:
                 path.chmod(0o755)
+
+    def test_mac_steam_exports_must_resolve_inside_the_apple_silicon_slice(self):
+        self.mac_metadata(self.root)
+        path = self.root / "Contents/PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib"
+        image = path.read_bytes()
+        release.check_mac_image(path)
+        suffix = image.index(b"Internal_SteamAPI_Init\0")
+        leaf = image.index(b"\3\0\x80\3\0", 128+512)
+        for field, value in ((suffix, ord("X")), (128+512+9, 127), (leaf+2, 0), (leaf+3, 9)):
+            broken = bytearray(image)
+            broken[field] = value
+            # The other slice can contain the right name.
+            broken[64:94] = b"_SteamInternal_SteamAPI_Init\0".ljust(30, b"\0")
+            path.write_bytes(broken)
+            with self.subTest(field=field), self.assertRaisesRegex(release.Invalid, "Mac arm64 Steam export"):
+                release.check_mac_image(path)
 
     def test_mac_payload_requires_complete_and_correct_arm64_images(self):
         self.mac_metadata(self.root)
