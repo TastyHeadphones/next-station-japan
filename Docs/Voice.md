@@ -1,6 +1,16 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.24 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.25 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Messages after removal or recovery
+
+Mirror can deliver several messages before closing a connection. In 0.10.25, once the client processes a removal or starts recovery, [RideSession](../Assets/Scripts/RideSession.cs) ignores further ride updates from that connection, including chat, voice, positions, seat decisions, roster changes and timetable updates. [AcceptingRideMessages](../Assets/Scripts/SteamRides.cs) requires an online ride with no removal, departure or account loss pending. The client remembers the first Welcome until disconnect so a second Welcome cannot reopen the ride. Messages already shown before removal may remain until cleanup.
+
+1. Use three consenting testers with `-noaudio` in a standard private Steam ride. Have A host and B and C join. With text enabled, check that C sees B move and receives a short test message.
+2. While B continues moving and sends another message, have A choose **Manage → Remove** for C and confirm. On C, expect **Connection lost. Continuing offline.** Check that the trip continues, the roster and chat clear, and no one reappears. A and B should stay connected. C should make no automatic retry.
+3. In a fresh room, repeat with **Manage → Make host** for B instead of removal. On C, check that the old roster and chat stay cleared during recovery. After rejoining, check for one entry per other rider, a fresh message from B and normal movement. Pairing requires fresh consent.
+
+The two [Edit Mode cases](../Assets/Tests/EditMode/SteamArrivalTests.cs) in `QueuedMessagesCannotChangeARetiredRideBeforeMirrorDisconnects` deliver serialized messages through Mirror’s registered handlers before and after a removal notice or simulated recovery. They check weather, roster size, chat count, cleanup and retry counts. They use no Steam connection or voice data. On Steam, have a developer check whether an old message actually reached `RideSession.Received` after the state change and before disconnect. Record only the order, message type and decision. If that sequence never occurs, leave late delivery unverified even if the trip looks correct.
 
 ## Blocking the host during a ride
 

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ōtemachi • Commuters in motion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d21;color:#faf4e5;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1176px;margin:auto;padding:24px clamp(12px,3vw,40px) 38px}
+header,nav,.group,.labels,.control,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.labels{justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid #476063}
+.brand{font-weight:700;font-size:14px;letter-spacing:.02em}
+.rings{display:inline-flex;gap:3px;margin-right:9px;vertical-align:-2px}
+i{width:15px;height:15px;border-radius:50%;border:4px solid #e86956}
+i:nth-child(2){border-color:#51c3dd}i:nth-child(3){border-color:#59bb8c}i:nth-child(4){border-color:#7596e8}
+small,.labels,output{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;color:#b7d0ce}
+h1{font-size:clamp(30px,4.5vw,58px);line-height:1.1;margin:.44em 0;letter-spacing:-.04em}
+h1 span{color:#e4bb6c;font-size:.55em;vertical-align:middle;letter-spacing:.06em}
+nav{border-bottom:1px solid #496264;margin-bottom:18px;gap:18px}
+button,select{background:#213338;color:#fdf9ec;cursor:pointer;border:1px solid #50666a;border-radius:5px;padding:8px 13px;font:600 14px system-ui;min-height:40px}
+nav button{background:none;padding:8px 0 12px;color:#b0c8c9;border:0;border-bottom:3px solid transparent;border-radius:0}
+button:hover,select:hover{background:#375056}button[aria-pressed=true]{background:#f4c879;border-color:#f4c879;color:#182427}
+nav button[aria-pressed=true]{background:none;border-bottom-color:#f4c879;color:#f4c879}
+:focus-visible{outline:3px solid #72dfd8;outline-offset:3px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:26px}
+.labels{margin:0 0 9px}.labels span:last-child{color:#ffdb92}
+video,#route{display:block;width:100%;background:#081214;border-radius:5px;overflow:hidden}
+video{aspect-ratio:1.76;object-fit:contain}
+.control{margin-top:12px;gap:6px}
+.control button,.control select{padding:6px 11px}
+input{accent-color:#efbc5f;min-width:58px;flex:1;height:30px;cursor:pointer}
+aside{padding-top:23px}
+h2{font:500 28px/1.14 Georgia,serif;letter-spacing:-.02em;margin:0 0 14px}
+p{font-size:15px;margin:0 0 18px;color:#c5d4d3}
+.group{margin:14px 0}.group button{flex:1 0 auto}
+footer{border-top:1px solid #476063;margin-top:24px;padding-top:14px}
+[hidden]{display:none!important}
+@media(max-width:870px){.panel{grid-template-columns:1fr;gap:14px}aside{padding:0}h2{font-size:23px;margin-bottom:6px}.group{margin:8px 0}p{margin-bottom:10px}}
+@media(max-width:500px){main{padding-top:15px}.brand{font-size:13px}nav{justify-content:space-between;gap:0}nav button{font-size:13px}.labels{font-size:11px}.control input{order:-1;flex:1 0 100%;margin:0}button,select{padding:7px 10px;font-size:13px}h1{margin:16px 0}small{font-size:11px}}
+
+#route{aspect-ratio:1360/814}
+#guide .group{display:grid;grid-template-columns:1fr 1fr}
+#guide button:nth-child(n+3){grid-column:span 2;text-align:left}
+#guide .labels{min-height:40px}
+#guide aside{padding-top:46px}
+a{color:#ffdc97}
+@media(max-width:870px){#guide aside{padding-top:0}}
+@media(max-width:500px){nav button{font-size:12px}}
+#portrait{aspect-ratio:738/748;max-width:600px;margin:auto}
+#portraits{grid-template-columns:minmax(0,1fr) minmax(290px,37%)}
+#portraits aside{padding-top:0}
+#contacts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px}
+#contacts button{padding:2px;border-radius:4px;background:#0b151a;overflow:hidden;position:relative}
+#contacts img{width:100%;display:block;border-radius:2px}
+#contacts button[aria-pressed=true]{background:#f4c879;box-shadow:0 0 0 1px #f4c879}
+#contacts b{color:#faf4e5;position:absolute;bottom:2px;left:2px;background:#101d21d9;font:12px ui-monospace,monospace;padding:3px}
+@media(max-width:870px){#portraits{grid-template-columns:1fr}#portrait{max-width:min(560px,55vh)}#contacts{grid-template-columns:repeat(6,1fr)}#contacts b{display:none}}
+@media(max-width:500px){nav button{font-size:12px}#contacts{gap:4px}}
+#long{aspect-ratio:16/9}
+a{color:#f4c879;text-underline-offset:4px}
+@media(max-width:500px){nav button{font-size:11px}}
+#portrait{position:relative;touch-action:pan-y;cursor:ew-resize}
+#portrait img{width:100%;height:100%;object-fit:contain;display:block}
+#prior{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#ffcf72;pointer-events:none;box-shadow:0 0 5px #0007}
+#rule:after{content:"‹ ›";position:absolute;top:72%;left:50%;transform:translate(-50%,-50%);color:#152727;background:#ffcf72;border-radius:14px;width:36px;text-align:center;font:700 19px/30px system-ui}
+#range,.labels.small{max-width:600px;margin-left:auto;margin-right:auto}
+#portrait,#portrait img{border-radius:5px}
+aside output{color:#ffcf72}
+#views{margin-bottom:10px}
+#contacts button[aria-pressed=true] b{background:#f4c879;color:#182427}
+@media(min-width:871px){#portrait{max-width:min(600px,62vh)}#range,.labels.small{max-width:min(600px,62vh)}}
+@media(max-width:870px){.labels.small,#range{max-width:min(560px,55vh)}}
+
+#guide .group button:nth-child(3){text-align:center}
+@media(max-width:500px){nav{gap:3px 9px}nav button{font-size:12px}#guide .group button{font-size:12px}}
+</style>
+<main>
+<header><div class="brand"><span class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Next Station Japan</div><small>UNITY &nbsp; / &nbsp; 0.10.25</small></header>
+<h1><b id="station">Ōtemachi</b> &nbsp;<span id="kana" lang="ja">大手町</span></h1>
+<nav aria-label="Views">
+<button data-tab="Faces">Portraits</button>
+<button data-tab="Exit">Alighting</button>
+<button data-tab="Sill">Footwork</button>
+<button data-tab="Board">Boarding</button>
+<button data-tab="Guide">Tickets</button>
+</nav>
+<section id="portraits" class="panel">
+<div>
+<div class="labels small"><span>0.10.24 · Earlier</span><span>0.10.25 · Now</span></div>
+<div id="portrait"><img id="face" alt=""><img id="prior" alt=""><span id="rule"></span></div>
+<div class="control" id="range"><button data-split="100">Earlier</button><input type="range" min="0" max="100" value="50" aria-label="Percent of earlier image" id="split"><button data-split="50">Split</button><button data-split="0">Now</button></div>
+</div>
+<aside>
+<h2>Waiting on the Tōzai Line</h2>
+<p>Drag the gold line over the part in the silver hair. Check the fringe above the glasses on passenger 01. Choose <b>Earlier</b> or <b>Now</b> to see the entire portrait.</p>
+<output id="number" aria-live="polite"></output>
+<div class="group" id="views"><button data-angle="0">Front</button><button data-angle="43">Three-quarter</button><button data-angle="82">Profile</button></div>
+<div id="contacts"></div>
+<p>These twelve passengers are fictional. Their haircuts, glasses and coats draw on street photographs from Ogikubo in 1980.</p>
+</aside>
+</section>
+<section id="motion" hidden class="panel">
+<div>
+<div class="labels"><span>0.10.24 · Earlier</span><span>0.10.25 · Now</span></div>
+<video id="film" muted playsinline preload="auto" aria-label="Compare the first steps out of the train"></video>
+<div class="control">
+<button id="play">Play</button>
+<button id="back" aria-label="Previous frame">−1</button>
+<button id="next" aria-label="Next frame">+1</button>
+<input type="range" id="time" min="0" max="89" value="0" aria-label="Frame">
+<output id="frame" for="time"></output>
+<select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+</div>
+</div>
+<aside>
+<h2 id="title"></h2>
+<p id="focus"></p>
+<div class="group" id="points"></div>
+<p id="context"></p>
+</aside>
+</section>
+<section class="panel" id="guide" hidden>
+<div>
+<div class="labels"><span>DEMO · ARRIVAL GUIDE</span>
+<select id="lang" aria-label="Game language">
+<option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option>
+<option value="zh-Hans">简体中文</option><option value="de">Deutsch</option><option value="fr">Français</option>
+<option value="es-ES">Español</option><option value="pt-BR">Português (BR)</option>
+<option value="pl">Polski</option><option value="ru">Русский</option>
+</select>
+</div>
+<a id="full" target="_blank" rel="noopener"><img id="route" alt="Arrival guide"></a>
+</div>
+<aside>
+<h2>Four journeys on paper</h2>
+<p>After the first transfer in the demo, open the guide with P or the right bumper. Select a station with the D-pad, then press A. Y or P opens ticket 11. You can also click a row or press 1–4. Press B or Esc twice to return to the platform.</p>
+<div class="group">
+<button data-card="guide">First look</button>
+<button data-card="preview">D-pad</button>
+<button data-card="keyboard">Keyboard</button>
+<button data-card="transfer1">09 · Shinjuku</button>
+<button data-card="example">11 · Ochanomizu</button>
+<button data-card="transfer3">13 · Tokyo</button>
+<button data-card="transfer4">15 · Akasaka-mitsuke</button>
+</div>
+<p>These previews leave the current trip and stamps untouched. Select the picture to see it at full size.</p>
+</aside>
+</section>
+<footer><small>TOKYO &nbsp; / &nbsp; OCTOBER 1980</small><small>Silent game captures · Historical interpretation</small></footer>
+</main>
+<script>
+'use strict'
+const get=id=>document.getElementById(id)
+const each=(key,fn)=>document.querySelectorAll('[data-'+key+']').forEach(b=>fn(b,b.dataset[key]))
+const select=(key,value)=>each(key,(b,v)=>b.setAttribute('aria-pressed',v===value))
+const on=(key,fn)=>each(key,(b,v)=>b.onclick=()=>fn(v))
+const film=get('film'),time=get('time'),frame=get('frame'),play=get('play')
+let countFrames=90
+function mark(n) {
+  time.value=n
+  frame.value=String(n+1).padStart(3,'0')+' / '+countFrames
+  each('at',(b,v)=>b.setAttribute('aria-pressed',n===Number(v)))
+}
+function seek(n) {
+  film.pause()
+  const index=Math.max(0,Math.min(countFrames-1,Number(n)))
+  film.currentTime=(index+.1)/30
+  mark(index)
+}
+function update() {
+  if(!film.paused) {
+    mark(Math.min(countFrames-1,Math.floor(film.currentTime*30)))
+    requestAnimationFrame(update)
+  }
+}
+play.onclick=()=>{
+  if(!film.paused)return film.pause()
+  if(+time.value===countFrames-1)seek(0)
+  film.playbackRate=Number(get('speed').value)
+  film.play()
+}
+film.onplay=()=>{play.textContent='Pause';update()}
+film.onpause=()=>{play.textContent='Play'}
+film.onended=()=>mark(countFrames-1)
+get('speed').onchange=e=>film.playbackRate=Number(e.target.value)
+time.oninput=()=>seek(time.value)
+get('back').onclick=()=>seek(+time.value-1)
+get('next').onclick=()=>seek(+time.value+1)
+
+const prefix=''
+
+
+const scenes={
+ Exit:[90,'Eyes on the gap','Watch the yellow jacket as the passenger looks down, shifts weight and steps off the train. Both versions reach the platform at the same time.','In these staged Tōzai shots the earlier movement runs on the same model. Camera, path and speed match throughout.',[0,'Doorway'],[14,'Glance'],[28,'Landing'],[49,'Turn']],
+ Sill:[90,'Two feet, two heights','Watch the trailing shoe. One foot supports the body inside the carriage while the other clears the gap. The heel takes the passenger’s weight on the platform.','The low camera follows the same exit. This angle is recorded at 60 samples per second and plays at half speed when the control reads 1×.',[0,'Still'],[26,'Push'],[42,'Leading foot'],[61,'Trailing foot'],[78,'Clear']],
+ Board:[120,'Joining the train','The passenger in green keeps her arms closer to her coat through the short steps, then takes a longer stride across the sill.','This staged view uses the boarding motion of the station crowd. The first second after push-off shows the biggest change in the right hand.',[0,'Waiting'],[20,'Approach'],[45,'Turn'],[67,'Board'],[97,'Inside']]
+}
+let current,card='guide'
+function ticket(){
+  select('card',card)
+  const lang=get('lang')
+  const name=document.querySelector('[data-card="'+card+'"]').textContent
+  get('route').alt=name+' · '+lang.selectedOptions[0].textContent+' · Open full image'
+  get('route').src=get('full').href=prefix+lang.value+'-'+card+'.webp'
+}
+get('lang').onchange=ticket
+on('card',v=>{card=v;ticket()})
+let person=9,angle=43
+const label=n=>String(n+1).padStart(2,'0')
+const source=(n,a,version='f')=>prefix+version+n+'-'+a+'.webp'
+function portrait(){
+  select('person',String(person))
+  select('angle',String(angle))
+  const id='Passenger '+label(person)
+  get('number').textContent=id+' · '+angle+'°'
+  get('face').alt=id+' seen at '+angle+' degrees'
+  get('face').src=source(person,angle)
+  get('prior').src=source(person,angle,'b')
+  get('prior').alt='Earlier '+get('face').alt
+}
+for(let i=0;i<12;i++){
+  const button=document.createElement('button')
+  button.dataset.person=i
+  button.setAttribute('aria-label','Passenger '+label(i))
+  const image=new Image()
+  image.alt=''
+  image.src=source(i,0)
+  const text=document.createElement('b')
+  text.textContent=label(i)
+  button.append(image,text)
+  get('contacts').append(button)
+}
+on('person',v=>{person=Number(v);portrait()})
+on('angle',v=>{angle=Number(v);portrait()})
+const split=get('split'),stage=get('portrait')
+function compare(value){
+  split.value=Math.max(0,Math.min(100,value))
+  stage.style.setProperty('--cut',split.value+'%')
+  get('rule').hidden=split.value==='100'||split.value==='0'
+  select('split',split.value)
+}
+function drag(event){
+  if(event.type==='pointerdown')stage.setPointerCapture(event.pointerId)
+  if(!stage.hasPointerCapture(event.pointerId))return
+  const box=stage.getBoundingClientRect()
+  compare(100*(event.clientX-box.left)/box.width)
+}
+stage.onpointerdown=stage.onpointermove=drag
+stage.ondragstart=()=>false
+split.oninput=()=>compare(split.value)
+on('split',compare)
+compare(50)
+function show(tab){
+  if(current===tab)return
+  film.pause()
+  get('portraits').hidden=tab!=='Faces'
+  if(tab==='Faces')portrait()
+  current=tab
+  select('tab',tab)
+  get('motion').hidden=!scenes[tab]
+  get('guide').hidden=tab!=='Guide'
+  if(tab==='Guide')ticket()
+  if(!scenes[tab])return
+  const [frames,title,focus,context,...points]=scenes[tab]
+  countFrames=frames
+  time.max=frames-1
+  get('title').textContent=title
+  get('focus').textContent=focus
+  get('context').textContent=context
+  get('points').replaceChildren()
+  for(const [index,name] of points){
+    const button=document.createElement('button')
+    button.dataset.at=index
+    button.textContent=name
+    get('points').append(button)
+  }
+  on('at',seek)
+  film.setAttribute('aria-label',title+' in two versions of the game')
+  film.onloadedmetadata=()=>{if(current===tab)seek(points[0][0])}
+  film.src=prefix+tab+'.mp4'
+  mark(0)
+}
+on('tab',show)
+show('Faces')
+</script>
+</html>

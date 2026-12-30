@@ -70,6 +70,7 @@ namespace Shiosai
             mesh.SetNormals(normals);
             mesh.SetColors(colours);
             if(uv!=null){ mesh.SetUVs(0,uv); uv.Clear(); }
+            if(groom!=null){ mesh.SetUVs(1,groom); groom=null; }
             mesh.SetTriangles(triangles,0);
             if(overlay!=null)
             {

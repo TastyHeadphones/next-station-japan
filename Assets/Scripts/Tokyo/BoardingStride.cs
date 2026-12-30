@@ -37,8 +37,93 @@ namespace Shiosai
                 contact.localScale=Vector3.one;
                 contact.localPosition=new(-.5f*(lx+rx),.012f,.069f+(l.z+r.z)*.5f);
             }
+            // Keep the elbows close while shuffling around the queue and
+            // closing the stance. Open the stride for the gap itself.
+            float reach=Mathf.SmoothStep(0,1,(step-2.9f)/2.3f)*Mathf.SmoothStep(1,0,(step-6.5f)/1.5f);
             Animate(false,seconds,seed,sway,height,l,r,amount,swing,0,false,0,state.Look,
-                pelvis,0,new Vector4(lx,rx,ly,ry),glance,load,chin);
+                pelvis,0,new Vector4(lx,rx,ly,ry),glance,load,chin,walkReach:reach);
+        }
+
+        // Leaving the train, set one shoe down just inside the car. The
+        // opposite heel lands on the platform when the hips have travelled
+        // .78 m. Keep that phase into the ordinary platform walk, so the
+        // heel doesn't slide when the passenger turns away from the door.
+        const float ExitStrike=.78f;
+        internal void PoseAlighting(Vector3 position,float yaw,double seconds,int seed,
+            OtemachiTraffic.Exchange route,OtemachiTraffic.Walker state)
+        {
+            float d=state.Along;
+            float amount=Mathf.Clamp01(state.Speed/state.CadenceSpeed);
+            float length=Length(seed,state.CadenceSpeed/scale);
+            float metres=length*scale;
+            int first=route.FirstFoot;
+            float cycle=Fraction((d-ExitStrike)/metres+(first>0?.5f:0));
+            // The shortest exit lane begins its turn at 1.26 metres.
+            if(d>=1.24f)
+            {
+                Ground(position,yaw,false,seconds,seed,cycle,length,amount,0,0,state.Look);
+                return;
+            }
+            Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
+            float inside=ExitStrike-.5f*metres;
+            float start=Mathf.Sqrt(Mathf.Clamp01(d/inside));
+            if(d<inside)cycle=Fraction((first>0?.5f:0)+start*.5f);
+            var pelvis=WeightTransfer(seed,cycle,1,0,out float transfer,out float high,out float swing);
+            float rest=.117f*Fraction(seed*.73205)-.0585f;
+            float balance=.032f*Mathf.Sin(Offset(seed)*Tau+(float)(seconds*.76%Tau))+.32f*rest;
+            float sway=Mathf.Lerp(balance,transfer,amount);
+            float vinyl=route.Vinyl(state.Site);
+            var left=ExitShoe(-1,first,d,inside,start,length,rest,pelvis.x,vinyl,seed,out var l);
+            var right=ExitShoe(1,first,d,inside,start,length,rest,pelvis.x,vinyl,seed,out var r);
+            if(contact)
+            {
+                ShadowOffset((left.z-right.z)*.5f,(r.x-l.x)*.5f);
+                contact.localScale=Vector3.one;
+                contact.localPosition=new(-.5f*(l.x+r.x),.012f,.069f+(left.z+right.z)*.5f);
+            }
+            // Check the gap before committing to the long step. The knee
+            // and chest take the load while the eyes find the platform.
+            float gaze=Mathf.SmoothStep(0,1,start)*Mathf.SmoothStep(1,0,(d-.37f)/.43f);
+            float chin=Mathf.SmoothStep(0,1,(d+.02f)/.34f)*Mathf.SmoothStep(1,0,(d-.5f)/.44f)*start;
+            float load=Mathf.SmoothStep(0,1,(d-.71f)/.15f)*Mathf.SmoothStep(1,0,(d-.86f)/.34f);
+            float reach=Mathf.SmoothStep(0,1,(length-.69f)/.76f)*Mathf.SmoothStep(0,1,(d-.09f)/.39f);
+            Animate(false,seconds,seed,sway,Mathf.Lerp(.86f,high,amount)-.022f*load,
+                left,right,amount,swing*amount,0,false,0,state.Look,pelvis*amount,0,
+                new Vector4(l.x,r.x,l.y,r.y),gaze,load,chin,walkReach:reach);
+        }
+
+        Foot ExitShoe(int side,int first,float d,float inside,float start,float length,float rest,
+            float inset,float vinyl,int seed,out Vector2 landing)
+        {
+            bool car=side==first;
+            float strike=car?inside:ExitStrike;
+            float phase=(d-strike)/(length*scale);
+            if(phase>=0)
+            {
+                var foot=Step(phase,length,1,0,0,out var roll);
+                landing=new Vector2(side*(inset-roll.x),side*roll.y);
+                // The rear toe stays on the higher vinyl until push-off.
+                float swing=car?Mathf.InverseLerp(.56f,.86f,phase):1;
+                float lift=car?.032f*Mathf.Sin(Mathf.PI*swing):0;
+                return new(foot.z,foot.y+lift+(1-swing-vinyl)*CarFloor/scale,foot.pitch);
+            }
+            // Swing from the actual resting stance, matching the heel
+            // pivot of Step at contact. The supporting shoe cannot move.
+            float u=car?start:Mathf.InverseLerp(inside+.036f,ExitStrike,d);
+            float blend=Mathf.SmoothStep(0,1,u);
+            float arc=Mathf.Sin(Mathf.PI*u);
+            float pitch=.27f*arc*(1-u)-.16f*Mathf.SmoothStep(0,1,(u-.51f)/.49f);
+            float pivot=pitch>0?.215f:-.077f;
+            float c=Mathf.Cos(pitch),s=Mathf.Sin(pitch);
+            float rollZ=pivot*(1-c)+Sole*s;
+            float angle=Mathf.Lerp(3+8*Offset(seed+(side<0?2:3)),3,blend);
+            float heading=angle*Mathf.Deg2Rad;
+            float reach=length*(Mathf.Min(.56f,.738f/length)*.5f-.025f);
+            float z=Mathf.Lerp(rest*side,strike/scale+reach,blend)-d/scale;
+            float elevation=(1-vinyl-(car?0:blend))*CarFloor/scale;
+            float liftZ=(car?.049f:.078f+.049f*u)*arc*arc;
+            landing=new Vector2(side*(inset*blend-rollZ*Mathf.Sin(heading)-.017f*arc*arc),side*angle);
+            return new(z+rollZ*Mathf.Cos(heading),Sole*c+pivot*s+elevation+liftZ,pitch);
         }
 
         Foot BoardShoe(OtemachiTraffic.Exchange route,OtemachiTraffic.Walker state,

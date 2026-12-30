@@ -614,10 +614,51 @@ namespace Shiosai.Tests
                 foreach(string name in t.hub.Split('|'))
                     Assert.That(station.CalcSize(new GUIContent(name)).x,Is.LessThanOrEqualTo(181),name);
             }
-            Fits("journeyExample",bold,19,422);
+            Fits("journeyDetails",bold,28,382);
+            Fits("place",bold,19,109);
+            Fits("pairView",bold,18,200);
+            Fits("pairReturn",bold,19,Journey.PreviewBackTarget(true,false).width-78);
+            Fits("journeyExample",bold,19,332);
             var example=Journey.TransferExample(Journey.Journey11ExampleRow);
             Assert.That(example.number,Is.GreaterThan(TransferTickets.DemoTotal));
             Claims("journeyExample",example.number);
+        }
+
+        [Test]
+        public void OnlyThePlatformLeafletSaysThatBackReturnsToTheGame()
+        {
+            var ride=Journey.PreviewBackTarget(true,false);
+            Assert.AreEqual("pairReturn",ride.key);
+            Assert.AreEqual(18,344-ride.width,"Keep the separate P/Y ticket 11 button clear");
+            foreach(bool arrival in new[]{true,false})
+            {
+                var example=Journey.PreviewBackTarget(arrival,true);
+                Assert.AreEqual("journeyPreviewBack",example.key);
+                Assert.AreEqual(18,344-example.width,"Keep the enlarged ticket arrows clear");
+            }
+            var album=Journey.PreviewBackTarget(false,false);
+            Assert.AreEqual("back",album.key);
+            Assert.AreEqual(18,246-album.width,"Keep the album Details button clear");
+            var returns=Translations(ride.key);
+            var preview=Translations("journeyPreviewBack");
+            for(int i=0;i<returns.Length;i++)Assert.AreNotEqual(preview[i],returns[i],Words.Codes[i]);
+        }
+
+        [Test]
+        public void ArrivalLegendUsesActualTicketSerialsDistinctFromTheFourRowKeys()
+        {
+            var font=Resources.Load<Font>("Shiosai800");
+            var style=new GUIStyle{font=font,fontSize=18,wordWrap=false};
+            int row=0;
+            foreach(int number in new[]{9,11,13,15})
+            {
+                row=Journey.ArrivalRowFocus(row,1);
+                int shown=Journey.TransferExample(row).number;
+                Assert.AreEqual(number,shown);
+                string plate="No. "+shown.ToString("00",CultureInfo.InvariantCulture);
+                Assert.LessOrEqual(style.CalcSize(new GUIContent(plate)).x,76,plate);
+            }
+            foreach(char c in "↑↓1–4")Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
 
         [Test]
@@ -758,7 +799,7 @@ namespace Shiosai.Tests
             Fits("ticketFinish",regular,15,205);
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
-            Fits("journeyEnlarge",bold,18,161);
+            Fits("journeyEnlarge",bold,18,144);
             var keycap=new GUIStyle{font=bold,fontSize=22,wordWrap=false};
             var neighbor=new GUIStyle{font=bold,fontSize=19,wordWrap=false};
             for(int i=0;i<5;i++)

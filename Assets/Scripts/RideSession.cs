@@ -230,7 +230,9 @@ namespace Shiosai
 
         bool Received(string kind)
         {
-            if(Admitted)return true;
+            // Keep the Welcome latch set until disconnect so another Welcome
+            // cannot reopen a retired admission in the same receive batch.
+            if(Admitted)return Game!=null && Game.AcceptingRideMessages;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(Game.LocalTest)Debug.Log("Shiosai prejoin • "+kind);
 #endif

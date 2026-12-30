@@ -293,13 +293,15 @@ Shader "Showa/Passenger"
                 float3 local:TEXCOORD1;
                 half3 n:TEXCOORD2;
                 float2 comb:TEXCOORD3;
+                half3 groom:TEXCOORD4;
                 half4 tint:COLOR;
             };
-            V Vert(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0)
+            V Vert(float3 p:POSITION,float3 n:NORMAL,float4 col:COLOR,float2 uv:TEXCOORD0,float3 groom:TEXCOORD1)
             {
                 V o;
                 o.local=p;
                 o.comb=uv;
+                o.groom=groom;
                 PoseVertex(p,n,col.a,uv);
                 // The jaw shadow is in the torso's posed frame. Texture
                 // coordinates on the face and hands stay in the bind pose.
@@ -645,7 +647,7 @@ Shader "Showa/Passenger"
                 // fan. Their angles collapse into a single point under the
                 // fringe. Carry neither the comb nor its sheen across it.
                 float combWeight=hair && close?smoothstep(0,.014,abs(i.comb.y)):1;
-                float spread=0,breaks=0;
+                float spread=0,breaks=0,rootBounce=0;
                 if(hair && close)
                 {
                     // Follow the sculpted part and sweep from root to crown.
@@ -727,6 +729,12 @@ Shader "Showa/Passenger"
                     // so that the pattern follows the head during a turn.
                     float border=1-smoothstep(.008,.134,abs(t));
                     float patch=saturate(.53+.29*furrow+.26*loose+.34*fine+.27*tuft);
+                    // Bounce from the scalp peaks where the comb folds under
+                    // the part. Fade along the fibres, including short stubble
+                    // at narrow temples where the face meets the cut.
+                    float fringe=smoothstep(.022,.056,i.local.y)*smoothstep(.008,.053,i.local.z);
+                    float thin=1-smoothstep(.006,.043+.084*patch,abs(t));
+                    rootBounce=fringe*textureFade*thin*(.14+.49*silver+.21*patch);
                     float rootLight=temples*border*textureFade*
                         smoothstep(-.018,.034,i.local.y)*(1-smoothstep(.063,.098,i.local.y))*
                         smoothstep(-.038,.017,i.local.z);
@@ -737,7 +745,7 @@ Shader "Showa/Passenger"
                     float contrast=.86*fibres+.38*clumps+.12*section+.34*fine+.23*loose;
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
-                    c=lerp(c,bounce,breaks);
+                    c=lerp(c,bounce,saturate(breaks+.45*rootBounce*(1-breaks)));
                     spread=(.081*bank+.059*tuft+.043*filament)*visible*textureFade;
                 }
                 float catchlight=0,faceGloss=.01,tearFilm=0;
@@ -813,6 +821,22 @@ Shader "Showa/Passenger"
                     }
                     map*=1-contact*float3(.65,.77,.84);
                     c=lerp(c,map*float3(1.072,1.042,1.004),opacity);
+                    if(close && p.y>.009 && p.z>.001)
+                    {
+                        // Fine roots continue onto the actual temple, including
+                        // the exposed side under a pair of glasses. The contact
+                        // field is measured against this passenger's haircut.
+                        float front=smoothstep(.027,.053,p.y);
+                        float side=smoothstep(.050,.072,abs(p.x))*smoothstep(.009,.026,p.y);
+                        float density=smoothstep(.32,.96,i.groom.x)*max(side,front)*textureFade;
+                        float azimuth=atan2(p.x*1.28,p.z+.008);
+                        float path=azimuth-.16*i.groom.y*i.groom.x+.009*sin(24*azimuth-255*p.y);
+                        float locks=Fibre(93*path+.04*sin(530*p.y));
+                        float hairs=Thread(867*path-37*p.y)*.46+Thread(1302*path+29*p.y)*.54;
+                        float strands=smoothstep(-.49,.94,hairs+.57*locks);
+                        float3 pigment=lerp(float3(.019,.012,.009),float3(.27,.244,.221),i.groom.z);
+                        c=lerp(c,pigment,density*(.23+.45*strands));
+                    }
                     if(close && p.z>.053 && abs(eye.x)<.018 && abs(eye.y)<.01)
                     {
                         // Keep the original pupil and iris colour. Vary its
@@ -1127,8 +1151,14 @@ Shader "Showa/Passenger"
                         // A continuous tangent carries the same highlight
                         // across adjacent facets. Use the actual comb as
                         // it turns over the crown and at the parting.
-                        float3 tangent=SafeNormalize(along-n*dot(along,n));
+                        // Prefer the centred, per-lock direction on the main
+                        // cut. Extra flyaways retain their own UV derivative.
+                        float3 flow=TransformObjectToWorldDir(i.groom,false);
+                        float3 derivative=SafeNormalize(along-n*dot(along,n));
+                        float3 tangent=SafeNormalize(flow-n*dot(flow,n));
                         float3 axis=TransformObjectToWorldDir(float3(0,1,0));
+                        derivative*=dot(derivative,axis)<0?-1:1;
+                        tangent=lerp(derivative,tangent,smoothstep(.04,.62,dot(flow,flow)));
                         float3 upright=axis-n*dot(axis,n);
                         upright*=dot(upright,tangent)<0?-1:1;
                         float3 strand=SafeNormalize(tangent+.8*upright);
@@ -1149,7 +1179,8 @@ Shader "Showa/Passenger"
                     float edge=(1-smoothstep(.032,.114,abs(i.comb.y)))*smoothstep(.050,.084,i.local.z);
                     col+=light*(.066+.176*c)*sheen*lerp(.2,1,combWeight)*(1-breaks);
                     float pale=edge*textureFade*smoothstep(.042,.21,c.g);
-                    occlusion=lerp(occlusion,1,.6*pale);
+                    occlusion=lerp(occlusion,1,max(.6*pale,rootBounce));
+                    col+=rootBounce*_SkinRed*float3(.081,.043,.021);
                     col+=c*(light*(.18*edge*textureFade)+float3(.21,.186,.16)*pale);
                 }
                 if(skin)

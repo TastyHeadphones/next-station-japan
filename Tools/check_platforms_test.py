@@ -257,13 +257,13 @@ class OnwardReport(unittest.TestCase):
             log, images, output = root / "player.log", root / "images", root / "output"
             images.mkdir()
             keys = [f"{code}-{phase}" for code in "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()
-                    for phase in ("stamp", "platform", "preview", "example", "transfer3", "transfer4", "transfer1", "keyboard", "book")]
+                    for phase in ("stamp", "platform", "guide", "preview", "example", "transfer3", "transfer4", "transfer1", "keyboard", "book")]
             keys += [f"Case{index}-{step}" for index in range(4) for step in range(3)]
             for key in keys:
                 (images / (key + ".png")).touch()
             rows = [f"[WindowTest] Carriage {key}" for key in keys] + ["[WindowTest] PASS-DemoOnward 0.10.5"]
             log.write_text("\n".join(rows))
-            for key in ("ko-preview", "ja-example", "ja-transfer3", "fr-transfer4", "zh-Hans-transfer1", "de-keyboard"):
+            for key in ("en-guide", "ko-preview", "ja-example", "ja-transfer3", "fr-transfer4", "zh-Hans-transfer1", "de-keyboard"):
                 with self.subTest(key=key):
                     path = images / (key + ".png")
                     path.unlink()
@@ -284,7 +284,7 @@ class OnwardReport(unittest.TestCase):
             report = json.loads((output / "report.json").read_text())
             self.assertEqual(report["edition"], "demo")
             self.assertEqual(list(report["sha256"]), keys)
-            self.assertEqual(len(report["sha256"]), 102)
+            self.assertEqual(len(report["sha256"]), 112)
             self.assertFalse(report["audio"])
 
     def test_virtual_input_is_limited_to_the_isolated_mac_probe(self):

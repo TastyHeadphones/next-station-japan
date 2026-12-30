@@ -381,6 +381,48 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void CloseCutsFollowTheirOwnCombAndCarryContactOntoTheTemples()
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            var stream=typeof(Geometry).GetField("groom",flags);
+            for(int cut=0;cut<12;cut++)
+            {
+                var distant=new Head();
+                build.Invoke(null,new object[]{distant,cut%6,true,cut>=6,true});
+                Assert.IsNull(stream.GetValue(distant));
+                var head=new Head();
+                build.Invoke(null,new object[]{head,cut%6,true,cut>=6,false});
+                var data=(Vector3[])stream.GetValue(head);
+                var p=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+                var c=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(head);
+                int start=c.FindIndex(q=>q.a==40);
+                Assert.AreEqual(p.Count,data.Length);
+                int contacts=0;
+                for(int i=0;i<start;i++)
+                {
+                    if(c[i].a!=43)continue;
+                    Assert.That(data[i].x,Is.InRange(0f,1f));
+                    Assert.That(data[i].y,Is.InRange(-1.001f,1.001f));
+                    Assert.AreEqual(cut%6==3?1:0,data[i].z);
+                    if(p[i].y>.03f && p[i].z>.02f && data[i].x>.25f)contacts++;
+                }
+                Assert.Greater(contacts,3,$"Missing roots on cut {cut}");
+                const int width=104;
+                for(int r=1;r<=11;r++)
+                {
+                    int seam=start+r*width+width/2;
+                    Assert.AreEqual(data[seam],data[start+12*width+r]);
+                    for(int j=start+r*width;j<start+(r+1)*width;j++)
+                    {
+                        var turn=p[r==11?j:j+width]-p[r==1?j:j-width];
+                        Assert.Greater(Vector3.Dot(turn.normalized,data[j]),.999f);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void CrownSoftensASectionAcrossTheWrapWithoutMovingTheHairline()
         {
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;

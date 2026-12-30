@@ -58,6 +58,98 @@ namespace Shiosai.Tests
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
 
+        [TestCase("removed")]
+        [TestCase("recovery")]
+        public void QueuedMessagesCannotChangeARetiredRideBeforeMirrorDisconnects(string reason)
+        {
+            // Dispatch real serialized messages through the registered client
+            // handlers, without opening a socket or asking Steam for a name.
+            Assert.IsFalse(NetworkClient.active || NetworkServer.active);
+            if(Writer<Introduction>.write==null || Reader<Introduction>.read==null)
+                typeof(Introduction).Assembly.GetType("Mirror.GeneratedNetworkCode",true)
+                    .GetMethod("InitReadWriters").Invoke(null,null);
+            // Edit Mode runs on the main thread. Restore Mirror's static
+            // registrations even when a packet or an assertion fails.
+            var handlers=(Dictionary<ushort,NetworkMessageDelegate>)typeof(NetworkClient)
+                .GetField("handlers",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
+            var originals=new Dictionary<ushort,NetworkMessageDelegate>(handlers);
+            var lookup=new Dictionary<ushort,System.Type>(NetworkMessages.Lookup);
+            var root=new GameObject("Retired ride");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            var client=root.AddComponent<RideSession>();
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            FieldInfo Field(string key)=>typeof(Journey).GetField(key,flags);
+            void Set(string key,object value)=>Field(key).SetValue(game,value);
+            void Deliver<T>(T message) where T:struct,NetworkMessage
+            {
+                var writer=new NetworkWriter();
+                writer.Write(message);
+                var reader=new NetworkReader(writer.ToArraySegment());
+                handlers[NetworkMessageId<T>.Id](guest,reader,Channels.Reliable);
+                Assert.AreEqual(0,reader.Remaining);
+            }
+            try
+            {
+                handlers.Clear();
+                client.Game=game;
+                Set("net",client);
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                client.OnStartClient();
+                typeof(RideSession).GetProperty("Admitted").SetValue(client,true);
+                Set("directory",room);
+                Set("joinedOnce",true);
+                Set("online",true);
+                var flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                flow.Enter(Stage.Online,0);
+                var chat=(Queue<string>)Field("lines").GetValue(game);
+                var schedule=new Schedule{version=RideScope.Current.Protocol,time=20,weather=1};
+                Deliver(schedule);
+                Deliver(new Introduction{id=2,user=12});
+                Deliver(new ChatLine{id=2,text="Earlier"});
+                Assert.AreEqual(1,game.Weather);
+                Assert.AreEqual(1,game.PeerCount);
+                Assert.AreEqual(1,chat.Count);
+
+                if(reason=="removed")
+                {
+                    Deliver(new RemovedNotice());
+                    Assert.IsTrue(game.Online,"Transport teardown waits for the next update");
+                    Assert.AreEqual(true,Field("pendingRemoval").GetValue(game));
+                }
+                else
+                {
+                    // BeginRecovery also runs synchronously on a failed host
+                    // promotion while the local Mirror client is still alive.
+                    game.Disconnected();
+                    Assert.IsTrue(game.Recovering);
+                }
+                Assert.IsTrue(client.Admitted,"The Welcome latch still belongs to this socket");
+                schedule.weather=3;
+                Deliver(schedule);
+                Deliver(new Introduction{id=3,user=13});
+                Deliver(new ChatLine{id=3,text="Late"});
+                Assert.AreEqual(1,game.Weather,"A queued schedule must not change the solo trip");
+                Assert.AreEqual(reason=="removed"?1:0,game.PeerCount);
+                Assert.AreEqual(reason=="removed"?1:0,chat.Count);
+                client.OnClientDisconnect();
+                Assert.IsFalse(client.Admitted);
+                Assert.Zero(game.PeerCount);
+                Assert.Zero(chat.Count);
+                Assert.AreEqual(reason=="recovery"?1:0,flow.Retries);
+            }
+            finally
+            {
+                handlers.Clear();
+                foreach(var entry in originals)handlers.Add(entry.Key,entry.Value);
+                NetworkMessages.Lookup.Clear();
+                foreach(var entry in lookup)NetworkMessages.Lookup.Add(entry.Key,entry.Value);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("re-elected",true)]
         [TestCase("owner changed",false)]
         [TestCase("guest",false)]

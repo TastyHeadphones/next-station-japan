@@ -6,6 +6,17 @@ The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) rai
 
 The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. In 0.6.8 both layouts hide the first train’s countdown on the walk, including on the opposite edge at Chiyoda. The later wait on track 5 is part of the trip. Keep the build with the study plan and mark the HUD separately for each rider. Keep earlier results separate. Check whether riders understand the difference between the gold route distance and the green distance to their companion without being told.
 
+## Reading the arrival guide
+
+Use build 0.10.25 and the offline demo. Keep this separate from a spontaneous replay or price study. Do not introduce the guide until the unprompted observation is complete and locked. Collect only anonymous counts from consenting testers.
+
+1. On a fresh journal, let the rider finish ticket 01 at Tokyo. Once the stamp receipt disappears, give a minute of free play. Record whether they discover the arrival guide without help. Keep all finishers in this denominator. If a participant wants to stop, end the test.
+2. For a separate task, ask “Can you find the example that changes at Tokyo and return to this platform?” Allow 45 seconds from the platform. Do not name a control or suggest the ticket number. Record first input, first expanded ticket, whether the rider found 13 and whether they returned to the original platform. Record a prompted result separately. Distinguish an early exit from a failed attempt or an unobserved result.
+3. Ask what they expect to be able to play before buying, which items transfer and whether it works on another computer. The Tokyo walking change belongs to the full game. The local guest stamp copy requires the same computer and login. Postcards and journey totals do not copy.
+4. Only after recording the answer, check the controls. **RB → down three times → A** selects the third route. **A** from the unselected guide first focuses Shinjuku. **Y** from the list always opens 11. **B** twice closes the ticket then returns to the platform. Keyboard users can use **P → 3 → Esc → Esc**. Mouse users can select the Tokyo row. Check that the same ticket and stamps remain.
+
+Use the [ten-language captures](Tress/index.html) under **Tickets** to reproduce issues after the trial. Record first use of Y in place of A and any attempt to start the illustrated route. A repeated misunderstanding warrants another design pass. Report counts and denominators by input device. Finishing this task does not establish willingness to pay.
+
 ## Second boarding in the solo pilot
 
 Start a new five-rider solo pilot for 0.10.19 in [Finding Hibiya](../Tools/Wayfinding.html). Before the task, ask separately “If you choose to keep playing, may I observe for up to 20 extra minutes? You can stop at any time.” Declining leaves the original study available. End the first task at the Hibiya stamp. Leave five minutes of free choice without mentioning controls, signs, the journal or another trip. Watch the first L / R3 restart or independent ticket boarding. Do not prompt anyone to retry.

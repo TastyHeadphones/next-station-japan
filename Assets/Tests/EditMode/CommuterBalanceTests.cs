@@ -295,6 +295,77 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
+        public void AlightersPlantInsideThenOnThePlatformWithoutSteppingInTheGap(string code)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var exit=typeof(Commuter).GetMethod("PoseAlighting",flags);
+            var plane=typeof(OtemachiTraffic.Exchange).GetMethod("Vinyl",flags);
+            var chest=hips.Find("Jacket");
+            var head=chest.Find("Head");
+            foreach(int direction in new[]{1,-1})
+            for(int lane=0;lane<4;lane++)
+            {
+                var route=new OtemachiTraffic.Exchange(line,direction,lane);
+                int seed=44+lane+(direction>0?0:4);
+                person.Dress(0x475466,seed%6);
+                var origin=route.At(route.AlightAt,126,0);
+                var outward=Quaternion.Euler(0,origin.Yaw,0)*Vector3.forward;
+                float down=0,lean=0,loaded=0;
+                var last=new Vector3[2];
+                var crossed=new bool[2];
+                int car=-1,platform=-1;
+                // Measure the rendered heel and toe through takeoff, both
+                // crossings and the handover to the ordinary stride.
+                for(int frame=0;frame<200;frame++)
+                {
+                    double t=route.AlightAt+frame/120d;
+                    var state=route.At(t,126,0);
+                    float y=.0135f*(float)plane.Invoke(route,new object[]{state.Site});
+                    var point=state.Site-origin.Site+Vector3.up*y;
+                    exit.Invoke(person,new object[]{point,state.Yaw,t,seed,route,state});
+                    bool support=false;
+                    for(int leg=0;leg<2;leg++)
+                    {
+                        var heel=Sole(leg,-.077f);
+                        var toe=Sole(leg,.215f);
+                        var sole=Sole(leg,0);
+                        if(frame>0 && Vector3.Distance(last[leg],sole)>.055f)
+                            Assert.Fail($"Jump on {code} lane {lane} leg {leg} at {state.Along:F3}");
+                        last[leg]=sole;
+                        float d=Vector3.Dot(sole,outward);
+                        if(d is >.73f and <.96f)
+                        {
+                            crossed[leg]=true;
+                            Assert.Greater(sole.y,.023f);
+                        }
+                        float back=Vector3.Dot(heel,outward),front=Vector3.Dot(toe,outward);
+                        if(back is >.73f and <.96f)Assert.Greater(heel.y,.003f);
+                        if(front is >.73f and <.96f)Assert.Greater(toe.y,.003f);
+                        float ground=front<.73f?.0135f:0;
+                        float clearance=Mathf.Min(heel.y,toe.y)-ground;
+                        if(clearance<-.0003f)Assert.Fail("Sole below floor");
+                        if(clearance>.0003f)continue;
+                        if(front>=.73f && back<=.96f)Assert.Fail("Shoe landed in the gap");
+                        support=true;
+                        if(front<.73f && d>.36f)car=leg;
+                        if(back>.96f && platform<0)platform=leg;
+                    }
+                    if(!support)Assert.Fail($"Lost both feet on {code} lane {lane} at {state.Along:F3}");
+                    if(state.Along is >.36f and <.42f)down=-head.forward.y;
+                    if(state.Along is >.84f and <.87f){lean=-chest.forward.y;loaded=hips.localPosition.y;}
+                    if(state.Along>=1.245f)break;
+                }
+                Assert.IsTrue(crossed[0] && crossed[1]);
+                Assert.GreaterOrEqual(car,0);
+                Assert.AreEqual(1-car,platform);
+                Assert.Greater(down,-head.forward.y+.05f);
+                Assert.Greater(lean,-chest.forward.y+.026f);
+                Assert.Less(loaded,hips.localPosition.y-.009f);
+            }
+        }
+
         [Test]
         public void RollingAShoeOutwardPivotsAtTheHeelThenAtTheToe()
         {
@@ -338,12 +409,15 @@ namespace Shiosai.Tests
             foreach(int direction in new[]{1,-1})
             {
                 var route=new OtemachiTraffic.Exchange(line,direction,1);
-                float gaze=0,lean=0,after=0,relaxed=0;
+                float gaze=0,lean=0,after=0,relaxed=0,shuffle=0,cross=0;
                 for(int i=0;i<500;i++)
                 {
                     double t=126+route.BoardAt+i/90d;
                     var state=route.At(t,126,0);
                     board.Invoke(person,new object[]{Vector3.zero,state.Yaw,t,33,route,state});
+                    float swing=Mathf.Abs((chest.GetChild(1).localRotation*Vector3.down).z);
+                    if(state.BoardStep is >2 and <2.8f)shuffle=Mathf.Max(shuffle,swing);
+                    if(state.BoardStep is >5 and <6.6f)cross=Mathf.Max(cross,swing);
                     if(state.BoardStep is >4.8f and <5.1f)gaze=-head.forward.y;
                     if(state.BoardStep is >6.12f and <6.24f)lean=-chest.forward.y;
                     if(state.BoardStep<7.1f)continue;
@@ -353,6 +427,8 @@ namespace Shiosai.Tests
                 }
                 Assert.That(gaze,Is.GreaterThan(after+.063f));
                 Assert.That(lean,Is.GreaterThan(relaxed+.029f));
+                Assert.Less(shuffle,.26f);
+                Assert.Greater(cross,shuffle+.084f);
             }
         }
 

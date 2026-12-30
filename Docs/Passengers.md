@@ -1,4 +1,22 @@
-# Passengers at Ōtemachi · 0.10.24
+# Passengers at Ōtemachi · 0.10.25
+
+## Stepping off the train
+
+Open [the comparison](Tress/index.html) locally. **Portraits** starts with passenger 10. Drag the divider over the parting on the silver cut. Try passengers 01, 05 and 09 for a dark fringe, glasses and a low side part. All twelve fictional adults have front, three-quarter and profile views. **Earlier** uses the previous Mac capture. The background crowd can differ. These are in-game meshes in staged poses on the Tōzai platform.
+
+The [1980 Ogikubo album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes [glasses beside the temple](https://www.kyokai-dori.com/photograph/02.jpg) and [a side view in a shop](https://www.kyokai-dori.com/photograph/10.jpg). I used them to judge how hair meets skin around a parting and how the ends sit around the frames. These are street references elsewhere in Tokyo. The passengers retain original faces and clothes. No one in the photos was reproduced.
+
+The inner edge of the cut now fits the width and curvature of each forehead. The short ends sit above the skin. Light follows the averaged direction through adjoining sections of hair, including the join at the back, and the shadow on the skin follows the passenger’s own hairline. Only close heads use the extra vertex data. The [two independent readers](Commercial.md#independent-reviews-for-01025) could still identify hard fringe edges and flat ears. The remaining issues also include rigid collars and a faceted jaw at some angles. Keep the marketing claim to a historical interpretation.
+
+### Comparing movement at the door
+
+* [Alighting](Tress/Exit.mp4) shows the passenger in yellow stepping off. One shoe supports the body on the raised floor. The passenger looks down before transferring weight, then lifts the gaze on the platform. The deepest downward angle of the **head** in the close sample increased from 4.36° to 10.95°.
+* [Footwork](Tress/Sill.mp4) shows the same action at 60 samples per second, played back at 30. The close sample begins at the start of the step. Both sole centres stayed above the gap. Their smallest sampled height over it was 52.9 mm before and 51.6 mm now. The changes target which foot bears the load and when it lands. The separate rig tests also check the heel and toe through the exit and the transition into normal walking in both directions on all four lines.
+* [Boarding](Tress/Board.mp4) shows a rider in green. The range of the right hand along the body’s forward axis fell from 53.45 to 27.65 cm in frames 11–40, then from 57.37 to 53.10 cm in frames 41–70 as the stride opens up.
+
+The recordings isolate a single crowd member in a test scene. Both sides run the same 0.10.25 models, with 0.10.24 crowd and boarding code substituted on the left. All 300 pairs agree on camera pose, path origin, speed and distance at recorded precision. The change applies to station crowds. The player and network companions use their own movements. It does not change train timing or introduce a new pose in the network protocol.
+
+On the development Mac, `Builds/TressTest/Review.html` adds the original 1080p views of each face, seated posture and hands. **Clips** shows the crowds, boarding, bench sequences and a simulated companion at the doorway. The frame samples and measurements are under `Study` and `Verification/Movement.json`.
 
 ## Keeping pace
 

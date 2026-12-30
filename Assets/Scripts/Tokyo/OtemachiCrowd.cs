@@ -223,11 +223,11 @@ namespace Shiosai
                     person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser,state.Span);
                 else if(state.Pivot!=0)
                     person.PoseTurn(point,yaw,clock,id,state.Pivot,state.Look);
-                else if(door!=null && state.CadenceSpeed>0 && !state.Alighting)
-                    person.PoseBoarding(point,yaw,clock,id,door,state);
-                else if(state.CadenceSpeed>0)
-                    person.PoseAlong(point,yaw,clock,id,state.Along,state.CadenceSpeed,
-                        state.Speed/state.CadenceSpeed,state.Look);
+                else if(door!=null && state.CadenceSpeed>0)
+                {
+                    if(state.Alighting)person.PoseAlighting(point,yaw,clock,id,door,state);
+                    else person.PoseBoarding(point,yaw,clock,id,door,state);
+                }
                 else
                     person.PoseAt(point,yaw,false,state.Speed>0 && state.Ground!=OtemachiTraffic.Surface.Belt,clock,id,state.Speed);
                 if(person.Carrying)person.CarryCase(cases[k]);

@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.24
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.25
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -31,9 +31,12 @@ Countdowns use real seconds. You can take the next train on this ticket.
 Compare the offline demo and the full game
 
 On the arrival platform after a stamp, press P or the right shoulder
-button (RB) to see what the full game includes. Press P or Y to see
-ticket 11. Use Esc or B to go back one step at a time. You can return
-to the same platform and keep exploring without starting another trip.
+button (RB) to see what the full game includes. Use the D-pad to choose
+a station, then press A to open its ticket. With no station selected,
+the first A highlights Shinjuku. You can also press 1–4 or click a row.
+P or Y opens ticket 11 directly. Esc or B closes the ticket. Press it
+again to return to the same platform. Previewing a ticket never starts
+a new journey or changes your stamps.
 
 For the whole guide, open Transfer tickets with K after your first stamp.
 Choose Full game preview or press P. Finish any active transfer or

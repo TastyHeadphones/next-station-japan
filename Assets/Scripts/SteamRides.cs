@@ -58,6 +58,10 @@ namespace Shiosai
         double invitationUntil,checkOwnerAt;
         bool attempt=>room.Pending;
         public bool Online=>online;
+        // Removal and local host publication failure retire the ride before
+        // Mirror finishes delivering the current batch and closes the socket.
+        internal bool AcceptingRideMessages=>online && room.State==Stage.Online &&
+            !pendingRemoval && !leaving && !SteamAccountLost;
         public bool RecoveringSession=>joinedOnce;
         string profilePrefix="";
         string Profile(string key)=>profilePrefix+RideScope.Current.ProfileKey(key);

@@ -249,9 +249,14 @@ namespace Shiosai
             Center(key,x,y,size,size,size*.59f,key=="Y"?Charcoal:Paper);
         }
 
+        // B/Esc goes back one layer. Only the platform leaflet itself
+        // returns directly to the ride. Its larger label needs a full tab.
+        public static (string key,int width) PreviewBackTarget(bool arrival,bool overlay)=>
+            overlay?("journeyPreviewBack",326):arrival?("pairReturn",326):("back",228);
+
         bool PreviewBack(float x,float y,bool overlay)
         {
-            float w=overlay?326:228;
+            var (key,w)=PreviewBackTarget(ArrivalPreview,overlay);
             Rect target=R(x,y,w,56);
             Box(x,y,w,56,target.Contains(MenuPointer)?0x365256:0x243837,1,4);
             if(Journey11Pad)PreviewFace("B",x+12,y+10,36);
@@ -260,7 +265,7 @@ namespace Shiosai
                 Box(x+10,y+12,44,32,Charcoal,1,4);
                 Center("Esc",x+10,y+12,44,32,16,Brass);
             }
-            Write(L(overlay?"journeyPreviewBack":"back"),x+65,y,w-78,56,20,Linen,true);
+            Write(L(key),x+65,y,w-78,56,20,Linen,true);
             if(!MenuButton(target,GUIContent.none,GUIStyle.none))return false;
             Back();
             return true;
@@ -310,7 +315,7 @@ namespace Shiosai
             if(Journey11Details)
             {
                 if(enlargedRow>=0){Journey11Enlarged(x,y);return;}
-                Write(L("journeyDetails"),x+24,y+6,670,59,30,ink,true);
+                Write(L("journeyDetails"),x+24,y+6,ArrivalPreview?382:670,59,30,ink,true);
                 if(!ArrivalPreview)Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
                 Journey11Guide(x,y);
                 return;
@@ -586,17 +591,34 @@ namespace Shiosai
             Box(u-1,v-4,2,8,Linen);
         }
 
-        void EnlargeLabel(float x,float y,bool hover,string keys)
+        // Opening a fresh leaflet leaves the rows unselected. Show the
+        // navigation key alone until an A press would actually open a print.
+        bool ArrivalLegend(float x,float y,out bool hover)
         {
             const int ink=0x293536;
-            Box(x+710,y+15,242,40,hover?Rust:ink,1,4);
-            if(Journey11Pad)Center("↑ ↓",x+715,y+15,65,40,23,Brass);
-            else
+            Rect first=R(x+664,y+13,288,44);
+            hover=first.Contains(MenuPointer);
+            if(MenuButton(first,GUIContent.none,GUIStyle.none) && !Journey11Pad){ArrivalExample(1);return true;}
+            if(!Journey11Pad)
             {
-                Box(x+717,y+21,59,28,Brass,1,3);
-                Center(keys,x+717,y+21,59,28,18,ink);
+                Box(x+664,y+13,288,44,hover?Rust:ink,1,4);
+                Box(x+671,y+20,57,30,Brass,1,3);
+                Center("1–4",x+671,y+20,57,30,19,ink);
+                Center(L("pairView"),x+736,y+13,208,44,20,Linen);
+                return false;
             }
-            Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
+            bool selected=Journey11Focus>0;
+            float nav=x+(selected?424:774);
+            Box(nav,y+13,178,44,0xe5d8ba,1,5);
+            Center("↑ ↓",nav+4,y+13,58,44,23,ink);
+            Center(L("place"),nav+62,y+13,109,44,20,ink);
+            if(!selected)return false;
+            Box(x+614,y+13,338,44,ink,1,5);
+            PreviewFace("A",x+621,y+18,34);
+            Center(L("pairView"),x+661,y+13,200,44,20,Linen);
+            Box(x+869,y+20,76,30,Brass,1,3);
+            Center("No. "+Serial(TransferExample(Journey11Focus).number),x+869,y+20,76,30,18,ink);
+            return false;
         }
 
         void Journey11Transfers(float x,float y)
@@ -619,7 +641,21 @@ namespace Shiosai
             if(Event.current.type!=EventType.Repaint)return;
             const int ink=0x293536, muted=0x454034, rule=0xd9c9a8;
             Write(L("journeyTransfers"),x+24,y+6,670,59,30,ink,true);
-            EnlargeLabel(x,y,overEnlarge,"1–5");
+            if(Journey11Pad)
+            {
+                Box(x+708,y+15,50,40,0xe5d8ba,1,4);
+                Center("↑ ↓",x+708,y+15,50,40,21,ink);
+                Box(x+764,y+15,188,40,ink,1,4);
+                PreviewFace("A",x+769,y+19,32);
+                Center(L("journeyEnlarge"),x+804,y+15,144,40,19,Linen);
+            }
+            else
+            {
+                Box(x+710,y+15,242,40,overEnlarge?Rust:ink,1,4);
+                Box(x+717,y+21,59,28,Brass,1,3);
+                Center("1–5",x+717,y+21,59,28,18,ink);
+                Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
+            }
             // Printed sides use underlined type, distinct from face buttons.
             Center(L("tickets"),x+993,y+2,246,33,19,muted);
             Center("A",x+1060,y+32,40,30,19,Journey11Alternate?muted:ink);
@@ -789,10 +825,7 @@ namespace Shiosai
             bool overEnlarge=false;
             if(leaflet)
             {
-                var enlarge=R(x+710,y+15,242,40);
-                overEnlarge=enlarge.Contains(MenuPointer);
-                if(MenuButton(enlarge,GUIContent.none,GUIStyle.none)){ArrivalExample(1);return;}
-                EnlargeLabel(x,y,overEnlarge,"1–4");
+                if(ArrivalLegend(x,y,out overEnlarge))return;
                 Heading(355,"journeyTransfers");
                 Write(L("journeyWalk"),x+47,y+395,894,34,20,ink);
             }
@@ -836,15 +869,15 @@ namespace Shiosai
             }
 
             if(PreviewBack(x,y+696,!ArrivalPreview) || !ArrivalPreview)return;
-            Rect example=R(x+246,y+696,1014,56);
-            Box(x+246,y+696,1014,56,example.Contains(MenuPointer)?Paper:Linen,1,4);
-            if(Journey11Pad)PreviewFace("Y",x+260,y+706,36);
+            Rect example=R(x+344,y+696,916,56);
+            Box(x+344,y+696,916,56,example.Contains(MenuPointer)?Paper:Linen,1,4);
+            if(Journey11Pad)PreviewFace("Y",x+358,y+706,36);
             else
             {
-                Box(x+260,y+706,36,36,Charcoal,1,4);
-                Center("P",x+260,y+706,36,36,18,Linen);
+                Box(x+358,y+706,36,36,Charcoal,1,4);
+                Center("P",x+358,y+706,36,36,18,Linen);
             }
-            Write(L("journeyExample"),x+311,y+696,422,56,20,Charcoal,true);
+            Write(L("journeyExample"),x+409,y+696,332,56,20,Charcoal,true);
             var route=TransferExample(Journey11ExampleRow);
             Box(x+753,y+706,3,36,rule);
             Center(Name(route.origin)+"   →   "+Name(route.hub)+"   →   "+Name(route.destination),

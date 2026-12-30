@@ -23,6 +23,17 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 
 These are hypothetical orders under the example costs and mix. The scenario CSV reports `matchOrders` against the entered volume at $9.99, even if you select another price. Multiply that volume by the $9.99 contribution per order, divide by the alternative’s contribution, then round up once. Zero volume or a nonpositive margin leaves no useful comparison. Matching the 10,000-order example still leaves about $68,532 uncovered. Validate both demand and cost recovery before committing to a higher price.
 
+## Organic growth and a holdout
+
+Open the [offline worksheet](Tress/Demand.html). Keep it with Demand.css and Demand.js. It starts empty and has no network requests, tracking or storage. **Load example** fills in fictional values. **Clear** removes them. Copy only aggregate results into the publisher’s private records before closing.
+
+* Before paying for reach, record the main game's opening and closing wishlist balances over 30 days. Record any festival or discount. Count net change after removals. This gives context for the [independent proposals](Commercial.md#independent-reviews-for-01025). It does not identify who came from the demo.
+* Only if separately approved and measurable, assign eligible audiences to promotion or holdout in advance. Match dates, language, markets and offer. Exclude the holdout from promotion and count everyone assigned, including people who did not see an ad. Require a consistent source for each group's opening and closing balances. Do not mix ad clicks with assigned counts or assume that a public Steam total provides cohort balances. Without comparable groups, leave the campaign effect unknown.
+* Scale the holdout net change by the ratio of group sizes. Subtract this from the promoted group’s net change. Charge all new costs against that difference. Cost per additional wishlist is undefined for zero or negative lift. A shrinking holdout can make avoided losses look like new demand. The worksheet caps new additions at positive observed growth and asks how many would remain at launch.
+* Leave the proposed spend on hold until the estimate survives a lower purchase rate, loss of wishlists before launch and a fresh comparison. The worksheet has no estimate of sampling error, spillover or seasonality. A positive result cannot justify a paid launch by itself.
+
+**Illustrative sensitivity.** A group of 40,000 gains 5,000 while a holdout of 20,000 gains 500. Subtracting the scaled 1,000 leaves 4,000 incremental net additions. A $1,000 campaign therefore meets the proposed $0.25 ceiling exactly. With 80% still on the list at launch and 7.5% of those purchasing, the model gives 240 gross orders. After campaign cost the $9.99 scenario loses $122.36 and the $12.99 scenario gains $167.72, before production costs. The scenario uses hypothetical rates. Measured buyer behaviour is still unknown. Check the same assumptions in the [launch model](#launch-wishlists).
+
 ## Launch wishlists
 
 Use **Demand check** in [Base game](../Tools/Revenue.html#launchAudience) before funding more promotion. The 0.10.22 reviews proposed different tests. agy suggested 3,000 organic additions in 30 days and a 20% demo-to-wishlist rate. Claude suggested testing a 50,000-wishlist goal against purchase economics. These are proposals. Keep the [ten-week study](../Tools/Playtest.html) separate.

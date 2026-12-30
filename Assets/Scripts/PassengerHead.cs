@@ -7,6 +7,10 @@ namespace Shiosai
     // millimetres until the end so even a small eyelid has a stable cross product.
     public partial class Geometry
     {
+        // Only the twelve shared close heads use this stream. Skin vertices
+        // hold root proximity and pigment, hair vertices the comb direction.
+        internal Vector3[] groom;
+
         // Bake an opposite grip once in wrist space. Reflect only the
         // hand and its cuff, keeping the lettering, face and suit intact.
         internal void MirrorPalm()
@@ -107,7 +111,11 @@ namespace Shiosai
                 var p=positions[i];
                 var surface=new Vector3(p.x*1.38f,Mathf.Max(-15,p.y-34),p.z+8).normalized;
                 var n=normals[i].normalized;
-                if(Vector3.Dot(n,surface)>-.28f)normals[i]=Vector3.Lerp(n,surface,.75f);
+                // A ribbon that curls back into a part can expose its back
+                // face. A reversed normal made successive edges alternate
+                // between black and bright as they crossed the forehead.
+                if(Vector3.Dot(n,surface)<0)n=-n;
+                normals[i]=Vector3.Lerp(n,surface,.73f);
             }
         }
 
@@ -167,6 +175,7 @@ namespace Shiosai
             head.Hair();
             var lens=Lenses(head.style,local);
             var panes=lens.x>0?head.Frames(period,lens):null;
+            if(!far)head.Comb();
             g.PassengerFinish(head.first);
             return panes;
         }
@@ -509,6 +518,39 @@ namespace Shiosai
             (141,-99, 9,-.08f,-.12f,1.4f, 5), (150,-54, 8, .33f, .57f,2.2f,12)
         };
 
+        int cap,columns,courses,ends;
+
+        // Intersect a horizontal ray from the centre of the head with the
+        // same two profile rings that form the forehead at this height.
+        // This keeps the lower return of each part buried in the scalp.
+        float Scalp(float x,float y,float z)
+        {
+            int rows=far?FarSections.Length:Sections.Length;
+            int half=(far?FarFractions:Fractions).Length-1;
+            int stride=half*2+8;
+            float Height(int r)=>Sections[far?FarSections[r]:r].y;
+            int row=1;
+            while(row+1<rows && Height(row)<y)row++;
+            float t=Mathf.InverseLerp(Height(row-1),Height(row),y);
+            int mid=first+(row-1)*stride+half,side=x<0?-1:1;
+            Vector2 At(int n)
+            {
+                int i=mid+side*n;
+                var p=Vector3.Lerp(g.PassengerLocal(i),g.PassengerLocal(i+stride),t);
+                return new Vector2(p.x*side,p.z+8);
+            }
+            var ray=new Vector2(Mathf.Abs(x),z).normalized;
+            var a=At(0);
+            for(int n=1;n<=half;n++)
+            {
+                var b=At(n);
+                float u=a.y*ray.x-a.x*ray.y,v=b.y*ray.x-b.x*ray.y;
+                if(v<=0)return Vector2.Dot(ray,Vector2.Lerp(a,b,u/Mathf.Max(.0001f,u-v)));
+                a=b;
+            }
+            return a.magnitude;
+        }
+
         void Hair()
         {
             int count=far?36:104,rows=far?6:11;
@@ -518,6 +560,7 @@ namespace Shiosai
             bool cropped=cut is 2 or 9;
             int start=g.PassengerStart;
             float phase=cut*2.39f;
+            cap=start;columns=count;courses=rows;
             for(int row=0;row<=rows;row++)
             {
                 float t=Mathf.Max(0,(row-1)/(float)rows);
@@ -709,8 +752,32 @@ namespace Shiosai
                     // lifting the hidden edge by six millimetres can expose
                     // the dark closing fan through a slit above the brow.
                     float tuck=row==0?front*Falloff((y-85)/47):0;
-                    int id=Point((x-14*shape.comb*t)*(1-.095f*tuck),
-                        y+(row==0?6-5*tuck:0),z*(1-.124f*tuck)-8,tint,Strand);
+                    x=(x-14*shape.comb*t)*(1-.095f*tuck);
+                    z*=1-.124f*tuck;
+                    if(row==0)
+                    {
+                        y+=6-5*tuck;
+                        float contact=Mathf.SmoothStep(0,1,(z-3)/26)*Mathf.SmoothStep(0,1,(y-14)/17);
+                        if(contact>0)
+                        {
+                            float r=Mathf.Sqrt(x*x+z*z);
+                            float inset=Mathf.Min(1,(Scalp(x,y,z)-2.4f)/Mathf.Max(1,r));
+                            float pull=Mathf.Lerp(1,inset,contact);
+                            x*=pull;z*=pull;
+                        }
+                    }
+                    else if(row==1 && !longCut && y>17 && z>8)
+                    {
+                        // At a receding temple the exposed rim can dip under
+                        // the face. Lift it just enough to keep the short
+                        // tapered ends on the surface of the forehead.
+                        float r=Mathf.Sqrt(x*x+z*z);
+                        float seat=Scalp(x,y,z)+.85f+.44f*wave;
+                        float amount=Falloff((c-.59f)/.48f)*Mathf.SmoothStep(0,1,(y-17)/15);
+                        float taper=1+Mathf.Clamp(seat-r,0,6)*amount/Mathf.Max(1,r);
+                        x*=taper;z*=taper;
+                    }
+                    int id=Point(x,y,z-8,tint,Strand);
                     g.PassengerUV(id,new(i<count/2?a+Mathf.PI:a-Mathf.PI,row==0?.052f:t));
                 }
                 if(row>0 && far)Join(start+(row-1)*count,count);
@@ -731,9 +798,10 @@ namespace Shiosai
                     else Quad(a,b,b+count,a+count);
                 }
             }
-            ShadeHairline(start,count);
+            if(far)ShadeHairline(start,count);
             int inside=Point(0,-40,-20,Mix(hair,0x130e10,.5f),Strand);
             int top=Point(-14*shape.comb,shape.crest,-8,hair,Strand);
+            ends=g.PassengerStart;
             for(int i=0;i<count;i++)
             {
                 int j=(i+1)%count;
@@ -984,6 +1052,37 @@ namespace Shiosai
             }
         }
 
+        // Follow a lock through adjacent courses. A centred derivative is
+        // shared by the triangles on each side and by the duplicated seam.
+        // Preserve the separate direction of each small ribbon at the lip.
+        void Comb()
+        {
+            g.groom=new Vector3[g.PassengerStart];
+            int wrap=cap+columns*(courses+1);
+            for(int i=0;i<columns;i++)
+            {
+                Vector3 Position(int row)=>g.PassengerLocal(cap+row*columns+i);
+                for(int row=1;row<=courses;row++)
+                {
+                    var d=Position(Mathf.Min(courses,row+1))-Position(Mathf.Max(1,row-1));
+                    g.groom[cap+row*columns+i]=d.normalized;
+                }
+                int pair=ends+17*i;
+                for(int col=0;col<4;col++)
+                for(int row=0;row<4;row++)
+                {
+                    int j=pair+row*4+col;
+                    var a=g.PassengerLocal(row==0?j:j-4);
+                    var b=g.PassengerLocal(row==3?pair+16:j+4);
+                    g.groom[j]=(b-a).normalized;
+                }
+                g.groom[pair+16]=g.groom[cap+5*columns+i];
+            }
+            for(int row=1;row<=courses;row++)
+                g.groom[wrap+row]=g.groom[cap+row*columns+columns/2];
+            ShadeHairline(cap,columns);
+        }
+
         // Bake soft contact from the outer hairline onto each face and
         // ear. Sample the neighbouring segments of the actual cut once
         // when building each shared mesh, including the coarse model.
@@ -994,15 +1093,23 @@ namespace Shiosai
                 var p=g.PassengerLocal(i);
                 float a=Mathf.Atan2(p.x*1.33f/width,p.z+8);
                 int nearest=Mathf.RoundToInt(a*count/Tau)+count;
-                float d2=24*24;
+                float d2=24*24,lean=0;
                 for(int j=nearest-3;j<nearest+3;j++)
                 {
                     var b=g.PassengerLocal(start+count+j%count);
                     var edge=g.PassengerLocal(start+count+(j+1)%count)-b;
                     float t=Mathf.Clamp01(Vector3.Dot(p-b,edge)/Mathf.Max(.001f,edge.sqrMagnitude));
-                    d2=Mathf.Min(d2,(p-b-edge*t).sqrMagnitude);
+                    float dist=(p-b-edge*t).sqrMagnitude;
+                    if(dist>=d2)continue;
+                    d2=dist;
+                    if(!far)
+                    {
+                        var dir=g.groom[start+count+j%count];
+                        lean=dir.x*Mathf.Cos(a)-dir.z*Mathf.Sin(a);
+                    }
                 }
                 if(d2<24*24)g.PassengerShade(i,Falloff(Mathf.Sqrt(d2)/24));
+                if(!far)g.groom[i]=new Vector3(1-Mathf.Sqrt(d2)/24,lean,style==3?1:0);
             }
         }
 

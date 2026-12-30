@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.24 · Publisher checklist
+# Next Station Japan 0.10.25 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,13 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#keeping-pace). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#stepping-off-the-train). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01024) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01025) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
+
+For 0.10.25 open [the silent comparison](Tress/index.html) locally. **Footwork** compares both shoes at the door and **Tickets** shows the arrival guide. On the development Mac, use `Builds/TressTest/Review.html` for original frames and five longer clips. Run `Start-silent.command` in `Builds/TressTest` or `Builds/TressDemo`. See the [test results](#local-build-01025), [short demo task](Wayfinding.md#reading-the-arrival-guide) and [campaign assumptions](PriceDecision.md#organic-growth-and-a-holdout).
 
 For 0.10.24 open [Keeping pace](Pace/index.html) locally. **Tickets** shows the demo guide in ten languages. On the development Mac, open `Builds/PaceTest/Review.html` for the complete clips and five views of each of the twelve passengers. Run `Start-silent.command` from `Builds/PaceTest` or `Builds/PaceDemo`. See [test results](#local-build-01024) and [pricing reviews](Commercial.md#independent-reviews-for-01024).
 
@@ -92,14 +94,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PaceTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PaceDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/TressTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/TressDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.10.24 [silent comparisons](Pace/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01024) | `Builds/PaceTest/Study/`, `Builds/PaceTest/DoorWalk/`, `Builds/PaceTest/StoreKit/` and `Builds/PaceTest/Reviews/` |
-| 0.10.24 desktop tests and Steam rehearsal | `Builds/PaceTest/Verification/`, `Builds/PaceDemo/Verification/` and `Builds/PaceRehearsal/Preview.json` |
+| 0.10.25 [silent comparisons](Tress/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01025) | `Builds/TressTest/Study/`, `Builds/TressTest/DoorWalk/`, `Builds/TressTest/StoreKit/` and `Builds/TressTest/Reviews/` |
+| 0.10.25 desktop tests and Steam rehearsal | `Builds/TressTest/Verification/`, `Builds/TressDemo/Verification/` and `Builds/TressRehearsal/Preview.json` |
 | 0.10.16 [store materials](StorePage.md#boarding-artwork-for-01016) and [reviews](Commercial.md#independent-reviews-for-01016) | `Builds/PassageTest/StoreKit/` and `Builds/PassageTest/Reviews/` |
 | 0.10.16 tests and packaging | `Builds/PassageTest/Verification/`, `Builds/PassageDemo/Verification/` and `Builds/PassageRehearsal/Preview.json` |
 | 0.10.14 [passengers](Passengers.md#on-the-platform-at-ōtemachi) and seven silent recordings | `Builds/PlatformFacesTest/Review.html` |
@@ -211,7 +213,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PaceTest/WindowsQA/` or `Builds/PaceDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/TressTest/WindowsQA/` or `Builds/TressDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -266,6 +268,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.25
+
+* Unity 6000.7.0f1 passed 1,424 Edit Mode and 94 Play Mode cases. The tool suites passed 355 Python and 67 Node tests. Five additional [campaign calculation tests](Tress/Demand.test.cjs) passed. Thirteen existing offline tools and the campaign worksheet passed browser exercises at 1,280, 860, 375 and 320 pixels.
+* Concurrent Unity sessions reported a performance XML read error. All 1,424 Edit Mode cases passed again in isolation without that error. See `Builds/TressTest/Verification/Serial.xml`. The passenger shader still warns about a possible negative base in the glasses outline calculation. Current frames use positive lens dimensions and absolute coordinates. Check the rims on Windows hardware.
+* Both [comparison viewers](Passengers.md#stepping-off-the-train) passed at widths of 1,366, 860, 375 and 320 pixels. All 36 portrait pairs loaded. The three staged train door clips have 300 paired frames. The five silent 1080p films decoded through all 2,130 frames. The scripted 5,244-step walk connected all four lines over 768.59 m.
+* In the demo, 112 receipt, guide and walker views plus 75 ticket album views passed. Test the [controller guide](Wayfinding.md#reading-the-arrival-guide) separately with new riders and real hardware. The [independent reviews](Commercial.md#independent-reviews-for-01025) used still images and hypothetical economics.
+* The local multiplayer lab completed both journeys and recovered after losing the host in both worlds. Tokyo and Shiosai each admitted 16 local players, refused a seventeenth and admitted that same guest when a player left. Tests for [late messages](Voice.md#messages-after-removal-or-recovery) exercised the registered message handlers. Steam identities, relay behaviour, cross-platform joins and real-world latency remain unverified.
+* Both Mac archives passed signature integrity checks and silent Metal startup. Windows archive contents passed inspection. The review tool rejected these checks as evidence of a [native Windows playthrough](WindowsQA.md). Both editions passed the [upgrade, rollback and reinstall checks](InstallRehearsal.md) with 0.10.24 on both file sets.
+* Six Steam builds and three local previews used synthetic IDs. Verification passed for rehearsals and the production check rejected them. No upload or Steam license test took place.
 
 ### Local build 0.10.24
 

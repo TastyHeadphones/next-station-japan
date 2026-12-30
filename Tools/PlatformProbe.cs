@@ -378,8 +378,12 @@ namespace Shiosai
                         bool browsedBefore=browsedCompletion;
                         CheckReturn(code,selectedBefore,browsedBefore);
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder);
+                        CheckPreview(code,selectedBefore,true);
+                        if(Journey11Focus!=0)throw new InvalidOperationException("Preselected a route on entry in "+code);
+                        yield return Capture(code+"-guide");
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.South);
                         CheckPreview(code,selectedBefore,true);
+                        if(Journey11Focus!=1)throw new InvalidOperationException("First A did not focus Shinjuku in "+code);
                         yield return Capture(code+"-preview");
                         CheckPreview(code,selectedBefore,true);
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.North);
