@@ -50,6 +50,8 @@ def inspect_walk(stream):
     distance = longest = max_turn = count = 0
     arrival = opening = boarding = closing = closed = departure = None
     observed = {"guide": [], "paper": []}
+    clear = entering = None
+    boarding_step = boarding_turn = boarding_path = 0.0
     flags = ("board", "hud", "used", "guide", "paper", "doorInView")
     if rows.fieldnames != "frame clock eyeX eyeY eyeZ yaw pitch zone trainZ open board hud used travel speed guide paper doorInView".split():
         raise RuntimeError("Unexpected walk trace columns")
@@ -74,20 +76,32 @@ def inspect_walk(stream):
             step = math.dist((x, y, z), (a, b, c))
             turn = math.hypot(yaw-h, pitch-p)
             if i == BOARD:
-                # The Board action moves the player to the aisle and turns them
-                # towards the centre of the car. This is the only allowed snap.
                 if (boarding is None or d != 1 or door != 1 or abs(h-91.59) > .2 or not 47 < c-first[3] < 49
-                        or math.dist((a, b, c), (-2.91, 1.609, -23/3)) > .02
-                        or math.dist((x, y, z), (-.28, 1.609, -23/3)) > .02
-                        or abs(yaw-180) > .01 or abs(pitch-2) > .01):
-                    raise RuntimeError("Unexpected boarding pose or closed door")
-                platform_distance, boarding_step, boarding_turn = distance, step, yaw-h
-            else:
-                if (step > .105 or math.hypot(x-a, z-c) > .088 or turn > 1.1 or
-                        (z-c if i < BOARD else c-z) < -.001):
-                    raise RuntimeError(f"Camera discontinuity at {i}")
-                longest, max_turn = max(longest, step), max(max_turn, turn)
-                distance += step
+                        or math.dist((a, b, c), (-2.91, 1.609, -23/3)) > .02):
+                    raise RuntimeError("Unexpected boarding start or closed door")
+                platform_distance = distance
+            if i >= BOARD and clear is None:
+                if (step > .091 or math.hypot(x-a, z-c) > .088 or turn > 3.85 or yaw < h-.01
+                        or x < a-.0001 or abs(z+23/3) > .02 or abs(y-1.609) > .018 or door != 1
+                        or not -2.92 <= x <= -.279 or not 91 < yaw < 181 or not 0 < pitch < 2.1):
+                    raise RuntimeError(f"Discontinuous doorway crossing at {i}")
+                boarding_path += step
+                boarding_step, boarding_turn = max(boarding_step, step), max(boarding_turn, turn)
+                if entering is None and x >= -1.42:
+                    entering = i
+                if row["zone"] == "saloon":
+                    clear = i
+                    if (not 34 <= clear-BOARD <= 37 or entering is None or not BOARD+16 <= entering <= BOARD+21
+                            or abs(x+.28) > .002 or abs(yaw-180) > .01 or abs(pitch-2) > .01
+                            or not 2.62 < boarding_path < 2.65):
+                        raise RuntimeError("Incorrect path through the door")
+                elif row["zone"] != "door" or i > BOARD+37:
+                    raise RuntimeError(f"Did not complete the doorway step at {i}")
+            elif (step > .105 or math.hypot(x-a, z-c) > .088 or turn > 1.1 or
+                    (z-c if i < BOARD else c-z) < -.001):
+                raise RuntimeError(f"Camera discontinuity at {i}")
+            longest, max_turn = max(longest, step), max(max_turn, turn)
+            distance += step
             if not 0 <= t-train <= .85 or abs(door-d) > .033 or (door < d if i < BOARD else door > d):
                 raise RuntimeError(f"Train or door discontinuity at {i}")
         prev = x, y, z, yaw, pitch, train, door
@@ -99,13 +113,13 @@ def inspect_walk(stream):
             opening = i
         if row["board"] == "1" and boarding is None:
             boarding = i
-        if (row["used"] != str(int(i == BOARD)) or (row["zone"] == "saloon") != (i >= BOARD)
+        if (row["used"] != str(int(i == BOARD)) or (row["zone"] in ("door", "saloon")) != (i >= BOARD)
                 or row["hud"] != str(int(28*FPS <= i < 33*FPS or i >= 74*FPS))
                 or row["board"] != str(int(door > .97 and i < BOARD))
                 or train < 0 or not 0 <= door <= 1 or (door > 0 and (train or travel))
                 or travel < 0 or speed < 0 or (i < BOARD and travel)):
             raise RuntimeError(f"Incorrect arrival, boarding or HUD state at {i}")
-        if i >= BOARD:
+        if clear is not None:
             if arrival is None or abs(y-1.609) > .02 or abs(x) > .32 or not -17.02 <= z <= -7.64:
                 raise RuntimeError(f"Left the aisle at {i}")
             for reader in observed:
@@ -133,23 +147,25 @@ def inspect_walk(stream):
             if dt < -.05 and (travel or speed):
                 raise RuntimeError(f"Early departure at {i}")
         count += 1
-    if (count != FRAMES or [name for name, _ in transitions] != ["hall", "stair", "platform", "saloon"]
-            or None in (arrival, opening, boarding, closing, closed, departure)
+    if (count != FRAMES or [name for name, _ in transitions] != ["hall", "stair", "platform", "door", "saloon"]
+            or None in (arrival, opening, boarding, entering, clear, closing, closed, departure)
             or not transitions[2][1] < arrival < opening < boarding < 29*FPS
             or abs(arrival-26*FPS) > 1 or abs(closing-66.2*FPS) > 3 or abs(closed-67.8*FPS) > 3
             or abs(departure-69*FPS) > 3 or door != 0 or travel < 19 or speed < 5
-            or not 49 < platform_distance < 51 or not 9 < distance-platform_distance < 10):
+            or not 49 < platform_distance < 51 or not 9 < distance-platform_distance-boarding_path < 10):
         raise RuntimeError("Incomplete Ōtemachi boarding or departure sequence")
     for key, start, stop in (("guide", 35, 43), ("paper", 43, 50)):
         if sum(start*FPS <= i < stop*FPS for i in observed[key]) < FPS:
             raise RuntimeError(f"Missing close view of {key}")
     return {"zoneFirstFrame": dict(transitions), "arrivalFrame": arrival, "doorOpeningFrame": opening,
             "boardPromptAvailableFrame": boarding, "hudFrame": 28*FPS, "boardingFrame": BOARD,
-            "boardingStepMetres": round(boarding_step, 3), "boardingYawChangeDegrees": round(boarding_turn, 3),
+            "sillFrame": entering, "aisleFrame": clear, "boardingMetres": round(boarding_path, 3),
+            "platformAndStairsMetres": round(platform_distance, 3),
+            "maxBoardingStepMetres": round(boarding_step, 5), "maxBoardingTurnDegrees": round(boarding_turn, 4),
             "readerFrames": {k: len(v) for k, v in observed.items()},
             "doorClosingFrame": closing, "doorClosedFrame": closed, "departureFrame": departure,
             "endTrainMetres": travel, "endSpeedMps": speed,
-            "distance3DMetres": round(distance, 3), "aisleMetres": round(distance-platform_distance, 3),
+            "distance3DMetres": round(distance, 3), "aisleMetres": round(distance-platform_distance-boarding_path, 3),
             "maxStepMetres": round(longest, 5), "maxTurnDegrees": round(max_turn, 4),
             "elapsedGameSecondsFirstToLast": round(sec-first[1], 6)}
 
@@ -193,8 +209,8 @@ def publish(folder, log, encoder, output):
     report = {"version": match[1], "frames": FRAMES, "fps": FPS, "seconds": FRAMES/FPS,
               "resolution": "1280 × 720", "audio": False, "renderer": "Metal", "quality": "Ultra",
               "method": "Ōtemachi gates, Tōzai boarding and departure. Staged before recording, scripted "
-                        "walk and a single native boarding action. Its position and yaw change are measured "
-                        "separately from walking. Game HUD at 28–33 and 74–79 seconds. Consecutive screen "
+                        "walk and a single native boarding action. Camera position and turn are checked "
+                        "on every frame including the door. Game HUD at 28–33 and 74–79 seconds. Consecutive screen "
                         "captures at normal game speed. No hardware performance measurement.",
               "walk": walk, "sourceBytes": total, "sequenceSha256": sequence.hexdigest(),
               "traceSha256": hashlib.sha256(trace.read_bytes()).hexdigest(),

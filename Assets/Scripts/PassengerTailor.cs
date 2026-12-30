@@ -140,7 +140,14 @@ namespace Shiosai
                         }
                         float hem=Mathf.Clamp01((81-y)/156);
                         y+=hem*(9*x*x+Mathf.Max(z,0)*34*Mathf.Pow(1-Mathf.Abs(x),6));
-                        dye*=1-.29f*Mathf.Pow(Mathf.Abs(x),6)*Mathf.Clamp01(1-Mathf.Abs(y-329)/149);
+                        // Keep depth across the shoulder blade and around
+                        // the armhole. A pure ellipse narrows to a point at
+                        // the moving sleeve and leaves a deep notch there.
+                        float shoulder=Mathf.SmoothStep(0,1,(y-351)/76)*
+                            Mathf.SmoothStep(1,0,(y-453)/39);
+                        float edge=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-.69f)/.26f);
+                        z*=1+.29f*edge*shoulder;
+                        dye*=1-.22f*Mathf.Pow(Mathf.Abs(x),6)*Mathf.Clamp01(1-Mathf.Abs(y-325)/125);
                     }
                     if(form==Form.Collar || form==Form.Scarf)
                     {
@@ -160,12 +167,13 @@ namespace Shiosai
                     {
                         // Bias folds towards the inside of the elbow and
                         // break the cylindrical highlight down the upper arm.
-                        float gather=Mathf.Clamp01(1-Mathf.Abs(y+197)/85);
-                        float fold=gather*Mathf.Sin(.077f*y+2*x+3*z);
-                        y+=fold*3.5f;
-                        z+=.06f*fold;
-                        x*=1+.02f*Mathf.Cos(4*a+y*.016f);
-                        dye*=.98f+.055f*fold;
+                        float gather=Mathf.Clamp01(1-Mathf.Abs(y+205)/86);
+                        float inner=Mathf.SmoothStep(.24f,1,(z+1)*.5f);
+                        float fold=gather*inner*Mathf.Sin(.077f*y+2*x+3*z);
+                        y+=fold*2.8f;
+                        z+=.049f*fold;
+                        x*=1+.014f*Mathf.Cos(4*a+y*.016f)*Mathf.Clamp01(-y/92);
+                        dye*=1+.049f*fold;
                     }
                     if(form==Form.Crease)
                     {
@@ -248,16 +256,18 @@ namespace Shiosai
 
         static void Sleeve(Geometry g,int style)
         {
-            // A rounded sleeve head nests in the armhole. Pitch the folds in
-            // opposite directions where the elbow compresses the wool.
+            // The fixed shoulder carries the slope of the coat. Keep the
+            // revolving sleeve head below it during the walking swing. Its
+            // outward edge meets the roll just above the shoulder pivot.
             int f=style is 1 or 4?-4:style==2?3:0;
-            Cut(g,White,Wool,18,Form.Sleeve,
-                new(52,14,28),new(46,27,48),new(34,41+f,66),new(11,51+f,75),
-                new(-24,57+f,73),new(-58,56+f,70),new(-118,53+f,65,-2,0,-6),new(-157,54+f,63,-2,0,-14),
-                new(-172,59+f,65,-3,0,-11),new(-181,56+f,62,-4,0,-8),
-                new(-204,54+f,61,-4,0,4),new(-214,59+f,64,-2,0,7),
-                new(-222,58+f,63,-1,0,6),new(-230,52+f,56,0,0,5),
-                new(-242,56+f,61),new(-265,54+f,55),new(-284,45,45),new(-298,23,25));
+            Cut(g,White,Wool,20,Form.Sleeve,
+                new(31,10,14),new(28,21,26),new(21,32+f,39),new(10,42+f,55),
+                new(-5,49+f,63),new(-28,54+f,68),new(-63,54+f,67),
+                new(-112,52+f,64,-2,0,-5),new(-151,52+f,62,-3,0,-10),
+                new(-172,55+f,64,-3,0,-9),new(-183,52+f,61,-4,0,-6),
+                new(-204,51+f,60,-4,0,4),new(-214,54+f,63,-2,0,7),
+                new(-222,54+f,62,-1,0,6),new(-232,51+f,57,0,0,5),
+                new(-244,53+f,59),new(-265,52+f,55),new(-284,43,43),new(-298,22,24));
         }
 
         static void Trousers(Geometry g,int dye,int style)
@@ -329,10 +339,13 @@ namespace Shiosai
         {
             bool scarf=style is 1 or 4;
             int waist=scarf?156:style==2?183:171;
-            int pad=scarf?-3:style is 0 or 2?5:0;
+            int pad=scarf?-4:style is 0 or 2?4:0;
+            // A continuous roll over the joint, then a hollow under the
+            // arm. Leave room for the upper arm to swing and turn upwards.
             Section[] coat={
-                new(526,69,76),new(511,119,94),new(495,163+pad,103),new(481,196+pad,111),
-                new(462,216+pad,118),new(419,211+pad,125,3),new(378,198+pad,135,7),
+                new(526,69,76),new(511,119,94),new(495,162+pad,103),new(481,193+pad,110),
+                new(467,219+pad,116,1),new(452,230+pad,119,3),new(439,235+pad,121,4),
+                new(423,236+pad,123,4),new(398,222+pad,130,6),new(378,202+pad,135,7),
                 new(349,196,139,9),new(313,189,139,9),new(269,182,134,8),
                 new(210,waist+4,124,4),new(165,waist,120,1),
                 new(143,waist+3,123,0,0,6),new(131,waist+6,126,1,0,8),
@@ -340,7 +353,7 @@ namespace Shiosai
                 new(37,191,144),new(-33,199,153),new(-65,201,155),
                 new(-76,201,156),new(-79,194,151),new(-80,35,31)
             };
-            Cut(g,White,Wool,26,Form.Coat,coat);
+            Cut(g,White,Wool,32,Form.Coat,coat);
             Cut(g,skin,Cabin,18,Form.Plain,new(629,48,48,19),new(580,49,51,10),
                 new(539,53,56,5),new(508,59,60),new(474,67,69));
 
@@ -491,9 +504,10 @@ namespace Shiosai
             }
 
             // Front overlap and rear centre seam follow the waist and hips.
-            for(int i=11;i<coat.Length-2;i++)
+            for(int i=0;i<coat.Length-2;i++)
             {
                 var a=coat[i];var b=coat[i+1];
+                if(a.h>165)continue;
                 float seam=style==3?42:17;
                 Panel(1,0xc4c1bc,Wool,2,1,new(a.h,seam,seam+3,4),new(b.h,seam,seam+3,4));
                 float bottom=b.h<0?7:2;
@@ -513,8 +527,8 @@ namespace Shiosai
         static void Arm(Geometry g,int s,int skin,int style,bool gripping=false)
         {
             Cut(g,White,Wool,18,Form.Plain,
-                new(53,20,21),new(26,52,51),new(-6,56,61),new(-25,56,63,1,0,9),
-                new(-36,53,60,1,0,8),new(-50,56,64,1,0,4),new(-69,54,61,0,0,-4),
+                new(45,17,21),new(24,44,47),new(-6,52,57),new(-25,53,60,1,0,7),
+                new(-36,52,59,1,0,7),new(-50,54,62,1,0,4),new(-69,53,60,0,0,-4),
                 new(-112,53,59),new(-174,48,54),new(-199,48,53,0,0,3),
                 new(-224,50,55),new(-235,50,55),new(-239,48,52),new(-241,38,39));
             int shirt=Shirt(style);

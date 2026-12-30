@@ -28,13 +28,20 @@ def sample(**changes):
                +56*ease(21, 27)+24*ease(26, 33))
         pitch = 4 + 17*ease(2, 6)-19*ease(8, 12)+3*ease(18, 24)-4*ease(26, 33)
         train, door = .475*max(0, 26-s)**2, ease(26.7, 28.3)-ease(66.2, 67.8)
-        if s >= 32:
+        if 32 <= s < 33.2:
+            zone = "door"
+            f = (s-32)/1.2
+            ratio = 3.6*f*f if f < 1/6 else (1-3.6*(1-f)**2 if f > 5/6 else 1.2*f-.1)
+            yaw = 91.59+(180-91.59)*ease(32, 33.2)
+            pitch = 1.18+.82*ease(32, 33.2)
+            x = -2.91+2.63*ratio
+        elif s >= 33.2:
             zone = "saloon"
-            x = -.28+.28*ease(32, 33.5)+.25*ease(51, 56)
-            z = -23/3-4.89*ease(33, 40)-1.94*ease(41, 47)+(-17+23/3+6.83)*ease(47, 54)
-            yaw = (180-10*ease(32, 36)-28*ease(36, 41)+73*ease(41, 47)-25*ease(47, 51)
+            x = -.28+.28*ease(33.3, 34.8)+.25*ease(51, 56)
+            z = -23/3-4.89*ease(33.3, 40)-1.94*ease(41, 47)+(-17+23/3+6.83)*ease(47, 54)
+            yaw = (180-10*ease(33.3, 36)-28*ease(36, 41)+73*ease(41, 47)-25*ease(47, 51)
                    +75*ease(51, 57)+17*ease(57, 62)-16*ease(62, 66)+7*ease(66, 71)+25*ease(71, 80))
-            pitch = (2+20*ease(32, 40)+4*ease(40, 45)-16*ease(45, 51)
+            pitch = (2+20*ease(33.3, 40)+4*ease(40, 45)-16*ease(45, 51)
                      -9*ease(51, 58)-8*ease(58, 62)+11*ease(62, 66)-2*ease(66, 80))
         t = max(0, s-69)
         ramp = 17.5/.68
@@ -55,10 +62,10 @@ class UncutTest(unittest.TestCase):
     def test_continuous_take(self):
         stats = uncut.inspect_walk(sample())
         self.assertEqual(stats["arrivalFrame"], 780)
-        self.assertLess(stats["maxTurnDegrees"], 1)
-        self.assertLess(stats["maxStepMetres"], .07)
+        self.assertLess(stats["maxTurnDegrees"], 3.85)
+        self.assertLess(stats["maxStepMetres"], .091)
         self.assertGreater(stats["distance3DMetres"], 59)
-        self.assertEqual(stats["boardingStepMetres"], 2.63)
+        self.assertEqual(stats["boardingMetres"], 2.63)
         self.assertEqual(stats["departureFrame"], 2071)
         self.assertGreater(stats["endSpeedMps"], 5)
 
@@ -77,6 +84,13 @@ class UncutTest(unittest.TestCase):
             (7, 1000, "platform"), (4, 1370, -8), (9, 1900, .98), (17, 2002, 0),
             (13, 2005, .01), (14, 2010, .01), (9, 2120, .02), (13, 2330, 0), (14, 2330, 0)
         ]:
+            with self.subTest(field=field, frame=at), self.assertRaises(RuntimeError):
+                uncut.inspect_walk(sample(**{str(field): (at, value)}))
+
+    def test_doorway_is_not_exempt_from_continuity(self):
+        for field, at, value in [(2, 960, -.28), (5, 960, 180), (2, 973, -2.5),
+                                  (4, 978, -7.4), (7, 968, "saloon"), (7, 996, "platform"),
+                                  (9, 980, .85), (5, 978, 155), (3, 970, 1.9)]:
             with self.subTest(field=field, frame=at), self.assertRaises(RuntimeError):
                 uncut.inspect_walk(sample(**{str(field): (at, value)}))
 

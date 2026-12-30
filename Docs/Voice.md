@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.6 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.7 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -34,7 +34,7 @@ The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account c
 
 The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1, `Builds/VistaTest/Profile/report.json` for 0.8.3, `Builds/GazeTest/Profile/report.json` for 0.8.4 and `Builds/TailorTest/Profile/report.json` for 0.8.5.
 
-For 0.8.6, check `Builds/MitaTest/Profile/report.json` once generated and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-086`.
+The 0.8.6 comparison is in `Builds/MitaTest/Profile/report.json`. For 0.8.7, check `Builds/ThresholdTest/Profile/report.json` once generated and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-087`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -77,6 +77,18 @@ Use three entitled accounts with `-noaudio`. A hosts a ride with B. C hosts a se
 3. If all three responses report zero, expect **Ride unavailable or full**. A full destination should show **This ride is full**. If Steam stops responding, the check can time out. In each case B should still be travelling with A. If B chooses to leave A independently, C can send a fresh invitation for an ordinary solo admission.
 
 The [automated tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate missing counts and late replies. A question mark in the preview says nothing about the next response. Record the delayed-count case as unverified unless you see the sequence after acceptance.
+
+## Check invitation input in 0.8.7
+
+The controller can register a press before Steam delivers an invitation in the same frame. In **Travel together**, part of **Find public ride** occupies the same screen area as **Accept invitation**. The [input check](../Assets/Scripts/SteamLobbyPolicy.cs) requires the game to display the current offer before a press can accept or decline it. A change of room, sender, route, group switch warning or confirmation state requires a fresh display. Closing the card also clears pending input before the underlying controls can respond.
+
+Use two entitled accounts with `-noaudio`. Keep the receiving player outside a group for the first check and use the standard Playtest.
+
+1. Move the controller pointer over the lower half of **Find public ride**. Press **A** as the invitation appears. If the press preceded the first display of the card, the game must wait for a fresh choice. Confirm that a deliberate press on the displayed **Accept invitation** still starts the normal destination check.
+2. Hold the mouse button over the same area while the card appears. Release over **Accept invitation**. No acceptance should occur. Repeat during a [late sender update](#late-invitation-details-in-085) if Steam delivers one.
+3. Let an invitation expire while holding a click on **Accept invitation**. Releasing over the underlying menu must neither start a search nor host a ride. Repeat while already in a group and check that the player stays with the original passengers.
+
+The [Edit Mode tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) simulate the overlapping button areas with the game’s controller cursor, a held click, a replacement card and a missing repaint. They cannot establish live callback timing. Record the order of display and input only. Leave attempts with uncertain ordering unverified.
 
 ## Late invitation details in 0.8.5
 

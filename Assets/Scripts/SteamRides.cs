@@ -32,6 +32,7 @@ namespace Shiosai
         public ProgressSyncState JournalSync=>progress?.Journal??ProgressSyncState.Unavailable;
         readonly SteamLobbyFlow room=new();
         readonly SteamInvitePreview invitePreview=new();
+        readonly SteamInviteInput inviteInput=new();
         readonly SteamInviteCheck inviteCheck=new();
         readonly SteamInviteCheck listingCheck=new();
         readonly SteamPublicCount publicCount=new();
@@ -379,6 +380,7 @@ namespace Shiosai
 
         void DismissInvitation()
         {
+            inviteInput.Dismiss();
             invited=inviter=CSteamID.Nil;
             offeredWorld=null;
             invitePreview.Clear();

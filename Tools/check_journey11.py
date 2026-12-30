@@ -1,4 +1,4 @@
-"""Check the three localized photographs, transfers and details in an isolated, silent macOS demo."""
+"""Check localized previews and virtual gamepad controls in an isolated, silent macOS demo."""
 import argparse
 import hashlib
 import json
@@ -21,10 +21,14 @@ for lang in ("en", *TICKET_LANGUAGES):
     VIEWS.append((lang + "-Alternates", 4))
     VIEWS.append((lang + "-Details", 4))
     VIEWS.append((lang + "-Enlarged", 4))
+VIEWS.extend((("en-PadLocal", 1), ("en-PadTransfers", 4), ("en-PadEnlarged", 4)))
 
 
 def configure(work):
     window.configure(work)
+    # The copied HUD lets one virtual A press reach the normal cursor hit
+    # test in a background window without activating the user's desktop.
+    window.install_hud_trial(work)
     scripts = work / "Assets/Scripts"
     for name in ("CounterProbe", "PostcardProbe", "WindowProbe"):
         (scripts / (name + ".cs")).unlink()
@@ -64,7 +68,8 @@ def verify(work):
             "localized pages and details", "first photo and five-transfer guide details", "no active Steam session",
             "keyboard navigation and wraparound", "Back and Escape", "both sides of transfer guide",
             "ten localized walking cues per language", "ten enlarged routes by keyboard, Escape and pad Back",
-            "gamepad flip, details and return", "guide closed on exit", "unchanged trip and journal",
+            "virtual gamepad prompts, flip, details and return", "A via hidden-window menu cursor",
+            "enlarged LB/RB wraparound and keyboard handoff", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 
 

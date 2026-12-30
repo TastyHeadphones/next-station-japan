@@ -275,7 +275,7 @@ namespace Shiosai
                 Box(width-225,20+h,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
             }
             Center("•",width/2-13,height/2-15,26,31,15);
-            var act=t.Prompt;
+            var act=CrossingDoor?Action.None:t.Prompt;
             string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;
             if(act==Action.Sit && CanSitBeside)prompt=L("pairSit");
             if(act==Action.Board && OfferingWalk)prompt=L("paperSkip");

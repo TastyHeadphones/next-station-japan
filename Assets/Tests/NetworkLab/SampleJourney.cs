@@ -107,7 +107,8 @@ namespace Shiosai.NetworkLab
                 Mark("sample.doors");
             }
             else yield return Until(()=>Marked("sample.doors") && Trip.Boarding,"shared Tokyo opening",155);
-            Check(Trip.Use()==Action.Board,"board actual Marunouchi train");
+            Check(game.UseTokyoAction()==Action.Board,"board actual Marunouchi train");
+            yield return Until(()=>!game.CrossingDoor,"clear first doorway",6);
             Mark(role+".sample.service",Trip.RunStart.ToString("F3",Invariant));
             // Move to separate doors without seeking or moving the train clock.
             Trip.Yaw=0;
@@ -122,7 +123,8 @@ namespace Shiosai.NetworkLab
             yield return Observe("moving",TransferPhase.RideFirst,"東京");
             yield return Until(()=>Trip.Stop.Name=="大手町" && ticket.Phase==TransferPhase.LeaveFirst &&
                 Trip.Prompt==Action.Leave,"arrival at Otemachi",116);
-            Check(Trip.Use()==Action.Leave,"alight together");
+            Check(game.UseTokyoAction()==Action.Leave,"alight together");
+            yield return Until(()=>!game.CrossingDoor,"step onto Marunouchi platform",6);
             yield return Observe("change",TransferPhase.Walk,"大手町");
             // A nested coroutine can return control a frame after the check.
             // Sample and record the live cue together, before yielding again.

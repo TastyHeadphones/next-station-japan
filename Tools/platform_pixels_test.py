@@ -141,6 +141,30 @@ class PlatformPixelsTests(unittest.TestCase):
                     self.assertEqual(set(regions), {"hair", "collar", "sleeve"})
                     self.assertEqual(regions["sleeve"]["changed_fraction"], 1, key)
 
+    def test_shoulder_and_upper_sleeve_each_need_a_change_below_the_head(self):
+        before, after = self.carriage_pair()
+        for folder in (before, after):
+            report = folder / "report.json"
+            report.write_text(report.read_text().replace("doors=", "commuter="))
+        meta = json.loads(report.read_text())
+        for limit, unchanged in ((460, "shoulder"), (555, "sleeve"), (900, None)):
+            image = frame((20, 30, 35), ceiling=51, ceiling_rows=limit)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(image)
+                meta["sha256"][key] = hashlib.sha256(image).hexdigest()
+            report.write_text(json.dumps(meta))
+            if unchanged:
+                with self.assertRaisesRegex(RuntimeError, f"M0 {unchanged} unchanged"):
+                    compare_walkers(before, after, shoulders=True)
+                continue
+            views = compare_walkers(before, after, shoulders=True)["walkers"]
+            self.assertEqual(len(views), 8)
+            for view, regions in views.items():
+                self.assertEqual(set(regions), {"shoulder", "sleeve"})
+                self.assertLessEqual(regions["shoulder"]["rect_px"][3], regions["sleeve"]["rect_px"][1], view)
+                for region in regions.values():
+                    self.assertEqual(region["changed_fraction"], 1, view)
+
     def test_portrait_requires_lower_face_as_well_as_eyes_and_hair(self):
         before, after = self.carriage_pair()
         for folder in (before, after):

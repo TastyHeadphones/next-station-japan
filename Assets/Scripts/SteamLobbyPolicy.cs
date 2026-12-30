@@ -205,6 +205,39 @@ namespace Shiosai
         }
     }
 
+    // The gamepad samples A before Steam callbacks run. In the offline lobby
+    // the Browse and Accept buttons overlap. A mouse press can also span a
+    // new card, a late sender or a dismissal. Require a repaint before use.
+    public sealed class SteamInviteInput
+    {
+        (ulong lobby,ulong sender,bool? world,bool switching,bool checking) painted;
+        int lastFrame;
+        bool changed;
+
+        public void Dismiss()
+        {
+            if(painted.lobby!=0)changed=true;
+            painted=default;
+        }
+
+        public bool Observe(ulong lobby,ulong sender,bool? world,bool switching,bool checking,
+            int frame,bool repaint,bool held)
+        {
+            var current=lobby==0?default:(lobby,sender,world,switching,checking);
+            bool same=!changed && current==painted &&
+                (lobby==0 || lastFrame==frame || unchecked(lastFrame+1)==frame);
+            if(repaint)
+            {
+                // A press begun on another control cannot be rearmed by
+                // repainting its replacement while the button is held.
+                changed=held && !same;
+                painted=current;
+                lastFrame=frame;
+            }
+            return same;
+        }
+    }
+
     // Launch parameters do not authenticate a sender. A request in flight
     // must not replace the current screen, cancel a search or join a lobby.
     public sealed class SteamInvitePreview

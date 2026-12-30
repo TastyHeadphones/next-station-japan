@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.6 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.7 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.8.6 packages in `Builds/MitaDemo/Packages/` and `Builds/MitaTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.8.7 packages in `Builds/ThresholdDemo/Packages/` and `Builds/ThresholdTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -19,6 +19,28 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.7
+
+**Both reviewers would test $9.99 once and defer paid additions.** Neither recommended the archive subscription. Both questioned how much a buyer would gain beyond the four-line demo. Neither has sales or retention evidence. Keep the planned $12.99 comparison and hold publication pending a [player study](Wayfinding.md#solo-price-study).
+
+agy and Claude independently inspected the same 44 numbered stills. Each confirmed all were available. They received the same brief without the version key or each other’s review. The original files on this Mac are in `Builds/ThresholdTest/Reviews/`. Neither reviewer played the build or watched the film.
+
+| Scene | 0.8.6 → 0.8.7 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi commuter | 12 → 11 | Tie | Tie |
+| Chiyoda commuter | 13 → 14 | Tie | Tie |
+| Mita commuter | 15 → 16 | 16, less bulk at the shoulder | Tie |
+| Tōzai commuter | 18 → 17 | Tie | Tie |
+| Tōzai and Marunouchi windows | 27 → 22 and 28 → 21 | Tie | Tie |
+
+**Store footage.** agy chose image 23, the Mita platform. Claude preferred 33, inside the car. Both saw stiff joints and waxy faces. Most of the [measured clothing changes](Passengers.md#passing-commuters-in-087) did little to change their impression. Have players inspect a raised arm, a briefcase grip and adjacent commuters in motion.
+
+**The boarding sequence needs context.** agy suspected the camera crossed the wall in 43. Claude thought the three stills showed a cut and read the accelerated clock as a departure timer. The [six-second excerpt](Boarding.mp4) and [camera trace](TozaiWalk.md#cross-the-sill) show that the viewpoint stays centred in the opening. The near jamb passes on the right as the rider turns. The ×10 label applies to time of day. The boarding countdown runs in real seconds. Test how often players misread those clocks and whether the door frame blocks their view.
+
+**Controller and offer.** Both identified X, the third row, A, LB/RB and B for reaching ticket 12, browsing and returning. Both pointed out that the cursor can cover the small line about skipped stops. agy wanted a clearer selected row and preferred the overview in 40. Claude preferred the multilevel Shinjuku walk in 37. Both correctly counted zero and two marks selected and raised concerns about shared computer logins.
+
+**Pilot suggestions.** Each proposed 40 participants, half using a gamepad. agy suggested a minimum 80% unassisted comprehension and navigation rate plus 25% firm purchase intent at $9.99. Claude proposed a 70% completion minimum and a 25% click threshold at $9.99. These are proposed thresholds. Track intent, clicks and purchases separately. Do not count any of the reviews as demand.
 
 ### Independent reviews of 0.8.6
 

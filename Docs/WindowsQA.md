@@ -2,20 +2,20 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.8.6, look for the full and demo kits under `Builds/MitaTest/WindowsQA/` and `Builds/MitaDemo/WindowsQA/` after export. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+For 0.8.7, look for the full and demo kits under `Builds/ThresholdTest/WindowsQA/` and `Builds/ThresholdDemo/WindowsQA/` after export. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
-Earlier `Verification/WindowsPackage.json` reports are under `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
+Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
 ## Prepare the kit
 
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/MitaTest/Packages --kit Builds/WindowsQA-086 --report Builds/WindowsPackage-086.json
-python3 -B Tools/check_windows.py --packages Builds/MitaDemo/Packages --kit Builds/WindowsDemoQA-086 --report Builds/WindowsDemoPackage-086.json
+python3 -B Tools/check_windows.py --packages Builds/ThresholdTest/Packages --kit Builds/WindowsQA-087 --report Builds/WindowsPackage-087.json
+python3 -B Tools/check_windows.py --packages Builds/ThresholdDemo/Packages --kit Builds/WindowsDemoQA-087 --report Builds/WindowsDemoPackage-087.json
 ```
 
-The first command prepares the 0.8.6 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.8.7 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -55,11 +55,22 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 2. Turn the pages with the on-screen arrows, left and right arrow keys or controller shoulder buttons. The three photos follow the yellow local at Suidōbashi, the crossing from track 3 to 4 at Ochanomizu and the orange rapid to Kanda.
 3. Check page four, **Change trains on foot**. Side A shows 02 in both editions and 09, 11, 13 and 15 in the full game. Choose **Turn to side B**. Match 01, 10, 12, 14 and 16 to the same five stations. Check that only 01 on [side B](TransferReturn.png) is playable in the demo and the button now reads **Turn to side A**. Try reversing the guide with **F** and controller **X**. Check that turning to a photo and back resets the guide to side A. Wrap around in both directions.
 4. On side A, press the gold key **2** to enlarge [ticket 09](ShinjukuTicket.png). Look for the change from track 2 to 5 at Shinjuku. Press **Esc**, turn the guide over and press **3** to open [ticket 12](OchanomizuTicket.png). Check that the change at Ōchanomizu is from track 2 to 1. The two-digit number at the right identifies the ticket. It is independent of the shortcut at the left.
-5. Repeat with a mouse and controller. Point at the stamp and then the ticket number in the same row. The highlight should follow the entire row. Check that **A** replaces the magnifier under the gold number with the controller. Click or press **A** to enlarge the corresponding row. **Esc** or controller **B** must return to the same side. Check the first and last rows near the header and flip controls.
+5. With the mouse, point at the stamp and then the ticket number in the same row. The highlight should follow the entire row. Click to enlarge it. Test both edges of the first and last rows near the header and flip controls. **Esc** should return to the same side.
 6. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes those eight plus eight more, with 12 subway and 17 other rail services. The local stops at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid serves only the two endpoints on that stretch. Check that both editions include Shiosai. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 7. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare the 0.8.6 Mac views under `Builds/MitaTest/Cards/`, including `en-Transfers.png`, `en-Alternates.png`, `en-Enlarged.png` and `ja-Enlarged.png`. Use `Builds/TailorTest/Cards/` for 0.8.5 before the row key labels, `Builds/GazeTest/Cards/` for 0.8.4 and `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+### Repeat with a physical controller
+
+Use a controller that the game recognizes. Record the model, input mode and whether any external remapping is active. Test direct commands before moving the pointer.
+
+1. Open the first photograph with **P**. Connecting an idle controller should leave **Esc** and **D** visible. Tap **LB** once to reach side A. Check that **LB**, **RB**, **B** and **Y** appear and stay visible on release. The five gold keys should change to green **A** buttons above the magnifiers. Press **X** for side B.
+2. Move the pointer with either stick and fine-tune with the D-pad. Press **A** over row 3. Expect ticket **12**, flanked by **10** and **14**. Use **RB** to reach 14, 16 and then 01. Press **LB** to wrap back to 16. The guide must stay on side B. Check the ticket number and interchange against the arrows at every step.
+3. Press **←** to reach 14 and restore keyboard hints. Press **Esc** and check that gold **1–5** are back. Move the stick, then move the mouse. The active prompts should follow each change. Move a stick again and disconnect the controller. The keyboard prompts should return. Reconnect for the final check. None of these changes should start a journey.
+4. With the controller, open a row again. **B** returns to side B. **Y** opens details. Try both shoulder buttons while reading details. **B** should still return to side B. Go back once more and check the original selection and stamp count.
+
+Check legibility in each advertised language on Windows and record untested combinations. Compare the [three controller references](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/`. The Mac probe uses a virtual device. It cannot confirm Windows controller behavior.
+
+For 0.8.6, see `Builds/MitaTest/Cards/`, including `en-Transfers.png`, `en-Alternates.png`, `en-Enlarged.png` and `ja-Enlarged.png`. Use `Builds/TailorTest/Cards/` for 0.8.5 before the row key labels, `Builds/GazeTest/Cards/` for 0.8.4 and `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 
 ## Copy demo stamps by hand
 
@@ -76,7 +87,7 @@ Record the results separately from the timed runs. If the [review closes unexpec
 
 ## Inspect the hand straps in both editions
 
-After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare with the 0.8.6 references in `Builds/MitaTest/Straps/`. Use `Departure.jpg` and `Approach.jpg` from the same folder under `Builds/TailorTest` for 0.8.5, `Builds/GazeTest` for 0.8.4, `Builds/VistaTest` for 0.8.3, `Builds/LumenTest` for 0.8.2 and `Builds/GripTest` for 0.8.1. Check the renderer and quality in each `Straps/report.json`. Windows rendering needs its own check.
+After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare `Departure.jpg` and `Approach.jpg` under `Builds/ThresholdTest/Straps/` once captured. Earlier references use the same filenames under `Builds/MitaTest/Straps/` for 0.8.6, `Builds/TailorTest/Straps/` for 0.8.5, `Builds/GazeTest` for 0.8.4, `Builds/VistaTest` for 0.8.3, `Builds/LumenTest` for 0.8.2 and `Builds/GripTest` for 0.8.1. Check the renderer and quality in each `Straps/report.json`. Windows rendering needs its own check.
 
 In both editions, walk slowly toward and away from a stationary commuter on the Ōtemachi platform. Check the face, glasses and hair as you move out past eight metres and back within 6.5 metres. Pause between those distances and take a small step in each direction. The head should keep the same appearance without flickering between detail levels. Repeat beside a seated passenger in a carriage.
 
@@ -86,7 +97,7 @@ Repeat the 0.8.5 tailoring check. Watch the lower edge of a coat as a commuter w
 
 After the stamp checks, use the silent launcher and start **Ōtemachi on foot**. Open the [numbered guide](StationWalk/index.html) from a local checkout for reference. Take the stairs from Marunouchi track 1 up to B1, descend to Tōzai track 3 on B3, return up the same stairs and continue west to Chiyoda. Finish at the Mita island on B2. Record any blocked passage, sudden change in position or disagreement between the signs and map.
 
-Check the stairs and both edges of the Mita island. The 0.8.6 game uses a 9 m by 165 m island, down from 9.5 m by 170 m. Try approaching the platform end, moving around the columns and walking back toward a doorway. Compare the floor with reflections on High and Off. On the Tōzai platform, compare the [track 4 boarding sequence](TozaiWalk.md) separately. These checks change progress and must stay outside the timed rides.
+Check the stairs and both edges of the Mita island. The island has measured 9 m by 165 m in the game since 0.8.6, down from 9.5 m by 170 m. Try approaching the platform end, moving around the columns and walking back toward a doorway. Compare the floor with reflections on High and Off. On the Tōzai platform, compare the [track 4 boarding sequence](TozaiWalk.md) separately. These checks change progress and must stay outside the timed rides.
 
 ## Inspect outdoor platforms in the full game
 

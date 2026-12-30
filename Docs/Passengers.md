@@ -1,10 +1,33 @@
-# Passengers at Ōtemachi · 0.8.6
+# Passengers at Ōtemachi · 0.8.7
+
+## Passing commuters in 0.8.7
+
+On the development Mac, open `Builds/ThresholdTest/Review.html#platforms` and select **Passengers → Close-up**. In the blue jacket on Marunouchi (**M1**), follow a stripe from the collar towards the platform. The shoulder now curves farther over the arm. The dark groove that used to cut into the top of the sleeve starts lower down. On Mita (**I0**), look at the outline of the black jacket against the paving. The small second bump at the shoulder is gone in this pose.
+
+![A grey-haired commuter in a blue jacket passing the Marunouchi train at Ōtemachi](MarunouchiPassenger.png)
+
+The [jacket mesh](../Assets/Scripts/PassengerTailor.cs) extends over the rotating sleeve. The sleeve cap sits lower, and the folds narrow towards the inside of the elbow. The existing joints still drive the arm. On the tan jacket on Chiyoda (**C1**), a diagonal join remains visible where the two pieces meet. Check it while the arm swings and again when a passenger reaches for a strap [inside the train](Coachwork.md#passengers-through-the-glass-in-087). The cloth does not simulate stretching or collisions.
+
+### Compare both parts of the arm
+
+The eight pairs use matching commuter IDs and cameras on Metal at 1920 × 1080, Ultra, Busy crowds, a 50° field of view and a stopped simulation. Run the [comparison](../Tools/platform_pixels.py) from the project root to reproduce `Builds/ThresholdTest/Verification/Walkers.json`.
+
+```sh
+python3 -B Tools/platform_pixels.py --shoulders Builds/MitaTest/Riders Builds/ThresholdTest/Riders
+```
+
+| Fixed sample | Size in pixels | Lowest share changed | Highest share changed |
+| --- | ---: | ---: | ---: |
+| Shoulder | 96 × 72 | 17.5% · T1 | 66.3% · C0 |
+| Upper sleeve | 76 × 84 | 33.0% · I0 | 94.3% · C1 |
+
+The two rectangles follow the same arm without overlapping. A pixel counts when any RGB channel differs by at least two levels. The samples include nearby shadows and some background. A change to the face alone cannot pass the comparison.
+
+Seven [mesh tests](../Assets/Tests/EditMode/PassengerShoulderTests.cs) passed in the 0.8.7 Edit Mode run. They check the sleeve profile on both arms across six styles and five positions in the stride, then sample the elbow every 5 mm. Neither the stills nor the mesh tests can judge a full gesture in motion.
 
 ## Passing commuters in 0.8.6
 
 Open `Builds/MitaTest/Review.html#platforms` on the development Mac and select **Passengers → Close-up**. On Mita, look at the mouth of the woman with the red scarf and briefcase (**I0**). In 0.8.5, the colour of the lower lip extended down the chin. Move the divider across her face to see the shorter lip and the shadow beneath it. On Chiyoda (**C1**), follow the hairline from the part to the arm of the glasses. On Marunouchi (**M1**), compare the silver fringe against the red train.
-
-![A grey-haired commuter in a blue jacket passing the Marunouchi train at Ōtemachi](MarunouchiPassenger.png)
 
 The [0.8.5 reviews](Commercial.md#independent-reviews-of-085) called out waxy skin and stiff hair. The [face model](../Assets/Scripts/PassengerHead.cs) now keeps the image scale more even above and below the mouth. The lower lip projects less, and the corners have a slight tilt. The hair follows a less regular outline at the temples with thinner roots against the forehead. The [shader](../Assets/Resources/Showa/Passenger.shader) narrows the highlights on the cheeks, retains small highlights on the nose and lip and lets shadowed skin keep more of its original colour.
 

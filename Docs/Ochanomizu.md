@@ -29,11 +29,11 @@ Choose **Transfer tickets** before starting a stamp journey. Alight at both the 
 
 Complete any of the eight transfer tickets in the offline demo to earn your first transfer stamp. Open **Transfer tickets** with **K**, then choose **Full game preview** or press **P**. If you have a transfer or a paper ticket in progress, finish that journey first.
 
-Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons. The three photographs follow the yellow local from Suidōbashi, the change at Ōchanomizu and the orange rapid at Kanda.
+Turn the pages with the on-screen arrows, **←** and **→**, or the controller shoulder buttons **LB** and **RB**. The three photographs follow the [yellow local from Suidōbashi](PadLocal.png), the change at Ōchanomizu and the orange rapid at Kanda.
 
 ![Page two of the demo preview shows the yellow local and orange rapid on opposite sides of the same island at Ōchanomizu. Walk from track 3 to track 4.](Preview11.png)
 
-Page four, **Change trains on foot**, opens on side A. Read the middle station in each row to find the interchange. The gold keys **1–5** on the left open the [enlarged tickets](#read-the-enlarged-tickets). The two digits on the right identify the ticket. The right column names the onward service. For ticket 02 at Ōtemachi, look for **C · Chiyoda** and follow the green rings toward track 5. The demo also lets you ride through Tokyo Station on the Marunouchi Line. Changing there on foot requires the full game.
+Page four, **Change trains on foot**, opens on side A. Read the middle station in each row to find the interchange. On the left, look for gold keys **1–5** with a keyboard or a green **A** with a controller. Both open [enlarged tickets](#read-the-enlarged-tickets). The two digits on the right identify the ticket. The right column names the onward service. For ticket 02 at Ōtemachi, look for **C · Chiyoda** and follow the green rings toward track 5. The demo also lets you ride through Tokyo Station on the Marunouchi Line. Changing there on foot requires the full game.
 
 **Read the small diagram from left to right.** The first dot is the train you leave. The second is the one you catch. A flat line means you can walk across the same platform. Steps show where the walk goes up or down. The drawing simplifies each route. It shows neither distance nor individual stair counts. The tip beside it gives you something to look for along the way.
 
@@ -61,9 +61,11 @@ Choose **Turn to side B**, press **F** or use gamepad **X**. The same five stati
 
 ## Read the enlarged tickets
 
-Press the **gold number** beside the magnifier to enlarge that row. The keys stay in place when you turn the guide over. For example, **2** opens ticket **09** on side A and **10** on side B.
+On the keyboard, press the **gold number** above the magnifier to enlarge that row. The keys stay in place when you turn the guide over. For example, **2** opens ticket **09** on side A and **10** on side B.
 
-You can also point at any part of a row, including its stamp or ticket number. The gold highlight spans the whole journey. Click to enlarge it, or use the controller stick and press **A** when it appears below the number. The **Enlarge row** button at the top opens the first example. **Back to preview**, **Esc** or controller **B** returns to the same side without starting a trip or changing your ticket.
+With a mouse, click anywhere on the row, including its stamp or ticket number. In the [controller view](PadTransfers.png), use either stick or the D-pad to move the pointer. Look for the gold highlight across the whole row, then press **A**. The **Enlarge row** button at the top opens the first example.
+
+**Compare two walks.** Open ticket **09** at Shinjuku. The arrows at the bottom now name the neighboring tickets. Press **RB** or **→** to see ticket **11** at Ōchanomizu. Here you only have to cross one island. **LB** or **←** takes you back to Shinjuku. You can browse all five tickets on this side without closing the enlarged view. **Back to preview**, **Esc** or controller **B** returns to the same side without starting a trip or changing your selected ticket.
 
 **Side A, row 2 · Ticket 09.** Travel one stop from Nakano-sakaue on the Marunouchi Line. At Shinjuku leave track 2, cross the [west plaza](ShinjukuWalk.md) and descend to track 5 on B5. The right side of the ticket says **東大島 Higashi-ōjima**. Use that name to choose the train. Stay aboard at Shinjuku-sanchōme, then get off at **曙橋 Akebonobashi** for the stamp.
 
@@ -73,11 +75,11 @@ You can also point at any part of a row, including its stamp or ticket number. T
 
 ![Ticket 12 in Japanese shows the walk across a single platform from track 2 to track 1, then a one-stop rapid ride to Yotsuya.](OchanomizuTicket.png)
 
-Compare 15 with 16. The first walk is level. The second takes you upstairs from B2 to B1 for the red train. At Ōchanomizu both changes are level, on different islands.
+The [controller view of ticket 12](PadEnlarged.png) shows Shinjuku on the left and Tokyo on the right. Compare Ōchanomizu’s two tickets, 11 and 12. Both walks are level, on different islands. At Akasaka-mitsuke, ticket 15 stays on the same level while ticket 16 takes you upstairs from B2 to B1 for the red train.
 
 ## Check what’s included
 
-From any page choose **What’s included?**, press **D** or use the top controller face button (**Y**). **Back to preview**, **Esc** or controller **B** returns to the same page and side. Turning to a photo and returning to page four resets the guide to side A. Go back once more to return to the selected ticket.
+From a photo or either side of the guide, choose **What’s included?**, press **D** or use the top controller face button (**Y**). **Back to preview**, **Esc** or controller **B** returns to the same page and side. Turning to a photo and returning to page four resets the guide to side A. Go back once more to return to the selected ticket.
 
 The five stations on the right illustrate how the journal counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. Each earns its own service stamp. The full game offers 12 subway services, including two branches, and 17 other rail services.
 
@@ -89,11 +91,19 @@ The [three stills](../Assets/Resources/Journey11) show the [platform finish](Pav
 
 ### Verification on Mac
 
-For 0.8.6, run the [offline demo check](../Tools/check_journey11.py) and inspect `Builds/MitaTest/Cards/report.json`. Expect 71 captures. Check that the gold numbers in each language’s `Transfers` and `Alternates` views run from 1 to 5. Compare the corresponding views in `Builds/TailorTest/Cards/` (0.8.5), which had a single shortcut hint at the top.
+The 0.8.7 [offline demo check](../Tools/check_journey11.py) passed on Mac. All **74 distinct 1920 × 1080 Metal captures** match the hashes in `Builds/ThresholdTest/Cards/report.json`. The set contains one English selector, seven views per language in ten languages and three extra English controller views. The controller test opened ticket 12, changed input devices and cycled through the enlarged examples in both directions without leaving side B.
 
-In `Builds/MitaDemo`, point to the stamp on row 2, move across to its ticket number and open the highlighted journey. Try the same with the controller. Check that **B** restores side A, then flip to side B and repeat on row 3. The [row test](../Assets/Tests/EditMode/JourneyPreviewTests.cs) checks controller selection and the boundaries between adjacent rows. The captures alone cannot show whether players find the controls.
+| Capture | What to check |
+| --- | --- |
+| `en-PadLocal.png` | Shoulder labels by the arrows, Y for details and B to go back |
+| `en-PadTransfers.png` | Side A, stick and A above the rows, green A above each magnifier and X to turn over |
+| `en-PadEnlarged.png` | Ticket 12 on side B, with 10 at Shinjuku to the left and 14 at Tokyo to the right |
 
-The 0.8.5 demo check recorded 71 distinct 1920 × 1080 Metal views. All image hashes match `Builds/TailorTest/Cards/report.json`. The set contains the English selector and seven views per language across ten languages. Each set has three photos, two guide sides, the details and one enlarged example. The two examples above are `en-Enlarged.png` and `ja-Enlarged.png`.
+The [probe](../Tools/Journey11Probe.cs) uses a virtual controller. For one A press, a test hook sends the menu cursor to the middle row in a hidden window. The [row tests](../Assets/Tests/EditMode/JourneyPreviewTests.cs) cover input switching, hit areas and cycling within each side. Test a physical controller separately in `Builds/ThresholdDemo` using the [hardware checks](WindowsQA.md#repeat-with-a-physical-controller). Use the [first-time rider exercise](Wayfinding.md#controller-discovery-in-087) to find out whether players notice the controls.
+
+All 71 earlier 0.8.6 views match the hashes in `Builds/MitaTest/Cards/report.json`. That version added numbered keys to each row. The 0.8.5 guide had a single shortcut hint at the top.
+
+The 0.8.5 demo check recorded 71 distinct 1920 × 1080 Metal views. All image hashes match `Builds/TailorTest/Cards/report.json`. The set contains the English selector and seven views per language across ten languages. Each set has three photos, two guide sides, the details and one enlarged example. Its `en-Enlarged.png` and `ja-Enlarged.png` show the same two routes as the examples above.
 
 The probe used number keys to enlarge the rows and checked that backing out preserved the guide side, selected ticket and journal. The preview tests compare levels, tracks, rail distances, direction and intermediate stops with the full game. Check [stamp copying](WindowsQA.md#copy-demo-stamps-by-hand) separately.
 

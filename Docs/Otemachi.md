@@ -1,4 +1,4 @@
-# 大手町  Ōtemachi on foot · 0.8.6
+# 大手町  Ōtemachi on foot · 0.8.7
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
 
@@ -7,6 +7,10 @@
 The [station crowd notes](StationCrowds.md#what-moves) give the fiscal 1980 counts behind the different levels of platform activity. They explain which routes still use estimated spacing.
 
 ## Four lines in one visit
+
+**New in 0.8.7.** At an open door, press **E** or controller **A**. Watch the doorway slide past, then look down the aisle. In the [Tōzai recording](TozaiWalk.md#cross-the-sill) this takes 1.2 seconds. Try the reverse at an open door before leaving the station. Turning **Camera sway** off in Graphics makes the transition immediate.
+
+![The door frame passes as you step onto the Tōzai train](DoorSill.png)
 
 Open [the illustrated walk](StationWalk/index.html) from a local copy of this project. Choose English or 日本語, then follow the level diagram with the arrow keys. Each image opens at full size. The game lets you take other routes, stop or board a train at any time.
 
@@ -255,7 +259,7 @@ python3 -B Tools/check_polish.py Builds/TailorTest/Presets Builds/MitaTest/Prese
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-For 0.8.6, open `Builds/MitaTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+For 0.8.7, open `Builds/ThresholdTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -278,6 +282,26 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+For 0.8.7 the same Mac ran four consecutive passes in the order 0.8.7, 0.8.6, 0.8.6 and 0.8.7. Open `Timings.json`, `ReferenceA.json`, `ReferenceB.json` and `TimingsAlone.json` in `Builds/ThresholdTest/Verification/` in that order. Each pass sampled the same four views on all four presets. Each cell below gives the range across the two Ultra runs of that build, in milliseconds per frame.
+
+| Version | Platform median | Platform 95th | Passage median | Passage 95th |
+| --- | ---: | ---: | ---: | ---: |
+| 0.8.7 | 8.07–8.48 | 11.97–16.42 | 4.71–4.76 | 7.83–9.43 |
+| 0.8.6 | 7.86–7.98 | 11.76–12.14 | 4.62–4.67 | 7.15–8.32 |
+
+The two views include commuters. The local two-player trip continued during all four passes. These short runs measure the whole scene. They cannot isolate the sleeve geometry or predict sustained performance. The frame counter in the settings capture was taken while other tests were active.
+
+**0.8.7 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.91 / 2.78 | 1.19 / 2.35 | 0.87 / 1.06 | 0.86 / 1.95 |
+| Balanced | 4.25 / 9.12 | 2.33 / 7.09 | 1.52 / 4.21 | 1.46 / 4.58 |
+| High | 5.70 / 11.42 | 2.86 / 6.97 | 1.92 / 5.65 | 1.77 / 2.82 |
+| Ultra | 8.48 / 16.42 | 4.76 / 9.43 | 3.38 / 8.12 | 3.22 / 7.19 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/ThresholdTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 70° field of view through a restart.
 
 For 0.8.6 the same Mac ran four consecutive passes in the order 0.8.6, 0.8.5, 0.8.5 and 0.8.6. Open `Timings.json`, `ReferenceA.json`, `ReferenceB.json` and `TimingsAlone.json` in `Builds/MitaTest/Verification/` in that order. Each pass sampled the same four views on all four presets. Each cell below gives the range across the two Ultra runs of that build, in milliseconds per frame.
 

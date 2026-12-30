@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.8.6 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.8.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -26,7 +26,9 @@ English copy for the full game, based on the 0.8.6 project. The quoted passages 
 >
 > Choose one of six passengers and pick a jacket colour. Turn your passenger to see the details, try a wave or see how they look seated by the window.
 >
-> Step through the open doors, walk down the aisle and take a seat. Unfold a paper guide to read the stops on your line and three others. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
+> Look back at the platform as you step into the aisle. On Tokyo trains, your view follows you through the open doors in one continuous movement. Set **Camera sway** to **Off** if you prefer an instant change when you board or get off.
+>
+> Take a seat and unfold a paper guide to read the stops on your line and three others. Hide the display to watch the view, or switch to third person to see your passenger. In solo play you can skip ahead to departure or the next approach.
 >
 > Take a photo from the platform or through the train window. Your album saves the scene as a postcard on your computer, with the place, line and in-game time printed below it.
 >
@@ -92,9 +94,13 @@ The demo uses a [separate local profile](DemoStamps.md) shared by everyone under
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a two-sided guide. **Turn to side B** changes the examples for the same five stations. Across both sides the guide shows tickets 01 and 02 from the demo and all eight full-game additions, 09–16. Ōtemachi is playable on foot in both editions. The full game adds walking transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Each row opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). In 0.8.6 a gold shortcut and a magnifier mark each row. The number on the right identifies the ticket. During an unaided session, observe whether a player opens a row before mentioning either control. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
+Each row opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). A gold shortcut marks each row for keyboard users. In the [controller view](PadTransfers.png), use a stick to point and **A** to enlarge. **LB** and **RB** browse the [other tickets on the same side](PadEnlarged.png). The number on the right identifies the ticket.
 
-The demo lets players preview ticket 11 and play tickets 01–08. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, try the packaged 0.8.6 demo under `Builds/MitaDemo`. Check the guide, details and enlarged examples in `Builds/MitaTest/Cards/` and **Select stamps to copy** in `Builds/MitaTest/Import/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+During an [unaided session](Wayfinding.md#controller-discovery-in-087), observe whether a player opens a row before mentioning any controls. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
+
+The demo lets players preview ticket 11 and play tickets 01–08. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, try the packaged 0.8.7 demo under `Builds/ThresholdDemo`. Check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
+
+For the 0.8.6 guide before the new prompts, use `Builds/MitaTest/Cards/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 
@@ -167,11 +173,15 @@ The original images linked below are framing references. Their resolution falls 
 
 **Footage to evaluate** · The [26-second motion study](Coachwork.md#watch-in-motion) shows the Tōzai stairs, Chiyoda and Mita trains and a Marunouchi boarding. It uses a scripted passenger at Ultra with a fixed time step. The cuts between lines do not show the actual transfer. Keep it for internal review. For the store, record the uninterrupted walk and normal frame pacing on the intended player hardware.
 
-**Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Cut to the boarding prompt, seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
+**Doorway shot for 0.8.7** · Show the [continuous crossing](SteamDeployment.md#check-boarding-in-both-editions) from outside a Tokyo train to the aisle. Apply **Camera sway** at 50% or 100% and board early enough to see the full movement. Hold the shot through the turn. Include the door frame and a fixed point on the platform so the change in position is easy to follow. Leave the speed untouched. **Off** gives an instant change of view. Limit this claim to the local Tokyo passenger.
+
+**Required trailer** · Open with an unbroken walk from the ticket boxes to a new platform. Show the boarding prompt and crossing together, then cut to the seat, window view and journal stamp. Show a typical station and finish on the coast. Keep the sequence understandable on mute. Export 1920 × 1080 H.264 MP4 at 30 or 60 fps and at least 5 Mbps. Use a frame from the video for a custom thumbnail. [Steam trailer guidance](https://partner.steamgames.com/doc/store/trailer)
 
 ### Local draft materials
 
-Open the [0.8.6 Ōtemachi walking guide](StationWalk/index.html) locally. The Mac capture and report are in `Builds/MitaTest/Walk/`. Follow views 01, 08, 12 and 16 to compare the four platforms in one visit. The 16 stills follow a 768.59 m walk in the game. Use them to plan camera positions. For actual boarding pace, watch the [79-second Tōzai take](TozaiWalk.md) on track 4. The walking guide visits track 3 on the opposite side. Use a fresh, continuous in-game recording for the store and keep the illustrated browser controls out of screenshots.
+Open the [Ōtemachi walking guide](StationWalk/index.html) locally. For 0.8.7, use `Builds/ThresholdTest/Walk/` to plan camera positions. Follow views 01, 08, 12 and 16 to compare the four platforms on one 768.59 m walk in the game. The guide visits Tōzai track 3. For boarding on the opposite side, review the [79-second take](TozaiWalk.md) at track 4 from `Builds/ThresholdTest/Uncut/Uncut.mp4` once verified. Check the start of boarding at 32 seconds. Capture a fresh uninterrupted take in the approved player for the store. Keep the illustrated browser controls out of screenshots.
+
+Earlier references in `Builds/MitaTest/Walk/` and `Builds/MitaTest/Uncut/` show 0.8.6. The boarding shot in that film changes instantly and predates the continuous crossing.
 
 The [Ōtemachi print](Postcard.jpg) is the first postcard both reviewers chose. Show a normal player view and the [album](Album.png) alongside it so people know what is printed. Use fresh gameplay captures for store screenshots. The 0.5.8 local film at `Builds/PostcardTest/Postcards.mp4` runs 24 seconds and has no sound. The last stop, Akasaka-mitsuke, is in the full game. The demo includes the camera and the album.
 

@@ -87,7 +87,11 @@ namespace Shiosai
             // their normal interaction, including after a lost signal.
             if(NearbySeat(out var seat) && CompanionBench.WithinReach(Trip,seat))
                 Trip.Feet.z=seat.z;
-            return Trip.Use();
+            var start=Trip.Feet;
+            float yaw=Trip.Yaw,pitch=Trip.Pitch;
+            var action=Trip.Use();
+            if(action is Action.Board or Action.Leave)StartDoorStep(start,yaw,pitch);
+            return action;
         }
 
         void SeatPointer(Vector3 target,float panelX,float panelBottom)

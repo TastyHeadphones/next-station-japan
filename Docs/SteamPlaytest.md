@@ -2,9 +2,11 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** For 0.8.6, check `Builds/MitaTest/Verification/Preview.json` for three separate products. Match the full game, offline demo and Playtest to their Windows x64 and Apple silicon build receipts and confirm each Windows preview passed. Check the preview separately before counting any player as verified.
+**Local rehearsal only.** For 0.8.7, check `Builds/ThresholdTest/Verification/Preview.json` for three separate products. Match the full game, offline demo and Playtest to their Windows x64 and Apple silicon build receipts and confirm each Windows preview passed. Check the preview separately before counting any player as verified.
 
-The previous 0.8.5 rehearsal used synthetic IDs in `Builds/TailorTest/Verification/Preview.json`. The XML reports in that folder record 901 Edit Mode and 59 Play Mode passes.
+The 0.8.6 rehearsal used synthetic IDs in `Builds/MitaTest/Verification/Preview.json`. The XML reports in that folder record 908 Edit Mode and 59 Play Mode passes.
+
+The 0.8.5 rehearsal used synthetic IDs in `Builds/TailorTest/Verification/Preview.json`. The XML reports in that folder record 901 Edit Mode and 59 Play Mode passes.
 
 The 0.8.4 rehearsal in `Builds/GazeTest/Verification/Preview.json` used synthetic IDs for all three editions. The XML reports in that folder record 888 Edit Mode and 58 Play Mode passes.
 
@@ -22,7 +24,9 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.8.6 builds with protocol 17 for standard rides**. The local `Builds/MitaTest` and `Builds/MitaDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use matching **0.8.7 builds with protocol 17 for standard rides**. The local `Builds/ThresholdTest` and `Builds/ThresholdDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+
+Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 
 Keep the optional Steam Playtest Friend Invites setting off for this first fixed group. Valve describes it as experimental, with a 30-day Steam friendship requirement and outstanding invitations that survive pausing. Keep access free. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
@@ -69,9 +73,13 @@ python3 -B Tools/check_companion_window.py --sample --port 28749 \
 
 Both passengers accept companion guidance first. The guest then opens ticket 02 from the companion panel. The test checks the same service at each boarding, the walk through the passage and each saved journal at Hibiya. The headless admission check independently verifies the roster.
 
-**0.8.6 result.** The first pair reached Hibiya and saved their stamps, but the host’s earlier zero failed the transfer check. The revised short test and full trip both recorded `C 5 日比谷` for both riders. At the next boarding both clients received an update in the frame checked, agreed on service 4978.665 and confirmed it again aboard. Both stayed on at Nijūbashimae and each reloaded one stamp at Hibiya. The full repeat passed all 39 image checks. Local simulation does not establish how often the original discrepancy occurs over Steam.
+**Door crossings in 0.8.7.** Both riders use the normal `UseTokyoAction()` path four times. They [board at Tokyo and alight at Ōtemachi](../Assets/Tests/NetworkLab/SampleJourney.cs), then [board at Chiyoda track 5 and alight at Hibiya](../Tools/SampleTripProbe.cs). Each action has a six-second limit for the local crossing to clear. The Chiyoda checks also require the step to start. Compare `second-one` and `second-both` on both machines. The host boards first and the guest waits for both displays to confirm the split. The shared ride state changes at the successful action. The screenshots cannot verify the motion between frames or whether another machine saw each footstep.
 
-For 0.8.6, expect 39 images in `Builds/MitaTest/Trip` and matching hashes in `Builds/MitaTest/Verification/Whole.json`. Check both `sample.next` values above, then inspect the two `study.ready` records and compare each arrival with both `study.service` records. At track 5 both peers must identify the same train by its scheduled arrival and have a position update less than 1.5 seconds old in the boarding frame. Reports through 0.7.7 predate this boarding check.
+**0.8.7 observation.** On the first run the host failed a map check after taking the B1 screenshot. The diagnostic could not establish which condition failed. In the revised run, the test verified the active map, track 5, companion, timestamp and language on the frame captured. Both riders released the map in place. Both identified service 4978.665 before and after boarding. At the boarding prompt the host’s partner update arrived in that frame and the guest’s was 48 ms old. Both stayed aboard at Nijūbashimae and each reloaded one ticket stamp at Hibiya. The full 39-image check passed. A separate live test is still needed on Steam.
+
+For 0.8.7, expect 39 images in `Builds/ThresholdTest/Trip` and matching hashes in `Builds/ThresholdTest/Verification/Whole.json`. Check both `sample.next` values above, then inspect the two `study.ready` records and compare each arrival with both `study.service` records. At track 5 both peers must identify the same train by its scheduled arrival and have a position update less than 1.5 seconds old in the boarding frame. Reports through 0.7.7 predate this boarding check.
+
+**0.8.6 result.** The first pair reached Hibiya and saved their stamps, but the host’s earlier zero failed the transfer check. The revised short test and full trip both recorded `C 5 日比谷` for both riders. At the next boarding both clients received an update in the frame checked, agreed on service 4978.665 and confirmed it again aboard. Both stayed on at Nijūbashimae and each reloaded one stamp at Hibiya. The full repeat passed all 39 image checks in `Builds/MitaTest/Verification/Whole.json`. Local simulation does not establish how often the original discrepancy occurs over Steam.
 
 For comparison, both 0.8.5 passengers in `Builds/TailorTest/Verification/Whole.json` reported `C 5 日比谷` and boarded the service that arrived at 4978.665 simulation seconds.
 
@@ -81,11 +89,11 @@ The 0.8.0 pair completed the transfer on the third attempt, boarded the same tra
 
 The 0.7.7 windowed run completed on its third attempt with other multiplayer jobs paused and Unity editors idle. The first had a guest boarding check failure and the second lost contact. See [test limits](Launch.md#what-the-tests-establish). Compare `Builds/EnamelTest/Verification/Whole.json` with the files in `Builds/EnamelTest/Trip`. The report should list 39 distinct, hash-checked images. Compare both riders’ views at `second-open`, `second-one` and `second-both`. The first passenger aboard should see that their companion is still outside. Confirm both screens agree after the other boards. Inspect the host’s meeting instructions in all ten languages and the English and Japanese `second-hall-plan` views. The temporary project simulates holding and releasing the map. Check the north route via the Ōtemachi Building passage. Compare `second-platform`, `second-empty`, `second-incoming` and `second-open`. Each passenger should see the old train leaving, the empty track, the next arrival and finally a boarding action at their own open door. The verifier checks language, track, cue, action and countdown at all four points. At Nijūbashimae compare `second-through` with `second-through-later` for each passenger. The departure time should count down over about five seconds with no instruction to get off. The test checks both clocks and both passengers’ progress. Image hashes cannot detect clipped text, and the scripted path cannot tell us whether new riders find track 5 unaided. Record those observations separately with the [first-time rider worksheet](Wayfinding.md).
 
-For manual evaluation on this Mac, look for `Builds/MitaTest/Private/Solo.command` with the local Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
+For manual evaluation on this Mac, look for `Builds/ThresholdTest/Private/Solo.command` with the local Host and Join launchers for two Apple silicon Macs on an isolated, trusted LAN. Read the included instructions first. The local lab uses UDP, has no Steam account authentication and must stay off the public internet. Keep this internal diagnostic build out of depots. The live Steam build needs a real invitation. Never report lab observations as human responses.
 
 ## Try sitting together
 
-**Local reference.** For 0.8.6, check `Builds/MitaTest/Verification/Bench.json` against the views and prints in `Builds/MitaTest/Bench`. Check [both boarding frames](Companions.md#ticket-11-boarding-checks-in-086) and compare `portrait-host.png` and `portrait-guest.png` with each rider’s saved card.
+**Local reference.** For 0.8.7, check `Builds/ThresholdTest/Verification/Bench.json` against the views and prints in `Builds/ThresholdTest/Bench`. Check [both boarding frames](Companions.md#ticket-11-boarding-checks-in-086) and compare `portrait-host.png` and `portrait-guest.png` with each rider’s saved card.
 
 In the 0.7.6 report `Builds/DetailTest/Verification/Bench.json`, two scripted passengers on ticket 11 agreed on seats 0.64 m apart. Each made a local postcard with two seals and both stood again. The 0.7.5 results are under `Builds/StampTest`. A local KCP run cannot establish whether people discover the cue or whether the seats agree over Steam.
 

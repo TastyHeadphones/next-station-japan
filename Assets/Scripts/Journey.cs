@@ -304,6 +304,8 @@ namespace Shiosai
             VideoTick();
             TickCompanion();
             float dt=Time.deltaTime;
+            if(doorStep.Active)
+                doorStep.Advance(InTokyo?Trip:null,SharedClock || Page==Page.Ride?dt:0);
             var pad=Gamepad.current;
             MenuPadTick(pad);
 #if NSJ_STEAM_PLAYTEST

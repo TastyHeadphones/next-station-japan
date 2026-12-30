@@ -53,6 +53,16 @@ Leave each uncertain field **Unknown** independently, including the departure if
 
 Read each confirmed count against **all assigned pairs** and check its unknown count. A dash means no observations. The two counts can refer to different pairs. They cannot establish why anyone split or whether a cue caused an improvement.
 
+### Controller discovery in 0.8.7
+
+Use a separate group of consenting first-time riders in the offline demo from `Builds/ThresholdDemo`. Keep the [guide](Ochanomizu.md#read-the-enlarged-tickets) and all reference images out of sight. Record anonymous counts separately for people starting with a physical controller and people starting with a keyboard or mouse. Use a separate tally outside the worksheet. Apply the same permission and withdrawal rules.
+
+1. Repeat the two-minute observation below after the first ticket stamp. Give no hints. Count preview opens, visits to page four, enlarged tickets and turns to side B over **all finishers**. Record any switch to another input device and the step at which it occurred.
+2. Run the timed Shinjuku and Ōchanomizu tasks below. Record first actions, wrong rows and requests for help. Count a successful first attempt with the starting device separately from a success after switching. Keep missing observations unknown.
+3. After both tasks, open ticket 12. Ask “Can you show me the walk at Tokyo Station and then return to the list?” Allow 30 seconds. Watch for ticket 14 followed by side B. Record whether they used the enlarged view’s arrows, returned to the list first or started looking for a playable trip. Either route to the correct ticket counts.
+
+Report task results over everyone assigned in each starting group. Preserve early exits and keep assisted attempts separate. If riders can read the ticket but repeatedly need another device to open it, check the [physical controls](WindowsQA.md#check-the-demo-preview) before changing the wording. Device choice and prior controller experience can affect the result. Automated captures count as zero riders. Keep these observations out of the price study.
+
 ### Can a rider find and read a ticket in 0.8.5?
 
 Use this with a separate demo group. Keep price, the printed tickets below and any explanation out of sight during the initial observation. Use a clean profile for each person. Record language, screen size and whether they use the keyboard, mouse or controller.

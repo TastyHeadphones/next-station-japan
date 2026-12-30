@@ -212,6 +212,40 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void PreviewPromptsFollowTheLastInputWithoutRequiringPointerMotion()
+        {
+            // Merely connecting a controller should not hide the five keys.
+            bool pad=Journey.PreviewPadMode(false,true,false,false);
+            Assert.IsFalse(pad);
+            pad=Journey.PreviewPadMode(pad,true,true,false);
+            Assert.IsTrue(pad,"A shoulder or face shortcut alone activates controller prompts");
+            Assert.IsTrue(Journey.PreviewPadMode(pad,true,false,false),"Release keeps the prompts");
+            Assert.IsFalse(Journey.PreviewPadMode(pad,true,false,true),"Keyboard or mouse takes over");
+            Assert.IsFalse(Journey.PreviewPadMode(pad,true,true,true),"Mouse click wins over a held stick");
+            Assert.IsFalse(Journey.PreviewPadMode(pad,false,false,false),"Disconnect restores keyboard prompts");
+        }
+
+        [Test]
+        public void EnlargedArrowsBrowseOnlyTheFiveExamplesOnTheOpenSide()
+        {
+            foreach(bool alternate in new[]{false,true})
+            {
+                var order=alternate?new[]{1,10,12,14,16}:new[]{2,9,11,13,15};
+                for(int i=0;i<order.Length;i++)
+                    foreach(int direction in new[]{-1,1})
+                    {
+                        int j=Journey.AdjacentPreviewRow(i,direction);
+                        var neighbor=Journey.TransferExample(j,alternate);
+                        Assert.AreEqual(order[(i+direction+5)%5],neighbor.number);
+                        Assert.AreEqual(i,Journey.AdjacentPreviewRow(j,-direction));
+                    }
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.AdjacentPreviewRow(-1,1));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.AdjacentPreviewRow(5,-1));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.AdjacentPreviewRow(0,0));
+        }
+
+        [Test]
         public void ShortcutAndControllerPointToTheSameRowAcrossBothSides()
         {
             int[] sideA={2,9,11,13,15},sideB={1,10,12,14,16};
@@ -398,14 +432,28 @@ namespace Shiosai.Tests
                 Fits(key,regular,16,894);
             Fits("journeyTransfers",bold,18,670);
             Fits("journeyScope",regular,16,580);
+            Fits("journeyScope",regular,15,536);
+            Fits("journeyPreviewBack",bold,18,248);
+            Fits("back",bold,18,150);
+            Fits("journeyDetails",bold,19,478);
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
             Fits("journeyEnlarge",bold,18,161);
             var keycap=new GUIStyle{font=bold,fontSize=22,wordWrap=false};
+            var neighbor=new GUIStyle{font=bold,fontSize=19,wordWrap=false};
             for(int i=0;i<5;i++)
             {
                 string key=Journey.PreviewRow(i).digit.ToString();
                 Assert.LessOrEqual(keycap.CalcSize(new GUIContent(key)).x,32,key);
+                foreach(bool alternate in new[]{false,true})
+                {
+                    var ticket=Journey.TransferExample(i,alternate);
+                    foreach(string name in ticket.hub.Split('|'))
+                    {
+                        string title="No. "+ticket.number.ToString("00",CultureInfo.InvariantCulture)+"   ·   "+name;
+                        Assert.LessOrEqual(neighbor.CalcSize(new GUIContent(title)).x,325,title);
+                    }
+                }
             }
             Fits("ticketOnFoot",bold,18,240);
             foreach(string key in new[]{"board","ticketChangeAt","ticketFinish"})Fits(key,bold,20,281);

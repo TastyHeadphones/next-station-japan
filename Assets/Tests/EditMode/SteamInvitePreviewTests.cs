@@ -1,10 +1,82 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Shiosai.Tests
 {
     public sealed class SteamInvitePreviewTests
     {
         const string Flag="+connect_lobby";
+
+        [Test]
+        public void BrowsePressBeforeSteamCallbackCannotAcceptAnUnseenInvitation()
+        {
+            var card=new SteamInviteInput();
+            var pad=new MenuPadCursor();
+            Rect view=new(0,0,1330,820);
+            float x=view.center.x-280+34,y=view.center.y-350+98;
+            Rect browse=new(x+250,y+116,242,46),accept=new(x,y+130,492,58);
+            pad.Enter(Page.Together,view,true);
+            for(int i=0;i<60 && !(browse.Contains(pad.Position) && accept.Contains(pad.Position));i++)
+            {
+                Vector2 delta=new Vector2(browse.center.x,y+146)-pad.Position;
+                pad.Tick(view,1f/60,new Vector2(delta.x,-delta.y).normalized,default,0,false,false);
+            }
+            Assert.IsTrue(browse.Contains(pad.Position) && accept.Contains(pad.Position));
+            Assert.IsTrue(card.Observe(0,0,null,false,false,20,true,false));
+            void Press()=>pad.Tick(view,1f/60,default,default,0,true,false);
+            Press();
+            // Layout runs before the first repaint with the new offer.
+            bool armed=card.Observe(72,88,true,false,false,21,false,false);
+            Assert.IsFalse(armed);
+            if(!armed)pad.ClearActions();
+            Assert.IsFalse(card.Observe(72,88,true,false,false,21,true,false));
+            Assert.IsFalse(pad.Select(accept));
+            Press();
+            Assert.IsTrue(card.Observe(72,88,true,false,false,22,false,false));
+            Assert.IsTrue(pad.Select(accept),"A fresh press on the displayed offer works.");
+        }
+
+        [Test]
+        public void LateInviterCannotInheritAMousePressOnAnAnonymousCard()
+        {
+            var card=new SteamInviteInput();
+            Assert.IsFalse(card.Observe(11,0,true,true,false,1,true,false));
+            Assert.IsTrue(card.Observe(11,0,true,true,false,2,false,false));
+            Assert.IsTrue(card.Observe(11,0,true,true,false,2,true,true));
+            Assert.IsFalse(card.Observe(11,23,true,true,false,3,true,true));
+            Assert.IsFalse(card.Observe(11,23,true,true,false,4,true,true));
+            Assert.IsFalse(card.Observe(11,23,true,true,false,5,false,false),"Release must not apply.");
+            Assert.IsFalse(card.Observe(11,23,true,true,false,5,true,false));
+            Assert.IsTrue(card.Observe(11,23,true,true,false,6,false,false));
+        }
+
+        [Test]
+        public void DismissalProtectsTheUnderlyingControlsAndAnIdenticalReissue()
+        {
+            var card=new SteamInviteInput();
+            Assert.IsFalse(card.Observe(11,23,true,false,false,1,true,false));
+            card.Dismiss();
+            Assert.IsFalse(card.Observe(0,0,null,false,false,2,false,false));
+            Assert.IsFalse(card.Observe(0,0,null,false,false,2,true,false));
+            Assert.IsTrue(card.Observe(0,0,null,false,false,3,false,false));
+            Assert.IsFalse(card.Observe(11,23,true,false,false,3,true,false));
+            card.Dismiss();
+            Assert.IsFalse(card.Observe(11,23,true,false,false,4,true,false));
+            Assert.IsTrue(card.Observe(11,23,true,false,false,5,false,false));
+        }
+
+        [Test]
+        public void AnOfferMustShowItsOwnDestinationWorldAndSwitchWarning()
+        {
+            var card=new SteamInviteInput();
+            Assert.IsFalse(card.Observe(11,23,true,false,false,1,true,false));
+            Assert.IsFalse(card.Observe(12,23,true,false,false,2,true,false));
+            Assert.IsFalse(card.Observe(12,23,false,false,false,3,true,false));
+            Assert.IsFalse(card.Observe(12,23,false,true,false,4,true,false));
+            Assert.IsFalse(card.Observe(12,23,false,true,true,5,true,false));
+            Assert.IsTrue(card.Observe(12,23,false,true,true,6,false,false));
+            Assert.IsFalse(card.Observe(12,23,false,true,true,9,false,false),"The last repaint was stale.");
+        }
 
         [Test]
         public void ColdLaunchAcceptsGameOptionsButOnlyOneDestination()

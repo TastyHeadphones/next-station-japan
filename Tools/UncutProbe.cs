@@ -55,7 +55,7 @@ namespace Shiosai
             Hour=1;Season=2;Weather=0;
             Text.Choose(0);
             var video=VideoSettings.Preset(3);
-            video.motionReduction=2;
+            video.motionReduction=0;
             video.crowd=1;
             ApplyVideo(video);
             Visit("T","大手町",-1);
@@ -106,9 +106,9 @@ namespace Shiosai
                 }
                 else if(i==boardFrame)
                 {
-                    // Preserve the actual interaction's one-step move and turn.
-                    // No interpolation over the action or repositioning in the car.
-                    if(Trip.Prompt!=Action.Board || SuppressDoorPrompt || UseTokyoAction()!=Action.Board)
+                    // One real door action. From here the retail eye path and the
+                    // player's motion setting alone control the crossing.
+                    if(Trip.Prompt!=Action.Board || SuppressDoorPrompt || UseTokyoAction()!=Action.Board || !CrossingDoor)
                         throw new InvalidOperationException("Missed the open door");
                     used=1;
                     x=-.28f;z=door;
@@ -121,19 +121,25 @@ namespace Shiosai
                     }
                     if(!guide || !paper)throw new InvalidOperationException("Missing Tōzai readers");
                 }
+                else if(s<33.3f)
+                {
+                    x=-.28f;
+                    z=door;
+                }
                 else
                 {
+                    if(CrossingDoor)throw new InvalidOperationException("Doorway still occupied");
                     // Look across the aisle at the guide and the newspaper, then
                     // watch the platform through the next doorway as we pull away.
-                    x=-.28f+.28f*Turn(32,33.5f)+.25f*Turn(51,56);
-                    z=door-4.89f*Turn(33,40)-1.94f*Turn(41,47)+(exit-door+6.83f)*Turn(47,54);
-                    Trip.Yaw=180-10*Turn(32,36)-28*Turn(36,41)+73*Turn(41,47)
+                    x=-.28f+.28f*Turn(33.3f,34.8f)+.25f*Turn(51,56);
+                    z=door-4.89f*Turn(33.3f,40)-1.94f*Turn(41,47)+(exit-door+6.83f)*Turn(47,54);
+                    Trip.Yaw=180-10*Turn(33.3f,36)-28*Turn(36,41)+73*Turn(41,47)
                              -25*Turn(47,51)+75*Turn(51,57)+17*Turn(57,62)-16*Turn(62,66)
                              +7*Turn(66,71)+25*Turn(71,80);
-                    Trip.Pitch=2+20*Turn(32,40)+4*Turn(40,45)-16*Turn(45,51)
+                    Trip.Pitch=2+20*Turn(33.3f,40)+4*Turn(40,45)-16*Turn(45,51)
                                -9*Turn(51,58)-8*Turn(58,62)+11*Turn(62,66)-2*Turn(66,80);
                 }
-                if(i>0 && i!=boardFrame)
+                if(i>0 && (i<boardFrame || s>=33.3f))
                 {
                     var delta=new Vector3(x-Trip.Feet.x,0,z-Trip.Feet.z);
                     if(delta.magnitude>2.63f/fps)
@@ -151,13 +157,16 @@ namespace Shiosai
                    Trip.Stop.Name!="大手町" || Trip.Direction!=-1 ||
                    Page!=Page.Ride || Video.Quality!=3 || Time.timeScale!=1 || Mathf.Abs(Time.deltaTime-1f/fps)>.00001f ||
                    Mathf.Abs(Trip.Feet.x-x)>.02f || Mathf.Abs(Trip.Feet.z-z)>.02f ||
-                   Vector3.Distance(eye,Trip.Feet+Vector3.up*1.609f)>.02f ||
-                   Quaternion.Angle(View.transform.rotation,Quaternion.Euler(Trip.Pitch,Trip.Yaw,0))>.25f)
+                   !CrossingDoor && (Vector3.Distance(eye,Trip.Feet+Vector3.up*1.609f)>.02f ||
+                   Quaternion.Angle(View.transform.rotation,Quaternion.Euler(Trip.Pitch,Trip.Yaw,0))>.25f))
                     throw new InvalidOperationException($"Unexpected frame {i} eye={eye:F3} feet={Trip.Feet:F3} dt={Time.deltaTime} screen={Screen.width}x{Screen.height}");
-                string zone=Trip.Riding?"saloon":Trip.Hub.OnStairs?"stair":Trip.Hub.OnPlatform?"platform":"hall";
+                var angles=View.transform.eulerAngles;
+                float yaw=angles.y>320?angles.y-360:angles.y;
+                float pitch=Mathf.DeltaAngle(0,angles.x);
+                string zone=CrossingDoor?"door":Trip.Riding?"saloon":Trip.Hub.OnStairs?"stair":Trip.Hub.OnPlatform?"platform":"hall";
                 int board=Trip.Prompt==Action.Board && !SuppressDoorPrompt?1:0;
                 int doorInView=Trip.Riding && InView(new Vector3(-1.379f,1.33f,exit))?1:0;
-                trace.WriteLine(FormattableString.Invariant($"{Time.frameCount},{Clock:F7},{eye.x:F5},{eye.y:F5},{eye.z:F5},{Trip.Yaw:F4},{Trip.Pitch:F4},{zone},{Trip.TrainZ:F5},{Trip.DoorOpen:F5},{board},{(hidden?0:1)},{used},{Trip.Travel:F5},{Trip.Speed:F5},{Reading(guide)},{Reading(paper)},{doorInView}"));
+                trace.WriteLine(FormattableString.Invariant($"{Time.frameCount},{Clock:F7},{eye.x:F5},{eye.y:F5},{eye.z:F5},{yaw:F4},{pitch:F4},{zone},{Trip.TrainZ:F5},{Trip.DoorOpen:F5},{board},{(hidden?0:1)},{used},{Trip.Travel:F5},{Trip.Speed:F5},{Reading(guide)},{Reading(paper)},{doorInView}"));
                 var image=ScreenCapture.CaptureScreenshotAsTexture();
                 var data=image.EncodeToJPG(95);
                 Destroy(image);

@@ -123,8 +123,8 @@ def _view_reports(before, after, edge=False, livery=False, walkers=False):
     return previous, current, label, keys
 
 
-def compare_walkers(before, after, *, tailoring=False, portrait=False):
-    """Verify the matched walker cameras, then isolate face and collar changes.
+def compare_walkers(before, after, *, tailoring=False, portrait=False, shoulders=False):
+    """Verify the matched walker cameras, then compare specific portrait or clothing regions.
 
     Centres in the 1920 x 1080 probe are deliberately fixed, not selected
     from the difference image. Motion and likeness still need human review.
@@ -132,6 +132,12 @@ def compare_walkers(before, after, *, tailoring=False, portrait=False):
     previous, current, _, keys = _view_reports(before, after, walkers=True)
     centres = {"M0": (1103, 403), "M1": (683, 501), "T0": (1082, 400), "T1": (689, 534),
                "C0": (1178, 412), "C1": (816, 476), "I0": (1185, 443), "I1": (805, 518)}
+    # Top left of the shoulder and upper sleeve on the same arm in each
+    # 0.8.6 reference. Follow the arm's slope without sampling the face.
+    arms = {"M0": (1192, 482, 1210, 562), "M1": (784, 595, 816, 678),
+            "T0": (1185, 477, 1202, 557), "T1": (813, 610, 830, 698),
+            "C0": (978, 497, 960, 576), "C1": (633, 580, 606, 667),
+            "I0": (992, 514, 986, 599), "I1": (600, 649, 595, 726)}
     changes = {}
     for key in keys:
         hashes = previous["sha256"][key], current["sha256"][key]
@@ -139,7 +145,11 @@ def compare_walkers(before, after, *, tailoring=False, portrait=False):
             raise RuntimeError(f"Missing walker capture digest for {key}")
         x, y = centres[key]
         regions = {"eyes": (x-34, y-13, x+34, y+13), "collar": (x-41, y+70, x+41, y+116)}
-        if portrait:
+        if shoulders:
+            sx, sy, ax, ay = arms[key]
+            regions = {"shoulder": (sx, sy, sx+96, sy+72),
+                       "sleeve": (ax, ay, ax+76, ay+84)}
+        elif portrait:
             # The second shot on each platform is closer. Keep the lips
             # clear of the collar and the crown above the eyes.
             mouth = y + (42 if key.endswith("1") else 29)
@@ -280,6 +290,7 @@ if __name__ == "__main__":
     mode.add_argument("--straps", action="store_true", help="Check both the strap row and passenger area in --saloon captures")
     mode.add_argument("--walkers", action="store_true", help="Check the eye and collar areas of matched passing commuters")
     mode.add_argument("--portrait", action="store_true", help="Check hair, eye and mouth areas in --walkers views")
+    mode.add_argument("--shoulders", action="store_true", help="Check the shoulder roll and upper sleeve separately in --walkers views")
     mode.add_argument("--tailoring", action="store_true", help="Check hair, collar and sleeve separately in --walkers views")
     mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
     mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
@@ -293,6 +304,8 @@ if __name__ == "__main__":
         compare = compare_straps
     elif args.walkers:
         compare = compare_walkers
+    elif args.shoulders:
+        compare = lambda first, second: compare_walkers(first, second, shoulders=True)
     elif args.portrait:
         compare = lambda first, second: compare_walkers(first, second, portrait=True)
     elif args.tailoring:

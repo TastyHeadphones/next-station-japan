@@ -82,15 +82,27 @@ namespace Shiosai.NetworkLab
                     game.ProbePlan=true;
                     yield return null;
                     Check(Open(),"hold the live station plan");
-                    yield return CompanionFrame("second-hall-plan",Page.Ride);
+                    // Verify the map at the end of the actual draw frame.
+                    // Encoding a screenshot can take long enough to age an
+                    // unrelated later sample on a busy machine.
+                    yield return new WaitForEndOfFrame();
+                    int frame=Time.frameCount;
+                    float age=PeerAge();
                     Check(Open() && game.Text.Current==original && Trip.Hub==hub && hub.Level==1 &&
                         game.CurrentTicket==ticket && ticket.Phase==TransferPhase.Walk &&
-                        game.ConnectionTrack==5 && game.CompanionVisible,"localized transfer plan");
+                        game.Connection==DepartureCue.Change && game.ConnectionTrack==5 &&
+                        game.CompanionVisible && age>=0 && age<1.5f,
+                        $"localized transfer plan frame={frame} age={age:F3} open={Open()} "+
+                        $"level={hub.Level} visible={game.CompanionVisible} "+DoorState("plan"));
+                    CaptureCompanionFrame("second-hall-plan",Page.Ride);
+                    Check(frame==Time.frameCount,"plan captured in checked frame");
+                    Debug.Log($"Station plan {role} frame={frame} age={age:F3} track=5");
                 }
                 finally {game.ProbePlan=false;}
                 yield return null;
                 Check(!Open() && HudVisible() && Trip.Hub==hub && Vector3.Distance(before,hub.Position)<.001f &&
-                    game.Connection==DepartureCue.Change && journal.TicketCount==0,"release plan in place");
+                    game.Connection==DepartureCue.Change && journal.TicketCount==0,
+                    "release plan in place "+DoorState("release"));
                 Mark(role+".study.plan",Words.Codes[game.Text.Current]+" B1 C 5 released");
             }
 
@@ -311,7 +323,12 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>Marked(other+".study.open"),"both saw the open doors");
             // Let one passenger board first and keep the other in the
             // doorway until both independent screens show the split.
-            if(host)Check(Trip.Use()==Action.Board,"host boards first");
+            if(host)
+            {
+                Check(game.UseTokyoAction()==Action.Board,"host boards first");
+                Check(game.CrossingDoor,"enter Chiyoda doorway");
+                yield return Until(()=>!game.CrossingDoor,"clear Chiyoda doorway",6);
+            }
             string status=host?"pairOutside":"pairOnTrain";
             yield return Until(()=>game.CompanionStatusKey==status && Trip.Riding==host &&
                 partner().riding!=host && Trip.Boarding,"one passenger inside",12);
@@ -321,7 +338,12 @@ namespace Shiosai.NetworkLab
                 Trip.Riding==host && partner().riding!=host && journal.TicketCount==0,"one on board");
             Mark(role+".study.one",status);
             yield return Until(()=>Marked(other+".study.one"),"both see one passenger aboard",10);
-            if(!host)Check(Trip.Use()==Action.Board,"guest follows");
+            if(!host)
+            {
+                Check(game.UseTokyoAction()==Action.Board,"guest follows");
+                Check(game.CrossingDoor,"enter Chiyoda doorway");
+                yield return Until(()=>!game.CrossingDoor,"clear Chiyoda doorway",6);
+            }
             yield return Until(()=>game.CompanionStatusKey=="pairAboard" &&
                 game.Connection==DepartureCue.Together && Trip.Riding && partner().riding &&
                 Trip.Boarding,"both passengers inside",12);
@@ -346,7 +368,9 @@ namespace Shiosai.NetworkLab
             yield return ClockView("departed");
             yield return Until(()=>Trip.Stop.Name=="日比谷" && ticket.Phase==TransferPhase.LeaveSecond &&
                 Trip.Prompt==Action.Leave,"arrival at Hibiya",150);
-            Check(Trip.Use()==Action.Leave,"alight at Hibiya");
+            Check(game.UseTokyoAction()==Action.Leave,"alight at Hibiya");
+            Check(game.CrossingDoor,"leave through Hibiya doorway");
+            yield return Until(()=>!game.CrossingDoor,"clear doorway at Hibiya",6);
             yield return Confirm("arrival",TransferPhase.Complete,"日比谷");
             var reloaded=new TravelJournal(network);
             reloaded.Merge(PlayerPrefs.GetString(key));

@@ -13,6 +13,7 @@ namespace Shiosai
         public int Journey11Page {get;private set;}
         public bool Journey11Details {get;private set;}
         public bool Journey11Alternate {get;private set;}
+        public bool Journey11Pad {get;private set;}
         int enlargedRow=-1;
         const int Journey11Pages=4;
         Texture2D journeyPhoto;
@@ -31,8 +32,12 @@ namespace Shiosai
             Box(x+23,y+29,32,9,0xeeb72b);
             for(int i=0;i<4;i++)Box(x+25+i*8,y+30,5,5,Charcoal);
             Write(L("journeyPreview"),x+71,y,235,58,20,Charcoal,true);
-            Box(x+315,y+14,31,30,hover?Rust:Charcoal,1,4);
-            Center(menuPad.Active?"A":"P",x+315,y+14,31,30,17,Linen);
+            if(menuPad.Active)PreviewFace("A",x+315,y+14,30);
+            else
+            {
+                Box(x+315,y+14,31,30,hover?Rust:Charcoal,1,4);
+                Center("P",x+315,y+14,31,30,17,Linen);
+            }
             if(MenuButton(area,GUIContent.none,GUIStyle.none))PreviewJourney11();
         }
 
@@ -51,6 +56,8 @@ namespace Shiosai
                 if(!image)return false;
                 journeyPhoto=image;
             }
+            if(Journey11Page==0)Journey11Pad=menuPad.Active && !Press(Key.P);
+            if(page==0)Journey11Pad=false;
             Journey11Page=page;
             Journey11Details=false;
             enlargedRow=-1;
@@ -66,6 +73,8 @@ namespace Shiosai
         void ToggleJourney11Details()
         {
             if(!Journey11Details && (Journey11Page==0 || !CanPreviewJourney11))return;
+            // Escape / B is dispatched by Journey.Back before ticket input.
+            PreviewInput(Gamepad.current);
             Journey11Details=!Journey11Details;
             enlargedRow=-1;
             menuPad.ClearActions();
@@ -97,17 +106,106 @@ namespace Shiosai
             GUIFocusReset();
         }
 
+        // Shoulders and face shortcuts don't move the menu cursor. Keep the
+        // device that operated the book through neutral frames and releases.
+        public static bool PreviewPadMode(bool wasPad,bool connected,bool padAction,bool desktopAction)=>
+            connected && !desktopAction && (wasPad || padAction);
+
+        void PreviewInput(Gamepad pad)
+        {
+            var mouse=Mouse.current;
+            bool desktop=Keys?.anyKey.wasPressedThisFrame==true || mouse!=null &&
+                (mouse.delta.ReadValue().sqrMagnitude>.01f || mouse.scroll.ReadValue().sqrMagnitude>.01f ||
+                 mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame || mouse.rightButton.isPressed);
+            bool controller=pad!=null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame ||
+                pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame ||
+                pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame ||
+                menuPad.Active && (pad.leftStick.ReadValue().sqrMagnitude>.13f*.13f ||
+                pad.rightStick.ReadValue().sqrMagnitude>.13f*.13f || pad.dpad.ReadValue().sqrMagnitude>.1f));
+            Journey11Pad=PreviewPadMode(Journey11Pad,pad!=null,controller,desktop);
+        }
+
+        public static int AdjacentPreviewRow(int row,int direction)
+        {
+            if((uint)row>=5)throw new System.ArgumentOutOfRangeException(nameof(row));
+            if(direction is not (-1 or 1))throw new System.ArgumentOutOfRangeException(nameof(direction));
+            return (row+direction+5)%5;
+        }
+
+        void TurnPreview(int direction)
+        {
+            if(!Journey11Details){TurnJourney11(direction);return;}
+            if(enlargedRow<0)return;
+            enlargedRow=AdjacentPreviewRow(enlargedRow,direction);
+            menuPad.ClearActions();
+            GUIFocusReset();
+        }
+
         void Journey11Keys()
         {
             var pad=Gamepad.current;
+            PreviewInput(pad);
             if(Press(Key.D) || pad?.buttonNorth.wasPressedThisFrame==true)ToggleJourney11Details();
+            else if(Press(Key.LeftArrow) || pad?.leftShoulder.wasPressedThisFrame==true)TurnPreview(-1);
+            else if(Press(Key.RightArrow) || pad?.rightShoulder.wasPressedThisFrame==true)TurnPreview(1);
             else if(Journey11Details)return;
             else if(Journey11Page==4 && (Press(Key.F) || pad?.buttonWest.wasPressedThisFrame==true))FlipJourney11Guide();
-            else if(Press(Key.LeftArrow) || pad?.leftShoulder.wasPressedThisFrame==true)TurnJourney11(-1);
-            else if(Press(Key.RightArrow) || pad?.rightShoulder.wasPressedThisFrame==true)TurnJourney11(1);
             else if(Journey11Page==4)
                 for(int row=0;row<5;row++)
                     if(Press((Key)((int)Key.Digit1+PreviewRow(row).digit-1))){EnlargeJourney(row);break;}
+        }
+
+        void PreviewFace(string key,float x,float y,float size)
+        {
+            int colour=key switch{"A"=>0x12634c,"B"=>Rust,"X"=>0x1a5681,_=>Brass};
+            Box(x,y,size,size,Charcoal,1,size/2);
+            Box(x+2,y+2,size-4,size-4,colour,1,size/2-2);
+            Center(key,x,y,size,size,size*.59f,key=="Y"?Charcoal:Paper);
+        }
+
+        bool PreviewBack(float x,float y,bool overlay)
+        {
+            float w=overlay?326:228;
+            Rect target=R(x,y,w,56);
+            Box(x,y,w,56,target.Contains(MenuPointer)?0x365256:0x243837,1,4);
+            if(Journey11Pad)PreviewFace("B",x+12,y+10,36);
+            else
+            {
+                Box(x+10,y+12,44,32,Charcoal,1,4);
+                Center("Esc",x+10,y+12,44,32,16,Brass);
+            }
+            Write(L(overlay?"journeyPreviewBack":"back"),x+65,y,w-78,56,20,Linen,true);
+            if(!MenuButton(target,GUIContent.none,GUIStyle.none))return false;
+            Back();
+            return true;
+        }
+
+        // Shoulder keys turn photographs or browse the five tickets on
+        // the open side. Print the next ticket number and interchange here.
+        bool PreviewArrow(int direction,float x,float y,bool examples)
+        {
+            float w=examples?449:116;
+            bool left=direction<0;
+            Rect area=R(x,y,w,56);
+            Box(x,y,w,56,area.Contains(MenuPointer)?Paper:Linen,1,4);
+            float arrow=examples?(left?x:x+w-116):x;
+            if(Journey11Pad)
+            {
+                float shoulder=arrow+(left?10:53);
+                Box(shoulder,y+12,53,32,Charcoal,1,8);
+                Center(left?"LB":"RB",shoulder,y+12,53,32,18,Linen);
+                arrow+=left?29:-29;
+            }
+            Center(left?"←":"→",arrow,y,116,56,29,Charcoal);
+            if(examples)
+            {
+                var t=TransferExample(AdjacentPreviewRow(enlargedRow,direction),Journey11Alternate);
+                string name=t.hub.Split('|')[Text.Current is 1 or 7?0:1];
+                Center("No. "+Serial(t.number)+"   ·   "+name,x+(left?116:8),y,325,56,21,Charcoal);
+            }
+            if(!MenuButton(area,GUIContent.none,GUIStyle.none))return false;
+            TurnPreview(direction);
+            return true;
         }
 
         void Journey11Card()
@@ -134,26 +232,23 @@ namespace Shiosai
             if(page==4)Journey11Transfers(x,y);
             else Journey11Print(x,y,page);
 
-            if(TicketButton(L("back"),x,y+696,228,56,false,"‹")){Back();return;}
+            if(PreviewBack(x,y+696,false))return;
             Rect details=R(x+246,y+696,598,56);
             bool hover=details.Contains(MenuPointer);
             Box(x+246,y+696,598,56,hover?Paper:Brass,1,4);
             Center(L("journeyDetails"),x+306,y+696,478,29,20,Charcoal);
-            Box(x+805,y+701,28,22,Charcoal,1,4);
-            Center(menuPad.Active?"Y":"D",x+805,y+701,28,22,16,Linen);
-            Center(L("journeyScope"),x+255,y+721,580,29,18,Charcoal,false);
+            if(Journey11Pad)PreviewFace("Y",x+802,y+698,30);
+            else
+            {
+                Box(x+805,y+701,28,22,Charcoal,1,4);
+                Center("D",x+805,y+701,28,22,16,Linen);
+            }
+            Center(L("journeyScope"),x+255,y+721,Journey11Pad?536:580,29,18,Charcoal,false);
             if(MenuButton(details,GUIContent.none,GUIStyle.none)){ToggleJourney11Details();return;}
             Center(Serial(page)+"   /   "+Serial(Journey11Pages),x+995,y+691,129,46,21,Linen);
             for(int i=0;i<Journey11Pages;i++)Box(x+1004+i*29,y+741,23,4,page==i+1?Brass:muted);
-            void Arrow(int direction,float left)
-            {
-                Rect rect=R(left,y+696,116,56);
-                Box(left,y+696,116,56,rect.Contains(MenuPointer)?Paper:Linen,1,4);
-                Center(direction<0?"←":"→",left,y+696,116,56,29,ink);
-                if(MenuButton(rect,GUIContent.none,GUIStyle.none))TurnJourney11(direction);
-            }
-            Arrow(-1,x+862);
-            Arrow(1,x+1144);
+            if(PreviewArrow(-1,x+862,y+696,false))return;
+            PreviewArrow(1,x+1144,y+696,false);
         }
 
         void Journey11Print(float x,float y,int page)
@@ -308,7 +403,9 @@ namespace Shiosai
             Center(bound[1],x+996,y+374,240,41,23,ink);
             Box(x+997,y+433,239,2,rule);
             InkStamp(t.number-1,x+1019,y+453,196,stripe);
-            if(TicketButton(L("journeyPreviewBack"),x,y+696,326,56,false,"‹"))Back();
+            if(PreviewBack(x,y+696,true))return;
+            if(PreviewArrow(-1,x+344,y+696,true))return;
+            PreviewArrow(1,x+811,y+696,true);
         }
 
         // A side view of the walk, left to right. Use ITransferWalk.Level
@@ -371,13 +468,11 @@ namespace Shiosai
             const int ink=0x293536;
             int plate=pointed?Rust:ink;
             Box(left,cy-37,40,74,plate,1,5);
-            Box(left+4,cy-33,32,32,Brass,1,3);
-            Center(digit.ToString(),left+4,cy-33,32,32,22,ink);
-            if(pointed && menuPad.Active)
+            if(Journey11Pad)PreviewFace("A",left+4,cy-33,32);
+            else
             {
-                Box(left+6,cy+4,28,28,Linen,1,14);
-                Center("A",left+6,cy+4,28,28,18,ink);
-                return;
+                Box(left+4,cy-33,32,32,Brass,1,3);
+                Center(digit.ToString(),left+4,cy-33,32,32,22,ink);
             }
             // Draw the magnifier in ink so it reads in every shipped font.
             float u=left+17,v=cy+15;
@@ -402,20 +497,33 @@ namespace Shiosai
             if(MenuButton(flip,GUIContent.none,GUIStyle.none))FlipJourney11Guide();
             Rect enlarge=R(x+710,y+15,242,40);
             if(MenuButton(enlarge,GUIContent.none,GUIStyle.none)){EnlargeJourney(0);return;}
-            int hover=enlarge.Contains(MenuPointer)?0:-1;
+            bool pointing=!Journey11Pad || menuPad.Active;
+            bool overEnlarge=pointing && enlarge.Contains(MenuPointer);
+            int hover=overEnlarge?0:-1;
             for(int i=0;i<5;i++)
             {
                 var row=PreviewRow(i).bounds;
                 var rect=R(x+row.x,y+row.y,row.width,row.height);
-                if(rect.Contains(MenuPointer))hover=i;
+                if(pointing && rect.Contains(MenuPointer))hover=i;
                 if(MenuButton(rect,GUIContent.none,GUIStyle.none)){EnlargeJourney(i);return;}
             }
             if(Event.current.type!=EventType.Repaint)return;
             const int ink=0x293536, muted=0x454034, rule=0xd9c9a8;
             Write(L("journeyTransfers"),x+24,y+6,670,59,30,ink,true);
-            Box(x+710,y+15,242,40,enlarge.Contains(MenuPointer)?Rust:ink,1,4);
-            Box(x+717,y+21,59,28,Brass,1,3);
-            Center(menuPad.Active?"A":"1–5",x+717,y+21,59,28,18,ink);
+            Box(x+710,y+15,242,40,overEnlarge?Rust:ink,1,4);
+            if(Journey11Pad)
+            {
+                // Analog stick and confirm. The menu pointer may use either stick.
+                Box(x+717,y+25,22,22,Linen,1,11);
+                Box(x+720,y+28,16,16,ink,1,8);
+                Box(x+726,y+19,16,16,Brass,1,8);
+                PreviewFace("A",x+745,y+19,32);
+            }
+            else
+            {
+                Box(x+717,y+21,59,28,Brass,1,3);
+                Center("1–5",x+717,y+21,59,28,18,ink);
+            }
             Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
             Write(L("tickets"),x+995,y+14,185,44,19,muted,true);
             Box(x+1193,y+16,41,39,ink,1,3);
@@ -471,8 +579,12 @@ namespace Shiosai
             Box(x+8,y+600,944,2,rule);
             Center(L("journeyThrough"),x+24,y+602,928,61,21,ink,false);
             Box(x+993,y+609,246,51,over?Rust:ink,1,4);
-            Box(x+1005,y+619,32,31,Brass,1,4);
-            Center(menuPad.Active?"X":"F",x+1005,y+619,32,31,18,ink);
+            if(Journey11Pad)PreviewFace("X",x+1003,y+617,36);
+            else
+            {
+                Box(x+1005,y+619,32,31,Brass,1,4);
+                Center("F",x+1005,y+619,32,31,18,ink);
+            }
             Center(string.Format(L("journeyFlip"),Journey11Alternate?"A":"B"),x+1046,y+609,181,51,18,Linen);
         }
 
@@ -522,7 +634,7 @@ namespace Shiosai
             Stop(3,"市ケ谷","Ichigaya");
             Stop(4,"四ツ谷","Yotsuya");
 
-            if(TicketButton(L("journeyPreviewBack"),x,y+696,326,56,false,"‹"))Back();
+            PreviewBack(x,y+696,true);
         }
     }
 }

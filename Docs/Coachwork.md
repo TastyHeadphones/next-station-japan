@@ -6,7 +6,29 @@ Stand beside an open door on the Marunouchi platform and look along the windows.
 
 ![Tōzai window bay and pressed lower panel next to an open door](Alloy.png)
 
-The trains and finishes are original interpretations for the game. The 0.8.6 Mac player views above show the two window angles used in the comparisons below. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+The trains and finishes are original interpretations for the game. The Mac player views above show the two window angles used in the comparisons below. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+
+## Passengers through the glass in 0.8.7
+
+In the Tōzai exterior view (**T0**), look just left of the window post. The seated passenger’s striped jacket now has a small diagonal seam below the shoulder. The faint sleeve reflected over the blue seat farther left looks very similar in both versions. The distance between the average RGB colours of the sleeve and bench samples changed from 7.809 to 7.870.
+
+Inside the Mita train (**I0**), follow the standing man’s raised arm from the strap down to his jacket. The fold under the arm is shallower. A join is still visible above the elbow. Compare it with the [passing commuters](Passengers.md#passing-commuters-in-087) and check that the sleeve stays clear of the torso throughout a turn.
+
+The 0.8.6 and 0.8.7 camera records match on Metal at 1920 × 1080, Ultra, with open doors and the simulation stopped. The exterior views use 58° with platform crowds off. The aisle views use 66°. The table gives the share of each fixed rectangle that changed by at least two levels in any RGB channel. The first two columns include the car body and reflections. The last two include seats, straps and other passengers. These broad samples cannot isolate the jacket or measure the fit of a sleeve.
+
+| Line | Facing the window | Along the car | Lower edge of strap row | Passenger area |
+| --- | ---: | ---: | ---: | ---: |
+| Marunouchi | 19.2% | 20.2% | 8.1% | 22.8% |
+| Tōzai | 23.0% | 23.6% | 8.3% | 13.7% |
+| Chiyoda | 23.3% | 21.9% | 9.4% | 22.6% |
+| Mita | 23.2% | 21.8% | 9.6% | 22.9% |
+
+Run these checks from the project root against the saved captures. The exterior check samples both views on each line. The interior check measures the four views down the aisle.
+
+```sh
+python3 -B Tools/platform_pixels.py --livery Builds/MitaTest/Body Builds/ThresholdTest/Body
+python3 -B Tools/platform_pixels.py --straps Builds/MitaTest/Saloon Builds/ThresholdTest/Saloon
+```
 
 ## Passengers through the glass in 0.8.6
 
@@ -235,7 +257,7 @@ For a continuous ride at Ōtemachi, use `Builds/MitaTest/Uncut/Uncut.mp4` on the
 
 For the 26-second platform study, open `Builds/MitaTest/Motion/Otemachi.mp4`. The four shots descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
 
-Open `Builds/MitaTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. These match the 0.8.5 readings. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three 0.8.6 recordings used the Mac player at Ultra on Metal with audio off.
+Open `Builds/ThresholdTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. These match the 0.8.5 readings. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three 0.8.6 recordings used the Mac player at Ultra on Metal with audio off.
 
 To record a new study on Mac with Unity and an FFmpeg binary that includes libx264, run the command below from the project root. Supply the executable path and choose a new output folder. Capture advances the simulation in fixed 1/30 second steps. Use the [separate frame samples](Otemachi.md#compare-the-four-platforms) to evaluate performance.
 
@@ -245,7 +267,7 @@ python3 -B Tools/check_platforms.py --reel /path/to/ffmpeg --captures Builds/Win
 
 ## Repeat the comparison
 
-On the development Mac, open `Builds/MitaTest/Review.html#platforms`. Use the divider to compare 0.8.5 with 0.8.6. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
+On the development Mac, open `Builds/ThresholdTest/Review.html#platforms`. Use the divider to compare 0.8.6 with 0.8.7. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
 
 ### Longer comparison from 0.7.8
 
@@ -285,6 +307,7 @@ The exterior reports sample four small patches of metal near the tops of the win
 | 0.8.4 | 0 | 0 | 2 | 2 | 6.12 |
 | [0.8.5](#passengers-through-the-glass-in-085) | 0 | 1 | 3 | 2 | 6.26 |
 | [0.8.6](#passengers-through-the-glass-in-086) | 0 | 1 | 3 | 1 | 7.81 |
+| [0.8.7](#passengers-through-the-glass-in-087) | 0 | 1 | 3 | 2 | 7.87 |
 
 The metal samples cover the particular areas where the broken highlight appeared. Inspect the rest of the frame for lost texture and watch the reflected figure in motion before choosing store images.
 

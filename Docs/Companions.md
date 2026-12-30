@@ -4,13 +4,15 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.6
+## A first trip for two in 0.8.7
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.6 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/MitaTest` and `Builds/MitaDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.7 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/ThresholdTest` and `Builds/ThresholdDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
 3. **Both** — Start transfer ticket **02**. Hosting from the title in **Private trip for two** starts it for the host. The guest can choose **Host’s ticket 02 → Start journey**. On a standard Tokyo ride, each person can use **K → 02 → Start journey**. Check that both screens show 東京 Tokyo on the red Marunouchi Line. Stay on the platform until you find each other.
+
+**If the invitation appears while you’re clicking**, release the button and check the room and sender. Make a fresh choice on the card. The [invitation controls](Voice.md#check-invitation-input-in-087) ignore a press meant for the previous screen, including when Steam identifies a previously unknown sender while you’re holding the mouse button.
 
 **If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately.
 
@@ -31,6 +33,8 @@ Choose **Settings → Ride HUD (Tokyo)** on either machine. Compact puts the par
 3. Choose **Return to game** in Tokyo or **Continue** on Shiosai. The dot matches your companion’s jacket. The arrow points toward them relative to your camera. The distance is a straight line. If you see **Above you** or **Below you**, follow signs to a staircase or bridge. When you’re on separate trains, look for the station or journey under their name. If the marker changes to **Companion signal lost**, [check the signal before boarding](#when-the-signal-pauses).
 4. Stand at the same open door. Wave with **G** or the left bumper. Each person boards with **E** or the bottom face button. On the same Tokyo ticket, look for **On the same train**. If you miss it, follow the [meeting instructions](#if-one-of-you-misses-the-train). Use **Q** or the right bumper for quick chat.
 5. Either person can choose **Travel companion → Stop sharing** at any time. Both markers disappear. Your train, seat, ticket and earned stamps stay with you.
+
+**At a Tokyo train door**, press **E** or the bottom face button once and let the step finish before walking again. You can look around as you cross. Your boarding status changes as soon as the action succeeds, so your friend may see you aboard before your own view reaches the aisle. Turn **Camera sway** off in Graphics for an immediate transition. The shared timetable keeps running either way.
 
 ![A guest receives the request in Japanese](CompanionInvite.png)
 
@@ -210,9 +214,9 @@ For the separate ticket 02 rehearsal, check the [transfer cue at Ōtemachi](Stea
 
 ### Postcards in 0.7.4
 
-For 0.8.6, compare the views and prints in `Builds/MitaTest/Bench` with `Builds/MitaTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
+For 0.8.7, compare the views and prints in `Builds/ThresholdTest/Bench` with `Builds/ThresholdTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
 
-The previous 0.8.5 images and reports are in `Builds/TailorTest/Bench` and `Builds/TailorTest/Verification/`. For the 0.8.4 comparison, use `Builds/GazeTest/Bench` and the two bench reports in `Builds/GazeTest/Verification/`.
+The 0.8.6 images and reports are in `Builds/MitaTest/Bench` and `Builds/MitaTest/Verification/`. The 0.8.5 images and reports are in `Builds/TailorTest/Bench` and `Builds/TailorTest/Verification/`. For the 0.8.4 comparison, use `Builds/GazeTest/Bench` and the two bench reports in `Builds/GazeTest/Verification/`.
 
 The 41 views and prints in `Builds/VistaTest/Bench` match the hashes in `Builds/VistaTest/Verification/Bench.json` for 0.8.3. The separate impaired run dropped 130 packets from guest to host and 132 on the return path.
 

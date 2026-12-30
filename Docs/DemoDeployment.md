@@ -63,9 +63,17 @@ For 0.7.5 and later the tool requires both the compiled `OtemachiDemo` preferenc
 
 The tool also checks the absence of local host and client flags, the demo guide, the exact demo ID in `StreamingAssets/nsj-steam.txt` and each receipt's assembly hash. Demo startup skips the full game's runtime Steam ID check. Preserve the original evidence because the offline and Steam demos can have identical gameplay assemblies.
 
-For 0.8.6, compare `Demo-journey.txt` in the `Windows` and `macOS` folders under `Builds/MitaDemo/Packages/content/` with the [source guide](Demo-journey.txt). Check the release version and the [three photos and transfer guide](SteamDeployment.md#check-the-preview-resources). After earning a transfer stamp on each target, [open the preview](WindowsQA.md#check-the-demo-preview). Verify that page four lists five places to change trains and marks only Ōtemachi as available on foot in the demo. Check the gold shortcuts **1–5** against `Builds/MitaTest/Cards/`. On side A press **2** for ticket 09. On side B press **3** for ticket 12. Neither journey should start.
+## Check the local demo before Steam testing
 
-With a disposable profile, [roll back to 0.8.5](InstallRehearsal.md) using `Builds/TailorDemo/Packages/`. Enlarging a row should still work, but this version has only the header shortcut hint. In 0.8.4 under `Builds/GazeDemo/Packages/`, expect the two-sided guide without row enlargement. Check that the original stamp remains in both versions. A separate rollback to 0.7.6 should restore that build’s fourth photo and guide. Update again and check both the new page and the original stamp.
+Use the 0.8.7 QA packages in `Builds/ThresholdDemo/Packages/` for this rehearsal. Check `Demo-journey.txt` under both `content/Windows` and `content/macOS` against the [source guide](Demo-journey.txt). Repeat the checks on the actual Steam demo after installation.
+
+1. Try [boarding and leaving](SteamDeployment.md#check-boarding-in-both-editions) at Ōtemachi. With **Camera sway** at 50% or 100%, look for a continuous step through an open doorway. Set it to **Off** and check that the view changes instantly. Use a playable demo route for any [store footage](StorePage.md#capture-order).
+2. After earning one transfer stamp, [open the preview](WindowsQA.md#check-the-demo-preview). Check the [three photos and transfer guide](SteamDeployment.md#check-the-preview-resources). Of the five interchanges, only Ōtemachi offers a walking transfer in the demo. On side A press **2** for ticket 09. Press **Esc** to return to the guide, then **F** to turn to side B. Press **3** for ticket 12.
+3. Compare the keyboard and controller layouts with the [74 reference screens](Ochanomizu.md#verification-on-mac) under `Builds/ThresholdTest/Cards/`. From ticket 12, press **RB** to see 14, **B** to return to side B and **X** to flip to side A. Exit the preview. Check the stamp count and selected ticket. No journey should have started.
+
+With a disposable profile, [roll back to 0.8.6](InstallRehearsal.md) using `Builds/MitaDemo/Packages/`. Look for the gold number on each row and the earlier enlarged view without neighboring ticket buttons. Update and confirm the same stamp still unlocks the 0.8.7 preview.
+
+For comparison, 0.8.5 in `Builds/TailorDemo/Packages/` supports enlargement with only a header shortcut hint. In 0.8.4 under `Builds/GazeDemo/Packages/`, expect the two-sided guide without row enlargement. Check that the original stamp remains in both versions. A separate rollback to 0.7.6 should restore that build’s fourth photo and guide. Update again and check both the new page and the original stamp.
 
 ## Review and release
 

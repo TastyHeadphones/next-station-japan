@@ -74,14 +74,23 @@ namespace Shiosai
             Show(Page.Atlas);
         }
 
+        TokyoDoorStep doorStep;
+        public bool CrossingDoor=>doorStep.Matches(Trip);
+
+        void StartDoorStep(Vector3 start,float yaw,float pitch)
+        {
+            if(rig==null || Video.Motion<=0 || !InTokyo)return;
+            doorStep=new TokyoDoorStep(Trip,start,yaw,pitch,Shoulder,rig.transform.position,rig.transform.rotation);
+        }
+
         void CityInput(Gamepad pad,float dt)
         {
             if(Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true){OpenAtlas();return;}
             if(Press(Key.H))hidden=!hidden;
-            if(Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true)ThirdPerson=!ThirdPerson;
+            if(!CrossingDoor && (Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true))ThirdPerson=!ThirdPerson;
             if(Press(Key.G)||pad?.leftShoulder.wasPressedThisFrame==true)waveUntil=Time.time+2.5f;
-            if(!SharedClock && (Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true))Trip.Skip();
-            if(Press(Key.R))Trip.Reverse();
+            if(!CrossingDoor && !SharedClock && (Press(Key.F)||pad?.buttonWest.wasPressedThisFrame==true))Trip.Skip();
+            if(!CrossingDoor && Press(Key.R))Trip.Reverse();
             Vector2 mouse=Mouse.current?.delta.ReadValue()??Vector2.zero;
             var turn=Vector2.ClampMagnitude(mouse,230)*.106f+(pad?.rightStick.ReadValue()??Vector2.zero)*dt*146;
             turn.x+=((Down(Key.RightArrow)?1:0)-(Down(Key.LeftArrow)?1:0))*dt*102;
@@ -91,7 +100,12 @@ namespace Shiosai
             Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
             if(city.WindowTime>=0)city.WindowTime+=dt;
             bool aboard=Trip.Riding;
-            if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
+            if(CrossingDoor)
+            {
+                moving=doorStep.Walking;
+                if(moving)step+=dt*9.4f;
+            }
+            else if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
             {
                 if(Trip.AtStairs){OpenAtlas();return;}
                 if(!TakeTicket())UseTokyoAction();
@@ -104,7 +118,9 @@ namespace Shiosai
                 {
                     float d=Mathf.Min(dt,.08f)*(Down(Key.LeftShift)?4.87f:2.63f);
                     Vector3 old=Trip.Feet;
+                    float yaw=Trip.Yaw,pitch=Trip.Pitch;
                     Trip.Walk(v,d);
+                    if(aboard!=Trip.Riding)StartDoorStep(old,yaw,pitch);
                     moving=(old-Trip.Feet).sqrMagnitude>.000001f;
                     if(moving)step+=d*4.15f;
                 }
@@ -164,13 +180,18 @@ namespace Shiosai
                     else
                         q=Quaternion.LookRotation(target-eye-Vector3.up*.265f);
                 }
+                float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
+                var feet=Trip.Feet;
+                if(CrossingDoor)
+                {
+                    doorStep.Frame(Video.Motion,ref eye,ref q,out feet,out facing);
+                    target=feet+Vector3.up*1.609f;
+                }
                 if(reading || Shoulder || city.ReflectPassenger(Trip))
                 {
                     visitor??=new Commuter(transform,Palette[Coat],Style);
                     visitor.InSaloon(Trip.Riding);
                     visitor.Dress(Palette[Coat],Style);
-                    float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
-                    var feet=Trip.Feet;
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
                     visitor.ReadMap(reading?Trip.Line:null,reading);
                     visitor.PoseTraveller(Trip,feet,facing,moving,Time.time<waveUntil);

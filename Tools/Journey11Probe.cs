@@ -11,6 +11,22 @@ namespace Shiosai
 {
     public sealed partial class Journey
     {
+        Gamepad trialPad;
+        bool journeyPadDispatched;
+
+        // This hidden player never takes focus. For one virtual A press,
+        // route the centre cursor through the ordinary IMGUI row hit test.
+        // Shoulders, X/Y/B and input-mode switching use normal Update.
+        void ProbeHudRow()
+        {
+            if(trialPad==null || journeyPadDispatched || Page!=Page.Tickets ||
+               Event.current.type!=EventType.Layout || !trialPad.buttonSouth.wasPressedThisFrame)return;
+            menuPad.Enter(Page,MenuCanvas,true);
+            menuPad.Tick(MenuCanvas,.02f,Vector2.zero,Vector2.zero,0,true,false);
+            dispatchPad=true;
+            journeyPadDispatched=true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartJourney11Trial()
         {
@@ -170,7 +186,7 @@ namespace Shiosai
             Text.Choose(0);
             // A single pad press opens the guide. Cancel returns to the photo.
             yield return Tap(Key.P);
-            var pad=InputSystem.AddDevice<Gamepad>();
+            var pad=trialPad=InputSystem.AddDevice<Gamepad>();
             pad.MakeCurrent();
             IEnumerator Face(GamepadButton button)
             {
@@ -178,13 +194,17 @@ namespace Shiosai
                 yield return null;
                 InputSystem.QueueStateEvent(pad,new GamepadState());
                 yield return null;
+                Check(Journey11Pad,"controller prompts lost on "+button);
             }
+            Check(!Journey11Pad,"unused pad took over prompts");
             yield return Face(GamepadButton.North);
             Unchanged(1,true);
             yield return Face(GamepadButton.East);
             Unchanged(1);
+            yield return Shot("en-PadLocal",1);
             yield return Face(GamepadButton.LeftShoulder);
             Unchanged(4);
+            yield return Shot("en-PadTransfers",4);
             yield return Face(GamepadButton.West);
             Check(Journey11Alternate,"pad flip");
             yield return Face(GamepadButton.North);
@@ -192,7 +212,21 @@ namespace Shiosai
             yield return Face(GamepadButton.East);
             Unchanged(4);
             Check(Journey11Alternate,"pad lost second side");
-            EnlargeJourney(2);
+            yield return Face(GamepadButton.South);
+            Unchanged(4,true);
+            Check(journeyPadDispatched && enlargedRow==2 && Journey11Alternate,"pad A missed row three");
+            yield return Shot("en-PadEnlarged",4,true);
+            yield return Face(GamepadButton.RightShoulder);
+            Check(enlargedRow==3 && Journey11Alternate,"RB left the enlarged side");
+            yield return Tap(Key.LeftArrow);
+            Check(enlargedRow==2 && !Journey11Pad,"keyboard did not regain the enlarged guide");
+            yield return Face(GamepadButton.LeftShoulder);
+            Check(enlargedRow==1 && Journey11Alternate,"LB lost ticket or prompts");
+            yield return Face(GamepadButton.LeftShoulder);
+            yield return Face(GamepadButton.LeftShoulder);
+            Check(enlargedRow==4 && Journey11Alternate,"LB did not wrap");
+            yield return Face(GamepadButton.RightShoulder);
+            Check(enlargedRow==0 && Journey11Alternate,"RB did not wrap");
             Unchanged(4,true);
             yield return Face(GamepadButton.East);
             Unchanged(4);
@@ -200,7 +234,9 @@ namespace Shiosai
             yield return Face(GamepadButton.RightShoulder);
             Unchanged(1);
             InputSystem.RemoveDevice(pad);
+            trialPad=null;
             yield return Tap(Key.D);
+            Check(!Journey11Pad,"keyboard prompts missing on disconnect");
             Unchanged(1,true);
             Show(Page.Title);
             Check(Journey11Page==0 && !Journey11Details && !journeyPhoto,"guide left open on page change");

@@ -309,12 +309,23 @@ namespace Shiosai
 
         partial void LobbyHud(float x,float y)
         {
+            var e=Event.current;
+            bool cardArmed=inviteInput.Observe(invited.m_SteamID,inviter.m_SteamID,offeredWorld,online,inviteCheck.Pending,
+                Time.frameCount,e.type==EventType.Repaint,GUIUtility.hotControl!=0);
+            if(!cardArmed)
+            {
+                // Discard an action intended for the previous screen in both
+                // directions, including a release over a different button.
+                menuPad.ClearActions();
+                GUIUtility.hotControl=0;
+                if(e.type is EventType.MouseDown or EventType.MouseUp || e.isKey)e.Use();
+            }
             if(HasInvitation)
             {
                 Center(InvitationDescription,x,y+16,492,58,19);
                 if(online)Explanation(L("switchGroup"),x+10,y+72,472,46,Brass);
-                if(Button(L("accept"),x,y+130,492,58,true))AnswerInvite(true);
-                if(Button(L("decline"),x,y+204,492,58))AnswerInvite(false);
+                if(Button(L("accept"),x,y+130,492,58,true) && cardArmed)AnswerInvite(true);
+                if(Button(L("decline"),x,y+204,492,58) && cardArmed)AnswerInvite(false);
                 return;
             }
             if(Recovering)

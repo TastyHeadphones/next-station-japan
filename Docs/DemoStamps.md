@@ -36,6 +36,8 @@ The full game accepts at most 17 marks from the local demo. These are four servi
 
 If you confirm a copy to a Steam account, the selected stamps may sync through [Steam Cloud](Cloud.md#copying-local-demo-stamps). Signing in alone never imports guest stamps. The demo does not identify who earned a local stamp. Use separate computer logins for separate guest journals.
 
+**Browsing does not earn a stamp.** In the demo, the [enlarged guide](Ochanomizu.md#read-the-enlarged-tickets) shows printed stamps for journeys you can preview. Pressing **A** there opens the highlighted example. **LB** and **RB** move between examples. Only a journey you complete can add its transfer stamp to the journal.
+
 ## If the review closes
 
 If a late Cloud update adds a mark while you are choosing, the selection may no longer describe what is missing. The game closes that review instead of applying your checks to a changed list. If **Couldn’t save** appears, return to the title, reopen **Travel journal** and check the recipient and missing marks again. An item that already arrived through Cloud will be absent from the new offer.
@@ -62,7 +64,9 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 
 Check the 19 captures against the hashes in the destination’s `report.json`. Inspect each language’s opening view for empty boxes, an unchanged service count and the guest warning about shared local progress. In `Empty.png` only the keyboard outline should remain after clearing a check. Compare `Selected.png` (two checked), `Partial.png` (journal after copying two) and `Remaining.png` (the other four explicitly checked on a new visit).
 
-The 0.8.6 Mac probe completed all five launches. All ten languages opened with empty selections. All 19 image hashes match `Builds/MitaTest/Import/report.json`. The probe used temporary saves with no Steam connection. The [rollback check](InstallRehearsal.md) describes the separate manual test using a 0.8.5 demo save in the 0.8.6 full game.
+The 0.8.7 silent Mac trial passed all five launches. The 19 images in `Builds/ThresholdTest/Import` include the ten empty selections, cancel and restore checks, and a merge with existing stamps. See `report.json` in that folder. Separately, use the packaged demo in `Builds/ThresholdDemo` and full game in `Builds/ThresholdTest` for the [manual check](WindowsQA.md#copy-demo-stamps-by-hand). After earning ticket 02 in the demo, browse both sides with a controller and inspect ticket 12. Confirm that the demo journal still has only 02 among its transfer stamps. In the full game, only 02 should appear on the transfer row and its box should be empty. Cancel with **B** and check again.
+
+The 0.8.6 Mac probe completed all five launches. All ten languages opened with empty selections. All 19 image hashes match `Builds/MitaTest/Import/report.json`. The probe used temporary saves with no Steam connection. The separate [rollback plan](InstallRehearsal.md) for that version called for a 0.8.5 demo save in the 0.8.6 full game.
 
 Earlier Mac reports are in `Builds/TailorTest/Import/report.json` for 0.8.5 and `Builds/GazeTest/Import/report.json` for 0.8.4.
 
