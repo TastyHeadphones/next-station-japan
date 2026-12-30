@@ -24,12 +24,13 @@ namespace Shiosai
         float contactLead,contactInset;
         readonly MaterialPropertyBlock leather=new(),jacket=new(),face=new();
         static readonly int Gaze=Shader.PropertyToID("_Gaze");
+        static readonly int Locks=Shader.PropertyToID("_Locks");
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
         const float Thigh=.412f,Shin=.364f,Sole=.09f,Tau=2*Mathf.PI,HipLift=.0085f;
         int count,style=-1,colour=-1;
         float scale,stride,waving,progress,pace=1.31f,heading;
-        const float CarFloor=.0135f; // top of the vinyl in ShowaTrain
+        internal const float CarFloor=.0135f; // top of the vinyl in ShowaTrain
         float Floor=>saloon?CarFloor/scale:0;
         bool initialized;
         int seed;
@@ -182,6 +183,7 @@ namespace Shiosai
             if(distant)
             {
                 face.SetVector(Gaze,Vector4.zero);
+                face.SetVector(Locks,Vector4.zero);
                 cloth[1].SetPropertyBlock(face);
             }
         }
@@ -291,7 +293,7 @@ namespace Shiosai
             return new(Mathf.Clamp(x+side,-1,1),Mathf.Clamp(.44f*dy-.3f-down,-1,1),blink,0);
         }
 
-        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0)
+        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0,float lag=0,float drop=0)
         {
             if(portrait || distant || eyesOnly)return;
             var aim=Focus(seconds,seed,reading,nap,side,down);
@@ -300,6 +302,11 @@ namespace Shiosai
             aim.x*=1-.54f*greeting;
             aim.y=Mathf.Lerp(aim.y,.06f,greeting*.68f);
             aim.w=greeting;
+            // The short cuts settle tightly. Longer ends react to the
+            // delayed shoulder swing and to the dip of the head.
+            float give=style is 1 or 4?1:style is 2 or 3?.36f:.66f;
+            face.SetVector(Locks,new Vector4(Mathf.Clamp(lag,-1,1)*give,
+                Mathf.Clamp(drop,-1,1)*give,0,0));
             face.SetVector(Gaze,aim);
             cloth[1].SetPropertyBlock(face);
         }
@@ -511,7 +518,7 @@ namespace Shiosai
         }
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
-                     float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0)
+                     float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
@@ -522,6 +529,12 @@ namespace Shiosai
             {
                 left=TurnFoot(left,-1,pivot,out shiftL,out yawL);
                 right=TurnFoot(right,1,pivot,out shiftR,out yawR);
+            }
+            if(landings is Vector4 stance)
+            {
+                shiftL=stance.x+pelvis.x;
+                shiftR=stance.y-pelvis.x;
+                yawL=stance.z; yawR=stance.w;
             }
             if(!seated)
             {
@@ -566,9 +579,12 @@ namespace Shiosai
                 ?0:thanks*(1-wave)*(1-run);
             float bend=bow*(.55f+.45f*bow)*(1-amount);
             float glanceDown=.68f*bow*(2-bow);
+            float drag=.65f*swing-.32f*pelvis.y/HipLift-.021f*lookAcross;
+            float drop=.58f*bow+.34f*nod+.45f*amount*(1-2*swing*swing);
+            if(seated)drop+=.084f*breath+.08f*glance;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
                 idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f)*(1-bow),
-                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting);
+                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting,drag,drop);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;
@@ -680,7 +696,7 @@ namespace Shiosai
                     wrists[i].localRotation=Quaternion.Euler(-9+swing*2,0,-6);
                 }
                 legs[i].localPosition=joint*s;
-                float toeOut=stairs?0:seated?3+8*Offset(seed+i+2):8-amount*5;
+                float toeOut=stairs || landings.HasValue?0:seated?3+8*Offset(seed+i+2):8-amount*5;
                 Plant(i,i==0?left:right,height,sway+s*pelvis.x+(i==0?shiftL:shiftR),s*toeOut+(i==0?yawL:yawR));
             }
             // The thigh lifts the front hem. Keep the back hanging behind
@@ -699,7 +715,7 @@ namespace Shiosai
                 drape=(l+r)*.5f;
                 hitch=(r-l)*.5f;
             }
-            jacket.SetVector(Hem,new Vector4(drape,hitch,seated?1:0,0));
+            jacket.SetVector(Hem,new Vector4(drape,hitch,seated?1:0,drag));
             cloth[0].SetPropertyBlock(jacket);
             if(newspaper)HoldPaper(breath,glance,look);
             if(mapLine!=null)

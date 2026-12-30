@@ -128,4 +128,28 @@ At month 24 the monthly terms are complete. The 139.15 remaining annual member-m
 
 **Check cash and cost separately.** Assume the studio fronts the whole refund before that month’s payout, even for receipts still in transit. If tax and store charges are fully credited later, the month 24 studio loss on the refund is $170.21 and the credit is $94.09. With no credit the studio absorbs $264.30. Subtract the applicable amount once from net billings. Keep scheduled payouts in the cash calculation and never treat deferred income as new cash. Opening cash already covers the gross refund.
 
-The CSV separates **Club closure exposure**, **Club finish paid terms** and **Club close and refund** from the original monthly ledger. Before using any result, price ongoing contractual commitments, rights clearance, support and closure costs separately. The stress assumes operating costs end with service. Confirm actual customer remedies and settlement terms with Valve before committing to any plan.
+#### Would ending access actually save money?
+
+Keep billing disabled and budget to finish every term. The examples above set four additional risks to zero so the original comparison can be repeated. At month 24, the apparent $20,486.10 saving with credit depends heavily on avoiding eleven months of fixed costs and reserve worth $20,625. Try the following **hypothetical** inputs for a sensitivity check. Replace them with contract quotes and your own downside estimates.
+
+| Control | Try | What it changes |
+| --- | ---: | --- |
+| Fixed notice months | 6 | Give notice in month 24. Both paths owe full fixed costs through month 30. Finishing terms already covers these months. Stopping adds $9,000 before reserve. |
+| Wind-down, either path | $2,000 | One-time support, rights and administrative work in each path's last service month. |
+| Extra if cut short | $4,000 | Additional early termination work in month 24 only. Exclude refunds and costs already entered. |
+| Future orders lost if cut short | 1,200 | Hypothetical lost **gross base orders** relative to finishing terms. Applies only to future sales, leaving owners, previous orders and cash due unchanged. |
+
+In **First year**, set **Base list price** to **$9.99**. Keep the rest at defaults, including a one-month payout lag. Add 25% to the notice and wind-down expenses. Finishing now needs **$84,572** in opening cash with peak exposure in month 35. Stopping needs **$80,430**, peaking in month 30. Pay the whole refund and fund exit work before the final service month's payout. Later receipts can cover subsequent fixed bills but cannot cover earlier deficits. Lost sales and unconfirmed credits never fund this cash requirement.
+
+Stopping saves $4,236.10 with credit or $4,142.01 without credit before lost sales. The $9.99 example contributes $3.656835136 per gross order after discounts, regional mix, reversals, tax, store share and support. Losing 1,200 orders therefore costs $4,388.20. **Stopping is $152.10 worse with credit or $246.19 worse without.** These differences compare two losses. No sales loss has been observed.
+
+| Total future orders that erase the saving | With credit | No credit |
+| --- | ---: | ---: |
+| $9.99 with four risks at zero | 5,603 | 5,577 |
+| $12.99 with four risks at zero | 4,211 | 4,192 |
+| $9.99 with the example costs | 1,159 | 1,133 |
+| $12.99 with the example costs | 871 | 852 |
+
+Divide positive savings by the unrounded contribution and round the **order count** up. Thresholds count all lost orders, including those already entered. A nonpositive margin gets no assumed benefit from losing orders. Extra termination costs and lost orders apply only if service goes undelivered. Notice can outlast both paths. It represents vendor commitments, never permission to shorten a customer's term.
+
+The CSV separates **Club closure exposure**, **Club finish paid terms** and **Club close and refund** from the original monthly ledger. To audit opening cash, subtract `paidBeforePeak` from `dueByPeak`. The latter includes the peak month's costs and any refund due by then. Review `difference` and `differenceNoCredit` for the change after lost sales. Confirm actual customer remedies, supplier notice and settlement terms with Valve and relevant counterparties before any decision.

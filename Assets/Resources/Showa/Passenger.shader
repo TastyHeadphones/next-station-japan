@@ -6,6 +6,7 @@ Shader "Showa/Passenger"
         _Studio("Portrait lighting",Float)=0
         [HideInInspector] _Pattern("Cloth cut",Float)=0
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
+        [HideInInspector] _Locks("Hair movement",Vector)=(0,0,0,0)
         [HideInInspector] _Gaze("Fixation, lid closure and greeting",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
         _Cards("Rail diagrams",2D)="white"{}
@@ -24,7 +25,7 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze;
+        float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks;
         float _Studio, _Pattern;
         CBUFFER_END
 
@@ -37,6 +38,26 @@ Shader "Showa/Passenger"
         }
         void PoseVertex(inout float3 p,inout float3 n,float finish,float2 uv)
         {
+            if(finish==40)
+            {
+                // Keep the part anchored. Drag increases down each lock
+                // and towards the nape. All passes share this silhouette.
+                float end=1-smoothstep(-.08,.32,uv.y);
+                float weight=end*(.32+.68*(1-smoothstep(-.08,.065,p.y)));
+                float2 trail=_Locks.xy*weight;
+                p.x+=.0068*trail.x;
+                p.y-=.0023*trail.y;
+                p.z+=.0046*trail.y-.0019*trail.x*clamp(p.x*12,-1,1);
+                n=normalize(n+float3(.033*trail.x,-.038*trail.y,0));
+            }
+            if(finish==47)
+            {
+                // A narrow excursion inside the lapels. Leave the knot
+                // fixed at the collar and avoid the jacket button.
+                float free=(1-smoothstep(.26,.435,p.y))*smoothstep(.15,.23,p.y);
+                p.x+=.007*free*_Hem.w;
+                p.z+=.0026*free*abs(_Hem.w);
+            }
             // The mouth is centred 49 mm below the head origin. Pull the
             // corners up and back, lifting the cheeks and a little of the
             // lower lid with them. The UVs travel with the same vertices
@@ -298,14 +319,19 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
-                    float comb=a+.004*sin(19*a+t*8)+.007*sin(7*a-t*11);
+                    float ripple=sin(4*a+9*t+.7*sin(17*a-3*t));
+                    float comb=a+.005*sin(19*a+t*8)+.009*sin(7*a-t*11)+.013*ripple;
+                    // Follow darker channels from the root into the curl,
+                    // breaking up the wide, even reflection on the crown.
+                    float furrow=Thread(36*comb+2.5*t)*.55+Thread(83*comb-t*5)*.45;
+                    n=normalize(n+float3(n.z,0,-n.x)*.117*furrow*textureFade);
                     float fibres=.18*Thread(112*comb)+.23*Thread(227*comb+3*t)+.21*Thread(391*comb-6*t);
                     // Resolve the finer, closely spaced filaments only
                     // where the screen footprint can support the contrast.
                     fibres+=.16*Thread(659*comb+t*4)+.14*Thread(971*comb-t*3);
                     // Leave darker, irregular channels between sections.
                     // The broadest highlights survive a few metres away.
-                    float clumps=.11*Thread(23*comb-t*2)+.09*Thread(57*comb+3*t);
+                    float clumps=.14*Thread(23*comb-t*2)+.13*Thread(57*comb+3*t)+.08*furrow;
                     // Finer strands continue below the root and catch light
                     // over the temple. Avoid a black line across the fringe.
                     float tip=1-smoothstep(-.074,0,t);

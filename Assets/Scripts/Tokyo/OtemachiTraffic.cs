@@ -16,12 +16,12 @@ namespace Shiosai
             public readonly Vector3 Site;
             public readonly Surface Ground;
             public readonly float Yaw,Speed,Along,Riser;
-            public readonly float CadenceSpeed,Look,Pivot;
+            public readonly float CadenceSpeed,Look,Pivot,BoardStep;
             internal Walker(Vector3 site,float yaw,float speed,float along,float riser,Surface ground,
-                            float cadenceSpeed=0,float look=0,float pivot=0)
+                            float cadenceSpeed=0,float look=0,float pivot=0,float boardStep=0)
             {
                 Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;
-                CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;
+                CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;BoardStep=boardStep;
             }
         }
 

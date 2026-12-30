@@ -1,8 +1,10 @@
-# Next Station Japan 0.9.7 · Publisher checklist
+# Next Station Japan 0.9.8 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.9.8, open `Builds/PlatformStepTest/Review.html`. Choose each line to see a different passenger cross the gap. Choose **Sitting** or **Standing** for Chiyoda. The gallery has three silent films with a half-speed control. In a fresh checkout, use [Eight steps at Ōtemachi](Footwork/index.html) to inspect the stills. Start either edition offline with `Start-silent.command`.
 
 For 0.9.7, open `Builds/CourtesyTest/Review.html` on the development Mac. Choose a passenger on the Tōzai platform or compare both riders’ screens. Use **Half speed** to check the eyes, coat and hands. The [gallery in a fresh checkout](Courtesy/index.html) includes stills. Both local editions have a `Start-silent.command` launcher for offline play.
 
@@ -30,12 +32,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/CourtesyTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/CourtesyDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/PlatformStepTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/PlatformStepDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.8 [boarding, walking and taking a seat](Passengers.md#eight-steps-at-ōtemachi) | `Builds/PlatformStepTest/Boarding/`, `People/` and `Seat/` |
+| 0.9.8 [shared island](Companions.md#across-the-island-at-ōchanomizu), group ride and install reports | `Builds/PlatformStepTest/Verification/` |
+| 0.9.8 [commercial stress case](Commercial.md#independent-reviews-for-098) and separate agy and Claude reviews | `Builds/PlatformStepTest/Reviews/` |
 | 0.9.7 [six waves and bows](Passengers.md#waving-and-bowing-at-ōtemachi) and four lines | `Builds/CourtesyTest/Courtesy/` and `Builds/CourtesyTest/People/` |
 | 0.9.7 [quick chat on both screens](Companions.md#quick-chat-gestures) | `Builds/CourtesyTest/Bench/` |
 | 0.9.7 build, test and network reports | `Builds/CourtesyTest/Verification/` |
@@ -94,7 +99,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/CourtesyTest/WindowsQA/` or `Builds/CourtesyDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PlatformStepTest/WindowsQA/` or `Builds/PlatformStepDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -149,6 +154,13 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.8
+
+* Unity 6000.7.0f1 passed 1,074 Edit Mode and 69 Play Mode tests. All 245 Python checks passed, including 88 packaging tests. The existing Mac commercial signing template includes the JIT entitlement. The staging check now detects its absence. Those commercial signature tests used simulated command outputs. Neither local Mac edition has a publisher signature.
+* The three silent films decoded to 720, 720 and 300 frames. All 16 gallery stills matched the corresponding full-size captures before compression. Both galleries passed at 1,366, 860, 375 and 320 pixels, including all eight scenes. Recorded frame rate does not measure live performance.
+* Two local peers observed each other on both sides of the Ōchanomizu island. Nine focused cases check placement in the doorway and on moving trains. The separate shared seat trial recorded 69 images. Its impaired repeat passed with a configured 50–90 ms delay and 283 dropped packets across the two directions. Both 16-player rooms refused the next guest and restored all 240 directed peer relationships after a departure and retry. Both host crash cases passed. These were local tests on one Mac.
+* The Mac and Windows archives passed local file checks and 20 simulated installation steps including updates from 0.9.7. Both extracted Mac editions started offline with sound disabled. The Windows review rejected both package reports as proof of play. Windows gameplay, separate Steam accounts, real internet connections and target hardware performance still need verification.
 
 ### Local build 0.9.7
 
@@ -352,6 +364,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 
 ## Independent commercial reviews
 
+[The two independent 0.9.8 reviews](Commercial.md#independent-reviews-for-098) recommend testing demand for the base game and holding paid extras. Unavoidable notice costs and lost sales can reverse the apparent savings from ending prepaid access early. Keep billing disabled.
+
 [The 0.9.7 reviews by agy and Claude](Commercial.md#independent-closure-reviews-for-097) favour the one-time game with multiplayer included. Test pairs on independent networks before setting a price. Keep subscriptions disabled. The theoretical savings from early closure rely on immediately avoidable expenses and omit the cost of lost trust.
 
 [agy and Claude reviewed the 0.9.6 funding example separately](Commercial.md#independent-funding-reviews-for-096). Both favour a closed test with pairs. Defer paid extras. The illustrative subscription case needs 6,741 starts with renewals to cover costs and contingency, and $22,870 in opening cash at that volume before the first payout. Neither number establishes demand.
@@ -475,6 +489,7 @@ The shared concern was repetition. Both builds contain eight guided Ōtemachi tr
 | Shared ticket | Compare the starting station and directions on both screens. Change both appearances and confirm they persist across the gates. Join at the origin by choice, let one passenger miss a train and recover, then finish separately. Reopen each account to verify its own stamps. |
 | Companion | Pair in each direction. Decline, let a request expire, mute, block, disable text, stop sharing, then change hosts. Confirm each marker vanishes for both. Check the warning before moving during an active ticket. |
 | Shared train | Board, sit, open and fold the pocket guide while the other passenger watches, then wave and stand. Challenge one seat, join a moving train and meet again from another line. Compare doors at both ends of a long leg, both directions of a loop, and different Ōtemachi entrances. |
+| Ōchanomizu | [Watch a friend board across the island](Companions.md#across-the-island-at-ōchanomizu). While they step across the sill, walk between JB and JC. Repeat facing the other direction, from both local and rapid services. Check departure, the bend, reappearance and blocked riders. |
 | Real networks | Follow the [silent relay check](Voice.md#verify-the-steam-route-with-sound-off) on both machines at join and after host transfer. Test cross-platform joins, latency, interrupted connection, sleep, host exit, ownership change, reconnect and safe return to offline play. |
 | Transfer of control | Select a guest through Manage, confirm the old host can stay, then force an exit during a moving ride. Verify new owner readiness, seats, exclusion history, mutes, invitation privacy and camera continuity. Repeat with a removed or blocked owner and a second loss. |
 | Full room | Exercise 4, 8 and 16 active people. Verify [pre-join capacity checks](Voice.md#check-capacity-before-joining-an-invited-ride). Have the refused 17th guest retry after a vacancy. In a separate run block the inviter before the vacancy. Check that **Try again** disappears when the blocked sender is identified, including when Steam supplies the sender in a later callback. Record frame times, peak memory and host bandwidth during a long trip and several line changes. |

@@ -75,6 +75,40 @@ async function exercise(){
     const closure=text=>by('closureStress').innerText.includes(text);
     ok(closure('$264.30') && closure('$170.21') && closure('−$61,585.59') &&
         closure('$61,814 · M24') && closure('$82,072 · M35'),'Paid tail and unused annual refunds');
+    ok(closure('3,613') && closure('3,596') && closure('$20,486.10') && closure('$20,392.01') &&
+        closure('zero exit work'),'Explicit zero-cost baseline at the initial list price');
+    input('price',12.99);
+    ok(closure('4,211') && closure('4,192'),'Use exact $12.99 contribution');
+    input('price',9.99);
+    ok(closure('5,603') && closure('5,577'),'Use exact $9.99 contribution');
+    for(const [field,value] of [['notice',37],['lostOrders',.5],['closeout',-1],['termination','']]){
+        input(field,value);
+        ok(by('csv').disabled && !by('problem').hidden && !by('closureStress'),'Invalid '+field);
+        input(field,0);
+    }
+    function applyRisk(){
+        input('price',9.99);input('notice',6);input('closeout',2000);
+        input('termination',4000);input('lostOrders',1200);
+    }
+    applyRisk();
+    ok(closure('$4,388.20') && closure('−$152.10') && closure('−$246.19') &&
+        closure('1,159') && closure('1,133') && closure('$84,572 · M35') && closure('$80,430 · M30') &&
+        closure('$9,000.00') && closure('$6,000.00'),'Fixed commitments, lost sales and exit work');
+    by('csv').click();
+    const atRisk=await blob.text();
+    ok(['notice,6','termination,4000','lostOrders,1200','closeout,2000','Club close and refund,lastCostMonth,30',
+        'Club close and refund,noticeCost,9000','Club finish paid terms,exitCost,2000',
+        'Club closure exposure,differenceNoCredit,-246.190285','Club closure exposure,ordersToErase,1159',
+        'Club close and refund,dueByPeak','Club close and refund,paidBeforePeak'].every(s=>atRisk.includes(s)),
+        'Closure export retains assumptions, peak cash and change in economic result');
+    input('support',50);
+    ok(closure('No margin') && closure('No benefit'),'No windfall on unprofitable lost orders');
+    input('support',.40);input('notice',12);
+    ok(closure('No saving') && closure('$91,680 · M36'),'Notice can exceed all prepaid terms');
+    input('stopMonth',35);
+    ok(closure('No unused service') && !closure('$6,000.00'),'Both branches agree when all service delivered');
+    by('reset').click();
+    ok(['notice','closeout','termination','lostOrders'].every(k=>by(k).value==='0'),'Reset all risks');
     input('stopMonth',2.5);
     ok(by('csv').disabled && !by('problem').hidden,'Reject fractional billing months');
     input('stopMonth',6);input('delivered',101);
@@ -230,11 +264,11 @@ async function exercise(){
     ok(shows('No paid evidence') && !by('comparable').checked,'Reset clears evidence');
     tab('club');
     ok(by('stopMonth').value==='24' && by('delivered').value==='100','Reset restores historical funding case');
-    input('stopMonth',6);input('delivered',50);
+    applyRisk();
     const stress=by('closureStress');
     stress.scrollIntoView({block:'start'});
-    ok(stress.scrollWidth<=stress.clientWidth+1 && stress.querySelector('.rows').scrollWidth<=
-        stress.querySelector('.rows').clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1,
+    ok(stress.scrollWidth<=stress.clientWidth+1 && [...stress.querySelectorAll('.rows')].every(t=>
+        t.scrollWidth<=t.clientWidth+1) && document.documentElement.scrollWidth<=innerWidth+1,
         'Closure comparison must fit the viewport');
     for(const amount of stress.querySelectorAll('td span'))
         ok(amount.getClientRects().length===1,'Keep the negative sign with the closure amount');

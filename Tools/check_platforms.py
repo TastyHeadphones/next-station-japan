@@ -143,9 +143,9 @@ def publish_wall(app, folder, log, options, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False):
+def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False, boarding=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
-    frames, mode = ((720, "Courtesy") if courtesy else (300, "Bench") if bench else (720, "People") if people else
+    frames, mode = ((720, "Boarding") if boarding else (720, "Courtesy") if courtesy else (300, "Bench") if bench else (720, "People") if people else
                     (480, "Straps") if straps else (780, "Reel"))
     records = window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
     match = re.fullmatch(r"\[WindowTest\] PASS-" + mode + r" ([\w.-]+) " + str(frames), records[-1])
@@ -161,9 +161,9 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
         if len(records) != 9 or any(not row.startswith(f"[WindowTest] Bench {shot} eye=")
                                     for shot, row in zip(shots, records)):
             raise RuntimeError("Missing seated transition or return to the aisle")
-    elif people:
+    elif people or boarding:
         shots = [(i*180+j, code) for i, code in enumerate("TMCI") for j in (0, 179)]
-        if len(records) != 9 or any(not row.startswith(f"[WindowTest] People {n} {code} eye=")
+        if len(records) != 9 or any(not row.startswith(f"[WindowTest] {mode} {n} {code} eye=")
                                     for (n, code), row in zip(shots, records)):
             raise RuntimeError("Missing platform, doorway or seated view")
     elif straps:
@@ -185,7 +185,8 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
               "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
               "method": ("Six staged profiles at Tōzai Ōtemachi, each waving and bowing with the gameplay rig."
                          if courtesy else "Chiyoda seat action, shoulder view followed by first person."
-                         if bench else "Tōzai walk, Marunouchi boarding and seated views on Chiyoda and Mita."
+                         if bench else "Platform view of eight steps into the train on Tōzai, Marunouchi, Chiyoda and Mita."
+                         if boarding else "Tōzai walk, Marunouchi boarding and seated views on Chiyoda and Mita."
                          if people else "Fixed-step Mita departure and Chiyoda approach. Scripted camera, measured palm centre."
                          if straps else "Fixed-step offline player, scripted walk, cuts between platforms."),
               "records": records, "sha256": hashlib.sha256(movie.read_bytes()).hexdigest()}
@@ -205,6 +206,7 @@ def main():
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
+    scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
@@ -226,11 +228,11 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        if args.reel or args.straps or args.people or args.bench or args.courtesy:
-            publish_reel(app, folder, log, options, args.reel or args.straps or args.people or args.bench or args.courtesy,
+        if args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding:
+            publish_reel(app, folder, log, options, args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding,
                          args.captures, straps=bool(args.straps), people=bool(args.people), bench=bool(args.bench),
-                         courtesy=bool(args.courtesy))
-            print(args.captures / ("Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
+                         courtesy=bool(args.courtesy), boarding=bool(args.boarding))
+            print(args.captures / ("Boarding.mp4" if args.boarding else "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)

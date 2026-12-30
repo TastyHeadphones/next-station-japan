@@ -153,19 +153,35 @@ namespace Shiosai
             float rest=.117f*Fraction(seed*.73205)-.0585f;
             // Each heel adjusts once near the top of the bend. From then
             // on the ankle-to-hip offset cancels the pelvis travel exactly.
-            float back=.422f*(1-fold)/scale;
-            float set=Mathf.SmoothStep(0,1,fold/.29f);
-            var l=new Foot(Mathf.Lerp(-rest,ankles.x-.422f/scale,set)+.422f/scale-back,Sole+Floor);
-            var r=new Foot(Mathf.Lerp(rest,ankles.y-.422f/scale,set)+.422f/scale-back,Sole+Floor);
+            float travel=.422f/scale;
+            float shift=fold*travel;
+            bool first=ankles.x<ankles.y;
+            float leftSet=Mathf.SmoothStep(0,1,(fold-(first?0:.39f))/.38f);
+            float rightSet=Mathf.SmoothStep(0,1,(fold-(first?.39f:0))/.38f);
+            Foot SetHeel(float before,float after,float u)
+            {
+                float distance=after-travel-before;
+                float lift=4*u*(1-u)*Mathf.Min(.026f,.009f+.14f*Mathf.Abs(distance));
+                return new(before+distance*u+shift,Sole+Floor+lift);
+            }
+            var l=SetHeel(-rest,ankles.x,leftSet);
+            var r=SetHeel( rest,ankles.y,rightSet);
+            sway+=.021f*4*(leftSet*(1-leftSet)-rightSet*(1-rightSet));
+            // Look at the cushion before committing weight. Brace first
+            // with the hand over the foot that has already been placed.
+            float glance=4*fold*(1-fold)*(1-fold);
+            Eyes(now,seed,false,false,(first?-.24f:.24f)*glance,.05f+.94f*glance,
+                waving,.42f*lean*(first?-1:1),.86f*lean);
             float height=Mathf.Min(Mathf.Lerp(up,seat,fold),Mathf.Min(l.Limit(sway),r.Limit(sway)));
             hips.localPosition=new(sway,height,0);
             for(int i=0;i<2;i++)
             {
-                float reach=Mathf.SmoothStep(0,1,fold*1.35f);
+                float lead=(i==0)==first?0:.064f;
+                float reach=Mathf.SmoothStep(0,1,(fold-lead)*1.35f);
                 arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,arms[i].localPosition,fold);
                 arms[i].localRotation=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
                 wrists[i].localRotation=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
-                float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),fold);
+                float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),i==0?leftSet:rightSet);
                 Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
             }
             if(contact)
@@ -173,7 +189,7 @@ namespace Shiosai
                 ShadowOffset((l.z-r.z)*.5f);
                 contact.localPosition=new(0,Floor+.012f,.069f+(l.z+r.z)*.5f);
             }
-            jacket.SetVector(Hem,new Vector4(.106f*fold,0,fold,0));
+            jacket.SetVector(Hem,new Vector4(.106f*fold,0,fold,.68f*lean*(first?-1:1)));
             cloth[0].SetPropertyBlock(jacket);
         }
     }

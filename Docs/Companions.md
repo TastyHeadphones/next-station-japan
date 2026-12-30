@@ -4,6 +4,14 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Across the island at Ōchanomizu
+
+Use a shared session and go to **御茶ノ水 Ōchanomizu** together. Wait on the same island, with one player on the Chūō–Sōbu Local side and the other on the Chūō Rapid side. Face each other, then have one board. The observer can change sides on foot while the passenger crosses the doorway. Follow the train as it leaves, then repeat with the other player boarding.
+
+The cars and riders use [the same timetable and track placement](../Assets/Scripts/Tokyo/KandaScene.cs). The two services use opposite axes. The boarding motion stays in the rider’s coordinates as the observer changes tracks. A local passenger looking back toward the station sees a companion remain on the platform as the train climbs and turns. A rider on an absent train must never appear on a different departure. This is a rendering change. Voice eligibility, blocking and the network message format are unchanged.
+
+In 0.9.8 the [nine placement tests](../Assets/Tests/EditMode/KandaPresenceTests.cs) check boarding and alighting, track changes, matching departures, the distance limit and the bend. The separate two-process [river walk](../Assets/Tests/NetworkLab/NetworkJourney.cs) checks actual avatar positions and bearings across the island. The report is in `Builds/PlatformStepTest/Verification/River.json`. It covers the walk. Repeat the complete boarding and departure sequence on independent Steam connections.
+
 ## Quick chat gestures
 
 Face a friend on a group ride. With text chat enabled, press **Q** or the right bumper to open [Quick chat](Courtesy/quick-host.jpg). Select **1** for Hello, **7** for Thank you or **8** for Goodbye. The smaller label shows which gesture is available. Press **Tab** for a view of your own rider. You can still wave separately with **G**.

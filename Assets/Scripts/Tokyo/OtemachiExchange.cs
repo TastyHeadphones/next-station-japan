@@ -13,7 +13,7 @@ namespace Shiosai
         {
             readonly Circuit path;
             readonly Vector3 aboard,queue,axis,downLine,inward;
-            readonly float towardTrain,alight,entry,turnSign,radius,straight,walkTime;
+            readonly float towardTrain,alight,entry,turnSign,radius,straight,walkTime,length;
             const float Start=.42f,Stop=.55f,Pace=1.18f,WaitOffset=1.16f,PivotTime=1.48f;
             public readonly int Direction;
             public readonly float Door;
@@ -58,7 +58,7 @@ namespace Shiosai
                 turnSign=side*end;
                 straight=WaitOffset-radius;
                 float across=Vector3.Dot(aboard-queue,inward);
-                float length=straight+radius*Mathf.PI*.5f+across-radius;
+                length=straight+radius*Mathf.PI*.5f+across-radius;
                 walkTime=length/Pace+(Start+Stop)*.5f;
             }
 
@@ -71,18 +71,62 @@ namespace Shiosai
             }
             float Turn(float distance)=>1-Mathf.Clamp01((distance-straight)/(radius*Mathf.PI*.5f));
 
+            Vector3 AtDistance(float d)
+            {
+                if(d<straight)return queue+downLine*d;
+                float turn=Turn(d);
+                if(turn<=0)return aboard-inward*(length-d);
+                float angle=(1-turn)*Mathf.PI*.5f;
+                return queue+downLine*(straight+radius*Mathf.Sin(angle))+inward*(radius*(1-Mathf.Cos(angle)));
+            }
+
+            // Queue turn, approach, two shorter steps around the corner,
+            // then one longer step across the gap. The last two close the
+            // stance before the separate four-step turn in the vestibule.
+            float Footfall(float t,float d)
+            {
+                if(t<-.09f)return Mathf.InverseLerp(-.51f,-.09f,t);
+                if(t<0)return 1+.22f*Mathf.InverseLerp(-.09f,0,t);
+                if(d<.15f)return 1.22f+.78f*d/.15f;
+                if(d<.555f)return 2+Mathf.InverseLerp(.15f,.555f,d);
+                if(d<.5f*length-.475f)return 3+Mathf.InverseLerp(.555f,.5f*length-.475f,d);
+                if(d<length-1.48f)return 4+Mathf.InverseLerp(.5f*length-.475f,length-1.48f,d);
+                if(d<length-.89f)return 5+Mathf.InverseLerp(length-1.48f,length-.89f,d);
+                if(d<length-.27f)return 6+Mathf.InverseLerp(length-.89f,length-.27f,d);
+                return 7+Mathf.InverseLerp(length-.27f,length,d);
+            }
+
+            internal int FirstFoot=>(int)turnSign;
+
+            // Landing centres are in the station frame. The edge is .96 m
+            // short of the final position. Leave room for both the toe of
+            // the trailing shoe and the heel of the leading one at the sill.
+            internal Vector3 Landing(int step,int side,float scale,float rest,out float yaw)
+            {
+                float d=step switch
+                {
+                    <=0=>0,1=>.03f,2=>.35f,3=>.725f,4=>length-1.70f,
+                    5=>length-1.24f,6=>length-.54f,_=>length
+                };
+                bool parked=step<=0 || step>=7;
+                yaw=towardTrain+turnSign*(step<=0?0:step==1?69:90*Turn(d));
+                var offset=new Vector3(parked?.09f:.073f,0,parked?rest:0);
+                var centre=AtDistance(d)+Quaternion.Euler(0,yaw,0)*offset*(side*scale);
+                yaw+=side*(parked?8:3);
+                return centre;
+            }
+
+            internal float Vinyl(Vector3 site)=>Mathf.SmoothStep(0,1,
+                (Vector3.Dot(site-aboard,inward)+.94f)/.32f);
+
             Walker Board(float t)
             {
                 float left=walkTime-t;
                 float speed=Pace*Mathf.SmoothStep(0,1,t/Start)*Mathf.SmoothStep(0,1,left/Stop);
-                float length=Pace*(walkTime-(Start+Stop)*.5f);
                 float d=t<Start?Pace*Ramp(t,Start):
                         left<Stop?length-Pace*Ramp(left,Stop):Pace*(t-Start*.5f);
                 float turn=Turn(d);
-                float angle=(1-turn)*Mathf.PI*.5f;
-                var site=d<straight?queue+downLine*d:
-                    turn>0?queue+downLine*(straight+radius*Mathf.Sin(angle))+inward*(radius*(1-Mathf.Cos(angle))):
-                    aboard-inward*(length-d);
+                var site=AtDistance(d);
                 // The gaze finds the opening first. After crossing the sill
                 // the passenger slows, turns towards the aisle, then faces
                 // back out. The turn continues past the last forward step.
@@ -92,7 +136,7 @@ namespace Shiosai
                 float yaw=towardTrain+turnSign*(90*turn*start+180*settle);
                 float look=turnSign*(25*(Mathf.SmoothStep(0,1,(t+.7f)/.55f)-start)
                     +55*(Turn(d+.25f)-turn)+36*Mathf.Sin(settle*Mathf.PI));
-                return new(site,yaw,speed,d,0,Surface.Floor,Pace,look,turnSign*pivot);
+                return new(site,yaw,speed,d,0,Surface.Floor,Pace,look,turnSign*pivot,Footfall(t,d));
             }
 
             // Seconds are relative to the call this person arrived on. With

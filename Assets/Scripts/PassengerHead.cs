@@ -360,7 +360,9 @@ namespace Shiosai
                     float d=Mathf.Sin(a-shape.part);
                     float front=Mathf.Clamp01(c*1.6f);
                     float part=Falloff(d/.22f)*front;
-                    float crease=Falloff(d/(far?.18f:.101f))*front;
+                    // Keep both silhouettes on the same root curve.
+                    // Widen the part only above the brow at distance.
+                    float crease=Falloff(d/(far && row>1?.18f:.101f))*front;
                     // A high, brushed-back temple, a low swept fringe and a
                     // receding hairline each uncover different areas of skin.
                     float brow=cut switch {
@@ -382,6 +384,11 @@ namespace Shiosai
                     // from the heavier sweep on the other side of the brow.
                     float wavelet=Mathf.Sin(5*a+phase+1.1f*Mathf.Sin(3*a-phase));
                     brow+=front*((cropped?1.5f:longCut?1.9f:3.4f)*wavelet+3.5f*crease-2*wave);
+                    // Sweep a deeper side part from the brow. The rolled
+                    // fringe breaks into groups that clear the eyebrow.
+                    if(cut is 5 or 8 or 11)
+                        brow+=10*crease+8*Falloff((d+.12f)/.26f)-5*Falloff((d-.42f)/.38f);
+                    if(longCut)brow+=3.8f*wavelet+4*crease-2.5f*wave;
                     if(cropped)brow=Mathf.Min(98,brow);
                     float nape=shape.nape+10*s*s+wave*(longCut?5:2);
                     float side=longCut?shape.nape+12+wave*6:31+wave*3;
@@ -396,8 +403,11 @@ namespace Shiosai
                     }
                     if(cut is 5 or 8 or 11)
                     {
-                        side=4+8*wave;
-                        burn=-15+6*wavelet;
+                        // The high side exposes an ear. Curve the opposite
+                        // side down and back, ending in a narrow sideburn.
+                        float tucked=Mathf.SmoothStep(0,1,.5f-.55f*s);
+                        side=3+8*wave+19*tucked;
+                        burn=-16+6*wavelet+9*tucked;
                     }
                     // One side of the short wave is tucked behind the ear.
                     if(cut==7 && s>0){side=26;burn=-14;}
@@ -439,9 +449,9 @@ namespace Shiosai
                         1=>7*overEar+10*cuff*(sides+back),
                         4=>9*overEar+5*turned+lift*5*Mathf.Sin(6*a+13*t),
                         7=>overEar*(7-6*s)+turned*(4-3*s),
-                        10=>4*overEar+12*turned-8*cuff,
+                        10=>6*overEar+10*turned-12*cuff+3*bend*lift,
                         2 or 9=>-3*overEar+3*lift*back,
-                        5 or 8 or 11=>overEar*(6+4*bend)+7*lift*back,
+                        5 or 8 or 11=>overEar*(3+4*bend+4*s)+6*lift*back-4*back*Falloff((y+46)/34),
                         _=>3*lift*back-1.5f*overEar
                     };
                     // Draw the roots in to meet the forehead instead of
@@ -464,7 +474,7 @@ namespace Shiosai
                     }
                     y+=roll-4.5f*crease*lift;
                     z+=roll*.56f;
-                    float shade=(.26f+.13f*wave+.11f*ridge+.49f*crease)*(1-t);
+                    float shade=(.24f+.17f*wave+.14f*ridge+.57f*crease)*(1-t);
                     int tint=Mix(hair,0x120f11,row==0?.57f:shade);
                     float glint=(.48f+.23f*wave+.21f*ridge)*lift*(1-crease);
                     tint=Mix(tint,style==3?0xe4e0d4:0xaf927d,(style==3?.31f:.13f)*glint);

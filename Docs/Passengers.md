@@ -1,4 +1,30 @@
-# Passengers at Ōtemachi · 0.9.7
+# Passengers at Ōtemachi · 0.9.8
+
+## Eight steps at Ōtemachi
+
+[Open the gallery](Footwork/index.html) in a local browser. Select a line with the arrow keys. Choose **Closer look** or open a frame at full size. The development Mac also has `Builds/PlatformStepTest/Review.html`, where each selection cues a silent film. Try **Half speed** on the red Marunouchi train.
+
+| Approaching | Transferring weight |
+| --- | --- |
+| ![The Tōzai passenger turns from the queue, carrying a briefcase](Footwork/T1.jpg) | ![One foot enters the blue-striped train](Footwork/T2.jpg) |
+| ![The trailing shoe rests on the platform edge at Marunouchi](Footwork/M1.jpg) | ![The forward shoe reaches the green floor inside the car](Footwork/M2.jpg) |
+| ![Bending toward the Chiyoda bench](Footwork/seat1.jpg) | ![Settled on the cushion beside the newspaper reader](Footwork/seat2.jpg) |
+
+**Boarding.** The four platforms appear in the order Tōzai, Marunouchi, Chiyoda and Mita, six seconds each. The [eight steps](../Assets/Scripts/Tokyo/BoardingStride.cs) include the turn out of the queue and the two short closing steps. Each landing has a position and bearing relative to the station. The body can turn while the supporting foot stays still. The leading foot clears the sill and comes down on the vinyl, 13.5 mm above the reference floor in the model. Once inside, the passenger turns in four small steps. These distances describe the game geometry.
+
+**Walking and sitting.** The second film follows the same cameras and rail times as 0.9.7. Watch the tie move inside the lapels, the hair follow the turn and the briefcase respond to the step. The third film shows the [seat action](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) from outside the character, then through their eyes. The passenger lowers their gaze, places each heel separately and shifts weight onto the cushion. Both shoes settle before the hands finish moving. All footage uses the game’s passenger models in a silent test player with a scripted camera.
+
+**Period cues.** The [1980 photographs in the Ogikubo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) show a [swept fringe and contrasting collars](https://www.kyokai-dori.com/photograph/02.jpg) and [short, uneven ends over the temples](https://www.kyokai-dori.com/photograph/08.jpg). These informed the hair parts, temple shape and fall of the fringe. Faces and outfits are fictional. The step timing and secondary movement of hair and cloth are interpretations. Individual locks, sleeve joins and the hands are still visibly sculpted up close. Different lines now draw different boarding passengers, while someone following a transfer circuit keeps the same appearance.
+
+**Checks.** The [leg tests](../Assets/Tests/EditMode/CommuterBalanceTests.cs) sample both directions and four doors per direction on each line at 90 Hz. They check the shoe after ankle rotation, including drift below 0.55 mm while planted, clearance over the modelled gap and support during the turn. Bench checks cover six profiles and both sides of the car. The [distance check](../Assets/Tests/PlayMode/PassengerTailorTests.cs) caught a 5.51 mm change at the roots during development. Both meshes now use the same part at the hairline and the original 5 mm limit passes.
+
+To repeat on macOS, supply an FFmpeg executable and three new output directories. The films record 30 frames per simulated second. Use a separate real-time run to measure performance.
+
+```sh
+python3 -B Tools/check_platforms.py --boarding /absolute/path/to/ffmpeg --captures Builds/Doors-098
+python3 -B Tools/check_platforms.py --people /absolute/path/to/ffmpeg --captures Builds/People-098
+python3 -B Tools/check_platforms.py --bench /absolute/path/to/ffmpeg --captures Builds/Seat-098
+```
 
 ## Waving and bowing at Ōtemachi
 

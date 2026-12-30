@@ -610,11 +610,16 @@ def check_mac(app, commercial, version, demo=False):
     if commercial:
         run("/usr/bin/codesign", "--verify", "--strict", "-R=anchor apple generic and "
             "certificate leaf[field.1.2.840.113635.100.6.1.13] exists", app)
+        # The Steam overlay exceptions don't enable JIT for the Mono player.
+        # Inspect the signed app rather than trusting the input plist.
         ent = plistlib.loads(run("/usr/bin/codesign", "--display", "--entitlements", "-", "--xml", app))
+        require(isinstance(ent, dict), "Invalid Mac app entitlements")
         require(not ent.get("com.apple.security.app-sandbox") and not ent.get("com.apple.security.get-task-allow"),
                 "Steam requires a non-sandboxed distribution build")
-        for key in ("cs.allow-dyld-environment-variables", "cs.disable-library-validation", "device.audio-input"):
-            require(ent.get("com.apple.security." + key) is True, "Missing Mac entitlement " + key)
+        for key in ("cs.allow-jit", "cs.allow-dyld-environment-variables", "cs.disable-library-validation",
+                    "device.audio-input"):
+            name = "com.apple.security." + key
+            require(ent.get(name) is True, f"Missing or disabled Mac entitlement {name} on {app}")
         run("/usr/bin/xcrun", "stapler", "validate", app)
         run("/usr/sbin/spctl", "--assess", "--type", "execute", app)
 

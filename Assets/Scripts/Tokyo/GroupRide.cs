@@ -145,6 +145,49 @@ namespace Shiosai
             return !a.riding && !b.riding || SameTrain(a,b);
         }
 
+        // Ōchanomizu has four tracks in one scene. Walking across the
+        // island changes the viewer's railway axis, not a friend's platform
+        // or departure. This transform is for rendering only, never voice.
+        static bool ProjectRiver(TokyoTrip viewer,TokyoLine line,int station,Pose peer,
+            ref Vector3 position,ref float yaw)
+        {
+            if(!KandaScene.InRange(viewer))return false;
+            KandaRail.Frame(viewer,out var origin,out var rotation);
+            if(!peer.riding)
+            {
+                position=origin+rotation*peer.feet;
+                yaw+=Mathf.DeltaAngle(0,rotation.eulerAngles.y);
+                return true;
+            }
+            double now=viewer.SyncSeconds;
+            if(!Valid(line.Network,peer,now))return false;
+            bool main=line==viewer.Line && peer.direction==viewer.Direction;
+            // The viewer's own service is handled by the normal carriage
+            // projection. Never place a second service inside that train.
+            if(main && viewer.Riding)return false;
+            var clock=line.Timetable;
+            int sign=peer.direction;
+            double arrival=clock.Arrival(station,sign,now);
+            float offset=KandaScene.TrafficOffset((float)(now-arrival),(float)clock.Interval,
+                TokyoTrip.DwellAt(line.Stops[station]),sign,out bool inbound);
+            if(inbound)arrival+=clock.Interval;
+            double stamp=peer.arrival;
+            if(peer.stop!=station)stamp+=clock.Duration(peer.stop,sign);
+            if(Math.Abs(stamp-arrival)>.05)return false;
+            if(main)offset=viewer.TrainZ;
+            var centre=origin+rotation*KandaRail.Site(line.Code,sign,offset);
+            if(!main && !KandaScene.TrafficVisible(line.Code,offset,centre))return false;
+            if(line.Code=="JB")
+                yaw+=KandaScene.LocalCar(line,sign,offset,origin,rotation,ref position,position.z).eulerAngles.y;
+            else
+            {
+                var car=rotation*Quaternion.Euler(0,180,0);
+                position=centre+car*peer.feet;
+                yaw+=Mathf.DeltaAngle(0,car.eulerAngles.y);
+            }
+            return true;
+        }
+
         public static bool TryProject(TokyoTrip viewer,Pose peer,out Vector3 position,out float yaw)
         {
             position=peer.feet;
@@ -159,6 +202,19 @@ namespace Shiosai
                 peer.stop=local.stop;
                 peer.direction=local.direction;
                 peer.arrival=local.arrival;
+            }
+            if(viewer.Shared && (viewer.Kanda!=null || viewer.Riding && KandaWalk.Available(line,viewer.Next)) &&
+                !(local.riding && peer.riding && SameTrain(local,peer)))
+            {
+                var other=Line(n,peer);
+                if(other!=null && (other.Code is "JB" or "JC") && peer.stop<other.Count)
+                {
+                    int station=peer.stop;
+                    if(peer.riding && !KandaWalk.Available(other,other.Stops[station]))
+                        station=other.Neighbour(station,peer.direction);
+                    if(station>=0 && KandaWalk.Available(other,other.Stops[station]))
+                        return ProjectRiver(viewer,other,station,peer,ref position,ref yaw);
+                }
             }
             if(viewer.Akasaka!=null && Akasaka(n,peer))
             {

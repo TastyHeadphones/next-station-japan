@@ -40,6 +40,11 @@ namespace Shiosai
                 game.StartCoroutine(game.BenchReel(args[at+1]));
                 return;
             }
+            if(Array.IndexOf(args,"-nsj-boarding")>=0)
+            {
+                game.StartCoroutine(game.PeopleReel(args[at+1],true));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-people")>=0)
             {
                 game.StartCoroutine(game.PeopleReel(args[at+1]));
@@ -130,7 +135,7 @@ namespace Shiosai
 
         // Four six-second windows in the normal timetable. Only the observer
         // is scripted. The boarding passenger is drawn from the live pool.
-        IEnumerator PeopleReel(string folder)
+        IEnumerator PeopleReel(string folder,bool boarding=false)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -141,7 +146,8 @@ namespace Shiosai
             var settings=VideoSettings.Preset(3);
             settings.motionReduction=2;
             settings.crowd=1;
-            settings.angleStep=-2;
+            settings.angleStep=boarding?0:-2;
+            string shot=boarding?"Boarding":"People";
             ApplyVideo(settings);
             var end=new WaitForEndOfFrame();
             int number=0;
@@ -150,7 +156,7 @@ namespace Shiosai
                 Visit(line,"大手町");
                 hidden=true;
                 ThirdPerson=false;
-                bool bench=line=="C" || line=="I";
+                bool bench=!boarding && (line=="C" || line=="I");
                 if(bench)
                 {
                     if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
@@ -160,13 +166,14 @@ namespace Shiosai
                     Trip.Yaw=Mathf.Sign(seat.x)*54;
                     Trip.Pitch=18;
                 }
-                else if(line=="M")
+                else if(boarding || line=="M")
                 {
                     var door=new OtemachiTraffic.Exchange(Trip.Line,1,0);
                     float advance=10-Trip.Time;
                     Trip.Advance(advance);
                     Clock+=advance;
-                    Trip.Feet=new(-2.73f,0,door.Door-2.58f);
+                    Trip.Feet=!boarding?new(-2.73f,0,door.Door-2.58f):
+                        line=="M"?new(-3.08f,0,door.Door-1.38f):new(Trip.Side*3.84f,0,door.Door-1.14f);
                     Trip.Yaw=7;
                     Trip.Pitch=12;
                 }
@@ -180,7 +187,15 @@ namespace Shiosai
                 {
                     float f=Mathf.Max(0,i)/180f;
                     if(line=="T")Trip.Yaw=-7-66*Mathf.SmoothStep(0,1,(f-.55f)*2.4f);
-                    if(line=="M")
+                    if(boarding)
+                    {
+                        // Track the queue, the sill and the first turn from
+                        // the platform. The lower edge must include the shoes.
+                        float crossing=Mathf.SmoothStep(0,1,(f-.18f)*2.52f);
+                        Trip.Yaw=-Trip.Side*(line=="M"?17+43*crossing:32+39*crossing);
+                        Trip.Pitch=31-12*crossing;
+                    }
+                    else if(line=="M")
                     {
                         // Follow from the platform so the door jamb clears
                         // the passenger's feet during the turn in the car.
@@ -200,11 +215,11 @@ namespace Shiosai
                     File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
                     Destroy(image);
                     if(i==0 || i==179)Debug.Log(FormattableString.Invariant(
-                        $"[WindowTest] People {number} {line} eye={View.transform.position:F3} time={Trip.Time:F3}"));
+                        $"[WindowTest] {shot} {number} {line} eye={View.transform.position:F3} time={Trip.Time:F3}"));
                     number++;
                 }
             }
-            Debug.Log($"[WindowTest] PASS-People {Application.version} {number}");
+            Debug.Log($"[WindowTest] PASS-{shot} {Application.version} {number}");
             Application.Quit(0);
         }
 

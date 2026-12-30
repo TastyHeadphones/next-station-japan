@@ -14,6 +14,7 @@ namespace Shiosai
         readonly OtemachiTraffic traffic=new();
         readonly OtemachiTraffic.Exchange[] doors=new OtemachiTraffic.Exchange[8];
         TokyoLine line;
+        int doorDye;
         int station,carried=-1;
         readonly bool[] present=new bool[DoorWalkers];
         const int DoorWalkers=16;
@@ -145,7 +146,9 @@ namespace Shiosai
                 while(identity[free]>=0)free++;
                 owners[id]=free;
                 identity[free]=id;
-                int key=137*id+71*(id/5);
+                // A transfer walker keeps the same clothes across decks.
+                // Doors reuse local slot numbers on four different lines.
+                int key=137*id+71*(id/5)+(id>=traffic.Count?doorDye:0);
                 int shade=Coats[key%Coats.Length],profile=(key/7)%PassengerTailor.Styles;
                 var body=pool[free]??=new Commuter(frame,shade,profile);
                 body.Outfit(shade,profile,(key/42&1)!=0);
@@ -174,7 +177,17 @@ namespace Shiosai
         {
             if(line!=trip.Line)
             {
+                // Return only the door slots. Otherwise the previous
+                // platform's coat can survive a direct switch of lines.
+                for(int k=0;k<Max;k++)
+                    if(identity[k]>=traffic.Count)
+                    {
+                        owners[identity[k]]=-1;
+                        identity[k]=-1;
+                        pool[k].Body.gameObject.SetActive(false);
+                    }
                 line=trip.Line;
+                doorDye=line.Code switch {"T"=>7,"C"=>21,"I"=>35,_=>0};
                 station=line.Index("大手町");
                 carried=-1;
                 if(station>=0)
@@ -201,12 +214,17 @@ namespace Shiosai
                 var state=snapshots[id];
                 var person=pool[k];
                 var point=frame.TransformPoint(state.Site);
+                var door=id<traffic.Count?null:doors[(id-traffic.Count)/2];
+                if(door!=null && state.Ground==OtemachiTraffic.Surface.Floor)
+                    point.y+=Commuter.CarFloor*door.Vinyl(state.Site);
                 person.Detail((point-trip.Feet).sqrMagnitude);
                 float yaw=state.Yaw-bearing;
                 if(state.Ground==OtemachiTraffic.Surface.Steps)
                     person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser);
                 else if(state.Pivot!=0)
                     person.PoseTurn(point,yaw,clock,id,state.Pivot,state.Look);
+                else if(door!=null && state.CadenceSpeed>0)
+                    person.PoseBoarding(point,yaw,clock,id,door,state);
                 else if(state.CadenceSpeed>0)
                     person.PoseAlong(point,yaw,clock,id,state.Along,state.CadenceSpeed,
                         state.Speed/state.CadenceSpeed,state.Look);
@@ -214,7 +232,9 @@ namespace Shiosai
                     person.PoseAt(point,yaw,false,state.Speed>0 && state.Ground!=OtemachiTraffic.Surface.Belt,clock,id,state.Speed);
                 if(cases[k] && cases[k].gameObject.activeSelf)
                 {
-                    float swing=state.Speed==0 || state.Ground==OtemachiTraffic.Surface.Belt?0:Mathf.Sin((float)(clock*6.5%6.283185)+id)*4;
+                    float swing=state.Speed==0 || state.Ground==OtemachiTraffic.Surface.Belt?0:
+                        state.CadenceSpeed>0?Mathf.Sin(state.BoardStep*Mathf.PI)*3*(state.Speed/state.CadenceSpeed):
+                        Mathf.Sin((float)(clock*6.5%6.283185)+id)*4;
                     var orientation=Quaternion.Euler(0,yaw+90,0)*Quaternion.Euler(0,0,swing);
                     cases[k].SetPositionAndRotation(person.RightGrip,orientation);
                 }

@@ -164,7 +164,11 @@ const groups={
     ]],
     closure:["Early closure stress",[
         ["stopMonth","Final service month (1–35)",24,1,35,1],
-        ["delivered","Final month delivered (%)",100,0,100,.1]
+        ["delivered","Final month delivered (%)",100,0,100,.1],
+        ["notice","Fixed notice months",0,0,36,1],
+        ["closeout","Wind-down, either path ($)",0,0,10000000,1],
+        ["termination","Extra if cut short ($)",0,0,10000000,1],
+        ["lostOrders","Future orders lost if cut short",0,0,10000000,1]
     ]]
 };
 function defaults(){
@@ -440,19 +444,22 @@ const archiveContingency=25;
 // month. Lag zero still means payment at the END of the billing month.
 // Only cash on hand before each expense can cover it. Annual prepayments
 // arrive once, and deferred earned amounts never enter the cash account.
-function archiveCash(p,c,w){
+function archiveCash(p,c,w,exit={}){
     const lag=p.lag??1;
     if(!Number.isInteger(lag)||lag<0||lag>12)throw new RangeError('Invalid payout lag.');
     let balance=0,openingCash=0,peakMonth=0;
     const ledger=[...c.ledger,...w.ledger].map(({m,costs})=>{
-        const cashDue=costs*(1+archiveContingency/100);
+        // Fund the exit work plus contingency and the full customer refund
+        // before any closing-month payout. Carry this balance into notice.
+        const closing=m===exit.month;
+        const cashDue=(costs+(closing?exit.cost:0))*(1+archiveContingency/100)+(closing?exit.refund:0);
         const beforeReceipt=balance-cashDue;
         if(-beforeReceipt>openingCash){openingCash=-beforeReceipt;peakMonth=m;}
         const received=c.ledger[m-1-lag]?.billed??0;
         balance=beforeReceipt+received;
         return {cashDue,beforeReceipt,received,balance};
     });
-    // Any later payouts can only improve the balance after delivery ends.
+    // Any later payouts can only improve the balance after all costs end.
     const uncollected=c.ledger.slice(Math.max(0,w.lastMonth-lag)).reduce((v,r)=>v+r.billed,0);
     return {openingCash,peakMonth,uncollected,ledger};
 }
@@ -481,10 +488,12 @@ function archiveFunding(p){
 // Freeze the same payment history for both choices. No cohorts, renewals
 // or hypothetical receipts after the cutoff. Finish only the terms sold.
 function archiveClosure(p,c=club(p)){
-    const {stopMonth=24,delivered=100}=p;
+    const {stopMonth=24,delivered=100,notice=0,closeout=0,termination=0,lostOrders=0}=p;
     if(!Number.isInteger(stopMonth)||stopMonth<1||stopMonth>35||
         !Number.isFinite(delivered)||delivered<0||delivered>100)
         throw new RangeError('Invalid closure month or delivery percentage.');
+    for(const [n,max] of [[notice,36],[closeout,1e7],[termination,1e7],[lostOrders,1e7]])
+        if(!Number.isInteger(n)||n<0||n>max)throw new RangeError('Invalid closure assumption.');
     const bills=c.ledger.slice(0,stopMonth);
     const netBillings=bills.reduce((sum,row)=>sum+row.billed,0);
     const tail=[];
@@ -499,33 +508,52 @@ function archiveClosure(p,c=club(p)){
     const monthlyUnused=closing?closing.monthlyBilled*fraction:0;
     const annualCurrent=bills.slice(Math.max(0,stopMonth-12)).reduce((sum,row)=>sum+row.annualBilled,0);
     const annualUnused=full.slice(stopMonth).reduce((sum,row)=>sum+row.active,0)+annualCurrent*fraction;
+    const cutShort=monthlyUnused+annualUnused>0;
+    // Notice is given in the decision month, never after operations end.
+    // A paid month of service also pays that month's fixed commitment.
+    const noticeThrough=Math.min(stopMonth,full.length)+notice;
     // Return only the unused part of money actually collected. The store
     // share and tax credit are a separate stress assumption, never a sale.
     const collected=p.regional/100*(1-p.loss/100);
-    function decision(remaining,monthlyRefund,annualRefund){
+    function decision(remaining,monthlyRefund,annualRefund,extra){
         const lastMonth=bills.length+remaining.length;
-        const cash=archiveCash(p,{ledger:bills},{ledger:remaining,lastMonth});
+        const lastCostMonth=p.fixed>0?Math.max(lastMonth,noticeThrough):lastMonth;
+        const noticeCost=(lastCostMonth-lastMonth)*p.fixed;
         const fixedCost=lastMonth*p.fixed;
         const variableCost=[...bills,...remaining].reduce((sum,row)=>sum+row.variable,0);
-        const totalCost=p.setup+fixedCost+variableCost;
+        const exitCost=closeout+extra;
+        const totalCost=p.setup+fixedCost+variableCost+noticeCost+exitCost;
         const reserve=totalCost*archiveContingency/100;
         const refund=monthlyRefund+annualRefund;
         const studioReversal=refund*(1-p.tax/100)*p.share/100;
         const credit=refund-studioReversal;
-        // Front the whole refund before any final-month receipt. All
-        // subsequent movements are inflows, including any reimbursement.
-        const atRefund=refund-cash.ledger.at(-1).beforeReceipt;
-        const openingCash=Math.max(cash.openingCash,atRefund);
-        const peakMonth=atRefund>cash.openingCash?lastMonth:cash.peakMonth;
+        const ledger=remaining.slice();
+        for(let m=lastMonth+1;m<=lastCostMonth;m++)ledger.push({m,costs:p.fixed});
+        const {openingCash,peakMonth,uncollected,ledger:flow}=archiveCash(p,{ledger:bills},
+            {ledger,lastMonth:lastCostMonth},{month:lastMonth,cost:exitCost,refund});
+        const dueByPeak=flow.slice(0,peakMonth).reduce((sum,r)=>sum+r.cashDue,0);
+        const paidBeforePeak=flow.slice(0,Math.max(0,peakMonth-1)).reduce((sum,r)=>sum+r.received,0);
         const afterReserve=netBillings-studioReversal-totalCost-reserve;
-        return {lastMonth,netBillings,setup:p.setup,fixedCost,variableCost,totalCost,reserve,
+        return {lastMonth,lastCostMonth,netBillings,setup:p.setup,fixedCost,variableCost,noticeCost,exitCost,totalCost,reserve,
             monthlyRefund,annualRefund,refund,credit,studioReversal,afterReserve,
-            withoutCredit:afterReserve-credit,openingCash,peakMonth,uncollected:cash.uncollected};
+            withoutCredit:afterReserve-credit,openingCash,peakMonth,dueByPeak,paidBeforePeak,uncollected};
     }
-    return {lastBilling:bills.length,monthlyUnused,annualUnused,
-        fulfill:decision(tail,0,0),
-        immediate:decision(tail.slice(0,stopMonth-bills.length),monthlyUnused*p.month*collected,
-            annualUnused*p.year/12*collected)};
+    const fulfill=decision(tail,0,0,0);
+    const immediate=decision(tail.slice(0,stopMonth-bills.length),monthlyUnused*p.month*collected,
+        annualUnused*p.year/12*collected,cutShort?termination:0);
+    // Future gross orders never alter prior receipts, the owner pool or cash
+    // required to pay creditors. Never count a lost sale as a windfall.
+    const margin=base(p).contribution;
+    const atRiskOrders=cutShort?lostOrders:0;
+    const lostContribution=atRiskOrders*Math.max(margin,0);
+    const saving=immediate.afterReserve-fulfill.afterReserve;
+    const savingNoCredit=immediate.withoutCredit-fulfill.withoutCredit;
+    return {lastBilling:bills.length,monthlyUnused,annualUnused,noticeThrough,atRiskOrders,
+        margin,lostContribution,saving,savingNoCredit,
+        ordersToErase:needed(Math.max(0,saving),margin),
+        ordersToEraseNoCredit:needed(Math.max(0,savingNoCredit),margin),
+        difference:saving-lostContribution,differenceNoCredit:savingNoCredit-lostContribution,
+        fulfill,immediate};
 }
 function scenarios(p,c=club(p)){
     const threshold=clubBreakEven(p),final=windDownBreakEven(p);
@@ -605,7 +633,7 @@ function controls(){
         extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
         club:'Leave owners blank to use the Base game estimate. Or enter an exact eligible owner count after refunds. Do not subtract refunds again. Starts are spread across year 1. Billing losses apply to club receipts after churn.',
         clubCost:'Include content, curation, rights, support and billing. The payout delay is an editable stress assumption. Zero means cash arrives at the end of the billing month.',
-        closure:'Only the closure comparison changes. Assume charges at the start of the month. Enter 50% for a shutdown halfway through it. The full closing month of costs is committed. <a href="#closureStress">Compare outcomes</a>.'
+        closure:'Only the closure comparison changes. Enter 50% for a mid-month stop. Notice commits full fixed costs for this many additional months, even if access ends. Enter common exit work once, then only extra costs and future gross base orders lost from ending prepaid terms early. <a href="#closureStress">Compare outcomes</a>.'
     };
     el('controls').classList.toggle('evidence',page==='paid');
     el('controls').innerHTML=page==='paid'?paidControls():sections[page].map(g=>{
@@ -840,22 +868,44 @@ function fundingPanel({selected,noRenewals}){
         '<p class="small">The second row assumes enough owners to reach each target. Later payouts use the selected join rate. Opening cash includes any lasting shortfall. Do not add the loss twice or count annual payments again when earned.</p>'+
         '<p class="obligations">No base-game proceeds are assumed available. Check actual payout dates, uncommitted cash, repeat use, delivery capacity, rights and platform approval. <a href="../Docs/PriceDecision.md#archive-club-funding">Check the calculation</a>.</p>');
 }
-function closurePanel({lastBilling,monthlyUnused,annualUnused,fulfill,immediate}){
+function closurePanel({lastBilling,monthlyUnused,annualUnused,fulfill,immediate,noticeThrough,
+    margin,atRiskOrders,lostContribution,saving,savingNoCredit,ordersToErase,ordersToEraseNoCredit,
+    difference,differenceNoCredit}){
     const pair=(label,fn)=>[label,fn(fulfill),fn(immediate)];
     const dollars=(label,key)=>pair(label,row=>money(row[key],2));
     const intro=p.stopMonth>fulfill.lastMonth?'All terms have already ended.':
         'Stopping after '+pc(p.delivered)+' of month '+p.stopMonth+' would leave '+
         format(monthlyUnused,2)+' member-months unused on monthly plans and '+format(annualUnused,2)+' on annual plans.';
+    const threshold=n=>n===null?'No margin':n===0?'No saving':format(n);
+    const risk=monthlyUnused+annualUnused>0?
+        '<h3>Can lost game sales erase the saving?</h3>'+
+        '<p>At a '+money(p.price,2)+' list price, '+(margin>0?
+            format(atRiskOrders)+' lost future orders cost '+money(lostContribution,2)+' in contribution ('+money(margin,4)+' each).':
+            'the margin is zero or negative. No benefit is assumed from losing orders.')+
+        ' This reduces the economic result only. It never increases the cash bill.</p>'+
+        table(['Stop minus finish','With credit','No credit'],[
+            ['Before lost sales',amount(saving,2),amount(savingNoCredit,2)],
+            ['Orders to erase saving',threshold(ordersToErase),threshold(ordersToEraseNoCredit)],
+            ['After lost sales',amount(difference,2),amount(differenceNoCredit,2)]
+        ])+
+        '<p class="small">A negative difference means stopping costs more. Thresholds use the unrounded margin and count total lost orders.</p>':
+        '<p>No unused service. The extra early-exit cost and lost orders do not apply.</p>';
     return '<div class="box" id="closureStress" tabindex="-1"><h2>What if delivery stops early?</h2>'+
-        '<p>Both paths use the selected rates and the same charges through month '+lastBilling+
-        '. No later signups or renewals. '+intro+'</p>'+
+        '<p><strong>Budget to finish every paid term.</strong> Both paths stop billing after the charge at the start of month '+
+        lastBilling+'. '+intro+'</p>'+
         '<p class="obligations">Allow '+money(immediate.refund,2)+' for customer refunds if access ends immediately. '+
-        'The studio fronts the full refund before the closing month’s payout.</p>'+
+        (p.notice?'Fixed costs continue through at least month '+noticeThrough+'. ':'No fixed notice period included. ')+
+        (!p.closeout&&!p.termination&&!p.lostOrders?'The baseline also assumes zero exit work and lost sales. ':'')+
+        '<a href="#notice">Adjust assumptions</a>.</p>'+
+        '<div class="decision" style="margin-top:15px">'+risk+'</div>'+
         '<div class="decision">'+table(['Closure stress','Finish terms','Stop now'],[
             pair('Last service month',v=>v.lastMonth),
+            pair('Last cost month',v=>v.lastCostMonth),
             dollars('Net billings','netBillings'),
-            pair('Setup and fixed costs',v=>money(v.setup+v.fixedCost,2)),
+            pair('Setup and fixed during service',v=>money(v.setup+v.fixedCost,2)),
             dollars('Member costs','variableCost'),
+            dollars('Fixed after service','noticeCost'),
+            dollars('Wind-down incl. extras','exitCost'),
             dollars('25% contingency','reserve'),
             dollars('Monthly refunds','monthlyRefund'),
             dollars('Annual refunds','annualRefund'),
@@ -866,8 +916,8 @@ function closurePanel({lastBilling,monthlyUnused,annualUnused,fulfill,immediate}
             pair('Opening cash',v=>peak(v.openingCash,v.peakMonth)),
             dollars('Payouts in later months','uncollected')
         ])+'</div>'+
-        '<p class="small">Refund unused time at the regional price after collection losses. With credit, only the studio share reduces the final result. Without credit, the studio absorbs the whole refund. Opening cash already covers the refund in both cases.</p>'+
-        '<p class="small">This assumes no costs after service ends. Check remaining contracts, rights and support separately. No refund terms or credits are confirmed. <a href="../Docs/PriceDecision.md#early-closure">Review assumptions</a>.</p></div>';
+        '<p class="small">Notice overlaps service. Pay fixed costs once per month and budget exit work in the final service month. Opening cash covers costs, reserve and the whole refund before payouts. M marks the peak need.</p>'+
+        '<p class="small">Refund unused time at the regional price after collection losses. Credit would return tax and store fees later. Early closure and credits are unconfirmed. <a href="../Docs/PriceDecision.md#early-closure">Review assumptions</a>.</p></div>';
 }
 function recurring(){
     const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);

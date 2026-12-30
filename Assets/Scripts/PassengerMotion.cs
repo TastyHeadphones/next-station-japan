@@ -27,6 +27,7 @@ namespace Shiosai
         Pose beforeDoor;
         Vector3 offset,via,landing;
         float duration,approach,length,side,dwell;
+        int riverAxis;
         double began;
         TokyoBenchMotion bench;
         double benchAt;
@@ -34,6 +35,7 @@ namespace Shiosai
         public void CancelDoor()
         {
             duration=0;
+            riverAxis=0;
             beforeDoor=default;
         }
 
@@ -115,10 +117,11 @@ namespace Shiosai
             var network=viewer.Line.Network;
             var rider=next.riding?next:last;
             var walker=next.riding?last:next;
+            bool river=TokyoPresence.River(network,rider);
             if(!TokyoPresence.OnPlatform(network,walker) || !TokyoPresence.Valid(network,rider,viewer.SyncSeconds) ||
                 !TokyoPresence.TryProject(viewer,walker,out var platform,out _) ||
                 !TokyoPresence.TryProject(viewer,rider,out var train,out float heading) ||
-                Mathf.Abs(Mathf.DeltaAngle(heading,rider.yaw))>.01f)return;
+                !river && Mathf.Abs(Mathf.DeltaAngle(heading,rider.yaw))>.01f)return;
             var line=TokyoPresence.Line(network,rider);
             var stop=line.Stops[rider.stop];
             dwell=TokyoTrip.DwellAt(stop);
@@ -127,8 +130,11 @@ namespace Shiosai
 
             // Express the walker in the stopped carriage's axes. Projection
             // handles both station bearings and a viewer on the opposite track.
-            var outside=platform-train+rider.feet;
+            // At the river the two railways face opposite directions. Keep
+            // the step in the rider's frame even if the viewer changes tracks.
+            var outside=river?KandaWalk.Track(line.Code,rider.direction,walker.feet):platform-train+rider.feet;
             side=Mathf.Sign(outside.x);
+            if(river && side!=KandaWalk.PlatformSide(line.Code,rider.direction))return;
             if(viewer.Line==line && viewer.Index==rider.stop && viewer.Direction==rider.direction &&
                 side!=viewer.Side)return;
             float edge=outside.x*side;
@@ -138,7 +144,9 @@ namespace Shiosai
                 rider.feet.x*side<-.66f)return;
             var end=next.riding?rider.feet:outside;
             if(Mathf.Abs(end.z-door)>.01f || Mathf.Abs(end.x*side-(next.riding?.28f:2.77f))>.01f)return;
-            offset=next.riding?platform-train:train-platform;
+            riverAxis=river?KandaWalk.Axis(line.Code):0;
+            var gap=river?outside-rider.feet:platform-train;
+            offset=next.riding?gap:-gap;
             via=new Vector3(side*(next.riding?1.91f:1.13f),0,door)-end;
             approach=(offset-via).magnitude;
             length=approach+via.magnitude;
@@ -156,14 +164,21 @@ namespace Shiosai
             double elapsed=now-began;
             if(viewer==null || !viewer.Shared || !double.IsFinite(now) || now<received || now-received>=Stale ||
                 elapsed>=duration || TokyoTrip.DoorsAt((float)(viewer.SyncSeconds-last.arrival),dwell)<=.5f ||
-                !TokyoPresence.TryProject(viewer,beforeDoor,out var start,out float fromYaw) ||
-                (start-position-offset).sqrMagnitude>.0004f)
+                !TokyoPresence.TryProject(viewer,beforeDoor,out var start,out float fromYaw))
             {CancelDoor();return false;}
+            var rotation=Quaternion.identity;
+            if(riverAxis!=0)
+            {
+                KandaRail.Frame(viewer,out _,out rotation);
+                if(riverAxis<0)rotation*=Quaternion.Euler(0,180,0);
+            }
+            if((start-position-rotation*offset).sqrMagnitude>.0004f){CancelDoor();return false;}
             float t=(float)(elapsed/duration);
             float d=length*TokyoDoorStep.Stride(t);
-            position+=d<approach?Vector3.Lerp(offset,via,d/approach):
-                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach));
+            position+=rotation*(d<approach?Vector3.Lerp(offset,via,d/approach):
+                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach)));
             float facing=side*(last.riding?-90:90);
+            if(riverAxis!=0)facing+=rotation.eulerAngles.y;
             yaw=t<.5f?Mathf.LerpAngle(fromYaw,facing,Mathf.SmoothStep(0,1,2*t)):
                 Mathf.LerpAngle(facing,yaw,Mathf.SmoothStep(0,1,2*t-1));
             return true;

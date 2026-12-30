@@ -59,15 +59,34 @@ namespace Shiosai
         {
             if(t.Line.Code!="JB" || !InRange(t))return Quaternion.identity;
             Frame(t,out var origin,out var rotation);
-            float z=t.Line.Centre(t.Line.Car(at));
-            float d=t.TrainZ-StationZ(t)+z;
-            float x=KandaWalk.Rail("JB",t.Direction);
+            return LocalCar(t.Line,t.Direction,t.TrainZ-StationZ(t),origin,rotation,ref point,at);
+        }
+
+        internal static Quaternion LocalCar(TokyoLine line,int sign,float offset,Vector3 origin,
+            Quaternion rotation,ref Vector3 point,float at)
+        {
+            float z=line.Centre(line.Car(at));
+            float d=offset+z;
+            float x=KandaWalk.Rail("JB",sign);
             var centre=origin+rotation*Local(d,x);
             var forward=rotation*(Local(d+1,x)-Local(d-1,x));
             var car=Quaternion.LookRotation(forward);
             point=centre+car*(point-Vector3.forward*z);
             return car;
         }
+
+        // Shared with remote passengers. Decide which physical service is
+        // present on the unoccupied tracks before projecting any of its cars.
+        internal static float TrafficOffset(float phase,float interval,float dwell,int dir,out bool inbound)
+        {
+            float elapsed=phase-dwell;
+            float part=Mathf.Max(0,Mathf.Min(elapsed,interval-dwell-elapsed));
+            inbound=elapsed>(interval-dwell)*.5f;
+            return (inbound?-1:1)*dir*.475f*part*part;
+        }
+
+        internal static bool TrafficVisible(string id,float offset,Vector3 centre)=>
+            Mathf.Abs(offset)<495 && (id!="M" || offset is >45 and <209) && centre.sqrMagnitude<490*490;
 
         public void Place(TokyoTrip t,float hour,double clock,ShowaTrain train)
         {
@@ -89,12 +108,9 @@ namespace Shiosai
                 if(t.Shared)phase=s.Line.Timetable.Phase(s.Index,dir,t.SyncSeconds);
                 else if(t.Kanda!=null && id!="M")phase=t.Kanda.TimeFor(id,dir);
                 else phase=Mathf.Repeat((float)(clock%interval)+i*23+4,interval);
-                float elapsed=phase-s.Dwell;
-                float part=Mathf.Max(0,Mathf.Min(elapsed,interval-s.Dwell-elapsed));
-                float offset=(elapsed>(interval-s.Dwell)*.5f?-1:1)*dir*.475f*part*part;
+                float offset=TrafficOffset(phase,interval,s.Dwell,dir,out _);
                 var p=Site(id,dir,offset);
-                bool visible=!occupied && Mathf.Abs(offset)<495 && (id!="M" || offset is >45 and <209)
-                    && Body.TransformPoint(p).sqrMagnitude<490*490;
+                bool visible=!occupied && TrafficVisible(id,offset,Body.TransformPoint(p));
                 if(traffic[i]!=null)traffic[i].Body.gameObject.SetActive(visible);
                 if(!visible)continue;
                 var display=traffic[i]??=new ShowaTrain(Body,skin,windows,s.Line);

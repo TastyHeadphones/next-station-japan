@@ -52,6 +52,122 @@ namespace Shiosai.Tests
             return shin.TransformPoint(new Vector3(0,-.364f,0)+foot*new Vector3(0,-.09f,z));
         }
 
+        [TestCase(-1)] [TestCase(1)]
+        public void FeetRepositionOneAtATimeAsThePassengerSitsOrStands(int side)
+        {
+            var line=new TokyoNetwork(false).Line("M");
+            var trip=new TokyoTrip(line,0,1);
+            trip.SyncTo(line.Timetable.Offset(0,1)+5);
+            Assert.AreEqual(Action.Board,trip.Use());
+            trip.Yaw=0;
+            float centre=line.Centre(0)+(line.Door(0)+line.Door(1))*.5f;
+            for(int i=0;i<12;i++)
+            {
+                trip.Feet=new Vector3(.24f*side,0,centre+i*.1f);
+                if(trip.Prompt==Action.Sit)break;
+            }
+            var bench=typeof(Commuter).GetMethod("PoseBench",BindingFlags.NonPublic|BindingFlags.Instance);
+            var inside=typeof(Commuter).GetMethod("InSaloon",BindingFlags.NonPublic|BindingFlags.Instance);
+            inside.Invoke(person,new object[]{true});
+            var mark=trip.Feet;
+            for(int profile=0;profile<6;profile++)
+            {
+                person.Dress(0x485577,profile);
+                trip.Feet=mark; trip.Yaw=0;
+                foreach(bool sit in new[]{true,false})
+                {
+                    var start=trip.Feet;
+                    float yaw=trip.Yaw;
+                    Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+                    var motion=new TokyoBenchMotion();
+                    motion.Begin(trip,start,yaw,true,default,Quaternion.identity);
+                    int lifted=0;
+                    var prior=new Vector3[2];
+                    for(int j=0;j<140;j++)
+                    {
+                        motion.Advance(motion.Duration/140);
+                        if(motion.Fold<=0)continue;
+                        bench.Invoke(person,new object[]{motion.Position,motion.Facing,motion,false});
+                        int grounded=0;
+                        for(int i=0;i<2;i++)
+                        {
+                            var ankle=Sole(i);
+                            if(ankle.y>.0138f){lifted|=1<<i;prior[i]=default;continue;}
+                            grounded++;
+                            Assert.That(ankle.y,Is.EqualTo(.0135f).Within(.00031f));
+                            if(prior[i]!=default)Assert.Less(Vector3.Distance(ankle,prior[i]),.0018f);
+                            prior[i]=ankle;
+                        }
+                        Assert.Greater(grounded,0);
+                    }
+                    Assert.AreEqual(3,lifted);
+                }
+            }
+        }
+
+        [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
+        public void PlantedShoeHoldsTheCurveAndStepsOverTheGap(string code)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            var board=typeof(Commuter).GetMethod("PoseBoarding",BindingFlags.Instance|BindingFlags.NonPublic);
+            var plane=typeof(OtemachiTraffic.Exchange).GetMethod("Vinyl",BindingFlags.Instance|BindingFlags.NonPublic);
+            foreach(int direction in new[]{1,-1})
+            for(int lane=0;lane<4;lane++)
+            {
+                var route=new OtemachiTraffic.Exchange(line,direction,lane);
+                int profile=(lane+(direction<0?2:0))%6;
+                person.Dress(0x475466,profile);
+                int seed=33+profile;
+                var anchor=route.At(126+route.InsideAt+2,126,0);
+                var into=Quaternion.Euler(0,anchor.Yaw+180,0)*Vector3.forward;
+                var last=new Vector3[2];
+                var fixedAt=new Vector3[2];
+                int contacts=0;
+                float clearance=0;
+                // Measure the final shoe vertices after ankle rotation in
+                // rendered metres, independently of the placement routine.
+                for(int frame=0;;frame++)
+                {
+                    double t=126+route.BoardAt-.59+frame/90.0;
+                    var state=route.At(t,126,0);
+                    if(state.Pivot!=0 || state.CadenceSpeed==0)break;
+                    float y=.0135f*(float)plane.Invoke(route,new object[]{state.Site});
+                    var origin=state.Site-anchor.Site+Vector3.up*y;
+                    board.Invoke(person,new object[]{origin,state.Yaw,t,seed,route,state});
+                    int supports=0;
+                    for(int i=0;i<2;i++)
+                    {
+                        var heel=Sole(i,-.077f);
+                        var toe=Sole(i,.215f);
+                        var centre=Sole(i,0);
+                        if(frame>0 && Vector3.Distance(last[i],centre)>.049f)
+                            Assert.Fail($"Shoe jumped on {code} lane {lane} frame {frame} leg {i}");
+                        last[i]=centre;
+                        float distance=-Vector3.Dot(centre,into);
+                        if(distance is >.73f and <.96f)
+                        {
+                            clearance=Mathf.Max(clearance,centre.y);
+                            if(centre.y<.025f)Assert.Fail($"Shoe in gap at {distance}, height {centre.y}");
+                        }
+                        float floor=distance<.73f?.0135f:0;
+                        if(Mathf.Min(toe.y,heel.y)<-.0005f)Assert.Fail("Sole below platform");
+                        if(Mathf.Max(Mathf.Abs(heel.y-floor),Mathf.Abs(toe.y-floor))>.00025f)
+                        {
+                            fixedAt[i]=default;
+                            continue;
+                        }
+                        supports++;
+                        if(fixedAt[i]==default){contacts++;fixedAt[i]=centre;}
+                        if(Vector3.Distance(fixedAt[i],centre)>.00055f)
+                            Assert.Fail($"Planted leg {i} skated on {code} lane {lane} frame {frame}");
+                    }
+                    if(supports==0)Assert.Fail($"Lost both contacts on {code} lane {lane} frame {frame}");
+                }
+                Assert.That(contacts,Is.EqualTo(10));
+                Assert.That(clearance,Is.GreaterThan(.06f));
+            }
+        }
+
         [Test]
         public void SlowingAtADoorDoesNotRephaseThePlantedShoe()
         {

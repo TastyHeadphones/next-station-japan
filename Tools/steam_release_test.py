@@ -1638,6 +1638,49 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaisesRegex(release.Invalid, "executable"):
             release.check_mac(self.root, False, "0.4.0")
 
+    def test_signed_mac_mono_player_requires_jit_in_the_actual_entitlements(self):
+        self.mac_metadata(self.root)
+        template = plistlib.loads((release.ROOT / "Steam/macOS.entitlements").read_bytes())
+        jit = "com.apple.security.cs.allow-jit"
+        self.assertIs(template[jit], True)
+
+        # Simulate a signature made with an incomplete entitlements file even
+        # though the release template on the builder is correct. No Apple calls.
+        def tools(*args):
+            if "-archs" in args:
+                return b"arm64"
+            if "--entitlements" in args:
+                self.assertEqual(args[-1], self.root)
+                return plistlib.dumps(signed)
+            return b""
+
+        with patch.object(release, "check_mac_languages"), patch.object(release, "run", side_effect=tools) as run:
+            for demo in (False, True):
+                signed = template.copy()
+                release.check_mac(self.root, True, "0.4.1", demo=demo)
+                run.assert_any_call("/usr/bin/xcrun", "stapler", "validate", self.root)
+                for name, value in [(k, None) for k in template] + [(jit, v) for v in (False, 1, "true")]:
+                    run.reset_mock()
+                    signed = template.copy()
+                    if value is None:
+                        del signed[name]
+                    else:
+                        signed[name] = value
+                    with self.subTest(demo=demo, name=name, value=value), self.assertRaisesRegex(release.Invalid, name):
+                        release.check_mac(self.root, True, "0.4.1", demo=demo)
+                    self.assertFalse(any("stapler" in c.args for c in run.call_args_list))
+            signed = []
+            with self.assertRaisesRegex(release.Invalid, "Invalid Mac app entitlements"):
+                release.check_mac(self.root, True, "0.4.1")
+
+    def test_local_mac_does_not_require_commercial_entitlements(self):
+        self.mac_metadata(self.root)
+        with patch.object(release, "check_mac_languages"), patch.object(release, "run", return_value=b"arm64") as run:
+            for demo in (False, True):
+                release.check_mac(self.root, False, "0.4.1", demo=demo)
+            run.assert_any_call("/usr/bin/codesign", "--verify", "--deep", "--strict", self.root)
+            self.assertFalse(any("--entitlements" in c.args or "stapler" in c.args for c in run.call_args_list))
+
     def mac_metadata(self, app, version="0.4.1"):
         # Synthetic, non-runnable load commands. No Apple tools or signatures.
         contents = app / "Contents"

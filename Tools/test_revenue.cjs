@@ -512,8 +512,94 @@ for(const opts of [p,{...p,lag:12},{...p,churn:100,renew:0},{...p,loss:100},
 }
 console.log('Passed early closure, paid-term reconciliation, partial refunds and payout timing.');
 
+// At $9.99 and $12.99 rounding the order margin to cents would understate
+// how many orders erase the saving. Test both sides of each threshold.
+for(const [price,withCredit,noCredit] of [[9.99,5603,5577],[12.99,4211,4192],[14.99,3613,3596]]){
+    const options={...p,price};
+    const view=archiveClosure(options);
+    close(view.margin,base(options).contribution);
+    assert.equal(view.ordersToErase,withCredit);
+    assert.equal(view.ordersToEraseNoCredit,noCredit);
+    for(const [orders,metric] of [[withCredit,'difference'],[noCredit,'differenceNoCredit']]){
+        assert.ok(archiveClosure({...options,lostOrders:orders-1})[metric]>0);
+        assert.ok(archiveClosure({...options,lostOrders:orders})[metric]<=0);
+    }
+}
+const exposure={...p,price:9.99,notice:6,closeout:2000,termination:4000,lostOrders:1200};
+const closureRisk=archiveClosure(exposure);
+const {fulfill:honor,immediate:early}=closureRisk;
+assert.equal(closureRisk.noticeThrough,30);
+assert.equal(honor.lastCostMonth,35);
+assert.equal(honor.noticeCost,0); // fixed costs already paid during service
+assert.equal(early.lastMonth,24);
+assert.equal(early.lastCostMonth,30);
+assert.equal(early.noticeCost,9000);
+assert.equal(early.exitCost,6000);
+close(honor.totalCost,stop.fulfill.totalCost+2000);
+close(early.totalCost,stop.immediate.totalCost+15000);
+close(early.refund,stop.immediate.refund);
+close(early.reserve,early.totalCost*.25);
+assert.equal(early.uncollected,0);
+close(early.openingCash,80429.67517814);
+assert.equal(early.peakMonth,30);
+close(honor.openingCash,84571.68705647);
+assert.equal(honor.peakMonth,35);
+close(closureRisk.lostContribution,4388.2021632);
+close(closureRisk.saving,4236.101564647);
+close(closureRisk.difference,-152.100598553);
+close(closureRisk.differenceNoCredit,-246.190284867);
+assert.equal(closureRisk.ordersToErase,1159);
+assert.equal(closureRisk.ordersToEraseNoCredit,1133);
+assert.deepEqual(archiveClosure({...exposure,lostOrders:0}).immediate,early);
+assert.deepEqual(base(exposure),base({...p,price:9.99}));
+assert.deepEqual(archiveFunding(exposure),funding);
+assert.deepEqual(paidRows(exposure,group),paidRows({...p,price:9.99},group));
+
+// M2 charges the exit work and fronts the refund BEFORE the first M1
+// payout. Delaying either to the end of notice would underfund M2.
+const shortNotice={...halfway,notice:3,closeout:2,termination:4};
+const earlyCash=archiveClosure(shortNotice).immediate;
+assert.equal(earlyCash.peakMonth,2);
+assert.equal(earlyCash.openingCash,33.125+6*1.25);
+assert.equal(earlyCash.lastCostMonth,5);
+assert.equal(earlyCash.uncollected,0);
+const lateCash=archiveClosure({...shortNotice,lag:4}).immediate;
+assert.equal(lateCash.peakMonth,5);
+assert.equal(lateCash.openingCash,earlyCash.openingCash+3*1.25);
+assert.equal(lateCash.uncollected,13);
+const overlap=archiveClosure({...exposure,notice:12});
+assert.equal(overlap.fulfill.noticeCost,p.fixed);
+assert.equal(overlap.immediate.noticeCost,p.fixed*12);
+assert.equal(overlap.ordersToErase,0);
+assert.ok(overlap.saving<0);
+const complete=archiveClosure({...exposure,stopMonth:35});
+assert.deepEqual(complete.immediate,complete.fulfill);
+assert.equal(complete.atRiskOrders,0);
+assert.equal(complete.immediate.exitCost,2000);
+const noMargin=archiveClosure({...exposure,support:50});
+assert.equal(noMargin.ordersToErase,null);
+assert.equal(noMargin.lostContribution,0);
+for(const key of ['notice','closeout','termination','lostOrders'])
+    for(const n of [-1,1.5,NaN,'2',key==='notice'?37:1e7+1])
+        assert.throws(()=>archiveClosure({...p,[key]:n}),/closure/);
+for(const opt of [exposure,halfway,enough,{...exposure,clubOwners:0}])
+    for(const lag of [0,1,4,12])for(const notice of [0,3,11,36]){
+        const result=archiveClosure({...opt,notice,lag});
+        for(const path of [result.immediate,result.fulfill]){
+            close(path.openingCash,path.dueByPeak-path.paidBeforePeak);
+            assert.ok(path.openingCash>=-path.withoutCredit-1e-7);
+        }
+    }
+console.log('Passed fixed notice overlap, one-time exit costs, peak cash and lost-order sensitivity.');
+
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+const stressExport=csvRows(exposure);
+for(const [key,value] of Object.entries(closureRisk))
+    if(typeof value==='number')assert.equal(metric(stressExport,'Club closure exposure',key),+value.toFixed(6));
+for(const [section,values] of [['Club finish paid terms',honor],['Club close and refund',early]])
+    for(const [key,value] of Object.entries(values))
+        assert.equal(metric(stressExport,section,key),+value.toFixed(6));
 for(const field of ['per','fundingEquivalent','breakEvenEquivalent','breakEvenOwners','fundingGap','reserve',
     'fundingTarget','requiredOrders','requiredOwners','afterReserve','baseAlone','combined','combinedAfterReserve'])
     assert.equal(metric(report,'Supporter Pack',field),addon[field]);
