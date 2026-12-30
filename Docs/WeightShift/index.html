@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A seat on the Chiyoda Line · Next Station Japan</title>
+<style>
+:root{--ink:#173630;--sub:#52665e;--card:#fffdf5;--green:#197761;--red:#b23821;--rule:#c6c4b4;--sand:#f1ede2}
+*{box-sizing:border-box}body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.48 "Helvetica Neue",Arial,sans-serif}
+main{width:min(1390px,94%);margin:auto}header,footer,.row,.switch,.mast,.time{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header{border-bottom:3px double var(--ink);padding:17px 0 12px;font-weight:700}header b{background:var(--ink);color:white;padding:6px 15px;border-left:8px solid #45a484;letter-spacing:.18em}
+time,small{font-size:13px;letter-spacing:.04em;font-weight:600}.mast{margin:24px 0 16px;align-items:end}
+h1,h2,p{margin:0}h1{font:normal clamp(34px,4.6vw,64px)/1.06 Georgia,serif;letter-spacing:-.05em}
+h2{font-size:20px}.kicker{color:var(--sub);font-size:12px;letter-spacing:.13em;font-weight:bold;text-transform:uppercase}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,23vw,330px);gap:22px}article{min-width:0}
+button,a{color:var(--ink);font:inherit;font-weight:650}button{cursor:pointer;border:1px solid var(--rule);padding:8px 13px;border-radius:3px;background:var(--card)}
+button:hover{border-color:var(--green);background:#e4eee4}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d87a25;outline-offset:3px}
+button[aria-pressed=true],#play{background:var(--ink);color:white;border-color:var(--ink)}
+#play{min-width:100px}#play:hover{background:var(--green)}figure{margin:0;position:relative;background:#13241f;overflow:hidden;color:white}
+canvas{width:100%;height:auto;display:block;aspect-ratio:16/9}#cut{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+#cut:focus-visible{opacity:.7;height:1em;top:47%}
+figure span{position:absolute;background:#112b26e8;top:10px;left:10px;padding:4px 9px;font-weight:bold;font-size:13px;pointer-events:none}
+#latest{left:auto;right:10px;background:#14664fe8}#line{position:absolute;top:0;height:100%;width:2px;background:#fffbe2;pointer-events:none}
+#line:after{content:"↔";font-size:21px;position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);background:#fffbe2;color:var(--ink);border-radius:50%;padding:2px 7px}
+#note{padding:11px;background:#602d1f}#bar{flex:1;min-width:75px;accent-color:var(--red);margin:0;height:31px;cursor:pointer}
+.time{flex-wrap:nowrap;margin:7px 0}output{font:14px ui-monospace,monospace} .row{font-size:14px}
+.switch{justify-content:flex-start;gap:5px}.caption{margin-top:16px;border-top:1px solid var(--rule);padding:12px 0}
+.caption p{margin-top:4px;max-width:82ch}nav{display:grid;gap:6px;align-content:start}
+nav button{text-align:left;display:grid;gap:12px;grid-template-columns:72px 1fr;align-items:center;padding:6px 10px 6px 6px;font-size:15px;line-height:1.25}
+nav img{width:100%;display:block;aspect-ratio:16/10;object-fit:cover;border-left:5px solid var(--route)}
+nav small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:3px}details{border-block:1px solid var(--rule);padding:13px 0}summary{font-weight:700;cursor:pointer}
+details p{margin:8px 0}footer{padding:16px 0 32px;font-size:14px}footer a,details a{margin-right:13px}footer span{color:var(--sub)}
+@media(max-width:960px){.layout{grid-template-columns:1fr;gap:5px}nav{grid-template-columns:repeat(auto-fit,minmax(184px,1fr));margin-bottom:16px}nav button{grid-template-columns:50px 1fr;font-size:14px}.mast{margin:15px 0}.caption{margin:12px 0 0}}
+@media(max-width:540px){header{font-size:13px}time{font-size:11px}header b{padding:5px 7px}.row button{padding:8px 9px;font-size:13px}#play{min-width:74px}nav{grid-template-columns:1fr 1fr}nav button{display:block;padding:8px;min-width:0;border-left:5px solid var(--route)}nav img{display:none}nav small{font-size:11px}output{font-size:12px}.caption p{font-size:15px}footer{align-items:start}}
+</style>
+<main>
+<header><div><b lang="ja">大手町</b>　Next Station Japan</div><time datetime="1980-10">Tokyo · October 1980</time></header>
+<div class="mast"><h1>From platform to seat</h1><div class="kicker">Ōtemachi　/　October 1980　·　30 fps</div></div>
+<div class="layout">
+<article>
+<video id="source" muted playsinline hidden preload="auto"></video>
+<figure>
+<canvas width="1152" height="648" aria-label="Matched views of a passenger at Ōtemachi"></canvas>
+<span id="earlier">0.10.6</span><span id="latest">0.10.7</span><div id="line"></div>
+<input type="range" min="0" max="100" value="50" id="cut" aria-label="Share of the earlier version">
+</figure>
+<div id="note" role="alert" hidden>Open the gallery from the folder that contains the MP4 clips in a browser with H.264 support.</div>
+<div class="time"><output id="count"></output><input type="range" min="0" id="bar" aria-label="Frame of the clip"><small>30 fps</small></div>
+<div class="row">
+<div class="switch"><button id="play">Play</button><button id="prev" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button><button id="speed" aria-pressed="true">½ speed</button></div>
+<div class="switch" aria-label="Version"><button id="old">Earlier</button><button id="split">Compare</button><button id="new">Current</button><button id="zoom" aria-pressed="false">Closer</button></div>
+</div>
+<div class="caption" aria-live="polite"><h2 id="title"></h2><p id="caption"></p></div>
+</article>
+<nav aria-label="Choose a movement"></nav>
+</div>
+<details><summary>About these recordings</summary>
+<p>Each silent clip contains two views in a single video frame. Choose Compare and drag across the picture to inspect the same instant in both builds. Step through the clip with the arrow keys. Select the same scene again to return to the marked frame.</p>
+<p>The platform views follow the station crowd. The two bench views use a fixed camera and a staged passenger running the same seat movement used by other riders. This makes the feet visible during the turn. The scale of the carriage, camera position and pose timing match between recordings. Idle motion and reflections can differ.</p>
+<p>Passenger designs draw on <a href="https://www.kyokai-dori.com/photoalbum/20051018-107.html">1980 photographs of Ogikubo</a>. The characters and their movements are reconstructions.</p>
+</details>
+<details id="local" hidden><summary>Full recordings and offline builds on this Mac</summary>
+<p id="movies"></p>
+<p>Open Start-silent.command inside WeightShiftTest or WeightShiftDemo to play offline. Use the ZIPs below for package checks.</p>
+<p><a href="Packages/Next-Station-Japan-macOS.zip">Mac full</a><a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows full</a><a href="../WeightShiftDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Mac demo</a><a href="../WeightShiftDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows demo</a></p>
+</details>
+<footer><div><a href="../Passengers.md">Passenger notes</a><a href="../Parting/index.html">Portraits</a><a href="../Companions.md">Riding together</a></div><span>昭和55年10月　·　0.10.7</span></footer>
+</main>
+<script>
+'use strict';
+const shots=[
+ ['left','Taking a seat','Chiyoda Line','#12986c',75,10,.49,.78,'Watch the blue jacket turn toward the bench. The shoes land in sequence before the hips move back onto the cushion. The return to the aisle starts at frame 41.'],
+ ['right','Standing up','Chiyoda Line','#12986c',75,58,.5,.8,'Follow the passenger in yellow. After leaning forward to stand, the rider takes short steps back toward the centre of the aisle.'],
+ ['walk','Walking past','Tōzai platform','#1b94ad',68,38,.5,.58,'Watch the tan jacket approach. The heel touches first. The loose shoe arcs sideways past the planted ankle before returning to the line of travel.'],
+ ['blue','Across the gap','Tōzai Line','#1b94ad',91,48,.43,.55,'Follow the rider with the briefcase. The eyes check the gap before the leading shoe reaches the train.'],
+ ['red','At the threshold','Marunouchi Line','#b63722',86,46,.51,.59,'Watch the passenger in the dark jacket step into the red car. The shoulders move forward as the leading leg takes the weight.'],
+ ['green','Into the car','Chiyoda Line','#12986c',88,54,.5,.6,'Look past the brown jacket at the passenger with the briefcase. Follow the trailing foot as it clears the edge of the car.'],
+ ['mita','The last step','Mita Line','#35588b',91,61,.46,.6,'Follow the rider in brown through the doorway. The head lifts as both feet settle inside the car.']
+];
+const $=id=>document.getElementById(id),clip=$('source'),screenView=document.querySelector('canvas'),ctx=screenView.getContext('2d');
+const bar=$('bar'),cut=$('cut'),nav=document.querySelector('nav'),local=location.pathname.endsWith('/Review.html');
+let choice,view='new',zoomed=false,slow=true,cursor=0,request=0;
+function draw(){
+ if(!choice||clip.readyState<2||clip.seeking||!clip.videoWidth)return;
+ const w=clip.videoWidth,h=clip.videoHeight/2;
+ const scale=zoomed?.58:1,x=Math.min(1-scale,Math.max(0,choice[6]-scale/2))*w,y=Math.min(1-scale,Math.max(0,choice[7]-scale/2))*h;
+ function frame(index){ctx.drawImage(clip,x,y+h*index,w*scale,h*scale,0,0,screenView.width,screenView.height)}
+ frame(view==='old'?0:1);
+ if(view==='split'){
+   ctx.save();ctx.beginPath();ctx.rect(0,0,screenView.width*Number(cut.value)/100,screenView.height);ctx.clip();frame(0);ctx.restore();
+ }
+}
+function compare(mode){
+ view=mode;
+ for(const name of ['old','new','split'])$(name).setAttribute('aria-pressed',String(mode===name));
+ cut.hidden=$('line').hidden=mode!=='split';
+ $('line').style.left=cut.value+'%';
+ $('earlier').hidden=mode==='new'||(mode==='split'&&cut.value<22);
+ $('latest').hidden=mode==='old'||(mode==='split'&&cut.value>78);
+ draw();
+}
+function display(frame){
+ cursor=Math.min(+bar.max,Math.max(0,frame));
+ bar.value=cursor;
+ $('count').value=String(cursor+1).padStart(2,'0')+' / '+choice[4];
+}
+function pause(){
+ clip.pause();cancelAnimationFrame(request);$('play').textContent='Play';
+}
+function seek(frame){
+ pause();display(frame);
+ if(clip.readyState>0)clip.currentTime=(cursor+.17)/30;
+}
+function tick(){
+ if(clip.paused)return;
+ display(Math.floor(clip.currentTime*30));draw();
+ request=requestAnimationFrame(tick);
+}
+function toggle(){
+ if(!clip.paused){pause();return}
+ if(cursor===+bar.max)seek(0);
+ clip.muted=true;
+ clip.playbackRate=slow?.5:1;
+ clip.play().then(()=>{$('play').textContent='Pause';tick()}).catch(err=>{if(err.name!=='AbortError')$('note').hidden=false});
+}
+function select(s){
+ pause();choice=s;
+ $('note').hidden=true;
+ for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.id===s[0]));
+ $('title').textContent=s[1]+' · '+s[2];
+ $('caption').textContent=s[8];
+ screenView.setAttribute('aria-label',s[8]);
+ bar.max=s[4]-1;
+ display(s[5]);
+ if(location.hash!=='#'+s[0])history.replaceState(null,'','#'+s[0]);
+ clip.src=s[0]+'.mp4';clip.load();
+}
+clip.addEventListener('loadedmetadata',()=>seek(cursor));
+clip.addEventListener('seeked',draw);
+clip.addEventListener('loadeddata',draw);
+clip.addEventListener('ended',()=>{pause();display(+bar.max);draw()});
+clip.addEventListener('error',()=>{$('note').hidden=false});
+for(const s of shots){
+ const b=document.createElement('button');
+ b.dataset.id=s[0];b.style.setProperty('--route',s[3]);
+ b.innerHTML='<img width="72"  alt="" src="'+s[0]+'-after.webp"><span>'+s[1]+'<small>'+s[2]+'</small></span>';
+ b.onclick=()=>select(s);nav.append(b);
+}
+bar.oninput=()=>seek(+bar.value);
+cut.oninput=()=>compare('split');
+for(const mode of ['old','split','new'])$(mode).onclick=()=>{if(mode==='split')cut.value=50;compare(mode)};
+$('play').onclick=toggle;
+$('next').onclick=()=>seek(cursor+1);
+$('prev').onclick=()=>seek(cursor-1);
+$('speed').onclick=()=>{slow=!slow;clip.playbackRate=slow?.5:1;$('speed').setAttribute('aria-pressed',String(slow))};
+$('zoom').onclick=()=>{zoomed=!zoomed;$('zoom').setAttribute('aria-pressed',String(zoomed));draw()};
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(cursor+(e.key==='ArrowRight'?1:-1))}
+ if(e.code==='Space'&&!e.target.matches('button,summary')){e.preventDefault();toggle()}
+});
+if(local){
+ $('local').hidden=false;
+ for(const [movie,name] of [['SeatTurn/SeatTurn','Seat turns'],['Seat/Bench','Shoulder view'],['People/People','Walking'],['Boarding/Boarding','Boarding'],['Courtesy/Courtesy','Greetings'],['Straps/Straps','Hand straps']]){
+  const link=document.createElement('a');link.href=movie+'.mp4';link.textContent=name;$('movies').append(link);
+ }
+}
+compare('new');select(shots.find(s=>location.hash==='#'+s[0])||shots[0]);
+</script>
+</html>

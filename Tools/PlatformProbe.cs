@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-seatturn")>=0)
+            {
+                game.StartCoroutine(game.SeatTurnReel(args[at+1]));
+                return;
+            }
             bool onward=Array.IndexOf(args,"-nsj-onward")>=0;
             if(onward || Array.IndexOf(args,"-nsj-rail")>=0)
             {
@@ -946,6 +951,65 @@ namespace Shiosai
         // timetable. Use the gameplay head, never the studio portrait.
         // A normally vacant seat in the first car. Freeze the timetable and
         // the animation clock independently for matched hand and face views.
+        // The regular shoulder camera orbits above the knees. For a view
+        // down to the vinyl, observe a second rider from across the aisle.
+        IEnumerator SeatTurnReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.crowd=-1;
+            settings.motionReduction=0;
+            ApplyVideo(settings);
+            Visit("C","大手町");
+            if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
+            hidden=true;
+            ThirdPerson=false;
+            var end=new WaitForEndOfFrame();
+            int frame=0;
+            var actor=new Commuter(transform,Palette[0],0);
+            actor.InSaloon(true);
+            float z=TokyoPassengers.Seat(Trip.Line,0,0).z+Trip.TrainZ+.89f;
+            foreach(int side in new[]{-1,1})
+            {
+                actor.Outfit(Palette[side<0?0:2],side<0?0:4,false);
+                var aisle=new Pose {feet=new(.24f*side,0,z),yaw=side*18,seat=-1,riding=true};
+                var seat=new Pose {feet=new(.988f*side,0,z),yaw=-90*side,seat=1,riding=true};
+                var eye=new Vector3(-.61f*side,1.07f,z+1.69f);
+                var target=new Vector3(.56f*side,.835f,z);
+                var rotation=Quaternion.LookRotation(target-eye).eulerAngles;
+                Trip.Feet=eye-Vector3.up*1.609f;
+                Trip.Pitch=rotation.x;Trip.Yaw=rotation.y;
+                var motion=new TokyoBenchMotion();
+                motion.BeginPeer(aisle,seat);
+                for(int i=-8;i<75;i++)
+                {
+                    if(i==40)motion.BeginPeer(seat,aisle);
+                    actor.PoseBench(motion.Position,motion.Facing,motion,false);
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Riding || Trip.Line.Code!="C" || Time.timeScale!=0 ||
+                       Video.Quality!=3 || Video.Motion!=1 || Screen.width!=1920 || Screen.height!=1080 ||
+                       !actor.Body.gameObject.activeInHierarchy || Vector3.Distance(View.transform.position,eye)>.005f)
+                        throw new InvalidOperationException($"Changed bench camera at {frame}");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,frame.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    if(i is 0 or 12 or 37 or 52 or 74)Debug.Log(FormattableString.Invariant(
+                        $"[WindowTest] SeatTurn {frame} side={side} seated={motion.Fold==1} eye={eye:F3}"));
+                    motion.Advance(1/30f);
+                    frame++;
+                }
+            }
+            Debug.Log($"[WindowTest] PASS-SeatTurn {Application.version} {frame}");
+            Application.Quit(0);
+        }
+
         IEnumerator BenchViews(string folder)
         {
             yield return new WaitForSecondsRealtime(1);

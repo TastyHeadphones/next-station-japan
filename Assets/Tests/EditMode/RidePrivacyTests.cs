@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Shiosai.Tests
@@ -29,6 +30,94 @@ namespace Shiosai.Tests
         {
             Filter(0,1);Filter(1,0);
             Voice(0);Voice(1);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FailedBlockSaveStillClosesCommunicationAndLocationBeforeStorage(bool flushFails)
+        {
+            Pair();
+            var users=new List<ulong>{910};
+            void Apply()=>Filter(0,1,block:true);
+            void Stage(string value)
+            {
+                Assert.That(value,Is.EqualTo("910,101"));
+                Expect(1,0,false,false);
+                Expect(0,1,false,false);
+                Assert.IsFalse(policy.AllowsPose(0,1));
+                Assert.IsFalse(policy.AllowsPose(1,0));
+                if(!flushFails)throw new UnityEngine.PlayerPrefsException("setter");
+            }
+            Assert.IsFalse(RidePrivacyChange.Block(users,101,true,Apply,Stage,
+                ()=>throw new UnityEngine.PlayerPrefsException("flush")));
+            CollectionAssert.AreEqual(new ulong[]{910,101},users);
+            // A later successful write must include the session-only block.
+            string saved=null;
+            Assert.IsTrue(RidePrivacyChange.Block(users,102,true,()=>{},s=>saved=s,()=>{}));
+            Assert.AreEqual("910,101,102",saved);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FailedUnblockRestoresTheListAndWaitsForAnExplicitRetry(bool flushFails)
+        {
+            Pair();
+            Filter(0,1,block:true);
+            var users=new List<ulong>{910,101,777};
+            string staged=null;
+            void Stage(string value)
+            {
+                staged=value;
+                Expect(1,0,false,false);
+                CollectionAssert.AreEqual(new ulong[]{910,101,777},users);
+                if(!flushFails && value=="910,777")throw new UnityEngine.PlayerPrefsException("setter");
+            }
+            void Flush()
+            {
+                if(staged=="910,777")throw new UnityEngine.PlayerPrefsException("flush");
+            }
+            Assert.IsFalse(RidePrivacyChange.Block(users,101,false,
+                ()=>Assert.Fail("Failed permission grant reached the network"),Stage,Flush));
+            Assert.AreEqual("910,101,777",staged);
+            Assert.IsFalse(policy.AllowsPose(1,0));
+            bool flushed=false;
+            Assert.IsTrue(RidePrivacyChange.Block(users,101,false,()=>{
+                Assert.IsTrue(flushed);
+                Filter(0,1);
+            },value=>staged=value,()=>flushed=true));
+            Assert.AreEqual("910,777",staged);
+            CollectionAssert.AreEqual(new ulong[]{910,777},users);
+            Expect(1,0,true,true);
+        }
+
+        [Test]
+        public void ChatOffIsImmediateAndAStorageOutageCannotReenableIt()
+        {
+            Pair();
+            void Consent(bool enabled)=>Assert.IsTrue(policy.Update(0,0,new TextConsent{enabled=enabled}));
+            void Fail(bool disabled)
+            {
+                Expect(1,0,false,true);
+                Expect(0,1,false,true);
+                throw new UnityEngine.PlayerPrefsException("unavailable");
+            }
+            Assert.IsFalse(RidePrivacyChange.Save(true,()=>Consent(false),Fail,()=>{}));
+            Assert.IsFalse(RidePrivacyChange.Save(false,()=>Consent(true),Fail,()=>{}));
+            Expect(1,0,false,true);
+            Assert.IsTrue(RidePrivacyChange.Save(false,()=>Consent(true),off=>Assert.IsFalse(off),()=>{}));
+            Expect(1,0,true,true);
+        }
+
+        [Test]
+        public void PrivacyWarningLastsSixSecondsAndDoesNotConsumePendingInvitations()
+        {
+            var preview=new SteamInvitePreview();
+            Assert.IsTrue(preview.Begin(101,910,10));
+            preview.PrivacySaveFailed(11);
+            Assert.AreEqual("privacySaveFailed",preview.Notice(16.99));
+            Assert.IsNull(preview.Notice(17));
+            Assert.AreEqual(101UL,preview.Target);
+            Assert.AreEqual(910UL,preview.Sender);
         }
 
         [Test]

@@ -1,4 +1,26 @@
-# Passengers at Ōtemachi · 0.10.6
+# Passengers at Ōtemachi · 0.10.7
+
+## From platform to seat
+
+[Open the silent viewer](WeightShift/index.html) in a local browser. Select **Compare**, drag the divider, then use the arrow keys to step through the movement. **Closer** crops the frame around the passenger. The earlier and current takes share a single video frame so one side cannot run ahead of the other.
+
+| 0.10.6 | 0.10.7 |
+| --- | --- |
+| ![Approach to the bench using a forward stride](WeightShift/left-before.webp) | ![Separate planted and swinging feet as the jacket turns](WeightShift/left-after.webp) |
+| ![Approach to a Marunouchi door](WeightShift/red-before.webp) | ![The rider looks down to check the edge](WeightShift/red-after.webp) |
+| ![Earlier walk down the island](WeightShift/walk-before.webp) | ![The free shoe swings around the supporting leg](WeightShift/walk-after.webp) |
+
+* **Walking.** The [shoe pivot](../Assets/Scripts/Commuter.cs) follows the angle of the shoe. The heel takes the first contact and the toe stays put during push-off. The free ankle swings out by up to 21 mm.
+* **Boarding.** [At the door](../Assets/Scripts/Tokyo/BoardingStride.cs), the rider looks down while approaching the gap. The longer step starts earlier. After heel contact the knees and shoulders absorb the landing and the gaze rises into the car. Test all four lines, both directions and each queue.
+* **Sitting.** The [bench approach](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) uses two or four short steps. One shoe stays on the vinyl as the other swings around it. The rider still takes the seat immediately in the simulation. The pose follows that decision on both the local and remote model.
+
+The [1980 street scenes in Ogikubo](https://www.kyokai-dori.com/photoalbum/20051018-107.html) provide visual references for [the hand by a bag](https://www.kyokai-dori.com/photograph/04.jpg) and [clothes in motion](https://www.kyokai-dori.com/photograph/08.jpg). The timing and joint angles are estimates. Facial surfaces, hair and the bend of stiff fabric still look modelled up close.
+
+The [tests](../Assets/Tests/EditMode/CommuterBalanceTests.cs) use shoe points after the ankle rotation and track the same contact in carriage coordinates. The [new camera](../Tools/PlatformProbe.cs) stages one passenger on either side of a Chiyoda car. It freezes train time and advances the seat transition in 1/30 second steps. The regular shoulder and first-person recording still runs the actual sit and stand actions. The six recordings in `Builds/WeightShiftTest/Review.html` total 3,090 frames. Reproduce the fixed view on macOS with a fresh output path.
+
+```sh
+python3 -B Tools/check_platforms.py --seat-turn "$(command -v ffmpeg)" --captures Builds/SeatTurnStudy
+```
 
 ## At the platform edge
 

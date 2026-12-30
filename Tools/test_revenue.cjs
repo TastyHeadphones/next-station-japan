@@ -8,7 +8,7 @@ const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDow
     require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
-const {paidStudy,paidRows,score,archiveFunding,archiveClosure}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure})',{});
+const {paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms})',{});
 // Synthetic fixtures stay in tests. No example enters the evidence form.
 const group={
     eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
@@ -828,6 +828,40 @@ console.log('Passed fixed notice overlap, one-time exit costs, peak cash and los
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+// A viable blended forecast can hide one plan consuming the other plan's
+// contribution. Each twelve-month charge includes all later delivery.
+const mixedPlans={...p,clubOwners:3500000,service:1};
+const mix=archiveTerms(mixedPlans);
+close(mix.monthly.contribution,.2134256);
+close(mix.annual.contribution,-.3216944);
+close(mix.annual.payments,27125);
+close(mix.annual.totalContribution,-8725.9606);
+assert.equal(mix.annual.positiveList,30.65);
+assert.ok(archiveTerms({...mixedPlans,year:30.64}).annual.contribution<0);
+assert.ok(archiveTerms({...mixedPlans,year:30.65}).annual.contribution>0);
+close(archiveFunding(mixedPlans).selected.afterReserve,1916.4168038701);
+close(archiveFunding({...mixedPlans,annual:27}).selected.afterReserve,-1315.4567748999);
+const exactTerms=archiveTerms({...direct,service:.8});
+assert.equal(exactTerms.monthly.contribution,0);
+assert.equal(exactTerms.annual.contribution,0);
+assert.equal(exactTerms.monthly.positiveList,1.01);
+assert.equal(exactTerms.annual.positiveList,12.01);
+assert.equal(archiveTerms(direct).monthly.positiveList,.01);
+assert.equal(archiveTerms({...direct,loss:100}).annual.positiveList,null);
+assert.equal(archiveTerms({...direct,service:1000}).monthly.positiveList,null);
+for(const opts of [p,mixedPlans,{...p,clubOwners:0},{...p,loss:100},
+    {...p,churn:100,renew:0},{...p,annual:0,churn:0},{...p,annual:100,renew:100}]){
+    const {monthly:m,annual:y}=archiveTerms(opts);
+    const f=archiveFunding(opts).selected;
+    close(m.payments*m.netPerTerm+y.payments*y.netPerTerm,f.netBillings);
+    close(m.totalContribution+y.totalContribution-1.25*(opts.setup+f.lastMonth*opts.fixed),f.afterReserve);
+}
+const planExport=csvRows(mixedPlans);
+close(metric(planExport,'Club annual terms','totalContribution'),-8725.9606);
+close(metric(planExport,'Club monthly terms','contribution'),.2134256);
+assert.equal(metric(planExport,'Club annual terms','positiveList'),30.65);
+assert.equal(metric(csvRows({...p,loss:100}),'Club annual terms','positiveList'),'Unreachable');
+console.log('Passed monthly and annual service margins, break-even pricing, mix reversal and export reconciliation.');
 const friendExport=csvRows(withFriends);
 for(const key of ['exposedFriends','friendKept','directReturns','extraFriendReturns','bothMin','bothMax'])
     assert.equal(metric(friendExport,'Failed joins scenario',key),pairs[key]);
@@ -957,4 +991,15 @@ app.p.renew=0;
 app.draw();
 assert.match(nodes.result.innerHTML,/No renewed annual terms/);
 assert.doesNotMatch(nodes.result.innerHTML,/NaN|Infinity|undefined|month 35/);
+assert.doesNotMatch(nodes.result.innerHTML,/Check each plan/);
+Object.assign(app.p,mixedPlans);
+app.draw();
+assert.match(nodes.result.innerHTML,/Annual terms would leave nothing/);
+assert.match(nodes.result.innerHTML,/\$30\.65/);
+assert.match(nodes.result.innerHTML,/−\$8,725\.96/);
+app.p.loss=100;
+app.draw();
+assert.match(nodes.result.innerHTML,/Both terms would leave nothing/);
+assert.match(nodes.result.innerHTML,/Out of range/);
+assert.doesNotMatch(nodes.result.innerHTML,/NaN|Infinity|undefined/);
 console.log('Passed base, paid evidence, add-on, refunds, 24-month and final-term scenarios, controls and CSV checks.');

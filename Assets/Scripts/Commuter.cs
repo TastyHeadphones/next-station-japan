@@ -440,8 +440,9 @@ namespace Shiosai
             }
         }
 
-        static Foot Step(float cycle,float length,float amount,float rest,float run)
+        static Foot Step(float cycle,float length,float amount,float rest,float run,out Vector2 landing)
         {
+            landing=default;
             if(amount==0)return new(rest,Sole);
             // During contact the shoe travels back at body speed. The first
             // 6% overlaps the other foot when walking. At running pace there
@@ -461,7 +462,17 @@ namespace Shiosai
             float pivot=pitch>0?.215f:-.077f;
             float c=Mathf.Cos(pitch),s=Mathf.Sin(pitch);
             float lift=amount*clearance*clearance*(.067f+run*(.17f-.14f*u));
-            return new(z+pivot*(1-c)+Sole*s,Sole*c+pivot*s+lift,pitch);
+            // The heel and toe contacts are offset from the ankle along
+            // the shoe, not along the direction the passenger is facing.
+            // Track the small sideways component of the roll as well.
+            float air=amount*clearance*clearance*(1-run);
+            float toe=8-amount*5+air*(6.5f-9*u);
+            float roll=pivot*(1-c)+Sole*s;
+            float yaw=toe*Mathf.Deg2Rad;
+            // Swing around the planted ankle, drawing the knee back in
+            // before the next landing. No sideways drift during stance.
+            landing=new(roll*Mathf.Sin(yaw)+.021f*air,toe);
+            return new(z+roll*Mathf.Cos(yaw),Sole*c+pivot*s+lift,pitch);
         }
 
         // X is the inward shift of each shoe, Y/Z are the rise and lead
@@ -515,8 +526,8 @@ namespace Shiosai
                 sway=sway*(1-amount)+transfer;
                 height=Mathf.Lerp(height,high,amount);
             }
-            Foot left=Step(Mathf.Repeat(cycle+.5f,1),length,amount,-rest,run);
-            Foot right=Step(cycle,length,amount,rest,run);
+            Foot left=Step(Mathf.Repeat(cycle+.5f,1),length,amount,-rest,run,out var ls);
+            Foot right=Step(cycle,length,amount,rest,run,out var rs);
             if(pivot!=0)
             {
                 float beat=Mathf.Sin(4*Mathf.PI*pivot);
@@ -553,7 +564,9 @@ namespace Shiosai
                 contact.localScale=Vector3.one;
                 contact.localPosition=new(0,Floor+.012f,.069f+(left.z+right.z)*.5f);
             }
-            Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing,pelvis,pivot);
+            Vector4? feet=amount>0 && !seated && pivot==0
+                ?new Vector4(ls.x-pelvis.x,pelvis.x-rs.x,-ls.y,rs.y):null;
+            Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing,pelvis,pivot,feet);
         }
 
         // Position.y follows the continuous walking ramp. Each stone tread
@@ -591,7 +604,8 @@ namespace Shiosai
         }
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
-                     float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null)
+                     float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null,
+                     float sillLook=0,float sillLoad=0)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
@@ -644,6 +658,7 @@ namespace Shiosai
             // to the aisle before the chin and the final foot have caught up.
             float step=Mathf.Abs(pivot);
             float checkFloor=Mathf.SmoothStep(0,1,step*6)*Mathf.SmoothStep(1,0,(step-.23f)*2.1f);
+            checkFloor+=sillLook;
             float nod=Mathf.SmoothStep(0,1,step*3)*Mathf.SmoothStep(1,0,(step-.35f)*1.6f);
             // Acknowledgement starts in the eyes. Let the upper body catch
             // up, then come upright before looking ahead. Walking riders
@@ -653,7 +668,7 @@ namespace Shiosai
             float bend=bow*(.55f+.45f*bow)*(1-amount);
             float glanceDown=.68f*bow*(2-bow);
             float drag=.65f*swing-.32f*pelvis.y/HipLift-.021f*lookAcross;
-            float drop=.58f*bow+.34f*nod+.45f*amount*(1-2*swing*swing);
+            float drop=.58f*bow+.34f*nod+.24f*sillLoad+.45f*amount*(1-2*swing*swing);
             if(seated)drop+=.084f*breath+.08f*glance;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
                 idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f)*(1-bow),
@@ -688,10 +703,13 @@ namespace Shiosai
                 tilt-=1.25f+.45f*settle;
                 turn-=swing*1.15f;
             }
+            // The head follows a glance at the gap. Absorb the landing
+            // through the knees and chest without dipping the gaze twice.
+            lean+=3.4f*sillLoad;
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
-                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod,
+                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillLook-2.6f*sillLoad,
                 look*(portrait?2:seated?15:14-amount*8)-turn*.86f+lookAcross*.94f,
                 1.2f*breath-tilt*.62f+.27f*stepRoll-.56f*bank);
             if(mapLine!=null)
@@ -742,7 +760,7 @@ namespace Shiosai
                 if(i==1 && Carrying && !seated)lift-=.008f+.002f*phaseArm;
                 arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
                     .007f-.021f*phaseArm+.017f*relax+.019f*raise);
-                float upper=2+phaseArm*(17+5*settle+13*run)+9*relax+run*19+s*(1.8f*followThrough-4*turning);
+                float upper=2-5.8f*sillLoad+phaseArm*(17+5*settle+13*run)+9*relax+run*19+s*(1.8f*followThrough-4*turning);
                 float elbow=-17-6*amount+8*phaseArm-24*relax-54*run-4*s*pelvis.y/HipLift;
                 elbow+=s*(9+2*settle)*followThrough-4*Mathf.Abs(turning);
                 float roll=s*(3*phaseArm+4*turning);

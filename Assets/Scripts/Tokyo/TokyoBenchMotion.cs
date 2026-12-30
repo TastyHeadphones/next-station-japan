@@ -21,6 +21,11 @@ namespace Shiosai
         float Ready=>Mathf.SmoothStep(0,1,Approach);
         float Release=>Mathf.SmoothStep(1,0,Time01);
         float Side=>Mathf.Sign(seat.x);
+        Vector3 Mark=>new(.566f*Side,0,seat.z);
+        float AisleYaw=>sitting||owner==null?standingYaw:owner.Yaw;
+        internal float Turn=>Mathf.DeltaAngle(AisleYaw,-90*Side);
+        internal float Beats {get;private set;}
+        internal float Lead {get;private set;}
         public float Fold=>Mathf.SmoothStep(0,1,(Phase-.43f)/.53f);
         public float Lean=>4*Fold*(1-Fold);
         // Chest pitch in degrees and cushion compression in metres. A rider
@@ -39,15 +44,14 @@ namespace Shiosai
             }
         }
         public float Step=>Approach;
-        public float Facing=>Mathf.LerpAngle(sitting||owner==null?standingYaw:owner.Yaw,-90*Side,Ready)+turnCorrection*Release;
+        public float Facing=>Mathf.LerpAngle(AisleYaw,-90*Side,Ready)+turnCorrection*Release;
         public Vector3 Position
         {
             get
             {
                 // Finish the turn on the aisle side of the cushion. Leave
                 // the ankles here while the pelvis moves back and down.
-                var mark=new Vector3(.566f*Side,0,seat.z);
-                return Vector3.Lerp(Vector3.Lerp(aisle,mark,Ready),seat,Fold)+correction*Release;
+                return Vector3.Lerp(Vector3.Lerp(aisle,Mark,Ready),seat,Fold)+correction*Release;
             }
         }
         public Vector3 Target=>Position+new Vector3(-Side*.18f*Lean,Mathf.Lerp(1.609f,1.198f,Fold)-.047f*Lean,0);
@@ -83,6 +87,13 @@ namespace Shiosai
             seat=nextSeat;
             aisle=sitting?before:after;
             standingYaw=yaw;
+            // Backing out into the aisle or turning all the way around
+            // needs another pair of short steps. Keep the order stable
+            // throughout the movement, even while looking around.
+            var travel=Mark-aisle;
+            float across=(Quaternion.Euler(0,-yaw,0)*travel).x;
+            Beats=travel.sqrMagnitude>.49f*.49f || Mathf.Abs(Turn)>108?4:2;
+            Lead=Mathf.Sign(Mathf.Abs(across)>.08f?across:Turn);
             initial=start;
             Duration=Mathf.Max(.26f,(sitting?1.22f:1.1f)*(sitting?1-start:start));
             shoulder=thirdPerson;
@@ -92,6 +103,17 @@ namespace Shiosai
             correction=prior-Position;
             loadCorrection=load-Load;
             turnCorrection=Mathf.DeltaAngle(Facing,priorYaw);
+        }
+
+        // A landing is fixed in carriage space from touchdown to toe-off.
+        // Use the same curve in reverse to rise from the bench. The caller
+        // supplies the projected root, so the car can move or round a bend.
+        internal Vector3 Landing(float at,float side,float rest,float scale,out float angle)
+        {
+            float t=Mathf.SmoothStep(0,1,at);
+            angle=Turn*(t-Ready);
+            var offset=Quaternion.Euler(0,-Facing,0)*((Mark-aisle)*((t-Ready)/scale));
+            return offset+Quaternion.Euler(0,angle,0)*new Vector3(.09f*side,0,rest*side);
         }
 
         public bool Matches(TokyoTrip trip,bool thirdPerson)=>Active && owner==trip &&
@@ -133,6 +155,50 @@ namespace Shiosai
 
     public sealed partial class Commuter
     {
+        void ApproachBench(Vector3 position,float yaw,TokyoBenchMotion motion,double now)
+        {
+            float t=motion.Step;
+            float beats=motion.Beats;
+            float lead=motion.Lead;
+            float rest=.117f*Fraction(seed*.73205)-.0585f;
+            float swing=Mathf.Sin(Mathf.PI*t);
+            float moving=swing*swing;
+            float weight=-lead*Mathf.Sin(Mathf.PI*t*beats);
+            float idle=.032f*Mathf.Sin(Offset(seed)*Tau+(float)(now*.76%Tau))+.32f*rest;
+            float sway=idle*(1-moving)+.032f*weight;
+            Foot Target(float side,out float shift,out float toe)
+            {
+                float first=side==lead?0:1;
+                float step=first+(beats==4 && t*beats>=first+1?2:0);
+                // Centre each planted interval over the hips. At either
+                // endpoint keep the original, slightly staggered stance.
+                float from=step<=1?0:(step-.5f)/beats;
+                float to=step>=beats-2?1:(step+1.5f)/beats;
+                float u=Mathf.Clamp01((t*beats-step-.025f)/.95f);
+                var a=motion.Landing(from,side,rest,scale,out float start);
+                var b=motion.Landing(to,side,rest,scale,out float end);
+                float f=u*u*u*(10+u*(6*u-15));
+                float lift=Mathf.Sin(Mathf.PI*u);
+                var local=Vector3.Lerp(a,b,f);
+                toe=Mathf.Lerp(start,end,f)+side*8;
+                shift=side*.09f-local.x-side*.021f*lift*lift;
+                return new(local.z,Floor+Sole+.049f*lift*lift);
+            }
+            var l=Target(-1,out var lx,out var ly);
+            var r=Target(1,out var rx,out var ry);
+            Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
+            if(contact)
+            {
+                ShadowOffset((l.z-r.z)*.5f,Mathf.Clamp((rx-lx)*.5f,-.05f,.05f));
+                contact.localScale=Vector3.one;
+                contact.localPosition=new(-.5f*(lx+rx),Floor+.012f,.069f+(l.z+r.z)*.5f);
+            }
+            float hip=.86f-.021f*moving-.01f*weight*weight;
+            float lookAhead=Mathf.Clamp(.25f*motion.Turn,-29,29)*moving;
+            Animate(false,now,seed,sway,Floor+hip,l,r,.52f*moving,.37f*weight,waving,false,0,
+                lookAhead,default,0,new Vector4(lx,rx,ly,ry));
+        }
+
         // Reuse both live endpoints, including individual build, breath,
         // seated posture and greeting. Solve the knees after moving the hips
         // so neither foot dives under the floor during the transfer of weight.
@@ -145,9 +211,7 @@ namespace Shiosai
             double now=Time.timeAsDouble;
             if(fold<=0)
             {
-                float step=motion.Step;
-                float swing=Mathf.Sin(Mathf.PI*step);
-                Ground(position,yaw,false,now,seed,1-step,.86f,.81f*swing*swing,waving,0,0);
+                ApproachBench(position,yaw,motion,now);
                 return;
             }
             Ground(position,yaw,false,now,seed,0,0,0,waving,0,0);

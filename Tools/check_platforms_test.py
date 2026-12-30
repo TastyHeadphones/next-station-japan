@@ -274,3 +274,66 @@ class BenchViewsReport(unittest.TestCase):
         self.assertEqual(check.call_args.args[2][-1], "-nsj-benchviews")
         self.assertEqual(check.call_args.args[3], "PASS-BenchViews")
         self.assertTrue(publish.call_args.kwargs["bench_views"])
+
+
+class SeatTurnReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        self.frames, self.out = root / "frames", root / "result"
+        self.frames.mkdir()
+        for frame in range(150):
+            (self.frames / f"{frame:04d}.jpg").write_bytes(b"fixture")
+        self.records = [
+            f"[WindowTest] SeatTurn {frame} side={side} seated={frame in (37, 112)} eye=({x}, 1.070, -45.100)"
+            for side, x, samples in ((-1, "0.610", (0, 12, 37, 52, 74)), (1, "-0.610", (75, 87, 112, 127, 149)))
+            for frame in samples
+        ] + ["[WindowTest] PASS-SeatTurn 0.10.7 150"]
+
+    def publish(self, rows, out):
+        with patch.object(platforms.window, "check", return_value=rows) as check, \
+                patch.object(platforms.subprocess, "run") as encode:
+            encode.side_effect = lambda cmd, **kwargs: cmd[-1].write_bytes(b"movie")
+            platforms.publish_reel("app", self.frames, "log", [], "encoder", out, seat_turn=True)
+        self.assertEqual(check.call_args.args[2:], (["-nsj-seatturn"], "PASS-SeatTurn"))
+        cmd = encode.call_args.args[0]
+        self.assertIn("-an", cmd)
+        self.assertEqual(cmd[cmd.index("-framerate") + 1], "30")
+
+    def test_fixed_cameras_and_two_releases(self):
+        for version in ("0.10.6", "0.10.7"):
+            out = self.out / version
+            rows = self.records[:-1] + [f"[WindowTest] PASS-SeatTurn {version} 150"]
+            self.publish(rows, out)
+            report = json.loads((out / "report.json").read_text())
+            self.assertEqual(report["records"], rows)
+            self.assertEqual(report["version"], version)
+            self.assertEqual((report["fps"], report["frames"], report["audio"]), (30, 150, False))
+            self.assertEqual((out / "SeatTurn.mp4").read_bytes(), b"movie")
+            (self.frames / "SeatTurn.mp4").unlink()
+
+    def test_wrong_side_seat_timing_eye_or_count(self):
+        for before, after in (("side=-1", "side=1"), ("37 side", "36 side"), ("True", "False"),
+                              ("False", "True"), ("1.070", "NaN"), ("1.070", "1.072"), ("150", "149")):
+            rows = "\n".join(self.records).replace(before, after, 1).splitlines()
+            with self.subTest(before=before), self.assertRaises(RuntimeError):
+                self.publish(rows, self.out)
+        with self.assertRaisesRegex(RuntimeError, "repeated"):
+            self.publish([row.replace("-0.610", "0.610") for row in self.records], self.out)
+        with self.assertRaisesRegex(RuntimeError, "samples"):
+            self.publish(self.records[1:], self.out)
+        (self.frames / "0149.jpg").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            self.publish(self.records, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_cli_selects_seat_turn(self):
+        args = ["check_platforms.py", "--seat-turn", "ffmpeg", "--unity", __file__, "--captures", str(self.out)]
+        with patch.object(platforms.sys, "argv", args), patch.object(platforms.sys, "platform", "darwin"), \
+                patch.object(platforms, "configure"), patch.object(platforms.window, "build"), \
+                patch.object(platforms, "publish_reel") as reel, patch("builtins.print") as printed:
+            platforms.main()
+        self.assertTrue(reel.call_args.kwargs["seat_turn"])
+        self.assertEqual(reel.call_args.args[4], Path("ffmpeg"))
+        printed.assert_called_once_with(self.out / "SeatTurn.mp4")

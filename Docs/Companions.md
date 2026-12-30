@@ -4,6 +4,20 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## When a ticket offer goes stale
+
+If a companion’s position stops updating during review, keep your own ticket. Wait until the rider is back at the first platform, reopen the offer and check the route before accepting. A fresh position alone cannot restore an expired confirmation.
+
+The [rendered test](../Tools/check_ticket_expiry.py) drops packets in both directions while the host reads ticket 11. It checks that the old preview cannot start the journey, then requires a new position, a fresh review and a single acceptance. The rest of the test boards the pair and checks both seats and the shared picture. Run this separately from other graphics tests with the temporary companion player. Keep the report outside the app.
+
+```sh
+python3 -B Tools/check_ticket_expiry.py --exe "$companion_player" --port 34548 --report Builds/ExpiryTrial.json
+```
+
+## If privacy settings cannot be saved
+
+Blocking another player or switching off chat applies to the current session immediately. If storage fails, the game warns you to check your settings before the next ride. An unsuccessful attempt to unblock someone or turn chat back on leaves the restriction in place for this session. The [storage tests](../Assets/Tests/EditMode/RidePrivacyTests.cs) simulate refused writes and failures during saving. A storage failure can prevent preferences from surviving a restart.
+
 ## Blocking the person who invited you
 
 A friend can invite you into a group hosted by someone else. If you block the friend while joining, the game checks again just before it replaces your solo trip. A late invitation fails even if the host is still allowed. The current ticket, position and clock stay with you. The client will not automatically call the blocked friend back.
@@ -18,13 +32,13 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
-**0.10.6 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+**0.10.7 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
 
 The [four-player Mac rehearsal](../Assets/Tests/NetworkLab/NetworkJourney.cs) sent two guests to a seated host on the same moving train at once. Each reported the other in the expected place, 0.88 m away. They stood 1.94 m and 1.62 m from the host. The original guest used **Meet** again and stood 0.62 m from the nearest visitor. Each saw the host centred. Both new guests continued offline after removal. The original two continued to Tokyo.
 
-See [the admission tests](../Assets/Tests/EditMode/WelcomeSpotTests.cs), the [position check](../Tools/check_journey.py) and `Builds/PartingTest/Verification/Journey.json`. A local loopback test still needs confirmation on separate Steam accounts under real network conditions.
+See [the admission tests](../Assets/Tests/EditMode/WelcomeSpotTests.cs), the [position check](../Tools/check_journey.py) and `Builds/WeightShiftTest/Verification/Journey.json`. A local loopback test still needs confirmation on separate Steam accounts under real network conditions.
 
 ## Meeting on a moving train
 

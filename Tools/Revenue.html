@@ -526,6 +526,29 @@ function ownersNeeded(starts,join){
 // additional start carries service costs, so marking up the break-even
 // subscriber count alone understates the required audience.
 const archiveContingency=25;
+// Count each term once at billing, including renewals. Charge its full
+// service promise here, even when delivery runs past the last billing month.
+function archiveTerms(p,c=club(p)){
+    const net=clubNet(p);
+    function term(key,months,billed){
+        const payments=c.ledger.reduce((sum,row)=>sum+row[billed],0);
+        const service=months*p.service*(1+archiveContingency/100);
+        const margin=price=>orderResult(price*net-service,price*net+service);
+        const contribution=margin(p[key]);
+        // The nearest cent may cover exactly the variable cost. The first
+        // positive price must leave something for setup and overhead.
+        const limit=groups.club[1].find(field=>field[0]===key)[4];
+        let positiveList=null;
+        if(margin(limit)>0){
+            let cents=Math.round(100*service/net);
+            if(margin(cents/100)<=0)cents++;
+            positiveList=cents/100;
+        }
+        return {months,payments,netPerTerm:p[key]*net,serviceWithReserve:service,
+            contribution,totalContribution:payments*contribution,positiveList};
+    }
+    return {monthly:term('month',1,'monthlyBilled'),annual:term('year',12,'annualBilled')};
+}
 // An operating expense and its reserve are due at the start of the
 // month. Lag zero still means payment at the END of the billing month.
 // Only cash on hand before each expense can cover it. Annual prepayments
@@ -698,6 +721,9 @@ function csvRows(p){
     record('Supporter Pack',pack(p),true);
     const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
     record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
+    const plans=archiveTerms(p,c);
+    record('Club monthly terms',plans.monthly,true);
+    record('Club annual terms',plans.annual,true);
     record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
     const funding=archiveFunding(p);
     record('Club funding selected',funding.selected);
@@ -1150,6 +1176,11 @@ function closurePanel({lastBilling,monthlyUnused,annualUnused,fulfill,immediate,
 function recurring(){
     const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);
     const funding=archiveFunding(p);
+    const plans=archiveTerms(p,c);
+    const monthly=plans.monthly.contribution<=0,annual=plans.annual.contribution<=0;
+    const warning=monthly||annual?' <strong>'+(monthly&&annual?'Both':annual?'Annual':'Monthly')+
+        ' terms would leave nothing for fixed costs or lose money.</strong> <a style="color:var(--gold)" href="#termExposure">Check each plan</a>.':'';
+    const termRow=(label,fn)=>[label,fn(plans.monthly),fn(plans.annual)];
     const discount=1-p.year/(12*p.month);
     const coverage=threshold===null?'No positive contribution per start over the first 24 months.':
         threshold===0?'There is no fixed budget to recover.':
@@ -1160,15 +1191,24 @@ function recurring(){
         'Separate feasibility test with '+format(c.starts,1)+' expected paid starts from '+format(funding.selected.owners)+
         (p.clubOwners==null?' modeled owners.':' entered owners.')+' No checkout is enabled. '+
         (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2):money(funding.selected.afterReserve,2)+' left')+
-        ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.',
+        ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.'+warning,
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
         commonPanel(funding)+fundingPanel(funding)+
         closurePanel(archiveClosure(p,c))+
         obligations(c,w)+
-        panel('Subscription exposure','<p>'+coverage+
+        '<div class="box" id="termExposure" tabindex="-1"><h2>Does each plan pay for its own service?</h2><p>'+coverage+
         ' The annual price is '+pc(Math.abs(discount)*100)+(discount>=0?' below ':' above ')+'twelve monthly payments.</p>'+
-        '<p class="small">Over two years, '+money(c.billed)+' modeled net billings fund '+money(c.earned)+' of service against '+money(c.cost)+' of cost. Annual revenue is spread over twelve paid months. Only expenses for the displayed period are counted.</p>')+
-        panel('Monthly checkpoints','<p>Net billings estimate the studio share of purchases and renewals. Earned value tracks delivered access.</p>'+
+        '<div class="decision">'+table(['Per term','Monthly','Annual'],[
+            termRow('Net receipt',v=>money(v.netPerTerm,4)),
+            termRow('Service + reserve',v=>money(v.serviceWithReserve,4)),
+            termRow('Contribution',v=>amount(v.contribution,4)),
+            termRow('First positive list',v=>v.positiveList===null?'Out of range':money(v.positiveList,2)),
+            termRow('Terms billed',v=>format(v.payments,1)),
+            termRow('Total contribution',v=>amount(v.totalContribution,2))
+        ])+'</div>'+
+        '<p class="small">One payment funds 1 or 12 months of service with 25% contingency. The first positive list is the lowest cent price in this calculator leaving anything for setup and overhead. Total contribution includes renewals, before fixed costs. These terms are already in the forecast. <a href="../Docs/PriceDecision.md#check-each-plan">Check the mix</a>.</p></div>'+
+        panel('Monthly checkpoints','<p>Over two years, '+money(c.billed)+' in net billings funds '+money(c.earned)+
+        ' of delivered access against '+money(c.cost)+' of costs before reserve. Annual revenue is earned over twelve months.</p>'+
         table(['Month','Active','Billings','Earned','Surplus'],[...c.ledger,...w.ledger].filter(r=>[1,3,6,12,13,18,24,25,30,35].includes(r.m)).map(r=>
             [r.m,format(r.active,1),money(r.billed),money(r.earned),amount(r.surplus)]))+
         '<p class="small">Annual receipts for future service total '+money(Math.max(0,c.ledger[11].deferred))+

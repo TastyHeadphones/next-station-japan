@@ -442,6 +442,108 @@ namespace Shiosai.NetworkLab
             }
         }
 
+        // Native PNG readback can span a signal timeout. Observe the real
+        // preview every frame, including the frame after encoding. Never use
+        // the expired panel as a translated confirmation or revive its consent.
+        IEnumerator BenchTicketReview(int id,IDictionary passengers)
+        {
+            var original=game.CurrentTicket;
+            var place=Trip;
+            var feet=Trip.Feet;
+            var peer=passengers[id];
+            var seenField=peer.GetType().GetField("SeenAt");
+            var poseField=peer.GetType().GetField("Pose");
+            var previewField=typeof(Journey).GetField("pairPreview",PrivateField);
+            var shownField=typeof(Journey).GetField("shownStart",PrivateField);
+            var pair=(CompanionLink)typeof(Journey).GetField("companion",PrivateField).GetValue(game);
+            uint token=pair.Token;
+            var card=previewField.GetValue(game);
+            var ticket=(TransferTicket)card.GetType().GetField("Ticket").GetValue(card);
+            bool Flag(string key)=>(bool)card.GetType().GetField(key).GetValue(card);
+            bool Unmoved()=>game.Page==Page.Together && game.CurrentTicket==original && game.TicketActive &&
+                original.Ticket.Ordinal==2 && Trip==place && Trip.Feet==feet;
+            float previous=(float)seenField.GetValue(peer);
+            int reviews=0;
+            uint rejected=0;
+            bool restoring=false;
+            double deadline=Time.realtimeSinceStartupAsDouble+29; // guest's existing 30 s barrier
+            var language=typeof(Words).GetProperty("Current");
+            for(int i=1;i<=Words.Codes.Length;i++)
+            {
+                bool last=i==Words.Codes.Length;
+                string phase=last?"confirm":"ticket-"+Words.Codes[i];
+                language.SetValue(game.Text,last?0:i);
+                int painted=0;
+                bool captured=false;
+                uint pictured=0;
+                while(true)
+                {
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var p=(Pose)poseField.GetValue(peer);
+                    float seen=(float)seenField.GetValue(peer),age=Time.unscaledTime-seen;
+                    // See() checks the previous timestamp before assigning a
+                    // new one. The first frame after a gap can already be fresh.
+                    bool gap=!CompanionLink.Fresh(previous,Time.unscaledTime,true);
+                    bool ready=game.CanStartTogether,expired=Flag("Expired"),left=Flag("Left");
+                    bool shown=(bool)shownField.GetValue(game);
+                    string detail=$"{phase} frame={Time.frameCount} seq={p.sequence} age={age:F3} "+
+                        $"priorAge={Time.unscaledTime-previous:F3} offered={game.CompanionTicket}/{p.ticket} "+
+                        $"expired={expired} left={left} ready={ready} shown={shown} reviews={reviews}";
+                    previous=seen;
+                    Check(Time.realtimeSinceStartupAsDouble<deadline && Unmoved() && game.Online &&
+                        game.Silent && !NetworkVoice() && passengers[id]==peer && game.CompanionId==id &&
+                        pair.State==Paired && token!=0 && pair.Token==token && previewField.GetValue(game)==card &&
+                        ticket.Ordinal==11 && p.id==id && p.ticket==11 && Journey.AtTicketStart(ticket,p) &&
+                        !left && age>=0 && float.IsFinite(age) && companionRepaint==Time.frameCount,
+                        "unchanged shared ticket "+detail);
+                    if(restoring || gap)
+                    {
+                        Check(expired && !ready && !shown,"expired confirmation still enabled "+detail);
+                        if(!restoring)
+                        {
+                            Check(!game.StartTogether() && Unmoved(),"expired ticket accepted "+detail);
+                            Check(++reviews<=2,"repeated signal gaps "+detail);
+                            rejected=p.sequence;
+                            restoring=true;
+                            Mark("host.review.rejected"+reviews,detail);
+                            continue;
+                        }
+                        if(!RideSession.Newer(p.sequence,rejected) || age>=.35f)continue;
+                        Check(game.CompanionTicket==11 && !game.CompanionSignalLost && !game.StartTogether() &&
+                            Unmoved(),"old consent revived on signal return "+detail);
+                        typeof(Journey).GetMethod("Back",PrivateField).Invoke(game,null);
+                        Check(Unmoved() && game.ViewCompanionTicket(11) && game.CanStartTogether &&
+                            previewField.GetValue(game)!=card,"explicit ticket review "+detail);
+                        card=previewField.GetValue(game);
+                        restoring=false;
+                        painted=0;
+                        continue;
+                    }
+                    Check(!expired && ready && shown && game.CompanionTicket==11 && !game.CompanionSignalLost,
+                        "invalid live confirmation "+detail);
+                    if(++painted<5 || last && !Marked("guest.pair.confirm"))continue;
+                    if(!captured)
+                    {
+                        Debug.Log("Journey lab • ticket review "+detail);
+                        CaptureCompanionFrame(phase,Page.Together);
+                        pictured=p.sequence;
+                        captured=true;
+                        if(!last)break;
+                        continue; // check again after the final PNG readback
+                    }
+                    if(!RideSession.Newer(p.sequence,pictured) || age>=.35f)continue;
+                    Mark("host.pair.confirm",$"ticket={original.Ticket.Ordinal} partner={game.CompanionTicket} page={game.Page}");
+                    bool accepted=game.StartTogether();
+                    bool repeated=game.StartTogether();
+                    Check(accepted && !repeated,"explicit single opt-in "+detail+
+                        $" first={accepted} second={repeated}");
+                    Mark("host.review.accepted","first=True second=False "+detail);
+                    yield break;
+                }
+            }
+        }
+
         // Invite in reverse after the prior link ended. The guest leads a
         // new trip. The host must positively choose a second, independent
         // ticket. Files only order actions, never tell a player where to go.
@@ -546,7 +648,7 @@ namespace Shiosai.NetworkLab
                 Check(!game.StartTogether() && Trip==place && game.CurrentTicket==original &&
                     game.Page==Page.Together,"cancel keeps ticket");
                 Check(game.ViewCompanionTicket(11) && game.CanStartTogether,"reopen shared route");
-                if(companionViews)
+                if(companionViews && !bench)
                 {
                     for(int i=1;i<Words.Codes.Length;i++)
                     {
@@ -561,9 +663,13 @@ namespace Shiosai.NetworkLab
                 game.Show(Page.Ride);
                 Trip.Yaw=Trip.Side>0?-29:29;
             }
-            yield return Barrier("confirm",true);
             var before=Trip;
-            if(host)Check(game.StartTogether() && !game.StartTogether(),"explicit single opt-in");
+            if(host && bench && companionViews)yield return BenchTicketReview(id,passengers);
+            else
+            {
+                yield return Barrier("confirm",true);
+                if(host)Check(game.StartTogether() && !game.StartTogether(),"explicit single opt-in");
+            }
             yield return Until(()=>game.CompanionTicket==11 && game.CompanionVisible &&
                 game.TicketRiders(11)==2 && game.TicketRiders(2)==0,"meeting on the first platform");
             var t=game.CurrentTicket.Ticket;

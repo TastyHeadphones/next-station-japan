@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.6 · Publisher checklist
+# Next Station Japan 0.10.7 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.7, open `Builds/WeightShiftTest/Review.html` and select **Compare**. Choose one of seven passenger clips. Expand **Full recordings and offline builds on this Mac** for both editions. Use `Start-silent.command` in WeightShiftTest or WeightShiftDemo to ride on the development Mac.
 
 For 0.10.6, open `Builds/PartingTest/Review.html`. Try **From behind** on passenger 10 and **Other side** on passenger 04. Use **Stamp guide** to check the handoff between the demo and full game. To ride without sound, open `Start-silent.command` in PartingTest or PartingDemo. These are the local packages. Keep the [dummy Steam builds](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) separate.
 
@@ -48,12 +50,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PartingTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PartingDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/WeightShiftTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/WeightShiftDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.7 [step comparisons](Passengers.md#from-platform-to-seat) and six films | `Builds/WeightShiftTest/Review.html` |
+| 0.10.7 [companion checks](Companions.md#when-a-ticket-offer-goes-stale) and offline packages | `Builds/WeightShiftTest/Verification/` |
+| 0.10.7 [independent reviews](Commercial.md#independent-reviews-for-0107) | `Builds/WeightShiftTest/Reviews/` |
 | 0.10.6 [passenger comparisons](Passengers.md#at-the-platform-edge), stamp guide and films | `Builds/PartingTest/Review.html` |
 | 0.10.6 [invitation checks](Companions.md#blocking-the-person-who-invited-you) and package evidence | `Builds/PartingTest/Verification/` |
 | 0.10.6 [independent reviews](Commercial.md#independent-reviews-for-0106) | `Builds/PartingTest/Reviews/` |
@@ -139,7 +144,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PartingTest/WindowsQA/` or `Builds/PartingDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/WeightShiftTest/WindowsQA/` or `Builds/WeightShiftDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -194,6 +199,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.7
+
+* Each of two independent Unity 6000.7.0f1 runs passed 1,182 Edit Mode and 90 Play Mode tests. The tools passed 304 Python and nine revenue calculator tests. The [seven silent comparisons](WeightShift/index.html) and local review page passed browser checks at 320, 375, 860 and 1,366 pixels.
+* Six recordings cover 3,090 frames in each version, including a new fixed camera showing both feet as a passenger turns to sit. The versions share camera and pose timings. The current build has 72 portrait angles, 24 seated views, 12 greetings and ten languages of controller prompts. The simulated controller produced 62 demo views and 42 full game views. Repeating the full game sequence produced small pixel differences.
+* On one Mac, both 16-player rooms passed admission, refusal and retry. The four-player trip, private sample, host loss and delayed bench checks passed. Two transfer tests produced four and twelve verified views. Both the regular companion run and the run with a forced 5.4-second network interruption produced 69 verified views each. The [outage check](Companions.md#when-a-ticket-offer-goes-stale) required a stale invitation to fail and a fresh offer to receive consent.
+* **Repeat under load before release.** Earlier runs missed the host’s companion at the meeting, the pair at the shutter, a seated transition during the outage test and the guest outside the train at the river transfer. Repeats with less competing work passed. The logs do not establish the cause. Keep the unsuccessful runs alongside the passes in `Builds/WeightShiftTest/Verification`.
+* Both offline editions passed package checks, update from 0.10.6, rollback and reinstall. The extracted Mac editions passed ad hoc signature checks and started silently on Metal. [Windows gameplay](WindowsQA.md) still needs a native test.
+* The [offline rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) verified six builds and three Windows previews. All 693 build inputs matched a clean Git archive. No live Steam test, upload or distribution signing took place.
 
 ### Local build 0.10.6
 
@@ -462,6 +476,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[The 0.10.7 reviews](Commercial.md#independent-reviews-for-0107) examine the monthly and annual service costs separately. Both reviewers recommend holding the membership and testing the one-time price. The owner still needs real post-demo behaviour, paid orders and refunds to judge demand.
 
 [The 0.10.6 reviews](Commercial.md#independent-reviews-for-0106) identify the new stamp instructions and propose separate pilot checks for discovery, transfer and value. Both retain a single purchase with multiplayer included. Neither review establishes buyer demand.
 

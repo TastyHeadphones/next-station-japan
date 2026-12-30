@@ -316,6 +316,7 @@ namespace Shiosai
             return enabled;
         }
 
+        public void PrivacySaveFailed(double now)=>SetNotice("privacySaveFailed",now);
         public string Notice(double now)=>now<noticeUntil?notice:null;
 
         // Do not consult cached metadata until Steam acknowledges this lobby.

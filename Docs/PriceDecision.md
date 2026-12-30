@@ -141,6 +141,16 @@ Only separated ranges with positive observed contribution per kept copy in both 
 
 The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
 
+### Check each plan
+
+Before relying on a combined surplus, check **Does each plan pay for its own service?** Apply the regional, billing loss, tax and studio share assumptions to a single payment. Deduct one month of variable service for monthly access or twelve for annual access, including the 25% reserve. A zero or negative contribution means that plan puts nothing toward setup or fixed costs. This check applies even when the selected mix has no buyers for that plan.
+
+**First positive list** is the lowest whole-cent USD price in the calculator that leaves anything for fixed costs. At exact parity it takes another cent. “Out of range” means no available input price works. This threshold does not establish a viable selling price or willingness to pay.
+
+For a synthetic stress test, set **Per member-month** to $1 and **Eligible paid owners** to 3,500,000, leaving the remaining defaults. At 70,000 starts, the $2.99 monthly payment contributes $0.2134. Each $29.99 annual payment loses $0.3217, with $30.65 the first positive annual price. At 25% annual uptake, 27,125 annual terms including renewals consume $8,725.96 of monthly contribution. The club still shows a $1,916.42 surplus after contingency. Raising annual uptake to 27% produces a $1,315.46 loss.
+
+To reconcile the CSV, add `totalContribution` from **Club monthly terms** and **Club annual terms**. Subtract 1.25 times setup and fixed expenses through the selected final operating month. This reproduces `afterReserve`. Those terms are already counted in the forecast. Keep them separate from one-time game sales and leave billing disabled.
+
 ### Equal operating periods
 
 **Use the first comparison to isolate the effect of renewal rates.** Keep the same 184 starts, prices and fixed costs for 35 months, the longest possible delivery period. Half means halving monthly continuation and annual renewal. At 10% monthly churn, continuation falls from 90% to 45%, so churn rises to 55%. These are hypothetical stresses.

@@ -6,6 +6,54 @@ using UnityEngine;
 
 namespace Shiosai
 {
+    // Apply restrictions to this session before touching disk. A change in
+    // the other direction may take effect only after a successful save.
+    public static class RidePrivacyChange
+    {
+        public static bool Save(bool restrict,System.Action apply,System.Action<bool> stage,System.Action flush)
+        {
+            if(restrict)apply();
+            try
+            {
+                stage(restrict);
+                flush();
+            }
+            catch(PlayerPrefsException)
+            {
+                // PlayerPrefs can flush a staged change on the next unrelated
+                // save. Restore a failed permission grant before returning.
+                if(!restrict)
+                {
+                    try {stage(true);flush();}
+                    catch(PlayerPrefsException){ /* Keep the live restriction. */ }
+                }
+                return false;
+            }
+            if(!restrict)apply();
+            return true;
+        }
+
+        public static bool Block(List<ulong> users,ulong user,bool block,System.Action apply,
+            System.Action<string> stage,System.Action flush)
+        {
+            // Keep the live list intact until an unblock has been saved.
+            void Change()
+            {
+                if(!block)users.Remove(user);
+                else if(!users.Contains(user))users.Add(user);
+                apply();
+            }
+            void Write(bool restricted)
+            {
+                if(restricted){stage(string.Join(",",users));return;}
+                var next=new List<ulong>(users);
+                next.Remove(user);
+                stage(string.Join(",",next));
+            }
+            return Save(block,Change,Write,flush);
+        }
+    }
+
     public sealed partial class Journey
     {
         readonly List<ulong> blockedUsers=new();
@@ -21,15 +69,12 @@ namespace Shiosai
                     && user!=0 && !blockedUsers.Contains(user))blockedUsers.Add(user);
         }
 
-        void RememberBlock(ulong user,bool block)
+        bool RememberBlock(ulong user,bool block,System.Action apply)
         {
-            if(block)
-            {
-                if(!blockedUsers.Contains(user))blockedUsers.Add(user);
-            }
-            else blockedUsers.Remove(user);
-            prefs.SetString(Profile("Blocks1"),string.Join(",",blockedUsers));
-            prefs.Save();
+            bool saved=RidePrivacyChange.Block(blockedUsers,user,block,apply,
+                value=>prefs.SetString(Profile("Blocks1"),value),prefs.Save);
+            if(!saved)invitePreview.PrivacySaveFailed(Time.unscaledTimeAsDouble);
+            return saved;
         }
 
         void SendConsent()
@@ -77,9 +122,24 @@ namespace Shiosai
         public bool SetBlocked(int id,bool block)
         {
             if(!online || !peers.TryGetValue(id,out var p) || steam && SteamIgnored(p.Info.user))return false;
-            if(steam)RememberBlock(p.Info.user,block);
+            // A failed disk write still leaves a new block in this session.
+            if(steam)return RememberBlock(p.Info.user,block,()=>ApplyFilter(p,p.Muted,block)) || block;
             ApplyFilter(p,p.Muted,block);
             return true;
+        }
+
+        void ToggleText()
+        {
+            bool disable=textEnabled;
+            void Apply()
+            {
+                textEnabled=!disable;
+                if(disable){ClearSignals();ResetCompanion();}
+                lines.Clear();draft="";
+                SendConsent();
+            }
+            if(!RidePrivacyChange.Save(disable,Apply,off=>prefs.SetInt(Profile("TextChat"),off?0:1),prefs.Save))
+                invitePreview.PrivacySaveFailed(Time.unscaledTimeAsDouble);
         }
 
         public bool MeetPeer(int id)
@@ -102,15 +162,7 @@ namespace Shiosai
                 }
                 SendConsent();
             }
-            if(Button(L("chat")+"    "+L(textEnabled?"on":"off"),x,y+63,492,53,false,""))
-            {
-                textEnabled=!textEnabled;
-                if(!textEnabled){ClearSignals();ResetCompanion();}
-                lines.Clear();draft="";
-                prefs.SetInt(Profile("TextChat"),textEnabled?1:0);
-                prefs.Save();
-                SendConsent();
-            }
+            if(Button(L("chat")+"    "+L(textEnabled?"on":"off"),x,y+63,492,53,false,""))ToggleText();
             Write(L("relayInfo"),x,y+126,492,36,16,Fog);
             if(!Silent)Write("V    "+L("talk")+"   /   12 m",x,y+160,492,36,17,Mint);
             Write(L("blocks")+"     "+blockedUsers.Count,x,y+217,344,40,21,Paper,true);
@@ -126,9 +178,10 @@ namespace Shiosai
                 float top=y+276+i*58;
                 Write(name+"   ·   "+(user&65535).ToString("X4"),x,top,302,49,18);
                 if(!Button(L("unblock"),x+311,top,181,49,false,""))continue;
-                RememberBlock(user,false);
-                foreach(var p in peers.Values)
-                    if(p.Info.user==user){p.Blocked=SteamIgnored(user);SendFilter(p);}
+                RememberBlock(user,false,()=>{
+                    foreach(var p in peers.Values)
+                        if(p.Info.user==user)ApplyFilter(p,p.Muted,SteamIgnored(user));
+                });
                 break;
             }
         }

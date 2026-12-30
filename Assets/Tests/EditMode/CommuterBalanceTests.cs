@@ -53,6 +53,74 @@ namespace Shiosai.Tests
         }
 
         [TestCase(-1)] [TestCase(1)]
+        public void TurnAtTheBenchKeepsOneWholeShoeOnTheCarFloor(int side)
+        {
+            var line=new TokyoNetwork(false).Line("C");
+            var trip=new TokyoTrip(line,0,1);
+            trip.SyncTo(line.Timetable.Offset(0,1)+5);
+            Assert.AreEqual(Action.Board,trip.Use());
+            var pose=typeof(Commuter).GetMethod("PoseBench",BindingFlags.NonPublic|BindingFlags.Instance);
+            typeof(Commuter).GetMethod("InSaloon",BindingFlags.NonPublic|BindingFlags.Instance)
+                .Invoke(person,new object[]{true});
+            var car=Quaternion.Euler(0,36,0);
+            foreach(int heading in new[]{0,18,90,-90,180})
+            {
+                trip.Yaw=heading*side;
+                float centre=line.Centre(0)+(line.Door(0)+line.Door(1))*.5f;
+                for(int i=0;i<18;i++)
+                {
+                    trip.Feet=new Vector3((heading==-90?.39f:.24f)*side,0,centre+i*.1f);
+                    if(trip.Prompt==Action.Sit)break;
+                }
+                foreach(bool sit in new[]{true,false})
+                {
+                    var origin=trip.Feet;
+                    float facing=trip.Yaw;
+                    Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+                    var move=new TokyoBenchMotion();
+                    move.Begin(trip,origin,facing,true,default,Quaternion.identity);
+                    int lifted=0,changes=0;
+                    var planted=new bool[2];
+                    var last=new Vector3[2];
+                    var fixedAt=new Vector3[2];
+                    for(int j=0;j<=240;j++)
+                    {
+                        if(move.Fold==0)
+                        {
+                            pose.Invoke(person,new object[]{car*move.Position,move.Facing+36,move,false});
+                            int support=0;
+                            for(int leg=0;leg<2;leg++)
+                            {
+                                var heel=Sole(leg,-.077f);
+                                var toe=Sole(leg,.215f);
+                                if(last[leg]!=default && Vector3.Distance(last[leg],toe)>.047f)
+                                    Assert.Fail($"Jump in approach at {heading}, {j}, {leg}");
+                                last[leg]=toe;
+                                if(Mathf.Min(heel.y,toe.y)<.0133f)Assert.Fail("Shoe below the vinyl");
+                                if(Mathf.Max(heel.y,toe.y)>.0137f)
+                                {
+                                    if(toe.y>.04f)lifted|=1<<leg;
+                                    if(planted[leg])changes++;
+                                    planted[leg]=false;
+                                    continue;
+                                }
+                                support++;
+                                if(!planted[leg])fixedAt[leg]=toe;
+                                planted[leg]=true;
+                                if(Vector3.Distance(fixedAt[leg],toe)>.0007f)
+                                    Assert.Fail($"Slide at {heading}, {j}, {leg}, {sit}, {Vector3.Distance(fixedAt[leg],toe)}");
+                            }
+                            Assert.GreaterOrEqual(support,1);
+                        }
+                        move.Advance(move.Duration/240);
+                    }
+                    Assert.AreEqual(3,lifted);
+                    Assert.AreEqual(!sit || heading==90?4:2,changes);
+                }
+            }
+        }
+
+        [TestCase(-1)] [TestCase(1)]
         public void FeetRepositionOneAtATimeAsThePassengerSitsOrStands(int side)
         {
             var line=new TokyoNetwork(false).Line("M");
@@ -141,7 +209,7 @@ namespace Shiosai.Tests
                         var toe=Sole(i,.215f);
                         var centre=Sole(i,0);
                         if(frame>0 && Vector3.Distance(last[i],centre)>.049f)
-                            Assert.Fail($"Shoe jumped on {code} lane {lane} frame {frame} leg {i}");
+                            Assert.Fail($"Shoe jumped {Vector3.Distance(last[i],centre)} m on {code} lane {lane} frame {frame} leg {i} step {state.BoardStep}");
                         last[i]=centre;
                         float distance=-Vector3.Dot(centre,into);
                         if(distance is >.73f and <.96f)
@@ -165,6 +233,67 @@ namespace Shiosai.Tests
                 }
                 Assert.That(contacts,Is.EqualTo(10));
                 Assert.That(clearance,Is.GreaterThan(.06f));
+            }
+        }
+
+        [Test]
+        public void RollingAShoeOutwardPivotsAtTheHeelThenAtTheToe()
+        {
+            for(int style=0;style<6;style++)
+            {
+                person.Dress(0x475466,style);
+                Vector3? heelPoint=null,toePoint=null;
+                int heelStrikes=0,pushes=0;
+                for(int i=0;i<=360;i++)
+                {
+                    person.PoseAt(Vector3.forward*(1.2f*i/240),0,false,true,i/240d,style,1.2f);
+                    var heel=Sole(1,-.077f);
+                    var toe=Sole(1,.215f);
+                    if(heel.y<.00002f)
+                    {
+                        heelPoint??=heel;
+                        if(toe.y>.004f)heelStrikes++;
+                        Assert.Less(Vector3.Distance(heel,heelPoint.Value),.00045f);
+                    }
+                    else heelPoint=null;
+                    if(toe.y<.00002f)
+                    {
+                        toePoint??=toe;
+                        if(heel.y>.004f)pushes++;
+                        Assert.Less(Vector3.Distance(toe,toePoint.Value),.00045f);
+                    }
+                    else toePoint=null;
+                }
+                Assert.Greater(heelStrikes,6);
+                Assert.Greater(pushes,6);
+            }
+        }
+
+        [TestCase("M")] [TestCase("T")] [TestCase("I")] [TestCase("C")]
+        public void RiderChecksTheSillAndLooksUpAfterCrossing(string code)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            var board=typeof(Commuter).GetMethod("PoseBoarding",BindingFlags.Instance|BindingFlags.NonPublic);
+            var head=hips.Find("Jacket/Head");
+            var chest=hips.Find("Jacket");
+            foreach(int direction in new[]{1,-1})
+            {
+                var route=new OtemachiTraffic.Exchange(line,direction,1);
+                float gaze=0,lean=0,after=0,relaxed=0;
+                for(int i=0;i<500;i++)
+                {
+                    double t=126+route.BoardAt+i/90d;
+                    var state=route.At(t,126,0);
+                    board.Invoke(person,new object[]{Vector3.zero,state.Yaw,t,33,route,state});
+                    if(state.BoardStep is >4.8f and <5.1f)gaze=-head.forward.y;
+                    if(state.BoardStep is >6.12f and <6.24f)lean=-chest.forward.y;
+                    if(state.BoardStep<7.1f)continue;
+                    after=-head.forward.y;
+                    relaxed=-chest.forward.y;
+                    break;
+                }
+                Assert.That(gaze,Is.GreaterThan(after+.063f));
+                Assert.That(lean,Is.GreaterThan(relaxed+.029f));
             }
         }
 
