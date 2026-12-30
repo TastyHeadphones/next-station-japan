@@ -19,6 +19,49 @@ namespace Shiosai.Tests
             return pose;
         }
 
+        [TestCase("T",1)] [TestCase("M",-1)]
+        [TestCase("C",-1)] [TestCase("I",1)]
+        public void OffCentreStepsMatchTheLocalCrossingInBothDirections(string code,int direction)
+        {
+            var net=new TokyoNetwork(false);
+            var line=net.Line(code);
+            int stop=line.Index("大手町");
+            var trip=new TokyoTrip(line,stop,direction);
+            var observer=new TokyoTrip(line,stop,direction);
+            double clock=line.Timetable.Arrival(stop,direction,4500)+5;
+            trip.SyncTo(clock);
+            observer.SyncTo(clock);
+            float door=line.DoorNear(trip.Feet.z);
+            foreach(bool boarding in new[]{true,false})
+            {
+                var buffer=new PassengerMotion();
+                var from=new Vector3((boarding?2.18f:.43f)*trip.Side,0,door-1.11f);
+                trip.Feet=from;
+                var before=Packet(trip,1);
+                Assert.True(TokyoPresence.Valid(net,before,clock));
+                buffer.Push(before,0);
+                Assert.AreEqual(boarding?Action.Board:Action.Leave,trip.Use());
+                var local=new TokyoDoorStep(trip,from,0,0,false,from,Quaternion.identity);
+                var end=Packet(trip,2);
+                for(int i=0;i<180;i++)
+                {
+                    double now=Tick+i/60d;
+                    if(i%4==0)
+                    {
+                        end.sequence++;
+                        buffer.Push(end,now,observer);
+                    }
+                    var pose=buffer.Sample(end,now);
+                    Assert.AreEqual(end.feet,pose.feet);
+                    Assert.True(TokyoPresence.TryProject(observer,pose,out var projected,out float yaw));
+                    bool active=buffer.StepThroughDoor(observer,now,ref projected,ref yaw);
+                    if(i==0)Assert.True(active);
+                    Assert.Less((local.Position(i/(60*local.Duration))-projected).magnitude,.0003f,"frame "+i);
+                    if(i==179)Assert.False(active);
+                }
+            }
+        }
+
         static TokyoTrip Aisle(string code,int side)
         {
             var line=new TokyoNetwork(false).Line(code);

@@ -498,6 +498,38 @@ class RelayTests(unittest.TestCase):
                     self.assertGreaterEqual(report[lane]["observedDelayMs"]["min"], 50)
             self.assertEqual(bound.fileno(), -1)
 
+    def test_controller_can_be_occupied_during_both_directions_of_a_greeting(self):
+        # The original synchronous pump stopped relaying while the controller
+        # inspected the player logs. Do not call it between these two receipts.
+        with udp() as host, udp() as guest:
+            with closing(net.CompanionRelay(host.getsockname()[1])) as relay:
+                relay.open()
+                relay.pump(.001)
+                worker = relay._thread
+                address = (net.LOOPBACK, relay.port)
+                guest.sendto(b"hello", address)
+                self.assertEqual(host.recvfrom(2048), (b"hello", address))
+                host.sendto(b"echo", address)
+                self.assertEqual(guest.recvfrom(2048), (b"echo", address))
+                report = relay.summary()
+                self.assertEqual(report["profile"], "companion-v1")
+                self.assertEqual((report["oneWayDelayMs"], report["jitterMs"], report["dropEvery"]), (70, 20, 25))
+                for direction in (net.HOST, net.GUEST):
+                    self.assertGreaterEqual(report[direction]["observedDelayMs"]["min"], 50)
+            self.assertFalse(worker.is_alive())
+
+    def test_worker_failure_aborts_evidence_and_still_joins_the_worker(self):
+        with udp() as host, closing(net.CompanionRelay(host.getsockname()[1])) as relay:
+            relay.open()
+            with patch.object(net.select, "select", side_effect=OSError("fixture read error")):
+                with self.assertRaisesRegex(RuntimeError, "forwarding failed") as failure:
+                    relay.pump(1)
+                self.assertIsInstance(failure.exception.__cause__, OSError)
+                with self.assertRaisesRegex(RuntimeError, "forwarding failed"):
+                    relay.verify()
+                worker = relay._thread
+        self.assertFalse(worker.is_alive())
+
     def test_only_guest_is_rerouted_and_failed_start_releases_socket(self):
         with tempfile.TemporaryDirectory() as temp, udp() as host:
             root = Path(temp)

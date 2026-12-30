@@ -15,6 +15,7 @@ Use **Lock plan & save** once per study. Keep the original file with a separate 
 | Solo pilot | Five new riders, one attempt each in the four-line demo | Find repeated problems, improve the cues and test again with new riders. |
 | [Solo price study](#solo-price-study) | 240 different first-time riders, each using the offline demo | Compare interest in two one-time prices after the same first journey. One randomly assigned offer per rider. |
 | Private pairs | Twenty independent pairs, 40 new riders, in a separate file | Check whether both riders can complete the journey together. Use the same authorized [private sample](SharedSample.md#register-before-recruiting) on separate accounts and devices after Steam and safety checks. |
+| [Seven-day return](#seven-day-return) | Twenty new friend pairs on separate home networks | Test whether both friends report boarding together again after a shared finish. No price offer. |
 
 Keep these cohorts separate from the [free-walk study](Playtest.md), invitation tests and seven-day return requests. If a fix changes the build, label the earlier file and start a fresh study.
 
@@ -197,6 +198,24 @@ Use a fresh group of 30 first-time finishers and the same two minutes of free ch
 
 Report both guide discovery among all finishers and comprehension among unaided guide viewers, with counts and denominators. Keep prompt-assisted answers separate. These observations measure understanding of the offer. Use separate participants for price and invitation studies.
 
+## Seven-day return
+
+In [Wayfinding](../Tools/Wayfinding.html) choose **20 pairs · seven-day return**. Use this separate free test only after [private Playtest verification](SteamPlaytest.md#verify-real-access-before-inviting-testers). Keep the same build available throughout everyone's first week. Use the [shared launch option](SharedSample.md#register-before-recruiting) on both devices. Keep the solo demo, price interviews, invitation rehearsal and requests for another free sample in separate groups.
+
+**Invitation**
+
+> Would you and a friend try a free railway game from your own homes? We’ll watch both screens privately for up to 25 minutes. We’d also like to ask each of you one optional question a week later. You can skip it or stop at any time. There’s nothing to buy.
+
+1. Recruit friends who usually play from different homes. Invite both to one free session of up to 25 minutes. Explain the observation and deletion rules. Ask each privately for optional follow-up permission. Keep scheduling, permission and contact details outside the worksheet. Pay any participation fee equally regardless of play or answers.
+2. Assign once before the invitation. Keep no-shows in **No start** and unsuccessful joins in **Could not start together**. For a successful join, mark first attempt or retry. [Observe ticket 02](#observe-one-assignment) without coaching. Record the first Chiyoda departure carrying either friend and both Hibiya outcomes. Lock, export and record any refusal of follow-up immediately. No price questions, reminders to play or assigned return journeys.
+3. After 168 hours and before 192 hours from the scheduled start, reopen the latest JSON. Choose the numbered pair and ask each consenting friend separately, even after a failed start.
+
+> From 24 hours after our appointment until the end of the first week, did you choose to board a train in this game again? Was your original friend on the same train?
+
+Lock each answer once. Hide the observer screen and never reveal the other reply. Exclude scheduled tests. Count a shared ride even after retries. If none, record a failed join before a solo ride. Record late or absent replies as missing when the window closes. Export after every change. Either person can withdraw the pair. Never replace a slot.
+
+**Primary count.** Out of all 20 assigned pairs, count only those who left Chiyoda together on the first occupied departure, both finished, and both independently reported another shared ride. A retry during the first appointment can qualify. If that appointment ended without a joint trip, a later success cannot replace it. Read the separate result among shared finishers to distinguish access problems from lack of repeat play. Contradictions, missing replies and unknown observations can widen the range. The bounds assume every unresolved pair failed or every such pair succeeded. They exclude sampling error. These are self-reports, with no proof of purchase or server verification.
+
 ## Solo price study
 
 The [0.6.9 reviews](Commercial.md#boarding-together-in-069) proposed a solo test. Keep this new cohort separate from the earlier four-price study. Use the same English-language demo and recruit in one market where participants normally see US dollar prices. Before recruiting, set the same mix of railway enthusiasts and general players across recruitment channels. Use one person per household or friend group. Do not advertise a price or reward a particular answer.
@@ -217,7 +236,7 @@ This measures **stated interest**. Actual purchases could follow a different pat
 
 ## Optional pair question after play
 
-The five-person pilot has no price question. For private pairs, give both riders the same factual full-game description after behavior is locked. Speak separately without revealing the other's response. Ask permission before showing the question. Use one hypothetical one-time US$12.99 price per person. Leave unasked responses blank. Uncheck permission to erase an answer before closing. A skipped question, an unsure response and no observation remain separate. Never take a payment.
+The five-person pilot and seven-day return study have no price question. For **20 pairs · private**, give both riders the same factual full-game description after behavior is locked. Speak separately without revealing the other's response. Ask permission before showing the question. Use one hypothetical one-time US$12.99 price per person. Leave unasked responses blank. Uncheck permission to erase an answer before closing. A skipped question, an unsure response and no observation remain separate. Never take a payment.
 
 ## Read the totals
 
@@ -235,7 +254,7 @@ Export after every session. **Export JSON** saves marked events, selections abou
 
 If **PlaytestModel.js** is missing, the worksheet blocks new solo price assignments. Export and withdrawal still work if scoring fails. Keep the latest JSON, replace the missing script with the matching copy and reopen the file in an empty tab.
 
-The pilot and pair worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The new solo offer study uses its own format, `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Keep studies separate.
+The pilot and original pair worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The solo offer study uses `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Seven-day returns use `nsj-pair-week/1`. Keep studies separate.
 
 If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
 

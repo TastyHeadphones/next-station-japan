@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import heapq
 import select
 import socket
+import threading
 import time
 
 
@@ -83,7 +84,7 @@ class PacketSchedule:
 
 
 class CompanionRelay:
-    """Synchronous, one-shot relay. Only an integer host port can be configured."""
+    """One-shot loopback relay. The controller polls logs separately from UDP."""
     def __init__(self, host_port):
         if type(host_port) is not int or not 1024 <= host_port <= 65535:
             raise ValueError("Expected an unprivileged local lab port")
@@ -96,6 +97,10 @@ class CompanionRelay:
         self.gap_drops = {GUEST: 0, HOST: 0}
         self.resumed = set()
         self._socket = None
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._thread = None
+        self._failure = None
 
     def open(self):
         if self.port is not None:
@@ -114,6 +119,10 @@ class CompanionRelay:
             raise
 
     def close(self):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+            self._thread = None
         if self._socket is not None:
             self._socket.close()
             self._socket = None
@@ -121,13 +130,16 @@ class CompanionRelay:
 
     def interrupt(self):
         """One loss burst. Do not release old queued movement when it ends."""
-        if self.gap_start is not None or self.guest_port is None or self._socket is None:
-            raise RuntimeError("Expected a live companion relay with no prior interruption")
-        self.gap_start = time.monotonic_ns()
-        for _, _, direction, _, _ in self.schedule.pending:
-            self.schedule.lanes[direction].dropped += 1
-            self.gap_drops[direction] += 1
-        self.schedule.pending.clear()
+        # Make clearing the queued movement atomic with both receive and send.
+        with self._lock:
+            self._check_worker()
+            if self.gap_start is not None or self.guest_port is None or self._socket is None:
+                raise RuntimeError("Expected a live companion relay with no prior interruption")
+            self.gap_start = time.monotonic_ns()
+            for _, _, direction, _, _ in self.schedule.pending:
+                self.schedule.lanes[direction].dropped += 1
+                self.gap_drops[direction] += 1
+            self.schedule.pending.clear()
 
     def _receive(self, packet, sender):
         address, port = sender
@@ -163,34 +175,61 @@ class CompanionRelay:
             self.resumed.add(direction)
 
     def pump(self, seconds):
-        # Replace the harness's polling sleep. No worker can outlive the test.
+        # The directory walker and console can block for longer than a
+        # greeting. Keep the original impairment profile running while the
+        # controller is reading logs, publishing evidence or waiting here.
         if self._socket is None or not 0 < seconds <= 1:
             raise ValueError("Relay must be open for a bounded polling interval")
-        until = time.monotonic_ns() + int(seconds * 1_000_000_000)
-        while True:
-            now = time.monotonic_ns()
-            self.schedule.dispatch(now, self._send)
-            if now >= until:
-                return
-            pending = self.schedule.pending
-            deadline = min(until, pending[0][0]) if pending else until
-            if select.select([self._socket], [], [], (deadline - now) / 1_000_000_000)[0]:
+        if self._thread is None:
+            worker = threading.Thread(target=self._forward, name="CompanionLoopback")
+            worker.start()
+            self._thread = worker
+        self._stop.wait(seconds)
+        self._check_worker()
+
+    def _check_worker(self):
+        if self._failure is not None:
+            raise RuntimeError("Companion relay forwarding failed") from self._failure
+
+    def _forward(self):
+        try:
+            while not self._stop.is_set():
+                with self._lock:
+                    now = time.monotonic_ns()
+                    self.schedule.dispatch(now, self._send)
+                    pending = self.schedule.pending
+                    # Bounded idle wait also bounds shutdown with no traffic.
+                    wait = min(.05, (pending[0][0] - now) / 1_000_000_000) if pending else .05
+                if not select.select([self._socket], [], [], wait)[0]:
+                    continue
                 try:
                     packet, sender = self._socket.recvfrom(65535)
                 except BlockingIOError:
                     continue
-                self._receive(packet, sender)
+                with self._lock:
+                    self._receive(packet, sender)
+        except BaseException as error:
+            self._failure = error
+            self._stop.set()
 
     def verify_interruption(self):
-        if self.gap_start is None or not all(self.gap_drops.values()) or self.resumed != {GUEST, HOST}:
-            raise RuntimeError("Expected loss and subsequent delivery in both directions")
+        with self._lock:
+            self._check_worker()
+            if self.gap_start is None or not all(self.gap_drops.values()) or self.resumed != {GUEST, HOST}:
+                raise RuntimeError("Expected loss and subsequent delivery in both directions")
 
     def verify(self):
-        for direction, lane in self.schedule.lanes.items():
-            if not lane.forwarded or not lane.dropped or lane.min_ns == lane.max_ns:
-                raise RuntimeError(f"Insufficient impaired KCP traffic in {direction}")
+        with self._lock:
+            self._check_worker()
+            for direction, lane in self.schedule.lanes.items():
+                if not lane.forwarded or not lane.dropped or lane.min_ns == lane.max_ns:
+                    raise RuntimeError(f"Insufficient impaired KCP traffic in {direction}")
 
     def summary(self):
+        with self._lock:
+            return self._summary()
+
+    def _summary(self):
         return {
             "profile": "companion-v1" if self.gap_start is None else "boarding-gap-v1",
             **({} if self.gap_start is None else {

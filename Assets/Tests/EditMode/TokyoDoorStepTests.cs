@@ -65,6 +65,36 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void OffCentreApproachesRoundTheCornerWithoutSnappingOrSkippingAStep()
+        {
+            foreach(string code in new[]{"C","M","T","I"})
+            foreach(int direction in new[]{-1,1})
+            foreach(int along in new[]{-1,1})
+            {
+                var trip=Start(code,direction);
+                float door=trip.Line.DoorNear(trip.Feet.z);
+                foreach(bool boarding in new[]{true,false})
+                {
+                    trip.Feet=new Vector3((boarding?1.94f:.59f)*trip.Side,0,door+along*1.19f);
+                    var step=Cross(trip);
+                    var prior=step.Position(0);
+                    var velocity=Vector3.zero;
+                    float dt=step.Duration/300;
+                    for(int i=1;i<=300;i++)
+                    {
+                        var p=step.Position(i/300f);
+                        var v=(p-prior)/dt;
+                        Assert.That(v.magnitude,Is.LessThan(2.64f));
+                        Assert.That((v-velocity).magnitude/dt,Is.LessThan(17f),"abrupt change at "+i);
+                        Assert.LessOrEqual((p.z-prior.z)*along,.00001f);
+                        velocity=v;
+                        prior=p;
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void SharedServiceAndMovementAreIndependent()
         {
             var t=Start("T",-1);

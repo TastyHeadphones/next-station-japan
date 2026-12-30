@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-doorwalk")>=0)
+            {
+                game.StartCoroutine(game.DoorWalkReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-seatturn")>=0)
             {
                 game.StartCoroutine(game.SeatTurnReel(args[at+1]));
@@ -421,6 +426,97 @@ namespace Shiosai
                 }
             }
             Debug.Log("[WindowTest] PASS-Rail "+Application.version);
+            Application.Quit(0);
+        }
+
+        // Feed real boarding and exit packets to the remote passenger rig
+        // at 15 Hz and film from a fixed, independent platform camera.
+        IEnumerator DoorWalkReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.crowd=0;
+            settings.motionReduction=0;
+            ApplyVideo(settings);
+            var end=new WaitForEndOfFrame();
+            int n=0;
+            foreach(bool board in new[]{true,false})
+            {
+                Visit("T","大手町");
+                hidden=true;
+                ThirdPerson=false;
+                var line=Trip.Line;
+                var rider=new TokyoTrip(line,Trip.Index,1);
+                var observer=new TokyoTrip(line,Trip.Index,1);
+                double clock=line.Timetable.Arrival(Trip.Index,1,4500)+5;
+                rider.SyncTo(clock);
+                observer.SyncTo(clock);
+                float z=line.DoorNear(rider.Feet.z);
+                if(!board && rider.Use()!=Action.Board)throw new InvalidOperationException("No train");
+                rider.Feet=new Vector3((board?2.18f:.43f)*rider.Side,0,z-1.11f);
+                rider.Yaw=board?-rider.Side*12:rider.Side*20;
+                var pose=TokyoPresence.Describe(rider);
+                pose.id=11;
+                if(!TokyoPresence.Valid(line.Network,pose,clock))throw new InvalidOperationException("Invalid start");
+                var motion=new PassengerMotion();
+                var model=new Commuter(transform,Palette[board?0:2],board?3:4);
+                Trip.Feet=new Vector3(Trip.Side*4.14f,0,z+1.79f);
+                var eye=Trip.Feet+Vector3.up*1.609f;
+                var look=Quaternion.LookRotation(new Vector3(Trip.Side*1.48f,.86f,z-.36f)-eye).eulerAngles;
+                Trip.Yaw=look.y;Trip.Pitch=look.x;
+                int inDoor=0;
+                var previous=rider.Feet;
+                for(int i=-8;i<120;i++)
+                {
+                    double now=(i+8)/30d;
+                    if(i==14 && rider.Use()!=(board?Action.Board:Action.Leave))
+                        throw new InvalidOperationException("Missing action");
+                    if(i%2==0)
+                    {
+                        pose=TokyoPresence.Describe(rider);
+                        pose.id=11;pose.sequence=(uint)(i+10);
+                        motion.Push(pose,now,observer);
+                    }
+                    var sample=motion.Sample(pose,now);
+                    if(!TokyoPresence.TryProject(observer,sample,out var at,out float yaw))
+                        throw new InvalidOperationException("Invisible passenger");
+                    bool walking=motion.StepThroughDoor(observer,now,ref at,ref yaw);
+                    if(i==14 && !walking || i>=110 && walking || sample.riding!=rider.Riding ||
+                       Vector3.Distance(at,previous)>.091f)
+                        throw new InvalidOperationException("Discontinuous step at "+i+" "+at+" from "+previous);
+                    if(at.x*Trip.Side is >1.14f and <1.9f)
+                    {
+                        if(Mathf.Abs(at.z-z)>.001f)throw new InvalidOperationException("Missed door");
+                        inDoor++;
+                    }
+                    previous=at;
+                    sample.walking=walking;
+                    model.InSaloon(sample.riding);
+                    model.PosePeer(line.Network,sample,at,yaw,motion.FloorTravel(sample,yaw,walking));
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Boarding || Trip.Riding || Screen.width!=1920 || Screen.height!=1080 ||
+                       Vector3.Distance(View.transform.position,eye)>.005f || Video.Quality!=3 || Video.Motion!=1)
+                        throw new InvalidOperationException("Changed door view at "+n);
+                    if(i is 0 or 14 or 119)
+                        Debug.Log(FormattableString.Invariant(
+                            $"[WindowTest] DoorWalk {n} board={board} step={walking} opening={inDoor} feet={at:F3}"));
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,n.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    n++;
+                }
+                if(inDoor<8 || Vector3.Distance(previous,rider.Feet)>.001f)
+                    throw new InvalidOperationException("Missing crossing");
+                Destroy(model.Body.gameObject);
+            }
+            Debug.Log($"[WindowTest] PASS-DoorWalk {Application.version} {n}");
             Application.Quit(0);
         }
 
@@ -974,12 +1070,19 @@ namespace Shiosai
             int frame=0;
             var actor=new Commuter(transform,Palette[0],0);
             actor.InSaloon(true);
-            float z=TokyoPassengers.Seat(Trip.Line,0,0).z+Trip.TrainZ+.89f;
             foreach(int side in new[]{-1,1})
             {
                 actor.Outfit(Palette[side<0?0:2],side<0?0:4,false);
+                // The end car has a different reader on each side. Check the
+                // actual interaction before staging the view across the aisle.
+                float z=TokyoPassengers.Seat(Trip.Line,0,side<0?0:1).z-side*.89f;
                 var aisle=new Pose {feet=new(.24f*side,0,z),yaw=side*18,seat=-1,riding=true};
-                var seat=new Pose {feet=new(.988f*side,0,z),yaw=-90*side,seat=1,riding=true};
+                Trip.Feet=aisle.feet;
+                Trip.Yaw=aisle.yaw;
+                if(Trip.Use()!=Action.Sit || Trip.Feet.x*side<.98f)
+                    throw new InvalidOperationException("Unavailable seat at "+aisle.feet);
+                var seat=new Pose {feet=Trip.Feet,yaw=Trip.Yaw,seat=1,riding=true};
+                if(Trip.Use()!=Action.Stand)throw new InvalidOperationException("Cannot leave seat");
                 var eye=new Vector3(-.61f*side,1.07f,z+1.69f);
                 var target=new Vector3(.56f*side,.835f,z);
                 var rotation=Quaternion.LookRotation(target-eye).eulerAngles;

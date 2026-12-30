@@ -2,15 +2,70 @@ using UnityEngine;
 
 namespace Shiosai
 {
+    // The same walk for the local eye and the friend watching from the
+    // platform. Measure distance along the path, independent of the camera.
+    internal readonly struct DoorWalk
+    {
+        readonly Vector3 start,aligned,end,across,lateral,tangent;
+        readonly float straight,radius,approach;
+        public readonly float Length,Seconds;
+
+        public DoorWalk(Vector3 start,Vector3 aligned,Vector3 end)
+        {
+            this=default;
+            this.start=start;
+            this.aligned=aligned;
+            this.end=end;
+            across=(end-aligned).normalized;
+            Vector3 offset=start-aligned;
+            float depth=-Vector3.Dot(offset,across);
+            Vector3 along=offset+depth*across;
+            float width=along.magnitude;
+            float angle=0;
+            lateral=along.normalized;
+            radius=0;
+            straight=approach=offset.magnitude;
+            tangent=aligned;
+            if(width>.0001f && depth>=0)
+            {
+                // A circle tangent to the centre line at 'aligned'. Approach
+                // it on the other tangent from the passenger's starting point.
+                // Leave a little straight run even right beside the jamb.
+                radius=Mathf.Min(.53f,.44f*offset.sqrMagnitude/width);
+                straight=Mathf.Sqrt(Mathf.Max(0,offset.sqrMagnitude-2*width*radius));
+                angle=Mathf.Atan2(width-radius,depth)+Mathf.Atan2(radius,straight);
+                approach=straight+angle*radius;
+                tangent=Arc(angle);
+            }
+            Length=approach+(end-aligned).magnitude;
+            // Slow for a tight turn. The dwell deadline is applied afterwards.
+            float speed=Mathf.Lerp(2.63f,1.64f,Mathf.SmoothStep(0,1,angle/1.5f));
+            Seconds=Mathf.Max(1.07f,1.2f*Length/speed);
+        }
+
+        Vector3 Arc(float a)=>aligned+radius*((1-Mathf.Cos(a))*lateral-Mathf.Sin(a)*across);
+
+        public Vector3 Position(float t)
+        {
+            if(t<=0)return start;
+            if(t>=1)return end;
+            float d=Length*TokyoDoorStep.Stride(t);
+            if(d<straight)return Vector3.Lerp(start,tangent,d/straight);
+            if(d<approach)return Arc((approach-d)/radius);
+            return Vector3.Lerp(aligned,end,(d-approach)/(Length-approach));
+        }
+    }
+
     // The timetable and shared pose commit at the open-door input. During
     // the short crossing the local eye and body pass through the actual gap.
     // We never send an impossible on-train position outside the carriage.
     public struct TokyoDoorStep
     {
         readonly TokyoTrip owner;
-        readonly Vector3 from,aligned,to;
+        readonly Vector3 to;
+        readonly DoorWalk path;
         readonly Vector2 startLook,endLook;
-        readonly float approach,length,walk,shoulder;
+        readonly float walk,shoulder;
         readonly bool aboard;
         readonly int side;
         readonly Vector3 oldEye;
@@ -26,7 +81,6 @@ namespace Shiosai
             owner=trip;
             aboard=trip.Riding;
             side=trip.Side;
-            from=start;
             to=trip.Feet;
             oldEye=eye;
             oldRotation=rotation;
@@ -35,12 +89,9 @@ namespace Shiosai
 
             // Get in line with the opening before crossing the jamb. A player
             // beside the frame may have to walk almost parallel to the train.
-            aligned=new Vector3(side*(aboard?1.91f:1.13f),0,to.z);
-            approach=Vector3.Distance(from,aligned);
-            length=approach+Vector3.Distance(aligned,to);
-            // Ease over the first and last sixth. The central 2/3 is at the
-            // usual 2.63 m/s. At the end of a dwell clear the closing leaves.
-            float seconds=Mathf.Max(1.07f,1.2f*length/2.63f);
+            var aligned=new Vector3(side*(aboard?1.91f:1.13f),0,to.z);
+            path=new DoorWalk(start,aligned,to);
+            float seconds=path.Seconds;
             float arm=thirdPerson?.29f:0;
             float available=Mathf.Max(.42f,trip.Remaining-2.11f);
             float scale=Mathf.Min(1,available/(seconds+2*arm));
@@ -67,12 +118,7 @@ namespace Shiosai
             return 1.2f*t-.1f;
         }
 
-        public Vector3 Position(float t)
-        {
-            float d=length*Stride(t);
-            return d<approach?Vector3.Lerp(from,aligned,d/approach):
-                Vector3.Lerp(aligned,to,(d-approach)/(length-approach));
-        }
+        public Vector3 Position(float t)=>path.Position(t);
 
         public void Frame(float motion,ref Vector3 eye,ref Quaternion rotation,
             out Vector3 feet,out float facing)
@@ -85,7 +131,7 @@ namespace Shiosai
             facing=Mathf.LerpAngle(startLook.x,endLook.x,turn)+Mathf.DeltaAngle(endLook.x,owner.Yaw);
             float pitch=Mathf.Lerp(startLook.y,endLook.y,turn)+owner.Pitch-endLook.y;
             var view=Quaternion.Euler(Mathf.Clamp(pitch,-70,74),facing,0);
-            float lift=.016f*motion*Mathf.Sin(t*Mathf.PI)*Mathf.Sin(Stride(t)*length*8.3f);
+            float lift=.016f*motion*Mathf.Sin(t*Mathf.PI)*Mathf.Sin(Stride(t)*path.Length*8.3f);
             var head=feet+Vector3.up*(1.609f+lift);
             // Pull a trailing camera up to eye level before crossing. Extend
             // it on the far side only after the rider clears the doorway.

@@ -7,6 +7,10 @@ const offerFields=['offer','shown'];
 const oldFields=['phase','events','seconds','out','again','place','prices'];
 const fields=[...oldFields,'deadline','hud'];
 const pairFields=[...fields,'contact','departure'];
+const weekFields=[...pairFields,'access','later'];
+const accessTypes={first:'First invite worked',retry:'Joined after a retry'};
+const weekAnswers={together:'Rode together',apart:'Rode without this friend only',failed:'Tried but could not join',
+  no:'No later ride',unsure:'Unsure',skip:'Prefer not to answer',missing:'Missing or late',decline:'No follow-up permission'};
 const soloOfferFields=[...fields,...offerFields];
 const checks={
   first:'Wrong train from Tokyo',turn:'Backtracked on B1',edge:'Chose track 6 side',
@@ -36,14 +40,15 @@ function requireThat(ok,why='Invalid worksheet. Use an unchanged Wayfinding JSON
   if(!ok)throw Error(why);
 }
 const shape=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>owns(x,k));
-const pair=d=>d.mode==='pair';
+const week=d=>d.mode==='week';
+const pair=d=>d.mode==='pair'||week(d);
 const soloOffer=d=>d.mode==='offer';
 const target=d=>soloOffer(d)?2*perPrice:pair(d)?20:5;
 const people=d=>pair(d)?2:1;
 const blanks=d=>Array(people(d)).fill(null);
 const pending=r=>r.phase==='live'||r.phase==='private';
 const didNotStart=out=>['none','join'].includes(out);
-const priceEligible=(d,r)=>(pair(d)||soloOffer(d))&&!didNotStart(r.out)&&r.out!=='lost';
+const priceEligible=(d,r)=>(d.mode==='pair'||soloOffer(d))&&!didNotStart(r.out)&&r.out!=='lost';
 const needPlace=out=>['one','abandon','timeout','lost'].includes(out);
 const needsRecovery=r=>r?.shown===null&&pending(r);
 const scoringWarning='Solo price comparison unavailable. Keep your JSON backup. Restore PlaytestModel.js beside this page and reopen the latest file before recruiting.';
@@ -63,14 +68,18 @@ function drawOffer(d){
 }
 function validate(d){
   requireThat(shape(d,['version','mode','stop','rows'])&&
-    (soloOffer(d)?d.version===offerVersion:d.version===version&&['solo','pair'].includes(d.mode))&&
+    (soloOffer(d)?d.version===offerVersion:week(d)?d.version==='nsj-pair-week/1':d.version===version&&['solo','pair'].includes(d.mode))&&
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   if(soloOffer(d))for(const price of prices)requireThat(d.rows.filter(r=>r?.offer===price).length<=perPrice);
   d.rows.forEach((r,i)=>{
     if(soloOffer(d))requireThat(prices.includes(r?.offer));
     if(r?.phase==='withdrawn'){requireThat(shape(r,soloOffer(d)?['phase','offer']:['phase']));return;}
-    requireThat(shape(r,soloOffer(d)?soloOfferFields:pair(d)?pairFields:fields)&&
+    requireThat(shape(r,soloOffer(d)?soloOfferFields:week(d)?weekFields:pair(d)?pairFields:fields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
+    if(week(d)){
+      requireThat(r.access===null||r.phase==='closed'&&!didNotStart(r.out)&&owns(accessTypes,r.access));
+      requireThat(Array.isArray(r.later)&&r.later.length===2&&r.later.every(v=>v===null||r.phase==='closed'&&owns(weekAnswers,v)));
+    }
     requireThat(Array.isArray(r.events)&&r.events.length===new Set(r.events).size&&
       r.events.every(e=>owns(checks,e)&&(pair(d)||e!=='split')));
     for(const k of ['seconds','prices','deadline','hud'])requireThat(Array.isArray(r[k])&&r[k].length===people(d));
@@ -93,7 +102,7 @@ function validate(d){
   });
   return d;
 }
-const plan=mode=>validate({version:mode==='offer'?offerVersion:version,mode,stop:false,rows:[]});
+const plan=mode=>validate({version:mode==='offer'?offerVersion:mode==='week'?'nsj-pair-week/1':version,mode,stop:false,rows:[]});
 function change(current,action,i,key,value){
   validate(current);
   const d={...current,rows:current.rows.slice()};
@@ -103,11 +112,20 @@ function change(current,action,i,key,value){
     if(soloOffer(d))requireThat(scorer(),scoringWarning);
     requireThat(i===true&&!d.rows.some(pending)&&d.rows.length<target(d),'Confirm consent and finish the current session first.');
     d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d),
-      deadline:blanks(d),hud:blanks(d),...(soloOffer(d)?{offer:drawOffer(d),shown:false}:pair(d)?{contact:null,departure:null}:{})});
+      deadline:blanks(d),hud:blanks(d),...(soloOffer(d)?{offer:drawOffer(d),shown:false}:pair(d)?{contact:null,departure:null}:{}),
+      ...(week(d)?{access:null,later:blanks(d)}:{})});
   }else{
     requireThat(Number.isInteger(i)&&i>=0&&i<d.rows.length);
     const r={...d.rows[i]};
     if(action==='withdraw')d.rows[i]=soloOffer(d)?{phase:'withdrawn',offer:r.offer}:{phase:'withdrawn'};
+    else if(action==='later'){
+      requireThat(week(d)&&r.phase==='closed'&&[0,1].includes(key)&&r.later[key]===null);
+      const answer=value?.answer;
+      requireThat(owns(weekAnswers,answer)&&(answer==='decline'||answer==='missing'&&value.expired===true||
+        answer!=='missing'&&value.privateConsent===true&&value.inWindow===true),'Check timing and separate permission.');
+      r.later=r.later.with(key,answer);
+      d.rows[i]=r;
+    }
     else{
       requireThat(pending(r));
       d.rows[i]=r;
@@ -128,6 +146,7 @@ function change(current,action,i,key,value){
         }else{
           requireThat(action==='lock'&&key?.verified===true,'Confirm the observation before locking it.');
           r.out=key.out;r.place=key.place??null;r.again=key.again??null;
+          if(week(d))r.access=key.access??null;
           r.phase=priceEligible(d,r)?'private':'closed';
         }
       }else if(action==='reveal'){
@@ -196,6 +215,34 @@ function compareOffers(d,wilson){
     b.bounds[0]>ratio*a.bounds[1]?'higher':b.bounds[1]<ratio*a.bounds[0]?'lower':'unclear';
   return {arms,result};
 }
+// The endpoint combines an observed shared departure and finish with
+// two independent reports. A first visit after a failed join is no repeat.
+function weekReport(rows){
+  const w={pending:0,first:0,retry:0,shared:0,repeat:0,noRepeat:0,uncertain:0,
+    conflict:0,failed:0,apart:0,neither:0,missing:0,declined:0,unsure:0};
+  for(const r of rows){
+    if(r.phase!=='closed'){w.uncertain++;continue;}
+    if(r.access)w[r.access]++;
+    w.pending+=r.later.filter(v=>v===null).length;
+    w.missing+=r.later.filter(v=>v==='missing').length;
+    w.declined+=r.later.filter(v=>v==='decline').length;
+    w.unsure+=r.later.filter(v=>v==='unsure'||v==='skip').length;
+    const yes=r.later.filter(v=>v==='together').length;
+    const no=r.later.filter(v=>['apart','failed','no'].includes(v)).length;
+    if(yes&&no)w.conflict++;
+    if(r.later.includes('failed'))w.failed++;
+    if(r.later.includes('apart'))w.apart++;
+    if(r.later.every(v=>v==='no'))w.neither++;
+    if(r.out==='finish'&&r.departure==='together'){
+      w.shared++;
+      if(yes===2)w.repeat++;
+      else if(no===2)w.noRepeat++;
+      else w.uncertain++;
+    }else if(no<2&&(r.out==='lost'||r.out==='finish')&&
+      (r.departure===null||r.departure==='together'))w.uncertain++;
+  }
+  return w;
+}
 function report(d){
   validate(d);
   const all=d.rows,n=all.length,closed=all.filter(r=>r.phase==='closed');
@@ -215,7 +262,8 @@ function report(d){
   const times=closed.flatMap(r=>r.seconds).filter(n=>n!==null).sort((a,b)=>a-b),mid=Math.floor(times.length/2);
   const prices=closed.flatMap(r=>r.prices);
   const answered=k=>prices.filter(v=>v===k).length;
-  const complete=n===target(d)&&!all.some(pending)&&!d.stop;
+  const follow=week(d)?weekReport(all):null;
+  const complete=n===target(d)&&!all.some(pending)&&!d.stop&&!follow?.pending;
   const score={};
   if(soloOffer(d)){
     const wilson=scorer();
@@ -226,7 +274,7 @@ function report(d){
     }
   }
   return {n,complete,pending:all.filter(pending).length,withdrawal,closed:closed.length,
-    ...score,
+    ...score,...(follow?{follow}:{}),
     unknown:n-closed.length+out.lost,started:closed.length-out.none-out.join-out.lost,
     out,clean:count(clean),events:tally(checks,observed),places:tally(places,(r,k)=>r.place===k),
     ...(pair(d)?{contact:pairs(contacts,'contact'),departure:pairs(departures,'departure')}:{}),
@@ -262,6 +310,21 @@ function dashboard(){
     item('Observed starts',s.started)+item('Outcome unknown',s.unknown)+
     share(pairs?'Both finished':'Finished',s.out.finish)+share('Error-free',s.clean)+
     list({...outcomes,finish:''},{...s.out,finish:0})+'</dl>';
+  if(s.follow){
+    const w=s.follow;
+    html+='<h3>From invitation to return</h3><dl>'+
+      share('Joined first try',w.first)+share('Joined after retry',w.retry)+
+      share('Same C train + both finished',w.shared)+share('Also rode again together',w.repeat)+'</dl>'+
+      '<p>Count a repeat only after the same first departure at Chiyoda, two finishes and two private reports of another ride together 24–168 hours later.</p>'+
+      '<h3>After a shared finish</h3><dl>'+share('Both reported a return',w.repeat,w.shared)+
+      share('Both ruled out a return',w.noRepeat,w.shared)+share('Unresolved',w.shared-w.repeat-w.noRepeat,w.shared)+'</dl>'+
+      '<h3>Across all assignments</h3><dl>'+item('Return outcome uncertain',w.uncertain)+item('Reports disagree',w.conflict)+
+      item('Later connection issue',w.failed)+item('Rode without this friend',w.apart)+item('Both reported no ride',w.neither)+'</dl>'+
+      '<p>One report can flag a connection issue or ride apart. Counts may overlap.</p>'+
+      '<p>Per rider after observation · '+w.pending+' pending · '+w.missing+' missed · '+w.unsure+' unsure or skipped · '+w.declined+' declined follow-up.</p>'+
+      (s.complete?'<p class="callout">Counting uncertain pairs first as failures and then as successes gives '+w.repeat+
+        ' to '+(w.repeat+w.uncertain)+' of 20. This range excludes sampling error. Free rides cannot show paid demand.</p>':'');
+  }
   if(s.closed)html+='<h3>First journey</h3><p>One mark per '+unit()+' per issue. Rows can overlap.</p><dl>'+
     (list(checks,s.events)||item('Issues marked','0'))+'</dl>'+
     (list(places,s.places)?'<h3>Unfinished journeys ended at</h3><dl>'+list(places,s.places)+'</dl>':'')+
@@ -280,7 +343,7 @@ function dashboard(){
       '</dl><p>First departure carrying either rider. Fractions give confirmed cases among all assigned pairs. A dash means no observation. Remarks alone do not count as errors. Journey-wide splits can happen elsewhere.</p>':'')+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
     list(replay,{...s.replay,other:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
-  if(s.complete&&pairs){
+  if(s.complete&&pairs&&!s.follow){
     html+='<h3>Optional $12.99 response</h3><dl>'+share('Individual yes',s.yes,assigned)+
       item('No',s.no)+item('Unsure',s.unsure)+item('Skipped',s.skip)+item('Not recorded',s.missing)+share('Both said yes',s.both)+'</dl>'+
       '<p>Use 40 assigned people for individual answers. Friends’ answers can be correlated. The 20-pair total counts two yeses together.</p>';
@@ -304,6 +367,7 @@ function dashboard(){
       higher:'Prioritize a separate paid test of $12.99 if recruitment was comparable. Intent alone cannot justify a price.',
       lower:'Prioritize a separate paid test of $9.99 if recruitment was comparable. Intent alone cannot justify a price.'}[s.comparison.result]:
     s.unknown||s.out.join||s.out.none?'Review missing observations and access failures before interpreting these counts. No replacements.':
+    s.follow?'Check first joins and later connection problems separately. Two self-reports cannot verify a ride or predict a second sale.':
     pairs?'Compare observed counts with the exploratory references of 16 error-free pairs and 20 individual yeses. Neither establishes paid demand.':
     'Five riders can reveal a repeated mistake. Review the first obstacle before a fresh test. This cannot establish a success rate or sales.';
 }
@@ -331,6 +395,7 @@ function live(r){
       '<p>One aboard or opposite trains counts as a split. Opposite trains also counts as wrong boarding. Repeat marks count once.</p>':'')+
     '<h3 class="rule">Close the observation</h3><p>20 minutes from the task. A finish requires a Hibiya stamp'+(duo?' for both friends':'')+'. Use interrupted if you missed part of the attempt.</p>'+
     '<label>First trip<select id="out">'+options({...outcomes,finish:duo?'Both reached Hibiya':outcomes.finish},duo?[]:['one','join'])+'</select></label>'+
+    (week(data)?'<label id="invitation">How did they first get into the group?<select id="access">'+options(accessTypes,[],'Unknown')+'</select></label>':'')+
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
     '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+'<select id="again">'+options(replay,duo?[]:['one'])+'</select></label>'+
     '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Unticked issues mean no observed issue. I kept unclear rider observations unknown and recorded any interruptions or missing replay opportunities.</label>'+
@@ -366,6 +431,7 @@ function tick(){
 }
 function refresh(){
   const r=current();
+  if(week(data))by('invitation').hidden=didNotStart(by('out').value);
   by('place').parentNode.hidden=!needPlace(by('out').value);
   by('second').hidden=by('out').value!=='finish';
   const invalid=r.seconds.some((_,i)=>!by('time'+i).validity.valid);
@@ -421,10 +487,43 @@ function bindLive(){
     if(!confirm('Lock all observed behavior for this assignment? This cannot be edited later.'))return;
     try{
       update('lock',{verified:by('verified').checked,out:by('out').value,place:by('location').hidden?null:by('place').value,
+        access:week(data)&&!by('invitation').hidden?by('access').value||null:null,
         again:by('second').hidden?null:by('again').value});
       draw();
     }catch(e){message(e.message,true);}
   };
+}
+function laterCard(r){
+  return '<small>Day seven · '+outcomes[r.out]+'</small><h2>Did they ride again?</h2>'+
+    (r.later.every(Boolean)?'<p>Both entries locked. Export the latest file.</p>':
+    '<p>Export now. Reopen this pair after seven days. Ask each rider separately 168–192 hours after the assigned start, with permission. No earlier reminders.</p>'+
+    '<p class="callout">“From 24 hours after our appointment until the end of the first week, did you choose to board a train in this game again? Was your original friend on the same train?”</p>'+
+    '<p>Exclude the first session and scheduled tests. Count a shared ride even after retries. If none, record a failed join before a solo ride. Keep this screen private.</p>')+
+    r.later.map((reply,i)=>'<details name="return"><summary>Rider '+(i?'B':'A')+' · '+(reply?'Locked':'Awaiting follow-up')+'</summary>'+
+      (reply?'<p>Recorded. Do not ask twice.</p>':
+      '<label>Private outcome<select id="later'+i+'">'+options(weekAnswers)+'</select></label>'+
+      '<label class="check" hidden><input type="checkbox" id="window'+i+'"><span></span></label>'+
+      '<button id="record'+i+'" class="primary" disabled>Lock outcome</button>')+'</details>').join('');
+}
+function bindLater(r){
+  r.later.forEach((v,i)=>{
+    if(v)return;
+    const field=by('later'+i),verify=by('window'+i),record=by('record'+i);
+    field.onchange=()=>{
+      verify.checked=false;
+      verify.parentNode.hidden=!field.value||field.value==='decline';
+      verify.nextElementSibling.textContent=field.value==='missing'?'The 192-hour window has ended.':
+        'I have permission. The rider answered privately within the 168–192 hour window.';
+      record.disabled=field.value!=='decline';
+    };
+    verify.onchange=()=>record.disabled=!verify.checked;
+    record.onclick=()=>{
+      if(!confirm('Lock the outcome for rider '+(i?'B':'A')+'? This cannot be edited.'))return;
+      update('later',i,{answer:field.value,...(field.value==='missing'?{expired:verify.checked}:
+        {privateConsent:verify.checked,inWindow:verify.checked})});
+      draw();message('Recorded. Export the updated worksheet before leaving.');
+    };
+  });
 }
 function bindPrivate(r){
   if(soloOffer(data)){
@@ -483,12 +582,14 @@ function draw(){
   const r=current();
   by('halt').hidden=!data.stop;
   by('stop').disabled=data.stop;
-  by('tag').textContent=soloOffer(data)?'Solo price study':pair(data)?'Private pairs':'Solo pilot';
+  by('tag').textContent=soloOffer(data)?'Solo price study':week(data)?'Seven-day return':pair(data)?'Private pairs':'Solo pilot';
   by('permissions').textContent=(pair(data)?'Both new riders independently consent':'This new rider consents')+
     ' to private observation and the deletion policy. This is a first attempt.'+
-    (soloOffer(data)?' They consent to random assignment before play and retention of the anonymous price slot after withdrawal.':'');
+    (soloOffer(data)?' They consent to random assignment before play and retention of the anonymous price slot after withdrawal.':
+      week(data)?' Separate devices and home networks. I asked each person separately about voluntary follow-up.':'');
   by('pick').hidden=!r;
-  by('pick').innerHTML=data.rows.map((row,i)=>'<option value="'+i+'">'+(pair(data)?'Pair ':'Rider ')+(i+1)+' · '+row.phase+'</option>').join('');
+  by('pick').innerHTML=data.rows.map((row,i)=>'<option value="'+i+'">'+(pair(data)?'Pair ':'Rider ')+(i+1)+' · '+
+    (row.phase==='closed'&&week(data)?row.later.filter(Boolean).length+'/2 follow-ups':row.phase)+'</option>').join('');
   by('pick').value=String(index);
   by('enroll').hidden=data.stop||!by('scoring').hidden||data.rows.some(pending)||data.rows.length===target(data);
   by('assign').disabled=true;by('consent').checked=false;
@@ -502,14 +603,16 @@ function draw(){
     return;
   }
   by('entry').innerHTML=!r?'<p>No one has been assigned.</p>':r.phase==='withdrawn'?'<p>Observations erased. This assignment remains unknown.</p>':
-    data.stop?'<p>Withdrawals remain available.</p>':r.phase==='closed'?'<p>Locked · '+outcomes[r.out]+'. Export a new backup.</p>':
+    data.stop?'<p>Withdrawals remain available.</p>':r.phase==='closed'?week(data)?laterCard(r):'<p>Locked · '+outcomes[r.out]+'. Export a new backup.</p>':
     r.phase==='live'?live(r):followup(r);
   if(!data.stop&&r?.phase==='live')bindLive();
+  if(!data.stop&&week(data)&&r?.phase==='closed')bindLater(r);
   if(!data.stop&&r?.phase==='private')bindPrivate(r);
 }
 function setup(){
   by('scoring').hidden=by('mode').value!=='offer'||!!scorer();
   by('scope').textContent=by('mode').value==='solo'?'Five first-time passengers. Each takes the solo demo journey once.':
+    by('mode').value==='week'?'Twenty new pairs on different home networks. Keep the same private Playtest available for seven days. Each friend may report a later ride privately. No price question.':
     by('mode').value==='offer'?'New English-language offline demo study. Randomly assign 120 riders per price before play. Offer one optional question after play. No sales. Results appear after 240 assignments close. Keep backups private.':
     'Forty first-time passengers. Use twenty independent pairs in the authorized private sample. Both must finish for one pair success.';
   by('plan').disabled=!by('ready').checked||!by('scoring').hidden;

@@ -251,16 +251,40 @@ def publish_wall(app, folder, log, options, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False, boarding=False, seat_turn=False):
+def check_door_walk(records):
+    if len(records) != 7:
+        raise RuntimeError("Missing DoorWalk samples")
+    for shot in range(2):
+        for i, frame in enumerate((0, 14, 119)):
+            label = f"[WindowTest] DoorWalk {120*shot+frame} board={shot==0} step={frame==14} opening="
+            line = records[shot*3+i]
+            sample = re.fullmatch(r"(\d+) feet=\((-?\d+\.\d{3}), 0\.000, (-?\d+\.\d{3})\)", line[len(label):])
+            if not line.startswith(label) or not sample:
+                raise RuntimeError("Invalid DoorWalk sample")
+            opening, x, z = map(float, sample.groups())
+            if i == 0:
+                start = (x, z)
+            if i < 2 and (opening or start != (x, z)):
+                raise RuntimeError("Changed start at DoorWalk handoff")
+            if i == 2:
+                a, b = ((2.18, .28), (.43, 2.77))[shot]
+                if (not 8 <= opening < 105 or abs(abs(start[0])-a) > .001 or abs(abs(x)-b) > .001
+                        or x*start[0] <= 0 or abs(z-start[1]-1.11) > .002):
+                    raise RuntimeError("Missing DoorWalk crossing")
+
+
+def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False, boarding=False, seat_turn=False, door_walk=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
-    frames, mode = ((150, "SeatTurn") if seat_turn else (720, "Boarding") if boarding else
+    frames, mode = ((240, "DoorWalk") if door_walk else (150, "SeatTurn") if seat_turn else (720, "Boarding") if boarding else
                     (720, "Courtesy") if courtesy else (300, "Bench") if bench else (720, "People") if people else
                     (480, "Straps") if straps else (780, "Reel"))
     records = window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
     match = re.fullmatch(r"\[WindowTest\] PASS-" + mode + r" ([\w.-]+) " + str(frames), records[-1])
     if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(frames)}:
         raise RuntimeError("Incomplete " + mode + " footage")
-    if seat_turn:
+    if door_walk:
+        check_door_walk(records)
+    elif seat_turn:
         if len(records) != 11:
             raise RuntimeError("Missing SeatTurn samples")
         eyes = {}
@@ -308,7 +332,8 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
         raise RuntimeError("Encoder did not write " + movie.name)
     report = {"version": match[1], "resolution": "1920 × 1080", "frames": frames,
               "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
-              "method": ("Chiyoda sit and stand on each side of the aisle, two fixed cameras, 75 frames per shot."
+              "method": ("Remote rider boarding and leaving at Tōzai Ōtemachi. Local 15 Hz pose replay, fixed platform camera."
+                         if door_walk else "Chiyoda sit and stand on each side of the aisle, two fixed cameras, 75 frames per shot."
                          if seat_turn else "Six staged profiles at Tōzai Ōtemachi, each waving and bowing with the gameplay rig."
                          if courtesy else "Chiyoda seat action, shoulder view followed by first person."
                          if bench else "Platform view of eight steps into the train on Tōzai, Marunouchi, Chiyoda and Mita."
@@ -361,6 +386,7 @@ def main():
     scenes.add_argument("--people", type=Path, metavar="FFMPEG", help="Record 24 silent seconds of platform, boarding and bench movement")
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--seat-turn", type=Path, metavar="FFMPEG", help="Record five silent seconds of turning to sit and stand on both sides of a Chiyoda car")
+    scenes.add_argument("--door-walk", type=Path, metavar="FFMPEG", help="Replay and check a remote rider's entrance and exit at the Tōzai doors")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
@@ -392,12 +418,13 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        encoder = args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
+        encoder = args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
         if encoder:
             publish_reel(app, folder, log, options, encoder,
                          args.captures, straps=bool(args.straps), people=bool(args.people), bench=bool(args.bench),
-                         courtesy=bool(args.courtesy), boarding=bool(args.boarding), seat_turn=bool(args.seat_turn))
-            print(args.captures / ("SeatTurn.mp4" if args.seat_turn else "Boarding.mp4" if args.boarding else
+                         courtesy=bool(args.courtesy), boarding=bool(args.boarding), seat_turn=bool(args.seat_turn),
+                         door_walk=bool(args.door_walk))
+            print(args.captures / ("DoorWalk.mp4" if args.door_walk else "SeatTurn.mp4" if args.seat_turn else "Boarding.mp4" if args.boarding else
                                    "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
         elif args.onward or args.demo_onward:

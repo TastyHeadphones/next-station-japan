@@ -26,8 +26,9 @@ namespace Shiosai
         // Boarding changes coordinate systems immediately. Keep the old
         // endpoint only for a short, already visible walk through an open gap.
         Pose beforeDoor;
-        Vector3 offset,via,landing;
-        float duration,approach,length,side,dwell;
+        Vector3 offset,landing;
+        DoorWalk doorWalk;
+        float duration,side,dwell;
         int riverAxis;
         double began;
         TokyoBenchMotion bench;
@@ -177,10 +178,9 @@ namespace Shiosai
             riverAxis=river?KandaWalk.Axis(line.Code):0;
             var gap=river?outside-rider.feet:platform-train;
             offset=next.riding?gap:-gap;
-            via=new Vector3(side*(next.riding?1.91f:1.13f),0,door)-end;
-            approach=(offset-via).magnitude;
-            length=approach+via.magnitude;
-            duration=Mathf.Min(Mathf.Max(1.07f,1.2f*length/2.63f),Mathf.Max(.42f,dwell-phase-2.11f));
+            var via=new Vector3(side*(next.riding?1.91f:1.13f),0,door)-end;
+            doorWalk=new DoorWalk(offset,via,Vector3.zero);
+            duration=Mathf.Min(doorWalk.Seconds,Mathf.Max(.42f,dwell-phase-2.11f));
             beforeDoor=last;
             landing=next.feet;
             began=now;
@@ -204,9 +204,7 @@ namespace Shiosai
             }
             if((start-position-rotation*offset).sqrMagnitude>.0004f){CancelDoor();return false;}
             float t=(float)(elapsed/duration);
-            float d=length*TokyoDoorStep.Stride(t);
-            doorFooting=d<approach?Vector3.Lerp(offset,via,d/approach):
-                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach));
+            doorFooting=doorWalk.Position(t);
             doorRotation=rotation;
             position+=rotation*doorFooting;
             float facing=side*(last.riding?-90:90);

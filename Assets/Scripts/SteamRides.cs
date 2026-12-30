@@ -372,9 +372,18 @@ namespace Shiosai
                 ShowInviteProblem(problem??"unavailable",friend.m_SteamID);
                 return;
             }
+            PresentInvitation(target,friend,world.Value,now);
+        }
+
+        void PresentInvitation(CSteamID target,CSteamID friend,bool world,double now)
+        {
             // Only a confirmed destination can supersede a cancellable search.
             if(room.State==Stage.Browsing)CancelConnection();
             if(Page!=Page.Together || online)Show(Page.Together);
+            // Keep the solo passenger's route and search results, but close
+            // Safety. Otherwise Back dismisses that hidden panel instead of
+            // cancelling the visible offer or its pending membership check.
+            else safetyOpen=false;
             invited=target;
             inviter=friend;
             offeredWorld=world;
@@ -427,6 +436,7 @@ namespace Shiosai
         void CheckInvitation(double now)
         {
             if(!inviteCheck.Pending)return;
+            if(Page!=Page.Together){DismissInvitation();return;}
             if((online ? room.State!=Stage.Online || !InLobby : room.State!=Stage.Idle || InLobby) ||
                 invited.m_SteamID!=inviteCheck.Target ||
                 pendingRemoval || !SteamUser.BLoggedOn() || IsIgnored(inviter.m_SteamID))

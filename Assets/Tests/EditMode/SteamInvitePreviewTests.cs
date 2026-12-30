@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using Steamworks;
 using UnityEngine;
 
 namespace Shiosai.Tests
@@ -6,6 +9,68 @@ namespace Shiosai.Tests
     public sealed class SteamInvitePreviewTests
     {
         const string Flag="+connect_lobby";
+
+        [TestCase("offered")]
+        [TestCase("checking")]
+        [TestCase("reply queued")]
+        [TestCase("page closed")]
+        [TestCase("declined")]
+        public void AnInvitationOverSafetyCannotOutliveOneBackAction(string moment)
+        {
+            // Drive the actual panel and Back path on an inactive Journey.
+            // Simulate the metadata request and callback without Steam.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Invitation over Safety");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            var previousLock=Cursor.lockState;
+            bool visible=Cursor.visible;
+            void SetPage(Page page)=>typeof(Journey).GetProperty("Page").SetValue(game,page);
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            void Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            try
+            {
+                SetPage(Page.Together);
+                Field("safetyOpen").SetValue(game,true);
+                Field("TokyoLobby").SetValue(game,false);
+                var matches=(List<CSteamID>)Field("matches").GetValue(game);
+                matches.Add(new CSteamID(77));
+                var check=(SteamInviteCheck)Field("inviteCheck").GetValue(game);
+                Call("PresentInvitation",new CSteamID(41),new CSteamID(73),true,1d);
+                Assert.AreEqual(new CSteamID(41),Field("invited").GetValue(game));
+                Assert.AreEqual(false,Field("safetyOpen").GetValue(game));
+                if(moment=="declined")
+                {
+                    Call("AnswerInvite",false);
+                    Assert.AreEqual(Page.Together,game.Page);
+                    Assert.AreEqual(false,Field("TokyoLobby").GetValue(game));
+                    CollectionAssert.AreEqual(new[]{new CSteamID(77)},matches);
+                }
+                else
+                {
+                    if(moment!="offered")check.Begin(41,2);
+                    if(moment is "reply queued" or "page closed")check.Observe(41,41,true);
+                    if(moment=="page closed")
+                    {
+                        SetPage(Page.Title);
+                        Call("CheckInvitation",3d);
+                    }
+                    else Call("Back");
+                    Assert.AreEqual(Page.Title,game.Page);
+                }
+                Assert.AreEqual(CSteamID.Nil,Field("invited").GetValue(game));
+                Assert.AreEqual(CSteamID.Nil,Field("joining").GetValue(game));
+                Assert.IsFalse(check.Pending);
+                check.Observe(41,41,true);
+                Assert.IsFalse(check.Resolve(4,out _),"Late callback cannot complete a cancelled join");
+            }
+            finally
+            {
+                Cursor.lockState=previousLock;
+                Cursor.visible=visible;
+                Object.DestroyImmediate(root);
+            }
+        }
 
         [Test]
         public void BrowsePressBeforeSteamCallbackCannotAcceptAnUnseenInvitation()

@@ -146,16 +146,21 @@ namespace Shiosai.NetworkLab
 
             IEnumerator Turn(bool send,bool receive,string barrier)
             {
-                // PNG readback can interrupt incoming poses. Require two live
-                // samples and a resting actor BEFORE inviting the other end to send.
+                // An old stationary packet and the first one after a pause
+                // do not demonstrate a continuous stream. Finish pending
+                // captures before signaling readiness to the other end.
                 uint last=Current().sequence;
+                float previousSeen=float.NegativeInfinity;
                 int fresh=0;
                 bool Ready()
                 {
                     var p=Current();
                     if(!RideSession.Newer(p.sequence,last))return false;
                     last=p.sequence;
-                    fresh=Resting() && Age()>=0 && Age()<.2f && game.CompanionVisible &&
+                    float seen=(float)seenField.GetValue(peer);
+                    if(seen-previousSeen>=.35f)fresh=0;
+                    previousSeen=seen;
+                    fresh=exposures.Count==0 && Resting() && Age()>=0 && Age()<.2f && game.CompanionVisible &&
                         !p.wave && !p.walking && !p.reading && p.seat==(seated?1:-1)?fresh+1:0;
                     return fresh>=2;
                 }
@@ -192,8 +197,11 @@ namespace Shiosai.NetworkLab
                     maxAge=Mathf.Max(maxAge,age);
                     // A quick greeting stays local to recipients of the chat.
                     // A manual wave in the network pose cannot pass this check.
-                    Check(!pose.wave && Trip.Seated==seated && pose.seat==(seated?1:-1) &&
-                        game.CompanionVisible && model.Body.gameObject.activeInHierarchy,"gesture context "+key);
+                    if(pose.wave || Trip.Seated!=seated || pose.seat!=(seated?1:-1) ||
+                        !game.CompanionVisible || !model.Body.gameObject.activeInHierarchy)
+                        Check(false,$"gesture context {key} frame={Time.frameCount} dt={Time.unscaledDeltaTime:F3} "+
+                            $"age={age:F3} maxAge={maxAge:F3} seq={pose.sequence} seats={Trip.Seated}/{pose.seat} "+
+                            $"wave={pose.wave} visible={game.CompanionVisible} active={model.Body.gameObject.activeInHierarchy}");
                     bool mineArrived=Received(ownLine),theirsArrived=Received(peerLine);
                     Check((send || !mineArrived && own==0) && (receive || !theirsArrived && remote==0),
                         "unsolicited gesture "+key);
@@ -797,17 +805,39 @@ namespace Shiosai.NetworkLab
                 var peer=peers[id];
                 var model=(Commuter)peer.GetType().GetField("Model").GetValue(peer);
                 var hips=model.Body.Find("Hips");
-                float height=0,distance=0;
+                var seenAt=peer.GetType().GetField("SeenAt");
+                float height=0,distance=0,previous=(float)seenAt.GetValue(peer);
+                float maxFrame=0,maxGap=0,maxAge=0;
+                int watched=0,inTransit=0;
                 bool Moving()
                 {
                     var current=partner();
+                    float seen=(float)seenAt.GetValue(peer);
+                    maxFrame=Mathf.Max(maxFrame,Time.unscaledDeltaTime);
+                    maxGap=Mathf.Max(maxGap,seen-previous);
+                    previous=seen;
+                    maxAge=Mathf.Max(maxAge,Time.unscaledTime-seen);
                     if(current.seat!=(down?1:-1) || !current.riding || !game.CompanionVisible ||
                         !model.Body.gameObject.activeInHierarchy)return false;
+                    watched++;
                     height=hips.position.y-model.Body.position.y;
                     distance=Vector3.Distance(model.Body.position,game.World(current));
+                    if(distance>.015f && distance<1.04f)inTransit++;
                     return height>.56f && height<.74f && distance>.015f && distance<1.04f;
                 }
-                yield return Until(Moving,down?"friend lowering onto seat":"friend rising from seat",4);
+                float end=Time.realtimeSinceStartup+4;
+                while(!Moving())
+                {
+                    if(Time.realtimeSinceStartup>=end)
+                    {
+                        var current=partner();
+                        Check(false,(down?"friend lowering onto seat":"friend rising from seat")+
+                            $" frame={Time.frameCount} maxDt={maxFrame:F3} maxGap={maxGap:F3} maxAge={maxAge:F3} "+
+                            $"seq={current.sequence} seat={current.seat} visible={game.CompanionVisible} "+
+                            $"observed={watched} inTransit={inTransit} hips={height:F3} distance={distance:F3}");
+                    }
+                    yield return null;
+                }
                 Mark(role+".bench."+(down?"lower":"rise"),
                     string.Format(Invariant,"{0:F4} {1:F4}",height,distance));
             }
@@ -838,24 +868,39 @@ namespace Shiosai.NetworkLab
                 Mark(role+".bench."+key,result);
                 yield return Until(()=>Marked(other+".bench."+key),"partner bench "+key,12);
             }
-            // A stall on either end can outlast the interpolation history.
-            // Start each observed action only after
-            // the viewer has actually received two new stationary poses.
+            // Do not start while the other player is still saving a view.
+            // First the actor reports a live connection, then the observer
+            // must see two consecutive new stationary poses from that actor.
             IEnumerator Listen(string key,bool observer,bool seated)
             {
-                string flag="bench.ready."+key;
+                string flag="bench.ready."+key,armed=".bench.armed."+key;
+                var peer=peers[id];
+                var seenAt=peer.GetType().GetField("SeenAt");
+                bool Available(float seen)=>exposures.Count==0 && game.CompanionVisible &&
+                    Time.unscaledTime>=seen && Time.unscaledTime-seen<.2f;
                 if(!observer)
                 {
-                    yield return Until(()=>Marked(other+"."+flag),"peer ready for "+key,6);
+                    bool sent=false;
+                    bool Prepared()
+                    {
+                        if(!Available((float)seenAt.GetValue(peer)))return false;
+                        if(!sent){Mark(role+armed);sent=true;}
+                        return Marked(other+"."+flag);
+                    }
+                    yield return Until(Prepared,"peer ready for "+key,6);
                     yield break;
                 }
                 var previous=partner();
+                float previousSeen=float.NegativeInfinity;
                 int count=0;
                 bool Fresh()
                 {
                     var p=partner();
                     if(!RideSession.Newer(p.sequence,previous.sequence))return false;
-                    count=!p.walking && !p.reading && Live(seated,p.feet) ?
+                    float seen=(float)seenAt.GetValue(peer);
+                    if(seen-previousSeen>=.35f)count=0;
+                    previousSeen=seen;
+                    count=Marked(other+armed) && Available(seen) && !p.walking && !p.reading && Live(seated,p.feet) ?
                         (p.feet==previous.feet?count+1:1):0;
                     previous=p;
                     return count>=2;
@@ -951,7 +996,9 @@ namespace Shiosai.NetworkLab
                 yield return ObserveBend(false);
                 yield return Until(()=>Trip.Seated && !game.SittingTogether && Live(false,first),"host stood first");
             }
+            if(!host)yield return Listen("return",false,true);
             Check(game.UseTokyoAction()==Action.Stand && !Trip.Seated,"ordinary stand");
+            if(host)yield return Listen("return",true,true);
             if(host)yield return ObserveBend(false);
             yield return Stage("stood",()=>Live(false,host?second:first) && !game.SittingTogether &&
                 !game.CanSitBeside && !game.NearbySeat(out _),"standing clear",false);

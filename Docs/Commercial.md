@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.10 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.11 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.10 packages in `Builds/SpectacleDemo/Packages/` and `Builds/SpectacleTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.11 packages in `Builds/SillStepDemo/Packages/` and `Builds/SillStepTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,29 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.11
+
+agy and Claude separately reviewed the [seven-day return study](Wayfinding.md#seven-day-return). The brief, case and two responses are in `Builds/SillStepTest/Reviews/`. The [worksheet regression](../Tools/test_wayfinding.cjs) uses the same fictional group. Nobody played or paid in this example.
+
+| What happened in the example | Pairs |
+| --- | ---: |
+| Assigned | 20 |
+| Did not start | 2 |
+| Failed to connect | 4 |
+| Connected but did not finish together | 2 |
+| Finished together | 12 |
+| Both independently said they returned together | 4 |
+| Both ruled out a return | 3 |
+| Conflicting, incomplete or missing replies among finishers | 2 + 1 + 2 |
+
+**What the range means.** Both reviewers counted 4 confirmed pairs. With all five unresolved outcomes left open, the results span 4–9 of 20 assigned pairs (20–45%) and 4–9 of 12 finishers (33–75%). agy also showed a narrower maximum of 7 if a disagreement always rules out a return. The [worksheet](../Tools/Wayfinding.html) keeps disagreements unresolved. The interval covers incomplete observation only. It does not establish a population return rate.
+
+Both reviewers warned about recall and suggested verifying repeat rides with session records. The game still collects no linked research log. Keep each friend's reply private, lock answers separately and report missing observations. Any new collection of identifiers or ride histories would need a clear purpose, consent, retention limit and deletion process.
+
+**Decision.** agy favored the existing solo demo. Claude would defer spending on both acquisition routes. Keep the demo available without additional advertising spend. First prove that friends on separate networks can get through the doors together. Both reviewers suggested 40% confirmed returns among assigned pairs as a reason for a larger experiment. That is an exploratory suggestion from two reviews of invented numbers, not a launch threshold. With twenty pairs each response shifts the rate by five percentage points. Compare the cost of acquiring a pair against net receipts for both buyers and a comparable solo cohort before funding a campaign.
+
+Neither review validates $9.99, $12.99 or substantial profit. Defer the proposed $4.99 permanent archive and leave both $2.99 monthly and $29.99 annual options disabled. Neither subscription covers the illustrative fixed costs at the assumed audience. Use the [cost model](../Tools/Revenue.html) for decisions. The reviewers’ simple break-even examples omit some costs and depend on assumed platform terms.
 
 ### Independent reviews for 0.10.10
 

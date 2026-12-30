@@ -1,6 +1,15 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.10 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.11 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Back during an invitation
+
+1. While solo, open **Travel together**, select a route and open **Safety**. Accept a real invitation from a known friend. The offer should replace Safety.
+2. Press Back once while the game checks the invitation. Wait for the late reply. Verify there is no connection, no roster entry on the host and no automatic travel.
+3. Repeat, cancelling on the visible offer. Check that declining preserves the route and earlier search results. Close Travel together during a pending check and verify it stays closed.
+4. Finally join normally. Check that the expected account appears only once and the earlier invitation cannot reopen the previous group.
+
+The [0.10.11 regression tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) exercise the menu and delayed check locally. The Steam overlay and membership still need a live test.
 
 ## Names on joining and returning
 

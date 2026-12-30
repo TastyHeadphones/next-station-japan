@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Through the doors · Next Station Japan</title>
+<style>
+:root{color-scheme:light;--navy:#102c33;--sea:#006b78;--paper:#faf7ef;--ink:#183139;--muted:#546568;--gold:#eeb947;--rule:#c5cdc8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,.top{width:min(1376px,94%);margin:auto}
+header{background:var(--navy);color:white;border-bottom:4px solid #07b2cb}
+.top,.row,nav,footer,.bar,.keys,.versions{display:flex;align-items:center;gap:10px}
+.top{min-height:60px;font-size:17px;font-weight:650}
+.top span{flex:auto}
+small,.label,time,.station{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.row,footer,.bar{justify-content:space-between}
+.row{margin:34px 0 25px}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(36px,4.3vw,64px)/1.06 Georgia,serif;letter-spacing:-.034em}
+h2{font-size:30px}
+p{color:var(--muted);max-width:72ch}
+.row p{margin-top:9px;font-size:17px}
+.station{font-size:13px;letter-spacing:.16em;text-align:center;flex:none;color:var(--sea)}
+.station b{display:block;font:700 32px Georgia,"Hiragino Mincho ProN",serif;color:var(--ink)}
+nav{gap:4px;border-bottom:1px solid var(--rule);margin-bottom:20px;flex-wrap:wrap}
+button,a,input{font:inherit;accent-color:var(--sea)}
+button{background:transparent;border:1px solid var(--rule);color:inherit;padding:9px 14px;border-radius:4px;cursor:pointer;font-weight:600;font-size:14px}
+nav button{border:none;border-bottom:4px solid transparent;border-radius:0;padding:10px 20px 12px;font-size:16px;margin-bottom:-1px}
+nav button[aria-pressed=true]{border-bottom-color:var(--sea);color:var(--sea)}
+nav small{margin-left:auto;color:var(--muted)}
+button:hover{background:#e3ebe7}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #cf7016;outline-offset:2px}
+.views{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,29%);gap:clamp(22px,3vw,48px)}
+figure{margin:0;min-width:0}
+.screen{background:var(--navy);position:relative;overflow:hidden;border-radius:6px;aspect-ratio:16/9}
+video,img{width:100%;height:100%;display:block;object-fit:contain}
+video{position:absolute;inset:0;opacity:0}video.loaded{opacity:1}
+.bar{margin-top:13px;flex-wrap:wrap}
+.versions{gap:0}.versions button{border-radius:4px 0 0 4px}.versions button+button{border-left:0;border-radius:0 4px 4px 0}
+.versions button[aria-pressed=true],#run{color:white;background:var(--navy);border-color:var(--navy)}
+#run{width:76px}#run:hover{background:var(--sea)}
+.keys{gap:6px;flex-wrap:wrap}
+.keys button{padding:8px 11px;min-height:39px}
+.keys button[aria-pressed=true]{background:var(--gold);border-color:#e2ae35}
+time{min-width:70px;text-align:right;font-size:14px}
+input{width:100%;margin:12px 0 0;height:24px;cursor:pointer}
+aside .label{color:var(--sea);margin-bottom:9px}
+aside p{font-size:15px;margin-top:10px}
+aside svg{width:100%;margin:20px 0 10px;display:block}
+svg text{font:600 12px ui-monospace,monospace;letter-spacing:.1em;fill:#324b50}
+#key{display:flex;gap:16px;font-size:13px;flex-wrap:wrap}
+#key span:before{content:'';display:inline-block;width:20px;border-top:3px solid var(--sea);margin-right:6px;vertical-align:middle}
+#key span+span:before{border-color:#936129;border-top-style:dashed}
+#metric{font-weight:650;color:var(--navy);font-size:17px;margin-top:20px}
+footer{border-top:1px solid var(--rule);margin:25px 0 36px;padding-top:17px;flex-wrap:wrap;gap:17px}
+footer small{margin-right:auto}
+a{font-size:14px;font-weight:550;color:var(--sea);text-underline-offset:4px}
+[hidden]{display:none!important}
+@media(max-width:940px){.views{grid-template-columns:1fr}aside{max-width:620px}aside svg{max-width:400px}.row{margin:24px 0 18px}nav small{display:none}}
+@media(max-width:570px){.top small,.station{display:none}main,.top{width:92%}nav{gap:0}nav button{padding:11px 8px;font-size:14px;flex:1;white-space:nowrap}.row p{font-size:15px}h1{font-size:35px}.keys button{padding:8px}.versions button{padding:8px 10px}time{font-size:12px;min-width:52px}.keys{gap:4px}footer small{width:100%}}
+</style>
+<header><div class="top"><svg width="28" height="32" viewBox="0 0 28 32" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="3" y="2" width="22" height="23" rx="5"/><path d="M9 25l-4 5m14-5 4 5M8 28h12"/><path fill="#83e2e0" stroke="none" d="M6 7h16v8H6z"/><path d="M7 20h3m8 0h3"/></svg><span>Next Station Japan</span><small>Tokyo · October 1980</small></div></header>
+<main>
+<div class="row"><div><h1>Through the doors</h1><p id="intro">Watch the turn from the platform, then take a seat across the aisle.</p></div><div class="station" lang="ja"><b>大手町</b>Ōtemachi</div></div>
+<nav aria-label="Movement"><button data-key="Board">Boarding</button><button data-key="Leave">Leaving</button><button data-key="Seat">Sitting</button><small id="route">Tōzai line</small></nav>
+<div class="views">
+<figure>
+<div class="screen"><img src="Board-current.webp" alt="" id="photo"><video id="film" muted playsinline preload="metadata"></video></div>
+<div class="bar"><div id="switch" class="versions" role="group" aria-label="Build"><button data-version="prior">0.10.10</button><button data-version="current">0.10.11</button></div>
+<div id="controls" class="keys" hidden><button id="run">Play</button><button id="back" aria-label="Back one frame">−1</button><button id="next" aria-label="Forward one frame">+1</button><button aria-pressed="false" id="slow">½ speed</button><time id="stamp"></time></div>
+<a id="full" href="Board-current.webp" target="_blank" rel="noopener">Full size ↗</a></div>
+<input id="seek" type="range" aria-label="Frame" min="0" max="119" step="1" hidden>
+</figure>
+<aside>
+<div class="label" id="line"></div><h2 id="title"></h2>
+<p id="text"></p>
+<section id="map">
+<svg viewBox="0 0 356 194" role="img" aria-label="Overhead view of the original and revised route through the train door">
+<rect width="356" height="194" rx="5" fill="#dfe6de"/>
+<path d="M4 0H173V194H4Q0 194 0 190V4Q0 0 4 0" fill="#eee4d2"/>
+<path d="M155 0V194" stroke="#d0ac60" stroke-width="5"/>
+<path d="M174 0V194" stroke="#586261" stroke-width="4"/>
+<path d="M197 0v26m0 105v63" stroke="#486068" stroke-width="12"/>
+<path d="M189 26h17m-17 105h17" stroke="#193943" stroke-width="4"/>
+<text x="14" y="23">PLATFORM</text><text x="221" y="23">CARRIAGE</text>
+<path id="newPath" fill="none" stroke="#006b78" stroke-width="4"/>
+<path id="oldPath" fill="none" stroke="#936129" stroke-width="2.6" stroke-dasharray="5 5"/>
+<circle id="dot" r="7" fill="#006b78" stroke="#fff" stroke-width="2.5"/>
+</svg>
+<div id="key"><span>0.10.11</span><span>0.10.10</span></div>
+</section>
+<p id="metric"></p><p id="explain"></p>
+</aside>
+</div>
+<footer id="links"><small>Unity · Metal · Ultra</small></footer>
+</main>
+<script>
+const tracks={"prior":{"Board":{"path":[[2.18,-1.11],[2.17959,-1.108316],[2.178362,-1.103266],[2.176315,-1.094848],[2.173448,-1.083063],[2.169762,-1.067912],[2.165258,-1.049394],[2.159935,-1.027508],[2.153792,-1.002254],[2.14683,-0.973636],[2.13905,-0.941649],[2.13045,-0.906295],[2.121032,-0.867574],[2.110844,-0.825693],[2.100484,-0.783101],[2.090124,-0.74051],[2.079764,-0.697919],[2.069404,-0.655327],[2.059044,-0.612736],[2.048684,-0.570145],[2.038324,-0.527553],[2.027964,-0.484962],[2.017604,-0.44237],[2.007243,-0.399778],[1.996883,-0.357187],[1.986523,-0.314596],[1.976163,-0.272004],[1.965803,-0.229413],[1.955443,-0.186822],[1.945083,-0.14423],[1.934723,-0.101639],[1.924363,-0.059047],[1.914003,-0.016456],[1.883102,0.0],[1.839269,0.0],[1.795435,0.0],[1.751602,0.0],[1.707769,0.0],[1.663936,0.0],[1.620102,0.0],[1.576269,0.0],[1.532435,0.0],[1.488602,0.0],[1.444769,0.0],[1.400936,0.0],[1.357102,0.0],[1.313269,0.0],[1.269436,0.0],[1.225602,0.0],[1.181769,0.0],[1.137935,0.0],[1.094102,0.0],[1.050269,0.0],[1.006435,0.0],[0.962602,0.0],[0.918769,0.0],[0.874935,0.0],[0.831102,0.0],[0.787269,0.0],[0.743435,0.0],[0.699602,0.0],[0.655769,0.0],[0.611935,0.0],[0.568102,0.0],[0.525249,0.0],[0.485754,0.0],[0.449725,0.0],[0.417161,0.0],[0.388062,0.0],[0.362428,0.0],[0.34026,0.0],[0.321557,0.0],[0.306319,0.0],[0.294546,0.0],[0.286238,0.0],[0.281395,0.0],[0.28,0.0]],"angle":48.3},"Leave":{"path":[[0.43,-1.11],[0.430868,-1.108624],[0.433472,-1.104495],[0.437811,-1.097613],[0.443886,-1.08798],[0.451697,-1.075595],[0.461244,-1.060456],[0.472526,-1.042565],[0.485544,-1.021922],[0.500298,-0.998527],[0.516788,-0.972379],[0.535013,-0.943479],[0.554975,-0.911826],[0.576672,-0.87742],[0.599861,-0.840649],[0.623243,-0.803572],[0.646624,-0.766496],[0.670006,-0.72942],[0.693387,-0.692343],[0.716769,-0.655267],[0.74015,-0.61819],[0.763532,-0.581114],[0.786914,-0.544037],[0.810295,-0.506961],[0.833677,-0.469884],[0.857058,-0.432808],[0.88044,-0.395731],[0.903821,-0.358655],[0.927203,-0.321578],[0.950584,-0.284502],[0.973966,-0.247425],[0.997348,-0.210349],[1.020729,-0.173273],[1.044111,-0.136196],[1.067492,-0.09912],[1.090874,-0.062043],[1.114255,-0.024967],[1.144317,0.0],[1.18815,0.0],[1.231984,0.0],[1.275817,0.0],[1.31965,0.0],[1.363484,0.0],[1.407317,0.0],[1.45115,0.0],[1.494983,0.0],[1.538817,0.0],[1.58265,0.0],[1.626484,0.0],[1.670317,0.0],[1.71415,0.0],[1.757984,0.0],[1.801817,0.0],[1.84565,0.0],[1.889484,0.0],[1.933317,0.0],[1.97715,0.0],[2.020984,0.0],[2.064817,0.0],[2.10865,0.0],[2.152484,0.0],[2.196317,0.0],[2.24015,0.0],[2.283984,0.0],[2.327817,0.0],[2.37165,0.0],[2.415484,0.0],[2.459317,0.0],[2.502468,0.0],[2.542568,0.0],[2.579413,0.0],[2.613005,0.0],[2.643342,0.0],[2.670426,0.0],[2.694255,0.0],[2.714831,0.0],[2.732152,0.0],[2.74622,0.0],[2.757033,0.0],[2.764592,0.0],[2.768898,0.0],[2.77,0.0]],"angle":39.7}},"current":{"Board":{"path":[[2.18,-1.11],[2.180285,-1.109467],[2.181138,-1.107868],[2.18256,-1.105204],[2.184551,-1.101473],[2.187112,-1.096677],[2.190241,-1.090815],[2.193939,-1.083887],[2.198206,-1.075893],[2.203042,-1.066833],[2.208447,-1.056708],[2.21442,-1.045518],[2.220963,-1.03326],[2.228075,-1.019938],[2.235755,-1.005549],[2.244005,-0.990095],[2.252823,-0.973575],[2.262211,-0.955989],[2.272167,-0.937337],[2.282692,-0.91762],[2.293786,-0.896835],[2.305449,-0.874987],[2.317681,-0.852072],[2.330442,-0.828166],[2.343313,-0.804052],[2.356185,-0.77994],[2.369028,-0.755812],[2.380985,-0.731237],[2.391626,-0.706063],[2.400924,-0.680363],[2.408851,-0.654207],[2.415385,-0.627669],[2.420509,-0.600824],[2.424208,-0.573746],[2.426472,-0.54651],[2.427294,-0.519192],[2.426672,-0.491868],[2.424608,-0.464617],[2.421107,-0.437511],[2.41618,-0.410629],[2.40984,-0.384045],[2.402105,-0.357832],[2.392996,-0.332064],[2.382539,-0.306814],[2.370763,-0.282151],[2.357701,-0.258144],[2.343389,-0.234861],[2.327868,-0.212366],[2.31118,-0.190723],[2.293372,-0.16999],[2.274494,-0.150227],[2.254599,-0.131489],[2.233742,-0.113828],[2.211981,-0.097293],[2.189378,-0.08193],[2.165994,-0.067782],[2.141896,-0.05489],[2.117151,-0.043288],[2.091827,-0.033009],[2.065996,-0.024082],[2.03973,-0.016531],[2.013101,-0.010378],[1.986185,-0.005641],[1.959056,-0.002331],[1.93179,-0.000459],[1.904463,0.0],[1.87713,0.0],[1.849796,0.0],[1.822463,0.0],[1.79513,0.0],[1.767796,0.0],[1.740463,0.0],[1.713129,0.0],[1.685796,0.0],[1.658463,0.0],[1.63113,0.0],[1.603796,0.0],[1.576463,0.0],[1.54913,0.0],[1.521796,0.0],[1.494463,0.0],[1.46713,0.0],[1.439796,0.0],[1.412463,0.0],[1.385129,0.0],[1.357796,0.0],[1.330463,0.0],[1.30313,0.0],[1.275796,0.0],[1.248463,0.0],[1.22113,0.0],[1.193796,0.0],[1.166463,0.0],[1.13913,0.0],[1.111796,0.0],[1.084463,0.0],[1.05713,0.0],[1.029796,0.0],[1.002463,0.0],[0.97513,0.0],[0.947796,0.0],[0.920463,0.0],[0.89313,0.0],[0.865796,0.0],[0.838463,0.0],[0.81113,0.0],[0.783796,0.0],[0.756463,0.0],[0.72913,0.0],[0.701796,0.0],[0.674463,0.0],[0.64713,0.0],[0.619796,0.0],[0.592463,0.0],[0.565598,0.0],[0.539932,0.0],[0.515475,0.0],[0.492226,0.0],[0.470185,0.0],[0.449352,0.0],[0.429727,0.0],[0.41131,0.0],[0.394102,0.0],[0.378101,0.0],[0.363309,0.0],[0.349725,0.0],[0.337349,0.0],[0.326182,0.0],[0.316222,0.0],[0.307471,0.0],[0.299928,0.0],[0.293593,0.0],[0.288466,0.0],[0.284547,0.0],[0.281836,0.0],[0.280334,0.0],[0.28,0.0]],"angle":3.0},"Leave":{"path":[[0.43,-1.11],[0.430162,-1.109382],[0.430648,-1.107529],[0.431458,-1.10444],[0.432592,-1.100115],[0.43405,-1.094555],[0.435832,-1.087759],[0.437938,-1.079728],[0.440368,-1.070461],[0.443121,-1.059958],[0.446199,-1.048221],[0.449601,-1.035247],[0.453327,-1.021037],[0.457377,-1.005592],[0.461751,-0.988912],[0.466448,-0.970996],[0.47147,-0.951844],[0.476816,-0.931458],[0.482486,-0.909835],[0.488479,-0.886976],[0.494797,-0.862883],[0.501439,-0.837553],[0.508404,-0.810989],[0.515513,-0.783877],[0.522622,-0.756764],[0.529732,-0.729652],[0.536841,-0.702539],[0.54395,-0.675427],[0.551059,-0.648315],[0.558168,-0.621203],[0.565278,-0.594091],[0.572387,-0.566978],[0.579496,-0.539866],[0.586605,-0.512753],[0.593714,-0.485641],[0.600824,-0.458529],[0.607933,-0.431416],[0.615042,-0.404304],[0.62248,-0.377281],[0.631262,-0.350668],[0.641439,-0.324554],[0.652982,-0.299017],[0.665858,-0.274124],[0.680033,-0.249948],[0.695466,-0.226553],[0.712113,-0.204008],[0.729929,-0.182375],[0.748865,-0.161713],[0.768865,-0.142081],[0.789875,-0.123533],[0.811837,-0.106123],[0.834688,-0.089897],[0.858365,-0.074902],[0.882801,-0.06118],[0.907929,-0.048768],[0.933677,-0.037702],[0.959975,-0.028013],[0.986747,-0.019727],[1.013921,-0.012868],[1.041419,-0.007455],[1.069164,-0.003503],[1.09708,-0.001023],[1.125088,-2.3e-05],[1.153117,0.0],[1.181146,0.0],[1.209175,0.0],[1.237204,0.0],[1.265233,0.0],[1.293262,0.0],[1.321291,0.0],[1.34932,0.0],[1.377349,0.0],[1.405378,0.0],[1.433406,0.0],[1.461436,0.0],[1.489464,0.0],[1.517493,0.0],[1.545523,0.0],[1.573551,0.0],[1.60158,0.0],[1.629609,0.0],[1.657638,0.0],[1.685667,0.0],[1.713696,0.0],[1.741725,0.0],[1.769754,0.0],[1.797783,0.0],[1.825812,0.0],[1.853841,0.0],[1.88187,0.0],[1.909899,0.0],[1.937928,0.0],[1.965957,0.0],[1.993986,0.0],[2.022015,0.0],[2.050044,0.0],[2.078073,0.0],[2.106102,0.0],[2.134131,0.0],[2.16216,0.0],[2.190189,0.0],[2.218218,0.0],[2.246247,0.0],[2.274275,0.0],[2.302304,0.0],[2.330333,0.0],[2.358362,0.0],[2.386391,0.0],[2.41442,0.0],[2.442449,0.0],[2.470426,0.0],[2.497452,0.0],[2.523201,0.0],[2.547672,0.0],[2.570865,0.0],[2.592782,0.0],[2.613421,0.0],[2.632782,0.0],[2.650867,0.0],[2.667674,0.0],[2.683203,0.0],[2.697456,0.0],[2.710431,0.0],[2.722128,0.0],[2.732548,0.0],[2.741691,0.0],[2.749557,0.0],[2.756145,0.0],[2.761456,0.0],[2.765489,0.0],[2.768245,0.0],[2.769724,0.0],[2.77,0.0]],"angle":3.0}}};
+const $=id=>document.getElementById(id);
+const local=location.pathname.endsWith('/Review.html');
+const movie=$('film'),seek=$('seek');
+const data={
+ Board:[0,119,39,'Tōzai','Approaching from the side','The passenger steps along the platform, turns in and crosses the sill in a straight line. Watch his feet below the blue stripe.','A man in a blue jacket approaching a train at Ōtemachi'],
+ Leave:[120,239,165,'Tōzai','Stepping onto the platform','Watch the yellow jacket through the window. The passenger turns inside the carriage before stepping through the opening.','A passenger in yellow stepping off a Tōzai train'],
+ Seat:[0,149,109,'Chiyoda','A place by the window','The passenger turns beside the reader and lowers herself onto an open seat. Her hands come to rest on her thighs.','A seated passenger in a yellow jacket beside a reader in a Chiyoda carriage']
+};
+let key='Board',version='current',playing=false,handle,serial=0;
+const pair=()=>data[key];
+function show(frame){
+ const [a,b]=pair();
+ const i=Math.min(b,Math.max(a,frame));
+ seek.value=i;
+ $('stamp').textContent=((i-a)/30).toFixed(2)+' s';
+ if(key!=='Seat'){
+  const path=tracks[version][key].path;
+  const [x,z]=point(path[Math.min(path.length-1,Math.max(0,2*(i-a-14)))]);
+  $('dot').setAttribute('cx',x);
+  $('dot').setAttribute('cy',z);
+  $('dot').setAttribute('fill',version==='prior'?'#936129':'#006b78');
+ }
+}
+function point([x,z]){return [311-86*x,78-86*z]}
+function drawPath(v){return 'M'+tracks[v][key].path.map(p=>point(p).join(',')).join('L')}
+function stop(){
+ playing=false;
+ movie.pause();
+ cancelAnimationFrame(handle);
+ $('run').textContent='Play';
+}
+function jump(frame){
+ stop();
+ show(frame);
+ if(local && movie.readyState>=1)movie.currentTime=(+seek.value+.05)/30;
+}
+function tick(){
+ if(!playing)return;
+ const frame=Math.floor(movie.currentTime*30+.001);
+ if(frame>pair()[1]||movie.ended){jump(pair()[1]);return}
+ show(frame);
+ handle=requestAnimationFrame(tick);
+}
+function update(frame){
+ stop();
+ const seat=key==='Seat';
+ const [start,end,poster,line,title,text,alt]=pair();
+ const use=seat?'current':version;
+ const file=key+'-'+use+'.webp';
+ $('photo').alt=alt;
+ $('photo').src=file;
+ $('route').textContent=line+' line';
+ $('line').textContent=(seat?'02':'01')+'  /  '+line+' · '+(seat?'千代田線':'東西線');
+ $('title').textContent=title;
+ $('text').textContent=text;
+ $('switch').hidden=$('map').hidden=seat;
+ for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',b.dataset.key===key);
+ for(const b of document.querySelectorAll('[data-version]'))b.setAttribute('aria-pressed',b.dataset.version===use);
+ if(!seat){
+   $('oldPath').setAttribute('d',drawPath('prior'));
+   $('newPath').setAttribute('d',drawPath('current'));
+   $('metric').textContent='Peak turn fell from '+tracks.prior[key].angle.toFixed(1)+'° to '+tracks.current[key].angle.toFixed(1)+'°';
+   $('explain').textContent='Change in the direction of travel between samples at 60 Hz. The dot tracks the passenger’s position in the selected build. This is a local replay of a friend’s movements.';
+ }else{
+   $('metric').textContent='Checked against the available seats';
+   $('explain').textContent='The previous recording put two people in the same seat. This take checks both places with the game’s own sit action.'+(local?' The view switches sides at 2.5 seconds.':'');
+ }
+ seek.min=start;seek.max=end;
+ show(frame??poster);
+ if(local){
+  const id=++serial;
+  const url=seat?'SeatTurn/SeatTurn.mp4':(use==='prior'?'Previous/':'')+'DoorWalk/DoorWalk.mp4';
+  movie.className='';
+  movie.muted=true;
+  movie.onloadedmetadata=()=>{if(id===serial)jump(+seek.value)};
+  movie.onseeked=()=>{if(id===serial)movie.className='loaded'};
+  movie.onplaying=()=>{movie.className='loaded'};
+  movie.onerror=()=>{if(id!==serial)return;stop();movie.className='';$('intro').textContent='Video unavailable. Open the original clip with Full size.'};
+  movie.src=url;
+  $('full').href=url+'#t='+(start/30)+','+((end+1)/30);
+ }else $('full').href=file;
+}
+for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>{key=b.dataset.key;update()};
+for(const b of document.querySelectorAll('[data-version]'))b.onclick=()=>{if(version!==b.dataset.version){version=b.dataset.version;update(+seek.value)}};
+$('run').onclick=async()=>{
+ if(playing){stop();return}
+ if(movie.readyState<1)return;
+ jump(+seek.value>=+seek.max?+seek.min:+seek.value);
+ movie.muted=true;
+ movie.playbackRate=$('slow').getAttribute('aria-pressed')==='true'?.5:1;
+ playing=true;
+ $('run').textContent='Pause';
+ const id=serial;
+ try{await movie.play();if(id===serial&&playing)tick()}catch(e){if(id===serial)stop()}
+};
+$('slow').onclick=()=>{
+ const slow=$('slow').getAttribute('aria-pressed')!=='true';
+ $('slow').setAttribute('aria-pressed',slow);
+ movie.playbackRate=slow?.5:1;
+};
+movie.onended=()=>jump(pair()[1]);
+seek.oninput=()=>jump(+seek.value);
+$('back').onclick=()=>jump(+seek.value-1);
+$('next').onclick=()=>jump(+seek.value+1);
+$('controls').hidden=seek.hidden=!local;
+function link(label,path){
+ const a=document.createElement('a');a.href=path;a.textContent=label;$('links').append(a)
+}
+if(local){
+ $('intro').textContent='Play a silent clip or step through it one frame at a time. Switch builds to compare the same instant.';
+ for(const [title,path] of [['Walking','People/People'],['Four platforms','Boarding/Boarding'],['First person','Seat/Bench'],['Greetings','Courtesy/Courtesy'],['Straps','Straps/Straps']])link(title,path+'.mp4');
+ link('Builds','Packages/');
+}else{
+ $('intro').textContent='Compare the same instant in two builds, then take a seat across the aisle.';
+ link('Passenger portraits','../Optics/index.html');link('Motion study','../Passengers.md');
+}
+update();
+</script>
+</html>

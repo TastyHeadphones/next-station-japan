@@ -95,6 +95,36 @@ async function exercise(){
   fit();click('stop');ok(!by('halt').hidden,'Hold overrides counts');
   const stop=await save();click('clear');await load(stop);ok(!by('halt').hidden,'Persistent hold');
   click('clear');ok(!by('entry').textContent&&!by('stats').textContent,'No retained observation');
+  set('mode','week');click('ready');click('plan');assign();
+  ok(!by('question0')&&!by('later0'),'No follow-up while riding');
+  set('departure','together');set('access','retry');finish();fit();
+  ok(metric('Joined after retry')==='1 / 1'&&metric('Also rode again together')==='0 / 1'&&
+    !by('question0')&&!document.body.innerText.includes('12.99'),'No price or immediate repeat inferred');
+  by('later0').closest('details').open=true;
+  set('later0','together');ok(by('record0').disabled,'Independent permission');click('window0');fit();click('record0');
+  ok(!by('later0')&&metric('Return outcome uncertain')==='1','No second response from first rider');
+  const halfWeek=await save();click('clear');await load(halfWeek);
+  ok(!by('later0')&&!by('later1').value,'Only unanswered follow-up available');
+  assign();set('out','join');ok(by('invitation').hidden,'Failed invitation not successful');
+  click('verified');click('lock');
+  set('later0','missing');ok(by('record0').disabled,'Must verify deadline');click('window0');click('record0');
+  set('later1','decline');click('record1');
+  set('pick','0');set('later1','together');click('window1');click('record1');fit();
+  ok(metric('Also rode again together')==='1 / 2'&&metric('Could not start together')==='1',
+    'Older pair can return, connection failure stays in total');
+  const repeat=await save();click('withdraw');await load(repeat);
+  ok(metric('Also rode again together')==='0 / 2'&&by('message').className==='error','Withdrawn week cannot be restored');
+  for(let j=2;j<20;j++){
+    assign();set('departure','together');set('access','first');finish();
+    for(const i of [0,1]){
+      set('later'+i,'no');click('window'+i);click('record'+i);
+    }
+  }
+  fit();
+  ok(metric('Both reported no ride')==='18'&&metric('Both ruled out a return')==='18 / 18'&&
+    by('stats').innerText.includes('0 to 1 of 20')&&!by('stats').innerText.includes('$12.99'),
+    'Complete return range retains withdrawn pair and excludes failed join');
+  click('clear');
   const wilson=studyModel.wilson;
   delete studyModel.wilson;
   set('mode','offer');click('ready');

@@ -8,6 +8,83 @@ const lock=(d,out='finish',again='other')=>change(d,'lock',d.rows.length-1,
 const answer=(d,i,v)=>change(d,'answer',d.rows.length-1,i,{consent:true,answer:v});
 const close=d=>change(d,'close',d.rows.length-1);
 const flag=(d,k)=>change(d,'mark',d.rows.length-1,k);
+const weekReply=(d,slot,side,answer)=>change(d,'later',slot,side,{answer,privateConsent:true,inWindow:true,expired:true});
+function shareRide(d,access='first'){
+  const i=d.rows.length;
+  return change(change(assign(d),'departure',i,'together'),'lock',i,{out:'finish',again:'other',verified:true,access});
+}
+test('week · no price prompt or invented returns, two independent private answers, withdrawals erase both',()=>{
+  let d=shareRide(plan('week'),'retry');
+  assert.equal(d.rows[0].phase,'closed');
+  assert.throws(()=>change(d,'answer',0,0,{consent:true,answer:'yes'}));
+  assert.throws(()=>weekReply(assign(d),1,0,'together'));
+  assert.throws(()=>weekReply(lock(assign(plan('pair'))),0,1,'together'));
+  for(const reply of [{answer:'together',privateConsent:true},{answer:'no',inWindow:true},
+    {answer:'missing',expired:false},{answer:'free text',privateConsent:true,inWindow:true}])
+    assert.throws(()=>change(d,'later',0,0,reply));
+  let s=report(d);
+  assert.equal(s.follow.shared,1);assert.equal(s.follow.retry,1);assert.equal(s.follow.repeat,0);
+  assert.equal(s.follow.pending,2);assert.equal(s.replay.other,1);
+  d=weekReply(d,0,1,'together');
+  assert.throws(()=>weekReply(d,0,1,'no'));
+  assert.equal(report(d).follow.uncertain,1);
+  d=assign(d);
+  d=weekReply(d,0,0,'together');
+  assert.equal(report(d).follow.repeat,1);assert.deepEqual(load(dump(d)),d);
+  const gone=change(d,'withdraw',0);
+  assert.deepEqual(gone.rows[0],{phase:'withdrawn'});assert.equal(report(gone).follow.repeat,0);
+  assert.equal(report(gone).follow.uncertain,2);assert.throws(()=>load(dump(d),gone));
+  assert.throws(()=>weekReply(gone,0,0,'no'));
+  assert.throws(()=>weekReply(change(shareRide(plan('week')),'stop'),0,0,'together'));
+});
+test('week · access failures, missing reports and disputed returns stay in twenty assignments',()=>{
+  let d=plan('week');
+  for(let i=0;i<20;i++){
+    if(i<2)d=lock(assign(d),i?'join':'none');
+    else if(i===2)d=lock(change(assign(d),'departure',i,'alone'));
+    else if(i===3)d=lock(assign(d)); // neither a same train nor a split was witnessed
+    else d=shareRide(d);
+    if(i===4){d=change(d,'withdraw',i);continue;}
+    d=weekReply(d,i,0,i===5?'apart':'together');
+    if(i<19)d=weekReply(d,i,1,i===5?'no':i===6?'failed':i===7?'decline':i===8?'missing':i===9?'skip':'together');
+  }
+  assert.equal(report(d).complete,false);assert.throws(()=>assign(d));
+  d=weekReply(d,19,1,'together');
+  const s=report(d),w=s.follow;
+  assert.equal(s.n,20);assert.equal(s.complete,true);
+  assert.equal(w.first,15);assert.equal(s.out.join,1);assert.equal(s.out.none,1);
+  assert.equal(w.shared,15);assert.equal(w.conflict,1);assert.equal(w.failed,1);
+  assert.equal(w.noRepeat,1);assert.equal(w.apart,1);assert.equal(w.neither,0);assert.equal(w.unsure,1);
+  assert.equal(w.uncertain,6);assert.equal(w.declined,1);assert.equal(w.missing,1);assert.equal(w.pending,0);
+  assert.equal(w.repeat,10);assert.equal(report(change(d,'stop')).complete,false);
+  assert.deepEqual(load(dump(d)),d);
+});
+test('week · independently reviewed example has four confirmed and five unresolved joint returns',()=>{
+  let d=plan('week');
+  for(let i=0;i<20;i++){
+    if(i<8)d=lock(assign(d),i<2?'none':i<6?'join':'timeout');
+    else d=shareRide(d);
+    const replies=i<8?['missing','missing']:i<12?['together','together']:i<15?['no','no']:
+      i<17?['together','no']:i===17?['together','missing']:['missing','missing'];
+    replies.forEach((answer,side)=>{d=weekReply(d,i,side,answer);});
+  }
+  const s=report(load(dump(d))), w=s.follow;
+  assert.equal(s.complete,true);
+  assert.deepEqual([s.n,s.out.none,s.out.join,s.out.timeout,w.shared],[20,2,4,2,12]);
+  assert.deepEqual([w.repeat,w.noRepeat,w.conflict,w.uncertain],[4,3,2,5]);
+  assert.deepEqual([w.repeat/s.n,(w.repeat+w.uncertain)/s.n],[.2,.45]);
+  assert.deepEqual([w.repeat/w.shared,1-w.noRepeat/w.shared],[1/3,.75]);
+});
+test('week · strict imports cannot backfill price trials, erase uncertainty or add identifiers',()=>{
+  const w=lock(assign(plan('week')),'join');
+  for(const patch of [{later:['no','yes']},{access:'first'},{later:['no']},{prices:['yes',null]},
+    {name:'no names'},{phase:'private'}]){
+    const data=structuredClone(w);Object.assign(data.rows[0],patch);
+    assert.throws(()=>load(JSON.stringify(data)));
+  }
+  assert.throws(()=>load(dump(w),plan('pair')));
+  assert.throws(()=>load(JSON.stringify({...w,mode:'pair'})));
+});
 test('empty, consent, no early closure or bonus assignments in a five-person pilot',()=>{
   let d=plan('solo');
   assert.equal(report(d).n,0);

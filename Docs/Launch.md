@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.10 · Publisher checklist
+# Next Station Japan 0.10.11 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.11, open `Builds/SillStepTest/Review.html` locally. Choose **Boarding** or **Leaving** and step through the same instant in each build. Choose **Sitting** for both Chiyoda seats. Use `Start-silent.command` in SillStepTest or SillStepDemo for offline play.
 
 For 0.10.10, open `Builds/SpectacleTest/Review.html`. Select **Wire rims**, **Closer look** and **Slide**. Switch to **43°** to check the edge of the lens. Choose **Shirt** to compare versions. Expand **Watch six silent passenger clips** for boarding and sitting. Use `Start-silent.command` in SpectacleTest or SpectacleDemo to play offline.
 
@@ -56,12 +58,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/SpectacleTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/SpectacleDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/SillStepTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/SillStepDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.11 [doorway comparison](Passengers.md#through-the-doors) and silent clips | `Builds/SillStepTest/Review.html` |
+| 0.10.11 desktop, motion and network checks | `Builds/SillStepTest/Verification/` |
+| 0.10.11 [commercial reviews](Commercial.md#independent-reviews-for-01011) | `Builds/SillStepTest/Reviews/` |
 | 0.10.10 [passenger viewer](Passengers.md#under-the-lights) and silent clips | `Builds/SpectacleTest/Review.html` |
 | 0.10.10 [lens measurements](Passengers.md#check-the-glass-separately) | `Builds/SpectacleTest/Glass/report.json` |
 | 0.10.10 desktop and network checks | `Builds/SpectacleTest/Verification/` |
@@ -159,7 +164,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SpectacleTest/WindowsQA/` or `Builds/SpectacleDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SillStepTest/WindowsQA/` or `Builds/SillStepDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -214,6 +219,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.11
+
+* Two Unity 6000.7.0f1 projects each passed 1,217 Edit Mode and 91 Play Mode tests. All 315 Python tests and ten JavaScript test scripts passed. Both fonts covered 1,504 characters. The [return worksheet](Wayfinding.md#seven-day-return) and both versions of [Through the doors](Doorway/index.html) passed offline browser checks down to 320 pixels wide.
+* The [doorway study](Passengers.md#through-the-doors) covers all four lines and both directions at a fixed offset. Local and remote positions matched to within 0.3 mm in four projection scenarios. Sharp turns take longer. Retest approaches late in a dwell with real players. Seven current clips decoded without audio across 3,330 frames. The 240-frame previous-build comparison used the same Tōzai probe. The Chiyoda seat recording now checks both places before use.
+* Both local 16-player rooms refused the extra guest and admitted that guest after a departure. The four-player journey, private sample, both host-loss trials, Akasaka-mitsuke and Ōchanomizu passed. Five local invitation cases checked cancellation and late replies. Repeat [the Steam test](Voice.md#back-during-an-invitation) with separate accounts.
+* The previous bench and delayed greeting failures occurred during concurrent tests. The [relay](../Tools/companion_relay.py) now forwards packets independently of controller I/O. The [trial](../Assets/Tests/NetworkLab/CompanionLab.cs) checks fresh consecutive poses before each bend and reports missed frames. Both tests passed on their first runs with the same loss and delay settings as before. Peak relay delay was 135 ms on this run, compared with 1,486 ms during the earlier failed greeting. Host load varies. This does not identify the exact cause of the earlier missed seat pose. A separate 5.4-second interruption expired the old ticket and a new approval worked once.
+* Both editions passed upgrade from 0.10.10, rollback, restore and reinstall checks. Extracted Mac players passed ad hoc signing checks and silent startup on Metal. Both Windows kits passed package validation. The review correctly rejected package reports in place of Windows gameplay evidence.
+* All 695 product inputs matched the Git snapshot. Six Steam rehearsal players and three Windows SteamPipe previews passed offline verification with placeholder IDs. No Steam upload, real-account test or paid launch took place.
 
 ### Local build 0.10.10
 
@@ -517,6 +531,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[The 0.10.11 reviews](Commercial.md#independent-reviews-for-01011) examined the effect of missing and conflicting reports. Use [the seven-day study](Wayfinding.md#seven-day-return) only after private access and network checks. Keep it separate from price interviews.
 
 [The 0.10.10 reviews](Commercial.md#independent-reviews-for-01010) checked the source amounts for retained and refunded orders separately. Both recommend testing the ability of pairs to complete rides on different networks before increasing multiplayer marketing. Keep paid demand and a second purchase unproven until there are real receipts.
 

@@ -1,4 +1,30 @@
-# Passengers at Ōtemachi · 0.10.10
+# Passengers at Ōtemachi · 0.10.11
+
+## Through the doors
+
+Open [Through the doors](Doorway/index.html) locally to compare the same frame in two builds. In `Builds/SillStepTest/Review.html` use **½ speed**, **−1** and **+1**. Switch versions while paused. The first 14 frames are at rest. The dot follows the centre of the passenger at the floor. The drawing is schematic.
+
+| At the Tōzai doors | 0.10.10 | 0.10.11 |
+| --- | --- | --- |
+| Boarding, frame 39 | ![Straight approach before the turn](Doorway/Board-prior.webp) | ![Curved approach to the opening](Doorway/Board-current.webp) |
+| Leaving, frame 165 | ![Previous step out](Doorway/Leave-prior.webp) | ![Passenger approaching the sill from inside](Doorway/Leave-current.webp) |
+
+The [local crossing](../Assets/Scripts/Tokyo/TokyoDoorStep.cs) and [remote passenger](../Assets/Scripts/PassengerMotion.cs) now share one path. The passenger slows when approaching from the side, follows a tangent into a short circular arc and straightens before the sill. The clock still shortens the crossing near departure. The ticket, presence and train assignment change immediately. Bystanders in the platform queue have their own animation.
+
+We sampled both builds at 60 Hz across the four Ōtemachi lines, both directions, starting 1.11 m to one side of the door centre. The initial distance from the train centre was 2.18 m outside or 0.43 m inside. The largest change in direction between successive displacements over 1 mm fell from **48.3° to 3.0°** boarding and **39.7° to 3.0°** leaving. The first sample at the end of the path moved from 1.27 to 2.27 seconds boarding and from 1.35 to 2.20 seconds leaving. These are travel directions for one approach in a normal dwell. They do not measure the rotation of individual feet or the passenger’s gaze. The brief turn can still look rushed at closing time.
+
+The raw paths and measurement script are in `Builds/SillStepTest/Verification/{Previous.csv,Current.csv,RailCurveStudy.cs}`. The [door tests](../Assets/Tests/EditMode/TokyoDoorStepTests.cs) also check both edges of the boarding area. The [projection tests](../Assets/Tests/EditMode/PassengerMotionTests.cs) compare another rider’s view against the local position. The Tōzai recording feeds 15 updates per second to the remote rig on one Mac. It does not require a live connection.
+
+![The woman sits beside the reader on Chiyoda](Doorway/Seat-current.webp)
+
+**Correction to the Chiyoda recording.** The old second shot placed a staged passenger 3 cm from the seated reader. That made his paper pass through her jacket. Ordinary play already reserves his place. Both shots now check the sit and stand commands on the appropriate side before recording. Do not use the earlier second shot to judge clothing or seat clearance.
+
+To record each view in a fresh folder, use the Mac desktop and an FFmpeg executable. The test app runs offline with its mixer disabled.
+
+```sh
+python3 -B Tools/check_platforms.py --door-walk "$(command -v ffmpeg)" --captures Builds/DoorWalkTrial
+python3 -B Tools/check_platforms.py --seat-turn "$(command -v ffmpeg)" --captures Builds/SeatTurnTrial
+```
 
 ## Under the lights
 
