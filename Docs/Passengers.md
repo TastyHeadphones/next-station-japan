@@ -1,4 +1,31 @@
-# Passengers at Ōtemachi · 0.9.9
+# Passengers at Ōtemachi · 0.10.0
+
+## The morning commute
+
+[Open the comparison at the Chiyoda bench](Sleeves/index.html#rest) in a local checkout. Choose **Slide to compare**. Follow the outside of the blue sleeve as the passenger settles into the seat. The old forearm turned inside a separate upper sleeve. The new jacket has one continuous sleeve, so pinstripes, folds and highlights follow the bend. Each shoulder can lift with the arm while the lapels stay against the chest.
+
+| 0.9.9 | 0.10.0 |
+| --- | --- |
+| ![A passenger settles into the seat, hands above the knees](IslandWatch/rest1.jpg) | ![The bent sleeve follows the elbow on the Chiyoda bench](Sleeves/rest-now.jpg) |
+| ![A walker passes the Tōzai train](IslandWatch/walk1.jpg) | ![The shoulder seam moves with the arm swing](Sleeves/walk-now.jpg) |
+| ![Crossing the Marunouchi threshold](IslandWatch/board1.jpg) | ![The nearer arm swings past the side of the coat](Sleeves/board-now.jpg) |
+| ![The old wire frames and raised sleeve](IslandWatch/T3-now.jpg) | ![The rims shade the face and the shoulder lifts](Sleeves/T3-now.jpg) |
+
+### Looking up from the bench
+
+The [1980 Ogikubo series](https://www.kyokai-dori.com/photoalbum/20051018-107.html) supplies three useful comparisons. Look at how [the thin metal rims cross the eyes and the hair parts above the temple](https://www.kyokai-dori.com/photograph/02.jpg), how [the sleeve curves away from a seated person's cuff](https://www.kyokai-dori.com/photograph/04.jpg) and where [arms hang beside bags](https://www.kyokai-dori.com/photograph/08.jpg). These black-and-white photographs show a different Tokyo neighbourhood. The people, garment colours and timing in the game are interpretations. No archive images are packaged with the players.
+
+The game places a small highlight from the carriage or station lights inside each spectacle rim and a soft shadow below it. The effect follows the head and camera. At sharp angles the lens approximation is visible. Fingertips, hair clumps and the junction between the coat and shoulder still give away the 3D models.
+
+### Holding on as the train moves
+
+| Mita departure | Chiyoda approach |
+| --- | --- |
+| ![A passenger rides with one arm raised on Mita](Sleeves/grip1.jpg) | ![The elbow responds as the Chiyoda train slows](Sleeves/brake0.jpg) |
+
+On the development Mac, open `Builds/ShoulderTest/Review.html` and choose **Mita departure** or **Chiyoda arrival** for the strap film. Try **Boarding** to see the step across the sill. These films use the game models and staged cameras. The walking, boarding and sitting clips use the earlier trajectories. The change is in how the shoulders and cloth follow those motions.
+
+The [render tests](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) check the elbow bend in the colour and depth-normal passes. The [outfit tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) cover raised arms, strap grips, reading, sitting and different glasses. The matched stills use identical camera and animation times. The two strap sequences show different moments in 0.10.0.
 
 ## Free hands at Ōtemachi
 

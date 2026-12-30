@@ -26,7 +26,11 @@ namespace Shiosai
         static readonly int Gaze=Shader.PropertyToID("_Gaze");
         static readonly int OpenHand=Shader.PropertyToID("_OpenHand");
         readonly MaterialPropertyBlock hand=new();
-        readonly MeshRenderer[] sleeves=new MeshRenderer[2];
+        readonly MeshRenderer[] hands=new MeshRenderer[2],sleeves=new MeshRenderer[2];
+        readonly MaterialPropertyBlock sleeve=new();
+        static readonly int Elbow=Shader.PropertyToID("_Elbow");
+        static readonly int YokeL=Shader.PropertyToID("_YokeL");
+        static readonly int YokeR=Shader.PropertyToID("_YokeR");
         readonly float[] opening=new float[2];
         static readonly int Locks=Shader.PropertyToID("_Locks");
         static readonly int Hem=Shader.PropertyToID("_Hem");
@@ -76,8 +80,9 @@ namespace Shiosai
             {
                 int s=i*2-1;
                 arms[i]=Joint(Part.Sleeve,torso,new(s*.193f,.421f,.007f));
-                wrists[i]=Joint(i==0?Part.LeftHand:Part.RightHand,arms[i],new(0,-.265f,0));
                 sleeves[i]=cloth[count-1];
+                wrists[i]=Joint(i==0?Part.LeftHand:Part.RightHand,arms[i],new(0,-.265f,0));
+                hands[i]=cloth[count-1];
                 legs[i]=Joint(Part.Leg,hips,new(s*.09f,0,0));
                 calves[i]=Joint(Part.Shin,legs[i],new(0,-Thigh,0));
                 shoes[i]=cloth[count-1];
@@ -215,11 +220,17 @@ namespace Shiosai
             }
             cloth[0].GetPropertyBlock(this.jacket);
             cloth[1].GetPropertyBlock(face);
-            sleeves[0].GetPropertyBlock(hand);
+            face.SetVector("_Lenses",PassengerHead.Lenses(profile,alternate));
+            cloth[1].SetPropertyBlock(face);
+            hands[0].GetPropertyBlock(hand);
+            sleeves[0].GetPropertyBlock(sleeve);
             opening[0]=opening[1]=0;
             style=profile;colour=jacket;localFace=alternate;grip=holding;
             scale=style switch {1=>.953f,2=>1.036f,3=>.984f,4=>.967f,5=>1.021f,_=>1};
             Body.localScale=Vector3.one*scale;
+            // The new cuff sweeps around the elbow, 265 mm below the
+            // shoulder. Include the radius of the cloth in the bounds.
+            foreach(var arm in sleeves)arm.localBounds=new Bounds(new(0,-.245f,0),new(.54f,.60f,.54f));
             // Leave room for the toe to pivot outside the rest-pose mesh.
             foreach(var shoe in shoes)shoe.localBounds=new Bounds(new(0,-.25f,0),new(.32f,.78f,.56f));
         }
@@ -689,7 +700,7 @@ namespace Shiosai
                 if(opening[i]!=open)
                 {
                     hand.SetFloat(OpenHand,opening[i]=open);
-                    sleeves[i].SetPropertyBlock(hand);
+                    hands[i].SetPropertyBlock(hand);
                 }
                 if(!seated && bend>0)
                 {
@@ -745,8 +756,8 @@ namespace Shiosai
                 hitch=(r-l)*.5f;
             }
             jacket.SetVector(Hem,new Vector4(drape,hitch,seated?1:0,drag));
-            cloth[0].SetPropertyBlock(jacket);
             if(newspaper)HoldPaper(breath,glance,look);
+            FitSleeves();
             if(mapLine!=null)
             {
                 var leftGrip=wrists[0].TransformPoint(new Vector3(0,-.34f,0));
@@ -797,6 +808,32 @@ namespace Shiosai
             var arm=Quaternion.FromToRotation(Vector3.down,diff-lower);
             shoulder.localRotation=arm;
             wrists[1].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
+            FitSleeves();
+        }
+
+        // Run after both hands reach their final targets. Keep the cloth
+        // bound to the forearm direction but let the hand rotate inside
+        // the cuff, even for a map or the overhead grip. Unity copies the
+        // property block on assignment so both sleeves share one buffer.
+        void FitSleeves()
+        {
+            for(int i=0;i<2;i++)
+            {
+                Vector3 lower=wrists[i].localRotation*Vector3.down;
+                Quaternion swing=Quaternion.FromToRotation(Vector3.down,lower);
+                sleeve.SetVector(Elbow,new Vector4(swing.x,swing.y,swing.z,swing.w));
+                sleeves[i].SetPropertyBlock(sleeve);
+
+                float side=i*2-1;
+                var shoulder=arms[i].localPosition-new Vector3(.193f*side,.421f,.007f);
+                var upper=arms[i].localRotation*Vector3.down;
+                float lift=Mathf.Clamp01((upper.y+1)*.78f);
+                // Ease out the top of the armhole as the arm lifts. Keep
+                // the centre front, lapels and back of the neck anchored.
+                jacket.SetVector(i==0?YokeL:YokeR,new Vector4(shoulder.x+.012f*upper.x,
+                    .76f*shoulder.y+.014f*lift,.64f*shoulder.z+.022f*upper.z,lift));
+            }
+            cloth[0].SetPropertyBlock(jacket);
         }
 
         // From a bench the elbow travels forward over the knee. An

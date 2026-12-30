@@ -15,7 +15,7 @@ namespace Shiosai.NetworkLab
     public sealed partial class NetworkJourney : MonoBehaviour
     {
         string root,role;
-        bool platformViews,companionViews,riverViews;
+        bool platformViews,companionViews,riverViews,akasakaViews;
         Journey game;
         RideSession session;
         TokyoTrip Trip=>game.Trip;
@@ -47,7 +47,12 @@ namespace Shiosai.NetworkLab
             if(Has("-nsj-companion") && (Has("-nsj-platform") || Has("-nsj-tickets") ||
                 Has("-nsj-west") || Has("-nsj-river") || role=="late"))return;
             bool river=Has("-nsj-river-views");
-            if(river)
+            bool akasaka=Has("-nsj-akasaka-views");
+            if(akasaka)
+            {
+                if(!Has("-nsj-akasaka") || views || companions || river || sample || Has("-nographics"))return;
+            }
+            else if(river)
             {
                 if(!Has("-nsj-river") || views || companions || sample || Has("-nographics") || role=="late" ||
                     Has("-nsj-tickets") || Has("-nsj-platform") || Has("-nsj-west"))return;
@@ -65,6 +70,7 @@ namespace Shiosai.NetworkLab
             lab.role=role;
             lab.platformViews=views;
             lab.riverViews=river;
+            lab.akasakaViews=akasaka;
             lab.companionViews=companions;
             if(companions)lab.Mark(role+".pid",System.Diagnostics.Process.GetCurrentProcess().Id.ToString(Invariant));
         }
@@ -111,14 +117,15 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>game.Online && game.InTokyo && game.Trip.Shared,"group");
             session=FindAnyObjectByType<RideSession>();
             Check(session!=null && game.Silent && !NetworkVoice(),"silent startup");
-            if(platformViews || companionViews || riverViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
+            if(platformViews || companionViews || riverViews || akasakaViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
                 "lab views require a rendering device");
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(sample)yield return SamplePair();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
-            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0 ||
+                Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-akasaka")>=0)
             {
                 int originalStyle=game.Style,originalCoat=game.Coat;
                 try
@@ -127,12 +134,11 @@ namespace Shiosai.NetworkLab
                     // Keep the test wardrobe in memory only.
                     game.Style=role=="host"?3:4;
                     game.Coat=role=="host"?3:1;
-                    yield return River();
+                    yield return Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0?River():Akasaka();
                 }
                 finally {game.Style=originalStyle;game.Coat=originalCoat;}
             }
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-central")>=0)yield return Central();
-            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-akasaka")>=0)yield return Akasaka();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-platform")>=0)yield return Platform();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-companion")>=0)yield return Companions();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-west")>=0)

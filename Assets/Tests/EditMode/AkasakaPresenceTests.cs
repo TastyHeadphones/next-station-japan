@@ -43,10 +43,59 @@ namespace Shiosai.Tests
             viewer.SyncTo(start+36);
             rider.SyncTo(start+36);
             Assert.IsTrue(TokyoPresence.TryProject(viewer,TokyoPresence.Describe(rider),out point,out _));
-            Assert.That(point.z-p.feet.z,Is.EqualTo(11.875f*sign).Within(.001f));
+            Assert.That(point.z-p.feet.z,Is.EqualTo(-rider.FromZ).Within(.001f));
             Assert.IsFalse(TokyoPresence.Nearby(routes,walker,p,start+36));
             viewer.SyncTo(start+l.Timetable.Interval+5);
             Assert.IsFalse(TokyoPresence.TryProject(viewer,p,out _,out _));
+        }
+
+        [TestCase("G",1)]
+        [TestCase("G",-1)]
+        [TestCase("M",1)]
+        [TestCase("M",-1)]
+        public void AcrossTheIslandAReaderIsOnlyInTheTrainThatCarriedThemToTheStation(string code,int sign)
+        {
+            var line=routes.Line(code);
+            int stop=line.Index(AkasakaWalk.Station);
+            var passenger=new TokyoTrip(line,stop-sign,sign);
+            passenger.SyncTo(line.Timetable.Offset(stop-sign,sign)+5);
+            Assert.AreEqual(Action.Board,passenger.Use());
+            passenger.Feet=new Vector3(-.45f,0,line.Centre(0)+(line.Door(0)+line.Door(1))*.5f+1.04f);
+            passenger.Yaw=0;
+            Assert.AreEqual(Action.Sit,passenger.Use());
+            double at=passenger.RunStart+passenger.Dwell+passenger.Run;
+            var observer=Visit(code=="G"?"M":"G",sign,at-15);
+            Pose previous=default;
+            foreach(double phase in new[]{-15d,-5,-.1,.1,4,30,36,46})
+            {
+                observer.SyncTo(at+phase);
+                passenger.SyncTo(at+phase);
+                var p=TokyoPresence.Describe(passenger);
+                p.reading=true;
+                var waiting=TokyoPresence.Describe(observer);
+                Assert.IsTrue(TokyoPresence.TryProject(observer,p,out var seen,out _),phase.ToString());
+                float station=phase<0?passenger.ToZ:passenger.FromZ;
+                var expected=passenger.Feet+Vector3.right*(code=="G"?-10.9f:10.9f)-Vector3.forward*station;
+                Assert.Less(Vector3.Distance(seen,expected),.002f);
+                Assert.IsTrue(TokyoPresence.TryProject(passenger,waiting,out var back,out _));
+                Assert.Less((seen+back-passenger.Feet-observer.Feet).magnitude,.002f);
+                if(phase==.1)
+                {
+                    Assert.IsTrue(TokyoPresence.TryProject(observer,previous,out var late,out _));
+                    Assert.Less(Vector3.Distance(seen,late),.002f);
+                }
+                if(phase<0 || phase>31)Assert.IsFalse(TokyoPresence.Nearby(routes,p,waiting,at+phase));
+                previous=p;
+            }
+            // An earlier departure can still be valid as the next train enters.
+            observer.SyncTo(at+line.Timetable.Interval-17);
+            Assert.IsTrue(TokyoPresence.Valid(routes,previous,at+line.Timetable.Interval-17));
+            Assert.IsFalse(TokyoPresence.TryProject(observer,previous,out _,out _));
+            observer.SyncTo(at+52);
+            previous.feet=Vector3.forward*(-sign*40);
+            previous.seat=-1;
+            previous.reading=false;
+            Assert.IsFalse(TokyoPresence.TryProject(observer,previous,out _,out _),"past the rendered train limit");
         }
 
         [TestCase(1)]

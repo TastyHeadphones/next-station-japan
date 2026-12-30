@@ -146,7 +146,7 @@ namespace Shiosai
             return 1-.17f*edge*crown;
         }
 
-        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, Forearm, TieKnot, ScarfKnot }
+        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, TieKnot, ScarfKnot }
         static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
         {
             int first=g.PassengerStart;
@@ -229,7 +229,7 @@ namespace Shiosai
                         }
                         else dye*=.96f+.13f*Mathf.Cos(a*4+i*1.04f);
                     }
-                    if(form==Form.Sleeve)
+                    if(form==Form.Sleeve && r.h>=-265)
                     {
                         // Bias folds towards the inside of the elbow and
                         // break the cylindrical highlight down the upper arm.
@@ -249,13 +249,14 @@ namespace Shiosai
                         z*=1+.045f*tuck;
                         dye*=1+.078f*tuck;
                     }
-                    if(form==Form.Forearm)
+                    else if(form==Form.Sleeve)
                     {
                         // Fabric compresses against the bent elbow and falls
                         // diagonally towards the cuff. Preserve the button line.
-                        float gather=Pucker(y+60-29*x+12*z,20);
-                        float fall=Pucker(y+119+26*x-21*z,35);
-                        float relief=(gather+.72f*fall)*Mathf.Clamp01((-y-18)/36);
+                        float fore=y+265;
+                        float gather=Pucker(fore+60-29*x+12*z,20);
+                        float fall=Pucker(fore+119+26*x-21*z,35);
+                        float relief=(gather+.72f*fall)*Mathf.Clamp01((-fore-18)/36);
                         z*=1+.064f*relief;
                         dye*=1+.12f*relief;
                         if(i>=rings.Length-2)dye*=.75f;
@@ -350,8 +351,9 @@ namespace Shiosai
 
         static void Sleeve(Geometry g,int style)
         {
-            // Carry more cloth fore and aft than sideways. This rounded
-            // crown meets the sloping coat when the shoulder rolls forward.
+            // One tube from the set-in sleeve head to the turned-back
+            // cuff. The elbow at -265 mm is shared by both halves. Keep
+            // the last four rings nearly circular as the wrist rolls.
             int f=style is 1 or 4?-4:style==2?3:0;
             Cut(g,White,Wool,20,Form.Sleeve,
                 new(31,10,15),new(27,23,33),new(20,32+f,47),new(10,40+f,59),
@@ -360,7 +362,12 @@ namespace Shiosai
                 new(-172,55+f,64,-3,0,-9),new(-183,52+f,61,-4,0,-6),
                 new(-204,51+f,60,-4,0,4),new(-214,54+f,63,-2,0,7),
                 new(-222,54+f,62,-1,0,6),new(-232,51+f,57,0,0,5),
-                new(-244,53+f,59),new(-265,52+f,55),new(-284,43,43),new(-298,22,24));
+                new(-244,53+f,59),new(-255,53+f,57),new(-265,52+f,56),
+                new(-277,52+f,57),new(-290,53+f,60,1,0,4),
+                new(-301,52+f,59,1,0,6),new(-315,54+f,62,1,0,4),new(-334,53+f,60,0,0,-4),
+                new(-356,52,58,0,0,-6),new(-377,53,59),new(-404,50,56,0,0,6),
+                new(-439,48,52),new(-464,48,50,0,0,3),
+                new(-489,50,51),new(-500,50,51),new(-504,48,49),new(-506,38,39));
         }
 
         static void Trousers(Geometry g,int dye,int style)
@@ -702,12 +709,8 @@ namespace Shiosai
 
         static void Cuff(Geometry g,int s,int style)
         {
-            Cut(g,White,Wool,18,Form.Forearm,
-                new(45,17,21),new(24,44,47),new(-6,52,57),new(-25,53,60,1,0,7),
-                new(-36,52,59,1,0,7),new(-50,54,62,1,0,4),new(-69,53,60,0,0,-4),
-                new(-91,52,58,0,0,-6),new(-112,53,59),new(-139,50,56,0,0,6),
-                new(-174,48,54),new(-199,48,53,0,0,3),
-                new(-224,50,55),new(-235,50,55),new(-239,48,52),new(-241,38,39));
+            // The round coat cuff is part of the continuous upper-arm
+            // mesh. The shirt and buttons follow the turning wrist.
             int shirt=Shirt(style);
             Cut(g,shirt,Fabric,16,Form.Plain,new(-229,40,43),new(-241,43,46),
                 new(-252,44,46),new(-257,43,45),new(-259,39,43));

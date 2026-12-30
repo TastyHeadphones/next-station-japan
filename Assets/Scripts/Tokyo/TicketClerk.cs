@@ -165,6 +165,7 @@ namespace Shiosai
                 var hand=new Vector3(side*(.127f+.204f*reach),1.071f+.095f*reach,.343f-.081f*reach);
                 Reach(i,Quaternion.Inverse(torso.localRotation)*(hand/scale-hips.localPosition)-arms[i].localPosition,side*78);
             }
+            FitSleeves();
         }
 
         internal void AtCounter(double seconds,float attention,float issue)
@@ -211,6 +212,7 @@ namespace Shiosai
                 var across=Vector3.Cross(inverse*Vector3.up*s,back);
                 wrists[i].localRotation=Quaternion.Inverse(elbow)*Quaternion.LookRotation(across,back);
             }
+            FitSleeves();
         }
     }
 }

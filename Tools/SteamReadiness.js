@@ -100,12 +100,15 @@ const SteamReadiness = (() => {
         return check.id==='solo'&&c?.type==='playtest'?{...check,title:'Playtest admission & recovery',
             detail:'Require Steam initialization, matching App ID and subscribed Playtest access at launch. Verify denied launches, then disconnect an admitted tester and complete a solo trip on each target.'}:check;
     }
-    const scope=c=>[c.type,c.app,c.build,c.targets].join('/');
+    const demoCheck=id=>id==='demo'||id==='demoCopy';
+    const demoIds=r=>Object.hasOwn(r,'demoApp')||Object.hasOwn(r,'demoBuild');
+    const scope=(c,r)=>[c.type,c.app,c.build,c.targets,...(demoIds(r)?['demo',r.demoApp,r.demoBuild]:[])].join('/');
     // Preserve the two previous proof layouts in history. A partial current
     // result must match an actual older layout to be readable even as history.
     const previous={invites:['cross','ticket'],chat:['consent','roster','removal']};
     function earlier(r,c){
         if(r.state!=='pass')return false;
+        if(demoCheck(r.id)&&!demoIds(r))return true;
         if(!Object.hasOwn(r,'proof'))return Object.keys(criteria(r.id,c)).length>0;
         const fields=previous[r.id];
         return !!(fields&&r.proof&&Object.keys(r.proof).length===fields.length&&fields.every(k=>Object.hasOwn(r.proof,k)));
@@ -183,14 +186,21 @@ const SteamReadiness = (() => {
         const now=today();
         for(const r of data.entries){
             keys(r,['scope','id','date','state','reference','seats','total','success','confirmed','resolved',
+                ...(r&&demoIds(r)?['demoApp','demoBuild']:[]),
                 ...(r&&Object.hasOwn(r,'proof')?['proof']:[])]);
-            requireThat(r.scope===scope(data.candidate),'Observation belongs to a different app, build or platform scope.');
             const check=checks.find(item=>item.id===r.id);
             requireThat(check&&['pass','fail','blocked'].includes(r.state),'Unknown check or result.');
             requireThat(check.stage!==2||data.candidate.type==='game','Playtest evidence cannot sign off a paid build.');
             const pass=r.state==='pass',last=latest.get(r.id),old=earlier(r,data.candidate);
+            if(demoIds(r)){
+                requireThat(pass&&demoCheck(r.id)&&number(r.demoApp)&&r.demoApp!==480&&
+                    r.demoApp!==data.candidate.app&&number(r.demoBuild),
+                    'Use the separate demo App ID and its Steam build ID for a passed demo check.');
+                requireThat(!old,'A demo copy pass requires every stamp check.');
+            }
+            requireThat(r.scope===scope(data.candidate,r),'Observation belongs to a different app, build or platform scope.');
             if(Object.hasOwn(r,'proof')){
-                const required=old?previous[r.id]:Object.keys(criteria(r.id,data.candidate));
+                const required=old&&previous[r.id]?previous[r.id]:Object.keys(criteria(r.id,data.candidate));
                 requireThat(pass&&required.length>0,'Only revised passing checks take scenario confirmations.');
                 keys(r.proof,required);
                 requireThat(required.every(k=>r.proof[k]===true),'Verify each scenario before recording a pass.');
@@ -216,14 +226,25 @@ const SteamReadiness = (() => {
     }
     function append(data,r){
         requireThat(data.candidate,'Select a candidate first.');
+        requireThat(r.state!=='pass'||!demoCheck(r.id)||demoIds(r),'Record the demo App ID and Steam build ID.');
         requireThat(!earlier(r,data.candidate),'Verify each scenario before recording a pass.');
-        return replay({...data,entries:[...data.entries,{scope:scope(data.candidate),...r}]});
+        return replay({...data,entries:[...data.entries,{scope:scope(data.candidate,r),...r}]});
     }
     function report(data){
         const {candidate,entries}=replay(data);
         const latest=new Map();
+        let demo=null;
         for(const row of entries){
             if(row.state!=='pass'&&latest.get('defects')?.state==='pass')latest.delete('defects');
+            // The demo can ship independently. Switching back to a previous
+            // binary still needs a fresh check of the other side of the pair.
+            if(demoIds(row)){
+                if(demo&&(demo.app!==row.demoApp||demo.build!==row.demoBuild)){
+                    const other=row.id==='demo'?'demoCopy':'demo';
+                    if(latest.get(other)?.state==='pass')latest.delete(other);
+                }
+                demo={app:row.demoApp,build:row.demoBuild};
+            }
             // Retain old evidence in history without upgrading an earlier attestation.
             if(earlier(row,candidate))latest.delete(row.id);
             else latest.set(row.id,row);
@@ -237,7 +258,7 @@ const SteamReadiness = (() => {
         const active=groups.filter(g=>!g.locked);
         const pending=active.flatMap(g=>g.items).filter(q=>q.last?.state!=='pass');
         const issues=pending.filter(q=>q.last);
-        return {groups,issues,pending,next:issues[0]||pending[0],total:active.reduce((sum,g)=>sum+g.items.length,0)};
+        return {groups,issues,pending,demo,next:issues[0]||pending[0],total:active.reduce((sum,g)=>sum+g.items.length,0)};
     }
     function restore(text){
         requireThat(typeof text==='string'&&text.length<=maxBytes,'Backup exceeds 500 KB.');
@@ -245,7 +266,7 @@ const SteamReadiness = (() => {
         try{data=JSON.parse(text);}catch{throw Error('Invalid JSON. Choose an exported scorecard.');}
         return replay(data);
     }
-    return {checks,stages,empty,start,append,restore,report,criteria,earlier,backup:data=>JSON.stringify(replay(data)),maxBytes,
+    return {checks,stages,empty,start,append,restore,report,criteria,earlier,demoCheck,backup:data=>JSON.stringify(replay(data)),maxBytes,
             isCount,usesSeats,instructions,today};
 })();
 if(typeof module!=='undefined')module.exports=SteamReadiness;
@@ -258,12 +279,14 @@ if(typeof document!=='undefined')(() => {
     scenarios.id='scenarios';scenarios.className='stack';
     $('resolution').before(scenarios);
     const name=c=>(c.type==='game'?'Base game':'Steam Playtest')+' · App '+c.app+' · Build '+c.build;
+    const demoName=d=>'Demo · App '+d.app+' · Build '+d.build;
     const platforms=c=>c.targets==='both'?'Windows + Apple silicon':'Windows only';
     const observations=n=>n+(n===1?' observation':' observations');
     const history=q=>data.entries.filter(r=>r.id===q.id);
     function summary(r){
         const proof=api.criteria(r.id,data.candidate);
         return r.date+' · '+outcomes[r.state]+' · '+r.reference+(r.resolved?' · Retested':'')+
+            (r.demoApp?' · '+demoName({app:r.demoApp,build:r.demoBuild}):'')+
             (r.total!==null?' · '+r.success+' of '+r.total+' ('+(100*r.success/r.total).toFixed(2)+'%)':'')+
             (r.seats?' · '+r.seats:'')+
             (api.earlier(r,data.candidate)?' · Earlier criteria only':'')+
@@ -281,7 +304,9 @@ if(typeof document!=='undefined')(() => {
         if(!c){$('create').reset();$('createError').textContent='';return;}
         $('candidate').textContent=name(c);
         $('scope').textContent=platforms(c)+' · '+observations(data.entries.length)+' · '+(dirty?'Export needed':'No pending changes');
-        const {groups,issues,pending:open,next,total}=api.report(data);
+        const {groups,issues,pending:open,next,total,demo}=api.report(data);
+        $('demoLabel').hidden=!demo;
+        $('demoLabel').textContent=demo?demoName(demo):'';
         const hold=groups.find(g=>!g.locked&&g.items.length!==g.done);
         const headline=hold?(issues.length?'Hold · Resolve issues':'Hold · Collect evidence'):'Owner review due';
         const subtitle=hold?'Next decision · '+hold.title:c.type==='game'?'All current checks have supporting records. Confirm independently before proceeding.':'Private testing checks recorded. Paid review requires a separate base game file.';
@@ -295,7 +320,8 @@ if(typeof document!=='undefined')(() => {
             '<button data-stage="'+i+'">'+(i+1)+' · '+g.title+' →</button><p>'+g.done+' of '+g.items.length+' passed · '+g.issues+' issues</p>')+'</div>').join('');
         for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
         $('listTitle').textContent=typeof filter==='number'?groups[filter].title:'Evidence log';
-        let list='',print='<h1>Steam readiness</h1><h2>'+name(c)+'</h2><p>'+platforms(c)+' · '+headline+' · '+(total-open.length)+' / '+total+' passed</p><p>Self-reported evidence. Independent publisher review is required.</p>';
+        let list='',print='<h1>Steam readiness</h1><h2>'+name(c)+'</h2>'+(demo?'<p>'+demoName(demo)+'</p>':'')+
+            '<p>'+platforms(c)+' · '+headline+' · '+(total-open.length)+' / '+total+' passed</p><p>Self-reported evidence. Independent publisher review is required.</p>';
         groups.forEach((g,i)=>{
             print+='<h2 class="section">'+g.title+'</h2>';
             if(g.locked){print+='<p>Requires separate base game review.</p>';return;}
@@ -306,7 +332,7 @@ if(typeof document!=='undefined')(() => {
                 if(!(filter===i||filter==='all'||filter==='open'&&state!=='pass'||filter==='issues'&&['fail','blocked'].includes(state)||filter==='pass'&&state==='pass'))continue;
                 const label=previous?'Retest':'Record';
                 rows+='<article><div><span class="badge '+state+'">'+outcomes[state]+'</span><h3>'+q.title+'</h3><p>'+q.detail+'</p>'+
-                    (previous?(!q.last?'<p class="danger">Review again after a later issue or revised criteria.</p>':'')+'<details><summary>History · '+previous.reference+' · '+previous.date+'</summary>'+records+'</details>':'')+'</div>'+
+                    (previous?(!q.last?'<p class="danger">'+(api.demoCheck(q.id)?'Test again with the current demo and record both demo IDs.':'Review again after a later issue or revised criteria.')+'</p>':'')+'<details><summary>History · '+previous.reference+' · '+previous.date+'</summary>'+records+'</details>':'')+'</div>'+
                     '<button data-check="'+q.id+'" aria-label="'+label+' '+q.title+'">'+label+'</button></article>';
             }
             if(rows)list+='<div class="tag">'+(i+1)+' / '+g.title+'</div>'+rows;
@@ -328,6 +354,14 @@ if(typeof document!=='undefined')(() => {
         scenarios.innerHTML=proof.map(([key,detail])=>'<label class="tick"><input required type="checkbox" data-proof="'+key+'">'+detail+'</label>').join('');
         const resolve=!!(pass&&prior&&prior.state!=='pass');
         $('resolution').hidden=!resolve;$('resolved').required=resolve;$('resolved').checked=false;
+        const demo=pass&&api.demoCheck(current.id);
+        $('testedDemo').hidden=!demo;
+        for(const id of ['demoApp','demoBuild']){$(id).disabled=!demo;$(id).required=demo;}
+        if(demo){
+            const priorDemo=api.report(data).demo;
+            $('demoRule').textContent=priorDemo?demoName(priorDemo)+'. Recording a different demo reopens the other passed demo check.':
+                'Read both numbers from the associated demo in Steamworks. Both demo checks need the same build.';
+        }
         const count=api.isCount(k)&&$('state').value!=='blocked';
         $('counts').hidden=!count;
         for(const id of ['total','success']){$(id).disabled=!count;$(id).required=count;}
@@ -362,6 +396,7 @@ if(typeof document!=='undefined')(() => {
         const counts=!$('counts').hidden;
         try{
             data=api.append(data,{id:current.id,state:$('state').value,date:$('date').value,
+                ...($('testedDemo').hidden?{}:{demoApp:Number($('demoApp').value),demoBuild:Number($('demoBuild').value)}),
                 ...(scenarios.hidden?{}:{proof:Object.fromEntries([...scenarios.querySelectorAll('input')].map(box=>[box.dataset.proof,box.checked]))}),
                 reference:$('reference').value.trim().toUpperCase(),seats:$('seats').value.trim().toUpperCase().replace(/\s+/g,' '),
                 total:counts?$('total').valueAsNumber:null,success:counts?$('success').valueAsNumber:null,
@@ -399,7 +434,8 @@ if(typeof document!=='undefined')(() => {
             if(sequence!==id)return;
             const candidate=api.restore(text),c=candidate.candidate;
             if(!c)throw Error('This backup has no candidate.');
-            $('preview').textContent=name(c)+' · '+platforms(c)+' · '+observations(candidate.entries.length)+' · '+api.report(candidate).pending.length+' outstanding checks';
+            const result=api.report(candidate);
+            $('preview').textContent=name(c)+(result.demo?' · '+demoName(result.demo):'')+' · '+platforms(c)+' · '+observations(candidate.entries.length)+' · '+result.pending.length+' outstanding checks';
             pending=candidate;$('apply').disabled=false;
         }catch(e){if(sequence===id)$('importError').textContent=e.message;}
     };

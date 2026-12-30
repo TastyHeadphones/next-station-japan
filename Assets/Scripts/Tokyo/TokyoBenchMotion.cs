@@ -190,7 +190,7 @@ namespace Shiosai
                 contact.localPosition=new(0,Floor+.012f,.069f+(l.z+r.z)*.5f);
             }
             jacket.SetVector(Hem,new Vector4(.106f*fold,0,fold,.68f*lean*(first?-1:1)));
-            cloth[0].SetPropertyBlock(jacket);
+            FitSleeves();
         }
     }
 }

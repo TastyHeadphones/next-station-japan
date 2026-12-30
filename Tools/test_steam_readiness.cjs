@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const m=require('./SteamReadiness');
 const candidate={type:'game',app:999991,build:1234,targets:'both'};
+const demo={demoApp:999993,demoBuild:9801};
 const clean=m.start(candidate);
 const alias=(n,both=true)=>Array.from({length:n},(_,i)=>(both&&i%2?'M':'W')+(i+1)+'/A'+(i+1)+'/N'+(1+i%2)).join(' ');
 const setup={pair:alias(2),three:alias(3),four:alias(4),room:alias(17),install:alias(2),cloud:'W1/A1/N1 M2/A1/N1',
@@ -15,6 +16,7 @@ function observation(id,extra={}){
 }
 const add=(d,id,extra)=>{
     const r=observation(id,extra);
+    if(m.demoCheck(id)&&r.state==='pass'&&!('demoApp' in r||'demoBuild' in r))Object.assign(r,demo);
     const scenarios=Object.keys(m.criteria(id,d.candidate));
     if(scenarios.length&&r.state==='pass'&&!Object.hasOwn(r,'proof'))
         r.proof=Object.fromEntries(scenarios.map(k=>[k,true]));
@@ -185,7 +187,65 @@ for(const k of Object.keys(copyRow.proof)){
 }
 const unverified=JSON.parse(m.backup(full));
 delete unverified.entries.find(r=>r.id==='demoCopy').proof;
-assert.equal(m.report(m.restore(JSON.stringify(unverified))).next.id,'demoCopy');
+assert.throws(()=>m.restore(JSON.stringify(unverified)));
+// Historical checks had no link to the associated demo binary. Keep their
+// evidence but require both checks again, including a copy proof if missing.
+function preDemo(data){
+    const legacy=JSON.parse(m.backup(data));
+    for(const r of legacy.entries.filter(r=>m.demoCheck(r.id))){
+        delete r.demoApp;delete r.demoBuild;
+        r.scope=r.scope.split('/demo/')[0];
+    }
+    return legacy;
+}
+for(const removeProof of [false,true]){
+    const old=preDemo(full);
+    if(removeProof)delete old.entries.find(r=>r.id==='demoCopy').proof;
+    const restored=m.restore(JSON.stringify(old));
+    assert.equal(restored.entries.length,26);
+    assert.deepEqual(m.report(restored).pending.map(q=>q.id),['demo','demoCopy']);
+    assert.equal(m.report(restored).demo,null);
+    reject('demo',{},restored);
+    const renewed=add(add(restored,'demoCopy',{reference:'FIX-1'}),'demo',{reference:'FIX-2'});
+    assert.equal(m.report(m.restore(m.backup(renewed))).pending.length,0);
+}
+for(const id of ['demo','demoCopy']){
+    const other=id==='demo'?'demoCopy':'demo';
+    assert.throws(()=>m.append(clean,observation(id)));
+    for(const edit of [{demoApp:999992},{demoBuild:1400},{demoApp:480,demoBuild:1234},
+        {...demo,demoApp:candidate.app},{...demo,demoApp:false},{...demo,demoBuild:0},
+        {...demo,demoBuild:'9801'},{...demo,demoBuild:1.2},{...demo,demoBuild:4294967296},
+        {...demo,state:'blocked'},{...demo,state:'fail'}])reject(id,edit);
+    const invalid=JSON.parse(m.backup(full));
+    invalid.entries.find(r=>r.id===id).demoBuild++;
+    assert.throws(()=>m.restore(JSON.stringify(invalid)));
+    for(const change of [{...demo,demoBuild:9802},{...demo,demoApp:999994}]){
+        const switched=add(full,id,{...change,reference:'NEW-11'});
+        const reloaded=m.restore(m.backup(switched)),status=m.report(reloaded);
+        assert.deepEqual(status.pending.map(q=>q.id),[other]);
+        assert.deepEqual(status.demo,{app:change.demoApp,build:change.demoBuild});
+        assert.equal(m.report(full).pending.length,0);
+        // A rollback must not automatically restore an earlier sign-off.
+        const rolledBack=add(reloaded,id,{...demo,reference:'OLD-12'});
+        assert.equal(m.report(rolledBack).next.id,other);
+        assert.equal(m.report(add(rolledBack,other,{reference:'BACK-13'})).pending.length,0);
+        const mismatch=add(reloaded,other,{...demo,reference:'MIX-14'});
+        assert.equal(m.report(mismatch).next.id,id);
+        assert.equal(m.report(add(reloaded,other,{...change,reference:'MATCH-15'})).pending.length,0);
+    }
+    // A newly tested build never clears an unresolved issue on the other check.
+    const failed=add(full,other,{state:'fail',reference:'BUG-11'});
+    const updated=add(failed,id,{...demo,demoBuild:9802,reference:'NEW-12'});
+    assert.deepEqual(m.report(updated).issues.map(q=>q.id),[other]);
+    reject('defects',{reference:'PASS-13'},updated);
+    reject(other,{...demo,demoBuild:9802,reference:'FIX-14'},updated);
+    const fixed=add(updated,other,{...demo,demoBuild:9802,reference:'FIX-14',resolved:true});
+    assert.equal(m.report(fixed).next.id,'defects');
+}
+reject('solo',demo);
+reject('budget',demo);
+reject('demo',demo,playtest);
+assert.equal(m.report(playtest).demo,null);
 const mixed=JSON.parse(m.backup(full));
 mixed.entries.find(r=>r.id==='demoCopy').seats=setup.switch;
 assert.throws(()=>m.restore(JSON.stringify(mixed)));
@@ -193,7 +253,7 @@ for(const bad of ['{','null', ' '.repeat(m.maxBytes+1), '{"__proto__":{}}',
     JSON.stringify({...full,candidate:{...candidate,build:8}}),JSON.stringify({...full,version:'other'}),
     JSON.stringify({...full,passed:true}),JSON.stringify({...full,entries:Array(1001).fill(full.entries[0])}),
     JSON.stringify({...full,entries:[{...full.entries[1],reference:'<svg onload=>'}]})])assert.throws(()=>m.restore(bad));
-console.log('Passed readiness rules, stamp copying, isolation, group switching, relay recovery, companion and voice privacy, host migration, thresholds, retests and legacy restore.');
+console.log('Passed readiness rules, demo identity and rollback, stamp copying, isolation, group switching, relay recovery, companion and voice privacy, host migration, thresholds, retests and legacy restore.');
 
 // Optional browser exercise. The file is copied to a temporary folder with
 // synthetic input only. Use a separate, muted, offline Chromium process.
@@ -251,16 +311,49 @@ async function exercise(){
     el('reference').value='qa-43';el('confirmed').checked=true;el('seats').value='W1/A1/N1 W1/A2/N1';
     ok(!el('review').checkValidity(),'Requires copy and cancellation evidence');
     for(const box of checks)box.checked=true;
+    ok(!el('review').checkValidity()&&!el('testedDemo').hidden,'Copy pass needs demo IDs');
+    select('demoApp','999993');select('demoBuild','9801');
     el('review').requestSubmit();ok(el('entry').open&&el('entryError').textContent,'Missing Mac evidence');
     el('seats').value='W1/A1/N1 W1/A2/N1 M2/A1/N2 M2/A2/N2';el('review').requestSubmit();
     ok(!el('entry').open&&el('decision').textContent.includes('2 / 26'),'Copy signoff');
     ok(JSON.parse(await save()).entries[1].proof.MSwitch&&el('printout').textContent.includes('QA-43'),'Saved copy proofs');
+    const demoLabel='Demo · App 999993 · Build ';
+    ok(el('demoLabel').textContent===demoLabel+'9801','Demo in scorecard heading');
+    const boundary=(ref,build)=>{
+        document.querySelector('#list [data-check=demo]').click();select('state','pass');
+        ok(!el('demoBuild').value&&!el('demoApp').value&&el('demoRule').textContent.includes('9801'),'Recheck demo version');
+        el('reference').value=ref;el('confirmed').checked=true;el('seats').value='W1/A1/N1 M2/A2/N2';
+        select('demoApp','999993');select('demoBuild',build);
+        ok(el('entry').scrollWidth<=el('entry').clientWidth&&el('review').checkValidity(),'Demo evidence fits');
+    };
+    boundary('QA-44','9801');
+    select('demoApp','999991');el('review').requestSubmit();
+    ok(el('entry').open&&el('entryError').textContent,'Base App ID cannot be its own demo');
+    select('demoApp','999993');el('review').requestSubmit();
+    ok(!el('entry').open&&el('decision').textContent.includes('3 / 26'),'Matching demo');
+    const matched=await save();
+    boundary('QA-45','9802');el('entry').querySelector('[data-close]').click();
+    ok(await save()===matched,'Cancelling a demo change preserves the scorecard');
+    boundary('QA-45','9802');el('review').requestSubmit();fit();
+    ok(!el('entry').open&&el('decision').textContent.includes('2 / 26')&&
+        el('list').textContent.includes('Test again with the current demo'),'New build revokes previous copy pass');
+    ok(el('printout').textContent.includes(demoLabel+'9801')&&el('printout').textContent.includes(demoLabel+'9802'),
+        'Print records both versions');
+    const changed=await save();
+    click('restore');await upload(changed);
+    ok(el('preview').textContent.includes(demoLabel+'9802')&&el('preview').textContent.includes('24 outstanding checks'),
+        'Preview binds matching new demo');
+    el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
+    ok(el('demoLabel').textContent===demoLabel+'9802','Demo survives backup');
+    document.querySelector('#list [data-check=demoCopy]').click();select('state','blocked');
+    ok(el('testedDemo').hidden&&el('demoApp').disabled&&el('demoBuild').disabled,'A missing demo can be recorded as blocked');
+    el('entry').close();
     document.querySelector('[data-filter=issues]').click();ok(!el('list').querySelector('article'),'Empty filter');
     click('reset');el('agree').checked=true;el('confirmReplace').requestSubmit();
     ok(el('workspace').hidden&&el('save').disabled,'Reset');
     select('product','playtest');select('targets','windows');select('appid','999992');select('buildid','1234');
     el('create').requestSubmit();document.querySelector('#list [data-check=solo]').click();
-    ok(!document.querySelector('#list [data-check=demoCopy]'),'No paid stamp copy check for Playtest');
+    ok(!document.querySelector('#list [data-check=demoCopy]')&&el('demoLabel').hidden&&el('testedDemo').hidden,'No paid stamp copy check for Playtest');
     ok(el('detail').textContent.includes('subscribed Playtest access'),'Playtest specific instructions');
     select('state','pass');el('seats').value='W1/A1/N1';el('reference').value='QA-92';el('confirmed').checked=true;
     ok(!el('review').checkValidity(),'Require specific startup outcomes');

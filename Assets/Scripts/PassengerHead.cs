@@ -86,7 +86,8 @@ namespace Shiosai
                 head.Ear(s);
             }
             head.Hair();
-            if(local?head.style is 1 or 5:head.style is 0 or 3)head.Frames(period);
+            var lens=Lenses(head.style,local);
+            if(lens.x>0)head.Frames(period,lens);
             g.PassengerFinish(head.first);
         }
 
@@ -95,13 +96,24 @@ namespace Shiosai
             g=mesh;style=profile;first=g.PassengerStart;this.local=local;this.far=far;
             skin=Skin(style);
             hair=style switch {0=>0x332622,1=>0x493024,2=>0x231f20,3=>0x76736d,4=>0x2b2020,_=>0x392920};
-            width=style switch {0=>1.02f,1=>.96f,2=>1.05f,3=>.98f,4=>.985f,_=>1};
-            if(local)
-            {
-                hair=style switch {0=>0x51443c,1=>0x352c29,2=>0x211e1c,3=>0xa09a91,4=>0x372526,_=>0x251e1b};
-                width*=style switch {0=>1.042f,1=>1.055f,2=>.977f,3=>.964f,4=>.972f,_=>1.022f};
-            }
+            if(local)hair=style switch {0=>0x51443c,1=>0x352c29,2=>0x211e1c,3=>0xa09a91,4=>0x372526,_=>0x251e1b};
+            width=Width(style,local);
             eyeX=32*width;
+        }
+
+        static float Width(int style,bool local)
+        {
+            float scale=style switch {0=>1.02f,1=>.96f,2=>1.05f,3=>.98f,4=>.985f,_=>1};
+            return !local?scale:scale*(style switch {0=>1.042f,1=>1.055f,2=>.977f,3=>.964f,4=>.972f,_=>1.022f});
+        }
+
+        // Lens centre, half-width, half-height and outline exponent.
+        // Keep the analytic lens in the same frame as the modelled rim.
+        public static Vector4 Lenses(int style,bool local)
+        {
+            if(local?style is not (1 or 5):style is not (0 or 3))return Vector4.zero;
+            float centre=.032f*Width(style,local);
+            return (local?style==5:style==3)?new(centre,.023f,.020f,2):new(centre,.026f,.017f,2/.57f);
         }
 
         static int Mix(int a,int b,float t)
@@ -692,9 +704,9 @@ namespace Shiosai
             }
         }
 
-        void Frames(bool period)
+        void Frames(bool period,Vector4 lens)
         {
-            bool round=local?style==5:style==3;
+            bool round=lens.w==2;
             int frame=round?(period?0x967954:0x73797d):0x2c201d;
             int finish=round?Metal:0;
             float size=round?1.55f:2.7f;
@@ -709,12 +721,12 @@ namespace Shiosai
                         float a=-Tau*i/count,u=Mathf.Cos(a),v=Mathf.Sin(a);
                         if(!round)
                         {
-                            u=Mathf.Sign(u)*Mathf.Pow(Mathf.Abs(u),.57f);
-                            v=Mathf.Sign(v)*Mathf.Pow(Mathf.Abs(v),.57f);
+                            u=Mathf.Sign(u)*Mathf.Pow(Mathf.Abs(u),2/lens.w);
+                            v=Mathf.Sign(v)*Mathf.Pow(Mathf.Abs(v),2/lens.w);
                         }
                         float r=layer==0?-size:0;
-                        float x=eyeX*s+u*((round?23:26)+r);
-                        float y=16+v*((round?20:17)+r);
+                        float x=eyeX*s+u*(lens.y*1000+r);
+                        float y=16+v*(lens.z*1000+r);
                         float z=109-Mathf.Abs(x)*.14f-(layer==2?size:0);
                         Point(x,y,z,frame,finish);
                     }

@@ -9,6 +9,12 @@ namespace Shiosai.Tests
         // Draw a known swatch through the actual vertex program. Reading
         // a property block alone would miss a material byte being compared
         // to a normalized colour channel, even with a correct pose.
+        // Centre of a 90 degree bend in either direction. The arc
+        // starts 103 mm either side of the hinge, so its midpoint moves
+        // 103 / 4 mm on each axis. The cuff follows the full swing.
+        [TestCase(9,-.065f,"_Elbow",0f)]
+        [TestCase(9,-.265f,"_Elbow",25.75f)]
+        [TestCase(9,-.465f,"_Elbow",200f)]
         [TestCase(8,-.365f,"_OpenHand",18f)]
         [TestCase(8,-.28f,"_OpenHand",0f)]
         [TestCase(40,-.075f,"_Locks",6.74f)]
@@ -17,13 +23,18 @@ namespace Shiosai.Tests
         [TestCase(47,.49f,"_Hem",0f)]
         [TestCase(46,.25f,"_Hem",0f)]
         [TestCase(43,-.075f,"_Locks",0f)]
-        public void FreeEndsMoveAndRootsAndSkinStayStill(int finish,float height,string driver,float millimetres)
+        public void MeasuredMovementMatchesThePoseInColourAndDepthNormals(int finish,float height,string driver,float millimetres)
         {
             const int size=160;
             var swatch=new Mesh();
             var colour=new Color32(170,120,79,(byte)finish);
-            swatch.vertices=new[]{new Vector3(-.01f,height-.004f,0),new Vector3(-.01f,height+.004f,0),
-                new Vector3(.01f,height+.004f,0),new Vector3(.01f,height-.004f,0)};
+            // Use a smaller patch over the curved crook. The inner
+            // fibres compress, shifting a broad patch's centroid.
+            bool elbow=driver=="_Elbow";
+            float width=elbow?.005f:.01f,half=elbow?.0025f:.004f;
+            float range=elbow?.02f:.04f;
+            swatch.vertices=new[]{new Vector3(-width,height-half,0),new Vector3(-width,height+half,0),
+                new Vector3(width,height+half,0),new Vector3(width,height-half,0)};
             swatch.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
             swatch.colors32=new[]{colour,colour,colour,colour};
             var root=height>.09f?Vector2.up:Vector2.down*.08f;
@@ -37,14 +48,24 @@ namespace Shiosai.Tests
             using var cmd=new CommandBuffer();
             float Centre(float amount,int pass)
             {
-                if(driver=="_OpenHand")material.SetFloat(driver,amount);
+                float dx=0,dy=0;
+                if(elbow)
+                {
+                    Quaternion turn=Quaternion.AngleAxis(amount*90,Vector3.forward);
+                    material.SetVector(driver,new Vector4(turn.x,turn.y,turn.z,turn.w));
+                    // Recenter the test window over the expected
+                    // position. Counted pixels still have to land there.
+                    dx=amount*millimetres*.001f;
+                    dy=Mathf.Abs(dx);
+                }
+                else if(driver=="_OpenHand")material.SetFloat(driver,amount);
                 else material.SetVector(driver,new Vector4(amount,0,0,amount));
                 cmd.Clear();
                 cmd.SetRenderTarget(target);
                 cmd.ClearRenderTarget(true,true,Color.magenta);
-                var projection=Matrix4x4.Ortho(-.04f,.04f,-.04f,.04f,.01f,2);
+                var projection=Matrix4x4.Ortho(-range,range,-range,range,.01f,2);
                 cmd.SetViewProjectionMatrices(Matrix4x4.identity,GL.GetGPUProjectionMatrix(projection,true));
-                cmd.DrawMesh(swatch,Matrix4x4.Translate(new(0,-height,-1)),material,0,pass);
+                cmd.DrawMesh(swatch,Matrix4x4.Translate(new(-dx,-height-dy,-1)),material,0,pass);
                 Graphics.ExecuteCommandBuffer(cmd);
                 RenderTexture.active=target;
                 texture.ReadPixels(new Rect(0,0,size,size),0,0,false);
@@ -57,7 +78,7 @@ namespace Shiosai.Tests
                     n++;total+=i%size;
                 }
                 Assert.That(n,Is.InRange(420,830),"Visible test surface");
-                return .5f*total/n;
+                return 2000*range/size*total/n+1000*dx;
             }
             try
             {

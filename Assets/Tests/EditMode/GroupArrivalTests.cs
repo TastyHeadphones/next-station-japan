@@ -95,6 +95,62 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EveryThroughPlatformAgreesWithASeatedPassengerApproachingAndDeparting()
+        {
+            foreach(var line in network.Lines)
+            for(int i=0;i<line.Count;i++)
+            foreach(int sign in new[]{1,-1})
+            {
+                int prior=line.Neighbour(i,-sign);
+                if(prior<0 || line.Neighbour(i,sign)<0)continue;
+                var edge=new TokyoTrip(line,i,sign);
+                var rider=Board(line,prior,sign);
+                Sit(rider);
+                double at=rider.RunStart+line.Timetable.Duration(prior,sign);
+                string leg=line.Code+" "+line.Stops[i].Name+" "+sign;
+                foreach(float phase in new[]{-5f,.1f,edge.Dwell+5})
+                {
+                    rider.SyncTo(at+phase);
+                    edge.SyncTo(at+phase);
+                    var seated=TokyoPresence.Describe(rider);
+                    seated.wave=true;
+                    float origin=phase<0?rider.ToZ:rider.FromZ;
+                    string where=leg+" at "+phase;
+                    Assert.That(edge.TrainZ,Is.EqualTo(-origin).Within(.004f),where);
+                    Assert.IsTrue(TokyoPresence.TryProject(edge,seated,out var friend,out _),where);
+                    Assert.Less((friend+Vector3.forward*origin-rider.Feet).magnitude,.004f,where);
+                    Assert.IsTrue(TokyoPresence.TryProject(rider,TokyoPresence.Describe(edge),out var waiting,out _),where);
+                    Assert.Less((waiting-Vector3.forward*origin-edge.Feet).magnitude,.004f,where);
+                }
+            }
+        }
+
+        [TestCase("M","東京",-1)]
+        [TestCase("M","新宿",1)]
+        [TestCase("G","銀座",1)]
+        [TestCase("JY","有楽町",-1)]
+        public void BothViewsLoseContactWhenTheLastCarClearsTheThroughPlatform(string code,string stop,int sign)
+        {
+            var line=network.Line(code);
+            var rider=Board(line,line.Index(stop),sign);
+            var platform=new TokyoTrip(line,rider.Index,sign);
+            double start=rider.RunStart;
+            foreach(float seconds in new[]{8f,30f})
+            {
+                double now=start+rider.Dwell+seconds;
+                rider.SyncTo(now);
+                platform.SyncTo(now);
+                var aboard=TokyoPresence.Describe(rider);
+                var waiting=TokyoPresence.Describe(platform);
+                Assert.IsTrue(TokyoPresence.SameTrain(aboard,waiting));
+                Assert.AreEqual(seconds==8,Mathf.Abs(rider.FromZ)<=platform.Half+line.Cars*line.CarLength*.5f);
+                Assert.AreEqual(seconds==8,TokyoPresence.TryProject(platform,aboard,out _,out _));
+                Assert.AreEqual(seconds==8,TokyoPresence.TryProject(rider,waiting,out _,out _));
+                Assert.IsFalse(TokyoPresence.Nearby(network,waiting,aboard,now));
+            }
+        }
+
+        [Test]
         public void FollowingTrainAtThePreviousStopHasItsOwnSeats()
         {
             // This section takes longer than a headway. Both runs are valid

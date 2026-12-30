@@ -5,6 +5,10 @@ Shader "Showa/Passenger"
         _Jacket("Wool dye",Color)=(.13,.25,.38,1)
         _Studio("Portrait lighting",Float)=0
         [HideInInspector] _Pattern("Cloth cut",Float)=0
+        [HideInInspector] _Lenses("Spectacle lenses",Vector)=(0,0,0,0)
+        [HideInInspector] _Elbow("Forearm swing",Vector)=(0,0,0,0)
+        [HideInInspector] _YokeL("Left shoulder",Vector)=(0,0,0,0)
+        [HideInInspector] _YokeR("Right shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
         [HideInInspector] _SkinRed("Skin reference",Float)=0
         [HideInInspector] _OpenHand("Hand extension",Float)=0
@@ -27,6 +31,7 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
+        float4 _Lenses, _Elbow, _YokeL, _YokeR;
         float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks;
         float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
@@ -38,10 +43,55 @@ Shader "Showa/Passenger"
         {
             return v+2*cross(_Ankle.xyz,cross(_Ankle.xyz,v)+_Ankle.w*v);
         }
+        float3 Swing(float4 q,float3 v)
+        {
+            return v+2*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+        }
+        void BendSleeve(inout float3 p,inout float3 n)
+        {
+            // A quadratic arc joins the two straight bones with matching
+            // tangents. Rotate each ring as a unit to preserve thickness.
+            const float3 hinge=float3(0,-.265,0),down=float3(0,-1,0);
+            float t=hinge.y-p.y;
+            float3 fore=Swing(_Elbow,down);
+            float halfSpan=.044+.059*saturate(1+fore.y);
+            if(t<=-halfSpan)return;
+            if(t>=halfSpan)
+            {
+                p=hinge+Swing(_Elbow,p-hinge);
+                n=Swing(_Elbow,n);
+                return;
+            }
+            float u=.5+.5*t/halfSpan;
+            float3 centre=hinge+t*down+u*u*halfSpan*(fore-down);
+            float3 tangent=normalize(lerp(down,fore,u));
+            float4 q=normalize(float4(cross(down,tangent),1-tangent.y));
+            float3 ring=float3(p.x,0,p.z);
+            // Cloth gathers in the crook. Pad the opposite side over
+            // the bone, letting its outline survive the tightest bends.
+            float inside=clamp(dot(ring,fore)*18,-1,1);
+            float bend=4*u*(1-u)*saturate(1+fore.y);
+            float folds=.033*sin(t*187+22*p.x)*max(inside,0);
+            ring*=1+bend*(folds-.164*inside);
+            p=centre+Swing(q,ring);
+            n=Swing(q,n);
+        }
         void PoseVertex(inout float3 p,inout float3 n,float channel,float2 uv)
         {
             // Vertex COLOR is normalized. Decode once for all three passes.
             int finish=(int)round(channel*255);
+            if(finish==9)
+            {
+                if(_Elbow.w>0)BendSleeve(p,n);
+                else if(p.y>.265 && abs(p.x)>.10)
+                {
+                    float4 pull=p.x<0?_YokeL:_YokeR;
+                    float span=smoothstep(.10,.212,abs(p.x));
+                    float high=smoothstep(.265,.443,p.y);
+                    p+=pull.xyz*(span*high);
+                    n=SafeNormalize(n-float3(sign(p.x)*pull.y,0,pull.z)*span*high*4);
+                }
+            }
             if(finish==8 && _OpenHand>0 && abs(uv.x)>=1)
             {
                 float digit=abs(uv.x);
@@ -204,6 +254,80 @@ Shader "Showa/Passenger"
             {
                 return sin(phase)*(1-smoothstep(.8,3.05,fwidth(phase)));
             }
+            // Project through the folded spectacle plane onto the visible
+            // face. No glass draw call or transparent sorting across heads.
+            float Aperture(float2 p)
+            {
+                float2 ratio=abs(p)/_Lenses.yz;
+                float2 edge=pow(min(ratio,2),_Lenses.w);
+                return edge.x+edge.y;
+            }
+            float TubeReflection(float3 at,float3 ray,float x,float height,float spacing,float offset)
+            {
+                // The cylinder banks run along Z. Broaden a reflection as
+                // the footprint increases so distant glints cannot flash.
+                float range=max(0,height-at.y);
+                float travel=range/max(.08,ray.y);
+                float2 hit=at.xz+ray.xz*travel;
+                float d=abs(abs(hit.x)-x);
+                float gap=abs(frac((hit.y+offset)/spacing)-.5);
+                float width=.082+travel*.029;
+                float shine=exp2(-d*d/(width*width));
+                return shine*(1-.64*smoothstep(.41,.5,gap))*smoothstep(.08,.23,ray.y)*
+                    (1-smoothstep(5,9,travel));
+            }
+            float3 Spectacles(float3 col,V i,float3 v,float3 key,float deck,float cabin,float fade)
+            {
+                float3 p=i.local;
+                float side=p.x<0?-1:1;
+                float3 eye=TransformWorldToObjectDir(v);
+                // z = 109 mm - .14 |x| along the front of the frame.
+                float3 plane=float3(.14*side,0,1);
+                float facing=dot(eye,plane);
+                float depth=.109-dot(p,plane);
+                float2 centre=float2(side*_Lenses.x,.016);
+                float2 uv=p.xy+eye.xy*depth/max(.12,facing)-centre;
+                float edge=Aperture(uv);
+                float opening=(1-smoothstep(.68,.97,edge))*smoothstep(.13,.51,facing);
+                float gate=fade*smoothstep(.028,.063,p.z)*smoothstep(-.002,.002,depth);
+
+                // A narrow contact shadow under the bridge and rims. Aim
+                // down the local light instead of painting on the portrait.
+                float3 sun=TransformWorldToObjectDir(key);
+                float2 delta=sun.xy*min(.012,max(0,depth)*.46);
+                float2 shade=p.xy+delta-centre;
+                float band=Aperture(shade)-.91;
+                float bridge=(1-smoothstep(.005,.014,abs(p.x)))*
+                    (1-smoothstep(.001,.004,abs(p.y+delta.y-.024)));
+                float shadow=exp2(-band*band*7)*(_Lenses.w>3?.24:.16)+.16*bridge;
+                col*=1-gate*shadow;
+                if(opening<=0)return col;
+
+                // Shallow convex glass. Resolve the actual platform or
+                // carriage row in its moving coordinate system.
+                float3 surface=TransformObjectToWorldDir(plane+float3(uv*11,0));
+                float3 ray=reflect(-v,surface);
+                float tube=0;
+                if(deck>0)
+                {
+                    float3 at=mul(_DeckSpace,float4(i.world,1)).xyz;
+                    if(abs(at.x-_DeckExtent.z)<abs(at.x))at.x-=_DeckExtent.z;
+                    bool paired=abs(_DeckExtent.z)>.1;
+                    tube=deck*TubeReflection(at,mul((float3x3)_DeckSpace,ray),
+                        _DeckExtent.x-(paired?.94:1.31),paired?3.76:_DeckExtent.w-.15,2.7,_DeckExtent.y);
+                }
+                if(cabin>0)
+                {
+                    float3 at=mul(_RiderSpace,float4(i.world,1)).xyz;
+                    tube=lerp(tube,TubeReflection(at,mul((float3x3)_RiderSpace,ray),
+                        .766,2.291,_RiderTubes.x,0),cabin);
+                }
+                float grazing=pow(1-saturate(dot(surface,v)),4);
+                float sheen=.006+.013*saturate(.45+ray.y)+.069*grazing;
+                float bevel=.027*smoothstep(.53,.86,edge);
+                float3 glass=col*float3(.944,.964,.959)+float3(.84,.947,1)*(sheen+bevel+.32*tube);
+                return lerp(col,glass,opening*gate);
+            }
             half4 Frag(V i):SV_Target
             {
                 float3 n=SafeNormalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.world);
@@ -339,10 +463,12 @@ Shader "Showa/Passenger"
                             c*=1+textureFade*(.074*Thread(across*154)+.058*crossThread);
                         }
                         float bend=p.y+.44*p.x-.16*i.local.z;
-                        float elbow=1-smoothstep(.008,.085,abs(p.y+.215));
-                        float cuff=1-smoothstep(.001,.004,abs(p.y+.236));
+                        float elbow=1-smoothstep(.012,.092,abs(p.y+.265));
+                        float cuff=1-smoothstep(.001,.004,abs(p.y+.501));
                         float crease=Thread(bend*208+1.15*sin(p.x*45));
-                        c*=1+(.126*crease*elbow-.17*cuff)*textureFade;
+                        float crook=dot(float3(p.x,0,i.local.z),Swing(_Elbow,float3(0,-1,0)));
+                        float tensionShade=smoothstep(.004,.053,crook);
+                        c*=1+((.095*crease-.32*tensionShade)*elbow-.17*cuff)*textureFade;
                         if(lapel)
                         {
                             float edge=abs(p.x)-lerp(.002,.079,saturate((p.y-.164)/.236));
@@ -584,6 +710,8 @@ Shader "Showa/Passenger"
                     light+=soft*float3(.098,.048,.036);
                 }
                 float3 col=c*light;
+                if(face && close && _Lenses.x>0 && abs(i.local.y-.016)<.045)
+                    col=Spectacles(col,i,v,key,deckMix,cabinMix,textureFade);
                 // Polished leather above the matte sole, with the uppers
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;

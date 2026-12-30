@@ -13,7 +13,7 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 
 ## Failed joins
 
-Use **Failed joins** on the [Base game](../Tools/Revenue.html) tab before deciding whether to promote multiplayer at launch. All four inputs start at zero. This optional scenario leaves the main forecast, paid cohorts, surveys and optional products unchanged. The original forecast should exclude the **additional** failures being tested. If it already includes comparable support and returns, model only a further deterioration.
+Use **Failed joins** on the [Base game](../Tools/Revenue.html) tab before deciding whether to promote multiplayer at launch. The four direct inputs and two optional friend inputs start at zero. This sensitivity leaves the main forecast, paid cohorts, surveys and optional products unchanged. The original forecast should exclude the **additional** failures being tested. If it already includes comparable support and returns, model only a further deterioration.
 
 | Input | Denominator | Illustration |
 | --- | --- | ---: |
@@ -32,9 +32,33 @@ Count two separately purchased copies as two orders. A failed session can affect
 | $12.99 | 21,602 | 22,639 | −$2,229.82 | 481 |
 | $14.99 | 18,533 | 19,334 | −$2,350.69 | 433 |
 
-At $9.99 the $937.46 customer refund reduces studio receipts by $603.73 after tax and store share. Deduct that reduction once. Recovering the original loss-making result takes 594 more orders at the stressed margin. Breaking even still takes 30,447 total. The scenario CSV records affected counts under **Failed joins scenario** and each price under **Failed joins at**.
+At $9.99 the $937.46 customer refund reduces studio receipts by $603.73 after tax and store share. Deduct that reduction once. Recovering the original loss-making result takes 594 more orders at the stressed margin. Breaking even still takes 30,447 total. The wide bound allows the 138 direct returns to be distributed unevenly. If we instead assume that the paired subgroup has exactly the same baseline and additional return rates, then 250 × 92% × 30% gives 69 additional direct returns in that subgroup. Under that extra assumption the overlap is **0 to 69 pairs**. Both interpretations still give 1,030 returned copies overall.
+
+The scenario CSV records affected counts under **Failed joins scenario** and each price under **Failed joins at**.
 
 **Launch decision.** Verify first attempts with unrelated pairs on separate networks. Estimate support from additional handling time and loaded cost per hour. A free trial can inform failure rates, but only comparable paid outcomes can inform extra refunds. If 8% would have returned the game and 35.6% of comparable failed buyers return it, the incremental assumption is (35.6% − 8%) ÷ (100% − 8%) = 30%. Differences in buyer mix can confound this comparison. Keep assumptions hypothetical without credible comparison data. If verified incremental demand cannot cover the downside, lead with solo play and improve joining before promoting multiplayer. No price or launch is validated here.
+
+### When the friend who got in also returns the game
+
+Keep the direct example above. In **Friends who joined**, try **50%** for failed joins with a friend who got in and **40%** for additional returns among these otherwise retained friends. Both figures are hypothetical. The second rate covers returns caused by being unable to ride together, whether or not the buyer who failed also requests a refund.
+
+Use one first attempt per paid copy. Choose disjoint pairs before counting outcomes. When both attempts fail, count two direct failures and zero successful friends. When only one fails, count one direct failure and at most one successful friend. Exclude unmatched failures from the friend numerator. Never reuse a host across guests. The worksheet caps exposed friends at the number of successful online buyers and flags a cap. Check the source counts before relying on a capped result.
+
+Of 500 failed joins, 250 expose a distinct successful friend. After 8% baseline returns, 230 friends would otherwise keep their copies. A further 40% adds **92 refunds** to 138 direct refunds and 800 baseline reversals. The total is **1,030 of 10,000 orders**. Regular support falls by $92. The $1,500 extra support budget remains unchanged. Include any time spent helping partners in the average cost per direct failure only once.
+
+| List | Friend effect per gross order | Margin after both effects | Full break-even | Year-one change at 10,000 | Orders to restore original result |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $9.99 | −$0.0366 | $3.4154 | 30,773 | −$2,414.21 | 707 |
+| $12.99 | −$0.0487 | $4.5939 | 22,879 | −$2,716.37 | 592 |
+| $14.99 | −$0.0567 | $5.3795 | 19,538 | −$2,917.82 | 543 |
+
+At $12.99 the friend effect alone removes $486.55. The stressed case needs 592 extra orders to restore the previous result, up from 481 for direct failures alone. This assumes unchanged price mix, baseline refund risk and failure rates as volume changes. It excludes any wider effect of bad reviews on demand.
+
+**What remains unknown.** A free test can observe first joins, including which friends got in. It cannot observe a purchase or refund. Even with aggregate paid return counts, the model cannot identify who returned both copies. Among pairs with one failed join, direct and friend returns could coincide in **0 to 92 pairs**. For the lower bound, add the two incremental return counts, subtract all direct failures and floor at zero. The upper bound is the smaller incremental count. These are overlap limits, never additional refunds. A measured joint rate would require matched outcomes with appropriate consent. No identifiers are entered here.
+
+The wide bound allows the 138 direct returns to be distributed unevenly. If we instead assume that the paired subgroup has exactly the same baseline and additional return rates, then 250 × 92% × 30% gives 69 additional direct returns in that subgroup. Under that extra assumption the overlap is **0 to 69 pairs**. Both interpretations still give 1,030 returned copies overall.
+
+The scenario CSV records `requestedFriends`, `exposedFriends`, `friendsCapped`, `bothMin` and `bothMax`. Under each price, add `directChangePerOrder` and `friendChangePerOrder` to `baselineContribution` to reproduce `contribution` before display rounding.
 
 ## Paired reminder pilot
 

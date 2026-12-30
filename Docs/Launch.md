@@ -1,8 +1,10 @@
-# Next Station Japan 0.9.9 · Publisher checklist
+# Next Station Japan 0.10.0 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.0, open `Builds/ShoulderTest/Review.html` and choose **Sitting**. Drag **Slide to compare** across the elbow of the blue jacket. Try **Wire frames** for the face and shoulder, **Boarding** for the step into the train and **Mita departure** for a strap grip. The five films are silent. A fresh checkout has the [stills and slider](Sleeves/index.html#rest).
 
 For 0.9.9, open `Builds/IslandWatchTest/Review.html`. Pick **Wire frames** and **Hand detail** to compare versions. Pick **Boarding** or **Sitting** to cue the motion at Ōtemachi, then **Departure** to look through both sides of the same door at Ōchanomizu. On another machine, open the [stills](IslandWatch/index.html) in a local checkout.
 
@@ -34,12 +36,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/IslandWatchTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/IslandWatchDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/ShoulderTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/ShoulderDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.0 [sleeves and glasses](Passengers.md#the-morning-commute), matched stills and silent films | `Builds/ShoulderTest/Review.html` |
+| 0.10.0 [departure at Akasaka-mitsuke](Companions.md#waving-at-akasaka-mitsuke), install and room checks | `Builds/ShoulderTest/Akasaka/` and `Verification/` |
+| 0.10.0 [paired refunds](Commercial.md#independent-reviews-for-0100) and two independent reviews | `Builds/ShoulderTest/Reviews/` |
 | 0.9.9 [passenger comparisons](Passengers.md#free-hands-at-ōtemachi) and four silent films | `Builds/IslandWatchTest/Review.html` |
 | 0.9.9 [two views of the same departure](Companions.md#across-the-island-at-ōchanomizu), install and room checks | `Builds/IslandWatchTest/River/` and `Verification/` |
 | 0.9.9 [failed joins](Commercial.md#independent-reviews-for-099) and two independent reviews | `Builds/IslandWatchTest/Reviews/` |
@@ -104,7 +109,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/IslandWatchTest/WindowsQA/` or `Builds/IslandWatchDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/ShoulderTest/WindowsQA/` or `Builds/ShoulderDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -159,6 +164,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.0
+
+* Unity 6000.7.0f1 passed **1,087 Edit Mode and 82 Play Mode tests**. The first sleeve revision exposed a raised shoulder seam and outdated forearm measurements. The final tests check the continuous sleeve, including its bend in the colour and depth-normal passes. All 258 Python tests and the offline browser checks passed.
+* Five films decoded to **2,940 frames** with no audio streams. Both viewers passed at 1,366, 860, 375 and 320 pixels. Each has 16 views including six matched portraits, six matched movement frames, two strap sequences and two pairs of simultaneous journey views. These recordings use staged cameras and fixed time steps.
+* Both local rooms held 16 players, refused an extra guest and admitted that guest after a departure. The delayed connection test and both host-loss cases passed. The two-player runs verified 12 captures at Ōchanomizu and four at Akasaka-mitsuke. One companion run missed the seated thank-you gesture on the guest side. The same test then passed twice, with all 69 captures verified on each run. Keep the first log in `Verification/bench-first.log`. The cause remains unknown. Recheck seated greetings with two devices under load.
+* Both local editions passed checksums, package verification and the install, update, rollback, restore and reinstall rehearsals on archive contents. Both extracted Mac players started silently with Metal and passed strict ad hoc signature checks. The [Windows kits](WindowsQA.md) passed package checks. Both rejected a package report as proof of gameplay. Two rides per edition on Windows are still needed.
+* The [release checklist](SteamReadiness.md) now ties both demo checks to one distinct demo App ID and build. Earlier complete records reopen those checks while preserving history. No Steam product IDs were used.
 
 ### Local build 0.9.9
 
@@ -376,6 +389,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 
 ## Independent commercial reviews
 
+[agy and Claude checked paired refunds independently in 0.10.0](Commercial.md#independent-reviews-for-0100). Keep the one-time purchase with group play included. Both would defer the paid archive and recurring plan. The additional friend effect is an optional stress test in [Revenue](../Tools/Revenue.html). No sales or player outcomes have been observed.
+
 [agy and Claude separately checked the cost of failed joins in 0.9.9](Commercial.md#independent-reviews-for-099). Both suggest leading with the solo journey. Measure the percentage of pairs who connect on the first try separately from eventual success after retries. At the sample $12.99 price, the example needs 481 more gross orders per 10,000 to offset the loss. Keep membership billing disabled and the archive pack on hold.
 
 [The two independent 0.9.8 reviews](Commercial.md#independent-reviews-for-098) recommend testing demand for the base game and holding paid extras. Unavoidable notice costs and lost sales can reverse the apparent savings from ending prepaid access early. Keep billing disabled.
@@ -503,6 +518,7 @@ The shared concern was repetition. Both builds contain eight guided Ōtemachi tr
 | Shared ticket | Compare the starting station and directions on both screens. Change both appearances and confirm they persist across the gates. Join at the origin by choice, let one passenger miss a train and recover, then finish separately. Reopen each account to verify its own stamps. |
 | Companion | Pair in each direction. Decline, let a request expire, mute, block, disable text, stop sharing, then change hosts. Confirm each marker vanishes for both. Check the warning before moving during an active ticket. |
 | Shared train | Board, sit, open and fold the pocket guide while the other passenger watches, then wave and stand. Challenge one seat, join a moving train and meet again from another line. Compare doors at both ends of a long leg, both directions of a loop, and different Ōtemachi entrances. |
+| Akasaka-mitsuke | [Wave across the lower island](Companions.md#waving-at-akasaka-mitsuke) from both sides. Repeat on approach and departure. Watch through the panes and check that a departing rider never appears on the next train. |
 | Ōchanomizu | [Watch a friend board across the island](Companions.md#across-the-island-at-ōchanomizu). While they step across the sill, walk between JB and JC. Repeat facing the other direction, from both local and rapid services. Check departure, the bend, reappearance and blocked riders. |
 | Real networks | Follow the [silent relay check](Voice.md#verify-the-steam-route-with-sound-off) on both machines at join and after host transfer. Test cross-platform joins, latency, interrupted connection, sleep, host exit, ownership change, reconnect and safe return to offline play. |
 | Transfer of control | Select a guest through Manage, confirm the old host can stay, then force an exit during a moving ride. Verify new owner readiness, seats, exclusion history, mutes, invitation privacy and camera continuity. Repeat with a removed or blocked owner and a second loss. |

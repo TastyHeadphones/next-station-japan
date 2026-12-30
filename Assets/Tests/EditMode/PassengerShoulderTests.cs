@@ -91,14 +91,15 @@ namespace Shiosai.Tests
         {
             const int skin=0xca9066,cloth=0x384351;
             int jacket=new Cloth("Jacket",style,skin).Count;
-            int limb=new Cloth("Sleeve",style).Count+new Cloth("Shin",cloth,style).Count+
+            var sleeve=new Cloth("Sleeve",style);
+            int limb=sleeve.Count+new Cloth("Shin",cloth,style).Count+
                 new Cloth("Trousers",cloth,style).Count;
             int left=new Cloth("Arm",-1,skin,style,false).Count;
             foreach(bool gripping in new[]{false,true})
             {
                 var right=new Cloth("Arm",1,skin,style,gripping);
                 Assert.That(jacket+limb*2+left+right.Count,Is.LessThan(10000));
-                Assert.That(right.Front(9,0,-52)-right.Front(9,0,-67),Is.InRange(4f,10f),
+                Assert.That(sleeve.Front(9,0,-265-52)-sleeve.Front(9,0,-265-67),Is.InRange(4f,10f),
                     "A shallow fold of wool over the inside of the elbow");
             }
         }
@@ -141,19 +142,17 @@ namespace Shiosai.Tests
             for(int style=0;style<6;style++)
             {
                 var sleeve=new Cloth("Sleeve",style);
-                var forearm=new Cloth("Arm",1,0xca9066,style,false);
                 foreach(int side in new[]{-1,1})
                 {
                     float previous=sleeve.Reach(-.16f,side,Matrix4x4.identity);
-                    for(int mm=165;mm<=265;mm+=5)
+                    // Sample continuously across the former joint and down to the cuff.
+                    for(int mm=165;mm<=500;mm+=5)
                     {
                         float radius=sleeve.Reach(-mm*.001f,side,Matrix4x4.identity);
                         Assert.That(radius,Is.InRange(.044f,.061f));
                         Assert.That(Mathf.Abs(radius-previous),Is.LessThan(.0037f));
                         previous=radius;
                     }
-                    float wrist=forearm.Reach(0,side,Matrix4x4.identity);
-                    Assert.That(Mathf.Abs(wrist-previous),Is.LessThan(.006f));
                 }
             }
         }

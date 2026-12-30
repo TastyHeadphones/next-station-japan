@@ -91,10 +91,81 @@ const noSales=failedJoins({...networkRisk,orders:0});
 assert.equal(noSales.extraReturns,0);
 assert.equal(noSales.extraSupport,0);
 assert.equal(noSales.offers[0].breakEven,30447);
-for(const field of ['onlineShare','joinFailure','joinReturns','joinSupport'])
+for(const field of ['onlineShare','joinFailure','joinReturns','joinSupport','pairedFailures','friendReturns'])
     for(const bad of ['10',NaN,-1,field==='joinSupport'?1001:101])
         assert.throws(()=>failedJoins({...p,[field]:bad}),/failed join/);
 console.log('Passed first-join cost, incremental refunds, pricing and break-even thresholds.');
+// One-sided pairs share no order with another pair. Up to 92 of the 138
+// directly returned orders could have a returned friend, or none at all.
+const withFriends={...networkRisk,pairedFailures:50,friendReturns:40};
+const pairs=failedJoins(withFriends);
+assert.equal(pairs.exposedFriends,250);
+assert.equal(pairs.friendKept,230);
+assert.equal(pairs.directReturns,138);
+assert.equal(pairs.extraFriendReturns,92);
+assert.equal(pairs.bothMin,0);
+assert.equal(pairs.bothMax,92);
+assert.equal(pairs.extraReturns,230);
+assert.equal(pairs.totalReturns,1030);
+close(pairs.totalReturnPercent,10.3);
+assert.equal(pairs.ordinarySupportSaved,92);
+assert.equal(pairs.extraSupport,affected.extraSupport);
+for(const [price,friendEffect,margin,target,restore] of [[9.99,-365.6835136,3.4154142576,30773,707],
+    [12.99,-486.5494336,4.5938569776,22879,592],[14.99,-567.1267136,5.3794854576,19538,543]]){
+    const row=pairs.offers.find(v=>v.price===price);
+    const directOnly=affected.offers.find(v=>v.price===price);
+    close(row.friendChange,friendEffect);
+    close(row.friendChangePerOrder*p.orders,friendEffect);
+    close(row.directChange,directOnly.change);
+    close(row.directChange+row.friendChange,row.change);
+    close(row.baselineContribution+row.directChangePerOrder+row.friendChangePerOrder,row.contribution);
+    close(row.change,-row.lostReceipts+pairs.ordinarySupportSaved-pairs.extraSupport);
+    close(row.change,directOnly.change+friendEffect);
+    close(row.contribution,margin);
+    assert.equal(row.breakEven,target);
+    assert.equal(row.restoreOrders,restore);
+}
+assert.deepEqual(paidRows(withFriends,cohort),paidRows(p,cohort));
+assert.deepEqual(base(withFriends),base(p));
+assert.deepEqual(failedJoins({...withFriends,friendReturns:0}).offers,affected.offers);
+assert.deepEqual(failedJoins({...withFriends,pairedFailures:0}),affected);
+const friendOnly=failedJoins({...withFriends,joinReturns:0});
+assert.equal(friendOnly.extraFriendReturns,92);
+assert.equal(friendOnly.bothMax,0);
+// Mixed prices. New friends return 4.5 copies worth $40 at the retained
+// price mix, independent of the 9 direct returns and $40 in failed help.
+const mixedFriends=failedJoins({...uneven,pairedFailures:50,friendReturns:50});
+close(mixedFriends.totalReturns,23.5);
+close(mixedFriends.offers.at(-1).extraRefund,120);
+close(mixedFriends.offers.at(-1).friendChange,-35.5);
+// The direct pool may consume more than half of online orders. Never
+// expose a failed order as a second friend, even if both controls say 100%.
+const joined={...allAffected,pairedFailures:100,friendReturns:100};
+const bound=failedJoins({...joined,joinFailure:80,returns:0,refundValue:0});
+assert.equal(bound.requestedFriends,80);
+assert.equal(bound.exposedFriends,20);
+assert.equal(bound.friendsCapped,1);
+assert.equal(bound.bothMin,20);
+assert.equal(bound.bothMax,20);
+assert.equal(bound.totalReturns,100);
+assert.equal(failedJoins(joined).exposedFriends,0);
+const maxPairs=failedJoins({...joined,joinFailure:50,joinSupport:0});
+assert.equal(maxPairs.exposedFriends,50);
+assert.equal(maxPairs.friendsCapped,0);
+assert.equal(maxPairs.bothMin,40);
+assert.equal(maxPairs.bothMax,45);
+assert.equal(maxPairs.offers[0].breakEven,null);
+for(const joinFailure of [0,20,50,57.7,80,100])for(const returns of [0,8,100])
+    for(const friendReturns of [0,40,100])for(const pairedFailures of [0,50,100]){
+        const r=failedJoins({...networkRisk,joinFailure,returns,friendReturns,pairedFailures});
+        assert.ok(r.exposedFriends<=Math.min(r.affected,r.successful)+1e-8);
+        assert.ok(r.bothMin>=0 && r.bothMin<=r.bothMax && r.bothMax<=r.exposedFriends+1e-8);
+        assert.ok(r.totalReturns<=p.orders && r.remainingOwners>=0);
+        close(r.extraReturns,r.directReturns+r.extraFriendReturns);
+        close(r.remainingOwners+r.totalReturns,p.orders);
+        close(r.extraSupport,r.affected*networkRisk.joinSupport);
+    }
+console.log('Passed paired refunds, dual failures, exposure caps and overlapping-return bounds.');
 const study=paidStudy(p,cohort);
 const [first,second]=study.arms;
 assert.equal(paidStudy(p).decision,'empty');
@@ -674,6 +745,12 @@ console.log('Passed fixed notice overlap, one-time exit costs, peak cash and los
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+const friendExport=csvRows(withFriends);
+for(const key of ['exposedFriends','friendKept','directReturns','extraFriendReturns','bothMin','bothMax'])
+    assert.equal(metric(friendExport,'Failed joins scenario',key),pairs[key]);
+close(metric(friendExport,'Failed joins at $12.99','friendChange'),-486.5494336);
+close(metric(friendExport,'Failed joins at $12.99','directChange'),-2229.8241504);
+assert.equal(metric(csvRows(joined),'Failed joins scenario','friendsCapped'),1);
 const failedExport=csvRows(networkRisk);
 assert.equal(metric(failedExport,'Failed joins scenario','extraReturns'),138);
 assert.equal(metric(failedExport,'Base year 1','reversedOrders'),800);

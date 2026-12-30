@@ -147,7 +147,7 @@ namespace Shiosai.NetworkLab
             // wait for the next train without modifying the shared rail clock.
             if(host)
             {
-                yield return Until(()=>Trip.Boarding && Trip.Time<21,"Akasaka M arrival",135);
+                yield return Until(()=>Trip.Boarding && Trip.Time<12,"Akasaka M arrival",135);
                 Check(Trip.Use()==Action.Board,"Akasaka host boards M");
                 Mark("akasaka.service",Trip.RunStart.ToString("F3",Invariant));
             }
@@ -160,6 +160,90 @@ namespace Shiosai.NetworkLab
                 Check(Trip.Boarding && Trip.Use()==Action.Board,"Akasaka guest boards M");
             }
             yield return AkasakaPair(id,"aboard",aboard,new("M",-1,5.17f,-4.8f,-3,true));
+            if(!host)
+            {
+                Check(game.UseTokyoAction()==Action.Leave,"Akasaka guest steps back");
+                yield return Until(()=>!game.CrossingDoor,"clear M doorway");
+                yield return AkasakaLeg(-2.68f,-4.8f,-3);
+                yield return AkasakaLeg(-2.68f,-4.8f,3);
+            }
+            Trip.Yaw=host?-90:90;
+            Trip.Pitch=4;
+            Mark(role+".akasaka.ready");
+            yield return Await(other+".akasaka.ready");
+            yield return AkasakaDeparture(id,double.Parse(Value("akasaka.service"),Invariant));
+        }
+
+        // The guest waves from the Ginza edge of B2. Measure the actual
+        // Marunouchi train in each scene, relative to the same station sign.
+        IEnumerator AkasakaDeparture(int id,double arrival)
+        {
+            bool host=role=="host";
+            var line=game.Network1980.Line("M");
+            int stop=line.Index(AkasakaWalk.Station);
+            var peer=((IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game))[id];
+            T Read<T>(string name)=>(T)peer.GetType().GetField(name).GetValue(peer);
+            var model=Read<Commuter>("Model");
+            var city=typeof(Journey).GetField("city",PrivateField).GetValue(game);
+            var station=SceneBody(city,"akasaka");
+            var island=city.GetType().GetField("akasaka",PrivateField).GetValue(city);
+            var units=(System.Array)island.GetType().GetField("units",PrivateField).GetValue(island);
+            var inbound=new TokyoTrip(line,stop+1,-1);
+            foreach(string phase in new[]{"wave","moving","next"})
+            {
+                bool next=phase=="next";
+                double moment=next?line.Timetable.Interval-17:phase=="wave"?24:36;
+                if(!next)
+                {
+                    yield return Until(()=>game.RailTime>=arrival+moment-.85,"Akasaka greeting",30);
+                    typeof(Journey).GetField("waveUntil",PrivateField).SetValue(game,Time.time+2.5f);
+                }
+                yield return Until(()=>game.RailTime>=arrival+moment,"Akasaka "+phase,85);
+                string observed=null;
+                bool Observe()
+                {
+                    var p=Read<Pose>("Pose");
+                    var n=game.Network1980;
+                    double time=game.RailTime-arrival;
+                    if(!game.Online || game.PeerCount!=1 || !Trip.Shared || NetworkVoice() || !game.Silent ||
+                       Trip.Riding!=host || p.riding==host || p.id!=id || p.direction!=-1 || p.seat!=-1 ||
+                       !RideSession.Newer(p.sequence,akasakaSequence) || Read<Commuter>("Model")!=model ||
+                       Time.unscaledTime-Read<float>("SeenAt")>1 || !TokyoPresence.Valid(n,p,game.RailTime) ||
+                       !TokyoPresence.Akasaka(n,p) || TokyoPresence.Line(n,p)?.Code!=(host?"G":"M") ||
+                       System.Math.Abs((host?Trip.RunStart:p.arrival)-arrival)>.01 ||
+                       TokyoPresence.Nearby(n,TokyoPresence.Describe(Trip),p,game.RailTime)!=(phase=="wave") ||
+                       time>moment+1.4)return false;
+                    var unit=units.GetValue(3);
+                    var train=host?SceneBody(city,"train"):unit==null?null:(Transform)unit.GetType().GetField("Body").GetValue(unit);
+                    bool active=model.Body.gameObject.activeInHierarchy;
+                    if(!train || !train.gameObject.activeInHierarchy)return false;
+                    float z=station.InverseTransformPoint(train.position).z;
+                    if(next)
+                    {
+                        if(active || Read<bool>("Visible") || !float.IsPositiveInfinity(game.World(p).x) ||
+                           !host && Mathf.Abs(z-inbound.Path((float)(line.Timetable.Interval-time)))>.04f)return false;
+                        observed=string.Format(Invariant,"hidden {0} {1:F3} {2:F3}",p.sequence,time,host?0:z);
+                        return true;
+                    }
+                    if(!active || !Read<bool>("Visible") || !p.wave || !station.gameObject.activeInHierarchy ||
+                        (float)typeof(Commuter).GetField("waving",PrivateField).GetValue(model)<.8f)return false;
+                    var pose=host?new Vector3(-2.68f,-4.8f,3):new Vector3(-.28f,0,3);
+                    var target=(host?station:train).TransformPoint(pose);
+                    if(Vector3.Distance(p.feet,pose)>.01f || Vector3.Distance(target,model.Body.position)>.015f ||
+                        Vector3.Distance(target,game.World(p))>.015f)return false;
+                    var eye=game.View.WorldToViewportPoint(model.Body.position+Vector3.up*1.4f);
+                    if(eye.z<=0 || Mathf.Abs(eye.x-.5f)>.42f || Mathf.Abs(eye.y-.5f)>.17f)return false;
+                    platformPassenger=model;
+                    observed=string.Format(Invariant,"wave {0} {1:F3} {2:F3} {3:F3} {4:F3} {5:F3}",
+                        p.sequence,time,z,model.Body.position.z,eye.x,eye.y);
+                    return true;
+                }
+                yield return Until(Observe,"Akasaka "+role+" "+phase+" model and service",5);
+                akasakaSequence=Read<Pose>("Pose").sequence;
+                if(akasakaViews && !next)CaptureView("M-"+phase);
+                Mark(role+".akasaka."+phase,observed);
+                yield return Await((host?"guest":"host")+".akasaka."+phase);
+            }
         }
     }
 }

@@ -4,6 +4,19 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Waving at Akasaka-mitsuke
+
+Meet on the [lower island at 赤坂見附](Akasaka.md) in the full build. One passenger boards the red Marunouchi train on track 4. The other walks across to the gold Ginza side on track 3. Face each other and wave. When the doors close, follow the other passenger through the glass.
+
+| From the carriage | From the island |
+| --- | --- |
+| ![Red jacket waving from across the island](Sleeves/M-wave-host.jpg) | ![Blue jacket waving from the open train door](Sleeves/M-wave-guest.jpg) |
+| ![Look through the right door pane for the red jacket](Sleeves/M-moving-host.jpg) | ![Blue jacket behind the closed door on the right](Sleeves/M-moving-guest.jpg) |
+
+In the [0.10.0 rehearsal](../Assets/Tests/NetworkLab/AkasakaJourney.cs) both players crossed the upper island, used the stairs and boarded the same train downstairs. The guest stepped back out to wave. At 36 seconds after arrival, the host measured 2.681 m of travel and the guest measured 2.691 m. Their samples were seven milliseconds apart. A commuter is standing at the door in the carriage view. Look just to his right. Neither player saw the other reappear on the next service.
+
+The [through-stop test](../Assets/Tests/EditMode/GroupArrivalTests.cs) now compares each direction on approach, at arrival and after departure. The rendering uses the same timetable position for the train and the person on board. Read the local report in `Builds/ShoulderTest/Verification/Akasaka.json`. These are two instances on one Mac with simulated passengers. Live invitations and real network conditions still need separate machines.
+
 ## Across the island at Ōchanomizu
 
 Use a shared session and go to **御茶ノ水 Ōchanomizu** together. Wait on the same island, with one player on the Chūō–Sōbu Local side and the other on the Chūō Rapid side. Face each other, then have one board. The observer can change sides on foot while the passenger crosses the doorway. Follow the train as it leaves, then repeat with the other player boarding.

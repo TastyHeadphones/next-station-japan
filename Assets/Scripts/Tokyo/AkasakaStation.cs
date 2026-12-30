@@ -272,6 +272,9 @@ namespace Shiosai
             track[index]=bed.Bake("軌道 "+(index+1),Body);
         }
 
+        internal static bool TrainVisible(TokyoLine line,float offset)=>
+            Mathf.Abs(offset)<Half+line.Cars*line.CarLength/2+1;
+
         internal void Place(TokyoTrip t,float stationZ,int sign,bool here,float hour,int limit)
         {
             foreach(var clock in clocks)clock.Set(hour);
@@ -294,7 +297,7 @@ namespace Shiosai
                 else if(t.Shared)phase=line.Timetable.Phase(line.Index(AkasakaWalk.Station),face,t.SyncSeconds);
                 else phase=Mathf.Repeat(-t.Remaining+(line==t.Line?0:line==ginza?2:-2)+(face!=sign?12:0),114);
                 float distance=Offset(line,face,phase,t.Shared);
-                bool near=Mathf.Abs(distance)<Half+line.Cars*line.CarLength/2+1;
+                bool near=TrainVisible(line,distance);
                 if(near)
                 {
                     units[i]??=new ShowaTrain(Body,stock,glass,line);
@@ -357,9 +360,10 @@ namespace Shiosai
         static int Colour(int i)=>(i%5) switch {0=>0x6c392e,1=>0x837665,2=>0x394f4a,3=>0x344161,_=>0x28292e};
         internal static float Offset(TokyoLine line,int direction,float phase,bool shared)
         {
+            if(shared)return TokyoTrip.SharedOffset(line,line.Index(AkasakaWalk.Station),direction,phase,out _);
             if(phase<=31)return 0;
             float t=phase-31;
-            float wait=shared?(float)line.Timetable.Interval-31:83;
+            const float wait=83;
             float part=Mathf.Min(t,wait-t);
             return direction*(t<wait*.5f?1:-1)*(.475f*part*part);
         }

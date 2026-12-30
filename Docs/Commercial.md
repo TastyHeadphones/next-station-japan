@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.9.9 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.0 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.9.9 packages in `Builds/IslandWatchDemo/Packages/` and `Builds/IslandWatchTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.0 packages in `Builds/ShoulderDemo/Packages/` and `Builds/ShoulderTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.0
+
+**Keep group rides included in the one-time purchase. Test the solo journey first.** agy and Claude separately read the same [paired-refund scenario](PriceDecision.md#when-the-friend-who-got-in-also-returns-the-game). The development Mac holds their brief, assumptions and separate responses in `Builds/ShoulderTest/Reviews/`. Both checks use hypothetical inputs. Neither assessed actual customer demand.
+
+At $12.99, 10,000 gross orders and the assumed failure rates, both reviewers reproduced **1,030 returned copies** and **$2,716.37 less contribution**. Recovering that difference takes 592 extra orders. Covering the whole budget at the lower margin takes **22,879 gross orders**, up from 21,602. There is no evidence yet that either volume is achievable.
+
+* **agy** pointed out that the upper limit on pairs returning both copies falls from 92 to 69 if the paired buyers have exactly the same return rates as everyone who failed. The total number of copies returned stays the same. Test separate connections before spending money promoting multiplayer.
+* **Claude** recommended testing friends on different networks and platforms using closed access. Count every first attempt, even if the players give up. If more than about 5% still fail after a round of fixes, Claude would stop promoting online play and lead with solo travel. Treat 5% as a proposal. A free test can measure access and completed rides. It cannot measure paid refunds.
+* Both would defer the $4.99 archive pack and leave subscriptions off. The assumed pack earns about $1,123 against $1,800 in costs. The recurring plan needs thousands of starts and upfront cash. Compare equal operating periods before attributing different funding needs to retention.
 
 ### Independent reviews for 0.9.9
 

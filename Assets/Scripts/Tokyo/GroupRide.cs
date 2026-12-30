@@ -145,6 +145,27 @@ namespace Shiosai
             return !a.riding && !b.riding || SameTrain(a,b);
         }
 
+        // A train entering the station still reports the preceding stop.
+        // Match the scheduled arrival at this platform, including the last
+        // packet before the stop changes. The previous run may still be live.
+        static bool DisplayedRun(TokyoLine line,int station,Pose peer,double now,out float offset)
+        {
+            offset=0;
+            if(!Valid(line.Network,peer,now))return false;
+            var clock=line.Timetable;
+            int sign=peer.direction;
+            double arrival=clock.Arrival(station,sign,now);
+            offset=TokyoTrip.SharedOffset(line,station,sign,(float)(now-arrival),out bool inbound);
+            if(inbound)arrival+=clock.Interval;
+            double stamp=peer.arrival;
+            if(peer.stop!=station)
+            {
+                if(line.Neighbour(peer.stop,sign)!=station)return false;
+                stamp+=clock.Duration(peer.stop,sign);
+            }
+            return Math.Abs(stamp-arrival)<=.05;
+        }
+
         // Ōchanomizu has four tracks in one scene. Walking across the
         // island changes the viewer's railway axis, not a friend's platform
         // or departure. This transform is for rendering only, never voice.
@@ -159,20 +180,12 @@ namespace Shiosai
                 yaw+=Mathf.DeltaAngle(0,rotation.eulerAngles.y);
                 return true;
             }
-            double now=viewer.SyncSeconds;
-            if(!Valid(line.Network,peer,now))return false;
             bool main=line==viewer.Line && peer.direction==viewer.Direction;
             // The viewer's own service is handled by the normal carriage
             // projection. Never place a second service inside that train.
             if(main && viewer.Riding)return false;
-            var clock=line.Timetable;
             int sign=peer.direction;
-            double arrival=clock.Arrival(station,sign,now);
-            float offset=TokyoTrip.SharedOffset(line,station,sign,(float)(now-arrival),out bool inbound);
-            if(inbound)arrival+=clock.Interval;
-            double stamp=peer.arrival;
-            if(peer.stop!=station)stamp+=clock.Duration(peer.stop,sign);
-            if(Math.Abs(stamp-arrival)>.05)return false;
+            if(!DisplayedRun(line,station,peer,viewer.SyncSeconds,out float offset))return false;
             if(main)offset=viewer.TrainZ;
             var centre=origin+rotation*KandaRail.Site(line.Code,sign,offset);
             if(!main && !KandaScene.TrafficVisible(line.Code,offset,centre))return false;
@@ -185,6 +198,22 @@ namespace Shiosai
                 yaw+=Mathf.DeltaAngle(0,car.eulerAngles.y);
             }
             return true;
+        }
+
+        static bool ProjectAkasaka(TokyoTrip viewer,TokyoLine line,int station,Pose peer,ref Vector3 position)
+        {
+            if(peer.riding)
+            {
+                // When riding, the viewer's own train occupies this track.
+                // Same-carriage companions take the normal in-car path.
+                if(!viewer.Shared || viewer.Riding && viewer.Line==line && viewer.Direction==peer.direction ||
+                    !DisplayedRun(line,station,peer,viewer.SyncSeconds,out float offset) ||
+                    !AkasakaStation.TrainVisible(line,offset))return false;
+                position+=AkasakaWalk.Origin(line.Code,peer.direction)+Vector3.forward*offset;
+            }
+            float z=viewer.Akasaka!=null?viewer.FromZ:viewer.ToZ;
+            position+=Vector3.forward*z-AkasakaWalk.Origin(viewer.Line.Code,viewer.Direction);
+            return Mathf.Abs(position.z-viewer.Feet.z)<135;
         }
 
         public static bool TryProject(TokyoTrip viewer,Pose peer,out Vector3 position,out float yaw)
@@ -215,21 +244,18 @@ namespace Shiosai
                         return ProjectRiver(viewer,other,station,peer,ref position,ref yaw);
                 }
             }
-            if(viewer.Akasaka!=null && Akasaka(n,peer))
+            if((viewer.Akasaka!=null || viewer.Shared && viewer.Riding && AkasakaWalk.Available(line,viewer.Next)) &&
+                !(local.riding && peer.riding && SameTrain(local,peer)))
             {
-                // Rebase both rail axes relative to the moving viewer. A rider
-                // on a different service is visible only on that exact run.
-                if(peer.riding)
+                var other=Line(n,peer);
+                if(other!=null && (other.Code is "G" or "M") && peer.stop<other.Count)
                 {
-                    var other=Line(n,peer);
-                    if(SameTrain(local,peer) && local.riding)return true;
-                    double arrival=other.Timetable.Arrival(peer.stop,peer.direction,viewer.SyncSeconds);
-                    if(!viewer.Shared || Math.Abs(peer.arrival-arrival)>.05)return false;
-                    position+=AkasakaWalk.Origin(other.Code,peer.direction);
-                    position.z+=AkasakaStation.Offset(other,peer.direction,viewer.Akasaka.TimeFor(other.Code,peer.direction),true);
+                    int station=peer.stop;
+                    if(peer.riding && !AkasakaWalk.Available(other,other.Stops[station]))
+                        station=other.Neighbour(station,peer.direction);
+                    if(station>=0 && station<other.Count && AkasakaWalk.Available(other,other.Stops[station]))
+                        return ProjectAkasaka(viewer,other,station,peer,ref position);
                 }
-                position=viewer.Akasaka.Track(position)+Vector3.forward*viewer.FromZ;
-                return Mathf.Abs(position.z-viewer.Feet.z)<135;
             }
             if(viewer.Shared && local.route==peer.route && (local.riding || peer.riding) &&
                 (viewer.Hub!=null || viewer.Riding && viewer.Next.Name=="大手町") &&
@@ -263,6 +289,34 @@ namespace Shiosai
                         position.z+=viewer.OtemachiZ;
                         yaw-=deck.Yaw;
                     }
+                    return true;
+                }
+            }
+            // Single-track view on ordinary platforms. The adjacent service
+            // must never inherit a rider from the outgoing train when the
+            // timetable switches the displayed consist to the next arrival.
+            if(viewer.Shared && local.route==peer.route && local.direction==peer.direction &&
+                local.riding!=peer.riding && peer.stop<line.Count)
+            {
+                if(peer.riding && TokyoTrip.Through(line,viewer.Index))
+                {
+                    if(!DisplayedRun(line,viewer.Index,peer,viewer.SyncSeconds,out float offset) ||
+                        Mathf.Abs(offset)>viewer.Half+line.Cars*line.CarLength*.5f)return false;
+                    position.z+=offset;
+                    return true;
+                }
+                if(!peer.riding && peer.stop==viewer.Index && TokyoTrip.Through(line,viewer.Index) &&
+                    Mathf.Abs(viewer.FromZ)>viewer.Half+line.Cars*line.CarLength*.5f)return false;
+                if(!peer.riding && peer.stop==viewer.Target && TokyoTrip.Through(line,peer.stop))
+                {
+                    if(Mathf.Abs(viewer.ToZ)>viewer.LengthAt(viewer.Next)+line.Cars*line.CarLength*.5f)return false;
+                    if(Central(n,peer))position=CentralWalk.RiderFrame(line,peer.direction,position);
+                    if(West(n,peer))
+                    {
+                        position=ShinjukuWalk.RiderFrame(line,peer.direction,position);
+                        yaw-=line.Code=="M"?-90:90;
+                    }
+                    position.z+=viewer.ToZ;
                     return true;
                 }
             }

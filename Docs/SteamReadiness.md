@@ -4,7 +4,7 @@ Open [SteamReadiness.html](../Tools/SteamReadiness.html) directly in a desktop b
 
 ## Start a review
 
-1. Choose **Steam Playtest** or **Base game · private branch**. Enter the assigned numeric App ID and Steam build ID. Select Windows only or Windows and Apple silicon. Start a new scorecard whenever the app, build or tested platforms change. A Playtest file cannot authorize the base game.
+1. Choose **Steam Playtest** or **Base game · private branch**. Enter the assigned numeric App ID and Steam build ID. Select Windows only or Windows and Apple silicon. Start a new scorecard whenever this app, its build or the tested platforms change. A Playtest file cannot authorize the base game. If only the associated demo changes, [retest both demo checks](#match-the-demo-to-the-paid-build-in-0100) on the existing base game scorecard.
 2. Select **Record**. Choose **Pass**, **Fail** or **Blocked**. Use **Blocked** if a prerequisite prevents testing. Leave untouched checks unreviewed. Give each observation a date and an evidence reference such as `QA-17`. Use 2–8 letters followed by a hyphen and a positive number of up to six digits.
 3. Keep the corresponding report, build manifest, platform details, expected and observed behavior, measurements and responsible reviewer in an approved private location. Record only the reference and anonymous test slots here. Keep names, Steam identities, addresses, raw saves, voice, chat, credentials and keys out of the scorecard. Use consenting testers and expendable saves.
 4. Select **Retest** after a change. A pass requires all conditions in that row and a fresh reference. Retests append to history. The latest result counts. A later issue reopens **Critical incidents**. Resolve every recorded failure or blocker and review incidents again before advancing. Record one complete cohort per measurement, including unsuccessful attempts, instead of adding favorable subsets.
@@ -27,7 +27,7 @@ The page checks the slot pattern and platform coverage for each pass. It cannot 
 
 ## Recheck multiplayer evidence in 0.9.6
 
-Four checks now require more evidence. A complete 0.9.5 scorecard for the **same Steam build** reopens at 15/19 for Playtest or 22/26 for the base game. **History** and the printed report keep the earlier observations. Repeat the four checks with fresh references. For a different Steam build, start a new scorecard. If a required outcome could not be observed, record **Blocked**.
+In 0.9.6, four revised checks meant that a complete 0.9.5 scorecard for the **same Steam build** reopened at 15/19 for Playtest or 22/26 for the base game. In 0.10.0 the two demo checks also reopen, leaving that base game scorecard at 20/26. **History** and the printed report keep the earlier observations. Repeat the outstanding checks with fresh references. For a different Steam build, start a new scorecard. If a required outcome could not be observed, record **Blocked**.
 
 - **Invites & visibility** now requires three independent accounts and machines. A hosts B. C hosts a separate group and invites B. Follow the [switching procedure](Voice.md#switching-groups-in-084). A question mark before accepting does not establish that the vacancy check failed. Separately [block an identified inviter](Voice.md#late-invitation-details-in-085). The offer must close when the game sees the block and stay closed after unblocking. Check a fresh invitation.
 - **Relay & interruption** requires [relay with POP](Voice.md#verify-the-steam-route-with-sound-off) at both ends, with each account hosting in turn. Confirm movement and fresh companion consent after reconnect. Test a short network interruption, sleep and a longer outage separately. Confirm the passenger can continue the ticket solo after timeout without a late join. Leave ambiguous route evidence open.
@@ -57,9 +57,17 @@ Follow the [separate voice procedure](Voice.md#check-nearby-voice-separately) on
 
 The Tokyo height cutoff is **3 m or more**. As a control, two walkers on the same long open transfer stairway at Tokyo Station or Shinjuku can still talk across that height difference while less than 12 m apart. At **12 m or more**, speech stops. Record outcomes without recording speech.
 
+## Match the demo to the paid build in 0.10.0
+
+When passing **Demo boundary** or **Demo stamp copy**, read the associated demo’s own **App ID** and **build ID** from Steamworks. Enter both on each pass. Check that every target actually installed that build. The base game App ID and the sample App ID 480 are invalid here. Use **Blocked** if the demo is unavailable. Playtest has no demo fields.
+
+Both passes must refer to the same demo. Recording a pass for a different demo reopens the other passed check. Switching back still requires fresh evidence. Cancelling the entry leaves the record unchanged. A change cannot clear a failure or blocker. The heading and restore preview show the most recently passed demo’s IDs. History and print retain the earlier IDs. A complete pre-0.10.0 base game file without demo IDs reopens at **24/26** if its other checks meet current criteria.
+
+Before release, compare both builds with the intended Steam branches. The offline page cannot detect a new upload. If the demo has changed and testing must wait, record **Blocked** to withdraw the prior sign-off immediately. After testing, resolve any blocker and repeat **Critical incidents**.
+
 ## Demo stamp copy
 
-This **base game** check is separate from **Demo boundary**. An earlier scorecard with all 25 checks passed restores with this check outstanding. Keep both Steam build IDs and the change in stamp counts in the private report. Use the [associated demo](DemoDeployment.md) and the installed full game. A local QA run can rehearse the steps but cannot verify real Steam account isolation.
+This **base game** check is separate from **Demo boundary**. Keep both Steam build IDs and the change in stamp counts in the private report. Use the [associated demo](DemoDeployment.md) and the installed full game. A local QA run can rehearse the steps but cannot verify real Steam account isolation.
 
 Repeat all three confirmations on each selected platform. Use one real machine per platform, keep the same disposable OS login and restart the game between Steam accounts. Use two authorized Steam accounts with access to the full game. Earn a mix of overlapping and missing Tokyo and Shiosai marks. If reusing the accounts across machines, finish synchronization and earn a different missing mark on the second target.
 

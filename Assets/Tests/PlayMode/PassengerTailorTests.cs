@@ -68,6 +68,12 @@ namespace Shiosai.Tests
                 var head=Head(resident);
                 var renderer=head.GetComponent<MeshRenderer>();
                 void Distance(Commuter person,float metres)=>detail.Invoke(person,new object[]{metres*metres});
+                var optics=new MaterialPropertyBlock();
+                Vector4 Lens(MeshRenderer surface)
+                {
+                    surface.GetPropertyBlock(optics);
+                    return optics.GetVector("_Lenses");
+                }
                 Distance(other,9);
                 for(int style=0;style<6;style++)
                 foreach(bool local in new[]{false,true})
@@ -75,6 +81,16 @@ namespace Shiosai.Tests
                     string name=(local?"LocalHead":"Head")+" • "+style;
                     int frames=(local?style is 1 or 5:style is 0 or 3)?168:0;
                     outfit.Invoke(resident,new object[]{0x232824,style,local,false});
+                    var dims=Lens(renderer);
+                    if(frames==0)Assert.AreEqual(Vector4.zero,dims);
+                    else
+                    {
+                        bool round=local?style==5:style==3;
+                        Assert.That(dims.x,Is.InRange(.029f,.035f));
+                        Assert.AreEqual(round?.023f:.026f,dims.y,.00001f);
+                        Assert.AreEqual(round?.020f:.017f,dims.z,.00001f);
+                        Assert.AreEqual(round?2f:2f/.57f,dims.w,.00001f);
+                    }
                     var near=head.sharedMesh;
                     Assert.AreEqual(name,near.name);
                     const int outerLocks=52*6*3;
@@ -98,10 +114,12 @@ namespace Shiosai.Tests
                     // profile and texture must retain the shared cheaper mesh.
                     outfit.Invoke(other,new object[]{0x414247,style,local,false});
                     Assert.AreSame(far,Head(other).sharedMesh);
+                    Assert.AreEqual(dims,Lens(Head(other).GetComponent<MeshRenderer>()));
                     Distance(resident,6.5f);
                     Assert.AreSame(far,head.sharedMesh);
                     Distance(resident,6.49f);
                     Assert.AreSame(near,head.sharedMesh);
+                    Assert.AreEqual(dims,Lens(renderer));
                     Assert.AreSame(far,Head(other).sharedMesh);
                 }
             }
@@ -130,6 +148,64 @@ namespace Shiosai.Tests
             finally{Object.Destroy(root);}
         }
 
+        // The jacket sleeve ends 241 mm along the live forearm. Test
+        // the actual mesh extent and uploaded swing against a point
+        // attached to the wrist, including after late pose overrides.
+        static void CheckCuffs(Commuter rider,MaterialPropertyBlock block)
+        {
+            var coat=rider.Body.Find("Hips/Jacket");
+            for(int i=0;i<2;i++)
+            {
+                var sleeve=coat.GetChild(1+i);
+                var wrist=sleeve.GetChild(0);
+                var renderer=sleeve.GetComponent<MeshRenderer>();
+                renderer.GetPropertyBlock(block);
+                var q=block.GetVector("_Elbow");
+                Assert.AreEqual(1,q.magnitude,.0001f);
+                var turn=new Quaternion(q.x,q.y,q.z,q.w);
+                var extent=sleeve.GetComponent<MeshFilter>().sharedMesh.bounds.min.y;
+                Assert.AreEqual(-.506f,extent,.0001f);
+                var cuff=wrist.localPosition+turn*(Vector3.up*(extent-wrist.localPosition.y));
+                Assert.IsTrue(renderer.localBounds.Contains(cuff));
+                Assert.Less(Vector3.Distance(sleeve.TransformPoint(cuff),
+                    wrist.TransformPoint(.241f*Vector3.down)),.00025f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoatFollowsTheElbowsAcrossActivityAndOutfitChanges()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var person=new Commuter(null,0x433d37,0);
+            var block=new MaterialPropertyBlock();
+            try
+            {
+                var line=new TokyoNetwork(false).Line("C");
+                var paper=typeof(Commuter).GetMethod("ReadPaper",System.Reflection.BindingFlags.Instance|
+                    System.Reflection.BindingFlags.NonPublic);
+                for(int style=0;style<6;style++)
+                {
+                    person.Dress(0x433d37,style);
+                    for(int step=0;step<12;step++)
+                    {
+                        bool walking=step<4;
+                        person.PoseAt(Vector3.zero,0,step>=6,walking,step*.17,style,walking?1.3f:0,step%3==1);
+                        CheckCuffs(person,block);
+                    }
+                    person.ReadMap(line);
+                    person.PoseAt(Vector3.zero,0,false,false,4.4,style,0);
+                    CheckCuffs(person,block);
+                    person.ReadMap(null);
+                    paper.Invoke(person,new object[]{true});
+                    person.PoseAt(Vector3.zero,0,true,false,6.2,style,0);
+                    CheckCuffs(person,block);
+                    paper.Invoke(person,new object[]{false});
+                }
+            }
+            finally{Object.Destroy(person.Body.gameObject);}
+        }
+
         [UnityTest]
         public IEnumerator LocalFacesAndGripsFollowTheHoopWithoutChangingPlayerAvatars()
         {
@@ -145,6 +221,7 @@ namespace Shiosai.Tests
                 var head=person.Body.Find("Hips/Jacket/Head").GetComponent<MeshFilter>();
                 var hand=System.Array.Find(person.Body.GetComponentsInChildren<MeshFilter>(),m=>m.name=="RightHand");
                 var original=head.GetComponent<MeshRenderer>().sharedMaterial;
+                var block=new MaterialPropertyBlock();
                 Assert.AreEqual("Commuters",original.GetTexture("_Faces").name);
                 for(int style=0;style<6;style++)
                 {
@@ -164,6 +241,7 @@ namespace Shiosai.Tests
                         var feet=new Vector3(.45f*side,0,5-.133f*side);
                         pose.Invoke(person,new object[]{feet,side,ring,new Vector3(Mathf.Cos(roll),Mathf.Sin(roll),0),
                             step*.777,11+style});
+                        CheckCuffs(person,block);
                         Assert.Less(Vector3.Distance(person.RightGrip,ring),.001f,$"style {style}, side {side}, step {step}");
                         Assert.Greater(Vector3.Dot(hand.transform.forward*side,new Vector3(Mathf.Cos(roll),Mathf.Sin(roll),0)),.9999f);
                         Assert.AreEqual(feet,person.Body.position);

@@ -20,8 +20,13 @@ async function exercise(){
     const joinShows=text=>by('joinStress').innerText.includes(text);
     const joinInputs={onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};
     const applyJoins=()=>Object.entries(joinInputs).forEach(([field,value])=>input(field,value));
+    function applyFriends(){
+        input('pairedFailures',50);
+        input('friendReturns',40);
+    }
     ok(joinShows('Optional downside case'),'Inactive by default');
-    for(const [key,value] of [['onlineShare',101],['joinFailure',-1],['joinReturns',101],['joinSupport','']]){
+    for(const [key,value] of [['onlineShare',101],['joinFailure',-1],['joinReturns',101],['joinSupport',''],
+        ['pairedFailures',101],['friendReturns',-1]]){
         input(key,value);
         ok(by('csv').disabled && !by('problem').hidden && !by('joinStress'),'Reject invalid '+key);
         input(key,0);
@@ -45,18 +50,37 @@ async function exercise(){
     ok(['Failed joins scenario,extraReturns,138','Failed joins at $9.99,breakEven,30447',
         'Failed joins at $12.99,extraOrders,1037','Base year 1,reversedOrders,800',
         'joinFailure,20','joinSupport,3'].every(v=>failureCase.includes(v)),'Separate launch scenario records');
+    ok(!joinShows('Friend effect'),'Friend exposure stays off by default');
+    input('price',12.99);applyFriends();
+    ok(joinShows('250 friends') && joinShows('230 would') && joinShows('92 returns') &&
+        joinShows('0 to 92') && joinShows('800 to 1,030') && joinShows('10.30%') &&
+        joinShows('−$486.55') && joinShows('−$2,716.37') && joinShows('592 additional') &&
+        joinShows('−$0.2230') && joinShows('−$0.0487') && joinShows('$4.5939') &&
+        joinShows('22,879') && joinShows('$1,500.00'),'Distinct successful friends and conditional refunds');
+    by('csv').click();
+    const pairedCase=await blob.text();
+    ok(['pairedFailures,50','friendReturns,40','Failed joins scenario,extraFriendReturns,92',
+        'Failed joins scenario,bothMax,92','Failed joins at $12.99,friendChange,-486.549',
+        'Failed joins at $12.99,restoreOrders,592'].every(v=>pairedCase.includes(v)),'Friend risk export');
     tab('paid');
     by('csv').click();
     const isolated=await blob.text();
-    ok(!isolated.includes('Failed joins') && !isolated.includes('joinFailure') && shows('No paid evidence'),
+    ok(!isolated.includes('Failed joins') && !isolated.includes('joinFailure') &&
+        !isolated.includes('pairedFailures') && !isolated.includes('friendReturns') && shows('No paid evidence'),
         'No hypothetical failures in paid evidence');
     tab('base');
-    ok(joinShows('30,447'),'Join assumptions survive tab changes');
+    ok(joinShows('30,773') && joinShows('−$486.55'),'Join assumptions survive tab changes');
+    input('pairedFailures',100);input('friendReturns',100);input('joinFailure',80);
+    ok(joinShows('Exposure capped') && joinShows('only 500') && joinShows('500 friends') &&
+        joinShows('460 returns') && joinShows('800 to 1,812'),'Never reuse a successful friend');
     input('onlineShare',100);input('joinFailure',100);input('joinReturns',100);
     ok(joinShows('800 to 10,000') && joinShows('no positive margin') &&
-        joinShows('$30,000.00') && !joinShows('Infinity'),'No excess refunds or false targets');
+        joinShows('0 friends') && joinShows('$30,000.00') && !joinShows('Infinity'),'No excess refunds or false targets');
+    input('pairedFailures',0);input('friendReturns',0);
+    ok(!joinShows('Exposure capped') && !joinShows('Friend effect'),'Both partner controls can be switched off');
+    applyFriends();
     by('reset').click();
-    ok(Object.keys(joinInputs).every(key=>by(key).value==='0'),'Clear the optional scenario');
+    ok([...Object.keys(joinInputs),'pairedFailures','friendReturns'].every(key=>by(key).value==='0'),'Clear the optional scenario');
     input('orders',19000);
     ok(shows('$2,654'),'Default order and refund mix');
     by('linkRefunds').click();
@@ -314,7 +338,7 @@ async function exercise(){
         ok(amount.getClientRects().length===1,'Keep the negative sign with the closure amount');
     by('reset').click();
     tab('base');
-    applyJoins();
+    applyJoins();applyFriends();
     const joins=by('joinStress');
     joins.scrollIntoView({block:'start'});
     ok(joins.querySelector('.obligations span').getClientRects().length===1,'Keep the sign with the change');

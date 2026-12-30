@@ -93,6 +93,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     phases = SAMPLE_VIEWS if case == "sample" else COMPANION_VIEWS if companion else PLATFORM_PHASES
     if case == "river":
         phases = ("JB-open", "JB-inside", "JB-outside", "JC-open", "JC-inside", "JC-moving")
+    if case == "akasaka":
+        phases = ("M-wave", "M-moving")
     if gap:
         phases += ("signal", "absent", "resumed")
     if bench:
@@ -307,6 +309,35 @@ def verify_akasaka(steps):
                 previous[role] = seq
             except (KeyError, ValueError) as error:
                 raise RuntimeError(f"Invalid {key} observation: {value!r}") from error
+
+
+    for phase in ("wave", "moving", "next"):
+        for role in ("host", "guest"):
+            key = f"{role}.akasaka.{phase}"
+            try:
+                label, seq, instant, *rest = steps[key]["value"].split()
+                values = list(map(float, rest))
+                t = float(instant)
+                if not all(math.isfinite(v) for v in [t, *values]) or not previous[role] < int(seq) <= 0xffffffff:
+                    raise ValueError("non-finite observation or old pose")
+                previous[role] = int(seq)
+                if phase == "next":
+                    offset, = values
+                    if label != "hidden" or not 100 < t < 115 or not (offset == 0 if role == "host" else 40 < offset < 110):
+                        raise ValueError("passenger reappeared in replacement")
+                    continue
+                distance, avatar, u, v = values
+                moving = phase == "moving"
+                if label != "wave" or not (36 <= t <= 37.4 if moving else 24 <= t <= 25.4):
+                    raise ValueError("expected a wave at the scheduled time")
+                ramp = 17.5 / .68
+                offset = -8.75*((t-31)-ramp/math.pi*math.sin(math.pi*(t-31)/ramp)) if moving else 0
+                expected = 3 + (-offset if role == "host" else offset)
+                if abs(offset-distance) > .025 or abs(expected-avatar) > .025 or not (
+                        .33 <= v <= .67 and (.5 < u <= .92 if moving else .45 <= u <= .55)):
+                    raise ValueError("platform, rider or screen position mismatch")
+            except (AttributeError, KeyError, TypeError, ValueError) as error:
+                raise RuntimeError(f"Invalid {key} service observation") from error
 
 
 def verify_platform(steps, views=False):
@@ -986,8 +1017,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
         raise ValueError("Bench seating requires the standard companion trip")
     if complete and (case != "companion" or not views):
         raise ValueError("A complete trip needs the isolated companion trial")
-    if views and case not in ("platform", "river", "companion", "sample"):
-        raise ValueError("Rendered views require --case platform, river, companion or sample")
+    if views and case not in ("platform", "river", "akasaka", "companion", "sample"):
+        raise ValueError("Rendered views require --case platform, river, akasaka, companion or sample")
     if relay is not None and (case != "companion" or relay.host_port != port):
         raise ValueError("Impairment requires one companion guest and the selected lab host port")
     if gap and (relay is None or complete):
@@ -1060,6 +1091,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
         limit = 960 if sample and views else 375 if sample else 820 if complete else 225 if case == "companion" else 180
         if case == "river":
             limit = 415  # Wait for a natural service on each line and the following rapid.
+        if case == "akasaka":
+            limit = 290  # Include the next inbound M train on B2.
         while time.monotonic() - started < limit:
             for role, proc in processes.items():
                 # The two denied clients exit after reporting their own refusal.
@@ -1187,7 +1220,7 @@ def main():
     parser.add_argument("--exe", type=Path, required=True, help="Standalone lab player executable")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--captures", type=Path, metavar="NEW_DIR",
-                        help="Save silent frames for --case platform/river (camera) or companion/sample (including HUD)")
+                        help="Save silent frames for --case platform/river/akasaka (camera) or companion/sample (including HUD)")
     parser.add_argument("--port", type=int, default=27831, help="Use a distinct UDP port for each concurrent case")
     parser.add_argument("--complete", action="store_true", help="Verify the full two-train companion trial")
     interruption = parser.add_mutually_exclusive_group()
@@ -1217,8 +1250,8 @@ def main():
     if args.impaired and args.case != "companion":
         parser.error("--impaired requires --case companion")
     if args.captures:
-        if args.case not in ("platform", "river", "companion", "sample"):
-            parser.error("--captures requires --case platform, river, companion or sample")
+        if args.case not in ("platform", "river", "akasaka", "companion", "sample"):
+            parser.error("--captures requires --case platform, river, akasaka, companion or sample")
         if args.captures.exists() or args.captures.is_symlink():
             parser.error("--captures must name a new directory")
         if args.report and args.captures.resolve() in (args.report.resolve(), *args.report.resolve().parents):

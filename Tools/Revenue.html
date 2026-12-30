@@ -152,6 +152,10 @@ const groups={
         ["joinReturns","New returns among buyers who would have kept it (%)",0,0,100,.1],
         ["joinSupport","Extra help per failed join ($)",0,0,1000,.01]
     ]],
+    friends:["Friends who joined · optional",[
+        ["pairedFailures","Failed joins with a friend who got in (%)",0,0,100,.1],
+        ["friendReturns","New returns among friends who would have kept it (%)",0,0,100,.1]
+    ]],
     extra:["Permanent DLC",[
         ["packPrice","Pack list price ($)",4.99,.01,100,.01],
         ["attach","Buyers among owners (%)",5,0,100,.1],
@@ -234,15 +238,31 @@ function base(p){
 // Apply the failure risk to retained units and retained revenue independently
 // so an earlier full refund is never returned again, even under variable pricing.
 function failedJoins(p){
-    const {onlineShare=0,joinFailure=0,joinReturns=0,joinSupport=0}=p;
-    for(const [value,max] of [[onlineShare,100],[joinFailure,100],[joinReturns,100],[joinSupport,1000]])
+    const {onlineShare=0,joinFailure=0,joinReturns=0,joinSupport=0,pairedFailures=0,friendReturns=0}=p;
+    for(const [value,max] of [[onlineShare,100],[joinFailure,100],[joinReturns,100],[joinSupport,1000],
+        [pairedFailures,100],[friendReturns,100]])
         if(!Number.isFinite(value)||value<0||value>max)throw new RangeError('Invalid failed join assumption.');
     const onlineRate=onlineShare/100;
     const affectedRate=onlineRate*(joinFailure/100);
-    const addedRate=affectedRate*(joinReturns/100);
+    // One distinct successful friend per exposed failure. Two failures
+    // are already direct cases. A successful copy can never be reused.
+    const successRate=onlineRate*((100-joinFailure)/100);
+    const requestedRate=affectedRate*(pairedFailures/100);
+    const exposedRate=Math.min(requestedRate,successRate);
+    const directRate=affectedRate*(joinReturns/100);
+    const friendRate=exposedRate*(friendReturns/100);
+    const addedRate=Math.min(onlineRate,directRate+friendRate);
     const supportPerOrder=affectedRate*joinSupport;
     const game=base(p);
+    const directReturns=game.owners*affectedRate*(joinReturns/100);
+    const extraFriendReturns=game.owners*exposedRate*(friendReturns/100);
     const extraReturns=game.owners*addedRate;
+    // Every new friend return identifies a distinct failed counterpart.
+    // Bound its overlap with the directly refunded buyers among ALL
+    // failures. Neither bound adds an order or assumes independence.
+    const affected=p.orders*affectedRate;
+    const bothMax=Math.min(directReturns,extraFriendReturns);
+    const bothMin=Math.min(bothMax,Math.max(0,directReturns+extraFriendReturns-affected));
     const ordinarySupportSaved=extraReturns*p.support;
     const extraSupport=p.orders*supportPerOrder;
     const offers=[...new Set([9.99,12.99,p.price])].map(price=>{
@@ -251,18 +271,24 @@ function failedJoins(p){
         // assistance follows ALL affected orders, including eventual refunds.
         const scale=(a.per+p.support*(1-p.returns/100))*(1-addedRate)+supportPerOrder;
         const contribution=orderResult(a.contribution*(1-addedRate)-supportPerOrder,scale);
+        const directChangePerOrder=-(a.contribution*directRate+supportPerOrder)||0;
+        const friendChangePerOrder=-a.contribution*friendRate||0;
         const breakEven=wholeStarts(a.cost,scale,contribution);
         const extraOrders=breakEven===null||a.breakEven===null?null:breakEven-a.breakEven;
         const surplus=orderResult(p.orders*contribution-a.cost,p.orders*scale);
-        return {price,baselineContribution:a.contribution,contribution,
+        return {price,baselineContribution:a.contribution,contribution,directChangePerOrder,friendChangePerOrder,
+            directChange:directChangePerOrder*p.orders,friendChange:friendChangePerOrder*p.orders,
             extraRefund:(a.gross-a.refund)*addedRate,lostReceipts:a.receipts*addedRate,
             baselineBreakEven:a.breakEven,cashBreakEven:wholeStarts(p.cash,scale,contribution),
             breakEven,extraOrders,baselineSurplus:a.surplus,surplus,change:orderResult(surplus-a.surplus,p.orders*scale),
             restoreOrders:wholeStarts(p.orders*(a.contribution*addedRate+supportPerOrder),scale,contribution)};
     });
-    return {onlineOrders:p.orders*onlineRate,affected:p.orders*affectedRate,
-        affectedKept:game.owners*affectedRate,extraReturns,totalReturns:game.reversedOrders+extraReturns,
-        totalReturnPercent:p.returns+(100-p.returns)*addedRate,remainingOwners:game.owners-extraReturns,
+    return {onlineOrders:p.orders*onlineRate,affected,successful:p.orders*successRate,
+        requestedFriends:p.orders*requestedRate,exposedFriends:p.orders*exposedRate,
+        friendsCapped:Number(requestedRate-successRate>64*Number.EPSILON),
+        friendKept:game.owners*exposedRate,directReturns,extraFriendReturns,bothMin,bothMax,
+        affectedKept:game.owners*affectedRate,extraReturns,totalReturns:Math.min(p.orders,game.reversedOrders+extraReturns),
+        totalReturnPercent:Math.min(100,p.returns+(100-p.returns)*addedRate),remainingOwners:game.owners-extraReturns,
         ordinarySupportSaved,extraSupport,supportPerOrder,offers};
 }
 // Paid cohorts never inherit order, wishlist or conversion examples. Count
@@ -659,7 +685,7 @@ const money=(n,d=0)=>(n<0?'−':'')+'$'+format(Math.abs(n),d);
 const pc=n=>format(n,1)+'%';
 const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
 const amount=(n,d=0)=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n,d)+'</span>';
-const sections={base:['game','shared','costs','multiplayer','demand'],pack:['extra','shared','game'],club:['club','clubCost','closure','shared','game']};
+const sections={base:['game','shared','costs','multiplayer','friends','demand'],pack:['extra','shared','game'],club:['club','clubCost','closure','shared','game']};
 let p=defaults(),page=globalThis.location?.hash==='#paid'?'paid':globalThis.location?.hash==='#club'?'club':'base',paidInputs={};
 function paidControls(){
     const field=(id,label,min,step=1)=>'<label><span>'+label+'</span><input type="number" id="'+id+
@@ -689,6 +715,7 @@ function controls(){
         costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
         demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
         multiplayer:'Count paid copies, once each. Of buyers trying online, what share cannot join on their first try? Of those who would have kept the game, what share now returns it? Average additional support over all affected buyers, including those needing no help. Exclude costs and refunds already in the baseline. <a href="#joinStress">See impact</a>.',
+        friends:'Each needs their own paid copy. Match each failure with at most one friend who joined on the first try. Never reuse a friend. If both fail, count both above and neither here. Estimate extra returns because they could not ride together, even if the first buyer keeps their copy. <a href="#joinStress">See impact</a>.',
         extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
         club:'Leave owners blank to use the Base game estimate. Or enter an exact eligible owner count after refunds. Do not subtract refunds again. Starts are spread across year 1. Billing losses apply to club receipts after churn.',
         clubCost:'Include content, curation, rights, support and billing. The payout delay is an editable stress assumption. Zero means cash arrives at the end of the billing month.',
@@ -732,7 +759,7 @@ function joinPanel(a,active){
         '<a href="#onlineShare">Failed joins</a>. The base results assume no extra refunds or support.</p></div>';
     const risk=failedJoins(p),offers=risk.offers;
     const chosen=offers.find(v=>v.price===p.price);
-    const count=n=>format(n,Number.isInteger(n)?0:2);
+    const count=n=>format(n,Math.abs(n-Math.round(n))<1e-7?0:2);
     const threshold=n=>n===null?'None':format(n);
     const row=(label,fn)=>[label,...offers.map(fn)];
     const full=row('Full after',v=>threshold(v.breakEven));
@@ -741,31 +768,47 @@ function joinPanel(a,active){
         chosen.surplus<0 && a.surplus>=0?'The extra costs turn the baseline into a loss.':
         a.surplus<0?'The baseline already falls short of the full budget.':
         'This scenario still covers the budget. Demand and network reliability remain unproven.';
+    const paired=p.pairedFailures>0||p.friendReturns>0;
+    const cap=risk.friendsCapped?'<p class="receiptCheck">Exposure capped. '+
+        (p.orders?'The entered rate implies '+count(risk.requestedFriends)+' friends, but only '+count(risk.successful)+
+            ' other paid buyers joined. ':'')+'Each successful buyer can be counted only once. Check the pair mix.</p>':'';
+    const friends=paired&&p.orders?
+        ' Of '+count(risk.exposedFriends)+' friends who joined, '+count(risk.friendKept)+' would otherwise keep the game. '+
+        'They add '+count(risk.extraFriendReturns)+' returns.':'';
     const scope=p.orders?'At '+format(p.orders)+' gross orders, '+count(risk.onlineOrders)+' buyers try online. '+
         count(risk.affected)+' fail their first join. Of the '+count(risk.affectedKept)+' who would otherwise keep the game, '+
-        count(risk.extraReturns)+' more return it. Total returns go from '+count(a.reversedOrders)+' to '+
+        count(risk.directReturns)+' more return it.'+friends+' Total returns go from '+count(a.reversedOrders)+' to '+
         count(risk.totalReturns)+' ('+format(risk.totalReturnPercent,2)+'% of orders).':
         'No orders entered. The projected return rate of '+format(risk.totalReturnPercent,2)+'% and thresholds apply to future orders.';
-    return open+'<p>'+scope+'</p>'+
+    const overlap=count(risk.bothMin)===count(risk.bothMax)?count(risk.bothMax):count(risk.bothMin)+' to '+count(risk.bothMax);
+    const bounds=paired&&p.orders&&risk.exposedFriends>0?
+        '<p class="small">Among pairs with one failed join, '+overlap+
+        ' could return both copies because of the failure. These orders are already included. Only matched outcomes could establish how often this happens.</p>':'';
+    return open+'<p>'+scope+'</p>'+cap+
         '<p class="obligations">At '+money(p.price,2)+', the change is '+amount(chosen.change,2)+
-        ' after costs. '+guidance+'</p>'+
+        ' after costs. '+(paired?'This includes '+amount(chosen.friendChange,2)+' from friends who joined. ':'')+guidance+'</p>'+
+        bounds+
         '<h3>Break-even in gross orders</h3>'+
         '<div class="decision">'+table(row('List',v=>money(v.price,2)),[
             row('Margin before',v=>money(v.baselineContribution,4)),
+            ...(paired?[row('Failed join',v=>money(v.directChangePerOrder,4)),
+                row('Friend effect',v=>money(v.friendChangePerOrder,4))]:[]),
             row('Margin after',v=>money(v.contribution,4)),
             row('Cash after',v=>threshold(v.cashBreakEven)),
             row('Full before',v=>threshold(v.baselineBreakEven)),full,
             row('Extra orders',v=>v.extraOrders===null?'—':'+'+format(v.extraOrders)),
             row('Year result',v=>amount(v.surplus))
         ])+'</div>'+
-        '<p class="small">Margins are per gross order. Full includes owner time. None means the margin is zero or negative. Prices use the same volume and failure rates.</p>'+
+        '<p class="small">Margins '+(paired?'and changes ':'')+'are per gross order. Full includes owner time. None means the margin is zero or negative. Prices use the same volume and failure rates.</p>'+
         '<h3>Where the change comes from at '+money(p.price,2)+'</h3>'+
         '<p>Customers get '+money(chosen.extraRefund,2)+' in extra refunds. Studio receipts fall by '+money(chosen.lostReceipts,2)+
         '. Routine support falls by '+money(risk.ordinarySupportSaved,2)+'. Extra help costs '+money(risk.extraSupport,2)+
-        ' across all affected orders, including refunds.</p>'+
+        ' across failed joins, including refunds.'+(paired?' No second support charge is assumed.':'')+'</p>'+
         (chosen.restoreOrders>0?'<p class="small">It takes '+format(chosen.restoreOrders)+
             ' additional gross orders at the same failure rate just to recover the baseline result at this volume.</p>':'')+
-        '<p class="small">Test real pairs on separate networks before promoting multiplayer. This scenario changes no other totals or paid cohorts. '+
+        '<p class="small">Test real pairs on separate networks before promoting multiplayer. '+(paired?
+            'First joins can be observed in a free test. Refunds here are estimates assuming the same price mix and baseline return risk. ':'')+
+        'This scenario changes no other totals or paid cohorts. '+
         '<a href="#onlineShare">Adjust assumptions</a> · <a href="../Docs/PriceDecision.md#failed-joins">Check the calculation</a>.</p></div>';
 }
 function core(a){

@@ -148,11 +148,17 @@ namespace Shiosai
         internal float DoorsAt(float time) => DoorsAt(time,Dwell);
         internal float OffsetAt(float time,int direction)
         {
-            if(Shared && (Hub!=null || Kanda!=null))return SharedOffset(Line,Index,direction,time,out _);
+            // At a through stop, a passenger looking down the track sees the
+            // same braking and departure curve as a friend inside the car.
+            // Turnbacks have no preceding leg on this bearing.
+            if(Shared && Through(Line,Index))return SharedOffset(Line,Index,direction,time,out _);
             float t=Mathf.Max(0,time-Dwell);
             float part=Mathf.Min(t,Wait-t);
             return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
         }
+
+        internal static bool Through(TokyoLine line,int index)=>
+            line.Neighbour(index,1)>=0 && line.Neighbour(index,-1)>=0;
 
         // A boarded passenger still names the preceding stop during approach.
         // Train and avatar rendering use the same frame on either side of arrival.
