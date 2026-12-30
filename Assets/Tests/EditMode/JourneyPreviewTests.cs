@@ -40,6 +40,55 @@ namespace Shiosai.Tests
             Claims("journeyScope",tickets,free,full.Lines.Count);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FirstTripUsesTheUnstampedBookAndLeavesThePrivateSamplesAlone(bool demo)
+        {
+            var journal=new TravelJournal(new TokyoNetwork(demo));
+            journal.Merge("M,@O,@P");
+            var before=journal.Export();
+            var trip=Journey.FirstTripCard(journal,SampleTrip.Mode.Standard);
+            Assert.AreSame(journal.Tickets[0],trip);
+            Assert.AreEqual(1,trip.Ordinal);
+            Assert.AreEqual("日本橋",trip.First.Stops[trip.Origin].Name);
+            Assert.AreEqual("大手町",trip.First.Stops[trip.FirstHub].Name);
+            Assert.AreEqual("東京",trip.Second.Stops[trip.Destination].Name);
+            Assert.IsNull(Journey.FirstTripCard(journal,SampleTrip.Mode.Alone));
+            Assert.IsNull(Journey.FirstTripCard(journal,SampleTrip.Mode.Together));
+            Assert.AreEqual(before,journal.Export());
+            journal.Merge("@T"+journal.Tickets[1].Id);
+            Assert.IsNull(Journey.FirstTripCard(journal,SampleTrip.Mode.Standard),
+                "Any transfer stamp, including an imported one, retires this suggestion.");
+        }
+
+        [TestCase(1280,720)]
+        [TestCase(1024,768)]
+        [TestCase(2560,1080)]
+        public void FirstTripCardIsReachableWithoutChangingTheDefaultStart(int width,int height)
+        {
+            var pad=new MenuPadCursor();
+            var view=new Rect(0,0,width,height);
+            float scale=Mathf.Min(width/1330f,height/820f);
+            var slot=Journey.FirstTripArea(width/scale,height/scale);
+            var card=new Rect(slot.position*scale,slot.size*scale);
+            var start=new Rect(width*.057f,height*.213f+219*scale,338*scale,52*scale);
+            Assert.Greater(card.xMin,width*.057f+574*scale);
+            Assert.Greater(card.yMin,51*scale);
+            Assert.Less(card.yMax,height-129*scale);
+            Assert.Less(card.xMax,width);
+            pad.Enter(Page.Title,view,true);
+            Assert.IsTrue(start.Contains(pad.Position));
+            for(int i=0;i<190 && !card.Contains(pad.Position);i++)
+            {
+                var delta=card.center-pad.Position;
+                pad.Tick(view,1f/60,new Vector2(delta.x,-delta.y).normalized,Vector2.zero,0,false,false);
+            }
+            pad.Tick(view,1f/60,Vector2.zero,Vector2.zero,0,true,false);
+            Assert.IsFalse(pad.Select(start));
+            Assert.IsTrue(pad.Select(card));
+            Assert.IsFalse(pad.Select(card));
+        }
+
         [Test]
         public void PreviewCountsServicePatternsInEveryLanguage()
         {
@@ -587,6 +636,7 @@ namespace Shiosai.Tests
             Fits("journeyPreview",bold,16,235);
             Fits("cancel",bold,18,152);
             Fits("ticketDrop",bold,18,286);
+            Fits("pairView",bold,16,171);
             Fits("start",bold,18,357);
             Fits("resume",bold,18,357);
             Fits("journeyScope",regular,16,580);
@@ -628,6 +678,8 @@ namespace Shiosai.Tests
             Fits("demoImportShared",bold,16,414);
             Fits("demoImportOffline",bold,16,421);
             var wrap=new GUIStyle{font=regular,fontSize=17,wordWrap=true};
+            foreach(var line in Translations("ticketTip"))
+                Assert.That(wrap.CalcHeight(new GUIContent(line),458),Is.LessThanOrEqualTo(82),line);
             foreach(var line in Translations("demoImportTip"))
                 Assert.That(wrap.CalcHeight(new GUIContent(line),914),Is.LessThanOrEqualTo(59),line);
             foreach(var line in Translations("demoImportLocal"))

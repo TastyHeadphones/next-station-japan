@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-firsttrip")>=0)
+            {
+                game.StartCoroutine(game.FirstTripViews(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-doorwalk")>=0)
             {
                 game.StartCoroutine(game.DoorWalkReel(args[at+1]));
@@ -94,6 +99,69 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Start with an empty journal in the isolated window trial. Route
+        // the normal keyboard actions through the title and ticket book.
+        IEnumerator FirstTripViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null ||
+               Page!=Page.Title || Playing || SampleTrip.Active)
+                throw new InvalidOperationException("Expected the ordinary offline title");
+#if NSJ_OTEMACHI_DEMO
+            const string mode="DemoFirstTrip";
+#else
+            const string mode="FirstTrip";
+#endif
+            journal=new TravelJournal(Network1980);
+            journalKey="WindowTrial."+Guid.NewGuid().ToString("N");
+            var empty=journal.Export();
+            var startTrip=Trip;
+            var keyboard=InputSystem.AddDevice<Keyboard>();
+            keyboard.MakeCurrent();
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                InputSystem.Update();
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                InputSystem.Update();
+                yield return null;
+            }
+            IEnumerator Record(string key,Page page)
+            {
+                for(int i=0;i<5;i++)yield return null;
+                yield return new WaitForEndOfFrame();
+                if(Page!=page || Trip!=startTrip || Playing || TicketActive || confirmTrip ||
+                   FirstTripCard(journal,SampleTrip.Current)!=journal.Tickets[0] || journal.Export()!=empty ||
+                   Screen.width!=1920 || Screen.height!=1080 || online || !Silent)
+                    throw new InvalidOperationException("Unexpected first trip state at "+key+" page="+Page);
+                var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder,key+".png"),shot.EncodeToPNG());
+                Destroy(shot);
+                Debug.Log("[WindowTest] "+mode+" "+key);
+            }
+            var language=typeof(Words).GetProperty("Current");
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                language.SetValue(Text,i);
+                yield return Record(Words.Codes[i],Page.Title);
+            }
+            language.SetValue(Text,0);
+            yield return Tap(Key.K);
+            yield return Record("Ticket01",Page.Tickets);
+            if(chosenTicket!=0)throw new InvalidOperationException("Wrong first ticket");
+            yield return Tap(Key.Escape);
+            if(Page!=Page.Title || journal.Export()!=empty)throw new InvalidOperationException("Back from ticket");
+            yield return Tap(Key.Enter);
+            if(!Playing || !InTokyo || TicketActive || Page!=Page.Ride || journal.Export()!=empty)
+                throw new InvalidOperationException("Unable to start a free ride");
+            InputSystem.RemoveDevice(keyboard);
+            PlayerPrefs.DeleteKey(journalKey);
+            Debug.Log("[WindowTest] PASS-"+mode+" "+Application.version);
+            Application.Quit(0);
         }
 
         // Compare the same seats and real strap anchors at each crowd level.

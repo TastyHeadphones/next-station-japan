@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.11 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.12 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.11 packages in `Builds/SillStepDemo/Packages/` and `Builds/SillStepTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.12 packages in `Builds/PortraitLightDemo/Packages/` and `Builds/PortraitLightTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,17 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.12
+
+agy and Claude reviewed the same brief independently. The case, prompts and responses are in `Builds/PortraitLightTest/Reviews/`. No players, sales or paid signups were observed.
+
+* **agy** recommends testing $12.99 against $9.99. At the illustrative margins the higher price needs about one quarter fewer sales to break even. A comparable fall in conversion, especially when two friends each need access, could erase that advantage. agy proposed a small randomized comparison of the title invitation with an earlier title.
+* **Claude** would keep both price tests open until genuine pairs have played. It recommends observing wrong turns and unprompted exploration, asking about pressure only after play and including controllers and a language other than English. Both reviewers recommend deferring the archive pack and leaving the subscription off.
+
+We checked the arithmetic separately. With the hypothetical 0.5152 net factor, a $4.99 archive with 5% returns earns about $2.44 per gross order. Covering $1,800 takes **738 gross orders** or **701 retained sales**. The two reviews blur these units or round down. The monthly plan at $2.99 after the same factor and 5% billing loss needs **1,025 active members** for $1,500 monthly upkeep alone. The illustrative 184 members bring in about **$269** a month. The annual price yields less per month, and neither example covers the $15,000 setup cost.
+
+Run the [first-ticket observation](Wayfinding.md#the-title-invitation) separately from the Hibiya task and the price study. Keep paid launch and both extras on hold. Actual orders, discounts, support costs and refunds will determine whether the business can sustain development.
 
 ### Independent reviews for 0.10.11
 

@@ -22,6 +22,9 @@ namespace Shiosai
             // Look down while still on the platform. Raise the eyes into
             // the car as the leading heel takes the load on landing six.
             float glance=Mathf.SmoothStep(0,1,(step-3.25f)/1.48f)*Mathf.SmoothStep(1,0,(step-5.14f)/1.19f);
+            // The chin follows a third of a footfall later. As the eyes
+            // clear the sill the neck is still finishing the downstroke.
+            float chin=Mathf.SmoothStep(0,1,(step-3.59f)/1.48f)*Mathf.SmoothStep(1,0,(step-5.48f)/1.19f);
             float load=Mathf.SmoothStep(0,1,(step-5.82f)/.35f)*Mathf.SmoothStep(1,0,(step-6.17f)/.65f);
             float height=Mathf.Lerp(.86f,high,transferWeight)-.019f*load;
             var inverse=Quaternion.Euler(0,-state.Yaw,0);
@@ -35,7 +38,7 @@ namespace Shiosai
                 contact.localPosition=new(-.5f*(lx+rx),.012f,.069f+(l.z+r.z)*.5f);
             }
             Animate(false,seconds,seed,sway,height,l,r,amount,swing,0,false,0,state.Look,
-                pelvis,0,new Vector4(lx,rx,ly,ry),glance,load);
+                pelvis,0,new Vector4(lx,rx,ly,ry),glance,load,chin);
         }
 
         Foot BoardShoe(OtemachiTraffic.Exchange route,OtemachiTraffic.Walker state,

@@ -1,4 +1,30 @@
-# Passengers at Ōtemachi · 0.10.11
+# Passengers at Ōtemachi · 0.10.12
+
+## A passing glance
+
+[Compare the portraits](Glances/index.html) in a local browser. Choose **Slide** to reveal the previous build. The same camera, passenger and time are used in each comparison. The head can turn differently in response to a glance.
+
+| Tōzai at Ōtemachi | 0.10.11 | 0.10.12 |
+| --- | --- | --- |
+| At the temple | ![Old temple behind the glasses](Glances/Face3-43-before.webp) | ![New cheek texture behind the glasses](Glances/Face3-43-after.webp) |
+| Fringe | ![Older bob facing the camera](Glances/Face4-0-before.webp) | ![Softer light across the bob](Glances/Face4-0-after.webp) |
+| Above the scarf | ![Previous curve at the nape](Glances/nape-before.webp) | ![New curve at the nape](Glances/nape-after.webp) |
+
+The [1980 Ogikubo street photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) show [a cheek behind glasses, hairline and shirt collar](https://www.kyokai-dori.com/photograph/02.jpg) and [coats and bags in motion](https://www.kyokai-dori.com/photograph/04.jpg). These are references for everyday Tokyo dress and proportions. The passengers are fictional. The pictures do not establish who used Ōtemachi or how they moved. This pass retains the existing wardrobe and portrait artwork.
+
+The [head mesh](../Assets/Scripts/PassengerHead.cs) rounds the transition from the parting to the temples while preserving the hairline. The [shader](../Assets/Resources/Showa/Passenger.shader) filters fine variation from each character’s own cheek before continuing it onto the side of the face. The shadows beneath the bob carry less of the highlight from the strands above. Some fringes still look cut from a solid shape, especially on the silver hair. The ears, lower eyelids and joins under the jaw remain visible as modelled surfaces.
+
+### Watching a movement
+
+[Watch the silent film](Glances/Passenger.mp4) for 21 seconds of the new build. It follows a walk on Tōzai, a passenger boarding, two passengers taking seats and a reader and her neighbour on Chiyoda.
+
+Open `Builds/PortraitLightTest/Review.html` and expand **Watch seven silent passenger clips**. Pause, choose **½ speed** or step with **−1** and **+1**. Switching versions keeps the frame. All recordings use the same 30 fps capture clock on one Mac.
+
+* **Walking** — the eyes settle on a target in 85 ms. The [neck](../Assets/Scripts/Commuter.cs) begins to turn 95–156 ms after the start of the glance and eases to a stop. A walking rider turns less than a seated rider. Newspaper readers and sleepers keep their own poses.
+* **Boarding** — as a [commuter in the queue](../Assets/Scripts/Tokyo/BoardingStride.cs) checks the gap, the chin follows the eyes by about a third of a step. The landing still follows the planted shoe. **At the doors** shows the separate path for a remote player.
+* **Sitting** — in **Turning**, look at the [passenger turning toward a cushion](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs). The gaze goes first, the chin dips and turns toward the leading foot, then the passenger looks up. The extra angle vanishes at both ends of the motion. **Sitting** shows the first-person and shoulder cameras.
+
+The local comparison includes 108 views per build across profiles, hair, greetings and bench scenes, plus a separate test of 12 pairs of spectacle images. The [gaze tests](../Assets/Tests/EditMode/PassengerLensTests.cs) sample 10 seconds per seed at 120 Hz. The [mesh tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) check symmetry across the wrap, the fixed hairline and the shape of the tips. None of these checks establish photographic realism.
 
 ## Through the doors
 

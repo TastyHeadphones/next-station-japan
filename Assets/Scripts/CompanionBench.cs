@@ -60,6 +60,22 @@ namespace Shiosai
         public bool SittingTogether=>InTokyo && Trip.Seated && CompanionVisible &&
             CompanionBench.Together(Trip,Partner.Pose,RailTime);
 
+        // Consult only claims the rider can already see. The host still
+        // arbitrates simultaneous attempts and seats hidden by a filter.
+        bool VisibleSeatTaken(Pose claim,double now)
+        {
+            float time=Time.unscaledTime;
+            foreach(var peer in peers.Values)
+            {
+                // Pair guidance expires first. A visible body still occupies
+                // its cushion until the ordinary avatar timeout.
+                if(!peer.Visible || peer.Blocked || !peer.Seen || peer.SeenAt>time ||
+                    !CompanionLink.Fresh(peer.SeenAt,time,false))continue;
+                if(TokyoPresence.Conflict(Trip.Line.Network,claim,peer.Pose,now))return true;
+            }
+            return false;
+        }
+
         public bool NearbySeat(out Vector3 target)
         {
             target=default;
@@ -73,33 +89,50 @@ namespace Shiosai
             for(int side=0;side<2;side++)
             {
                 if(!CompanionBench.Candidate(Trip,friend.Pose,now,side==1,out var claim,fit))continue;
-                bool occupied=false;
-                foreach(var peer in peers.Values)
-                {
-                    if(peer==friend || !peer.Visible || peer.Blocked || !CompanionFresh(peer))continue;
-                    if(!TokyoPresence.Conflict(Trip.Line.Network,claim,peer.Pose,now))continue;
-                    occupied=true;
-                    break;
-                }
-                if(occupied)continue;
+                if(VisibleSeatTaken(claim,now))continue;
                 target=claim.feet;
                 return true;
             }
             return false;
         }
 
-        public bool CanSitBeside=>NearbySeat(out var seat) && CompanionBench.WithinReach(Trip,seat);
+        // Resolve the actual destination before moving. An adjacent seat
+        // can be clear even if the unadjusted position overlaps a rider.
+        // The HUD and action key both query the latest received poses.
+        public Action TokyoPrompt(out Vector3? beside)
+        {
+            beside=null;
+            if(!InTokyo || Trip==null)return Action.None;
+            var action=Trip.Prompt;
+            if(action!=Action.Sit || !online || !Trip.Shared || peers.Count==0)return action;
+            if(NearbySeat(out var seat) && CompanionBench.WithinReach(Trip,seat))
+            {
+                beside=seat;
+                return Action.Sit;
+            }
+            var ordinary=TokyoPresence.Describe(Trip);
+            ordinary.seat=1;
+            ordinary.feet.x=.988f*Trip.SeatSide;
+            return VisibleSeatTaken(ordinary,RailTime)?Action.None:Action.Sit;
+        }
+
+        public bool CanSitBeside=>TokyoPrompt(out var seat)==Action.Sit && seat.HasValue;
 
         public Action UseTokyoAction()
         {
-            var start=Trip.Feet;
             // A small adjustment along the cushion as the passenger sits.
             // Recalculate at input time. Leave, stand and ordinary sit retain
             // their normal interaction, including after a lost signal.
-            if(NearbySeat(out var seat) && CompanionBench.WithinReach(Trip,seat))
-                Trip.Feet.z=seat.z;
+            if(TokyoPrompt(out var beside)==Action.None)
+            {
+                if(InTokyo && Trip?.Prompt==Action.Sit)Say("seatBusy");
+                return Action.None;
+            }
+            var start=Trip.Feet;
+            if(beside is Vector3 seat)Trip.Feet.z=seat.z;
             float yaw=Trip.Yaw,pitch=Trip.Pitch;
             var action=Trip.Use();
+            if(action==Action.Sit && notice=="seatBusy")noticeUntil=0;
             if(action is Action.Board or Action.Leave)StartDoorStep(start,yaw,pitch);
             else if(action is Action.Sit or Action.Stand)StartBenchMotion(start,yaw);
             return action;

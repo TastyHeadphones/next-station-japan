@@ -14,7 +14,7 @@ python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
-The 0.10.11 rehearsal is in `Builds/SillStepRehearsal`. Use `--out Builds/SillStepRehearsal --verify-only` with a clean checkout. Repeat [Back during an invitation](Voice.md#back-during-an-invitation) and the [name filter test](Voice.md#names-on-joining-and-returning) on separate networks. After access and connectivity checks, the [seven-day return study](Wayfinding.md#seven-day-return) needs twenty separate friend pairs.
+The 0.10.12 rehearsal is in `Builds/PortraitLightRehearsal`. Use `--out Builds/PortraitLightRehearsal --verify-only` with a clean checkout. Repeat [Back during an invitation](Voice.md#back-during-an-invitation) and the [name filter test](Voice.md#names-on-joining-and-returning) on separate networks. After access and connectivity checks, the [seven-day return study](Wayfinding.md#seven-day-return) needs twenty separate friend pairs.
 
 The 0.10.10 rehearsal is in `Builds/GazeRehearsal`. Use `--out Builds/GazeRehearsal --verify-only` from a clean checkout of that revision on the development Mac. The rehearsal uses placeholder IDs. The local and rehearsal projects each passed 1,207 Edit Mode and 91 Play Mode tests. Repeat the [name filter test](Voice.md#names-on-joining-and-returning) with real accounts, including a reconnection.
 
@@ -50,7 +50,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.10.11 builds with protocol 18 for standard rides**. The local `Builds/SillStepTest` and `Builds/SillStepDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use matching **0.10.12 builds with protocol 18 for standard rides**. The local `Builds/PortraitLightTest` and `Builds/PortraitLightDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
 
 Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 

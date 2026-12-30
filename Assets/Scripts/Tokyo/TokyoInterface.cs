@@ -32,24 +32,54 @@ namespace Shiosai
             else StartTicket(SampleTrip.Ticket);
         }
 
-        // Print the same short changing-line diagram on the title and inside
-        // the private lobby. Take station names and route inks from the ticket.
-        void SampleCard(float x,float y)
+        // A regular line visit, walk or souvenir is not a transfer stamp.
+        // The supervised samples keep their original ticket 02 assignment.
+        public static TransferTicket FirstTripCard(TravelJournal book,SampleTrip.Mode mode)=>
+            mode==SampleTrip.Mode.Standard && book?.TicketCount==0?book.Tickets[0]:null;
+
+        public static Rect FirstTripArea(float canvasWidth,float canvasHeight)=>
+            new(canvasWidth-552,canvasHeight-425,492,278);
+
+        void SampleCard(float x,float y)=>RouteCard(x,y,journal.Tickets[SampleTrip.Ticket-1],false,false);
+
+        // Use the same changing-line diagram on the title and inside the
+        // private lobby. Take station names and route inks from the ticket.
+        void RouteCard(float x,float y,TransferTicket t,bool first,bool hover)
         {
-            var t=journal.Tickets[SampleTrip.Ticket-1];
-            Box(x+3,y+6,492,178,Charcoal,.4f,6);
+            if(first)
+            {
+                if(hover)Box(x-4,y-4,500,286,Brass,1,9);
+                Box(x,y+165,492,113,Charcoal,.97f,6);
+                Explanation(L("ticketTip"),x+17,y+187,458,82,Linen);
+            }
+            else Box(x+3,y+6,492,178,Charcoal,.4f,6);
             Box(x,y,492,178,Linen,1,6);
             Box(x+401,y,91,178,0xebdcbf,1,6);
             for(int i=0;i<17;i++)Box(x+400,y+6+i*10,2,5,0xb9a88c);
             Box(x+394,y-7,14,14,Charcoal,1,7);
             Box(x+394,y+171,14,14,Charcoal,1,7);
-            Write(L(SampleTrip.Pair?"sampleTwo":"sampleSolo"),x+21,y+7,212,30,17,Rust,true);
+            if(first)
+            {
+                // A belongs to Start journey until the cursor reaches this card.
+                if(menuPad.Active && hover)PreviewFace("A",x+20,y+7,30);
+                else
+                {
+                    Box(x+18,y+9,34,26,hover?Rust:Charcoal,1,5);
+                    Center(menuPad.Active?"›":"K",x+18,y+8,34,26,17,Linen);
+                }
+                Write(L("pairView"),x+62,y+7,171,30,17,Rust,true);
+                InkStamp(t.Ordinal-1,x+410,y+95,72,0x9c866a);
+            }
+            else Write(L(SampleTrip.Pair?"sampleTwo":"sampleSolo"),x+21,y+7,212,30,17,Rust,true);
             Right("昭和 55 年 10 月",x+236,y+8,142,29,15,Charcoal);
             Box(x+21,y+41,357,2,0xdfd0b5);
             Center("乗 継",x+409,y+18,73,32,18,Charcoal);
             Center(Serial(t.Ordinal),x+409,y+46,73,55,39,Rust);
-            Box(x+421,y+116,51,26,Charcoal,1,13);
-            Center("K",x+421,y+115,51,26,16,Linen);
+            if(!first)
+            {
+                Box(x+421,y+116,51,26,Charcoal,1,13);
+                Center("K",x+421,y+115,51,26,16,Linen);
+            }
             Box(x+71,y+131,130,6,t.First.Colour);
             Box(x+201,y+131,130,6,t.Second.Colour);
             void Stop(TokyoStop stop,int left)
@@ -139,6 +169,18 @@ namespace Shiosai
             Write(selected.Stops[start].Name+"   "+selected.Stops[start].Roman,a+35,b+7,300,36,24,Charcoal,true);
             Write(Route(selected)+"    →    "+Towards(selected,start,sign),a+35,b+40,303,31,16,Charcoal);
             if(MenuButton(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
+            var first=FirstTripCard(journal,SampleTrip.Current);
+            if(Page!=Page.Title || first==null)return;
+            var card=FirstTripArea(width,height);
+            var hit=R(card.x,card.y,card.width,card.height);
+            RouteCard(card.x,card.y,first,true,hit.Contains(MenuPointer));
+            if(MenuButton(hit,GUIContent.none,GUIStyle.none))
+            {
+                // Use the same review and Back path as K. Returning the stick
+                // to neutral prevents cursor travel from paging past ticket 01.
+                Show(Page.Tickets);
+                if(Journey11Pad)ticketDirections.Step(Vector2.zero,Vector2.up,Time.unscaledTime,true);
+            }
         }
 
         void Other()
@@ -291,9 +333,10 @@ namespace Shiosai
                 }
             }
             Center("•",width/2-13,height/2-15,26,31,15);
-            var act=CrossingDoor?Action.None:t.Prompt;
+            Vector3? beside=null;
+            var act=CrossingDoor?Action.None:TokyoPrompt(out beside);
             string prompt=t.AtStairs?L("switch"):act!=Action.None?L(verbs[(int)act]):null;
-            if(act==Action.Sit && CanSitBeside)prompt=L("pairSit");
+            if(beside.HasValue)prompt=L("pairSit");
             if(act==Action.Board && OfferingWalk)prompt=L("paperSkip");
             if(act is Action.Board or Action.Leave && SuppressDoorPrompt)
             {

@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.11 · Publisher checklist
+# Next Station Japan 0.10.12 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.12, open `Builds/PortraitLightTest/Review.html`. Use **Slide** for the portraits, then compare **Walking**, **Turning** and **Boarding** at half speed. The full and demo title captures are in their respective `FirstTrip/` folders. To play silently use the included `Start-silent.command` or `Start-silent.cmd` launcher.
 
 For 0.10.11, open `Builds/SillStepTest/Review.html` locally. Choose **Boarding** or **Leaving** and step through the same instant in each build. Choose **Sitting** for both Chiyoda seats. Use `Start-silent.command` in SillStepTest or SillStepDemo for offline play.
 
@@ -58,12 +60,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/SillStepTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/SillStepDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/PortraitLightTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/PortraitLightDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.12 [passengers](Passengers.md#a-passing-glance) and seven silent recordings | `Builds/PortraitLightTest/Review.html` |
+| 0.10.12 tests, builds and [Windows kits](WindowsQA.md) | `Builds/PortraitLightTest/Verification/` and `Builds/PortraitLightDemo/Verification/` |
+| 0.10.12 [commercial reviews](Commercial.md#independent-reviews-for-01012) | `Builds/PortraitLightTest/Reviews/` |
 | 0.10.11 [doorway comparison](Passengers.md#through-the-doors) and silent clips | `Builds/SillStepTest/Review.html` |
 | 0.10.11 desktop, motion and network checks | `Builds/SillStepTest/Verification/` |
 | 0.10.11 [commercial reviews](Commercial.md#independent-reviews-for-01011) | `Builds/SillStepTest/Reviews/` |
@@ -164,7 +169,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SillStepTest/WindowsQA/` or `Builds/SillStepDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PortraitLightTest/WindowsQA/` or `Builds/PortraitLightDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -219,6 +224,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.12
+
+* The local and Steam rehearsal projects each passed 1,242 Edit Mode and 91 Play Mode tests in Unity 6000.7.0f1. All 319 Python tests and ten JavaScript test scripts passed. Both fonts covered 1,504 characters. Both [portrait viewers](Passengers.md#a-passing-glance) passed interaction checks at 1,366, 860, 375 and 320 pixels. The seven matched recordings have 3,330 frames per build. The 630-frame [preview](Glances/Passenger.mp4) has no sound track.
+* We compared the ordinary title in ten languages in the game and the demo. With a fresh journal, **K** opened ticket 01, **Esc** returned and **Enter** started a free ride. The keyboard trial left the journal unchanged. Repeat with physical controllers. Keep this [observation](Wayfinding.md#the-title-invitation) separate from the assigned ticket 02 study.
+* [Seating](../Assets/Scripts/CompanionBench.cs) checks the intended cushion after alignment. The prompt and input both consult visible, unblocked riders. The host still resolves simultaneous and unseen claims. [Steam recovery](../Assets/Scripts/SteamRides.cs) gives an elected owner its remaining retry if the listener fails. The local group, private sample, both host-loss cases, Akasaka-mitsuke and Ōchanomizu passed. The two 16-player rooms refused an extra guest and admitted a replacement after a departure.
+* **Seat movement can disappear during a stall.** Three first attempts missed part of the remote bend or rise while builds and captures ran concurrently. The largest update gaps per run were 0.692, 1.464 and 1.661 seconds. Remote interpolation expires at 0.350 seconds. The same binaries passed the ordinary, delayed and interrupted-ticket trials when staggered. See `BenchFirstAttempt.txt` (excerpt only), `DelayedFirstAttempt.log`, `ExpiryFirstAttempt.log` and the three JSON reports under `Verification/`. Test low frame rates on separate machines before making a performance claim.
+* Each extracted Mac player passed a silent offline Metal startup. Both editions passed archive and install rehearsals. Both Windows kits correctly rejected package-only reports as evidence of play. All six Steam rehearsal players and three Windows preview scripts passed offline verification with placeholder IDs. There was no upload. Native Windows rides, publisher signing, real Steam service checks and paid demand are still open.
 
 ### Local build 0.10.11
 
@@ -531,6 +544,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[The 0.10.12 reviews](Commercial.md#independent-reviews-for-01012) ask whether the first ticket helps a player without crowding out free exploration. Use a separate group for that comparison. Neither review provides real sales or retention data.
 
 [The 0.10.11 reviews](Commercial.md#independent-reviews-for-01011) examined the effect of missing and conflicting reports. Use [the seven-day study](Wayfinding.md#seven-day-return) only after private access and network checks. Keep it separate from price interviews.
 

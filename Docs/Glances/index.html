@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A passing glance · Ōtemachi · Next Station Japan</title>
+<style>
+:root{--ink:#112d32;--teal:#005b65;--light:#e6e2d7;--paper:#faf7ee;--quiet:#54636a;--accent:#bc462e;--line:#09a1bd}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main,header>div{max-width:1600px;margin:auto;padding:0 clamp(14px,3vw,48px)}
+header{background:var(--ink);color:var(--paper);border-bottom:5px solid var(--line)}
+header>div,.brand,.heading,.tools,.marks,.steps,footer,.pick{display:flex;align-items:center;gap:12px}
+header>div,.tools,.heading,.marks,footer{justify-content:space-between}
+header>div{min-height:62px;font-weight:600;letter-spacing:.035em;font-size:15px}
+.ticket{color:#e1ede4;letter-spacing:.1em;font:600 12px/1.4 ui-monospace,monospace}
+.brand svg{flex-shrink:0}
+.heading{margin:22px 0 20px;align-items:end}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(38px,4.6vw,65px)/1.04 Georgia,serif;letter-spacing:-.045em}
+.subtitle{color:var(--quiet);margin-top:8px}
+.station{font-weight:bold;text-align:right;line-height:1.15}
+.station b{display:block;font:700 28px/1.3 serif;letter-spacing:.18em}
+.station span{font-size:12px;letter-spacing:.11em;color:var(--teal)}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,19vw,290px);gap:clamp(14px,2vw,30px)}
+button,summary{cursor:pointer}
+button{color:inherit;background:none;border:1px solid #bcc5c1;min-height:39px;padding:8px 12px;line-height:1.2;font-family:inherit;font-weight:600;font-size:14px;border-radius:4px}
+button:hover{background:#e9e8dc}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+button[aria-pressed=true]:hover{background:#004d58}
+.tools,.marks{flex-wrap:wrap}
+.tools{margin-bottom:11px}
+.pick{gap:0}
+.pick button{border-radius:0}
+.pick button+button{margin-left:-1px}
+.pick button:first-child{border-radius:4px 0 0 4px}
+.pick button:last-child{border-radius:0 4px 4px 0}
+.pick button:focus-visible{z-index:1}
+.steps{gap:7px}
+.steps button{font-size:20px;line-height:18px;min-width:43px}
+#counter{font:600 13px ui-monospace,monospace;min-width:50px;color:var(--quiet);text-align:center}
+figure{--x:50%;--target:50% 50%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#263435;border-radius:5px;isolation:isolate}
+figure img,#mask,#range{display:block;position:absolute;inset:0;width:100%;height:100%}
+figure img{transform-origin:var(--target)}
+figure.close img{transform:scale(1.85)}
+#mask{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#range{opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#range:focus-visible{opacity:.01}
+figure:has(#range:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+#slider{position:absolute;left:var(--x);background:var(--paper);height:100%;width:2px;box-shadow:1px 0 6px #11292ab3;pointer-events:none}
+#slider span{background:var(--paper);color:var(--ink);position:absolute;display:grid;place-items:center;left:1px;top:50%;width:39px;height:39px;transform:translate(-50%,-50%);font-size:23px;border-radius:50%;box-shadow:0 1px 12px #0417196b}
+figure b{position:absolute;bottom:3%;padding:5px 9px;border-radius:3px;color:white;background:#10272bea;font-size:12px}
+#left{left:2%}#right{right:2%}
+.marks{margin:12px 0 14px}
+#angles button{min-width:56px}
+#version{font:600 12px ui-monospace,monospace;color:var(--quiet);text-transform:uppercase;letter-spacing:.04em}
+#info{color:var(--quiet);max-width:74ch}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.02em;margin-bottom:6px}
+aside{border-left:1px solid #d4d3c7;padding-left:clamp(14px,2vw,30px)}
+h3{margin:0;font:600 12px/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);padding:12px 0 10px}
+h3:first-child{padding-top:6px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+nav button{display:block;padding:2px;border:1px solid transparent;letter-spacing:-.01em;font-size:13px;font-weight:600}
+nav b{display:block;font-weight:600;margin:4px 0}
+nav div{aspect-ratio:1.61;overflow:hidden;background:var(--light);border-radius:2px}
+nav img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 43%;transform:scale(1.38)}
+details{margin-top:22px;border-top:1px solid #cccbbd;padding-top:16px}
+summary{font-weight:700;color:var(--teal);padding:9px 0}
+video{display:block;max-width:1050px;width:100%;margin:12px 0;border-radius:5px;background:var(--ink)}
+#transport,#clips{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}
+a{color:var(--teal);text-underline-offset:4px;font-weight:600}
+footer{margin:20px 0;border-top:1px solid #cccbbd;flex-wrap:wrap;padding:17px 0;font-size:14px;color:var(--quiet)}
+footer div{display:flex;gap:16px;flex-wrap:wrap}
+#open{font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:1060px){
+ section{grid-template-columns:1fr;gap:14px}
+ aside{border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ h3:first-child{padding-top:10px}
+}
+@media(max-width:770px){
+ .station{display:none}
+ header>div{font-size:14px;min-height:51px}
+ .ticket{font-size:11px;letter-spacing:0}
+ aside{grid-template-columns:1fr;gap:6px}
+ .heading{margin:16px 0}
+ .steps{gap:3px}
+ .steps button{min-width:36px;padding:5px 9px}
+ .pick button{font-size:13px;padding:8px}
+}
+@media(max-width:535px){
+ .tools{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .pick{grid-column:1/-1}
+ .pick button{flex:1}
+ .steps{justify-content:flex-end}
+ .brand{gap:7px}
+ .ticket{max-width:107px;text-align:right}
+ .marks{gap:8px}
+ figure b,nav button{font-size:11px}
+ #version{font-size:11px}
+ #info,.subtitle{font-size:15px}
+ #slider span{width:32px;height:32px}
+ .marks #open{margin-left:auto}
+ #angles button{min-width:43px;padding:8px}
+ footer{font-size:13px}
+}
+</style>
+<header><div>
+ <span class="brand"><svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32" fill="none"><rect x="6" y="3" width="22" height="22" rx="6" stroke="#f7f3e6" stroke-width="2"/><rect x="9" y="7" width="16" height="8" rx="2" fill="#a7e5e5"/><path stroke="#f7f3e6" stroke-width="2" d="M11 25l-4 5m16-5 4 5M11 28h12"/><path stroke="#f7f3e6" stroke-width="3" d="M10 20h4m6 0h4"/></svg>Next Station Japan</span>
+ <span class="ticket">TOKYO　/　OCTOBER 1980</span>
+</div></header>
+<main>
+<div class="heading">
+ <div><h1>A passing glance</h1><p class="subtitle">Choose a passenger, turn the view and slide between two builds of Ōtemachi.</p></div>
+ <div class="station"><b lang="ja">大手町</b><span>ŌTEMACHI</span></div>
+</div>
+<section>
+ <div>
+  <div class="tools">
+   <div class="pick" role="group" aria-label="Comparison">
+    <button id="old">0.10.11</button><button id="split">Slide</button><button id="new">0.10.12</button>
+   </div>
+   <button id="zoom" aria-pressed="false">Closer look</button>
+   <div class="steps">
+    <button id="prev" aria-label="Previous portrait">←</button><span id="counter"></span><button id="next" aria-label="Next portrait">→</button>
+   </div>
+  </div>
+  <figure>
+   <img id="after" alt="">
+   <div id="mask"><img id="before" alt=""></div>
+   <b id="left"></b><b id="right"></b>
+   <div id="slider"><span>↔</span></div>
+   <input id="range" type="range" min="0" max="100" value="50" aria-label="Amount of first picture visible">
+  </figure>
+  <div class="marks">
+   <div class="pick" id="angles" role="group" aria-label="Body turn">
+    <button data-angle="0">Front</button><button data-angle="43">43°</button><button data-angle="82">82°</button>
+   </div>
+   <span id="version"></span>
+   <a id="open" target="_blank" rel="noopener">Full size ↗</a>
+  </div>
+  <div aria-live="polite" aria-atomic="true"><h2 id="title"></h2><p id="info"></p></div>
+ </div>
+ <aside>
+  <div><h3>01　/　On the platform</h3><nav id="faces" aria-label="Passenger portraits"></nav></div>
+  <div><h3>02　/　In passing</h3><nav id="cuts" aria-label="Version comparisons"></nav></div>
+ </aside>
+</section>
+<details id="preview">
+ <summary>Watch the 21-second passenger film</summary>
+ <video controls muted playsinline preload="metadata" src="Passenger.mp4" aria-label="Walking and boarding on Tōzai, sitting and reading on Chiyoda"></video>
+ <span>Tōzai platform · Chiyoda carriage · No audio track</span>
+</details>
+<footer>
+ <span>Unity · Ultra · 0.10.12</span>
+ <div><a id="duo">Under the lights</a><a id="motion">Through the doors</a></div>
+</footer>
+</main>
+<script>
+const portraits=[
+ ['Face3','Silver hair','The light at his temple','Follow the skin from the round glasses towards the ear. At 43° you can see the fine texture in the shadows beside the rim.','47% 52%'],
+ ['Face4','Green coat','A fringe above the brow','Compare the tips that fall across her forehead, then turn to see where the light breaks as the hair curls around her face.','50% 44%'],
+ ['Face0','Dark rims','The short side part','Look just above the arm of the glasses. The close cut follows the curve of his temple and narrows above the ear.','47% 48%'],
+ ['Face1','Red scarf','In profile','Turn to 82° to see the edge of the bob against the platform. Switch to the front to see the eyes under the fringe.','49% 53%'],
+ ['nape','Nape','Above the red scarf','Compare the strands by the nape. The longer sections turn in toward the collar.','49% 53%','Hair/Face1-307'],
+ ['part','Side part','Looking back','The highlights now travel around the back of the head in a softer arc. The outer edge still shows facets.','50% 41%','Hair/Face11-133'],
+ ['wave','Greeting','A wave on the platform','The eyes shift first, followed by a turn of the head. The chin comes up to meet a companion as the hand rises.','50% 39%','Greetings/T3-wave'],
+ ['bench','Reader','The evening paper','In the Chiyoda car, readers keep their eyes on the page while the other passengers look down the aisle.','51% 35%','Seated/C1-0']
+];
+const el=id=>document.getElementById(id);
+const figure=document.querySelector('figure'),angles=[...el('angles').children];
+let index=0, angle=0, mode='new', turnable=true;
+function key(){return portraits[index][0]+(turnable?'-'+angle:'')}
+function show(next){
+ mode=next;
+ for(const id of ['old','new','split'])el(id).setAttribute('aria-pressed',String(id===mode));
+ el('left').hidden=el('mask').hidden=mode==='new';
+ el('right').hidden=mode==='old';
+ el('range').hidden=el('slider').hidden=mode!=='split';
+ figure.style.setProperty('--x',(mode==='old'?100:el('range').value)+'%');
+ el('open').href=el(mode==='old'?'before':'after').src;
+ el('open').textContent=mode==='split'?'Right image ↗':'Full size ↗';
+}
+function choose(n){
+ index=(n+portraits.length)%portraits.length;
+ const [id,label,title,caption,target,path]=portraits[index];
+ turnable=!path;
+ el('title').textContent=title;
+ el('info').textContent=caption;
+ el('counter').textContent=(index+1)+' / '+portraits.length;
+ el('angles').hidden=!turnable;
+ el('version').textContent='0.10.11 → 0.10.12';
+ const stem=key();
+ for(const after of [false,true]){
+  const side=after?'after':'before', image=el(side);
+  const name=after?'0.10.12':'0.10.11';
+  el(after?'right':'left').textContent=name;
+  el(after?'new':'old').textContent=name;
+  image.alt=label+' · '+name+(turnable?' · '+angle+'°':'');
+  image.src=stem+'-'+side+'.webp';
+ }
+ figure.style.setProperty('--target',turnable&&angle>0?'46% 52%':target);
+ navs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ angles.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.angle===angle)));
+ show(mode);
+ if(location.hash!=='#'+stem)history.replaceState(null,'','#'+stem);
+}
+const navs=portraits.map(([id,name,,,,path],i)=>{
+ const b=document.createElement('button'),im=new Image(),thumb=document.createElement('div'),label=document.createElement('b');
+ im.src=id+(path?'':'-0')+'-after.webp';
+ im.alt='';label.textContent=name;thumb.append(im);b.append(thumb,label);
+ b.onclick=()=>choose(i);
+ el(path?'cuts':'faces').append(b);
+ return b;
+});
+function route(){
+ const hash=location.hash.slice(1);
+ const [id,turn]=hash.split('-');
+ angle=[0,43,82].includes(+turn)?+turn:43;
+ choose(Math.max(0,portraits.findIndex(p=>p[0]===id)));
+}
+for(const b of angles)b.onclick=()=>{angle=+b.dataset.angle;choose(index)};
+for(const id of ['old','split','new'])el(id).onclick=()=>show(id);
+el('range').oninput=()=>show('split');
+el('zoom').onclick=()=>{
+ const zoom=figure.classList.toggle('close');
+ el('zoom').setAttribute('aria-pressed',String(zoom));
+ el('zoom').textContent=zoom?'Full frame':'Closer look';
+};
+el('prev').onclick=()=>choose(index-1);
+el('next').onclick=()=>choose(index+1);
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('video,input')||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();choose(index+(e.key==='ArrowLeft'?-1:1));
+  if(e.target.closest('nav'))navs[index].focus();
+ }
+});
+window.addEventListener('hashchange',route);
+route();
+const prefix='../';
+el('motion').href=prefix+'Doorway/index.html';
+el('duo').href=prefix+'Optics/index.html';
+el('preview').ontoggle=()=>{
+ if(!el('preview').open)document.querySelector('video').pause();
+};
+</script>
+</html>

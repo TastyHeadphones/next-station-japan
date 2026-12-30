@@ -20,6 +20,7 @@ else:
 
 LINES = {"M": "Marunouchi", "T": "Tōzai", "C": "Chiyoda", "I": "Mita"}
 SCALES = {"0": 80, "1": 100, "2": 100, "3": 125, "off": 100, "plain": 100, "lit": 100}
+LOCALES = ("en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
 
 
 def configure(work):
@@ -94,12 +95,32 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
+def publish_first_trip(folder, log, output, *, demo=False):
+    """Require ten localized title cards and the unstarted English ticket."""
+    mode = "DemoFirstTrip" if demo else "FirstTrip"
+    keys = (*LOCALES, "Ticket01")
+    rows = [s for s in log.read_text(errors="replace").splitlines() if s.startswith("[WindowTest]")]
+    if (rows[:-1] != [f"[WindowTest] {mode} {key}" for key in keys]
+            or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} \d+\.\d+\.\d+", rows[-1])
+            or set(folder.iterdir()) != {folder / (k + ".png") for k in keys}):
+        raise RuntimeError("Incomplete or mismatched first-trip sequence")
+    hashes = {k: verify_png(folder / (k + ".png"), companion=True, dimensions=(1920, 1080)) for k in keys}
+    if len(set(hashes.values())) != len(keys):
+        raise RuntimeError("Repeated first-trip image")
+    report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  edition="demo" if demo else "full",
+                  method="Offline title with an empty journal in ten languages. On a virtual keyboard, "
+                         "K opens ticket 01 in English without starting it, Escape returns to the title "
+                         "and Enter starts a free Tokyo ride. The journal remains empty.", sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def publish_onward(folder, log, output, *, demo=False):
     """Check receipt, platform and controller-selected ticket for each language."""
     rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
-    locales = ("en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
     phases = ("stamp", "platform", "preview", "example", "book") if demo else ("stamp", "platform", "book")
-    keys = [f"{code}-{phase}" for code in locales for phase in phases]
+    keys = [f"{code}-{phase}" for code in LOCALES for phase in phases]
     keys += [f"Case{i}-{j}" for i in range(4) for j in range(3)]
     edition = "DemoOnward" if demo else "Onward"
     if (rows[:-1] != ["Carriage " + k for k in keys] or not re.fullmatch(rf"PASS-{edition} [\w.-]+", rows[-1])
@@ -396,6 +417,8 @@ def main():
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
+    scenes.add_argument("--first-trip", action="store_true", help="Check the ten title cards, ticket 01 and free ride")
+    scenes.add_argument("--demo-first-trip", action="store_true", help="Check the first trip in the eight-ticket demo")
     scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
@@ -412,7 +435,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nsj-platforms-") as temp:
         work = Path(temp)
         configure(work)
-        app = window.build(work, editor, demo=args.demo_onward)
+        app = window.build(work, editor, demo=args.demo_onward or args.demo_first_trip)
         folder = work / "Presets"
         folder.mkdir()
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
@@ -427,6 +450,11 @@ def main():
             print(args.captures / ("DoorWalk.mp4" if args.door_walk else "SeatTurn.mp4" if args.seat_turn else "Boarding.mp4" if args.boarding else
                                    "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
+        elif args.first_trip or args.demo_first_trip:
+            marker = "PASS-DemoFirstTrip" if args.demo_first_trip else "PASS-FirstTrip"
+            window.check(app, log, [*options, "-nsj-firsttrip"], marker)
+            publish_first_trip(folder, log, args.captures, demo=args.demo_first_trip)
+            print(args.captures / "report.json")
         elif args.onward or args.demo_onward:
             marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"
             window.check(app, log, [*options, "-nsj-onward"], marker)

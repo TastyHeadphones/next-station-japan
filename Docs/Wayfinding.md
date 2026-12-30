@@ -6,6 +6,19 @@ The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) rai
 
 The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. In 0.6.8 both layouts hide the first train’s countdown on the walk, including on the opposite edge at Chiyoda. The later wait on track 5 is part of the trip. Keep the build with the study plan and mark the HUD separately for each rider. Keep earlier results separate. Check whether riders understand the difference between the gold route distance and the green distance to their companion without being told.
 
+## The title invitation
+
+Treat this as a separate usability exercise. Ticket **01** runs from Nihombashi to Tokyo via Ōtemachi. The assigned Hibiya study below uses ticket **02**. Keep different participants and records. Neither exercise measures purchases.
+
+For an exploratory comparison, randomly allocate sixteen consenting first-time players equally to a fresh demo with the invitation and a fresh demo without it. Balance controllers and languages between the groups. Use the same settings and a clean test profile for each person. Preserve existing saves. The 0.10.11 and 0.10.12 demos differ in other ways, so any comparison of those builds is descriptive. Isolating the invitation would require a matched control build.
+
+1. Say only **“Spend a few minutes riding or exploring as you like. You can stop whenever you want.”** Start on the ordinary title. Give no route, key or ticket hints.
+2. For ten minutes, note the first action, whether they inspect ticket 01 unaided, their input method and whether they choose to roam or follow a ticket. Count time to inspection only for those who open it. Keep an explicit count of those who never do. For those trying the ticket, record help requests, wrong lines and whether they reach Tokyo and earn its transfer stamp.
+3. Ask what they expected the ticket to do and whether they felt free to choose another destination. Record categories only, without identifiers or recordings. Count a deliberate detour as exploration. Report withdrawals and missing observations separately.
+4. Compare counts over assigned players and over those trying the ticket. Look for fewer mistaken starts without fewer voluntary detours. Treat a small or mixed difference as inconclusive. Revise the cue if players consistently mistake it for a required trip.
+
+For a silent technical check, run `Tools/check_platforms.py` with `--first-trip` or `--demo-first-trip` and a fresh capture folder. The check captures the title in ten languages, opens the English ticket by keyboard, backs out and starts a free ride without stamping the journal. This is separate from observing a new player.
+
 ## Before recruiting
 
 Use **Lock plan & save** once per study. Keep the original file with a separate dated protocol covering build, languages, control scheme, recruiting source, common instructions, full-game description and deletion date. Use fresh participants throughout. Exclude staff, rehearsals and anyone who already knows this route. Keep the game's map, HUD and signs available. Use normal speed without time skipping.

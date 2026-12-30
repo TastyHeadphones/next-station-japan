@@ -17,12 +17,13 @@ namespace Shiosai.Tests
             public ulong Self {get;set;}=10;
             public ulong Owner {get;set;}=10;
             public readonly HashSet<ulong> Members=new(){10};
+            public readonly List<bool> Readiness=new();
             public ulong Override;
             public bool Contains(ulong user)=>Members.Contains(user);
             public ulong Identify(string address)=>Override!=0?Override:ulong.TryParse(address,out var user)?user:0;
             public string Address(ulong user)=>user.ToString();
             public bool Ready(ulong user)=>true;
-            public void SetReady(bool ready) { }
+            public void SetReady(bool ready)=>Readiness.Add(ready);
             public bool Transfer(ulong user)=>false;
         }
 
@@ -50,6 +51,74 @@ namespace Shiosai.Tests
 
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
+
+        [TestCase("replacement")]
+        [TestCase("initial host")]
+        [TestCase("removed")]
+        [TestCase("membership lost")]
+        [TestCase("account lost")]
+        public void OnlyAnElectedMemberCanRetryAFailedSteamListener(string scenario)
+        {
+            // Mirror's local Welcome can succeed without a Steam listener.
+            // Supply that result directly, with no native transport or lobby.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Listener failure");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string key)=>typeof(Journey).GetField(key,flags);
+            void Set(string key,object value)=>Field(key).SetValue(game,value);
+            bool FailedBind()=>(bool)typeof(Journey).GetMethod("PublishHost",flags).Invoke(game,new object[]{false});
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                Set("directory",room);
+                Set("roomOwner",room.Owner);
+                Set("lobby",new Steamworks.CSteamID(500));
+                Set("steam",true);
+                var flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                if(scenario!="initial host")
+                {
+                    Set("joinedOnce",true);
+                    flow.Enter(Stage.Online,0);
+                    Assert.IsTrue(flow.Recover(1));
+                }
+                flow.Enter(Stage.Connecting,3);
+                if(scenario=="removed")game.RemovedByHost();
+                if(scenario=="membership lost")room.Members.Remove(room.Self);
+                if(scenario=="account lost")Set("steamAccount",new SteamAccountGate(0,1,()=>default));
+
+                double now=Time.unscaledTimeAsDouble;
+                Assert.IsFalse(FailedBind());
+                Assert.IsFalse(game.Online);
+                if(scenario!="replacement")
+                {
+                    Assert.AreEqual(true,Field("pendingRemoval").GetValue(game));
+                    Assert.IsEmpty(room.Readiness);
+                    Assert.AreEqual(scenario=="initial host"?0:1,flow.Retries);
+                    return;
+                }
+                Assert.AreEqual(false,Field("pendingRemoval").GetValue(game));
+                CollectionAssert.AreEqual(new[]{false},room.Readiness);
+                Assert.AreEqual(Stage.Recovering,flow.State);
+                Assert.IsTrue(game.Recovering && game.SharedClock);
+                Assert.AreSame(room,Field("directory").GetValue(game));
+                Assert.That(flow.Deadline,Is.InRange(now+5,Time.unscaledTimeAsDouble+5));
+                game.Disconnected(); // Local shutdown must not consume another retry.
+                Assert.AreEqual(2,flow.Retries);
+                Assert.IsTrue(flow.WaitForOwner(flow.Deadline));
+                flow.Enter(Stage.Connecting,flow.Deadline);
+                Assert.IsFalse(FailedBind());
+                Assert.AreEqual(true,Field("pendingRemoval").GetValue(game));
+                Assert.AreEqual(2,flow.Retries,"No third attempt");
+                CollectionAssert.DoesNotContain(room.Readiness,true);
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
 
         [Test]
         public void SteamIntroductionsCarryIdentityButKeepDisplayNamesLocal()

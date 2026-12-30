@@ -254,7 +254,13 @@ namespace Shiosai
             // Look at the cushion before committing weight. Brace first
             // with the hand over the foot that has already been placed.
             float glance=4*fold*(1-fold)*(1-fold);
-            Eyes(now,seed,false,false,(first?-.24f:.24f)*glance,.05f+.94f*glance,
+            // Let the chin turn after the eyes. Both motions vanish at
+            // either endpoint, even on a reversal with the feet planted.
+            float check=lean*(1-.54f*waving);
+            head.localRotation*=Quaternion.Euler(2.6f*check,(first?-6:6)*check,0);
+            float side=Mathf.Lerp(.28f*(first?-1:1),0,fold)*lean;
+            float glanceBack=.28f*Look(now,seed)-.52f*Follow(now,seed);
+            Eyes(now,seed,false,false,side+(1-lean)*glanceBack,.05f+.94f*glance,
                 waving,.42f*lean*(first?-1:1),.86f*lean);
             float height=Mathf.Min(Mathf.Lerp(up,seat,fold)-load.y/scale,Mathf.Min(l.Limit(sway),r.Limit(sway)));
             hips.localPosition=new(sway,height,0);

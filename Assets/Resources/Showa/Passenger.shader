@@ -502,6 +502,10 @@ Shader "Showa/Passenger"
                         }
                     }
                 }
+                // The two bottom rows share height zero with the closing
+                // fan. Their angles collapse into a single point under the
+                // fringe. Carry neither the comb nor its sheen across it.
+                float combWeight=hair && close?smoothstep(0,.014,abs(i.comb.y)):1;
                 if(hair && close)
                 {
                     // Follow the sculpted part and sweep from root to crown.
@@ -520,7 +524,7 @@ Shader "Showa/Passenger"
                     // Follow darker channels from the root into the curl,
                     // breaking up the wide, even reflection on the crown.
                     float furrow=Thread(36*comb+2.5*t)*.55+Thread(83*comb-t*5)*.45;
-                    n=normalize(n+float3(n.z,0,-n.x)*.080*furrow*textureFade);
+                    n=normalize(n+float3(n.z,0,-n.x)*.080*furrow*textureFade*combWeight);
                     float fibres=.18*Thread(112*comb)+.23*Thread(227*comb+3*t)+.21*Thread(391*comb-6*t);
                     // Resolve the finer, closely spaced filaments only
                     // where the screen footprint can support the contrast.
@@ -536,7 +540,7 @@ Shader "Showa/Passenger"
                     // Fade the warm bounce into the shadow over the nape.
                     float undercut=1-smoothstep(-.067,.065,i.local.y);
                     float sweep=Thread(9*comb-6*t+.6*ripple);
-                    c*=1+rear*(.138*sweep-.43*undercut-.14*(1-smoothstep(.008,.21,t)));
+                    c*=1+rear*(.138*sweep*combWeight-.43*undercut-.14*(1-smoothstep(.008,.21,t)));
                     fibres=lerp(fibres,.62*fibres+.13*Thread(512*comb-2*t),silver);
                     // Finer strands continue below the root and catch light
                     // over the temple. Avoid a black line across the fringe.
@@ -546,8 +550,14 @@ Shader "Showa/Passenger"
                     // edge of a dark clump. Keep the silver cut translucent.
                     float ends=1-smoothstep(.03,.54,t);
                     float split=pow(saturate(.5+.5*loose),4)*ends;
-                    c*=max(.19,1+(.86*fibres+.68*clumps-.20*root+.15*tip+.31*loose)*textureFade);
-                    c+=textureFade*split*lerp(float3(.059,.041,.031),float3(.16,.154,.146),silver);
+                    // Keep the folded underside dark. Its triangles converge
+                    // on one point inside the head and have no comb direction.
+                    float visible=combWeight*(1-smoothstep(.017,.065,fwidth(a)));
+                    float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
+                    float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
+                    float contrast=.58*fibres+.68*clumps+.19*section+.23*fine+.23*loose;
+                    c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
+                    c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
                 }
                 float catchlight=0,faceGloss=.01,tearFilm=0;
                 if(face)
@@ -641,20 +651,28 @@ Shader "Showa/Passenger"
                     }
                     if(close)
                     {
-                        // Continue the pigment and fine creases over the
-                        // temple and jaw outside the portrait's front view.
-                        float2 surface=float2(abs(p.x)-.67*p.z,p.y+.081*p.z);
-                        float scatter=sin(342*surface.y+2.9*sin(211*surface.x))*
-                            sin(481*surface.x+sin(333*surface.y));
-                        float grain=Thread(1363*surface.x+3*sin(552*surface.y))*
-                            Thread(2214*surface.y-2.2*sin(318*surface.x));
-                        float sideSkin=smoothstep(.034,.065,abs(p.x));
+                        // Carry this passenger's own skin grain around the
+                        // jaw and temples. The central cheek on either side
+                        // of each tile stays clear of the hair, eye and lip.
+                        // Subtract the low-frequency lighting already baked
+                        // into the portrait before applying it to the side.
+                        float2 surface=float2(abs(p.x)-.84*p.z,p.y+.12*p.z);
+                        float2 pos=surface*float2(18,15)+.014*sin(106*surface.yx);
+                        float2 folded=abs(4*frac(pos)-2)-1;
+                        float2 tile=float2(fmod(_Pattern,3),floor(_Pattern/3));
+                        float2 patch=float2(256-sign(p.x)*142,262)+float2(39,44)*folded;
+                        float2 sampleUV=(tile*512+patch)/float2(1536,1024);
+                        sampleUV.y=1-sampleUV.y;
+                        float3 fine=SAMPLE_TEXTURE2D_BIAS(_Faces,sampler_Faces,sampleUV,-.35).rgb;
+                        float3 base=SAMPLE_TEXTURE2D_LOD(_Faces,sampler_Faces,sampleUV,2.15).rgb;
+                        float3 variation=clamp((fine-base)/max(base,.055),-.42,.36);
+                        float outside=(1-opacity)*smoothstep(-.041,.033,p.z);
                         float flush=smoothstep(.01,.062,p.z)*(1-smoothstep(.015,.042,p.y));
                         float mouth=smoothstep(-.09,-.07,p.y)*(1-smoothstep(-.045,-.01,p.y));
                         float stubble=_Pattern==0||_Pattern==2||_Pattern==5?.15:.024;
-                        c*=1+textureFade*sideSkin*(float3(.074,.051,.036)*scatter+
-                            .071*grain+flush*float3(.106,.025,.016)-
-                            mouth*stubble*float3(1,.79,.58));
+                        float sideSkin=smoothstep(.034,.065,abs(p.x));
+                        c*=1+textureFade*(outside*.54*variation+sideSkin*(
+                            flush*float3(.106,.025,.016)-mouth*stubble*float3(1,.79,.58)));
                     }
                     // The nose and the lip catch narrow highlights. Let
                     // the cheeks stay matte, including at grazing angles.
@@ -928,12 +946,12 @@ Shader "Showa/Passenger"
                         float band=pow(alignment,20)*smoothstep(.05,.62,dot(n,h));
                         float wave=.72+.15*Thread(39*a-3*i.comb.y)+.17*Thread(112*a)
                             +.24*Thread(347*a-5*i.comb.y)+.19*Thread(711*a+6*i.comb.y);
-                        float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
+                        float valid=combWeight*saturate(dot(strand,strand))*(1-smoothstep(.027,.12,fwidth(a)));
                         sheen=lerp(sheen,(.67*band+.33*sheen)*wave,valid*textureFade);
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
-                    col+=light*(.041+.221*c)*sheen;
+                    col+=light*(.041+.221*c)*sheen*lerp(.2,1,combWeight);
                 }
                 if(skin)
                 {

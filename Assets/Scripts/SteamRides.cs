@@ -770,14 +770,31 @@ namespace Shiosai
             return new Introduction{id=id,user=user};
         }
 
+        bool PublishHost(bool listening)
+        {
+            if(!listening)
+            {
+                // Mirror can complete local Welcome after Steam failed to
+                // open its listener. An elected passenger still has the
+                // normal recovery budget. TickNetwork stops the local host
+                // outside this callback before the next election check.
+                if(steam && joinedOnce && InLobby && CanAdmitToDirectory(true) && directory.Contains(roomOwner))
+                {
+                    directory.SetReady(false);
+                    BeginRecovery();
+                }
+                else pendingRemoval=true;
+                return false;
+            }
+            if(steam && !PublishLobby()){pendingRemoval=true;return false;}
+            directory?.SetReady(true);
+            return true;
+        }
+
         public void Connected()
         {
             if(leaving || pendingRemoval || room.State!=Stage.Connecting)return;
-            if(NetworkServer.active)
-            {
-                if(!net.transport.ServerActive() || steam && !PublishLobby()){pendingRemoval=true;return;}
-                directory?.SetReady(true);
-            }
+            if(NetworkServer.active && !PublishHost(net.transport.ServerActive()))return;
             bool recovered=joinedOnce;
             invitedBy=null;
             online=joinedOnce=true;

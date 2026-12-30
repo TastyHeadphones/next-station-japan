@@ -57,6 +57,83 @@ class CarriageReport(unittest.TestCase):
             self.run_report(self.text)
 
 
+class FirstTripReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        self.log, self.source, self.output = root / "player.log", root / "frames", root / "result"
+        self.source.mkdir()
+        self.keys = "en zh-Hans ru es-ES pt-BR de fr ja pl ko Ticket01".split()
+        for key in self.keys:
+            (self.source / (key + ".png")).touch()
+        self.rows = [f"[WindowTest] FirstTrip {key}" for key in self.keys] + ["[WindowTest] PASS-FirstTrip 0.10.12"]
+        self.log.write_text("\n".join(self.rows))
+
+    def test_cli_selects_matching_build_and_marker(self):
+        for option, demo, marker in (("--first-trip", False, "PASS-FirstTrip"),
+                                     ("--demo-first-trip", True, "PASS-DemoFirstTrip")):
+            argv = ["check_platforms.py", option, "--captures", str(self.output), "--unity", __file__]
+            with patch.object(platforms.sys, "argv", argv), patch.object(platforms.sys, "platform", "darwin"), \
+                    patch.object(platforms, "configure"), patch.object(platforms.window, "build") as build, \
+                    patch.object(platforms.window, "check") as check, patch.object(platforms, "publish_first_trip") as publish, \
+                    patch("builtins.print"):
+                platforms.main()
+            self.assertEqual(build.call_args.kwargs, {"demo": demo})
+            work = build.call_args.args[0]
+            app, log, options, expected = check.call_args.args
+            self.assertIs(app, build.return_value)
+            self.assertEqual(expected, marker)
+            self.assertIn("-nsj-firsttrip", options)
+            publish.assert_called_once_with(work / "Presets", log, self.output, demo=demo)
+
+    def test_full_and_demo_check_all_eleven_pngs(self):
+        for demo, edition in ((False, "full"), (True, "demo")):
+            output = self.output / edition
+            if demo:
+                self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip"))
+            with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name) as verify:
+                platforms.publish_first_trip(self.source, self.log, output, demo=demo)
+                self.assertEqual(verify.call_count, 11)
+                for key in self.keys:
+                    verify.assert_any_call(self.source / (key + ".png"), companion=True, dimensions=(1920, 1080))
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual(report["edition"], edition)
+            self.assertEqual(report["version"], "0.10.12")
+            self.assertFalse(report["audio"])
+            self.assertEqual(list(report["sha256"]), self.keys)
+
+    def test_order_edition_and_final_marker_required(self):
+        rows = self.rows
+        for bad in ([], rows[:-1], rows[:-2] + rows[-1:], [rows[1], rows[0]] + rows[2:],
+                    rows[:-1] + ["[WindowTest] PASS-DemoFirstTrip 0.10.12"],
+                    rows[:-1] + ["[WindowTest] PASS-FirstTrip unknown"]):
+            self.log.write_text("\n".join(bad))
+            with self.subTest(bad=bad), self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                platforms.publish_first_trip(self.source, self.log, self.output)
+        # Relabelling only the final marker must not turn full captures into a demo.
+        self.log.write_text("\n".join(rows).replace("PASS-FirstTrip", "PASS-DemoFirstTrip"))
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            platforms.publish_first_trip(self.source, self.log, self.output, demo=True)
+        self.assertFalse(self.output.exists())
+
+    def test_reject_extra_missing_invalid_and_repeated_images(self):
+        extra = self.source / "extra.png"
+        extra.touch()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            platforms.publish_first_trip(self.source, self.log, self.output)
+        extra.unlink()
+        with patch.object(platforms, "verify_png", return_value="same"):
+            with self.assertRaisesRegex(RuntimeError, "Repeated"):
+                platforms.publish_first_trip(self.source, self.log, self.output)
+        with self.assertRaises(RuntimeError):
+            platforms.publish_first_trip(self.source, self.log, self.output)
+        (self.source / "Ticket01.png").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            platforms.publish_first_trip(self.source, self.log, self.output)
+        self.assertFalse(self.output.exists())
+
+
 class OnwardReport(unittest.TestCase):
     def test_controller_sequence_needs_all_languages_and_distinct_views(self):
         with tempfile.TemporaryDirectory() as folder:

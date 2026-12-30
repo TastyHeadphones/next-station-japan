@@ -71,19 +71,29 @@ namespace Shiosai
         // so the two banks and their loose ends still meet the skin.
         internal void RoundCrown(int first,int count,int rows)
         {
-            var ring=new Vector3[count];
-            for(int row=2;row<rows;row++)
+            // Relax each row against the previous pass, not against a row
+            // that has already moved. Weight by arc length to keep the
+            // highlights from changing slope in steps at the temples.
+            var ring=new Vector3[(rows-2)*count];
+            for(int pass=0;pass<4;pass++)
             {
-                int offset=first+row*count;
-                float lift=Mathf.SmoothStep(.09f,.19f,(float)row/rows);
+                for(int row=2;row<rows;row++)
                 for(int i=0;i<count;i++)
                 {
+                    int offset=first+row*count;
                     var p=positions[offset+i];
-                    var along=positions[offset+i-count]+positions[offset+i+count]-2*p;
+                    var a=positions[offset+i-count]-p;
+                    var b=positions[offset+i+count]-p;
                     var across=positions[offset+(i+count-1)%count]+positions[offset+(i+1)%count]-2*p;
-                    ring[i]=p+lift*along+.16f*across;
+                    float fraction=a.magnitude/Mathf.Max(.001f,a.magnitude+b.magnitude);
+                    var bend=Vector3.Lerp(a,b,fraction);
+                    var normal=new Vector3(1.25f*p.x,Mathf.Max(-12,p.y-34),p.z+8).normalized;
+                    // Keep most of the volume. Smooth the kinks in the
+                    // sideways sweep more strongly than the radial curl.
+                    bend-=normal*Vector3.Dot(bend,normal)*.56f;
+                    ring[(row-2)*count+i]=p+.53f*bend+.17f*across;
                 }
-                for(int i=0;i<count;i++)positions[offset+i]=ring[i];
+                for(int j=0;j<ring.Length;j++)positions[first+count*2+j]=ring[j];
             }
         }
 
@@ -676,12 +686,12 @@ namespace Shiosai
                 float group=Mathf.Sin(7*a+phase+.85f*Mathf.Sin(3*a-phase));
                 float across=Mathf.Sin(a-shape.part);
                 float rake=Mathf.Clamp(across*3,-1,1);
-                bool fine=Mathf.Sin(seed*1.27f)>(Mathf.Cos(a)>.48f?-.26f:.41f);
+                bool fine=Mathf.Sin(seed*1.27f)>(Mathf.Cos(a)>.48f?-.52f:.20f);
                 // Most locks tuck under the cut. Only the fine hairs carry
                 // past it, with uneven spacing so the edge is never a comb.
                 float length=(fine?17:9)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
                 if(cropped)length*=.53f;
-                float breadth=(fine?1.01f:4.35f)+.47f*Mathf.Cos(seed*2.3f);
+                float breadth=(fine?.66f:2.8f)+.27f*Mathf.Cos(seed*2.3f);
                 float depth=(fine?1.28f:2.15f)+.47f*Mathf.Sin(seed*1.7f);
                 float curl=(cropped?1.8f:longCut?7:5)*(.61f*group-.78f*shape.comb);
                 float strand=Mathf.Repeat(a+Mathf.PI,Tau);
@@ -695,7 +705,7 @@ namespace Shiosai
                 float bang=Mathf.SmoothStep(0,1,(root.z-45)/36);
                 // Keep the heavy locks close to the head. Let sparse
                 // wisps cross them diagonally, especially near a part.
-                length*=1-bang*(fine?.32f:.61f);
+                length*=1-bang*(fine?.37f:.32f);
                 // Follow the line of the part, even on the shorter cuts.
                 // Give the visible ends enough width to survive filtering.
                 if(fine)breadth*=.91f+.12f*bang;
@@ -715,7 +725,7 @@ namespace Shiosai
                     float drift=rake*.39f-.95f*shape.comb+.12f*Mathf.Sin(seed);
                     // Carry the tip across the brow with the rest of its
                     // section. The wider locks turn in under the fringe.
-                    if(n==0)centre+=tangent*(drift*(1.6f+5.3f*bang)+
+                    if(n<2)centre+=tangent*(n==0?1:.58f)*(drift*(1.6f+5.3f*bang)+
                         bang*(fine?2.2f:.65f)*Mathf.Sin(seed*2.7f));
                     // The skin curves outward below the hairline. Let
                     // the ends ride that curve instead of sinking into it.

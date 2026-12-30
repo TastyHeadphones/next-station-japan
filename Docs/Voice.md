@@ -1,6 +1,10 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.11 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.12 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## When the next host cannot listen
+
+With three eligible testers in a private room, have the owner leave. Check that one new owner accepts connections and both remaining players can still meet in the same carriage. Repeat with the first successor unable to start its listener. If recovery time remains, it can use the remaining retry. Confirm that removal or lost membership ends recovery and that nobody reconnects to a room they left. The [recovery tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) cover the decisions locally. Steam election and networking still require live accounts.
 
 ## Back during an invitation
 

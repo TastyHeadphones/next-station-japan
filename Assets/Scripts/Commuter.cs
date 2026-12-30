@@ -350,6 +350,24 @@ namespace Shiosai
         static float Fraction(double x)=>(float)(x-System.Math.Floor(x));
         static float Offset(int seed)=>Fraction(seed*.61803398875);
 
+        static float Look(double seconds,int seed)=>Mathf.Sin(Tau*Offset(seed)+(float)(seconds*(.55+.21*Offset(seed))%Tau));
+        static float Target(double index,int seed)=>1.16f*Fraction(index*.381966+seed*.117)-.58f;
+        static double FixationSpan(int seed)=>1.23+.68*Offset(seed);
+
+        // The eyes reach a target first. Wait for the fixation, follow
+        // through the neck and hold until the next change of attention.
+        // Absolute time keeps this in phase across the crowd LOD boundary.
+        internal static float Follow(double seconds,int seed)
+        {
+            double phase=seconds+6.7*Offset(seed+3);
+            double span=FixationSpan(seed);
+            double index=System.Math.Floor(phase/span);
+            float t=(float)(phase-span*index);
+            float delay=.095f+.061f*Offset(seed+8);
+            float duration=.31f+.17f*Offset(seed+2);
+            return Mathf.SmoothStep(Target(index-1,seed),Target(index,seed),(t-delay)/duration);
+        }
+
         // Absolute time keeps fixations and blinks continuous when the station
         // recycles a crowd slot or a reflection renders a second view.
         internal static Vector4 Focus(double seconds,int seed,bool reading,bool nap,float side,float down)
@@ -366,10 +384,10 @@ namespace Shiosai
             float blink=Mathf.SmoothStep(0,1,t/.063f)*(1-Mathf.SmoothStep(0,1,(t-.089f)/reopen));
             // Hold each fixation, then shift in 85 ms. On paper, scan
             // four positions along a line before returning to its start.
-            double span=reading?.36:1.23+.68*Offset(seed);
+            double span=reading?.36:FixationSpan(seed);
             double index=System.Math.Floor(phase/span);
             float mix=Mathf.SmoothStep(0,1,(float)(phase-span*index)/.085f);
-            float Aim(double i)=>reading?1.8f-4.8f*Fraction(i*.25):1.16f*Fraction(i*.381966+seed*.117)-.58f;
+            float Aim(double i)=>reading?1.8f-4.8f*Fraction(i*.25):Target(i,seed);
             float x=Mathf.Lerp(Aim(index-1),Aim(index),mix);
             if(reading)return new(x*.51f,-.76f,blink,0);
             float dy=Mathf.Lerp(Fraction((index-1)*.719),Fraction(index*.719),mix);
@@ -615,11 +633,11 @@ namespace Shiosai
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
                      float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null,
-                     float sillLook=0,float sillLoad=0)
+                     float sillLook=0,float sillLoad=0,float sillChin=0)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
-            float look=Mathf.Sin(phase+(float)(seconds*(.55+.21*Offset(seed))%Tau));
+            float look=Look(seconds,seed);
             float rest=seated?0:1-amount;
             float shiftL=0,shiftR=0,yawL=0,yawR=0;
             if(pivot!=0)
@@ -647,6 +665,10 @@ namespace Shiosai
             float glance=Mathf.Sin(phase*3+(float)(seconds*.33%Tau));
             float lookAcross=Mathf.Clamp(facing,-98,98);
             float settle=Fraction(seed*.8137+.31);
+            // Keep the path in view on approach. Yield to the deliberate
+            // look down at the platform edge and to reading or posing.
+            float tracking=portrait || newspaper || mapLine!=null || (manner!=Attitude.Neutral && seated)
+                ?0:Follow(seconds,seed)*(1-sillLook)*(1-Mathf.Abs(pivot));
             float turn=swing*(6+3*settle+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
             float lean=seated?Mathf.Lerp(4,13,settle):stairs?7:1.75f+amount*(1+3*settle)+run*9;
             float tilt=seated?glance*1.8f:sway*58+rest*glance*1.9f;
@@ -681,7 +703,7 @@ namespace Shiosai
             float drop=.58f*bow+.34f*nod+.24f*sillLoad+.45f*amount*(1-2*swing*swing);
             if(seated)drop+=.084f*breath+.08f*glance;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
-                idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f)*(1-bow),
+                idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f-tracking*.52f)*(1-bow),
                 stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting,drag,drop);
             if(nap)
             {
@@ -719,8 +741,8 @@ namespace Shiosai
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
-                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillLook-2.6f*sillLoad,
-                look*(portrait?2:seated?15:14-amount*8)-turn*.86f+lookAcross*.94f,
+                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillChin-2.6f*sillLoad,
+                look*(portrait?2:seated?10:9-amount*5)+tracking*(seated?12:10-amount*4)-turn*.86f+lookAcross*.94f,
                 1.2f*breath-tilt*.62f+.27f*stepRoll-.56f*bank);
             if(mapLine!=null)
                 head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);

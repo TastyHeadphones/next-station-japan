@@ -381,6 +381,111 @@ namespace Shiosai.Tests
             Assert.AreEqual(PlatformCue.Board,game.TicketPlatform);
         }
 
+        Pose OccupiedBench()
+        {
+            Use(Action.Board);
+            Set("Clock",start+5);
+            trip.Yaw=0;
+            trip.Feet=new Vector3(.25f,0,trip.Line.Centre(0));
+            Assert.AreEqual(Action.Sit,trip.Prompt);
+            var seat=TokyoPresence.Describe(trip);
+            seat.feet.x=.988f;
+            seat.seat=1;
+            Assert.IsTrue(TokyoPresence.Valid(game.Network1980,seat,game.RailTime));
+            Peer("Pose",seat);
+            Peer("Seen",true);
+            Peer("Visible",true);
+            Age(0);
+            return seat;
+        }
+
+        [TestCase("stand")]
+        [TestCase("leave")]
+        [TestCase("disconnect")]
+        public void VisibleOccupiedSeatNeverStartsASitAndBecomesUsableWhenVacated(string reason)
+        {
+            var seat=OccupiedBench();
+            pair.Clear();
+            var feet=trip.Feet;
+            var ticket=game.CurrentTicket;
+            Assert.AreEqual(Action.None,game.TokyoPrompt(out var alignment));
+            Assert.IsNull(alignment);
+            Assert.AreEqual(Action.None,game.UseTokyoAction());
+            Assert.AreEqual("seatBusy",Field("notice").GetValue(game));
+            Assert.AreEqual(feet,trip.Feet);
+            Assert.IsFalse(trip.Seated);
+            Assert.AreSame(ticket,game.CurrentTicket);
+            if(reason=="disconnect")game.Forget(0);
+            else
+            {
+                seat.seat=-1;
+                seat.feet.x=0;
+                if(reason=="leave")
+                {
+                    var walker=Origin(route);
+                    seat=TokyoPresence.Describe(walker);
+                }
+                Peer("Pose",seat);
+            }
+            Assert.AreEqual(Action.Sit,game.TokyoPrompt(out alignment));
+            Assert.IsNull(alignment);
+            Assert.AreEqual(Action.Sit,game.UseTokyoAction());
+            Assert.IsTrue(trip.Seated);
+            Assert.AreEqual(feet.z,trip.Feet.z);
+            Assert.AreEqual(Action.Stand,game.TokyoPrompt(out _));
+            Assert.AreEqual(Action.Stand,game.UseTokyoAction());
+        }
+
+        [TestCase("hidden")]
+        [TestCase("blocked")]
+        [TestCase("stale")]
+        [TestCase("other side")]
+        [TestCase("next service")]
+        [TestCase("other direction")]
+        [TestCase("room closed")]
+        public void UnavailableOrUnrelatedSeatClaimsNeverLeakIntoLocalPrompts(string reason)
+        {
+            var seat=OccupiedBench();
+            pair.Clear();
+            switch(reason)
+            {
+                case "hidden":Peer("Visible",false);break;
+                case "blocked":Peer("Blocked",true);break;
+                case "stale":Age(4);break;
+                case "other side":seat.feet.x=-seat.feet.x;break;
+                case "next service":seat.arrival+=trip.Line.Timetable.Interval;break;
+                case "other direction":seat.direction=(sbyte)-seat.direction;break;
+                case "room closed":trip.LeaveGroup();break;
+            }
+            Peer("Pose",seat);
+            Assert.AreEqual(Action.Sit,game.TokyoPrompt(out var alignment));
+            Assert.IsNull(alignment);
+            Assert.AreEqual(Action.Sit,game.UseTokyoAction());
+        }
+
+        [Test]
+        public void BusySeatRechecksAtInputAndRebasesAtArrival()
+        {
+            var seat=OccupiedBench();
+            Peer("Visible",false);
+            Assert.AreEqual(Action.Sit,game.TokyoPrompt(out _));
+            Peer("Visible",true);
+            seat.reading=true;
+            Peer("Pose",seat);
+            Assert.AreEqual(Action.None,game.UseTokyoAction());
+            double arrival=trip.RunStart+trip.Line.Timetable.Duration(trip.Index,trip.Direction);
+            trip.SyncTo(arrival+.08);
+            Set("Clock",arrival+.08);
+            Assert.IsFalse(TokyoPresence.SameTrain(TokyoPresence.Describe(trip),seat));
+            Assert.AreEqual(Action.None,game.TokyoPrompt(out _));
+            Assert.AreEqual(Action.None,game.UseTokyoAction());
+            Age(1.6f);
+            Assert.IsTrue(game.CompanionSignalLost);
+            Assert.AreEqual(Action.None,game.TokyoPrompt(out _),"body is still visible");
+            Age(4);
+            Assert.AreEqual(Action.Sit,game.TokyoPrompt(out _));
+        }
+
         [Test]
         public void SitBesideRechecksEachVisibleClaimAndNeverShiftsASeatedPlayer()
         {
@@ -434,8 +539,14 @@ namespace Shiosai.Tests
                 Expect(.55f);
                 Seat(1,1.06f);
                 Assert.IsFalse(game.NearbySeat(out _),"neither gap can seat another passenger");
+                var before=trip.Feet;
+                Assert.AreEqual(Action.None,game.TokyoPrompt(out _));
+                Assert.AreEqual(Action.None,game.UseTokyoAction());
+                Assert.AreEqual(before,trip.Feet);
                 Seat(1,1.10f);
                 Expect(.55f);
+                Assert.AreEqual(Action.Sit,game.TokyoPrompt(out var adjacent));
+                Assert.That(adjacent.Value.z-middle,Is.EqualTo(.55f).Within(.001f));
                 Age(1.5f);
                 Assert.IsFalse(game.NearbySeat(out _));
                 Age(0);

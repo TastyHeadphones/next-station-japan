@@ -256,6 +256,31 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void CrownSoftensASectionAcrossTheWrapWithoutMovingTheHairline()
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            const int count=24,rows=8;
+            var head=new Head();
+            var p=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+            p.Add(new Vector3(7,2,1));
+            for(int row=0;row<=rows;row++)
+            for(int i=0;i<count;i++)
+            {
+                float a=i*Mathf.PI*2/count;
+                float r=i==0 && row==4?95:80;
+                p.Add(new Vector3(Mathf.Sin(a)*r,12*row,Mathf.Cos(a)*r-8));
+            }
+            var before=p.ToArray();
+            typeof(Geometry).GetMethod("RoundCrown",flags).Invoke(head,new object[]{1,count,rows});
+            for(int j=0;j<p.Count;j++)
+                if(j<1+count*2 || j>=1+rows*count)Assert.AreEqual(before[j],p[j]);
+            int seam=1+count*4;
+            Assert.That(p[seam].z,Is.InRange(65f,79f));
+            Assert.AreEqual(p[seam+1].z,p[seam+count-1].z,.0001f);
+            Assert.AreEqual(p[seam+1].x,-p[seam+count-1].x,.0001f);
+        }
+
+        [Test]
         public void RearCombWrapsWithoutADarkJoinAndLooseEndsMeetTheCut()
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");

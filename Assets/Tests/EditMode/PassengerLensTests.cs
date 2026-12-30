@@ -70,6 +70,38 @@ namespace Shiosai.Tests
             Assert.That(asynchronous,Is.Positive);
         }
 
+        [TestCase(0)]
+        [TestCase(83)]
+        [TestCase(-421)]
+        public void HeadFollowsOnlyAfterEyesFixAndStopsBeforeTheNextGlance(int seed)
+        {
+            var follow=(System.Func<double,int,float>)System.Delegate.CreateDelegate(
+                typeof(System.Func<double,int,float>),typeof(Commuter).GetMethod("Follow",
+                BindingFlags.Static|BindingFlags.NonPublic));
+            double start=99061.32;
+            int holds=0,turns=0;
+            float previous=follow(start,seed);
+            float aim=Focus(start,seed,false,false,0,0).x;
+            for(int i=1;i<=1200;i++)
+            {
+                double t=start+i/120d;
+                float x=Focus(t,seed,false,false,0,0).x;
+                float head=follow(t,seed);
+                Assert.That(Mathf.Abs(head-previous),Is.LessThan(.035f));
+                if(x!=aim)Assert.AreEqual(previous,head,"Neck turned during the eye movement");
+                else if(previous!=head)
+                {
+                    Assert.LessOrEqual(Mathf.Abs(x-head),Mathf.Abs(x-previous));
+                    turns++;
+                }
+                else if(head==x)holds++;
+                previous=head;
+                aim=x;
+            }
+            Assert.That(holds,Is.GreaterThan(540));
+            Assert.That(turns,Is.GreaterThan(150));
+        }
+
         [Test]
         public void BlinksVaryBetweenSlotsWithoutSplittingAtTheClockBoundary()
         {
