@@ -81,17 +81,22 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
-def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False):
+def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
     keys = [line + str(sample) for line in LINES for sample in (0, 1)]
     mode = "Livery" if livery else "Edge" if edge else "Saloon" if saloon else "Walkers"
+    if greetings:
+        mode = "Greetings"
+        keys = [f"T{profile}-{stage}" for profile in range(6) for stage in ("idle", "wave")]
     if (len(views) != len(keys) + 1 or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} [\w.-]+", views[-1]) or
             set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
         raise RuntimeError("Incomplete " + mode + " views")
     hashes = {}
     for key, row in zip(keys, views):
         label = "doors=" + ("3" if key[0] == "M" else "4") + " eye=" if saloon else "commuter="
+        if greetings:
+            label = f"seed={71 + int(key[1])} feet="
         if edge or livery:
             label = ("livery=" if livery else "edge=") + ("-1" if key[0] == "M" else "1") + " eye="
         if not row.startswith(f"[WindowTest] {key} {label}"):
@@ -108,6 +113,12 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
         report["method"] = "Ultra, 58 degrees, open doors at Ōtemachi, crowds off, stopped simulation. Coach side and window line."
     if edge:
         report["method"] = "Ultra, first person, open doors, crowds off, still timetable. Door threshold and overhead fixtures."
+    if greetings:
+        for idle, wave in zip(views[::2], views[1::2]):
+            if idle.split(" feet=")[-1] != wave.split(" feet=")[-1]:
+                raise RuntimeError("Passenger moved between greeting views")
+        report["method"] = ("Ultra, 50 degrees, still timetable at Ōtemachi on Tōzai. "
+                            "Six staged player profiles, idle and full wave at the same animation time.")
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -187,6 +198,7 @@ def main():
     scenes.add_argument("--people", type=Path, metavar="FFMPEG", help="Record 24 silent seconds of platform, boarding and bench movement")
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
+    scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
     scenes.add_argument("--livery", action="store_true", help="Compare the paintwork and window line of each train")
@@ -215,10 +227,13 @@ def main():
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")
-        elif args.walkers or args.saloon or args.edge or args.livery:
+        elif args.walkers or args.saloon or args.edge or args.livery or args.greetings:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
+            if args.greetings:
+                mode = "Greetings"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
-            publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery)
+            publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery,
+                          greetings=args.greetings)
             print(args.captures / "report.json")
         else:
             window.check(app, log, options, "PASS-Platforms")

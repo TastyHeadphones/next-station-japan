@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.9.2, look for the full and demo kits under `Builds/SeatmateTest/WindowsQA/` and `Builds/SeatmateDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.9.3, look for the full and demo kits under `Builds/GreetingTest/WindowsQA/` and `Builds/GreetingDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ For 0.9.2, look for the full and demo kits under `Builds/SeatmateTest/WindowsQA/
 | Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
-Check `passed: true` and `stage: complete` for each file. The 0.9.2 Windows archives in `Builds/SeatmateTest` and `Builds/SeatmateDemo` passed local package checks. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
+Check `passed: true` and `stage: complete` for each file. The 0.9.3 Windows archives in `Builds/GreetingTest` and `Builds/GreetingDemo` passed local package checks. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -19,11 +19,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SeatmateTest/Packages --kit Builds/WindowsQA-092 --report Builds/WindowsPackage-092.json
-python3 -B Tools/check_windows.py --packages Builds/SeatmateDemo/Packages --kit Builds/WindowsDemoQA-092 --report Builds/WindowsDemoPackage-092.json
+python3 -B Tools/check_windows.py --packages Builds/GreetingTest/Packages --kit Builds/WindowsQA-093 --report Builds/WindowsPackage-093.json
+python3 -B Tools/check_windows.py --packages Builds/GreetingDemo/Packages --kit Builds/WindowsDemoQA-093 --report Builds/WindowsDemoPackage-093.json
 ```
 
-The first command prepares the 0.9.2 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.9.3 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -116,8 +116,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SeatmateTest/Packages --review Builds/SeatmateTest/Verification/WindowsQA.json --report Builds/SeatmateTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/SeatmateDemo/Packages --review Builds/SeatmateDemo/Verification/WindowsQA.json --report Builds/SeatmateDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/GreetingTest/Packages --review Builds/GreetingTest/Verification/WindowsQA.json --report Builds/GreetingTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/GreetingDemo/Packages --review Builds/GreetingDemo/Verification/WindowsQA.json --report Builds/GreetingDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

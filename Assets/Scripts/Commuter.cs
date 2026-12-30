@@ -280,10 +280,16 @@ namespace Shiosai
             return new(Mathf.Clamp(x+side,-1,1),Mathf.Clamp(.44f*dy-.3f-down,-1,1),blink,0);
         }
 
-        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down)
+        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0)
         {
             if(portrait || distant || eyesOnly)return;
-            face.SetVector(Gaze,Focus(seconds,seed,reading,nap,side,down));
+            var aim=Focus(seconds,seed,reading,nap,side,down);
+            // The passenger looks up from the aisle as the hand lifts.
+            // Keep small fixations and the original, independent blink.
+            aim.x*=1-.54f*greeting;
+            aim.y=Mathf.Lerp(aim.y,.06f,greeting*.68f);
+            aim.w=greeting;
+            face.SetVector(Gaze,aim);
             cloth[1].SetPropertyBlock(face);
         }
         static float Length(int seed,float speed)=>Mathf.Clamp((.61f+.46f*speed)*
@@ -533,8 +539,12 @@ namespace Shiosai
             float interest=idle?Mathf.Sin(phase*3+(float)(seconds*(.29+.12*settle)%Tau)):0;
             float attention=Mathf.SmoothStep(0,1,(interest+.55f)*1.28f);
             float follow=idle?Mathf.SmoothStep(0,1,(interest+.27f)*1.07f):0;
+            // Drive this from the same eased arm lift on steps, on the
+            // bench and in the aisle. No new timers to carry between roles.
+            float greeting=wave>0 && !portrait && !nap && !newspaper && mapLine==null ?
+                Mathf.SmoothStep(0,1,wave)*(.82f+.14f*Offset(seed+5)+.035f*breath):0;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
-                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f);
+                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f,greeting);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;
@@ -560,6 +570,14 @@ namespace Shiosai
             else if(idle)
                 head.localRotation=Quaternion.Euler(9-7*attention+breath,
                     sideLook*(11+16*attention)+look*5,-tilt);
+            if(greeting>0 && !stairs)
+            {
+                // Raise the chin toward the direction of the wave. Keep
+                // the torso counter-rotation and avoid steering the camera.
+                var lifted=Quaternion.Euler((seated?2:-1)+breath-run*7,
+                    3*look-turn*.86f+lookAcross*.94f,breath-tilt*.62f);
+                head.localRotation=Quaternion.Slerp(head.localRotation,lifted,greeting*.78f);
+            }
             var joint=new Vector3(.09f,pelvis.y,pelvis.z);
             for(int i=0;i<2;i++)
             {

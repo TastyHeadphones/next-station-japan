@@ -6,7 +6,7 @@ Shader "Showa/Passenger"
         _Studio("Portrait lighting",Float)=0
         [HideInInspector] _Pattern("Cloth cut",Float)=0
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
-        [HideInInspector] _Gaze("Fixation and lid closure",Vector)=(0,0,0,0)
+        [HideInInspector] _Gaze("Fixation, lid closure and greeting",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
         _Cards("Rail diagrams",2D)="white"{}
         _Rows("Four lines",Vector)=(0,3,4,8)
@@ -37,6 +37,32 @@ Shader "Showa/Passenger"
         }
         void PoseVertex(inout float3 p,inout float3 n,float finish,float2 uv)
         {
+            // The mouth is centred 49 mm below the head origin. Pull the
+            // corners up and back, lifting the cheeks and a little of the
+            // lower lid with them. The UVs travel with the same vertices
+            // in colour, depth and normal passes, including in reflections.
+            if(_Gaze.w>0 && abs(finish*255-43)<.4 && p.z>.045 && _Studio<.5)
+            {
+                float side=sign(p.x);
+                float2 at=float2(abs(p.x),p.y);
+                float2 lip=(at-float2(.024,-.049))*float2(76,63);
+                float2 cheek=(at-float2(.039,-.019))*float2(46,42);
+                float2 brow=(at-float2(.030,.036))*float2(51,116);
+                float strength=_Gaze.w*smoothstep(.045,.074,p.z)*(.96+.04*side);
+                float corner=exp2(-dot(lip,lip))*strength;
+                float apple=exp2(-dot(cheek,cheek))*strength;
+                float lift=exp2(-dot(brow,brow))*strength;
+                float2 draw=float2(.0029*side,.0059)*corner;
+                // No lateral movement along the central seam of the lips.
+                p.xy+=draw+float2(.0006*side,.0037)*apple;
+                p.y+=.0017*lift;
+                p.z+=.0023*apple-.0015*corner;
+                // Update the surface slope for the rounded cheek and
+                // slight indentation at the mouth. Work in head metres.
+                float2 slope=1.386294*(.0023*apple*cheek*float2(46,42)
+                    -.0015*corner*lip*float2(76,63));
+                n=normalize(n+float3(slope*float2(side,1)*n.z,0));
+            }
             // Contract the dense rows around each eye and draw the brow
             // side of the lid down over the cornea. All passes use the
             // same deformation. The fitting-room atlas stays open-eyed.

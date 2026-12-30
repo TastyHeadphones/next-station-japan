@@ -10,6 +10,7 @@ namespace Shiosai.Tests
     public sealed class CommuterGaitTests
     {
         readonly MaterialPropertyBlock shoe=new();
+        readonly MaterialPropertyBlock expression=new();
         Commuter person;
         Transform hips,shadow;
 
@@ -38,6 +39,74 @@ namespace Shiosai.Tests
             var v=shoe.GetVector("_Ankle");
             var rotation=new Quaternion(v.x,v.y,v.z,v.w);
             return shin.TransformPoint(new Vector3(0,-.364f,0)+rotation*new Vector3(0,-.09f,z));
+        }
+
+        Vector4 Gaze(Commuter rider)
+        {
+            rider.Body.Find("Hips/Jacket/Head").GetComponent<MeshRenderer>().GetPropertyBlock(expression);
+            return expression.GetVector("_Gaze");
+        }
+
+        [UnityTest]
+        public IEnumerator GreetingUsesTheSameHeadAndResetsAfterStandingAndSeatedWaves()
+        {
+            var head=hips.Find("Jacket/Head");
+            var filter=head.GetComponent<MeshFilter>();
+            var surface=head.GetComponent<MeshRenderer>();
+            for(int style=0;style<6;style++)
+            {
+                person.Dress(0x463f39,style);
+                var mesh=filter.sharedMesh;
+                var material=surface.sharedMaterial;
+                foreach(bool seated in new[]{false,true})
+                {
+                    string context=$"style {style}, seated={seated}";
+                    // PoseAt samples the full gesture without relying on
+                    // frame time or the normal input blend.
+                    person.PoseAt(Vector3.zero,90,seated,false,1.2,style,0);
+                    Assert.That(Gaze(person).w,Is.Zero,context);
+                    person.PoseAt(Vector3.zero,90,seated,false,1.6,style,0,true);
+                    Assert.That(Gaze(person).w,Is.InRange(.65f,1f),context);
+                    Assert.That(filter.sharedMesh,Is.SameAs(mesh),context);
+                    Assert.That(surface.sharedMaterial,Is.SameAs(material),context);
+                    person.PoseAt(Vector3.zero,90,seated,false,2.2,style,0);
+                    Assert.That(Gaze(person).w,Is.Zero,context);
+                    Assert.That(filter.sharedMesh,Is.SameAs(mesh),context);
+                    Assert.That(surface.sharedMaterial,Is.SameAs(material),context);
+                }
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ReadingSleepingAndStudioPosesSuppressTheGreeting()
+        {
+            var studio=new Commuter(null,0x463f39,0,true);
+            try
+            {
+                void Wave(Commuter rider)=>rider.PoseAt(Vector3.zero,0,true,false,3.1,7,0,true);
+                Wave(person);
+                Wave(studio);
+                Assert.That(Gaze(person).w,Is.InRange(.65f,1f));
+                Assert.That(Gaze(studio).w,Is.Zero);
+
+                // Switch activities while the gesture is still requested.
+                // Neither a previous wave nor a map should leave a stale face.
+                person.ReadMap(new TokyoNetwork(false).Line("M"));
+                Wave(person);
+                Assert.That(Gaze(person).w,Is.Zero);
+                person.ReadMap(null);
+                Wave(person);
+                Assert.That(Gaze(person).w,Is.InRange(.65f,1f));
+                var manner=typeof(Commuter).GetMethod("SeatManner",BindingFlags.NonPublic|BindingFlags.Instance);
+                manner.Invoke(person,new object[]{0});
+                Wave(person);
+                var sleeping=Gaze(person);
+                Assert.That(sleeping.z,Is.EqualTo(1f));
+                Assert.That(sleeping.w,Is.Zero);
+            }
+            finally {Object.Destroy(studio.Body.gameObject);}
+            yield return null;
         }
 
         [UnityTest]

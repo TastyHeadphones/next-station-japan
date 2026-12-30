@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A wave at Ōtemachi · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f4e9;color:#172e35;font:16px/1.48 system-ui,sans-serif;margin:0}
+main{width:min(94%,1500px);margin:20px auto 34px}
+header,nav,footer,.row,figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-weight:650;border-bottom:2px solid #172e35;padding-bottom:14px}
+header b{background:#006991;color:#fff;padding:5px 10px;margin-right:10px}
+h1{font:600 clamp(2rem,4vw,3.8rem)/1.08 Georgia,serif;letter-spacing:-.034em;margin:18px 0 6px}
+p{margin:8px 0 16px}
+nav{justify-content:start;margin:2px 0 14px;gap:6px}
+button{border:1px solid #819097;border-radius:3px;color:inherit;background:none;font:600 .94rem system-ui;padding:11px 16px;cursor:pointer}
+button:hover{background:#e1e6df}
+button[aria-pressed=true]{background:#123e4d;color:white;border-color:#123e4d;box-shadow:inset 0 -4px #42b9dc}
+button:focus-visible,a:focus-visible{outline:solid 3px #c64a22;outline-offset:2px}
+a{color:#005d76;text-underline-offset:3px}
+#frames{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure{margin:0;min-width:0}
+figcaption{background:#163544;color:white;font-weight:600;padding:7px 12px}
+figure a{background:#18343f;display:block;overflow:hidden;cursor:zoom-in}
+img{display:block;width:100%;height:auto}
+.close img{transform:scale(1.75);transform-origin:50% var(--face,60%)}
+small,footer{font-size:.87rem}
+aside{max-width:80ch;margin:18px 0 24px}
+footer{border-top:2px solid #172e35;padding-top:14px;font-weight:600}
+@media(max-width:780px){#frames{grid-template-columns:1fr}button{padding:10px 13px}nav{margin-bottom:5px}main{margin-top:13px}.row{margin-bottom:8px}}
+</style>
+<main>
+<header><span><b lang="ja">東西線</b> Tōzai Line　/　大手町</span><small>Next Station Japan　·　0.9.3</small></header>
+<h1>A wave at Ōtemachi</h1>
+<p>Compare six passengers at rest and in mid-greeting. Choose a profile or use the left and right arrow keys.</p>
+<div class="row">
+<nav aria-label="Passenger"></nav>
+<nav aria-label="Framing"><button id="full" aria-pressed="true">Full frame</button><button id="close" aria-pressed="false">Closer look</button></nav>
+</div>
+<div id="frames">
+<figure><figcaption>At rest <small>01</small></figcaption><a><img alt=""></a></figure>
+<figure><figcaption>Waving <small>01</small></figcaption><a><img alt=""></a></figure>
+</div>
+<aside>
+<p>Watch the corners of the mouth and the cheeks just below the eyes. During a wave, the passenger lifts their chin slightly and looks ahead. Press <b>Tab</b> for third person and <b>G</b> to wave in the game.</p>
+<small>Staged in Unity at 1920 × 1080 with Ultra graphics on a stopped timetable. Each pair uses one camera position and one moment in the breathing and blink cycle. Open either image for the full frame. The faces are fictional. The <a href="https://www.kyokai-dori.com/photoalbum/20051018-107.html">1980 Ogikubo street photographs</a> show period expressions and hairstyles elsewhere in Tokyo.</small>
+</aside>
+<footer><span>大手町　/　Ōtemachi</span><a id="bench" href="../Seatmates/index.html">See two passengers on the train →</a></footer>
+</main>
+<script>
+const frame = document.getElementById('frames');
+const local = location.pathname.endsWith('/GreetingTest/Greetings/index.html');
+if(local) document.getElementById('bench').href = '../Review.html';
+let current;
+const buttons=Array.from({length:6},(_,i)=>{
+    const b=document.createElement('button');
+    b.textContent='0'+(i+1);
+    b.setAttribute('aria-label','Passenger '+(i+1));
+    b.onclick=()=>select(i);
+    document.querySelector('nav').append(b);
+    return b;
+});
+function select(index){
+    current=index;
+    // Frame the chin and hairline of the six different heights.
+    frame.style.setProperty('--face',[63,88,44,73,81,47][index]+'%');
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'));
+    frame.querySelectorAll('figure').forEach((figure,i)=>{
+        const src='T'+index+(i?'-wave':'-idle')+(local?'.png':'.jpg');
+        figure.querySelector('small').textContent=buttons[index].textContent;
+        figure.querySelector('a').href=src;
+        const image=figure.querySelector('img');
+        image.src=src;
+        image.alt='Passenger '+(index+1)+(i?' greeting another rider':' at rest')+' at Ōtemachi';
+    });
+    history.replaceState(null,'','#'+(index+1));
+}
+for(const id of ['full','close']){
+    document.getElementById(id).onclick=()=>{
+        frame.classList.toggle('close',id==='close');
+        for(const mode of ['full','close'])document.getElementById(mode).setAttribute('aria-pressed',String(mode===id));
+    };
+}
+document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    select((current+(e.key==='ArrowLeft'?5:1))%6);
+    buttons[current].focus();
+});
+select(/^#[1-6]$/.test(location.hash)?Number(location.hash.slice(1))-1:0);
+</script>
+</html>

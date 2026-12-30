@@ -1,10 +1,10 @@
-# Next Station Japan 0.9.2 · Publisher checklist
+# Next Station Japan 0.9.3 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Open `Builds/SeatmateTest/Review.html` to compare the host and guest, read both business reviews and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the smaller gallery](Seatmates/index.html) to see the five bench stages.
+Open `Builds/GreetingTest/Review.html` to compare the host and guest, see the Ōtemachi greetings and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the six profiles](Greetings/index.html) or [the 0.9.2 bench views](Seatmates/index.html).
 
 Open the 0.9.1 gallery in `Builds/CombTest/Review.html` to [sit and stand on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) or compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
 
@@ -26,12 +26,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/SeatmateTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/SeatmateDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/GreetingTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/GreetingDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.3 [six passengers at Ōtemachi](Passengers.md#a-wave-at-ōtemachi) | `Builds/GreetingTest/Greetings/index.html` |
+| 0.9.3 local downloads and companion prints | `Builds/GreetingTest/Review.html` |
+| 0.9.3 Unity, installation, network and startup evidence | `Builds/GreetingTest/Verification/` |
 | 0.9.2 [seating for two](Companions.md#sit-beside-a-friend-in-092) and local packages | `Builds/SeatmateTest/Review.html` |
 | 0.9.2 [price reviews](Commercial.md#separate-price-reviews-for-092) by agy and Claude | `Builds/SeatmateTest/Reviews/` |
 | 0.9.2 startup, installations, network checks and captures | `Builds/SeatmateTest/Verification/` and `Builds/SeatmateTest/Bench/` |
@@ -72,7 +75,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SeatmateTest/WindowsQA/` or `Builds/SeatmateDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/GreetingTest/WindowsQA/` or `Builds/GreetingDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -127,6 +130,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.3
+
+The six playable faces now respond to the same wave that raises the arm. [The matched captures](Passengers.md#a-wave-at-ōtemachi) show the start and full lift at Ōtemachi on Tōzai. In the two-player rehearsal, the host and guest each photographed the greeting on ticket 11. See `Bench/portrait-host.png` and `Bench/portrait-guest.png` in `Builds/GreetingTest`. Photographic realism remains an art goal.
+
+* Unity passed 1,034 Edit Mode and 61 Play Mode tests. The tool suite passed 233 Python tests. The two profile galleries and local comparison page also passed navigation and layout checks at 320, 375, 860 and 1366 pixels.
+* The bench rehearsal passed in normal conditions and with 50–90 ms of delay each way and 277 simulated packet drops. Tokyo and Shiosai each admitted 16 local players, refused another and admitted that player on retry after a departure. All 240 peer relationships returned. These are local processes, with no test of public Steam connectivity.
+* The full and demo packages cover Apple silicon and Windows x64. Use the new [Windows QA kits](WindowsQA.md) for this version. The Windows players still need a run on real hardware. Ad hoc Mac signatures are for local testing only. Steam, store publication and payments remain disabled here.
 
 ### Local build 0.9.2
 

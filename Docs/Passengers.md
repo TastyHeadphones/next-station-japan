@@ -1,4 +1,27 @@
-# Passengers at Ōtemachi · 0.9.2
+# Passengers at Ōtemachi · 0.9.3
+
+## A wave at Ōtemachi
+
+Stand on the Tōzai platform. Press **G** or the left shoulder button. With **Tab** or controller **Y**, check the raised arm from behind. A second player looking back at you can see the expression. For a front view together, sit side by side, switch to the shared view and wave just before the other player takes a postcard.
+
+[Compare six faces](Greetings/index.html) from a local checkout. Use **← / →** to switch passengers and **Closer look** for a tighter crop. The development Mac has the original PNGs under `Builds/GreetingTest/Greetings/`.
+
+| At rest | Waving |
+| --- | --- |
+| ![Grey hair and glasses, at rest](Greetings/T3-idle.jpg) | ![Grey hair and glasses, waving](Greetings/T3-wave.jpg) |
+| ![Short dark bob, at rest](Greetings/T4-idle.jpg) | ![Short dark bob, waving](Greetings/T4-wave.jpg) |
+
+The [1980 Ogikubo street photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) include [a quiet expression](https://www.kyokai-dori.com/photograph/04.jpg), [smiles beside the shop counter](https://www.kyokai-dori.com/photograph/05.jpg) and [a tilted head and rounded bob](https://www.kyokai-dori.com/photograph/07.jpg). These are visual references from elsewhere in Tokyo. The six characters are fictional. Their expressions, hair and clothing are interpretations. The period photos are not textures.
+
+The [head](../Assets/Scripts/Commuter.cs) follows the lift of the arm. The [shader](../Assets/Resources/Showa/Passenger.shader) raises the mouth corners, rounds the cheek and lifts the brow. The original blink continues. The expression eases out with the hand. Readers, sleeping passengers and studio portraits keep their usual faces. Local and remote passengers use the same gesture signal. The model looks ahead without tracking any particular viewer.
+
+The matched captures show two scripted poses at the same animation time and place. The passenger stands 68 cm in front of the observer. The camera uses a 50° vertical field of view. The timetable is stopped, graphics are on Ultra, and the crowd setting is Normal. The stills cannot establish smoothness. The hairline has hard edges, the fingers are stiff and the skin can still look flat. The standing and seated [Play Mode tests](../Assets/Tests/PlayMode/CommuterGaitTests.cs) check that the expression resets and that the mesh and material are reused.
+
+To capture fresh pairs in an isolated silent Metal player, use a new folder on macOS.
+
+```sh
+python3 -B Tools/check_platforms.py --greetings --captures Builds/GreetingCheck
+```
 
 ## Taking a seat on Chiyoda
 

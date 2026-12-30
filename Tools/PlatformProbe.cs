@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-greetings")>=0)
+            {
+                game.StartCoroutine(game.GreetingViews(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-bench")>=0)
             {
                 game.StartCoroutine(game.BenchReel(args[at+1]));
@@ -507,6 +512,55 @@ namespace Shiosai
                 }
             }
             Debug.Log("[WindowTest] PASS-Saloon "+Application.version);
+            Application.Quit(0);
+        }
+
+        // Compare both ends of the wave on the same frame of a stopped
+        // timetable. Use the gameplay head, never the studio portrait.
+        IEnumerator GreetingViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+                FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.crowd=0;
+            settings.angleStep=-4;
+            ApplyVideo(settings);
+            Visit("T","大手町");
+            hidden=true;
+            ThirdPerson=false;
+            Trip.Yaw=0;
+            Trip.Pitch=6;
+            var feet=Trip.Feet+Vector3.forward*.68f;
+            var actor=new Commuter(transform,Palette[0],0);
+            var end=new WaitForEndOfFrame();
+            for(int profile=0;profile<6;profile++)
+            {
+                actor.Dress(Palette[profile],profile);
+                int seed=71+profile;
+                double time=1.5;
+                if(Commuter.Focus(time,seed,false,false,0,0).z>0)time+=.32;
+                for(int wave=0;wave<2;wave++)
+                {
+                    actor.PoseAt(feet,180,false,false,time,seed,0,wave==1);
+                    for(int i=0;i<16;i++)yield return null;
+                    yield return end;
+                    if(!hidden || !Trip.Hub.OnPlatform || Trip.Riding || Trip.Line.Code!="T" ||
+                        Screen.width!=1920 || Screen.height!=1080 || Time.timeScale!=0 || Clock!=0 ||
+                        Video.Quality!=3 || !actor.Body.gameObject.activeInHierarchy)
+                        throw new InvalidOperationException("Changed greeting view");
+                    string key="T"+profile+(wave==0?"-idle":"-wave");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,key+".png"),image.EncodeToPNG());
+                    Destroy(image);
+                    Debug.Log($"[WindowTest] {key} seed={seed} feet={feet:F3}");
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Greetings "+Application.version);
             Application.Quit(0);
         }
 
