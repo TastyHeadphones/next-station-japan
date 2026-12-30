@@ -45,9 +45,16 @@ async function exercise(){
     by('reset').click();
     tab('club');
     ok(shows('5,187 paid starts') && shows('259,350 retained owners') && shows('−$13,207.86'),'Service to month 35');
+    ok(shows('Can the club cover costs plus 25%?') && shows('6,741') && shows('337,050') &&
+        shows('16,249') && shows('812,450') && shows('−$82,071.69'),'Reserve for service and cancellation');
     by('csv').click();
     const full=await blob.text();
     ok(full.includes('Service through final term,breakEven,5187') && full.split('\r\n').at(-1).startsWith('35,'),'Export through final term');
+    ok(full.includes('Club funding selected,requiredStarts,6741') &&
+        full.includes('Club funding no renewals,requiredOwners,812450'),'Funding export');
+    input('join',0);
+    ok(shows('Unreachable') && !shows('812,450'),'No qualifying owner pool without paid starts');
+    input('join',2);
     input('setup',0);input('fixed',0);input('service',2);
     ok(shows('No positive contribution per start')&&!shows('0 paid starts'),'Negative contribution even without fixed costs');
     by('csv').click();

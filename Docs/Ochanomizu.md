@@ -67,7 +67,7 @@ Both editions include the seaside Shiosai Line. All 16 full-game tickets can be 
 
 The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs).
 
-For 0.8.1, inspect `Builds/GripTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+For 0.8.2, inspect `Builds/LumenTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

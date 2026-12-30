@@ -72,13 +72,14 @@ namespace Shiosai
                 float advance=Trip.Dwell-Trip.Time+(depart?-1.65f:Trip.Run-9.6f);
                 Trip.Advance(advance);
                 Clock+=advance;
-                Trip.Feet=new Vector3(depart?.19f:-.18f,0,pivot.z-(depart?2.54f:1.98f));
+                float side=Mathf.Sign(pivot.x);
+                Trip.Feet=new Vector3(-side*(depart?.19f:.18f),0,pivot.z-(depart?2.54f:1.98f));
                 MeshRenderer hand=null;
                 float worst=0,peak=0,initial=Trip.Speed;
                 for(int i=-12;i<240;i++)
                 {
                     float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(i/239f));
-                    Trip.Yaw=depart?-5-11*t:18-13*t;
+                    Trip.Yaw=side*(depart?5+11*t:18-13*t);
                     Trip.Pitch=depart?9-10*t:-4+13*t;
                     yield return null;
                     yield return end;

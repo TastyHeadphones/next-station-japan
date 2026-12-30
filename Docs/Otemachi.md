@@ -177,7 +177,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ### Outside the carriages
 
-In 0.8.1, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
+In 0.8.2, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
 
 ### Inside the carriages
 
@@ -212,7 +212,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/GripTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/LumenTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -235,6 +235,17 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+**0.8.2 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.91 / 2.74 | 1.27 / 1.81 | 0.86 / 0.97 | 0.85 / 1.00 |
+| Balanced | 4.27 / 5.07 | 2.17 / 3.23 | 1.49 / 1.67 | 1.39 / 1.54 |
+| High | 6.04 / 8.11 | 2.79 / 3.81 | 1.87 / 2.06 | 1.76 / 1.98 |
+| Ultra | 7.63 / 10.30 | 4.29 / 5.69 | 3.38 / 3.56 | 3.14 / 3.39 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/LumenTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 70° field of view through a restart.
 
 **0.8.1 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
 

@@ -424,12 +424,7 @@ namespace Shiosai
                 return;
             }
             CSteamID target=invited;
-            if(problem==null && !SteamInvitePreview.Matches(offeredWorld,InvitationWorld(target)))
-                problem="incompatible";
-            // Keep a live group if the destination is full. Solo passengers
-            // may still try admission and receive the normal retry offer.
-            if(online)problem??=SteamInviteCheck.CheckDestination(true,
-                SteamMatchmaking.GetLobbyMemberLimit(target),SteamMatchmaking.GetNumLobbyMembers(target));
+            problem??=SteamInviteCheck.InvitationProblem(offeredWorld,online,Listing(target.m_SteamID));
             if(problem!=null){KeepCurrentRide(problem);return;}
             bool? accepted=offeredWorld;
             ulong sender=inviter.m_SteamID;

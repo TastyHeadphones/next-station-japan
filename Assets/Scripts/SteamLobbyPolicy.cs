@@ -289,6 +289,18 @@ namespace Shiosai
             return count==limit?"roomFull":null;
         }
 
+        public static string InvitationProblem(bool? offered,bool online,(bool? world,int limit,int count) listing)
+        {
+            if(!SteamInvitePreview.Matches(offered,listing.world))return "incompatible";
+            if(online)return CheckDestination(true,listing.limit,listing.count);
+            // Reject a known mismatch before JoinLobby discloses membership.
+            // Steam can omit pre-join counts. A compatible full lobby can
+            // still give a solo passenger the normal refusal and retry.
+            int capacity=SteamLobbyPolicy.Capacity;
+            if(listing.limit>0 && listing.limit!=capacity || listing.count>capacity)return "incompatible";
+            return null;
+        }
+
         // Search filters describe the room at query time. A public selection
         // (including a full-room retry) needs its own metadata acknowledgement
         // before Steam may disclose the passenger's membership to that room.

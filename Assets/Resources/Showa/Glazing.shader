@@ -98,21 +98,31 @@ Shader "Showa/Laminated glass"
             {
                 float2 uv=GetNormalizedScreenSpaceUV(i.pos);
                 uv.x=1-uv.x;
-                float3 primary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv,.54).rgb;
-                float2 shift=TransformWorldToViewDir(normal).xy*.004;
-                float3 secondary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv+shift,1.23).rgb;
-                float3 reflected=lerp(primary,secondary,.18)*float3(.88,.974,.99);
-                // A bright cuff can otherwise be the only visible part of a
-                // traveller against a dark bench. Keep the low tones together
-                // and roll off the bright spots in the platform image.
+                // Two air/glass boundaries. At normal incidence a brightly lit
+                // saloon shows through both. At grazing angles the reflected
+                // platform dominates. Limit local changes in transmission
+                // to the weak film at the lower end of the exposure range.
+                float cosine=1-edge;
+                float refractedCosine=sqrt(1-(1-cosine*cosine)/2.31);
+                float s=(cosine-1.52*refractedCosine)/(cosine+1.52*refractedCosine);
+                float p=(1.52*cosine-refractedCosine)/(1.52*cosine+refractedCosine);
+                float reflectance=.5*(s*s+p*p);
+                float both=2*reflectance/(1+reflectance);
+                float2 shift=TransformWorldToViewDir(normal).xy*.0037;
+                float3 primary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv,.83).rgb;
+                float3 secondary=SAMPLE_TEXTURE2D_LOD(_SaloonImage,sampler_SaloonImage,uv+shift,1.61).rgb;
+                float3 reflected=lerp(primary,secondary,.41*(1-reflectance));
                 float luminance=dot(reflected,float3(.2126,.7152,.0722));
-                float exposure=1.8/(1+1.86*luminance);
-                float film=smoothstep(.003,.102,luminance);
-                float incidence=pow(edge,2);
-                float gasket=exp2(-abs(i.local.y-1.477)*45);
-                float a=.236+.19*incidence+.33*fresnel+.068*gasket+.126*(1-film);
-                float3 body=reflected*exposure*(.155+.24*incidence+.41*fresnel)
-                    +float3(.001,.004,.004)*(1-gasket);
+                // Old tempered windows scatter more near the sash. Preserve
+                // the lights above the lane and soften dark reflected clothing.
+                float sash=exp2(-abs(i.local.y-1.477)*47);
+                float dirt=(.5+.5*sin(i.local.y*137+i.local.z*4.1))*sash;
+                // Retain a weak dark silhouette under the secondary image.
+                // Otherwise the highlights on skin read as isolated hands.
+                float veil=.034*(1-smoothstep(.008,.109,luminance));
+                float a=both+(1-both)*(.132+.066*edge+.064*sash+veil);
+                float3 body=reflected*float3(.8,.925,.98)*both/(1+lerp(1.35,.32,edge)*luminance);
+                body+=float3(.003,.005,.006)*(.75+.48*edge+.48*dirt);
                 tint=lerp(tint,body/a,_PlatformAmount);
                 alpha=lerp(alpha,a,_PlatformAmount);
             }

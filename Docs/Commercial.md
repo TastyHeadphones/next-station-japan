@@ -1,6 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.1 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.2 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+
+**What to test now.** The development Mac has separate 0.8.2 packages in `Builds/LumenDemo/Packages/` and `Builds/LumenTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +19,28 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.2
+
+**Hold the paid launch.** agy and Claude each reviewed the same 28 numbered pictures in separate sessions. The six comparisons hid the build labels and varied the display order. Both picked [23, a Mita platform view](MitaPlatform.png), for the store. Show an uncut ride as well. These stills leave the length, pace and replay value of a trip unclear. Neither reviewer played the game, tested a network connection or offered to pay.
+
+| View | 0.8.1 → 0.8.2 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi aisle | 12 → 11 | 12, clearer sightline | 12, better depth |
+| Chiyoda aisle | 13 → 14 | 13, space around the reader | 13, less staring and overlap |
+| Mita aisle | 15 → 16 | 15, clearer separation | Tie, stiffness versus crowding |
+| Tōzai aisle | 18 → 17 | Tie, gaze versus obstruction | 17, gaze directed away |
+| Tōzai windows | 27 → 22 | The old reflection obscured the seats. Aim for the subtle effect in 28. | 22 removes a ghostly silhouette |
+| Marunouchi windows | 28 → 21 | 21 has almost no reflection | 28 makes the glass easier to see |
+
+The standing passengers can appear to intersect seated knees, particularly in [14](ChiyodaAisle.png) and [16](MitaAisle.png). Inspect them from both sides during motion. A still cannot separate depth occlusion from a mesh intersection. Keep clear space around seated readers and check where passengers look. Tune the [window response](Coachwork.md#carriage-light-and-glass-in-082) at oblique angles separately. Claude queried a possible brand in two earlier images. The [source art](../Assets/Resources/Showa/Posters.png) shows a red telephone ad reading もしもし。 and a yellow-green レモン水 ad. Keep the artwork in the publisher’s rights review.
+
+**What came across.** Both could distinguish riding through Tokyo from changing trains there. Both identified four demo services, eight tickets, a single walkable interchange and a separate Shiosai route. They recognized the full game’s 29 Tokyo services, 16 tickets and five walking transfers. Both understood that the demo and offline guest journals are separate and shared within a computer login. The [guide](../Tools/Services.html) helped with line names, separate logins and branch counting. Test that last point inside the game without the guide.
+
+**What to try next.** Claude proposed a [six-pair test](Wayfinding.md#two-riders-sharing-one-login-in-082) of stamp ownership and sync expectations. agy favoured $9.99 with possible permanent expansions. Claude left the $9.99 versus $12.99 decision open. Keep the existing price study separate from any hypothetical archive question. agy proposed a 40-person screen, dropping the archive below six expressions of interest and holding launch below 20 people who complete two transfers, express at least $9.99 intent and report no blocking crowd issues. Even a pass would leave costs, conversions, renewals and ongoing service quality unproven. Keep recurring billing disabled.
+
+The original questions, numbered images and responses are in `Builds/LumenTest/Reviews/` on the development Mac.
+
 
 ### Independent reviews of 0.8.1
 
@@ -658,6 +682,7 @@ In the calculator the club opens after the base year, to its 9,200 retained owne
 - **Months 1–24.** Estimated net billings are $2,759. Earned value is $2,589 against costs of $51,340. The resulting **$48,751 loss** includes setup. Covering just those 24 months needs **4,172 paid starts**, 45.3% of the owner pool. At a 2% join rate that would require 208,600 retained owners.
 - **Through the last paid term.** Assume all billing stops after month 24. Annual renewals from months 14–24 still require one to eleven more months of delivery. With 184 starts, those obligations amount to about 139 member-months through month 35. At unchanged rates, remaining costs are $16,500 fixed plus $25 variable. Only $170 of earlier receipts remains unearned. The additional $16,355 shortfall brings the estimated loss to **$65,106**. Do not count that $170 as fresh cash.
 - **Funding decision.** Even the 4,172-start case loses about $13,208 after the outstanding terms are delivered. Under this shutdown scenario, full break-even needs **5,187 paid starts**, about 56.4% of 9,200 owners, or **259,350 retained owners** at a 2% join rate. These figures assume every owner is reachable and include no separate exit costs or refunds for interrupted service. If no renewed annual terms extend beyond month 24, the model adds no further delivery period. This operating illustration does not establish cash runway, tax treatment or formal revenue recognition.
+- **[Funding with contingency](PriceDecision.md#archive-club-funding).** Reserving 25% on setup, overhead and every member-month through the last paid term raises the target to **6,741 starts** or **337,050 retained owners** at 2% joining. The 184-start example falls short by $82,072. If everyone cancels before their second charge, the first month or year still runs in full. That case requires **16,249 starts** or **812,450 retained owners**. Its $63,028 shortfall at 184 starts is smaller because there are no renewed terms to serve beyond month 24. The lower receipts per member make it harder to recover the committed budget.
 - **Keep disabled** unless the team can demonstrate repeat use with a free pilot, three finished issues in reserve, rights and language review, written platform feasibility, a funded service and support plan through the last paid term and a conservative demand case covering all costs plus 25% contingency. Obtain owner approval before commissioning the service. A missed issue requires a support notice and a remediation decision before further billing.
 
 ### Offline QA

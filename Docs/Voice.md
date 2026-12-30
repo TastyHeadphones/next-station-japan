@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.1 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.2 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -32,7 +32,7 @@ The game binds a Steam session to the account and app selected at launch. It rec
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.9 repeat passed with a synthetic local identity. The trip and journal stayed frozen after the switch, including when the original ID returned. For 0.8.0, check `Builds/AutumnTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-080`.
+The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1. For 0.8.2, check `Builds/LumenTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-082`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -51,6 +51,16 @@ If **Ride unavailable or full** appears, check for **Could not disable and verif
 Each visible row remembers the rider and available actions that were on screen. If someone disconnects during a click, the replacement does not inherit it. A change in line, stop, direction or boarding status cancels the pending meeting action. Moving along the same platform or changing position in the carriage leaves it valid. The [roster guard](../Assets/Scripts/GroupManagement.cs) uses the current visit, including when the same account returns.
 
 In a consenting private test, host with two guests and hold the mouse down on the first guest’s **Block** button. Have that guest leave. Release the mouse over the remaining rider in that row. Their moderation state should stay unchanged. Redraw the roster and repeat a deliberate click. Check controller navigation, page changes, a returning guest and an expired meeting location. [Automated cases](../Assets/Tests/EditMode/GroupActionTests.cs) cover the row decisions. The actual mouse and controller sequence still needs a live check.
+
+## Check capacity before joining an invited ride
+
+Use separate entitled accounts on a private Steam branch with `-noaudio`. Run the standard 16-person mode. Start a solo transfer ticket and note its step. Repeat in Tokyo and Shiosai. A developer should observe the refreshed limit and count in [CheckInvitation](../Assets/Scripts/SteamRides.cs) and whether the guest calls `JoinLobby`. Do not record lobby or passenger IDs.
+
+1. **Wrong limit.** Use an authorized test host that can change its own private lobby limit. Invite the solo guest, then change the limit to 15 before the guest accepts in the game. Keep a free place and leave the app, build and route unchanged. Confirm the guest actually receives the changed limit. Expect **Use the same game, version and play mode.** The guest should never call `JoinLobby`, appear on the host’s roster or see a full-room retry. Check the solo ticket is intact. A different build or play mode tests a different rule.
+2. **Compatible but full.** Use the normal 16-place host. Invite the solo guest before the last place fills. Fill it, then accept in the game. A compatible 16/16 allows Steam to attempt admission. An explicit full-room refusal should show **This ride is full** and **Try again** for 90 seconds. Free a place and verify the same guest can retry. In a separate trial change the limit before retrying and check that the guest stops before another join.
+3. **Already in a group.** Repeat from an active group. A known full destination should leave the original group connected without attempting admission. Missing population data should show **Ride unavailable or full** and preserve that group.
+
+For solo invitations, [the capacity check](../Assets/Scripts/SteamLobbyPolicy.cs) rejects a known wrong limit or more passengers than the mode supports. Unknown pre-join counts can still lead to an admission attempt. Membership and capacity are checked again after entry. If Steam does not return the intended data or a test host cannot vary the limit, leave that case unverified. [Local policy tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cannot establish the order of Steam callbacks.
 
 ## Check a blocked invitation after a full-room refusal
 

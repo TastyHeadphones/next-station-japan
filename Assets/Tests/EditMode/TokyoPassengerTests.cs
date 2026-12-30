@@ -49,6 +49,46 @@ namespace Shiosai.Tests
         [TestCase("T")]
         [TestCase("C")]
         [TestCase("I")]
+        public void CentralStrapSharesAnOccupiedBenchWithoutChangingAnySeats(string code)
+        {
+            var line=network.Line(code);
+            var strap=passengers.GetMethod("Strap",Static);
+            var stance=passengers.GetMethod("Stance",Static);
+            int car=line.Cars/2-1;
+            int riders=(int)count.Invoke(null,new object[]{line,car});
+            var seated=new Vector3[riders];
+            for(int i=0;i<riders;i++)seated[i]=Place(line,car,i);
+            Vector3 hook=default;
+            foreach(int limit in new[]{12,24,36})
+            {
+                object[] args={line,car,limit,null};
+                Assert.IsTrue((bool)strap.Invoke(null,args));
+                var current=(Vector3)args[3];
+                if(limit!=12)Assert.AreEqual(hook,current);
+                hook=current;
+            }
+            var feet=(Vector3)stance.Invoke(null,new object[]{hook});
+            int Bay(float z)
+            {
+                for(int i=1;i<line.Doors;i++)
+                    if(z<line.Centre(car)+line.Door(i))return i-1;
+                return -1;
+            }
+            bool occupied=false;
+            for(int i=0;i<riders;i++)
+            {
+                Assert.AreEqual(seated[i],Place(line,car,i));
+                if(feet.x*seated[i].x<0 || Bay(feet.z)!=Bay(seated[i].z))continue;
+                Assert.GreaterOrEqual(Mathf.Abs(feet.z-seated[i].z),.86f);
+                occupied=true;
+            }
+            Assert.IsTrue(occupied,code+" rider standing beside a completely empty bench");
+        }
+
+        [TestCase("M")]
+        [TestCase("T")]
+        [TestCase("C")]
+        [TestCase("I")]
         public void StandingPassengersUseExistingHoopsClearOfSeatsAndDoors(string code)
         {
             var line=network.Line(code);

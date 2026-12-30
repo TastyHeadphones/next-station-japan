@@ -282,9 +282,12 @@ namespace Shiosai
             float clock=Offset(seed)*Tau;
             float shift=Mathf.Sin(clock+(float)(seconds*.76%Tau));
             float rest=portrait?0:(.117f*Fraction(seed*.73205)-.0585f);
-            if(grip)rest=seed%2==0?.053f:-.052f;
+            // Plant one shoe slightly ahead. Let the pelvis settle over
+            // the supporting leg without dragging either shoe along.
+            if(grip)rest=(seed%2==0?1:-1)*(.054f+.043f*Offset(seed+5));
             float rock=Mathf.Sin(Tau*(cycle-.04f));
             float sway=Mathf.Lerp(portrait?0:.032f*shift+.32f*rest,.023f*rock,amount);
+            if(grip)sway=-Mathf.Sign(rest)*(.038f+.012f*Offset(seed))+.013f*shift;
             float swing=Mathf.Cos(Tau*cycle)*amount;
             Foot left=Step(Mathf.Repeat(cycle+.5f,1),length,amount,-rest,run);
             Foot right=Step(cycle,length,amount,rest,run);
@@ -398,8 +401,8 @@ namespace Shiosai
             else if(nap)
                 head.localRotation=Quaternion.Euler(24+4*glance,6+breath,7);
             else if(idle)
-                head.localRotation=Quaternion.Euler(3-6*attention+breath,
-                    sideLook*(11+27*attention)+look*4,-tilt);
+                head.localRotation=Quaternion.Euler(9-7*attention+breath,
+                    sideLook*(9+18*attention)+look*5,-tilt);
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
@@ -456,17 +459,36 @@ namespace Shiosai
             }
         }
 
-        // Solve in the shoulder frame. The tangent of the hoop passes
-        // through the closed fingers. Constrain the forearm to the plane
-        // normal to it, then intersect the two fixed bone lengths there.
         internal void HoldStrap(Vector3 feet,int side,Vector3 ring,Vector3 tangent,double seconds,int key)
         {
-            PoseAt(feet,side>0?0:180,false,false,seconds,key,0);
-            float look=Mathf.Sin((float)(seconds*.47%Tau)+Offset(key)*Tau);
-            // A small shift at the shoulders, with both feet planted.
-            // Some commuters watch the doors and others look down the aisle.
-            torso.localRotation*=Quaternion.Euler(1+6*(ring.z-feet.z),key%2==0?9:-7,tangent.y*65);
-            head.localRotation*=Quaternion.Euler(key%3==0?9:1,key%2==0?13+look*7:-16+look*9,0);
+            // Turn the feet once, then counter-turn the shoulders as the
+            // passenger looks across the aisle or reads the overhead strip.
+            int pose=key%5;
+            float turn=pose switch {0=>-19,1=>22,2=>-47,3=>29,_=>-34};
+            PoseAt(feet,(side>0?0:180)+turn,false,false,seconds,key,0);
+            float phase=Offset(key)*Tau;
+            float settle=Mathf.Sin((float)(seconds*.62%Tau)+phase);
+            float glance=Mathf.SmoothStep(0,1,.5f+.68f*Mathf.Sin((float)(seconds*.41%Tau)+2*phase));
+            float pitch=pose switch {0=>13,1=>-9,2=>5,3=>9,_=>-3};
+            float gaze=pose switch {0=>-26,1=>32,2=>-30,3=>23,_=>-19};
+            float lean=pose is 0 or 3?5:2;
+            torso.localRotation=Quaternion.Euler(lean+settle+side*(ring.z-feet.z-.133f*side)*22,
+                -.32f*turn+3*settle,hips.localPosition.x*45+tangent.y*62-2);
+            head.localRotation=Quaternion.Euler(pitch+glance*6-lean,gaze*(.6f+.6f*glance),-3*settle);
+
+            // The left hand hangs low, rests at the pocket or bends
+            // in front of the jacket. Keep the elbow clear of the ribs.
+            Vector3 palm=pose switch
+            {
+                1 or 4=>new(-.172f,-.068f,.126f),
+                2=>new(-.104f,.036f,.182f),
+                _=>new(-.238f,-.154f,.052f)
+            };
+            palm.z+=.011f*settle;
+            Reach(0,palm-arms[0].localPosition,pose==2?-56:-12);
+
+            // Constrain the forearm perpendicular to the hoop tangent,
+            // then intersect the two fixed bone lengths in that plane.
             var shoulder=arms[1];
             var diff=torso.InverseTransformPoint(ring)-shoulder.localPosition;
             var across=torso.InverseTransformDirection(tangent)*side;

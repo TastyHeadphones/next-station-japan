@@ -113,6 +113,17 @@ For a 0.7.6 repeat, keep the questions unchanged and record the tested version. 
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
+### Two riders sharing one login in 0.8.2
+
+**Can the second player keep only their own stamps?** Claude’s [screen review](Commercial.md#independent-reviews-of-082) flagged the [initial selection](../Assets/Scripts/Tokyo/DemoStampPanel.cs). In this build all available marks start checked, including any earned by a different player on that computer login. No one has run this study yet.
+
+Use six consenting pairs who have never used the game. Keep these participants separate from the price and navigation studies. Create a fresh, disposable offline computer login per pair. Use the same login for the demo and the full game. Keep Steam disconnected. Use only test profiles and tell participants that the test progress is temporary.
+
+1. Have each person play the demo alone, in turn. Choose two short, different tickets that earn distinct marks. Record which marks came from each run and close the demo before opening the full game. If no unique marks were earned, report an incomplete session.
+2. Ask the second player to keep just the stamps they earned. Let them use the full game without hints. Record the first selection they would confirm. End the task before writing the test journal. Record a refusal or an undiscovered control separately.
+3. Ask who else can see the stamps and what happens if they play on a second computer. An expectation that the offline journal will sync counts as a mistake. Explain how sharing works after both answers. Erase only the disposable test data.
+4. Count at most one affected pair per session. Stop as soon as two pairs would copy a mark from the other rider or expect offline sync. Clear the initial selection, revise the warning and repeat on a fresh group. Record unknowns and issues even below this threshold. Six pairs cannot establish a population error rate.
+
 ### Reading the offer in 0.8.1
 
 The [two screenshot reviews](Commercial.md#independent-reviews-of-081) raised a specific risk. Riders may assume every full-game save works like the shared offline guest shown in the pictures. Keep the [unassisted guide check](#guide-and-guest-journal-in-080) unchanged. For a separate wording check, recruit ten consenting newcomers who will take no part in the navigation, discovery or price studies. Seeing these pictures gives away the controls.

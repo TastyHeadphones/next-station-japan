@@ -11,6 +11,19 @@ namespace Shiosai
         readonly Camera view,mirror;
         readonly RenderTexture reflection;
         readonly SaloonReflection panes;
+        static readonly int RiderSpace=Shader.PropertyToID("_RiderSpace");
+        static readonly int RiderTubes=Shader.PropertyToID("_RiderTubes");
+
+        // The source positions are measured from a coach centre. Rebase on
+        // the car closest to the eye so light follows it around the Kanda bend.
+        void CabinLights(TokyoTrip trip)
+        {
+            float z=trip.Feet.z-trip.TrainZ;
+            var car=train.CarAt(z);
+            float origin=line.Centre(line.Car(z)),half=line.Cars*line.CarLength*.5f;
+            Shader.SetGlobalMatrix(RiderSpace,car.worldToLocalMatrix);
+            Shader.SetGlobalVector(RiderTubes,new Vector4(line.CarLength/8,-half-origin,half-origin,BelowGround?0:1));
+        }
         public bool ReflectPassenger(TokyoTrip trip)=>trip.Riding?panes.Enabled:
             panes.PlatformEnabled && trip.Hub!=null && trip.Hub.OnPlatform &&
             Mathf.Abs(trip.TrainZ)<trip.Half+trip.Line.Cars*trip.Line.CarLength*.5f;
@@ -99,12 +112,14 @@ namespace Shiosai
         public void SetVisible(bool value)
         {
             root.gameObject.SetActive(value);
+            if(!value)Shader.SetGlobalVector(RiderTubes,Vector4.zero);
             if(!value)panes.Hide();
             if(!value)Shader.SetGlobalFloat("_ReflectOn",0);
         }
 
         public void Dispose()
         {
+            Shader.SetGlobalVector(RiderTubes,Vector4.zero);
             panes.Release();
             river?.Dispose();
             complex?.Dispose();
@@ -136,6 +151,7 @@ namespace Shiosai
             if(lineRoot)lineRoot.gameObject.SetActive(!onIsland);
             if(onIsland)
             {
+                Shader.SetGlobalVector(RiderTubes,Vector4.zero);
                 OtemachiStructure.ClearPassengerLights();
                 // The whole two-level station is independent of the active
                 // timetable. Keep the last line cached until boarding.
@@ -243,6 +259,7 @@ namespace Shiosai
             }
             if(river!=null)river.Body.gameObject.SetActive(water);
             BelowGround=KandaRail.Metro(trip)?!KandaScene.OpenCut(trip):TokyoScenery.Underground(trip,trip.Travel);
+            CabinLights(trip);
             WaterVisible=water && !BelowGround && (trip.Riding || trip.Kanda!=null && trip.Feet.y<.1f);
             Shader.SetGlobalFloat("_KandaTunnel",water && KandaRail.Metro(trip)?1:0);
             Shader.SetGlobalFloat("_KandaOrigin",water?KandaRail.StationZ(trip):0);

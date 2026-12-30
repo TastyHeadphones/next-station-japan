@@ -302,6 +302,36 @@ namespace Shiosai.Tests
 
         [TestCase(true)]
         [TestCase(false)]
+        public void SoloInvitationsRejectKnownCapacityConflictsBeforeRevealingMembership(bool tokyo)
+        {
+            int limit=SteamLobbyPolicy.Capacity;
+            string Problem(int slots,int members)=>SteamInviteCheck.InvitationProblem(tokyo,false,(tokyo,slots,members));
+            Assert.AreEqual("incompatible",Problem(limit/2,1));
+            Assert.AreEqual("incompatible",Problem(limit+1,0));
+            Assert.AreEqual("incompatible",Problem(limit,limit+1));
+            Assert.AreEqual("incompatible",Problem(0,limit+1));
+            Assert.IsNull(Problem(0,0),"Pre-join data may be missing.");
+            Assert.IsNull(Problem(limit,0));
+            Assert.IsNull(Problem(limit,limit),"Allow Steam to return a retryable refusal.");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void InvitationRefreshChecksTheSameWorldAndProtectsAnExistingGroup(bool tokyo)
+        {
+            int limit=SteamLobbyPolicy.Capacity;
+            foreach(bool online in new[]{false,true})
+            {
+                Assert.AreEqual("incompatible",SteamInviteCheck.InvitationProblem(tokyo,online,(!tokyo,limit,1)));
+                Assert.AreEqual("incompatible",SteamInviteCheck.InvitationProblem(tokyo,online,(null,limit,1)));
+                Assert.IsNull(SteamInviteCheck.InvitationProblem(tokyo,online,(tokyo,limit,1)));
+            }
+            Assert.AreEqual("unavailable",SteamInviteCheck.InvitationProblem(tokyo,true,(tokyo,limit,0)));
+            Assert.AreEqual("roomFull",SteamInviteCheck.InvitationProblem(tokyo,true,(tokyo,limit,limit)));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
         public void PublicSelectionWaitsForTheChosenRoomAndReadsMetadataOnlyOnce(bool tokyo)
         {
             var check=new SteamInviteCheck();

@@ -8,7 +8,7 @@ const {base, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, o
     require('node:vm').runInNewContext(js + '\n({base,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
-const {paidStudy,paidRows,score}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score})',{});
+const {paidStudy,paidRows,score,archiveFunding}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding})',{});
 // Synthetic fixtures stay in tests. No example enters the evidence form.
 const group={
     eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
@@ -309,6 +309,52 @@ assert.equal(windDownBreakEven({...p,loss:100}),null);
 assert.equal(windDownBreakEven({...p,service:1000}),null);
 assert.equal(windDown({...p,loss:100}).fixedCost,16500);
 
+// Cost contingency applies to every service month, including the prepaid
+// tail. Check the first whole start that actually funds each scenario.
+const funding=archiveFunding(p);
+for(const [row,opts,starts,after] of [
+    [funding.selected,p,6741,-82071.68705647349],
+    [funding.noRenewals,{...p,churn:100,renew:0},16249,-63028.0952096]
+]){
+    assert.equal(row.requiredStarts,starts);
+    assert.equal(row.requiredOwners,starts*50);
+    close(row.afterReserve,after);
+    close(row.reserve,row.totalCost*.25);
+    const result=n=>{
+        const paid=club(opts,n);
+        return paid.billed-1.25*windDown(opts,paid).totalCost;
+    };
+    assert.ok(result(starts-1)<0 && result(starts)>=0);
+    assert.ok(result(Math.ceil(windDownBreakEven(opts)*1.25))<0);
+}
+// Cancelled annual terms retain twelve paid months. A renewal doubles
+// the member service cost without duplicating setup or deferred receipts.
+const annualOnly=archiveFunding({...direct,orders:12,returns:0,join:100,renew:100,service:.5,setup:30});
+for(const [row,terms,month,starts] of [[annualOnly.selected,2,35,5],[annualOnly.noRenewals,1,24,9]]){
+    assert.equal(row.lastMonth,month);
+    close(row.netBillings,144*terms);
+    close(row.totalCost,72*terms+30);
+    close(row.afterReserve,144*terms-1.25*(72*terms+30));
+    assert.equal(row.requiredStarts,starts);
+}
+const thin={...direct,annual:0,churn:100,service:.85,setup:1};
+assert.ok(windDownBreakEven(thin)>0);
+assert.equal(archiveFunding(thin).selected.requiredStarts,null);
+// $0.05 per service month exactly covers $0.04 plus the 25% reserve.
+// Summing monthly and annual terms used to suggest a finite audience.
+const parity={...direct,annual:25,renew:55,month:.05,year:.60,service:.04,setup:1};
+assert.equal(archiveFunding(parity).selected.requiredStarts,null);
+assert.equal(archiveFunding(parity).noRenewals.requiredStarts,null);
+assert.equal(windDownBreakEven({...parity,service:.05}),null);
+assert.equal(clubBreakEven({...parity,service:.05}),null);
+const exact={...direct,annual:0,churn:100,month:.15,service:.04,setup:8};
+assert.equal(archiveFunding(exact).selected.requiredStarts,100);
+assert.equal(archiveFunding({...p,loss:100}).noRenewals.requiredStarts,null);
+const noJoin=archiveFunding({...p,join:0}).selected;
+assert.equal(noJoin.requiredStarts,6741);
+assert.equal(noJoin.requiredOwners,null);
+assert.equal(noJoin.lastMonth,24);
+
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
 // Zero fixed costs cannot make a loss per subscription viable.
@@ -329,6 +375,12 @@ assert.equal(metric(csvRows(fullPrice),'Base year 1','surplus'),-2041.416);
 assert.equal(metric(report,'Archive Club disabled','breakEven'),4172);
 assert.equal(metric(report,'Service through final term','breakEven'),5187);
 assert.equal(metric(report,'Service through final term','ownersNeeded'),259350);
+assert.equal(metric(report,'Club funding selected','requiredStarts'),6741);
+assert.equal(metric(report,'Club funding selected','afterReserve'),-82071.687056);
+assert.equal(metric(report,'Club funding no renewals','requiredOwners'),812450);
+assert.equal(metric(report,'Club funding no renewals','churn'),100);
+assert.equal(metric(report,'Club funding no renewals','renew'),0);
+assert.equal(metric(csvRows(thin),'Club funding selected','requiredStarts'),'Unreachable');
 assert.equal(metric(report,'Wind-down at 4172 starts','surplus'),-13207.861433);
 assert.equal(report.filter(row=>typeof row[0]==='number').length,35);
 assert.equal(report.at(-1)[6],0);

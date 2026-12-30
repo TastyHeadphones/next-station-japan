@@ -4,9 +4,9 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.1
+## A first trip for two in 0.8.2
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.1 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.2 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -14,7 +14,7 @@ Two people can agree to see each other’s direction and distance during a group
 
 **If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately. If Steam has no passenger count yet, stay in the current ride and retry the invitation.
 
-**If an invited ride fills up**, choose **Try again** within 90 seconds when a place opens. If Steam reports that you’ve blocked the person who invited you, the retry closes. Unblocking them won’t reopen that offer. Ask for a fresh invitation if you want to join later.
+**If an invited ride fills up**, a solo passenger who sees **This ride is full** can choose **Try again** within 90 seconds when a place opens. If the [room capacity conflicts with your play mode](Voice.md#check-capacity-before-joining-an-invited-ride), check the mode and ask for a new invitation. Waiting for a vacancy won’t fix a capacity mismatch. If Steam reports that you’ve blocked the person who invited you, the retry closes. Unblocking them won’t reopen that offer. Ask for a fresh invitation if you want to join later.
 
 **Joining a public ride instead?** In standard mode, choose **Find public ride**. The game [checks the room again](Voice.md#check-public-ride-selection-in-079) when you select it. If the last place has gone, choose **Try again** within 90 seconds when a place opens. A search result doesn’t reserve a seat.
 
@@ -196,7 +196,7 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
-For the 0.8.1 repeat, compare the 41 views and prints in `Builds/GripTest/Bench` with the hashes in `Builds/GripTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing.
+For the 0.8.2 repeat, compare the 41 views and prints in `Builds/LumenTest/Bench` with the hashes in `Builds/LumenTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing.
 
 The separate 0.8.1 headless run in `Builds/GripTest/Verification/BenchImpaired.json` checked seating without rendering the cards. Both riders agreed on adjacent seats 64 cm apart and stood again. The local relay used 70 ms one-way delay and 20 ms jitter. It dropped 131 guest-to-host and 132 host-to-guest packets. The previous 0.8.0 run under `Builds/AutumnTest/Verification/` dropped 132 and 133 respectively. Neither used Steam.
 

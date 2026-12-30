@@ -356,11 +356,17 @@ function club(p,starts=base(p).owners*p.join/100){
         cost:sum(0,24,'costs'),surplus:sum(0,24,'surplus'),billed:sum(0,24,'billed'),
         contribution:sum(0,24,'earned')-sum(0,24,'variable')};
 }
+function clubStarts(cost,earned,margin){
+    // Up to 35 months of summed receipts and costs can leave a tiny
+    // positive residual at exact parity. Never fund a plan on roundoff.
+    const tolerance=64*Number.EPSILON*Math.abs(earned);
+    if(margin<=tolerance)return null;
+    const whole=Math.round(cost/margin);
+    return whole>0 && Math.abs(cost-whole*margin)<=whole*tolerance?whole:needed(cost,margin);
+}
 function clubBreakEven(p){
-    // Even with no fixed budget, a loss on every start cannot be
-    // recovered by recruiting more subscribers.
-    const margin=club(p,1).contribution;
-    return margin>0?needed(p.setup+24*p.fixed,margin):null;
+    const unit=club(p,1);
+    return clubStarts(p.setup+24*p.fixed,unit.earned,unit.contribution);
 }
 // Stop every billing plan after month 24. Each annual renewal from months
 // 14–24 still has between one and eleven paid service months to deliver.
@@ -389,11 +395,31 @@ function windDown(p,c=club(p)){
 }
 function windDownBreakEven(p){
     const unit=windDown(p,club(p,1));
-    return unit.contribution>0?needed(p.setup+unit.lastMonth*p.fixed,unit.contribution):null;
+    return clubStarts(p.setup+unit.lastMonth*p.fixed,unit.totalEarned,unit.contribution);
 }
 function ownersNeeded(starts,join){
     if(starts===0)return 0;
     return starts===null || join===0?null:Math.ceil(starts*100/join);
+}
+// The commercial plan requires 25% above *all* delivery costs. Each
+// additional start carries service costs, so marking up the break-even
+// subscriber count alone understates the required audience.
+const archiveContingency=25;
+function archiveFunding(p){
+    const owners=base(p).owners,starts=owners*p.join/100;
+    function scenario(s){
+        const c=club(s,starts), w=windDown(s,c),factor=1+archiveContingency/100;
+        const requiredStarts=windDownBreakEven({...s,setup:s.setup*factor,
+            fixed:s.fixed*factor,service:s.service*factor});
+        const reserve=w.totalCost*archiveContingency/100;
+        return {owners,starts,churn:s.churn,renew:s.renew,lastMonth:w.lastMonth,
+            netBillings:c.billed,totalCost:w.totalCost,contingencyPercent:archiveContingency,
+            reserve,afterReserve:c.billed-w.totalCost-reserve,requiredStarts,
+            requiredOwners:ownersNeeded(requiredStarts,s.join)};
+    }
+    // Cancellation prevents another charge. It does not reverse an earlier
+    // purchase or shorten a prepaid year of access.
+    return {selected:scenario(p),noRenewals:scenario({...p,churn:100,renew:0})};
 }
 function scenarios(p,c=club(p)){
     const threshold=clubBreakEven(p),final=windDownBreakEven(p);
@@ -416,6 +442,9 @@ function csvRows(p){
     const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
     record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
     record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
+    const funding=archiveFunding(p);
+    record('Club funding selected',funding.selected);
+    record('Club funding no renewals',funding.noRenewals);
     for(const row of scenarios(p,c))record('Wind-down at '+row.starts+' starts',row);
     rows.push([],Object.keys(c.ledger[0]));
     for(const row of [...c.ledger,...w.ledger])rows.push(Object.values(row).map(v=>+v.toFixed(6)));
@@ -630,8 +659,29 @@ function obligations(c,w){
             ' in fixed expenses and '+money(w.variableCost,2)+' in variable costs. The remaining '+money(w.remainingEarned,2)+
             ' of earned value comes from prior payments. No new cash arrives.':'The selected cohort has no paid terms left to serve.')+'</p>');
 }
+function fundingPanel({selected,noRenewals}){
+    const pair=(label,fn)=>[label,fn(selected),fn(noRenewals)];
+    const count=n=>n===null?'Unreachable':format(n);
+    return panel('Can the club cover costs plus '+archiveContingency+'%?',
+        '<p>Both cases start with '+format(selected.starts,1)+' memberships from '+format(selected.owners)+
+        ' retained owners. Set aside '+archiveContingency+'% of setup, fixed and per-member costs through the last paid term.</p>'+
+        '<div class="decision">'+table(['Through final term','Selected rates','No renewals'],[
+            pair('Last operating month',v=>v.lastMonth),
+            pair('Net billings',v=>money(v.netBillings,2)),
+            pair('Total costs',v=>money(v.totalCost,2)),
+            pair('Contingency',v=>money(v.reserve,2)),
+            pair('After contingency',v=>amount(v.afterReserve,2)),
+            pair('Paid starts needed',v=>count(v.requiredStarts)),
+            pair('Owners at '+pc(p.join)+' joining',v=>count(v.requiredOwners)),
+            pair('Additional owners needed',v=>v.requiredOwners===null?'Unreachable':
+                count(Math.max(0,Math.ceil(v.requiredOwners-v.owners))))
+        ])+'</div>'+
+        '<p class="small">With no renewals, everyone cancels before the second charge. Each monthly buyer still receives one month and each annual buyer a year. The 24-month operating budget remains. Even a few annual renewals can extend fixed costs, so zero renewals need not cause the largest loss.</p>'+
+        '<p class="obligations">This is a funding target. Verify cash timing, repeat use, delivery capacity, rights and platform approval separately. <a href="../Docs/PriceDecision.md#archive-club-funding">Check the calculation</a>.</p>');
+}
 function recurring(a){
     const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);
+    const funding=archiveFunding(p);
     const discount=1-p.year/(12*p.month);
     const coverage=threshold===null?'No positive contribution per start over the first 24 months.':
         threshold===0?'There is no fixed budget to recover.':
@@ -639,8 +689,11 @@ function recurring(a){
         'Breaking even at month 24 requires '+rate(threshold,a.owners)+' of the owner pool.'+
         (threshold>a.owners?' This cannot be reached with the current pool.':'');
     return summary('Archive Club · Disabled · 24-month result',money(c.surplus),
-        'Separate feasibility test with '+format(c.starts)+' expected paid starts from '+format(a.owners)+' owners. No checkout is enabled.',
+        'Separate feasibility test with '+format(c.starts)+' expected paid starts from '+format(a.owners)+' owners. No checkout is enabled. '+
+        (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2)+' after all paid terms and contingency.':
+        'Review the full service obligation and contingency below.'),
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
+        fundingPanel(funding)+
         obligations(c,w)+
         panel('Subscription exposure','<p>'+coverage+
         ' The annual price is '+pc(Math.abs(discount)*100)+(discount>=0?' below ':' above ')+'twelve monthly payments.</p>'+

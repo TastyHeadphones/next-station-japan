@@ -14,23 +14,47 @@ The first strip is the line you boarded. On a Marunouchi train, the other three 
 
 The first-person reading view fits the sheet to the screen. The original view returns on release, even in third person. Opening a menu hides the guide. A wave takes priority. One seated commuter in a populated car is assigned the same diagrams. During a group ride a second player sees your hands and guide. The host validates your seated pose and each client selects the artwork locally. A stale update, a block or a departure clears the pose.
 
-## Holding a strap in 0.8.1
+## Holding a strap in 0.8.2
 
-At Ōtemachi, board a middle car and look along the aisle as the train pulls away. Watch the standing passenger’s right hand follow the swinging loop. Their feet stay planted while their shoulders shift and their gaze moves between the doors and the aisle.
+At Ōtemachi, board a middle car on the Mita Line. Look down the aisle as the train pulls away. On the right, the grey-haired man’s coat partly hides a passenger reading the newspaper. Watch the man’s shoulders turn as the strap swings. His right hand follows the loop while his weight settles over one leg.
 
-![A standing passenger faces the camera on the Mita Line](MitaAisle.png)
+![Rear view of a grey-haired passenger holding a strap beside a newspaper reader on the right of the Mita car](MitaAisle.png)
+
+On Chiyoda, look for the woman in the russet scarf on the left. A reader sits behind her. Compare the angle of her shoes and the position of her free hand with the man on Mita. Across the four lines, riders use five stances. One foot stays ahead of the other as the hips shift. Some riders glance across the aisle, others look up toward the signs. The left arm hangs loose, bends near a pocket or rests across the front of the jacket.
+
+![A woman in a russet scarf stands on the left of the Chiyoda aisle with a reader seated behind her](ChiyodaAisle.png)
 
 On the Marunouchi, Tōzai, Chiyoda and Mita lines, **Settings → Graphics → Station crowds** also controls how many cars have a standing passenger. Busy allows one in each interior car. Light and Normal spread them farther apart. Off removes them and leaves the seated passengers in place. [Standing passengers](../Assets/Scripts/Tokyo/TokyoPassengers.cs) keep clear of the doors and disappear when a player moves into their space. They never claim a seat. Holding a strap is an animation for background passengers only.
 
-![A Chiyoda passenger holds a strap with a seated map reader across the aisle](ChiyodaAisle.png)
+Between two doors, the game first looks for a free strap beside a bench already in use. If neither side has room beside a seated rider, it can use a clear spot by an empty bench. The placement check keeps the standing position more than 1.48 m along the car from a door centre and at least 86 cm along the bench from a seated background rider on the same side. These distances refer to body positions. A coat or sleeve can still obscure another passenger from some angles.
+
+### Light in the aisle
+
+Set **Surface detail** to High or Ultra and look at the folds of a coat beside the window. The [passenger shader](../Assets/Resources/Showa/Passenger.shader) approximates light from the two rows of ceiling tubes, with a softer contribution from the opposite wall and cooler daylight on open-air sections. The [lighting](../Assets/Scripts/Tokyo/TokyoWorld.cs) moves with the nearest car. At floor level, [contact shadows](../Assets/Resources/Showa/Footfall.shader) follow the staggered heels and toes. Check both shoes from the side as the train brakes. These shadows approximate the shape of the soles.
+
+### Checking the new poses
+
+The earlier brief and [independent reviews](Commercial.md#independent-reviews-of-081) cover the 0.8.1 stills. Those reviewers saw the foreground passenger facing down the aisle before the changes to stance and lighting. The revised views need a fresh review in motion.
+
+The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car shares a bench area with a seated rider across Light, Normal and Busy settings. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
+
+For the 0.8.2 motion review, use `Builds/LumenTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
+
+To record a fresh study on macOS with Unity and FFmpeg installed, give [the capture tool](../Tools/check_platforms.py) a new output directory.
+
+```sh
+python3 Tools/check_platforms.py --captures Builds/LumenRepeat --straps "$(command -v ffmpeg)"
+```
+
+## Holding a strap in 0.8.1
 
 The [hand mesh](../Assets/Scripts/PassengerTailor.cs) shares the coat sleeve and shirt cuff with the regular right arm. Four fingers curl around the 18 mm thick loop and the thumb rests across them. The [arm](../Assets/Scripts/Commuter.cs) follows the bottom of the loop using the same [train motion](../Assets/Scripts/Tokyo/TokyoTrip.cs) as the hanging straps. The arm bends at the elbow and the hand turns with the loop.
 
-Six more fictional adult faces appear on seated and standing passengers and in the Ōtemachi crowd. The [head models](../Assets/Scripts/PassengerHead.cs) vary in width, hair and eyewear. These six faces are for background characters only. The six player profiles, online appearances and existing saves are unchanged.
+Version 0.8.1 introduced six more fictional adult faces for seated and standing passengers and the Ōtemachi crowd. The [head models](../Assets/Scripts/PassengerHead.cs) vary in width, hair and eyewear. These six faces are for background characters only. The six player profiles, online appearances and existing saves are unchanged.
 
 ### Motion check
 
-The 0.8.1 [camera study](../Tools/PlatformProbe.cs) passed all 480 frames. The local recording at `Builds/GripTest/Straps/Straps.mp4` runs for 16 silent seconds at 1920 × 1080 on Metal with Ultra graphics and Busy crowds. A scripted camera captured 240 frames per shot at a fixed 30 frames per second. The following measurements come from the adjacent `report.json`.
+The 0.8.1 [camera study](../Tools/PlatformProbe.cs) passed all 480 frames. The local recording at `Builds/GripTest/Straps/Straps.mp4` runs for 16 silent seconds at 1920 × 1080 on Metal with Ultra graphics and Busy crowds. A scripted camera captured 240 frames per shot at a fixed 30 frames per second. The following measurements come from the adjacent `report.json` and apply only to the original 0.8.1 poses.
 
 | Shot | Speed at start and end | Peak strap pitch magnitude | Largest grip point error |
 | --- | --- | --- | --- |
@@ -38,14 +62,6 @@ The 0.8.1 [camera study](../Tools/PlatformProbe.cs) passed all 480 frames. The l
 | Chiyoda approach | 5.352 → 0.094 m/s | 0.0976 rad | 0.0002 mm |
 
 The check requires the hand renderer to be active, the target to stay in frame and the palm’s reference point to stay within 1 mm of the calculated tube centre. Check fingertips and sleeve overlap by eye. The recording uses a fixed time step and cannot establish real-time performance.
-
-To repeat on macOS with Unity and FFmpeg installed, use a fresh output directory with [the capture tool](../Tools/check_platforms.py).
-
-```sh
-python3 Tools/check_platforms.py --captures Builds/GripRepeat --straps "$(command -v ffmpeg)"
-```
-
-The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door, bench and aisle clearance on all four lines. The [pose test](../Assets/Tests/PlayMode/PassengerTailorTests.cs) checks all six body profiles on both sides of the car, then restores the player head and hand.
 
 ## Through Tokyo Station
 

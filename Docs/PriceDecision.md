@@ -71,3 +71,16 @@ Only separated ranges with positive observed contribution per kept copy in both 
 **Future audience.** Enter a separate reach assumption to see conditional results at both ends of the range. Each case starts with zero prior orders. It estimates contribution from a future 30-day audience against the entire budget. Additional orders needed must come from outside that group or window without counting anyone twice. Verify how to reach them and what acquisition will cost before committing money. Keep the [commercial gates](Commercial.md) in force.
 
 **Saving.** Export CSV from Paid evidence for its own inputs, status and results. Rates in calculated CSV rows are fractions. Scenario tax, share, regional pricing, discount and refund inputs are percentages. Other tabs export their separate planning model. The page sends no data and retains no entries after it closes. Export before leaving. Run `node Tools/test_revenue.cjs` for model checks and `node Tools/test_revenue_browser.cjs "/path/to/Chrome"` for muted, offline interaction checks.
+
+## Archive Club funding
+
+**Keep billing disabled.** Select **Archive Club** in the [offline calculator](../Tools/Revenue.html) to compare the selected renewal rates with everyone cancelling before a second charge. Both start with the same hypothetical audience. Cancellation preserves the paid month or year. The model retains the 24-month operating budget and covers any remaining prepaid service after billing ends. Even a small number of annual renewals can extend fixed costs through month 35, so zero renewals can mean a smaller cash shortfall.
+
+The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
+
+| Illustrative case at 2% joining | Last operating month | Shortfall at 184 starts | Starts needed with contingency | Retained owners needed |
+|---|---:|---:|---:|---:|
+| 10% monthly churn, 55% annual renewal | 35 | $82,071.69 | 6,741 | 337,050 |
+| No renewals | 24 | $63,028.10 | 16,249 | 812,450 |
+
+The original 5,187-start break-even figure leaves the reserve unfunded. Simply increasing that count by 25% still misses the service costs of the extra members. Export the scenario CSV to keep both calculations. These thresholds establish neither demand nor cash runway. Verify repeat use, funding timing, rights, operating capacity and platform approval separately.

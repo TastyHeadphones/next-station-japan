@@ -57,6 +57,84 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator StrapRidersShiftWeightAndLookAroundWithoutSlidingTheirShoes()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var root=new GameObject("Standing stance test");
+            try
+            {
+                var person=new Commuter(root.transform,0x382f31,0);
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var pose=typeof(Commuter).GetMethod("HoldStrap",flags);
+                var outfit=typeof(Commuter).GetMethod("Outfit",flags);
+                typeof(Commuter).GetMethod("InSaloon",flags).Invoke(person,new object[]{true});
+                var hips=person.Body.Find("Hips");
+                var chest=hips.Find("Jacket");
+                var head=chest.Find("Head");
+                var free=System.Array.Find(person.Body.GetComponentsInChildren<MeshFilter>(),m=>m.name=="LeftHand").transform;
+                var properties=new MaterialPropertyBlock();
+                Vector3 Sole(int leg,float z)
+                {
+                    var shin=hips.GetChild(leg+1).Find("Shin");
+                    shin.GetComponent<MeshRenderer>().GetPropertyBlock(properties);
+                    var q=properties.GetVector("_Ankle");
+                    return shin.TransformPoint(new Vector3(0,-.364f,0)+
+                        new Quaternion(q.x,q.y,q.z,q.w)*new Vector3(0,-.09f,z));
+                }
+                var turns=new HashSet<int>();
+                float high=-1,low=1;
+                foreach(int side in new[]{-1,1})
+                for(int key=0;key<10;key++)
+                {
+                    outfit.Invoke(person,new object[]{0x382f31,key%6,true,true});
+                    Vector3 feet=new(.45f*side,0,-.133f*side);
+                    var planted=new Vector3[4];
+                    float min=1,max=-1;
+                    Quaternion initial=default;
+                    float glance=0;
+                    for(int step=0;step<25;step++)
+                    {
+                        float tilt=.109f*Mathf.Sin(step*.51f);
+                        Vector3 ring=new(.65f*side,2-.351f*Mathf.Cos(tilt),-.351f*Mathf.Sin(tilt));
+                        pose.Invoke(person,new object[]{feet,side,ring,Vector3.right,step*.71,key});
+                        Assert.Less(Vector3.Distance(person.RightGrip,ring),.001f);
+                        for(int i=0;i<4;i++)
+                        {
+                            // Measure heel and toe after the shader's ankle correction.
+                            var pt=Sole(i/2,i%2==0?-.05f:.17f);
+                            if(step==0)planted[i]=pt;
+                            Assert.That(pt.y,Is.EqualTo(.0135f).Within(.001f));
+                            Assert.Less(Vector3.Distance(pt,planted[i]),.001f);
+                        }
+                        if(step==0)
+                        {
+                            initial=head.localRotation;
+                            float angle=Vector3.SignedAngle(side*Vector3.forward,person.Body.forward,Vector3.up);
+                            Assert.That(Mathf.Abs(angle),Is.InRange(15f,55f));
+                            turns.Add(Mathf.RoundToInt(angle));
+                            float lead=person.Body.InverseTransformPoint(planted[0]).z-
+                                person.Body.InverseTransformPoint(planted[2]).z;
+                            Assert.Greater(Mathf.Abs(lead),.10f);
+                        }
+                        min=Mathf.Min(min,hips.localPosition.x);
+                        max=Mathf.Max(max,hips.localPosition.x);
+                        glance=Mathf.Max(glance,Quaternion.Angle(initial,head.localRotation));
+                        float palm=chest.InverseTransformPoint(free.TransformPoint(Vector3.down*.34f)).y;
+                        high=Mathf.Max(high,palm);
+                        low=Mathf.Min(low,palm);
+                    }
+                    Assert.Greater(max-min,.018f,"Weight transfer");
+                    Assert.Greater(min*max,0,"Pelvis stays biased towards one supporting leg");
+                    Assert.Greater(glance,5f,"Gaze changes while feet stay planted");
+                }
+                Assert.GreaterOrEqual(turns.Count,4);
+                Assert.Greater(high-low,.15f,"Free hand positions");
+            }
+            finally{Object.Destroy(root);}
+        }
+
+        [UnityTest]
         public IEnumerator AllOutfitsShareTheirPatternsAndKeepFootAndGripPivots()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

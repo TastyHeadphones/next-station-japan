@@ -151,8 +151,8 @@ namespace Shiosai
             int distance=Mathf.Abs(car*2+1-line.Cars)/2;
             if(distance%(limit>=36?1:limit>=24?2:3)!=0)return false;
             int riders=Count(line,car);
-            // Try both sides, changing ends on adjacent cars. Use the
-            // very same pitch and centre as ShowaTrain.Bay.
+            // Prefer the free end of a bench already in use. Retain the
+            // nearest clear hoop if neither side has a suitable neighbour.
             for(int n=0;n<line.Doors-1;n++)
             {
                 int first=line.Code=="T"?1:car%2==0 || distance==0?0:line.Doors-2;
@@ -162,21 +162,29 @@ namespace Shiosai
                 for(int j=0;j<2;j++)
                 {
                     int side=(car+j+(line.Code=="I"?0:1))%2==0?-1:1;
-                    for(int k=0;k<3;k++)
+                    for(int k=0;k<5;k++)
                     {
-                        int hook=hooks/2+(k==1?-1:k==2?1:0);
+                        int hook=hooks/2+(k%2==0?k/2:-(k+1)/2);
                         float z=line.Centre(car)+ShowaTrain.StrapZ((start+end)*.5f,end-start,hooks,hook);
                         var place=new Vector3(side*.65f,2,z);
                         float feet=Stance(place).z;
-                        bool clear=true;
+                        if(Mathf.Abs(line.DoorNear(feet)-feet)<=1.48f)continue;
+                        bool clear=true,company=false;
                         for(int i=0;i<riders;i++)
                         {
                             Vector3 seated=Seat(line,car,i);
-                            if(seated.x*side>0 && Mathf.Abs(seated.z-feet)<.86f){clear=false;break;}
+                            if(seated.x*side<0)continue;
+                            if(Mathf.Abs(seated.z-feet)<.86f){clear=false;break;}
+                            float local=seated.z-line.Centre(car);
+                            if(local>start && local<end)company=true;
                         }
-                        if(clear && Mathf.Abs(line.DoorNear(feet)-feet)>1.48f){pivot=place;return true;}
+                        if(!clear)continue;
+                        if(company){pivot=place;return true;}
+                        if(pivot.y==0)pivot=place;
+                        break;
                     }
                 }
+                if(pivot.y>0)return true;
             }
             return false;
         }
@@ -216,7 +224,9 @@ namespace Shiosai
                     int look=Wardrobe(trip.Line,car,4);
                     person.Outfit(colours[(look+2)%colours.Length],look%PassengerTailor.Styles,(look/6&1)==0,true);
                     var q=Tilt(trip.StrapAngles);
-                    person.HoldStrap(feet,pivot.x>0?1:-1,pivot+q*Vector3.down*.351f,q*Vector3.right,clock,car*7+look);
+                    // Wardrobe already advances by five each car. A stride
+                    // of four avoids repeating the same weight and gaze.
+                    person.HoldStrap(feet,pivot.x>0?1:-1,pivot+q*Vector3.down*.351f,q*Vector3.right,clock,car*4+look);
                     return;
                 }
             }

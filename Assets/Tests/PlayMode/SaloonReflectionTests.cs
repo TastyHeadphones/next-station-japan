@@ -166,6 +166,46 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator PassengerLightingFollowsTheCarEvenWithoutReflections()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var game=Object.FindAnyObjectByType<Journey>();
+            var video=VideoSettings.Preset(3);
+            video.reflections=0;
+            game.ApplyVideo(video);
+            foreach(string code in new[]{"M","I","JB"})
+            {
+                BoardAt(game,code,code=="JB"?"御茶ノ水":"大手町",1,186);
+                var t=game.Trip;
+                var line=t.Line;
+                foreach(int i in new[]{0,line.Cars/2,line.Cars-1})
+                {
+                    t.Feet=new(.44f,0,line.Centre(i)+1);
+                    yield return null;
+                    yield return null;
+                    var train=GameObject.Find("東京 • 昭和55年/"+line.Name+"/"+line.Operator+" • "+line.Name);
+                    var coach=train.transform.Find("Car "+(i+1));
+                    var tubes=Shader.GetGlobalVector("_RiderTubes");
+                    Assert.That(tubes.x*8,Is.EqualTo(line.CarLength).Within(.001f));
+                    Assert.That(tubes.y,Is.EqualTo(-line.CarLength*(i+.5f)).Within(.001f));
+                    Assert.That(tubes.z,Is.EqualTo(line.CarLength*(line.Cars-i-.5f)).Within(.001f));
+                    if(code!="JB")Assert.That(tubes.w,Is.Zero);
+                    var space=Shader.GetGlobalMatrix("_RiderSpace");
+                    foreach(int side in new[]{-1,1})
+                    {
+                        var lamp=new Vector3(.766f*side,2.291f,tubes.x*2.5f);
+                        var local=space.MultiplyPoint3x4(coach.TransformPoint(lamp));
+                        Assert.That(Vector3.Distance(local,lamp),Is.LessThan(.001f),code+" car "+i);
+                    }
+                }
+            }
+            game.Begin();
+            yield return null;
+            Assert.That(Shader.GetGlobalVector("_RiderTubes"),Is.EqualTo(Vector4.zero));
+        }
+
+        [UnityTest]
         public IEnumerator PrecipitationUsesTheOccupiedCarInBothDirectionsAndOnCurves()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

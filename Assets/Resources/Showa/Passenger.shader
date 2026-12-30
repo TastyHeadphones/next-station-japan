@@ -87,6 +87,8 @@ Shader "Showa/Passenger"
             TEXTURE2D(_DeckTubes); SAMPLER(sampler_DeckTubes);
             float4x4 _DeckSpace;
             float4 _DeckUV,_DeckExtent;
+            float4x4 _RiderSpace;
+            float4 _RiderTubes;
             float _PassengerInside,_Day,_ShowaDetail;
             float4 _Haze;
             struct V
@@ -266,6 +268,46 @@ Shader "Showa/Passenger"
                         room+=float3(.082,.087,.09)*saturate(at.y*.61);
                     }
                 }
+                // The car's two rows of tubes run along Z. Integrate the
+                // broad direct contribution in the transverse section, then
+                // fade the small gaps between tubes as the receiver gets
+                // further from the ceiling. Carried on the same moving frame
+                // as the seat, including in the platform reflection.
+                float cabinMix=0;
+                float3 cabinLight=0;
+                if(_RiderTubes.x>0 && _ShowaDetail>=2 && _Studio<.5)
+                {
+                    float3 at=mul(_RiderSpace,float4(i.world,1)).xyz;
+                    float end=min(at.z-_RiderTubes.y,_RiderTubes.z-at.z);
+                    cabinMix=(1-smoothstep(1.24,1.51,abs(at.x)))*smoothstep(.02,.34,end)*
+                        smoothstep(-.08,.02,at.y)*(1-smoothstep(2.21,2.33,at.y));
+                    if(cabinMix>0)
+                    {
+                        float3 across=mul((float3x3)_RiderSpace,n);
+                        float dy=max(.08,2.291-at.y);
+                        float2 dx=float2(-.766,.766)-at.x;
+                        float2 inv=rsqrt(dx*dx+dy*dy+.034);
+                        float2 reach=dy*inv;
+                        float2 lambert=saturate(((dx*across.x+dy*across.y)*inv+.19)/1.19);
+                        float2 diffuse=reach*(.12+.50*lambert);
+                        float gap=abs(frac(at.z/_RiderTubes.x+.5)-.5)*_RiderTubes.x;
+                        float seam=1-.145*exp2(-8*gap*gap/(dy*dy+.06))/(1+dy);
+                        float3 bounce=lerp(float3(.16,.139,.12),float3(.28,.303,.30),across.y*.5+.5);
+                        // Soft fill from the opposite wall, with a cooler
+                        // second source at window height on open-air tracks.
+                        float sideFill=1-saturate(across.x*at.x);
+                        bounce+=float3(.105,.118,.127)*sideFill;
+                        bounce+=float3(.24,.29,.35)*_Day*_RiderTubes.w*abs(across.x)*smoothstep(.36,1.36,at.y);
+                        cabinLight=bounce+float3(1.04,1,.893)*(diffuse.x+diffuse.y)*seam;
+                        cabinLight*=lerp(.60,1,smoothstep(.025,.68,at.y));
+                        // A long source has a continuous highlight along Z.
+                        float3 eye=mul((float3x3)_RiderSpace,v);
+                        float2 weights=inv*inv;
+                        float slope=dot(dx,weights)/(weights.x+weights.y);
+                        float3 dominant=normalize(float3(slope,dy,-eye.z*.42));
+                        key=normalize(lerp(key,mul(dominant,(float3x3)_RiderSpace),cabinMix));
+                    }
+                }
                 float k=dot(n,key);
                 float wrap=skin?.31:.10;
                 float diffuse=saturate((k+wrap)/(1+wrap));
@@ -286,6 +328,7 @@ Shader "Showa/Passenger"
                     Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                     float3 exterior=ambient*(.31+.92*_Day)+sun.color*(saturate(dot(n,sun.direction))*sun.shadowAttenuation);
                     light=lerp(lerp(exterior,fluorescent,_PassengerInside),room,deckMix);
+                    light=lerp(light,cabinLight,cabinMix);
                     #if defined(_SCREEN_SPACE_OCCLUSION)
                     occlusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     #endif

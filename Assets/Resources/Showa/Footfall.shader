@@ -1,6 +1,6 @@
 Shader "Showa/Passenger contact"
 {
-    Properties { _ShoeLead("Seated foot stagger", Float)=0 }
+    Properties { _ShoeLead("Foot stagger", Float)=0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent-20" "RenderType"="Transparent" }
@@ -26,12 +26,21 @@ Shader "Showa/Passenger contact"
             }
             half4 Frag(V i):SV_Target
             {
-                float2 centre=i.local*float2(4.2,4.7);
-                // The knees remain over the bench. Follow the individual
-                // shoe positions without splitting the single contact mesh.
-                float2 shoe=float2(abs(i.local.x)-.09,i.local.y+clamp(i.local.x/.09,-1,1)*_ShoeLead)*float2(13,7.2);
-                float shade=.39*exp2(-dot(centre,centre))+.43*exp2(-dot(shoe,shoe));
-                return half4(1-shade,1-shade,1-shade*.95,1);
+                // Follow both staggered heels and the longer toe caps. A
+                // tight shadow under the welt softens toward the instep.
+                float2 centre=(i.local+float2(0,.047))*float2(3.31,3.54);
+                float2 dz=i.local.y+float2(-_ShoeLead,_ShoeLead);
+                float2 dx=abs(i.local.x+float2(.09,-.09));
+                float2 toe=dz-.043;
+                float2 heel=dz+.092;
+                float2 shade=exp2(-177*dx*dx-53*toe*toe)*.42
+                    +exp2(-225*dx*dx-172*heel*heel)*.38;
+                float2 edge=float2(.068,.068)-dx;
+                float2 tight=saturate(.5+edge*10)*exp2(-168*pow(max(0,abs(dz)-.101),2));
+                float soft=.34*exp2(-dot(centre,centre));
+                float falloff=1-smoothstep(.35,.484,max(abs(i.local.x),abs(i.local.y)));
+                float amount=falloff*(1-(1-soft)*(1-max(shade.x,shade.y))*(1-.61*max(tight.x,tight.y)));
+                return half4(1-amount,1-amount,1-amount*.964,1);
             }
             ENDHLSL
         }

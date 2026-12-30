@@ -2,20 +2,22 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
-Rehearse **0.8.0 → 0.8.1 → 0.8.0 → 0.8.1** followed by a clean reinstall of 0.8.1. Use separate synthetic journals for the full game and demo. On a Mac, the check runs the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
+Rehearse **0.8.1 → 0.8.2 → 0.8.1 → 0.8.2** followed by a clean reinstall of 0.8.2. Use separate synthetic journals for the full game and demo. On a Mac, the check runs the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
 
-All four 0.8.1 package rehearsals passed, including the rollback and clean reinstall. See `Test.json` for the full game and `Demo.json` for the demo under `Builds/GripTest/Verification/`. Both platforms retained the paper ticket in the local export and simulated remote file from update through reinstall. Both editions used writable slot 0 and kept nine journeys and all three seaside stamps from rollback onward. The table gives fresh filenames for independent runs.
+For 0.8.2, check `Test.json` for the full game and `Demo.json` for the demo under `Builds/LumenTest/Verification/`. Confirm both platform records retain the paper ticket in the local export and simulated remote file from update through reinstall. Expect writable slot 0 throughout, nine journeys and all three seaside stamps from rollback onward. The table gives fresh filenames for independent runs.
 
-| Edition | 0.8.0 package folder | 0.8.1 package folder | Rerun report in `Builds/` | Expected entries |
+| Edition | 0.8.1 package folder | 0.8.2 package folder | Rerun report in `Builds/` | Expected entries |
 | --- | --- | --- | --- | --- |
-| Local full | `AutumnTest` | `GripTest` | `FullUpdate-081.json` | 47 |
-| Offline demo | `AutumnDemo` | `GripDemo` | `DemoUpdate-081.json` | 14 |
+| Local full | `GripTest` | `LumenTest` | `FullUpdate-082.json` | 47 |
+| Offline demo | `GripDemo` | `LumenDemo` | `DemoUpdate-082.json` | 14 |
 
 The full journal covers 29 Tokyo services, 16 transfer tickets, the Ōtemachi walk and the paper ticket. The demo includes four services, eight transfer tickets and the same two souvenirs. The three Shiosai stamp bits use a separate passport.
 
-**Check older demo saves by hand.** The [Mac copy test](DemoStamps.md#reproduce-the-mac-check) uses a matching pair of editions. The save rehearsal keeps the editions separate. Under a disposable OS login, [test the copy action](WindowsQA.md#copy-demo-stamps-by-hand) using a 0.8.0 demo save and the 0.8.1 full game. Copy some marks, roll the full game back to 0.8.0 and check that **Tokyo rail services** offers only missing services. Update again and confirm the same remaining marks. The row reads **Rail services** in 0.7.9 and **Lines** in 0.7.5. The [demo marker](SteamDeployment.md#offline-ōtemachi-demo) and the copy action both date to 0.7.5. A rollback to 0.7.4 should retain copied progress without offering another copy. Test the [demo preview](WindowsQA.md#check-the-demo-preview) and [two-person postcards](SteamPlaytest.md#try-sitting-together) separately.
+**Check older demo saves by hand.** The [Mac copy test](DemoStamps.md#reproduce-the-mac-check) uses a matching pair of editions. The save rehearsal keeps the editions separate. Under a disposable OS login, [test the copy action](WindowsQA.md#copy-demo-stamps-by-hand) using a 0.8.1 demo save and the 0.8.2 full game. Copy some marks, roll the full game back to 0.8.1 and check that **Tokyo rail services** offers only missing services. Update again and confirm the same remaining marks. The row reads **Rail services** in 0.7.9 and **Lines** in 0.7.5. The [demo marker](SteamDeployment.md#offline-ōtemachi-demo) and the copy action both date to 0.7.5. A rollback to 0.7.4 should retain copied progress without offering another copy. Test the [demo preview](WindowsQA.md#check-the-demo-preview) and [two-person postcards](SteamPlaytest.md#try-sitting-together) separately.
 
-Both editions also passed the previous 0.7.9 → 0.8.0 → 0.7.9 → 0.8.0 rehearsal and a clean reinstall of 0.8.0. The reports are under `Builds/AutumnTest/Verification/`.
+The 0.8.0 → 0.8.1 → 0.8.0 → 0.8.1 rehearsal and clean reinstall passed for both platform file sets and both editions. The reports in `Builds/GripTest/Verification/` show writable slot 0, the paper ticket in both stores, nine journeys and all three seaside stamps after rollback.
+
+Both editions also passed the earlier 0.7.9 → 0.8.0 → 0.7.9 → 0.8.0 rehearsal and a clean reinstall of 0.8.0. The reports are under `Builds/AutumnTest/Verification/`.
 
 **Earlier evidence.** Both editions passed 0.7.7 → 0.7.8 → 0.7.7 → 0.7.8 and a clean reinstall of 0.7.8. See `Builds/SatinTest/Verification/`. Both editions passed 0.7.6 → 0.7.7 → 0.7.6 → 0.7.7 and a clean reinstall of 0.7.7. See `Builds/EnamelTest/Verification/`. Both local editions passed 0.7.5 → 0.7.6 → 0.7.5 → 0.7.6 and a clean reinstall of 0.7.6. See `Builds/DetailTest/Verification/`. Both also passed 0.7.4 → 0.7.5 → 0.7.4 → 0.7.5 and a clean reinstall of 0.7.5. See `Builds/StampTest/Verification/`. The 0.7.3 → 0.7.4 rehearsal under `Builds/PortraitTest/Verification/` and 0.7.2 → 0.7.3 under `Builds/BenchTest/Verification/` also passed update, rollback, restore and reinstall. Both platform file sets retained the paper ticket, nine journeys and three seaside stamps. The 0.7.1 → 0.7.2 reports under `Builds/HonedTest/Verification/` also recorded writable slot 0 and `stampBits` equal to 7.
 
@@ -29,14 +31,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/AutumnTest/Packages --current Builds/GripTest/Packages --report Builds/FullUpdate-081.json
-python3 -B Tools/check_install.py --previous Builds/AutumnDemo/Packages --current Builds/GripDemo/Packages --report Builds/DemoUpdate-081.json
+python3 -B Tools/check_install.py --previous Builds/GripTest/Packages --current Builds/LumenTest/Packages --report Builds/FullUpdate-082.json
+python3 -B Tools/check_install.py --previous Builds/GripDemo/Packages --current Builds/LumenDemo/Packages --report Builds/DemoUpdate-082.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-081.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-082.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.
