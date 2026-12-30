@@ -53,6 +53,22 @@ Leave each uncertain field **Unknown** independently, including the departure if
 
 Read each confirmed count against **all assigned pairs** and check its unknown count. A dash means no observations. The two counts can refer to different pairs. They cannot establish why anyone split or whether a cue caused an improvement.
 
+### Can a rider find and read a ticket in 0.8.5?
+
+Use this with a separate demo group. Keep price, the printed tickets below and any explanation out of sight during the initial observation. Use a clean profile for each person. Record language, screen size and whether they use the keyboard, mouse or controller.
+
+1. Allow two minutes after the first stamp. Record how many finishers open the preview, reach page four, enlarge a row and turn the guide over. Count a person once at each step. Keep all finishers in the denominator, including people who choose another ride.
+2. After that observation, start everyone on side A. Ask “What would I do after getting off the train at Shinjuku?” Let the rider work out how to open the example. Record the first action and whether they find it unaided within 30 seconds. Repeat from the guide for Ochanomizu on the other side. Reverse the station order and starting side for half the group.
+3. If they cannot find an example, open it for them. Keep an assisted find separate from a correct reading. Ask which train to take, which stop comes next on the ticket, where to walk and whether they can make this journey in their copy. Check that **Back** returns to the same side without starting a trip.
+
+| Observer’s reference | What the rider should be able to explain |
+| --- | --- |
+| [09 · Shinjuku](ShinjukuTicket.png) | From track 2 use the west exit and New Line gates to reach track 5 on B5. Board toward Higashi-ōjima and stay on past Shinjuku-sanchōme to Akebonobashi. |
+| [12 · Ochanomizu](OchanomizuTicket.png) | Cross the same island from track 2 to track 1. Take the rapid toward Takao. The next stop is Yotsuya. |
+| Access | Both examples require the full game. Riders can make the Ōtemachi transfers in this demo. |
+
+Report correct readings both unaided and after help, using everyone assigned as the denominator. If people can read a ticket but cannot open it, test a more visible control on each row. If they can open it but misunderstand the walk, try a short recording of that transfer. Keep these observations separate from wishlists and paid orders.
+
 ### Does the preview help after one stamp?
 
 Use a separate group for this observation in 0.7.1. Keep the preview and the private test out of the solo price study until that participant’s answers are locked. If a participant opens the preview during the price study, record the exposure before reviewing results. Keep those responses separate from the original unexposed sample.

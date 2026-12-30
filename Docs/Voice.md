@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.4 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.5 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -32,7 +32,7 @@ The game binds a Steam session to the account and app selected at launch. It rec
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1 and `Builds/VistaTest/Profile/report.json` for 0.8.3. For 0.8.4, check `Builds/GazeTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-084`.
+The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1, `Builds/VistaTest/Profile/report.json` for 0.8.3 and `Builds/GazeTest/Profile/report.json` for 0.8.4. For 0.8.5, check `Builds/TailorTest/Profile/report.json` once generated and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-085`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -76,11 +76,23 @@ Use three entitled accounts with `-noaudio`. A hosts a ride with B. C hosts a se
 
 The [automated tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate missing counts and late replies. A question mark in the preview says nothing about the next response. Record the delayed-count case as unverified unless you see the sequence after acceptance.
 
+## Late invitation details in 0.8.5
+
+A launch link can identify a room without saying who invited you. If Steam later names a friend for the same room, the game checks that person against Steam and in-game blocks. This works while an offer is on screen, while joining and during a full-room retry. The first known sender stays attached. A late name cannot accept an invitation, extend its deadline or change a public search result.
+
+Use three entitled accounts in standard mode with `-noaudio`. A hosts a private ride and B joins. Have B invite C. This separates a block on the sender from a block on the host.
+
+1. C accepts in Steam but leaves the in-game offer open. Confirm the card names B. C blocks B through Steam. When the game observes that block, the card should close without a click. Check that C's trip survives and A sees no new member. Unblocking B should leave the old offer closed.
+2. Repeat with C already hosting a separate ride. If a block arrives during **Connecting**, before the destination check succeeds, C should keep the original group. If Steam has already started joining the new room, C may briefly appear on that roster. Record when the block became visible to the game.
+3. Try both a cold launch and an invitation during play. Have a developer check whether [the invitation handler](../Assets/Scripts/SteamRides.cs) receives a senderless offer and a matching named callback, and in which order. Record only the order and stage. If the blocked callback arrives first, an immediate anonymous repeat of that room should stay hidden. A separate invitation from A should still work.
+
+The game ignores a senderless repeat of the most recently blocked room for two seconds. A link alone cannot establish who sent it. Different friends can invite you to the same room, so a matching room alone cannot prove both notifications came from the same person. The [offline tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) simulate both orders. If Steam sends only one notification, leave the ordering check unverified.
+
 ## Check a blocked invitation after a full-room refusal
 
 During the [17-account capacity trial](SteamReadiness.md#launch-invites-and-full-rooms), use a standard private room and launch through Steam with `-noaudio`. Have a guest other than the host invite a solo passenger through the overlay. Fill the last place before the passenger accepts in the game.
 
-1. After the full-room notice, block the inviter in Steam. Keep the host unchanged. Free one place and choose **Try again** within 90 seconds. Once Steam reports the block, expect **Ride unavailable or full**. The passenger should keep their solo ticket and never appear in the room.
+1. After the full-room notice, block the inviter in Steam. Keep the host unchanged. Once Steam reports the block, expect **Try again** to disappear and **Ride unavailable or full** to appear without another click. Free one place within the original 90 seconds. The passenger should keep their solo ticket and never appear in the room.
 2. Unblock the inviter. The old offer should stay closed. Repeat with a fresh invitation and no block. After a vacancy, the same passenger should be able to retry and join.
 
 The game holds a known sender in memory during admission and the retry window. It rechecks blocks before requesting a retry and before joining. A launch link without an identified sender cannot support a sender check. Host and membership checks still apply. The [offline tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate a changed block list. They cannot verify when Steam reports that change.

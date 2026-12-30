@@ -119,6 +119,28 @@ class PlatformPixelsTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Mismatched"):
             compare_walkers(before, after)
 
+    def test_hair_and_collar_alone_do_not_count_as_a_sleeve_change(self):
+        before, after = self.carriage_pair()
+        for folder in (before, after):
+            report = folder / "report.json"
+            report.write_text(report.read_text().replace("doors=", "commuter="))
+        meta = json.loads(report.read_text())
+        for limit in (520, 750):
+            cloth = frame((20, 30, 35), ceiling=51, ceiling_rows=limit)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(cloth)
+                meta["sha256"][key] = hashlib.sha256(cloth).hexdigest()
+            report.write_text(json.dumps(meta))
+            if limit == 520:
+                with self.assertRaisesRegex(RuntimeError, "M0 sleeve unchanged"):
+                    compare_walkers(before, after, tailoring=True)
+            else:
+                result = compare_walkers(before, after, tailoring=True)
+                self.assertEqual(len(result["walkers"]), 8)
+                for key, regions in result["walkers"].items():
+                    self.assertEqual(set(regions), {"hair", "collar", "sleeve"})
+                    self.assertEqual(regions["sleeve"]["changed_fraction"], 1, key)
+
     def test_no_credit_for_a_new_floor_or_ad_alone(self):
         before, after = self.carriage_pair()
         with self.assertRaisesRegex(RuntimeError, "unchanged for hanging"):

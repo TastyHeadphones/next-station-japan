@@ -1,4 +1,4 @@
-# 大手町  Ōtemachi on foot · 0.8.4
+# 大手町  Ōtemachi on foot · 0.8.5
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
 
@@ -124,7 +124,8 @@ Walk up to a train door and press **E** or step across the threshold when it is 
 | Ōte opening | [Figure 11, left diagram on p. 87](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf#page=7) labels the opening at 大手町 大手口 as 500 cm wide. This diagram plots where people looked for directions. The 560 cm annotation on the right belongs to Sukiyabashi. The five-metre measurement applies only at the opening. Its precise alignment to the playable passage is unresolved. |
 | Tōzai west exit | Okuyama and colleagues published [the survey method and observation areas on p. 83](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf/-char/ja#page=3) in 1984. They worked from plans at 1∶200 with entrances, signs and ticket offices marked. [Figures 4–5 on p. 84](https://www.jstage.jst.go.jp/article/aijsaxx/340/0/340_KJ00003751071/_pdf/-char/ja#page=4) show how pedestrians moved through area 7. Use these for the [west hall comparison](StationCrowds.md#west-hall-comparison). The original plans and survey paths are absent from the game assets. |
 | Tōzai promenade | Tatsuya Edakubo’s [2019 account and annotated section from the Tōzai construction history](https://danro.bar/12743561-2/) show why the passage between the ticket halls dips beneath the Marunouchi tunnel and rises again. The section establishes the crossing. The article’s photographs show the renovated passage. |
-| Mita | The [municipal chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) and the Chiyoda history establish the service and connection. The [current municipal station diagram](https://www.kotsu.metro.tokyo.jp/subway/stations/otemachi.html) provides a later cross-check on the island and levels. Its length, stairs, colours, ticket lanes and fixtures in this model have the least period evidence. |
+| Mita | The [municipal chronology](https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html) dates the service. The [December 1972 engineering account, printed p. 47, table 1](https://jcmanet.or.jp/bunken/wp-content/uploads/1972/jcma-1972_12.pdf#page=55) lists a B2 island 9 m wide and 165 m long at 大手町, seven entrances and four escalators. It describes the common structure with Chiyoda. The 0.8.5 [platform model](../Assets/Scripts/Tokyo/OtemachiPlan.cs) uses 9.5 × 170 m. The construction record does not confirm the dimensions in October 1980 or the exact locations of stairs, gates and finishes. The [modern diagram](https://www.kotsu.metro.tokyo.jp/subway/stations/otemachi.html) is useful for comparing levels only. |
+| Hanzōmon construction | The [March 1980 construction report, printed pp. 21 and 23–24](https://jcmanet.or.jp/bunken/wp-content/uploads/1980/jcma-1980_03.pdf#page=31) places the end of passenger service at Nagatachō. Table 2 and the description of 大手町四工区 identify work on two tunnels crossing the Tōzai, Chiyoda and Mita lines. That supports the four passenger lines in this scene. The report does not locate temporary walls or diversion signs in October. |
 | Signs | The [1972 pictures and later design history](https://www.ecomo.or.jp/barrierfree/benkyo/result/pdf/20150528_001.pdf#page=1), the 1973 work described in the Chiyoda history and [Tokyo Metro’s account of sign design](https://www.tokyometro.jp/corporate/newsletter/metroNews20150317_54.pdf#page=1) informed the hanging clock, coloured rings and arrow panels. The bilingual wording and wall diagrams are original navigation aids for this game. |
 | District connections | [Kasuya, figure 6 and text on p. 25](https://www.jstage.jst.go.jp/article/jares/34/2/34_18/_pdf#page=8) give a retrospective view of the underground network in 1972. The Gyōkō-dōri parking conversion dates from 1997. Keep that later route out of the 1980 walk. This district diagram cannot locate individual stair landings or ticket gates. |
 | Limits of the network | The [station development diagrams](https://www.jttri.or.jp/docs/0526_shiryo-2.pdf#page=39) distinguish the four earlier lines from the later Hanzōmon extension and redevelopments. The model excludes the fifth line, modern station codes and platform doors. |
@@ -157,11 +158,11 @@ The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check f
 
 ### Passing other passengers
 
-In 0.8.4, select **Settings → Graphics → Station crowds → Busy** and set **Surface detail** to Balanced or above. Stand to one side of the central Chiyoda stairs. Watch a commuter’s eyes as they approach the steps, then turn towards the platform lights. Compare the shadow under the hairline with the small highlight in each eye. On the train, look for the [different rhythms of a reader and a standing passenger](Passengers.md#where-passengers-look-in-084).
+In 0.8.5, select **Settings → Graphics → Station crowds → Busy** and set **Surface detail** to Balanced or above. Stand to one side of the central Chiyoda stairs. Watch a commuter’s eyes as they approach the steps, then turn towards the platform lights. Compare the shadow under the hairline with the small highlight in each eye. On the train, look for the [different rhythms of a reader and a standing passenger](Passengers.md#where-passengers-look-in-084).
 
 The [station crowd](../Assets/Scripts/Tokyo/OtemachiCrowd.cs) measures each walker’s position against the player’s feet, including the height difference on stairs. Beyond 8 m it uses a lighter head without animated eyes. On the way back, full detail returns below 6.5 m. The gap helps avoid repeated switches near the boundary. Watch for a change in the hair outline at either threshold. The finer eye and hair shading fades separately with distance from the camera. These are rendering choices. They do not change the [historical traffic estimates](StationCrowds.md#what-moves) or which corridors people use.
 
-For a close comparison, use `Builds/GazeTest/PreviousRiders` (0.8.3) and `Builds/GazeTest/Riders` (0.8.4). Compare each folder’s `report.json` for the same commuter, position and viewing angles before inspecting the two images per line. Start with `C0.png` and `C1.png` for Chiyoda. The [capture procedure](#light-on-commuters) stops the clock. Check blinking, changing distance and movement separately in play.
+For a close comparison, use `Builds/TailorTest/PreviousRiders` (0.8.4) and `Builds/TailorTest/Riders` (0.8.5). Compare each folder’s `report.json` for the same commuter, position and viewing angles before inspecting the two images per line. Start with `C0.png` and `C1.png` for Chiyoda. Follow the silhouette from the hair above the ear to the collar and the top of the sleeve. The [capture procedure](#light-on-commuters) stops the clock. Check blinking, changing distance and movement separately in play.
 
 In 0.6.4 the highlights on a nearby passenger’s hair follow the comb direction on the model. Fine skin detail falls away as it becomes smaller than a pixel. The [shader](../Assets/Resources/Showa/Passenger.shader) keeps the effect confined to the passenger. Use `Builds/SampleTest/Review.html` to compare eight matching 0.6.3 and 0.6.4 views. In each shot the cropped head area changed more than a reference patch. See `Verification/Shading.json` in the same folder for the pixel differences. The two reviewers disagreed on whether the change was perceptible. The faces and hair remain stylized.
 
@@ -185,7 +186,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ### Outside the carriages
 
-In 0.8.4, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections, look for the columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Check whether a reflection can be mistaken for someone inside. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
+In 0.8.5, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections, look for the columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Check whether a reflection can be mistaken for someone inside. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
 
 ### Inside the carriages
 
@@ -220,7 +221,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-For 0.8.4, open `Builds/GazeTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+For 0.8.5, open `Builds/TailorTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -244,11 +245,33 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
 
+For 0.8.5 the same Mac ran four consecutive passes in the order 0.8.5, 0.8.4, 0.8.4 and 0.8.5. Open `Timings.json`, `ReferenceA.json`, `ReferenceB.json` and `TimingsAlone.json` in `Builds/TailorTest/Verification/` in that order. Each pass sampled the same four views on all four presets. Each cell below gives the range across the two Ultra runs of that build, in milliseconds per frame.
+
+| Version | Platform median | Platform 95th | Passage median | Passage 95th |
+| --- | ---: | ---: | ---: | ---: |
+| 0.8.5 | 7.14–7.28 | 8.78–8.80 | 4.29–4.36 | 5.48–5.54 |
+| 0.8.4 | 7.22–7.23 | 8.78–8.84 | 4.32–4.33 | 5.56–5.57 |
+
+The two views include commuters. These short runs measure the whole scene. They cannot isolate the new cloth shading or predict sustained performance. The frame counter in the settings capture was taken while other tests were active.
+
+**0.8.5 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.89 / 2.68 | 1.13 / 1.63 | 0.85 / 1.00 | 0.84 / 0.97 |
+| Balanced | 4.06 / 4.80 | 2.17 / 3.21 | 1.49 / 1.67 | 1.41 / 1.58 |
+| High | 5.61 / 6.76 | 2.68 / 3.91 | 1.87 / 2.04 | 1.74 / 1.96 |
+| Ultra | 7.28 / 8.78 | 4.36 / 5.48 | 3.37 / 3.60 | 3.13 / 3.40 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/TailorTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 74° field of view through a restart.
+
+**0.8.4 on the development Mac.**
+
 The four consecutive passes used builds 0.8.4, 0.8.3, 0.8.3 and 0.8.4, in that order. Open `Timings.json`, `ReferenceA.json`, `ReferenceB.json` and `TimingsAlone.json` in `Builds/GazeTest/Verification/` for the intervals. Both builds used the same 16 camera and preset combinations. Other processes, including two local passengers, were running.
 
 At Ultra on the platform the medians overlapped (8.00–8.15 ms for 0.8.4 and 8.07–8.16 ms for 0.8.3). The 95th percentiles were slightly slower in 0.8.4 on the platform (10.85–10.92 vs 10.40–10.61 ms) and in the Chiyoda passage (7.52–7.67 vs 6.95–6.97 ms). The lighter head meshes reduce vertex counts. These trials do not establish an overall speedup or isolate the cost of eye animation.
 
-**0.8.4 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
 
 | Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
 | --- | ---: | ---: | ---: | ---: |

@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.4 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.5 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.8.4 packages in `Builds/GazeDemo/Packages/` and `Builds/GazeTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.8.5 packages in `Builds/TailorDemo/Packages/` and `Builds/TailorTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -19,6 +19,27 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.5
+
+**Both reviewers chose $9.99 for a single purchase.** agy and Claude would keep the $2.99 monthly and $29.99 annual archive disabled. Both would consider permanent additions after measuring demand. In the previous round Claude favoured $12.99. Both now questioned whether another eight tickets and the current character quality would justify the higher price. Keep the two prices in the [planned study](Wayfinding.md#solo-price-study). An assessment of screenshots cannot predict revenue.
+
+The reviewers independently inspected the same 38 images, including eight frames from one ride. Each reported seeing every image. They received the same prompt without the other review or the passenger comparison key. Neither played the game. Their responses and brief are in `Builds/TailorTest/Reviews/` on the development Mac.
+
+| Scene | 0.8.4 → 0.8.5 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi commuter | 12 → 11 | Tie | 11, cleaner collar |
+| Chiyoda commuter | 13 → 14 | Tie | 14, less halo at the neck |
+| Mita commuter | 15 → 16 | Tie | Tie |
+| Tōzai commuter | 18 → 17 | 17, collar tucked in | 17, less halo at the neck |
+| Tōzai windows | 27 → 22 | Tie | Tie |
+| Marunouchi windows | 28 → 21 | Tie | Tie |
+
+**What to show.** agy chose 23, the Mita platform. Claude chose 36, the departure toward Takebashi. Both noticed stiff hair, faces with a waxy finish, awkward shoulders, sparse crowds and glossy floors. Review passengers in motion before using close views. The window pairs had the same glass finish. Neither reviewer saw a meaningful difference there.
+
+**What to test next.** Both read the enlarged Shinjuku and Ochanomizu tickets correctly. They chose 37, the Shinjuku walk down to B5, as the better reason to buy. Both had doubts about finding the right row from the overview. They recognized that the first copy screen selected nothing and the second selected two marks. Both noted the risk of copying another person’s marks on a shared login. Observe the [first unaided opening](Wayfinding.md#can-a-rider-find-and-read-a-ticket-in-085), then compare a recording of the Shinjuku transfer with the static page. Leave all eight demo tickets available while testing.
+
+**Suggested decision rules.** Each reviewer proposed a separate 40-person pilot. agy suggested revising the offer below 75% understanding which transfers are included, below 35% expressing $9.99 purchase intent or above 25% citing the characters or lack of activities as a reason to pass. Claude suggested revisiting onboarding below 60% completing a first ticket unaided in ten minutes or below 20% of $9.99 finishers adding it to a wishlist. These suggestions use different outcomes and denominators. No players have been recruited. Keep preview observations separate from the preplanned price comparison, and count only actual orders and refunds in the [paid worksheet](../Tools/Revenue.html#paid).
 
 ### Independent reviews of 0.8.4
 

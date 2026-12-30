@@ -328,14 +328,20 @@ namespace Shiosai
 
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
-            if(SampleTrip.Solo || !steam || !room.CanOfferInvitation || HasInvitation || !target.IsValid() || !target.IsLobby() ||
-                target==lobby)return;
-            if(IsIgnored(friend.m_SteamID))
+            if(SampleTrip.Solo || !steam || !target.IsValid() || !target.IsLobby())return;
+            double now=Time.unscaledTimeAsDouble;
+            ulong id=target.m_SteamID,sender=friend.m_SteamID;
+            if(sender!=0)
             {
-                if(invitePreview.Target==target.m_SteamID && invitePreview.Sender==0)invitePreview.Clear();
-                return;
+                // Steam may name the inviter only after a launch offer is on
+                // screen or accepted. Bind it before rejecting duplicate offers.
+                // No new confirmation, membership or retry window is created.
+                if(SteamInvitePreview.SuppliesSender(invited.m_SteamID,inviter.m_SteamID,id,sender))inviter=friend;
+                if(SteamInvitePreview.SuppliesSender(InLobby?RoomId:joining.m_SteamID,invitedBy,id,sender))invitedBy=sender;
+                retryRide.Identify(id,sender);
+                if(IsIgnored(sender)){invitePreview.Ignore(id,sender,now);return;}
             }
-            if(!invitePreview.Begin(target.m_SteamID,friend.m_SteamID,Time.unscaledTimeAsDouble))return;
+            if(!room.CanOfferInvitation || HasInvitation || target==lobby || !invitePreview.Begin(id,sender,now))return;
             if(SteamMatchmaking.RequestLobbyData(target))return;
             invitePreview.Clear();
             ShowInviteProblem("unavailable",friend.m_SteamID);
@@ -355,13 +361,13 @@ namespace Shiosai
             CSteamID target=new(invitePreview.Target),friend=new(invitePreview.Sender);
             if(!steam || !room.CanOfferInvitation || HasInvitation || target==lobby || pendingRemoval)
             {invitePreview.Clear();return;}
+            if(IsIgnored(friend.m_SteamID)){invitePreview.Ignore(target.m_SteamID,friend.m_SteamID,now);return;}
             if(!invitePreview.Resolve(now,id=>InvitationWorld(new CSteamID(id)),out var world,out var problem))return;
             if(problem!=null || !SteamUser.BLoggedOn())
             {
                 ShowInviteProblem(problem??"unavailable",friend.m_SteamID);
                 return;
             }
-            if(IsIgnored(friend.m_SteamID))return;
             // Only a confirmed destination can supersede a cancellable search.
             if(room.State==Stage.Browsing)CancelConnection();
             if(Page!=Page.Together || online)Show(Page.Together);
@@ -876,9 +882,12 @@ namespace Shiosai
             if(steam && !steamAccount.Dispatch(runSteamCallbacks)){LockSteamAccount();return;}
             double now=Time.unscaledTimeAsDouble;
             progress?.Tick(Rider,journal,now);
+            // A changed relationship or late overlay sender can invalidate an
+            // offer without another click. Never affect an admitted group.
+            if(invitedBy.HasValue && IsIgnored(invitedBy.Value)){Fail("unavailable");return;}
             if(fullNotice){Fail("roomFull");return;}
             if(pendingRemoval){Fail("lost");return;}
-            if((status=="roomFull" || retryRide.Target!=0) && !retryRide.Available(now))
+            if((status=="roomFull" || retryRide.Target!=0) && (!retryRide.Available(now) || IsIgnored(retryRide.Sender)))
             {
                 retryRide.Clear();
                 if(status=="roomFull")status="unavailable";
@@ -896,6 +905,11 @@ namespace Shiosai
 #endif
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
             if(listingCheck.Pending)CheckListing(now);
+            if(HasInvitation && IsIgnored(inviter.m_SteamID))
+            {
+                invitePreview.Ignore(invited.m_SteamID,inviter.m_SteamID,now);
+                DismissInvitation();
+            }
             if(invitePreview.Pending)CheckPreview(now);
             if(inviteCheck.Pending)CheckInvitation(now);
             else if(HasInvitation && now>=invitationUntil)AnswerInvite(false);

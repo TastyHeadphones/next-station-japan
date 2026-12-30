@@ -43,14 +43,14 @@ Compare matching filenames across versions. The original sets in `Builds/Portrai
 
 In the eight matched floor samples, the 95th percentile of brightness fell from 159–169 to 109–116 on a 0–255 scale. These values describe the captured pixels. The floor became darker overall as well. Check visibility in motion on a real display. The [comparison tool](../Tools/platform_pixels.py) reports changed pixels and nearest-rank percentiles using 20% red, 70% green and 10% blue. See `Builds/PortraitTest/Verification/CarriagePixels.json`. The separate analysis in `Coach.json` reproduced all 48 percentile values and sampled panel shadows and rail contrast.
 
-## Repeat the comparison in 0.8.4
+## Repeat the comparison in 0.8.5
 
-For the 0.8.4 gallery, compare the 0.8.3 aisle views in `Builds/GazeTest/Interior` with the new captures in `Builds/GazeTest/Saloon`. Look at the space between standing passengers and seated knees from both sides of the aisle in play. A still can hide the distance between them.
+For the 0.8.5 gallery, compare the 0.8.4 aisle views in `Builds/TailorTest/Interior` with the new captures in `Builds/TailorTest/Saloon`. Look at the space between standing passengers and seated knees from both sides of the aisle in play. A still can hide the distance between them.
 
-For the longer comparison against the original floor, use the 0.7.3 reference in `Builds/GazeTest/Earlier`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/GazeTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
+For the longer comparison against the original floor, use the 0.7.3 reference in `Builds/TailorTest/Earlier`. Match the eight camera records in both reports before comparing the pixels. Check the output below against `Builds/TailorTest/Verification/CarriagePixels.json` and the 48 floor percentiles in `Coach.json`.
 
 The previous floor comparison under `Builds/LumenTest` covers 0.7.3 and 0.8.2. The 0.7.5 and 0.7.6 carriage repeats are under `Builds/StampTest` and `Builds/DetailTest` respectively. In `Builds/LumenTest`, the separate `Before` and `Body` folders use the same filenames for exterior views of the trains in 0.7.8 and 0.8.2.
 
 ```sh
-python3 -B Tools/platform_pixels.py Builds/GazeTest/Earlier Builds/GazeTest/Saloon
+python3 -B Tools/platform_pixels.py Builds/TailorTest/Earlier Builds/TailorTest/Saloon
 ```

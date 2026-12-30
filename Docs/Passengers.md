@@ -1,4 +1,36 @@
-# A paper guide on the Marunouchi Line · 0.8.4
+# Passengers at Ōtemachi · 0.8.5
+
+## Passing commuters in 0.8.5
+
+Set **Station crowds** to Busy and **Surface detail** to Balanced or higher in **Settings → Graphics**. Stand beside a platform sign on the Marunouchi Line. Watch the light on a moving shoulder and the way the collar sits below the jaw. On Mita, look for the red scarf and the crease where it tucks into the jacket.
+
+![A grey-haired commuter in a blue jacket passing the Marunouchi train at Ōtemachi](MarunouchiPassenger.png)
+
+The [haircuts](../Assets/Scripts/PassengerHead.cs) vary the part, crown and exposed forehead across six player profiles and six additional background faces. Close up, the fringe breaks into uneven groups of tapered locks. The simpler distant head keeps the same part and omits the fine locks. Hair stays attached to the head as it turns. The same faces and cuts recur in a crowd.
+
+The [jackets](../Assets/Scripts/PassengerTailor.cs) have shaped shoulders, turned lapels, raised collar points and a scarf or knotted tie. The [cloth shader](../Assets/Resources/Showa/Passenger.shader) changes the direction of the weave across the lapel and adds fine stripes or checks to some patterns. These details fade between 2.5 and 6 metres. The [walking pose](../Assets/Scripts/Commuter.cs) brings each shoulder forward with the arm. The front hem lifts over a raised thigh. These movements follow the pose, so a cuff can still cross a jacket or bag. The clothing is an original interpretation of period dress.
+
+### Compare the same commuter
+
+On the development Mac, open `Builds/TailorTest/Review.html#platforms`, choose **Passengers** and select **Close-up**. Move the divider across **M1** for silver hair against the red carriage, **C1** for the fringe and tie knot, **I0** for the scarf and **T0** for the shoulder and sleeve. Try the full frame as well. A fine detail visible at twice the size may disappear during a walk.
+
+The two sets use the same eight cameras and commuter IDs in 0.8.4 and 0.8.5. The Mac player used Metal at 1920 × 1080, Ultra, Busy crowds and a 50° field of view with the simulation stopped. To check the saved frames from the project root, run
+
+```sh
+python3 -B Tools/platform_pixels.py --tailoring Builds/TailorTest/PreviousRiders Builds/TailorTest/Riders
+```
+
+The [comparison tool](../Tools/platform_pixels.py) checks the capture records and image hashes. `Builds/TailorTest/Verification/Walkers.json` records the share of each fixed rectangle that changed by at least two levels in any RGB channel. The sleeve sample switches sides with the camera. These areas can include hair, glasses, fabric and background together.
+
+| Area | Size in pixels | Lowest change | Highest change |
+| --- | ---: | ---: | ---: |
+| Hair | 76 × 33 | 62.2% · M1 | 96.8% · I1 |
+| Collar | 82 × 46 | 63.2% · M1 | 93.1% · M0 |
+| Sleeve | 102 × 86 | 15.3% · I0 | 88.4% · T0 |
+
+The figures show where the image changed. They cannot tell whether a haircut looks natural. The [mesh tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) check twelve distinct hairlines, space above the brow and four matching points on each near and distant cut within 5 mm. Check the fringe against the glasses while a commuter turns, then step back to watch the change to the simpler head. Use the [carriage views](Coachwork.md#passengers-through-the-glass-in-085) to check the same clothes under a different light.
+
+## A paper guide on the Marunouchi Line
 
 Start a Tokyo ride, step into the car and sit down. Hold **B** on the keyboard or **D-pad Up** on a controller. Your passenger lifts a paper guide. Release to look up again. You keep your seat, ticket and camera preference. Watch your stop. The train keeps running.
 
@@ -33,8 +65,6 @@ The [distant head](../Assets/Scripts/PassengerHead.cs) keeps the face texture, m
 Compare the [platform views](Otemachi.md#passing-other-passengers) with the aisle shots in `Builds/GazeTest/Interior` (0.8.3) and `Builds/GazeTest/Saloon` (0.8.4). Use **I0** for Mita and **C0** for Chiyoda. Still frames can show a shadow or a closed lid. Check a moving passenger for several seconds to judge whether a glance, blink and head turn work together.
 
 The [gaze tests](../Assets/Tests/EditMode/PassengerLensTests.cs) sample repeatability, different blink times, reading and sleep. The [mesh tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) check the two distance thresholds, shared meshes, face textures, glasses and the full-detail player and portrait. They cannot establish whether a face looks natural or whether the change improves frame times on a particular machine.
-
-![Marunouchi commuter passing the Ogikubo train at Ōtemachi](MarunouchiPassenger.png)
 
 The 0.8.4 comparison uses the same eight cameras as 0.8.3. At least 87% of the eye-area pixels and 91% of the collar-area pixels changed by two or more levels in one colour channel in each pair. Those percentages describe small rectangles at 1920 × 1080, including any hair and glasses in them. Use the slider and watch the walk in motion to judge the result.
 
@@ -72,12 +102,12 @@ The earlier brief and [independent reviews](Commercial.md#independent-reviews-of
 
 The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car occupies a clear section across Light, Normal and Busy settings. The tests project seat positions from the two door centres to check visibility. They do not check every sleeve or every possible viewing angle. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
 
-For the 0.8.4 motion review, use `Builds/GazeTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Compare with the 0.8.3 recording in `Builds/VistaTest/Straps/`. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
+For the 0.8.5 motion review, use `Builds/TailorTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. The 0.8.4 and 0.8.3 recordings remain in `Builds/GazeTest/Straps/` and `Builds/VistaTest/Straps/`. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
 
 To record a fresh study on macOS with Unity and FFmpeg installed, give [the capture tool](../Tools/check_platforms.py) a new output directory.
 
 ```sh
-python3 -B Tools/check_platforms.py --captures Builds/GazeRepeat --straps "$(command -v ffmpeg)"
+python3 -B Tools/check_platforms.py --captures Builds/TailorRepeat --straps "$(command -v ffmpeg)"
 ```
 
 ## Holding a strap in 0.8.1

@@ -84,6 +84,99 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void BlockedOverlayCancelsTheMatchingAnonymousPreviewEvenAfterSteamReplied()
+        {
+            var preview=new SteamInvitePreview();
+            Assert.IsTrue(preview.Begin(41,0,1));
+            preview.Observe(41,41,true);
+            preview.Ignore(41,73,4);
+            Assert.IsFalse(preview.Pending);
+            preview.Observe(41,41,true);
+            Assert.IsFalse(preview.Resolve(4.1,_=>throw new AssertionException("Read a cancelled offer"),
+                out _,out _));
+            Assert.IsNull(preview.Notice(4.1));
+            Assert.IsFalse(preview.Begin(41,0,4.2));
+            Assert.IsTrue(preview.Begin(41,74,4.3),"Another known inviter can still offer that room.");
+            preview.Ignore(41,73,4.4);
+            Assert.AreEqual(74UL,preview.Sender);
+            Assert.AreEqual(41UL,preview.Target);
+        }
+
+        [Test]
+        public void BlockBeforeLaunchSuppressesOnlyTheImmediateEchoOfThatLobby()
+        {
+            var preview=new SteamInvitePreview();
+            preview.Ignore(41,73,1);
+            Assert.IsFalse(preview.Begin(41,0,1));
+            Assert.IsFalse(preview.Begin(41,0,2.99));
+            Assert.IsTrue(preview.Begin(41,0,3),"A senderless link cannot identify a friend forever.");
+            preview.Clear();
+            preview.Ignore(41,73,5);
+            Assert.IsTrue(preview.Begin(42,0,5));
+            preview.Ignore(41,73,5.1);
+            Assert.AreEqual(42UL,preview.Target);
+            preview.Observe(42,42,true);
+            Assert.IsTrue(preview.Resolve(6,_=>false,out var world,out var problem));
+            Assert.AreEqual(false,world);
+            Assert.IsNull(problem);
+        }
+
+        [Test]
+        public void ANewBlockInvalidatesAnIdentifiedPreviewBeforeTheNextClick()
+        {
+            var preview=new SteamInvitePreview();
+            Assert.IsTrue(preview.Begin(41,73,0));
+            preview.Ignore(41,73,1);
+            preview.Observe(41,41,true);
+            Assert.IsFalse(preview.Resolve(2,_=>true,out _,out _));
+            Assert.Zero(preview.Target);
+            Assert.Zero(preview.Sender);
+            Assert.IsNull(preview.Notice(2));
+        }
+
+        [Test]
+        public void OnlyAnonymousInvitationsForTheSameRoomCanGainALateOverlaySender()
+        {
+            var preview=new SteamInvitePreview();
+            Assert.IsTrue(preview.Begin(41,0,0));
+            ulong card=preview.Target,sender=preview.Sender;
+            preview.Observe(41,41,true);
+            Assert.IsTrue(preview.Resolve(1,_=>true,out var world,out var problem));
+            Assert.AreEqual(true,world);
+            Assert.IsNull(problem);
+            Assert.IsFalse(SteamInvitePreview.SuppliesSender(card,sender,42,73));
+            Assert.IsFalse(SteamInvitePreview.SuppliesSender(card,sender,41,0));
+            Assert.IsTrue(SteamInvitePreview.SuppliesSender(card,sender,41,73));
+            Assert.IsFalse(SteamInvitePreview.SuppliesSender(card,73,41,74),"First identified sender stays bound.");
+            Assert.IsFalse(SteamInvitePreview.SuppliesSender(card,null,41,73),"Public admissions have no inviter.");
+            Assert.IsFalse(SteamInvitePreview.SuppliesSender(0,0,0,73));
+        }
+
+        [Test]
+        public void RefusalRetainsALateSenderWithoutExtendingTheRetry()
+        {
+            var retry=new RideRetry();
+            retry.Offer(41,true,false,10);
+            retry.Identify(42,73);
+            retry.Identify(41,0);
+            Assert.IsTrue(retry.TryRestoreInvitation(11,_=>true,out ulong sender));
+            Assert.Zero(sender);
+            retry.Identify(41,73);
+            retry.Identify(41,74);
+            Assert.IsTrue(retry.TryRestoreInvitation(99,_=>false,out sender));
+            Assert.AreEqual(73UL,sender);
+            Assert.IsFalse(retry.Available(100));
+            retry.Offer(41,true,false,101);
+            retry.Identify(41,73);
+            Assert.IsFalse(retry.TryRestoreInvitation(102,user=>user==73,out _));
+            Assert.IsFalse(retry.Available(102),"The offer cannot come back on unblock.");
+            retry.Offer(41,false,false,103);
+            retry.Identify(41,73);
+            Assert.IsFalse(retry.Invited);
+            Assert.IsTrue(retry.Available(104));
+        }
+
+        [Test]
         public void OverlayHasPriorityWithoutOverlappingReadsOrLosingSender()
         {
             var preview=new SteamInvitePreview();

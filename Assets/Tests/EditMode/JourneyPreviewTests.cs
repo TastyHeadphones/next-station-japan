@@ -212,6 +212,52 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EnlargedTicketsIdentifyTheActualTrainsAndAnyIntermediateStop()
+        {
+            var full=TransferTickets.All(new TokyoNetwork(false));
+            string Name(TokyoStop stop)=>stop.Name+"|"+stop.Roman;
+            foreach(bool alternate in new[]{false,true})
+            for(int i=0;i<5;i++)
+            {
+                var row=Journey.TransferExample(i,alternate);
+                var t=full.Single(ticket=>ticket.Ordinal==row.number);
+                var legs=Journey.PreviewLegs(row.number);
+                Assert.AreEqual(1,t.FirstStops,t.Id);
+                Assert.AreEqual(t.First.Metres(t.Origin,t.FirstHub),legs.firstMetres,t.Id);
+                Assert.AreEqual(t.Metres,legs.firstMetres+legs.secondMetres,t.Id);
+                Assert.AreEqual((t.First.Name,t.First.Roman),Journey.PreviewService(row.first),t.Id);
+                Assert.AreEqual(InterchangeTrack.Number(t.First,t.FirstHub,t.FirstDirection),legs.arrival,t.Id);
+                Assert.AreEqual(InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection),legs.departure,t.Id);
+                Assert.IsFalse(t.Second.Circular,t.Id);
+                Assert.AreEqual(Name(t.Second.Stops[t.SecondDirection>0?t.Second.Count-1:0]),legs.towards,t.Id);
+                Assert.AreEqual(legs.via==null?1:2,t.SecondStops,t.Id);
+                if(legs.via!=null)
+                    Assert.AreEqual(Name(t.Second.Stops[t.SecondHub+t.SecondDirection]),legs.via,t.Id);
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.PreviewLegs(3));
+        }
+
+        [Test]
+        public void EveryPreviewExplainsStampCopyExclusionsAndUsesGoldForGinza()
+        {
+            string[] excluded={"are not copied","不复制","не копируются","no se copian","não são copiados",
+                               "nicht kopiert","ne sont pas copiés","コピーされません","nie są kopiowane","복사되지 않습니다"};
+            string[] gold={"gold","金色","золотист","dorado","dourado","goldenen","doré","金色","złotego","금색"};
+            var limits=Translations("journeyStampLimits");
+            var upper=Translations("journeyUpperWalk");
+            var enlarge=Translations("journeyEnlarge");
+            var crossing=Translations("journeyLevelChange");
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                StringAssert.Contains(excluded[i],limits[i],Words.Codes[i]);
+                StringAssert.Contains(gold[i],upper[i],Words.Codes[i]);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(enlarge[i]),Words.Codes[i]);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(crossing[i]),Words.Codes[i]);
+                Assert.IsFalse(crossing[i].Any(char.IsDigit),Words.Codes[i]);
+            }
+        }
+
+        [Test]
         public void IllustratedWalksMatchTheArrivalAndDepartureFloors()
         {
             var full=TransferTickets.All(new TokyoNetwork(false));
@@ -320,9 +366,17 @@ namespace Shiosai.Tests
             Fits("journeyScope",regular,16,580);
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
+            Fits("journeyEnlarge",bold,18,161);
+            Fits("ticketOnFoot",bold,18,240);
+            foreach(string key in new[]{"board","ticketChangeAt","ticketFinish"})Fits(key,bold,20,281);
             for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);
             foreach(bool alternate in new[]{false,true})
-                for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,alternate).tip+"Walk",regular,17,634);
+                for(int i=0;i<5;i++)
+                {
+                    string key=Journey.TransferExample(i,alternate).tip+"Walk";
+                    Fits(key,regular,17,634);
+                    Fits(key,regular,22,839);
+                }
             Fits("demoImportTitle",bold,31,709);
             Fits("demoImportServices",bold,16,245);
             Fits("demoImportShared",bold,16,414);

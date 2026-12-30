@@ -213,9 +213,27 @@ namespace Shiosai
         public bool Pending=>check.Pending;
         public ulong Target=>check.Target;
         public ulong Sender {get;private set;}
-        double nextLaunch;
+        const double DuplicateWindow=2;
+        double nextLaunch,ignoredUntil;
+        ulong ignoredLobby;
         string notice;
         double noticeUntil;
+
+        // A URL and the matching overlay callback can cross the preview,
+        // confirmation or join boundary. Null means a public admission,
+        // zero means an invitation whose sender Steam hasn't supplied yet.
+        public static bool SuppliesSender(ulong active,ulong? known,ulong lobby,ulong sender)=>
+            active!=0 && active==lobby && known==0 && sender!=0;
+
+        public void Ignore(ulong lobby,ulong sender,double now)
+        {
+            if(lobby==0 || sender==0 || !double.IsFinite(now) || now<0)return;
+            if(Target==lobby && (Sender==0 || Sender==sender))Clear();
+            // The overlay can also arrive first. Coalesce its immediate
+            // senderless echo without silencing invites from other friends.
+            ignoredLobby=lobby;
+            ignoredUntil=now+DuplicateWindow;
+        }
 
         public bool Begin(ulong target,ulong sender,double now)
         {
@@ -229,8 +247,8 @@ namespace Shiosai
             }
             if(sender==0)
             {
-                if(now<nextLaunch)return false;
-                nextLaunch=now+2;
+                if(now<nextLaunch || target==ignoredLobby && now<ignoredUntil)return false;
+                nextLaunch=now+DuplicateWindow;
             }
             notice=null;
             Sender=sender;
@@ -420,6 +438,12 @@ namespace Shiosai
         public bool Local {get;private set;}
         ulong sender;
         double expires;
+
+        internal ulong Sender=>sender;
+        public void Identify(ulong lobby,ulong user)
+        {
+            if(Invited && SteamInvitePreview.SuppliesSender(Target,sender,lobby,user))sender=user;
+        }
 
         public void Offer(ulong target,bool invited,bool local,double now,ulong inviter=0)
         {

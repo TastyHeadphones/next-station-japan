@@ -59,7 +59,21 @@ Choose **Turn to side B**, press **F** or use gamepad **X**. The same five stati
 | 14 | Tokyo · JO → M | Shin-nihombashi | Ginza | Full game |
 | 16 | Akasaka-mitsuke · G → M | Aoyama-itchōme | Yotsuya | Full game |
 
-Compare 15 with 16. The first walk is level. The second takes you upstairs from B2 to B1 for the red train. At Ōchanomizu both changes are level, on different islands. On 12 the rapid runs straight to Yotsuya, skipping the local’s three intermediate stops.
+## Read the enlarged tickets
+
+**Enlarge one journey.** Click a row, point to it with the controller and press **A**, or press **1–5** for its position from the top. **Enlarge row** opens the first row. **Back to preview**, **Esc** or controller **B** returns to the same side. This is a printed example. It leaves your selected ticket alone.
+
+**Side A, row 2 · Ticket 09.** Travel one stop from Nakano-sakaue on the Marunouchi Line. At Shinjuku leave track 2, cross the [west plaza](ShinjukuWalk.md) and descend to track 5 on B5. The right side of the ticket says **東大島 Higashi-ōjima**. Use that name to choose the train. Stay aboard at Shinjuku-sanchōme, then get off at **曙橋 Akebonobashi** for the stamp.
+
+![Ticket 09 shows the Shinjuku change, the direction of Higashi-ōjima and one intermediate stop before Akebonobashi.](ShinjukuTicket.png)
+
+**Side B, row 3 · Ticket 12.** Start at Akihabara. At Ōchanomizu leave the yellow local on track 2 and walk straight across to track 1. Look for **高尾 Takao** on the orange rapid. Your stop is **四ツ谷 Yotsuya**, 4.2 km away with no stops in between. Each distance covers one train ride, rounded to 0.1 km in the game. The walk is separate.
+
+![Ticket 12 in Japanese shows the walk across a single platform from track 2 to track 1, then a one-stop rapid ride to Yotsuya.](OchanomizuTicket.png)
+
+Compare 15 with 16. The first walk is level. The second takes you upstairs from B2 to B1 for the red train. At Ōchanomizu both changes are level, on different islands.
+
+## Check what’s included
 
 From any page choose **What’s included?**, press **D** or use the top controller face button (**Y**). **Back to preview**, **Esc** or controller **B** returns to the same page and side. Turning to a photo and returning to page four resets the guide to side A. Go back once more to return to the selected ticket.
 
@@ -67,13 +81,17 @@ The five stations on the right illustrate how the journal counts [29 Tokyo servi
 
 ![What’s included? The local stops at all five stations. The rapid stops only at Ōchanomizu and Yotsuya on this section.](TicketDetails.png)
 
-Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The list opens unchecked each time. Select only stamps you earned. The originals stay in the offline demo. Everyone using that login shares the full game's **Offline guest** save. It stays on this computer and never syncs.
+Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The list opens unchecked each time. Select only stamps you earned. The originals stay in the offline demo. Journey totals and postcards are never copied. Everyone using that login shares the full game's **Offline guest** save. It stays on this computer and never syncs.
 
 The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs).
 
-For 0.8.4, inspect `Builds/GazeTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. Compare the new diagrams and tips in each language’s `Transfers` and `Alternates` views with the earlier guide in `Builds/VistaTest/Cards/` (0.8.3). The [preview tests](../Assets/Tests/EditMode/JourneyPreviewTests.cs) compare the two ends of each walk with the platform levels in the full game. Test the [stamp choices](WindowsQA.md#copy-demo-stamps-by-hand) separately.
+### Verification on Mac
 
-The 0.8.2 report in `Builds/LumenTest/Cards/` lists 61 views. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+The [offline demo check](../Tools/check_journey11.py) for 0.8.5 recorded 71 distinct 1920 × 1080 Metal views. All image hashes match `Builds/TailorTest/Cards/report.json`. The set contains the English selector and seven views per language across ten languages. Each set has three photos, two guide sides, the details and one enlarged example. The two examples above are `en-Enlarged.png` and `ja-Enlarged.png`.
+
+The probe used number keys to enlarge the rows and checked that backing out preserved the guide side, selected ticket and journal. The [preview tests](../Assets/Tests/EditMode/JourneyPreviewTests.cs) compare levels, tracks, rail distances, direction and intermediate stops with the full game. Check row selection with the mouse and controller and [stamp copying](WindowsQA.md#copy-demo-stamps-by-hand) separately.
+
+The 0.8.4 set in `Builds/GazeTest/Cards/` recorded 61 views before enlargement. Compare its walking diagrams and cues with the earlier guide in `Builds/VistaTest/Cards/` (0.8.3). The 0.8.2 report in `Builds/LumenTest/Cards/` lists 61 views. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

@@ -13,6 +13,7 @@ namespace Shiosai
         public int Journey11Page {get;private set;}
         public bool Journey11Details {get;private set;}
         public bool Journey11Alternate {get;private set;}
+        int enlargedRow=-1;
         const int Journey11Pages=4;
         Texture2D journeyPhoto;
 
@@ -52,6 +53,7 @@ namespace Shiosai
             }
             Journey11Page=page;
             Journey11Details=false;
+            enlargedRow=-1;
             Journey11Alternate=false;
             menuPad.ClearActions();
             GUIFocusReset();
@@ -65,8 +67,18 @@ namespace Shiosai
         {
             if(!Journey11Details && (Journey11Page==0 || !CanPreviewJourney11))return;
             Journey11Details=!Journey11Details;
+            enlargedRow=-1;
             menuPad.ClearActions();
             GUIFocusReset();
+        }
+
+        // Both overlays share the book's Back/Escape handler. A row is a
+        // position on this printed side, never a playable ticket selection.
+        void EnlargeJourney(int row)
+        {
+            if(Journey11Page!=4 || Journey11Details || !CanPreviewJourney11 || (uint)row>=5)return;
+            ToggleJourney11Details();
+            enlargedRow=row;
         }
 
         // The guide is printed on both sides. The details overlay may cover
@@ -87,6 +99,9 @@ namespace Shiosai
             else if(Journey11Page==4 && (Press(Key.F) || pad?.buttonWest.wasPressedThisFrame==true))FlipJourney11Guide();
             else if(Press(Key.LeftArrow) || pad?.leftShoulder.wasPressedThisFrame==true)TurnJourney11(-1);
             else if(Press(Key.RightArrow) || pad?.rightShoulder.wasPressedThisFrame==true)TurnJourney11(1);
+            else if(Journey11Page==4)
+                for(int row=0;row<5;row++)
+                    if(Press((Key)((int)Key.Digit1+row))){EnlargeJourney(row);break;}
         }
 
         void Journey11Card()
@@ -104,6 +119,7 @@ namespace Shiosai
 
             if(Journey11Details)
             {
+                if(enlargedRow>=0){Journey11Enlarged(x,y);return;}
                 Write(L("journeyDetails"),x+24,y+6,670,59,30,ink,true);
                 Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
                 Journey11Guide(x,y);
@@ -193,6 +209,8 @@ namespace Shiosai
         // The demo can show their names without loading the full network.
         public static (string name,string roman) PreviewService(string code)=>code switch {
             "M"=>("丸ノ内線","Marunouchi"),
+            "T"=>("東西線","Tōzai"),
+            "JB"=>("中央・総武線","Chūō–Sōbu Local"),
             "C"=>("千代田線","Chiyoda"),
             "S"=>("新宿線","Shinjuku"),
             "JC"=>("中央線 快速","Chūō Rapid"),
@@ -200,6 +218,92 @@ namespace Shiosai
             "G"=>("銀座線","Ginza"),
             _=>throw new System.ArgumentOutOfRangeException(nameof(code))
         };
+
+        // Static print data, checked against TransferTickets and the platform
+        // layouts in EditMode. A demo installation needn't load other lines.
+        public static (int firstMetres,int secondMetres,int arrival,int departure,string towards,string via)
+            PreviewLegs(int ticket)=>ticket switch {
+            1=>(777,563,4,1,"荻窪|Ogikubo",null),
+            2=>(563,1328,2,5,"代々木上原|Yoyogi-uehara","二重橋前|Nijūbashimae"),
+            9=>(1770,2263,2,5,"東大島|Higashi-ōjima","新宿三丁目|Shinjuku-sanchōme"),
+            10=>(768,1770,4,1,"荻窪|Ogikubo",null),
+            11=>(1081,1202,3,4,"東京|Tokyo",null),
+            12=>(761,4163,2,1,"高尾|Takao",null),
+            13=>(563,1861,1,1,"久里浜|Kurihama",null),
+            14=>(1235,1069,1,1,"荻窪|Ogikubo",null),
+            15=>(962,1410,2,1,"渋谷|Shibuya",null),
+            16=>(1410,1163,3,2,"荻窪|Ogikubo",null),
+            _=>throw new System.ArgumentOutOfRangeException(nameof(ticket))
+        };
+
+        void Journey11Enlarged(float x,float y)
+        {
+            var t=TransferExample(enlargedRow,Journey11Alternate);
+            var legs=PreviewLegs(t.number);
+            const int ink=0x293536,rule=0xd6c7a6;
+            bool both=t.number<=TransferTickets.DemoTotal;
+            int stripe=both?0x186452:Rust;
+            bool japanese=Text.Current is 1 or 7;
+            string Name(string pair)=>pair.Split('|')[japanese?0:1];
+            Box(x+25,y+17,113,42,stripe,1,3);
+            Center("No.  "+Serial(t.number),x+25,y+17,113,42,23,Linen);
+            Write(L("journeyPreview"),x+160,y+7,500,58,29,ink,true);
+            Right(L(both?"journeyBoth":"journeyFull"),x+675,y+8,275,56,23,stripe);
+            Box(x+24,y+73,927,2,rule);
+            Box(x+57,y+130,12,187,t.firstInk);
+            Box(x+57,y+317,12,280,t.secondInk);
+            void Station(float cy,string pair,string action,int colour)
+            {
+                var s=pair.Split('|');
+                Box(x+43,y+cy-20,40,40,colour,1,20);
+                Box(x+51,y+cy-12,24,24,Linen,1,12);
+                Write(s[0],x+108,y+cy-32,260,64,39,colour,true);
+                Write(s[1],x+382,y+cy-30,274,60,28,colour);
+                Right(L(action),x+666,y+cy-27,281,54,24,colour);
+            }
+            void Ride(float cy,string code,int colour,int metres,int stops)
+            {
+                var line=PreviewService(code);
+                Box(x+106,y+cy-30,844,60,0xe9dfc6,1,5);
+                Box(x+120,y+cy-23,46,46,colour,1,23);
+                Box(x+125,y+cy-18,36,36,Paper,1,18);
+                Center(code,x+125,y+cy-18,36,36,19,ink);
+                Write(japanese?line.name:line.roman,x+183,y+cy-28,359,56,27,ink,true);
+                Right(L("ticketStops")+"   "+stops,x+555,y+cy-28,202,56,24,ink);
+                Box(x+779,y+cy-16,2,32,rule);
+                Right((metres/1000f).ToString("0.0")+" km",x+796,y+cy-28,132,56,25,ink);
+            }
+            Station(131,t.origin,"board",ink);
+            Ride(216,t.first,t.firstInk,legs.firstMetres,1);
+            Station(303,t.hub,"ticketChangeAt",Rust);
+            Write(L(t.tip+"Walk"),x+108,y+340,839,51,27,ink);
+            Ride(435,t.second,t.secondInk,legs.secondMetres,legs.via==null?1:2);
+            if(legs.via!=null)
+            {
+                Box(x+51,y+496,24,24,ink,1,12);
+                Box(x+56,y+501,14,14,Linen,1,7);
+                Write(L("stayAboard")+"   ·   "+Name(legs.via),x+108,y+478,838,60,24,ink);
+            }
+            Station(597,t.destination,"ticketFinish",ink);
+
+            // Compare the train's direction with the stop on the ticket.
+            Center(L("ticketOnFoot"),x+996,y+15,240,51,24,ink);
+            Box(x+997,y+73,239,2,rule);
+            WalkDiagram(x+997,y+116,t.number,t.firstInk,t.secondInk,1.68f);
+            Center(string.Format(L("changeTrack"),legs.arrival)+" → "+
+                string.Format(L("changeTrack"),legs.departure),x+996,y+151,240,45,23,ink);
+            // The two island tickets already show both track numbers
+            // above. Use the second line to confirm the level transfer.
+            Center(L(t.number is 11 or 12?"journeyLevelChange":t.tip),x+996,y+197,240,44,21,ink,false);
+            Box(x+997,y+260,239,2,rule);
+            Center(t.second+"   ·   "+L("direction"),x+996,y+276,240,42,22,ink,false);
+            var bound=legs.towards.Split('|');
+            Center(bound[0],x+996,y+320,240,56,34,Rust);
+            Center(bound[1],x+996,y+374,240,41,23,ink);
+            Box(x+997,y+433,239,2,rule);
+            InkStamp(t.number-1,x+1019,y+453,196,stripe);
+            if(TicketButton(L("journeyPreviewBack"),x,y+696,326,56,false,"‹"))Back();
+        }
 
         // A side view of the walk, left to right. Use ITransferWalk.Level
         // (1 on the open-air island). The horizontal gaps are schematic.
@@ -210,14 +314,15 @@ namespace Shiosai
             _=>throw new System.ArgumentOutOfRangeException(nameof(ticket))
         };
 
-        void PrintWalk(float x,float y,int number,int first,int second,string cue)
+        void WalkDiagram(float x,float mid,int number,int first,int second,float size)
         {
-            const int ink=0x394641;
+            const int ink=0x293536;
+            void Mark(float left,float top,float w,float h,int c,float radius=0)=>
+                Box(x+left*size,mid+top*size,w*size,h*size,c,1,radius*size);
             var (start,high,end)=PreviewWalk(number);
             int depth=Mathf.Max(start,end)-high;
             float step=depth>2?4:7;
-            float At(int floor)=>y+15+(floor-high-depth*.5f)*step;
-            Box(x,y,806,30,0xebe2cb,1,4);
+            float At(int floor)=>(floor-high-depth*.5f)*step;
             // Level runs and short risers join the two service colours.
             // A longer central run distinguishes the west plaza at Shinjuku.
             float span=number is 9 or 10?22:34;
@@ -229,22 +334,28 @@ namespace Shiosai
                 for(int i=0;i<=n;i++)
                 {
                     float top=At(from+i*sign),u=left+i*dx;
-                    Box(u,top-1,dx+1,2,ink);
-                    if(i<n)Box(u+dx-1,top-1+(sign<0?-step:0),2,step+2,ink);
+                    Mark(u,top-1,dx+1,2,ink);
+                    if(i<n)Mark(u+dx-1,top-1+(sign<0?-step:0),2,step+2,ink);
                 }
             }
-            Flight(x+17,start,high);
-            Box(x+17+span,At(high)-1,108-2*span,2,ink);
-            Flight(x+125-span,high,end);
+            Flight(17,start,high);
+            Mark(17+span,At(high)-1,108-2*span,2,ink);
+            Flight(125-span,high,end);
             void Dot(float center,int floor,int colour)
             {
-                Box(center-6,At(floor)-6,12,12,colour,1,6);
-                Box(center-3,At(floor)-3,6,6,Paper,1,3);
+                Mark(center-6,At(floor)-6,12,12,colour,6);
+                Mark(center-3,At(floor)-3,6,6,Paper,3);
             }
-            Dot(x+17,start,first);
-            Dot(x+125,end,second);
+            Dot(17,start,first);
+            Dot(125,end,second);
+        }
+
+        void PrintWalk(float x,float y,int number,int first,int second,string cue)
+        {
+            Box(x,y,806,30,0xebe2cb,1,4);
+            WalkDiagram(x,y+15,number,first,second,1);
             Box(x+142,y+5,1,20,0xb7a789);
-            Write(L(cue),x+158,y,634,30,18,ink);
+            Write(L(cue),x+158,y,634,30,19,0x293536);
         }
 
         void Journey11Transfers(float x,float y)
@@ -253,10 +364,22 @@ namespace Shiosai
             Rect flip=R(x+993,y+609,246,51);
             bool over=flip.Contains(MenuPointer);
             if(MenuButton(flip,GUIContent.none,GUIStyle.none))FlipJourney11Guide();
+            Rect enlarge=R(x+710,y+15,242,40);
+            if(MenuButton(enlarge,GUIContent.none,GUIStyle.none)){EnlargeJourney(0);return;}
+            int hover=-1;
+            for(int i=0;i<5;i++)
+            {
+                var rect=R(x+24,y+70+106*i,1214,106);
+                if(rect.Contains(MenuPointer))hover=i;
+                if(MenuButton(rect,GUIContent.none,GUIStyle.none)){EnlargeJourney(i);return;}
+            }
             if(Event.current.type!=EventType.Repaint)return;
-            const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
+            const int ink=0x293536, muted=0x454034, rule=0xd9c9a8;
             Write(L("journeyTransfers"),x+24,y+6,670,59,30,ink,true);
-            Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
+            Box(x+710,y+15,242,40,enlarge.Contains(MenuPointer)?Rust:ink,1,4);
+            Box(x+717,y+21,59,28,Brass,1,3);
+            Center(menuPad.Active?"A":"1–5",x+717,y+21,59,28,18,ink);
+            Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
             Write(L("tickets"),x+995,y+14,185,44,19,muted,true);
             Box(x+1193,y+16,41,39,ink,1,3);
             Center(Journey11Alternate?"B":"A",x+1193,y+16,41,39,21,Linen);
@@ -266,10 +389,11 @@ namespace Shiosai
                 bool both=t.number<=TransferTickets.DemoTotal;
                 float top=y+70+106*i,cy=top+53;
                 int stripe=both?0x186452:Rust;
+                if(hover==i)Box(x+24,top+2,928,104,Paper);
                 Box(x+24,top,928,2,rule);
                 Box(x+995,top,243,2,rule);
                 Box(x+24,top+16,7,74,stripe);
-                InkStamp(t.number-1,x+43,cy-40,80,stripe);
+                InkStamp(t.number-1,x+39,cy-44,88,stripe);
                 void Stop(float left,string station,bool hub=false)
                 {
                     var fields=station.Split('|');

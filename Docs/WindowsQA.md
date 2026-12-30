@@ -2,20 +2,20 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.8.4, use the full and demo kits under `Builds/GazeTest/WindowsQA/` and `Builds/GazeDemo/WindowsQA/` once generated. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+For 0.8.5, use the full and demo kits under `Builds/TailorTest/WindowsQA/` and `Builds/TailorDemo/WindowsQA/`. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
-Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
+For the 0.8.4 package reports, use `Verification/WindowsPackage.json` under `Builds/GazeTest` and `Builds/GazeDemo`. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
 ## Prepare the kit
 
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/GazeTest/Packages --kit Builds/WindowsQA-084 --report Builds/WindowsPackage-084.json
-python3 -B Tools/check_windows.py --packages Builds/GazeDemo/Packages --kit Builds/WindowsDemoQA-084 --report Builds/WindowsDemoPackage-084.json
+python3 -B Tools/check_windows.py --packages Builds/TailorTest/Packages --kit Builds/WindowsQA-085 --report Builds/WindowsPackage-085.json
+python3 -B Tools/check_windows.py --packages Builds/TailorDemo/Packages --kit Builds/WindowsDemoQA-085 --report Builds/WindowsDemoPackage-085.json
 ```
 
-The first command prepares the 0.8.4 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.8.5 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -57,7 +57,7 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 4. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes those eight plus eight more, with 12 subway and 17 other rail services. The local stops at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid serves only the two endpoints on that stretch. Check that both editions include Shiosai. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 5. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare the corresponding 0.8.4 Mac views under `Builds/GazeTest/Cards/` once available, including `en-Transfers.png` and `en-Alternates.png`. Use `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+Check legibility in each advertised language on Windows and record untested combinations. Compare the corresponding 0.8.5 Mac views under `Builds/TailorTest/Cards/`, including `en-Transfers.png` and `en-Alternates.png`. Use `Builds/GazeTest/Cards/` for 0.8.4 and `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 
 ## Copy demo stamps by hand
 
@@ -74,9 +74,11 @@ Record the results separately from the timed runs. If the [review closes unexpec
 
 ## Inspect the hand straps in both editions
 
-After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare with the 0.8.4 references in `Builds/GazeTest/Straps/` once available. Use `Departure.jpg` and `Approach.jpg` from the same folder under `Builds/VistaTest` for 0.8.3, `Builds/LumenTest` for 0.8.2 and `Builds/GripTest` for 0.8.1. Check the renderer and quality in each `Straps/report.json`. Windows rendering needs its own check.
+After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare with the 0.8.5 references in `Builds/TailorTest/Straps/`. Use `Departure.jpg` and `Approach.jpg` from the same folder under `Builds/GazeTest` for 0.8.4, `Builds/VistaTest` for 0.8.3, `Builds/LumenTest` for 0.8.2 and `Builds/GripTest` for 0.8.1. Check the renderer and quality in each `Straps/report.json`. Windows rendering needs its own check.
 
 In both editions, walk slowly toward and away from a stationary commuter on the Ōtemachi platform. Check the face, glasses and hair as you move out past eight metres and back within 6.5 metres. Pause between those distances and take a small step in each direction. The head should keep the same appearance without flickering between detail levels. Repeat beside a seated passenger in a carriage.
+
+In 0.8.5, watch the lower edge of a coat as a commuter walks past, then inspect a seated rider from the side. Check for the bench showing through the coat, a moving hem cutting into a thigh or a sleeve disappearing into the torso. Record the camera angle and movement that reproduce any defect.
 
 ## Inspect outdoor platforms in the full game
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -6,6 +7,44 @@ namespace Shiosai.Tests
 {
     public sealed class PassengerLensTests
     {
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void NecklineDropsTowardsTheThroatAndClearsTheJaw(int style)
+        {
+            // Inspect the tailor's CPU geometry before FinishMesh releases it.
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var cloth=new Geometry();
+            var tailor=typeof(Geometry).Assembly.GetType("Shiosai.PassengerTailor",true);
+            tailor.GetMethod("Jacket",BindingFlags.NonPublic|BindingFlags.Static)
+                .Invoke(null,new object[]{cloth,style,0xaa7755});
+            var vertices=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(cloth);
+            var dyes=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(cloth);
+            float back=0,front=0,shoulder=0;
+            int silk=0,cotton=0;
+            for(int i=0;i<vertices.Count;i++)
+            {
+                var p=vertices[i];
+                int finish=dyes[i].a;
+                if(finish==9 && Mathf.Abs(p.x)>.18f)shoulder=Mathf.Max(shoulder,p.y);
+                if(finish==46)cotton++;
+                if(finish==47)silk++;
+                if(finish!=46 && finish!=47)continue;
+                if(Mathf.Abs(p.x)>.016f)continue;
+                if(p.z<-.04f)back=Mathf.Max(back,p.y);
+                if(p.z>.04f)front=Mathf.Max(front,p.y);
+            }
+            Assert.That(cotton,Is.Positive);
+            Assert.That(silk,Is.Positive);
+            Assert.That(shoulder,Is.InRange(.475f,.49f));
+            Assert.That(back,Is.InRange(.535f,.556f));
+            Assert.That(front,Is.InRange(.49f,.525f));
+            Assert.That(back-front,Is.GreaterThan(.02f));
+        }
+
         delegate Vector4 Sample(double time,int seed,bool reading,bool nap,float side,float down);
         static readonly Sample Focus=(Sample)System.Delegate.CreateDelegate(typeof(Sample),
             typeof(Commuter).GetMethod("Focus",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic));

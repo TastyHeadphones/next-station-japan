@@ -9,6 +9,48 @@ namespace Shiosai.Tests
 {
     public sealed class PassengerTailorTests
     {
+        [Test]
+        public void HairFollowsTheSamePartAtDistanceAndLeavesRoomForGlasses()
+        {
+            // Inspect the actual head before Geometry releases the CPU copy.
+            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead").GetMethod("Build");
+            var positions=typeof(Geometry).GetField("positions",flags);
+            var colours=typeof(Geometry).GetField("colours",flags);
+            var hairlines=new HashSet<Vector3Int>();
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            {
+                Vector3[] Hair(bool far)
+                {
+                    var mesh=new Geometry();
+                    build.Invoke(null,new object[]{mesh,style,true,local,far});
+                    var points=(List<Vector3>)positions.GetValue(mesh);
+                    var surface=(List<Color32>)colours.GetValue(mesh);
+                    var hair=new List<Vector3>();
+                    float crown=0,clearance=1;
+                    for(int i=0;i<points.Count;i++)
+                    {
+                        if(surface[i].a!=40)continue;
+                        var p=points[i];
+                        hair.Add(p);
+                        crown=Mathf.Max(crown,p.y);
+                        if(Mathf.Abs(p.x)<.048f && p.z>.075f)clearance=Mathf.Min(clearance,p.y);
+                    }
+                    Assert.That(crown,Is.InRange(.130f,.168f));
+                    Assert.That(clearance,Is.InRange(.036f,.102f),$"Brow {style}, local={local}, far={far}");
+                    return hair.ToArray();
+                }
+                var near=Hair(false);
+                var distant=Hair(true);
+                // First outer ring, at the forehead and the two temples.
+                for(int i=0;i<4;i++)
+                    Assert.Less(Vector3.Distance(near[104+i*26],distant[36+i*9]),.005f);
+                hairlines.Add(Vector3Int.RoundToInt(1000*near[104]));
+            }
+            Assert.AreEqual(12,hairlines.Count);
+        }
+
         [UnityTest]
         public IEnumerator DistantResidentsShareLighterHeadsAndKeepTheirFacesAndGlasses()
         {

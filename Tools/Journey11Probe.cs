@@ -83,6 +83,7 @@ namespace Shiosai
             string[] photos={"Local","Crossing","Rapid"};
             Check(!PreviewJourney11(-1) && !PreviewJourney11(5) && Journey11Page==0,"invalid page admitted");
             Check(Words.Codes.Length==10,"language count");
+            int[] enlarged={9,11,13,15,2,10,16,12,14,1};
             for(int i=0;i<Words.Codes.Length;i++)
             {
                 Text.Choose(i);
@@ -91,7 +92,8 @@ namespace Shiosai
                     "journeyDemo","journeySample","journeyTransfers","journeyBoth","journeyFull","journeyPreviewBack",
                     "journeyGreen","journeyWest","journeyIsland","journeyArcade","journeyUpper",
                     "journeyFlip","journeyRed","journeyPlaza","journeyRiver","journeySouth","journeyClimb",
-                    "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
+                    "journeyOverlap","journeyStops","journeyTickets","journeyStamps","journeyEnlarge",
+                    "direction","stayAboard","changeTrack","ticketOnFoot","ticketStops","ticketFinish"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
                 foreach(bool side in new[]{false,true})
                     for(int row=0;row<5;row++)
@@ -129,11 +131,22 @@ namespace Shiosai
                 yield return Tap(Key.Escape);
                 Unchanged(4);
                 Check(!journeyPhoto && Journey11Alternate,"details lost the selected side");
-                if(i==0)
+                bool sideB=i>=5;
+                if(!sideB)
                 {
                     yield return Tap(Key.F);
                     Check(!Journey11Alternate,"did not flip back");
                 }
+                int target=Array.FindIndex(new[]{0,1,2,3,4},r=>TransferExample(r,sideB).number==enlarged[i]);
+                Check(target>=0,"wrong side for enlarged route");
+                yield return Tap((Key)((int)Key.Digit1+target));
+                Check(enlargedRow==target && Journey11Alternate==sideB,"wrong enlarged route");
+                yield return Shot(Words.Codes[i]+"-Enlarged",4,true);
+                yield return Tap(Key.F);
+                Check(enlargedRow==target && Journey11Alternate==sideB,"flip behind enlarged route");
+                yield return Tap(Key.Escape);
+                Unchanged(4);
+                Check(enlargedRow==-1 && Journey11Alternate==sideB,"Back lost side after enlarged route");
                 yield return Tap(Key.Enter);
                 Unchanged(4);
                 yield return Tap(Key.LeftArrow);
@@ -179,6 +192,11 @@ namespace Shiosai
             yield return Face(GamepadButton.East);
             Unchanged(4);
             Check(Journey11Alternate,"pad lost second side");
+            EnlargeJourney(2);
+            Unchanged(4,true);
+            yield return Face(GamepadButton.East);
+            Unchanged(4);
+            Check(enlargedRow==-1 && Journey11Alternate,"pad Back lost enlarged view side");
             yield return Face(GamepadButton.RightShoulder);
             Unchanged(1);
             InputSystem.RemoveDevice(pad);

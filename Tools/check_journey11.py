@@ -20,6 +20,7 @@ for lang in ("en", *TICKET_LANGUAGES):
     # Page four has two printed sides, both with the same details overlay.
     VIEWS.append((lang + "-Alternates", 4))
     VIEWS.append((lang + "-Details", 4))
+    VIEWS.append((lang + "-Enlarged", 4))
 
 
 def configure(work):
@@ -62,7 +63,7 @@ def verify(work):
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
             "localized pages and details", "first photo and five-transfer guide details", "no active Steam session",
             "keyboard navigation and wraparound", "Back and Escape", "both sides of transfer guide",
-            "ten localized walking cues per language",
+            "ten localized walking cues per language", "ten enlarged routes by keyboard, Escape and pad Back",
             "gamepad flip, details and return", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 

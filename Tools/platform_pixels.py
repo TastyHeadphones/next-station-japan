@@ -123,7 +123,7 @@ def _view_reports(before, after, edge=False, livery=False, walkers=False):
     return previous, current, label, keys
 
 
-def compare_walkers(before, after):
+def compare_walkers(before, after, *, tailoring=False):
     """Verify the matched walker cameras, then isolate face and collar changes.
 
     Centres in the 1920 x 1080 probe are deliberately fixed, not selected
@@ -139,6 +139,14 @@ def compare_walkers(before, after):
             raise RuntimeError(f"Missing walker capture digest for {key}")
         x, y = centres[key]
         regions = {"eyes": (x-34, y-13, x+34, y+13), "collar": (x-41, y+70, x+41, y+116)}
+        if tailoring:
+            # The nearest sleeve switches sides with the direction of travel.
+            # Keep the hair, neck and sleeve separate so a changed face alone
+            # cannot satisfy a test of the new clothing.
+            left = x-190 if key in ("C1", "I1", "T1") else x+88
+            regions = {"hair": (x-38, y-65, x+38, y-32),
+                       "collar": regions["collar"],
+                       "sleeve": (left, y+124, left+102, y+210)}
         changes[key] = {name: {"rect_px": list(rect), **_compare(
             key, name, rect, before / (key+".png"), after / (key+".png"), hashes)}
             for name, rect in regions.items()}
@@ -264,6 +272,7 @@ if __name__ == "__main__":
     mode.add_argument("--aisles", action="store_true", help="Compare hanging ads and bench areas in --saloon captures")
     mode.add_argument("--straps", action="store_true", help="Check both the strap row and passenger area in --saloon captures")
     mode.add_argument("--walkers", action="store_true", help="Check the eye and collar areas of matched passing commuters")
+    mode.add_argument("--tailoring", action="store_true", help="Check hair, collar and sleeve separately in --walkers views")
     mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
     mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
     parser.add_argument("before", type=Path)
@@ -276,4 +285,6 @@ if __name__ == "__main__":
         compare = compare_straps
     elif args.walkers:
         compare = compare_walkers
+    elif args.tailoring:
+        compare = lambda first, second: compare_walkers(first, second, tailoring=True)
     print(json.dumps(compare(args.before, args.after), indent=2))
