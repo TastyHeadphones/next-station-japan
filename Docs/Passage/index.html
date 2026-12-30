@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>At the open doors · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152d32;--paper:#fbf9f1;--line:#c7c4b7;--red:#bf3826;--route:#008362;--cut:50%;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--paper)}
+body,figure,p,h1,h2{margin:0}
+header{background:var(--ink);color:var(--paper);border-bottom:4px solid #d79b44}
+header div,main,footer{width:min(1220px,94%);margin:auto}
+header div,footer,.select,.timing,.row,.title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header div{min-height:52px}
+header b{font-size:17px}
+header b span{color:#ffd585;font-size:19px;padding-right:18px;letter-spacing:.1em}
+small,header strong,.badge{font:bold 11px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.title{margin:22px 0 19px}
+h1{font:normal clamp(34px,4vw,53px)/1.13 Georgia,serif;letter-spacing:-.045em}
+h2{font-size:23px;letter-spacing:-.04em;margin:5px 0 12px}
+button{background:none;color:var(--ink);font:inherit;font-weight:620;font-size:14px;cursor:pointer;border:1px solid var(--line);border-radius:4px;padding:10px 15px;min-height:42px}
+button:hover{background:#ebe8da}
+a{font-weight:620;font-size:14px;text-underline-offset:4px;color:#145261}
+a:hover{color:var(--red)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #d4861d;outline-offset:3px}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) 261px;gap:24px;border-top:1px solid var(--line);padding-top:17px}
+.group{display:flex;gap:5px}
+#routes button{display:flex;justify-content:center;gap:7px;align-items:center}
+i{display:inline-block;width:16px;height:16px;border-radius:50%;border:4px solid var(--c)}
+#routes button[aria-pressed=true] i{background:var(--paper)}
+.select{margin-bottom:13px;flex-wrap:wrap}
+figure{position:relative;isolation:isolate;aspect-ratio:16/9;background:#243533;overflow:hidden;box-shadow:0 3px 9px #13283012}
+figure img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+#then{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;left:var(--cut);transform:translateX(-50%);background:#fff9e6;height:100%;width:2px;box-shadow:0 0 4px #0009}
+#divider:after{content:"‹  ›";display:grid;place-content:center;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);height:38px;width:38px;background:#fffcf2;border-radius:50%;font:bold 22px/1 sans-serif;box-shadow:0 1px 5px #10272760}
+figure input{position:absolute;inset:0;opacity:0;cursor:ew-resize;width:100%;height:100%;margin:0;touch-action:pan-y}
+figure:focus-within{outline:3px solid #d4861d;outline-offset:2px}
+.badge{position:absolute;top:12px;left:12px;background:#102328d9;color:white;padding:5px 9px;border-radius:3px;letter-spacing:.05em}
+#new{left:auto;right:12px}
+.timing{margin:11px 0 20px;font-size:13px;color:#495d5d}
+.timing a{font-size:13px}
+aside{border-left:1px solid var(--line);padding-left:21px}
+.board{display:flex;align-items:center;gap:11px;padding-bottom:10px;margin-bottom:16px;border-bottom:5px solid var(--route)}
+.board b{font:700 25px/1.2 sans-serif;letter-spacing:.07em}
+.board span{display:block;font-weight:600;font-size:13px}
+.track{font-size:27px;font-weight:700;color:var(--route);margin-left:auto}
+#stops{display:grid;gap:7px;margin-bottom:19px}
+#stops button{position:relative;text-align:left;padding:4px 9px 4px 5px;display:flex;align-items:center;gap:10px}
+#stops img{display:block;width:73px;aspect-ratio:16/9;object-fit:cover}
+#stops span{font-size:13px}
+#stops small{display:block;font-size:11px;font-weight:500;letter-spacing:.02em;opacity:.84}
+#text{line-height:1.53;font-size:15px}
+#eyebrow{color:#586862}
+footer{border-top:1px solid var(--line);padding:15px 0 22px;flex-wrap:wrap}
+footer div{display:flex;gap:22px;flex-wrap:wrap}
+@media(max-width:980px){
+.trip{grid-template-columns:minmax(0,1fr);gap:0}
+aside{display:grid;grid-template-columns:1fr 2fr;gap:16px;border:none;padding:0}
+#stops{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(4,1fr);margin:0}
+.board{align-self:start}
+#text{margin-bottom:18px}
+#stops button{gap:7px;padding:5px}
+#stops img{width:40%}
+}
+@media(max-width:680px){
+.title{margin:17px 0 13px}
+header strong{display:none}
+main,header div,footer{width:94%}
+header b{font-size:15px}
+header b span{font-size:17px;padding-right:9px}
+.title a{font-size:12px}
+.trip{padding-top:10px}
+.group{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+button{padding:5px;font-size:13px}
+.select{margin-bottom:9px;gap:6px}
+#stops button{display:block;padding:3px;text-align:center}
+#stops img{width:100%;margin-bottom:2px}
+#stops span{font-size:11px}
+#stops small{font-size:10px}
+aside{display:block}
+.board{margin-top:16px;margin-bottom:9px;padding-bottom:7px}
+.board b{font-size:21px}
+.board span{display:inline;margin-left:9px}
+.timing{margin:10px 0 12px;font-size:12px}
+.timing small{font-size:10px;letter-spacing:0}
+.badge{top:6px;left:6px;font-size:9px;padding:4px 5px}
+#new{right:6px}
+footer div{gap:12px}
+}
+@media(max-width:450px){.title{display:block}.title a{display:inline-block;margin-top:7px}.group{gap:4px}#stops{gap:4px}.track{font-size:20px}}
+</style>
+<header><div><b><span lang="ja">大手町</span>Next Station Japan</b><strong>Tokyo · October 1980</strong></div></header>
+<main>
+<div class="title"><h1>At the open doors</h1><a href="Boarding.mp4">Watch the silent ride ↗</a></div>
+<div class="trip">
+<section aria-label="Matched platform views">
+<div class="select">
+<div class="group" id="routes" role="group" aria-label="Line">
+<button style="--c:#008362"><i></i>Chiyoda</button>
+<button style="--c:#1269ad"><i></i>Mita</button>
+<button style="--c:#1599ae"><i></i>Tōzai</button>
+</div>
+<div class="group" id="display" role="group" aria-label="View"><button>Earlier</button><button>Compare</button><button>Revised</button></div>
+</div>
+<figure id="scene">
+<img id="now" alt="Revised path">
+<img id="then" alt="Earlier path">
+<span class="badge" id="old">0.10.15</span><span class="badge" id="new">0.10.16</span>
+<div id="divider"></div><input type="range" min="0" max="100" value="50" id="cut" aria-label="Percentage of earlier view visible">
+</figure>
+<div class="timing"><small>Unity · Ultra · 1920 × 1080</small><a id="full">Full frame ↗</a></div>
+</section>
+<aside>
+<div class="board"><div><b id="jp" lang="ja"></b><span id="en"></span></div><div class="track" id="track"></div></div>
+<div id="stops" role="group" aria-label="Moment during the stop"></div>
+<div aria-live="polite"><small id="eyebrow"></small><p id="text"></p></div>
+</aside>
+</div>
+</main>
+<footer><small>Next Station Japan · 0.10.16</small><div><a href="../Passengers.md#room-to-board">How the paths work</a><a href="../MorningRush/Artwork.png">Capsule layouts</a></div></footer>
+<script>
+const $=id=>document.getElementById(id);
+const lines=[
+ ['C','千代田線','Chiyoda',5,[
+  'Select Compare and drag across the grey suit. The man in brown now passes behind him on the way to the stairs.',
+  'Follow the space between the two briefcases. The man with grey hair waits by the door as the other rider passes.',
+  'The departing passenger passes close to the camera. The rider ahead of him can now cross the sill.',
+  'The grey suit reaches the car at the same time in both versions. Only the path to the stairs changed.']],
+ ['I','三田線','Mita',2,[
+  'Look at the man in the brown jacket. He has space to wait while the passenger in blue heads for the stairs.',
+  'Follow the two men’s shoes. The man in blue stays on the station side of the queue.',
+  'The passing rider comes close to the camera while the man in brown continues towards the door.',
+  'The man in brown is inside the carriage. Compare his position with the door and the edge of the platform.']],
+ ['T','東西線','Tōzai',3,[
+  'Look beyond the nearest rider. The passenger coming from the far door can walk on the inside of the platform.',
+  'Watch the rider in teal and the person approaching from the right. They no longer share the same path.',
+  'The rider in teal reaches the sill while the passing commuter stays farther inside the platform.',
+  'The open door frames the rider reaching the car. The new path leaves the boarding time unchanged.']]
+];
+const frames=[24,62,86,114],names=['Waiting','Passing','Boarding','Inside'],times=['11.23','12.50','13.30','14.23'];
+let line=0,shot=0,mode=2;
+const group=(id,current)=>[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+function compare(next){
+ mode=next;group('display',mode);
+ const amount=mode===0?100:mode===2?0:Number($('cut').value);
+ $('scene').style.setProperty('--cut',amount+'%');
+ $('divider').hidden=$('cut').hidden=mode!==1;
+ $('old').hidden=amount<18;$('new').hidden=amount>82;
+ $('full').href=$(mode===0?'then':'now').src;
+}
+function render(){
+ const [code,jp,en,track,notes]=lines[line],id=code+'-'+frames[shot];
+ $('jp').textContent=jp;$('en').textContent=en;$('track').textContent='Track '+track;
+ $('eyebrow').textContent=times[shot]+' s into the stop';$('text').textContent=notes[shot];
+ $('then').src=id+'-before.webp';$('now').src=id+'-after.webp';
+ $('then').alt=en+' · '+names[shot]+' · previous path';$('now').alt=en+' · '+names[shot]+' · new path';
+ document.documentElement.style.setProperty('--route',$('routes').children[line].style.getPropertyValue('--c'));
+ [...$('stops').children].forEach((button,i)=>button.firstChild.src=code+'-'+frames[i]+'-after.webp');
+ group('routes',line);group('stops',shot);compare(mode);
+ history.replaceState(null,'','#'+id);
+}
+frames.forEach((n,i)=>{
+ const b=document.createElement('button');b.innerHTML='<img alt=""><span>'+names[i]+'<small>'+times[i]+' s</small></span>';
+ b.onclick=()=>{shot=i;render()};$('stops').append(b);
+});
+[...$('routes').children].forEach((b,i)=>b.onclick=()=>{line=i;render()});
+[...$('display').children].forEach((b,i)=>b.onclick=()=>{if(i===1)$('cut').value=50;compare(i)});
+$('cut').oninput=()=>compare(1);
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();shot=(shot+(e.key==='ArrowLeft'?3:1))%4;render();
+});
+function locate(){
+ const [code,no]=location.hash.slice(1).split('-');
+ line=Math.max(0,lines.findIndex(item=>item[0]===code));shot=Math.max(0,frames.indexOf(Number(no)));render();
+}
+window.addEventListener('hashchange',locate);locate();
+</script>
+</html>

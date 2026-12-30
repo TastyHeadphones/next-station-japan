@@ -5,6 +5,71 @@ namespace Shiosai.Tests
 {
     public sealed class OtemachiExchangeTests
     {
+        [TestCase("M",1)] [TestCase("M",-1)]
+        [TestCase("T",1)] [TestCase("T",-1)]
+        [TestCase("C",1)] [TestCase("C",-1)]
+        [TestCase("I",1)] [TestCase("I",-1)]
+        public void AlightersClearEveryWaitingGroupDuringTheCall(string code,int direction)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            var trip=new TokyoTrip(line,line.Index("大手町"),direction);
+            var routes=new OtemachiTraffic.Exchange[4];
+            for(int k=0;k<routes.Length;k++)routes[k]=new(line,direction,k);
+            // Sample both generations, exactly as SampleDoors does before
+            // visibility, distance or the crowd setting can drop a walker.
+            const int hz=120;
+            var current=new Vector3[8];
+            foreach(double interval in new[]{126d,line.Timetable.Interval})
+            {
+                float closest=float.MaxValue,peak=0;
+                int first=0,second=0,at=0;
+                for(int frame=0;frame<=trip.Dwell*hz;frame++)
+                {
+                    double t=(double)frame/hz;
+                    for(int i=0;i<current.Length;i++)
+                    {
+                        var route=routes[i/2];
+                        var walker=route.At(t+(i%2)*interval,interval,0);
+                        if(frame>0)peak=Mathf.Max(peak,Vector3.Distance(current[i],walker.Site)*hz);
+                        current[i]=walker.Site;
+                        for(int j=0;j<i;j++)
+                        {
+                            float d=(walker.Site-current[j]).sqrMagnitude;
+                            if(d>=closest)continue;
+                            closest=d;first=j;second=i;at=frame;
+                        }
+                    }
+                }
+                // At 1.42 m/s per walker the relative travel over half a
+                // sample is under 12 mm. Leave clearance at every sample.
+                float gap=Mathf.Sqrt(closest);
+                string details=$"{code} {direction} interval={interval:F3} slots={first},{second} "+
+                    $"time={(double)at/hz:F3} min={gap:F4}m peak={peak:F4}m/s";
+                TestContext.WriteLine(details);
+                Assert.That(gap,Is.GreaterThanOrEqualTo(.73f),details);
+                Assert.That(peak,Is.InRange(1.41f,1.43f),details);
+            }
+        }
+
+        [Test]
+        public void ChiyodaAlighterPassesTheNearQueueOnTheStationSide()
+        {
+            var line=new TokyoNetwork(true).Line("C");
+            var near=new OtemachiTraffic.Exchange(line,1,0);
+            var far=new OtemachiTraffic.Exchange(line,1,2);
+            const double time=11.233,interval=126;
+            var waiting=near.At(interval+time,interval,0);
+            var leaving=far.At(time,interval,0);
+            Assert.That(Vector3.Distance(waiting.Site,leaving.Site),Is.GreaterThan(1.2f));
+            // The C island centre is at site X=0. A passing passenger
+            // must stay behind the queue rather than at the platform edge.
+            Assert.That(waiting.Site.x-leaving.Site.x,Is.EqualTo(.75f).Within(.001f));
+            Assert.AreEqual(0,waiting.Speed);
+            Assert.AreEqual(1.42f,leaving.Speed);
+            far.At(91,interval,0);
+            Assert.AreEqual(leaving.Site,far.At(time,interval,0).Site);
+        }
+
         [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
         public void BoardersAccelerateFromRestAndClearTheDoorBeforeTurning(string code)
         {

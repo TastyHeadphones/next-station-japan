@@ -41,8 +41,13 @@ namespace Shiosai
                 towardTrain=d.Yaw-side*90;
                 aboard=d.World(side*(.66f-d.Mid),Door);
                 path=new Circuit(pace,aboard);
-                path.To(d.World(approach,Door));
-                path.To(d.World(approach,bottom));
+                // On an island, alighters from the farther door pass behind
+                // the nearer queue on the clear return path. Step straight
+                // out through the door first. Marunouchi's columns rule out
+                // that path and its wider door spacing already separates them.
+                float exitLane=lane>=2 && !d.Pair?returnLane:approach;
+                path.To(d.World(exitLane,Door));
+                path.To(d.World(exitLane,bottom));
                 path.Stair(f,-f.Right*.605f,true);
                 // Pass through the next gate in the row on the way back.
                 path.Stair(f,f.Right*.605f,false);

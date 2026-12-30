@@ -1,13 +1,21 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.8.7 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.10.16 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
-> Tokyo, October 1980. Follow the signs through Ōtemachi, change between four subway lines on foot and find a seat by the window. Explore the city solo, offline and at your own pace in this first-person passenger simulator.
+> Ride as a passenger in a Tokyo inspired by October 1980. Follow signs and change trains on foot. Try four subway lines at Ōtemachi in the free demo. Explore 29 Tokyo services and five walkable interchanges in the full game.
 
 ## About this game
 
+> **A passenger’s journey**
+>
+> Leave the driving to the crew. Choose a paper ticket, find the right train and ride to your destination to earn a stamp. Play solo offline in first or third person. Try the journey again with the guide tucked away.
+>
+> The free demo gives you eight transfer tickets and four lines at Ōtemachi. A single purchase opens the full set of sixteen tickets, five walkable interchanges and 29 Tokyo services. Both editions include the Shiosai route.
+>
+> This independent game imagines Tokyo in October 1980. The people and operators are fictional. The stations combine historical references with estimated details. No railway company is affiliated with the game.
+>
 > **Can you find your next train by reading the signs?**
 >
 > A red Marunouchi train waits beside you at Ōtemachi. Climb the stairs at the Tokyo end of the platform and slip between the ticket boxes. A row of light blue rings leads you into the old bank passage. Two flights down, you're on the Tōzai Line.
@@ -98,7 +106,7 @@ Each row opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). A
 
 During an [unaided session](Wayfinding.md#controller-discovery-in-087), observe whether a player opens a row before mentioning any controls. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
 
-The demo lets players preview ticket 11 and play tickets 01–08. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, try the packaged 0.8.7 demo under `Builds/ThresholdDemo`. Check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
+The demo lets players preview ticket 11 and play tickets 01–08. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.16 in `Builds/PassageDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
 
 For the 0.8.6 guide before the new prompts, use `Builds/MitaTest/Cards/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
@@ -144,13 +152,28 @@ Complete the general, mature content and AI sections against the actual uploaded
 
 Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through the host](../Assets/Scripts/RideSession.cs) and [local controls](../Assets/Scripts/Social.cs) before promising moderation or privacy protections. Blocks are saved locally. Proximity controls delivery and does not guarantee a private conversation.
 
+## Boarding artwork for 0.10.16
+
+Open `Builds/PassageTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
+
+The kit contains four store capsules, library artwork, two icons and seven unadorned gameplay images. Keep `Proof` and `report.json` internal. Use fresh captures on the development Mac and set `FFMPEG` to the absolute executable path. Run the capture steps one at a time with Unity closed. Use a new destination for each run.
+
+```sh
+python3 -B Tools/check_platforms.py --press --captures Builds/Fresh/Press
+python3 -B Tools/check_platforms.py --boarding "$FFMPEG" --captures Builds/Fresh/Boarding
+python3 -B Tools/check_station_walk.py --captures Builds/Fresh/Walk
+python3 -B Tools/store_kit.py --build Builds/Fresh --ffmpeg "$FFMPEG" --out Builds/Fresh/StoreKit
+```
+
+The [packaging tool](../Tools/store_kit.py) checks versions, original hashes, camera matches, walking landmarks and dimensions before exporting. The cover uses frame 266 from the uncut boarding recording. Nothing is uploaded. Review [Valve’s trailer requirements](https://partner.steamgames.com/doc/store/trailer) again before encoding the release trailer.
+
 ## Required creative assets
 
 The following is a production list. Check the dimensions against [Valve's asset table](https://partner.steamgames.com/doc/store/assets), [store templates](https://partner.steamgames.com/doc/store/assets/standard) and [library templates](https://partner.steamgames.com/doc/store/assets/libraryassets).
 
 | Deliverable | Pixels or format | Art direction |
 | --- | --- | --- |
-| Store header, small, main and vertical capsules | 920 × 430, 462 × 174, 1232 × 706, 748 × 896 | Frame the red train from a passenger's viewpoint with the transfer stairs in sight. Check title readability at 120 × 45. |
+| Store header, small, main and vertical capsules | 920 × 430, 462 × 174, 1232 × 706, 748 × 896 | Keep the red train and the boarding passenger together across crops. Check title readability at 120 × 45. |
 | Library capsule and header | 600 × 900 and 920 × 430 | Use the same title treatment and recognizable red train. |
 | Library hero | 3840 × 1240 PNG | Artwork only. Keep the open doors inside the central 860 × 380 safe area. |
 | Library logo | Transparent PNG, 1280 wide or 720 high | Title and optional mark only. Test over the hero. |
@@ -205,4 +228,4 @@ The 0.4.4 [review gallery](Launch.md) includes a separate 35-second silent gamep
 
 The 0.4.0 [local review kit](Launch.md) contains 1920 × 1080 game captures and a silent 33-second H.264 draft. It follows a Tōzai descent, shows the green line interchange, boarding and the view through a carriage window, then opens the journal. Review and recapture from the intended release build as needed. The full-game trailer includes routes outside the offline demo. Do not use it as footage of the demo alone.
 
-On macOS, use `swift Tools/steam_artwork.swift` from the repository root to render the original logo, icons and capsule layouts with the default local `Builds/SteamTest/Captures/Ogikubo.png` train view. To change the output and input, pass the destination directory and source PNG as the two arguments. Separate wide hero captures are in the review kit. Keep **Graphics.png** for user support. It shows the editor display-mode label.
+To reproduce the older Ogikubo art on macOS, use `swift Tools/steam_artwork.swift` from the repository root to render the original logo, icons and capsule layouts with the default local `Builds/SteamTest/Captures/Ogikubo.png` train view. To change the output and input, pass the destination directory and source PNG as the two arguments. Separate wide hero captures are in the review kit. Keep **Graphics.png** for user support. It shows the editor display-mode label.

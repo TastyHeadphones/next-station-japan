@@ -1,4 +1,16 @@
-# Passengers at Ōtemachi · 0.10.15
+# Passengers at Ōtemachi · 0.10.16
+
+## Room to board
+
+[Open the comparison locally](Passage/index.html) and select **Chiyoda → Waiting → Compare**. At 11.23 seconds into the stop the passenger in the brown jacket used to walk through the man waiting with a case. Now he steps further away from the train and passes behind the queue. Select **Passing** and **Boarding** to follow him. The same change applies on the Tōzai and Mita islands. On the Marunouchi side platforms the doors are farther apart and the columns occupy the alternative path.
+
+| 0.10.15 · Chiyoda track 5 | 0.10.16 · Same camera and instant |
+| --- | --- |
+| ![The brown jacket overlaps the grey suit](Passage/C-24-before.webp) | ![The man in brown walks behind the queue](Passage/C-24-after.webp) |
+
+[Watch the silent ride](Passage/Boarding.mp4) from the Tōzai stairs through the platform crowds to a Marunouchi carriage. The cut combines separate takes. To see the full walk between platforms, open `Builds/PassageTest/Walk/index.html`. The 768.59 m length measures the route inside the game. It is not a survey of the historical passages.
+
+The [paths](../Assets/Scripts/Tokyo/OtemachiExchange.cs) preserve the timetable. At the Chiyoda instant above, the distance between passenger centres increased from about 21 cm to 1.22 m. The [tests](../Assets/Tests/EditMode/OtemachiExchangeTests.cs) sample all 28 pairs of eight door passengers 120 times per second throughout a stop. They check both directions on all four lines with the offline and timetable intervals. Each sample needs at least 73 cm of separation. This covers those scripted paths only. A traveller may still cross close to the camera, and bags and sleeves can extend into the gap.
 
 ## The morning rush at Ōtemachi
 

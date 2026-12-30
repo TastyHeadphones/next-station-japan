@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.14 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.16 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.14 packages in `Builds/PlatformFacesDemo/Packages/` and `Builds/PlatformFacesTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.16 packages in `Builds/PassageDemo/Packages/` and `Builds/PassageTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.16
+
+agy and Claude independently inspected the [boarding artwork](StorePage.md#boarding-artwork-for-01016), its 120 × 45 thumbnail, the previous opening of the listing and the offer summary. The excerpt ended before the section describing the full network. Both could read the title. Neither could tell from the opening why a player would move beyond the demo. The submitted excerpts and full responses are in `Builds/PassageTest/Reviews/`.
+
+* agy wanted the passenger role, camera options and reason to repeat a trip explained. The rear view in the artwork conflicted with the old first-person description.
+* Claude found the commuter hard to distinguish at thumbnail size and flagged the risk of implying official affiliation or exact reconstruction. Keep the title punctuation consistent with the logo.
+* The [new opening](StorePage.md#short-description) gives the four free lines, 29 full services and five walkable interchanges. The next paragraphs explain the eight and sixteen tickets, offline play and fictional details. Keep online claims out until live trials pass.
+
+Both supported testing $9.99 and $12.99 once, with the subscription off. Neither review establishes demand. Show the thumbnail and opening to 30 prospective players without coaching. Ask what they do, what is free and what the purchase adds. If fewer than 24 answer all three correctly, revise and repeat before interpreting a price survey. Record whether they complete the first transfer separately. This is a proposed comprehension check. No players have taken it.
 
 ### Independent reviews for 0.10.14
 

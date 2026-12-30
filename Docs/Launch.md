@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.14 · Publisher checklist
+# Next Station Japan 0.10.16 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,13 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#on-the-platform-at-ōtemachi). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#room-to-board). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01014) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01016) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
+
+For 0.10.16 open the [passenger comparison](Passage/index.html) locally and choose **Chiyoda → Compare**. [Watch the short edit](Passage/Boarding.mp4) or open `Builds/PassageTest/Boarding-1080p.mp4`. Launch offline and silently using `Start-silent.command` in `Builds/PassageDemo` or `Builds/PassageTest`.
 
 Open `Builds/MorningRushTest/Review.html` for 0.10.15. Try **Scarf** at **43°**, then **Compare**. Follow **Steam artwork** for the six layouts and **Walk the passages** for all four platforms. The full and demo folders include a silent offline launcher.
 
@@ -74,12 +76,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PlatformFacesTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PlatformFacesDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/PassageTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/PassageDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.16 [store materials](StorePage.md#boarding-artwork-for-01016) and [reviews](Commercial.md#independent-reviews-for-01016) | `Builds/PassageTest/StoreKit/` and `Builds/PassageTest/Reviews/` |
+| 0.10.16 tests and packaging | `Builds/PassageTest/Verification/`, `Builds/PassageDemo/Verification/` and `Builds/PassageRehearsal/Preview.json` |
 | 0.10.14 [passengers](Passengers.md#on-the-platform-at-ōtemachi) and seven silent recordings | `Builds/PlatformFacesTest/Review.html` |
 | 0.10.14 tests, builds and [Windows kits](WindowsQA.md) | `Builds/PlatformFacesTest/Verification/` and `Builds/PlatformFacesDemo/Verification/` |
 | 0.10.14 [commercial reviews](Commercial.md#independent-reviews-for-01014) | `Builds/PlatformFacesTest/Reviews/` |
@@ -189,7 +193,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PlatformFacesTest/WindowsQA/` or `Builds/PlatformFacesDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PassageTest/WindowsQA/` or `Builds/PassageDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -245,11 +249,18 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
+### Local build 0.10.16
+
+* 1,320 Edit Mode, 92 Play Mode and 332 Python tests passed. [Queue checks](Passengers.md#room-to-board) cover both sides of all four lines. Compare twelve matched platform views or inspect the five silent recordings in `Builds/PassageTest/`.
+* Local Tokyo and Shiosai rooms each admitted 16 players, refused an extra guest and let them retry after a vacancy. The journey, sample and both host interruption scenarios passed. These trials used local processes. Internet play, Steam invitations and voice still need separate machines.
+* Both editions passed local archive, update, rollback, restore, reinstall and silent Mac startup checks. Each exported Windows kit passed its isolated package checks and the review tool rejected a package report submitted as a playthrough. [Native Windows playthroughs](WindowsQA.md) are outstanding.
+* The [rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) verified six players and three Windows previews against a clean source export. It used placeholder IDs. No Steam upload, customer billing or sales test took place.
+
 ### Local build 0.10.15
 
 The project passed 1,311 Edit Mode tests, 92 Play Mode tests and 328 Python tests. The [bench test](Passengers.md#first-visible-movement-on-the-bench) reproduced both jumps with the previous rule, then passed 69 views with the correction. The ordinary 69-view run and a separate run with packet loss, delay and four mid-motion pauses passed. Tokyo and Shiosai each admitted 16 people, refused the seventeenth and let the refused player retry after a vacancy.
 
-The first sample trial reported the guest finishing before its next-line marker. The runner timed the files individually in alphabetical order. It now timestamps one directory scan together. The repeated trial passed with both guests choosing track 5 for Hibiya. The regression test still rejects an inverted order across distinct scans.
+The first sample trial reported the guest finishing before its next-line marker. The runner timed the files individually in alphabetical order. It now timestamps one directory scan together. The repeated trial passed with both players choosing track 5 for Hibiya. The regression test still rejects an inverted order across distinct scans.
 
 Both local editions passed archive, upgrade, rollback, restore and reinstall checks. Both extracted Mac players started silently. Windows validation rejected file-only reports as gameplay evidence. The two-person trials used local clients. Live Steam access, native Windows and paid demand remain unverified.
 
