@@ -38,6 +38,7 @@ a{color:var(--accent);text-underline-offset:3px}
 :focus-visible{outline:3px solid #b5420e;outline-offset:3px}
 input[type=number]{width:6rem}
 input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--accent)}
+#experience{display:block;width:100%;max-width:34rem;margin-top:6px}
 .consent{display:flex;gap:9px;align-items:start;margin:20px 0}
 .actions{margin-top:17px}
 .quiet{color:var(--fog);font-size:.93rem}
@@ -63,6 +64,7 @@ footer{margin:22px 0 42px;border-top:1px solid var(--border);padding-top:17px;fo
 <section class="card" aria-label="Pair assignment">
 <div class="line"><strong id="stage" class="cap"></strong><span id="count" class="progress"></span></div>
 <div class="rail"><span id="fill"></span></div>
+<p id="method" class="quiet"></p>
 <div id="setup">
 <h2>Plan the pilot</h2>
 <p>Before inviting anyone, define eligibility, the response deadline and what the results can change. Record the protocol separately. The first assignment locks the target.</p>
@@ -70,7 +72,16 @@ footer{margin:22px 0 42px;border-top:1px solid var(--border);padding-top:17px;fo
 </div>
 <div id="assign">
 <p class="quiet">Assign each eligible pair once, before disclosing the price. Both riders get the same randomly drawn offer. Keep this screen with the observer.</p>
-<label class="consent"><input id="consent" type="checkbox">Both riders tried the closed Steam session on separate machines, consented to this study and have not been assigned a price before.</label>
+<label class="consent"><input id="consent" type="checkbox">Both riders attempted the same closed Steam session on separate machines, consented to recording the session outcome and private answers, and have not been assigned a price before.</label>
+<label for="experience"><strong>What did you observe before showing a price?</strong></label>
+<select id="experience" required aria-describedby="experienceHelp">
+<option value="">Choose the pair’s outcome</option>
+<option value="rode">Rode a stop together</option>
+<option value="joined">Joined, no shared stop</option>
+<option value="failed">Could not join together</option>
+<option value="unknown">Unable to verify</option>
+</select>
+<p id="experienceHelp" class="quiet">Count one stop on the same train, including after a retry. Include failed attempts and early exits. Assignment locks this observation.</p>
 <button id="draw" class="hot">Assign one price</button>
 </div>
 <div id="handoff" hidden>
@@ -95,16 +106,20 @@ footer{margin:22px 0 42px;border-top:1px solid var(--border);padding-top:17px;fo
 <div id="close" hidden><h2>Target reached</h2><p>The assigned sample is complete. Check withdrawals before viewing the summary.</p></div>
 <div id="results" hidden><h2>Joint interest by assigned price</h2><p id="ending"></p>
 <table><thead><tr><th scope="col">Pairs</th><th scope="col">$9.99</th><th scope="col">$12.99</th></tr></thead><tbody id="outcomes"></tbody></table>
-<p>Joint interest divides two confirmed yes responses by all assigned pairs in the price group. A pair with any missing answer stays in the count. The interval describes uncertainty in this sample.</p>
+<p>Joint interest requires two confirmed yeses. The individual rate counts each definite yes, including one with a missing partner. Each assigned pair contributes two riders even after withdrawal. Friends’ answers may be related. Only the pair rate has an interval.</p>
+<h2>Did both price groups experience the ride?</h2>
+<table><thead><tr><th scope="col">Before pricing</th><th scope="col">$9.99</th><th scope="col">$12.99</th></tr></thead><tbody id="delivery"></tbody></table>
+<p id="balance"></p>
+<p class="quiet">A shared stop means one stop on the same train. Unknown includes withdrawals and older files. The last row describes a subgroup only. Keep the all-assigned result above and check whether uneven access could explain a difference.</p>
 <p class="quiet">Reminder interest cannot establish purchases, refunds or profit. Separate 95% Wilson intervals do not test the difference between groups. Never apply the paid order threshold to these responses.</p></div>
 <div id="decision" hidden><h2 id="confirmTitle" tabindex="-1"></h2><p id="confirmInfo"></p>
 <div class="actions"><button id="proceed" class="danger">Confirm</button><button id="cancel">Cancel</button></div></div>
 </section>
 <p id="notice" role="status"></p>
 <details id="options"><summary>Save, resume or withdraw</summary>
-<p>Records stay in this tab until you download a copy. Closing the tab loses unsaved work. The file contains price assignments and private answers. Keep only the latest authorized copy.</p>
+<p>Records stay in this tab until you download a copy. Closing the tab loses unsaved work. The file contains assignments, private answers and any remaining block counts. Keep only the latest authorized copy. Keep files away from riders and recruiters.</p>
 <div class="actions"><button id="export">Download worksheet</button><button id="resume">Resume a file</button><input hidden type="file" accept="application/json,.json" id="file"></div>
-<p>Withdrawal replaces both responses with Missing and keeps the original assignment. Replace previous copies under your retention policy. The worksheet cannot recall exported files.</p>
+<p>Withdrawal erases the session observation and both responses, keeping the original price assignment. Replace previous copies under your retention policy. The worksheet cannot recall exported files.</p>
 <div class="actions"><label>Pair　<select id="pick"></select></label><button id="withdraw">Withdraw pair</button></div>
 <p>End collection only at the planned target or after a documented stop. Closing is final. You may still withdraw responses.</p>
 <div class="actions"><button id="stop">Close and view results</button><button id="erase" class="danger">Clear this tab</button></div>

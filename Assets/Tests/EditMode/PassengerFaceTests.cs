@@ -15,6 +15,42 @@ namespace Shiosai.Tests
             public float CombAngle(int vertex) => uv[vertex].x;
         }
 
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        public void ProfileRoundsTheNoseAndStepsBackFromLowerLipToChin(int style)
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            var vertices=typeof(Geometry).GetField("positions",BindingFlags.Instance|BindingFlags.NonPublic);
+            foreach(bool local in new[]{false,true})
+            {
+                Vector3[] near=null;
+                foreach(bool far in new[]{false,true})
+                {
+                    var head=new Head();
+                    build.Invoke(null,new object[]{head,style,true,local,far});
+                    var p=(List<Vector3>)vertices.GetValue(head);
+                    Vector3 Centre(int y)
+                    {
+                        int index=p.FindIndex(q=>Mathf.Abs(q.x)<.00001f &&
+                            Mathf.Abs(q.y-y*.001f)<.0001f && q.z>.068f);
+                        Assert.GreaterOrEqual(index,0,"Missing midline at "+y);
+                        return p[index]*1000;
+                    }
+                    var points=new[]{Centre(-15),Centre(-20),Centre(-27),Centre(-49),Centre(-62),Centre(-80)};
+                    if(!far)near=points;
+                    else CollectionAssert.AreEqual(near,points,"Keep the profile through a detail change");
+                    float tip=points[0].z,baseOfNose=points[2].z;
+                    Assert.That(tip-baseOfNose,Is.InRange(11f,19f));
+                    Assert.That(tip-points[1].z,Is.InRange(2.5f,5f));
+                    Assert.That(points[3].z-points[4].z,Is.InRange(3f,10f));
+                    Assert.Greater(points[3].z-points[5].z,1f);
+                    if(far)continue;
+                    Assert.Greater(tip,Centre(-9).z);
+                    Assert.Greater(Centre(-52).z,points[3].z);
+                }
+            }
+        }
+
         [TestCase(0,false,false)]
         [TestCase(3,false,true)]
         [TestCase(1,true,false)]

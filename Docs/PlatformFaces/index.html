@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On the platform at Ōtemachi · Next Station Japan</title>
+<style>
+:root{--ink:#182d34;--wine:#00545b;--red:#d39240;--paper:#faf8f1;--rule:#cec6b9;--muted:#515b5a;--jade:#005952}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1380px;margin:auto;padding:0 clamp(16px,4.5vw,70px)}
+header{color:var(--paper);background:var(--ink);border-bottom:4px solid var(--red)}
+header>div,.row,.tabs,footer{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header>div{min-height:57px;font-weight:660}
+header small,h3,.id,.tag{font:bold 12px/1.4 system-ui;letter-spacing:.125em;text-transform:uppercase}
+header b{color:#eac489;margin-right:14px;letter-spacing:.12em}
+.tag{text-align:right;white-space:nowrap;color:var(--wine)}
+.title{margin:24px 0}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font:normal clamp(32px,4.1vw,60px)/1.08 Georgia,serif;letter-spacing:-.045em}
+h2{font-size:clamp(28px,2.7vw,38px)}
+h3,.id{color:var(--wine)}
+p{color:var(--muted);margin:7px 0;max-width:60ch}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29%,358px);gap:clamp(22px,3vw,44px)}
+figure{position:relative;aspect-ratio:1.34;isolation:isolate;overflow:hidden;background:#e7e0d4;border-radius:5px;--split:50%;--zoom:1.04}
+.layer,#clip,#slider{position:absolute;inset:0;width:100%;height:100%}
+.layer{object-fit:cover;transform:scale(var(--zoom));transform-origin:var(--anchor,50% 50%)}
+#clip{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#slider{cursor:ew-resize;opacity:0;margin:0}
+#bar{position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid white;filter:drop-shadow(0 0 3px #0008)}
+#bar span{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:white;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;font:bold 24px system-ui;color:var(--wine)}
+figure b{position:absolute;top:13px;color:var(--paper);background:rgba(36,29,29,.88);padding:5px 11px;font-size:13px;border-radius:3px}
+#left{left:13px}#right{right:13px}
+figure.tight{--zoom:2.05}
+button,summary{cursor:pointer;font:600 14px/1.2 system-ui;color:inherit}
+button{padding:11px 13px;min-height:41px;background:transparent;border:1px solid var(--rule);border-radius:4px}
+button:hover{background:#ebe6dc}
+button[aria-pressed=true]{color:var(--paper);background:var(--wine);border-color:var(--wine)}
+button:focus-visible,a:focus-visible,summary:focus-visible,figure:has(input:focus-visible){outline:3px solid var(--jade);outline-offset:3px;z-index:2}
+[hidden]{display:none!important}
+.tabs{gap:0}
+.tabs button{border-radius:0;flex:1;white-space:nowrap}
+.tabs button:first-child{border-radius:4px 0 0 4px}
+.tabs button:last-child{border-radius:0 4px 4px 0}
+.tabs button+button{margin-left:-1px}
+.tools{flex-wrap:wrap;margin:0 0 12px;gap:8px}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 21px}
+nav button{padding:3px;overflow:hidden;font-weight:630;font-size:12px}
+nav span{display:block;aspect-ratio:1.24;overflow:hidden;margin-bottom:7px}
+nav img{width:100%;height:100%;object-fit:cover;transform:scale(1.28);transform-origin:48% 57%}
+nav strong{display:block;padding-bottom:4px}
+aside .row{border-top:1px solid var(--rule);padding-top:14px}
+aside h2{margin-top:10px}
+aside .tabs{margin-top:17px}
+aside .arrows{display:flex;gap:7px}
+.arrows button{font-size:20px;min-width:43px;padding:5px}
+.caption,footer{font-size:14px;flex-wrap:wrap;color:var(--muted);margin-top:12px}
+a{color:var(--jade);font-weight:600;text-underline-offset:4px}
+footer,details{border-top:1px solid var(--rule);margin:23px 0;padding-top:16px}
+summary{font-size:17px;color:var(--wine);padding:6px 0}
+video{width:100%;max-width:1080px;display:block;border-radius:5px;margin:12px 0}
+#clips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+footer div{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:1030px){
+ section{grid-template-columns:1fr;gap:22px}
+ nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ nav button{font-size:12px}
+ p{max-width:83ch}
+ aside .tabs{max-width:350px}
+}
+@media(max-width:730px){
+ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tag{display:none}
+ .title{margin:18px 0}
+ header small{letter-spacing:.04em;font-size:11px;max-width:110px;text-align:right}
+ header b{display:none}
+ button{font-size:13px;padding:9px}
+ nav button{font-size:11px}
+ nav span{aspect-ratio:1.42}
+ figure{aspect-ratio:1.06;--zoom:1}
+ .tools .tabs:first-child{width:100%}
+ .caption{font-size:12px}
+ #bar span{width:34px;height:34px}
+}
+@media(max-width:360px){
+ button{padding:7px}
+ .tools{gap:5px}
+}
+</style>
+<header><div><span><b lang="ja">大手町</b>Next Station Japan</span><small>Tokyo · October 1980</small></div></header>
+<main>
+<div class="row title">
+ <div><h1>On the platform at Ōtemachi</h1>
+ <p>Choose a portrait and turn the head. Use Compare to slide between builds.</p></div>
+ <span class="tag" lang="ja">大手町<br>東西線</span>
+</div>
+<section>
+ <div>
+  <div class="row tools">
+   <div class="tabs" id="build" role="group" aria-label="Build">
+    <button data-show="before">0.10.13</button><button data-show="split">Compare</button><button data-show="after">0.10.14</button>
+   </div>
+   <div class="tabs" id="angle" role="group" aria-label="Portrait angle">
+    <button data-angle="0">Front</button><button data-angle="43">43°</button><button data-angle="82">82°</button>
+   </div>
+   <button id="zoom" aria-pressed="false">Detail</button>
+  </div>
+  <figure>
+   <img class="layer" id="after" alt="">
+   <div id="clip"><img class="layer" id="before" alt=""></div>
+   <b id="left">0.10.13</b><b id="right">0.10.14</b>
+   <div id="bar"><span aria-hidden="true">↔</span></div>
+   <input id="slider" type="range" min="0" max="100" value="50" aria-label="Percentage of previous build visible">
+  </figure>
+  <div class="row caption"><span>Unity · Ultra · 1920 × 1080</span><a id="open" target="_blank" rel="noopener">Full frame ↗</a></div>
+ </div>
+ <aside>
+  <h3>Twelve passengers</h3>
+  <nav aria-label="Choose a passenger"></nav>
+  <div class="row"><span class="id" id="number"></span><div class="arrows"><button id="prev" aria-label="Previous passenger">←</button><button id="next" aria-label="Next passenger">→</button></div></div>
+  <div aria-live="polite" aria-atomic="true"><h2 id="name"></h2><p id="note"></p></div>
+ </aside>
+</section>
+<details id="movies" hidden>
+ <summary>Watch the passengers in motion</summary>
+ <div id="clips"></div>
+ <video preload="metadata" muted controls playsinline aria-label="Silent Unity recording"></video>
+ <div class="row tools">
+  <div class="tabs" id="recording" role="group" aria-label="Recording"><button id="prior">0.10.13</button><button id="current">0.10.14</button></div>
+  <button id="slow" aria-pressed="false">½ speed</button>
+  <div class="tabs"><button id="minus" aria-label="Previous frame">−1</button><button id="plus" aria-label="Next frame">+1</button></div>
+  <span id="frame"></span>
+ </div>
+ <p>Pause and switch builds to compare the same moment. Each clip runs at 30 frames per second with no audio track.</p>
+</details>
+<footer><span>Next Station Japan · 0.10.14</span><div><a id="preview">Watch the silent film</a><a id="last">Autumn on the Tōzai Line</a><a id="notes">Reference photos &amp; tests</a></div></footer>
+</main>
+<script>
+const cuts=[
+ ['Glasses','Dark frames','Turn to 82° and follow the arm of the glasses over the ear. The cheek turns in toward the lower lip.'],
+ ['Scarf','A short bob','At 43°, follow the light from the nose to the upper lip. Look below the jaw for the shadow over the scarf.'],
+ ['Check','Short fringe','Compare the tip of the nose and the line under the chin. The short hair leaves the ear and neck exposed.'],
+ ['Silver','Wire rims','At 82° the brow and bridge show through the narrow frames. Look for the rounded edge of the ear behind the lens.'],
+ ['Twill','A rolled fringe','From the front, follow the short ends across the forehead. In profile, look between the lower lip and chin.'],
+ ['Cream','A side part','At 43° the line of the jaw meets the shirt. Turn to the side to see the curve at the end of the nose.'],
+ ['Moustache','Above the collar','Look at the small gap between the jaw and the collar. The shadow turns with the head.'],
+ ['Brown','Brown frames','Follow the line of the glasses back into the hair. Below it, the jaw casts a shadow over the neck.'],
+ ['Ochre','A swept forelock','Turn to 82° and compare the contour from the bridge to the tip of the nose.'],
+ ['Grey','Brushed back','Look above the right eyebrow at 43°. The short grey ends curve back towards the forehead.'],
+ ['Green','A close bob','From the side, compare the transition from the lower lip to the chin.'],
+ ['Wire','Round lenses','Compare the side view behind the thin metal frames, then turn to the front to see the fringe.']
+];
+const $=id=>document.getElementById(id),local=location.pathname.endsWith('/Review.html');
+const figure=document.querySelector('figure'),thumbs=document.querySelector('nav');
+let chosen=2,angle=43,mode='after';
+function press(parent,index){
+ [...parent.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+}
+function show(value){
+ mode=value;
+ press($('build'),['before','split','after'].indexOf(mode));
+ $('left').hidden=$('clip').hidden=mode==='after';
+ $('right').hidden=mode==='before';
+ $('slider').hidden=$('bar').hidden=mode!=='split';
+ figure.style.setProperty('--split',(mode==='before'?100:$('slider').value)+'%');
+ $('open').href=$(mode==='before'?'before':'after').src;
+ $('open').textContent=mode==='split'?'Right frame ↗':'Full frame ↗';
+}
+function choose(i){
+ chosen=(i+cuts.length)%cuts.length;
+ const [label,title,caption]=cuts[chosen];
+ const key='Face'+chosen+'-'+angle;
+ for(const side of ['before','after']){
+   $(side).src=local?(side==='before'?'Previous/':'')+'Profiles/'+key+'.png':key+'-'+side+'.webp';
+   $(side).alt=label+' · '+angle+'° · '+(side==='after'?'0.10.14':'0.10.13');
+ }
+ $('number').textContent=String(chosen+1).padStart(2,'0')+' / 12';
+ $('name').textContent=title;
+ $('note').textContent=caption;
+ figure.style.setProperty('--anchor',angle===82?'32% 57%':angle===43?'35% 54%':'48% 58%');
+ press(thumbs,chosen);
+ press($('angle'),[0,43,82].indexOf(angle));
+ show(mode);
+ history.replaceState(null,'','#'+key);
+}
+cuts.forEach(([label],i)=>{
+ const button=document.createElement('button'),wrap=document.createElement('span'),img=new Image(),name=document.createElement('strong');
+ img.src='Face'+i+'-0-after.webp';img.alt='';name.textContent=label;
+ wrap.append(img);button.append(wrap,name);button.onclick=()=>choose(i);thumbs.append(button);
+});
+for(const b of $('build').children)b.onclick=()=>show(b.dataset.show);
+for(const b of $('angle').children)b.onclick=()=>{angle=+b.dataset.angle;choose(chosen)};
+$('slider').oninput=()=>show('split');
+$('zoom').onclick=()=>{
+ const on=figure.classList.toggle('tight');
+ $('zoom').setAttribute('aria-pressed',String(on));
+ $('zoom').textContent=on?'Fit':'Detail';
+};
+$('prev').onclick=()=>choose(chosen-1);
+$('next').onclick=()=>choose(chosen+1);
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,video')||e.target.closest('details')||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return;
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ e.preventDefault();choose(chosen+(e.key==='ArrowLeft'?-1:1));
+ if(e.target.closest('nav'))thumbs.children[chosen].focus();
+});
+function route(){
+ const m=/^#Face([0-9]|1[01])-(0|43|82)$/.exec(location.hash);
+ angle=m?+m[2]:43;
+ choose(m?+m[1]:2);
+}
+window.addEventListener('hashchange',route);route();
+const prefix=local?'../../Docs/':'../';
+$('preview').href=prefix+'PlatformFaces/Passenger.mp4';
+$('last').href=prefix+'Tailoring/index.html';
+$('notes').href=prefix+'Passengers.md#on-the-platform-at-ōtemachi';
+if(local){
+ const player=document.querySelector('video');
+ const clips=[['Walking','People/People'],['Boarding','Boarding/Boarding'],['Sitting','Seat/Bench'],['Turning','SeatTurn/SeatTurn'],['At the doors','DoorWalk/DoorWalk'],['Greeting','Courtesy/Courtesy'],['Holding on','Straps/Straps']];
+ let recording=0, prior=false, speed=1, frame=0, last=0, pending=false;
+ const counter=()=>{$('frame').textContent='Frame '+(frame+1)+' / '+(last+1)};
+ const step=n=>{
+   if(!player.readyState||pending)return;
+   player.pause();
+   frame=Math.min(last,Math.max(0,n));
+   player.currentTime=(frame+.1)/30;
+   counter();
+ };
+ const load=(i,old,position)=>{
+   player.pause();
+   pending=true;
+   recording=i;
+   prior=old;
+   frame=position;
+   player.muted=true;
+   player.src=(old?'Previous/':'')+clips[i][1]+'.mp4';
+   $('frame').textContent='Loading…';
+   $('prior').setAttribute('aria-pressed',String(old));
+   $('current').setAttribute('aria-pressed',String(!old));
+   [...$('clips').children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ };
+ player.onloadedmetadata=()=>{
+   last=Math.round(player.duration*30)-1;
+   pending=false;
+   player.playbackRate=speed;
+   step(frame);
+ };
+ player.onerror=()=>{$('frame').textContent='Check the local recording files.'};
+ const sample=()=>{
+   if(!pending&&!player.seeking){
+    frame=Math.min(last,Math.floor(player.currentTime*30+.001));
+    counter();
+   }
+ };
+ player.ontimeupdate=player.onpause=sample;
+ $('slow').onclick=()=>{
+   speed=speed===1?.5:1;
+   player.playbackRate=speed;
+   $('slow').setAttribute('aria-pressed',String(speed===.5));
+ };
+ $('prior').onclick=()=>{sample();if(!prior)load(recording,true,frame)};
+ $('current').onclick=()=>{sample();if(prior)load(recording,false,frame)};
+ $('minus').onclick=()=>{sample();step(frame-1)};
+ $('plus').onclick=()=>{sample();step(frame+1)};
+ clips.forEach(([name],i)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>load(i,prior,0);$('clips').append(b);
+ });
+ $('movies').hidden=false;
+ $('movies').ontoggle=()=>{
+  if(!$('movies').open)player.pause();
+  else if(!player.hasAttribute('src'))load(0,false,0);
+ };
+}
+</script>
+</html>

@@ -175,7 +175,7 @@ namespace Shiosai
             return 1-.17f*edge*crown;
         }
 
-        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, TieKnot, ScarfKnot }
+        enum Form { Plain, Neck, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, TieKnot, ScarfKnot }
         static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
         {
             int first=g.PassengerStart;
@@ -314,6 +314,17 @@ namespace Shiosai
                         z*=1+.049f*wrinkle;
                         x*=1+.027f*wrinkle;
                         dye*=1+.119f*wrinkle;
+                    }
+                    if(form==Form.Neck)
+                    {
+                        float lift=Mathf.InverseLerp(514,608,y);
+                        float band=z-.87f+.89f*lift;
+                        float tendon=Mathf.Exp(-band*band*23)*Mathf.Abs(x);
+                        float throat=Mathf.Max(0,z)*Mathf.Exp(-x*x*12);
+                        float swallow=Mathf.Exp(-Mathf.Pow((y-557)*.064f,2));
+                        x*=1+.056f*tendon;
+                        z+=.045f*tendon+.061f*swallow*throat;
+                        dye*=1+.046f*tendon-.09f*lift;
                     }
                     if(form==Form.Last)
                     {
@@ -514,7 +525,8 @@ namespace Shiosai
             // Narrow where the neck leaves the skull, then flare over
             // the collar. The throat sits forward of the two neck muscles.
             float throat=style switch {1=>-5,4=>-4,2=>2,3=>-2,_=>0};
-            Cut(g,skin,Cabin,18,Form.Plain,new(629,54+throat,54,19),new(580,47+throat,51,10),
+            Cut(g,skin,Cabin,18,Form.Neck,new(629,57+throat,62,20),new(602,57+throat,60,17),
+                new(582,52+throat,55,11),new(562,51+throat,53,8),
                 new(539,54+throat,56,5),new(508,59,60),new(474,67,69));
 
             int shirt=Shirt(style);

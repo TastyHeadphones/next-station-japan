@@ -14,6 +14,7 @@ Shader "Showa/Passenger"
         [HideInInspector] _Flexion("Wrist rotation",Vector)=(0,0,0,1)
         [HideInInspector] _PalmShade("Hand on thigh",Vector)=(0,0,0,0)
         [HideInInspector] _OpenHand("Hand extension",Float)=0
+        [HideInInspector] _Neck("Head rotation",Vector)=(0,0,0,1)
         [HideInInspector] _Locks("Hair movement",Vector)=(0,0,0,0)
         [HideInInspector] _Orbit("Eye geometry",Vector)=(.032,0,.0044,.0054)
         [HideInInspector] _Gaze("Fixation, lid closure and greeting",Vector)=(0,0,0,0)
@@ -35,7 +36,7 @@ Shader "Showa/Passenger"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Flexion, _PalmShade, _Lenses, _Elbow, _YokeL, _YokeR;
-        float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks, _Orbit;
+        float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks, _Orbit, _Neck;
         float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
 
@@ -146,6 +147,15 @@ Shader "Showa/Passenger"
                 float3 pivot=float3(0,-.34,0);
                 p=lerp(p,pivot+Swing(_Flexion,p-pivot),w);
                 n=SafeNormalize(lerp(n,Swing(_Flexion,n),w));
+            }
+            if(finish==8 && p.y>.51)
+            {
+                // The upper ring follows the base of the skull. Keep the
+                // collar fixed during a nod, turn, bow or look down at a map.
+                float w=.63*smoothstep(.524,.623,p.y);
+                float3 pivot=float3(0,.647,.037);
+                p=lerp(p,pivot+Swing(_Neck,p-pivot),w);
+                n=SafeNormalize(lerp(n,Swing(_Neck,n),w));
             }
             if(finish==40)
             {
@@ -994,7 +1004,13 @@ Shader "Showa/Passenger"
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
+                    // A grey forelock is partly backlit where it folds
+                    // toward the brow. Keep the brighter edge off the nape.
+                    float edge=(1-smoothstep(.032,.114,abs(i.comb.y)))*smoothstep(.050,.084,i.local.z);
                     col+=light*(.041+.221*c)*sheen*lerp(.2,1,combWeight);
+                    float pale=edge*textureFade*smoothstep(.042,.21,c.g);
+                    occlusion=lerp(occlusion,1,.6*pale);
+                    col+=c*(light*(.18*edge*textureFade)+float3(.21,.186,.16)*pale);
                 }
                 if(skin)
                 {
@@ -1014,11 +1030,16 @@ Shader "Showa/Passenger"
                         float3 p=i.local;
                         float rear=1-smoothstep(-.041,.019,p.z);
                         float front=smoothstep(.002,.061,p.z);
-                        float rim=exp2(-abs(p.y-(.552-.038*front*front))*97);
+                        // Measure clearance below the moving jaw in head
+                        // space. A turn shifts the shadow to the leading side.
+                        float3 under=Swing(float4(-_Neck.xyz,_Neck.w),p-float3(0,.647,.037));
+                        float edge=-.079-.34*under.z+.14*abs(under.x);
+                        float contact=smoothstep(edge-.035,edge+.012,under.y);
+                        float rim=exp2(-abs(p.y-(.536-.032*front*front))*108);
                         float nape=smoothstep(.556,.616,p.y);
                         float tendon=abs(p.x)-.029-.22*(p.y-.559);
                         float groove=exp2(-tendon*tendon*8100);
-                        col*=1-.28*rim+.062*groove+rear*(-.34*nape-.059);
+                        col*=1-.24*rim+.092*groove+rear*(-.14*nape-.035)-.42*contact;
                         // Scattered light returns from the shirt. Keep
                         // the throat out of the hard hair shadow.
                         col+=c*float3(.068,.051,.043)*(1-nape)*(1-rear);

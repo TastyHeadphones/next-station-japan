@@ -16,26 +16,49 @@
         const {low,high}=model.summarize(ledger);
         $('ending').textContent=(ledger.pairs.length<target?'Stopped early. ':'')+
             'Stated intent, unpaid. Each pair appears once. No price is selected.';
-        $('outcomes').replaceChildren();
-        for(const [label,read] of [
-            ['All assigned',v=>v.total],['Both yes',v=>v.joint],['A only',v=>v.onlyA],['B only',v=>v.onlyB],
-            ['Neither',v=>v.neither],['Missing or withdrawn',v=>v.missing],['Joint interest',v=>pct(v.rate)],
-            ['95% interval',v=>v.total?pct(v.lower)+' – '+pct(v.upper):'—']
-        ]){
-            const row=$('outcomes').insertRow();
-            if(label==='Joint interest')row.className='primary';
+        function table(id,rows){
+          for(const [label,read] of rows){
+            const row=$(id).insertRow();
+            if(label==='Joint interest'||label==='Shared stop / assigned')row.className='primary';
             const th=document.createElement('th');
             th.textContent=label;
             th.scope='row';
             row.append(th);
             for(const group of [low,high])row.insertCell().textContent=read(group);
+          }
         }
+        table('outcomes',[
+            ['All assigned',v=>v.total],['Both yes',v=>v.joint],['A only',v=>v.onlyA],['B only',v=>v.onlyB],
+            ['Neither',v=>v.neither],['Missing or withdrawn',v=>v.missing],['Joint interest',v=>pct(v.rate)],
+            ['95% interval',v=>v.total?pct(v.lower)+' – '+pct(v.upper):'—'],
+            ['Joint yes / assigned pairs',v=>v.total?v.joint+' / '+v.total:'—'],
+            ['Yes / assigned riders',v=>v.riders?v.yes+' / '+v.riders:'—'],
+            ['Individual interest',v=>pct(v.individualRate)]
+        ]);
+        table('delivery',[
+            ['Rode a stop together',v=>v.sessions.rode],
+            ['Joined, no shared stop',v=>v.sessions.joined],
+            ['Could not join together',v=>v.sessions.failed],
+            ['Unknown',v=>v.sessions.unknown],
+            ['Shared stop / assigned',v=>v.total?pct(v.sessions.rode/v.total):'—'],
+            ['Both yes / pairs who rode',v=>v.sessions.rode?v.sessions.rodeJoint+' / '+v.sessions.rode:'—']
+        ]);
+        $('balance').textContent=!low.total||!high.total?'At least one price has no assignments.':
+            !low.sessions.rode||!high.sessions.rode?'At least one price has no verified shared ride. A comparison among riders is unavailable.':
+            low.sessions.rode*high.total!==high.sessions.rode*low.total?
+            'The share with a verified ride differs by price. Check join failures and early exits before interpreting interest.':
+            'The observed shared-ride rates match. Other differences between groups can still affect answers.';
     }
     function paint(){
         const n=ledger.pairs.length,side=next(),atEnd=n>0&&n===target&&!side;
         const pending=!!decision||receipt;
         $('mode').textContent=asking||receipt?'Private response':'Offline research · Observer';
         document.querySelector('.intro').hidden=document.querySelector('footer').hidden=asking||receipt;
+        section('method',!pending&&!asking);
+        $('method').textContent=ledger.version===3?
+            'Balanced blocks by shared stop or other attempt. Unfinished blocks can leave unequal groups.'+
+            (ledger.blocks.from?' A withdrawal reset both blocks. All original price assignments still count.':''):
+            'Earlier pilot · Independent 50/50 price draws continue without blocks.';
         $('count').textContent=target?n+' / '+target+' assigned':'No assignments';
         $('fill').style.width=(target?100*n/target:0)+'%';
         $('stage').textContent=closed?'Stated intent · unpaid':side?'Pair '+n:atEnd?'Collection complete':'Next pair · '+(n+1);
@@ -50,18 +73,24 @@
         section('results',!pending&&closed);
         section('decision',!!decision);
         $('consent').checked=false;
+        $('experience').value='';
         $('resume').disabled=!!n;
         $('export').disabled=$('erase').disabled=$('withdraw').disabled=$('pick').disabled=!n;
         $('stop').disabled=!n||!!side||closed;
         $('pick').replaceChildren(...ledger.pairs.map((_,i)=>new Option(String(i+1),String(i))));
         $('pick').selectedIndex=n-1;
         $('outcomes').replaceChildren();
+        $('delivery').replaceChildren();
+        $('balance').textContent='';
+        $('fare').textContent=$('both').textContent='';
         if(side){
             const [single,both]=price(ledger.pairs.at(-1).arm);
             $('ready').textContent='Ready for rider '+side.toUpperCase();
             $('rider').textContent='Rider '+side.toUpperCase();
-            $('fare').textContent=single+' per rider';
-            $('both').textContent=both+' for two new copies · US dollars, before tax';
+            if(asking&&!selected){
+                $('fare').textContent=single+' per rider';
+                $('both').textContent=both+' for two new copies · US dollars, before tax';
+            }
         }
         if(closed)results();
         if(!pending&&atEnd&&!closed)$('options').open=true;
@@ -77,8 +106,9 @@
     $('draw').onclick=()=>{
         if(!$('consent').checked){notice('Check eligibility and get consent from both riders first.');return;}
         if(!target&&!$('target').reportValidity())return;
+        if(!$('experience').reportValidity())return;
         target=target||$('target').valueAsNumber;
-        ledger=model.assign(ledger);
+        ledger=model.assign(ledger,Math.random,$('experience').value);
         $('options').open=false;
         notice('');
         paint();
@@ -122,7 +152,7 @@
     $('withdraw').onclick=()=>{
         const index=$('pick').selectedIndex;
         if(index<0)return;
-        confirm('Withdraw pair '+(index+1)+'?','Both responses will be removed. The assignment will remain.',()=>{
+        confirm('Withdraw pair '+(index+1)+'?','The session outcome and both responses will be removed. The price assignment will remain.',()=>{
             ledger=model.withdraw(ledger,index);
             notice('Pair withdrawn. Replace any earlier exports.');
         });

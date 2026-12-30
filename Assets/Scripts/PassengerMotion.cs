@@ -268,6 +268,26 @@ namespace Shiosai
             return true;
         }
 
+        // Changing the track selected by a walk or the stop named by a
+        // through service needn't change the floor under the rider's feet.
+        // Keep the visual delay only where both packets are in one common
+        // frame and this observer can actually see each endpoint now.
+        bool SameFloor(Pose next,TokyoTrip viewer)
+        {
+            if(TokyoPresence.SameTrain(last,next))return true;
+            if(viewer is not {Shared:true} || !last.walking && !next.walking)return false;
+            var network=viewer.Line.Network;
+            if(next.riding)
+            {
+                if(!TokyoPresence.AcrossArrival(network,last,next,viewer.SyncSeconds))return false;
+            }
+            else if(!TokyoPresence.Visible(network,last,next) ||
+                    !TokyoPresence.Valid(network,last,viewer.SyncSeconds) ||
+                    !TokyoPresence.Valid(network,next,viewer.SyncSeconds))return false;
+            return TokyoPresence.TryProject(viewer,last,out _,out _) &&
+                TokyoPresence.TryProject(viewer,next,out _,out _);
+        }
+
         // Call only for accepted poses, using the receiver's unscaled clock.
         // Several other messages also advance sequence, so gaps are not time.
         public void Push(Pose pose,double now,TokyoTrip visibleIn=null)
@@ -290,7 +310,7 @@ namespace Shiosai
                 // are jumps, even when both ends are in the same station.
                 float reach=Mathf.Clamp(.5f+7*(float)gap,1.25f,2.25f);
                 if(gap>=Stale || last.seat>=0 || pose.seat>=0 || last.riding!=pose.riding ||
-                   !TokyoPresence.SameTrain(last,pose) || (last.feet-pose.feet).sqrMagnitude>reach*reach)
+                   (last.feet-pose.feet).sqrMagnitude>reach*reach || !SameFloor(pose,visibleIn))
                 {
                     count=0;
                     ResetFooting();

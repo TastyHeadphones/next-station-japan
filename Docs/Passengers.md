@@ -1,4 +1,26 @@
-# Passengers at Ōtemachi · 0.10.13
+# Passengers at Ōtemachi · 0.10.14
+
+## On the platform at Ōtemachi
+
+[Watch the silent film](PlatformFaces/Passenger.mp4) or open [the twelve portraits](PlatformFaces/index.html) locally. Choose a passenger, then **0°** (Front), **43°** or **82°**. In **Compare**, drag across the face. Use the arrow keys to move between people. **Detail** enlarges the selected view. The full-size frames show the Tōzai platform behind the passenger.
+
+| Close view | 0.10.13 | 0.10.14 |
+| --- | --- | --- |
+| Nose and lower lip | ![Earlier short-haired passenger](PlatformFaces/Face2-82-before.webp) | ![Revised silhouette in profile](PlatformFaces/Face2-82-after.webp) |
+| Behind the glasses | ![Earlier ear and jaw](PlatformFaces/Face0-43-before.webp) | ![Curved ear behind glasses](PlatformFaces/Face0-43-after.webp) |
+| Silver hair at the temple | ![Dark band at the roots](PlatformFaces/Face9-43-before.webp) | ![Short ends turned toward the brow](PlatformFaces/Face9-43-after.webp) |
+
+In the [1980 street series from Ogikubo](https://www.kyokai-dori.com/photoalbum/20051018-107.html), the [man in profile in the optical shop](https://www.kyokai-dori.com/photograph/02.jpg) shows the shape of a swept part, the arm of the glasses and the space between ear, jaw and shirt. [A man in a patterned shirt](https://www.kyokai-dori.com/photograph/07.jpg) shows a high forehead and a close cut over the ear. The [street scene](https://www.kyokai-dori.com/photograph/04.jpg) shows the fall of a jacket collar against the nape. The figures are fictional. No pixels or identities were taken from these photographs. The series does not show the Ōtemachi platforms or establish how people there moved.
+
+The [face mesh](../Assets/Scripts/PassengerHead.cs) rounds the tip of the nose, draws the chin back from the lips and tucks the ear into the temple. The fine ends of the fringe taper closer to the forehead. The [neck](../Assets/Scripts/PassengerTailor.cs) has two more cross sections. As the head turns, the upper rings follow part of its rotation while the shirt stays fixed. The [shader](../Assets/Resources/Showa/Passenger.shader) moves the jaw shadow with the head. The existing two portrait sheets supply the skin. The ends of the hair still form clumps. A distinct seam remains where the head meets the throat in some poses.
+
+### Walking between lines
+
+The [walking pose](../Assets/Scripts/Commuter.cs) now adds a small pitch movement in time with the stride. It eases away as a rider looks at the gap or takes weight inside the train. The neck keeps following the head on the bench and during the turn to sit. The [Play Mode check](../Assets/Tests/PlayMode/PassengerTailorTests.cs) samples the actual shader rotation on the jacket at 96 points across six outfits.
+
+Previously, crossing an internal track boundary could make a friend jump ahead by the full interpolation delay. [PassengerMotion](../Assets/Scripts/PassengerMotion.cs) keeps the previous walking samples when the old and new positions can both be drawn on the same floor. The new route, direction and stop take effect immediately. A different train, stale signal, invalid position or jump still clears the old steps. The [tests](../Assets/Tests/EditMode/PassengerMotionTests.cs) walk across Ōtemachi, Shinjuku, Tokyo, Akasaka-mitsuke and Ochanomizu and through two train arrivals. At 15 updates per second, the test expects two 10 cm advances across a 20 cm sample interval.
+
+Open `Builds/PlatformFacesTest/Review.html` on the development Mac to compare seven recordings. Pause and switch versions at the same frame. Try **Walking**, **Boarding** and **Turning** at half speed. The two sets of 144 views each include 36 face angles, 36 hair angles, 36 outfits and angles, 24 seated views and 12 greetings. An additional 12 pairs per version isolate the effect of the lenses. These checks cover consistency and movement. They cannot establish photographic realism.
 
 ## Autumn on the Tōzai Line
 

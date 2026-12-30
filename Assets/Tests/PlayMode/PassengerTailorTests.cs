@@ -52,6 +52,40 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator TurningAndSittingCarryTheCurrentHeadPoseIntoTheNeck()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var root=new GameObject("Neck test");
+            try
+            {
+                var rider=new Commuter(root.transform,0x463f39,0);
+                var torso=rider.Body.Find("Hips/Jacket");
+                var head=torso.Find("Head");
+                var skin=torso.GetComponent<MeshRenderer>();
+                var block=new MaterialPropertyBlock();
+                Assert.True(skin.sharedMaterial.HasProperty("_Neck"));
+                float travel=0;
+                var previous=Quaternion.identity;
+                for(int i=0;i<96;i++)
+                {
+                    if(i%16==0)rider.Dress(0x463f39,i/16);
+                    bool seated=i%16>=8;
+                    rider.PoseAt(Vector3.zero,110,seated,!seated,3.25+i*.0625,23,seated?0:1.32f);
+                    skin.GetPropertyBlock(block);
+                    Vector4 q=block.GetVector("_Neck");
+                    var actual=new Quaternion(q.x,q.y,q.z,q.w);
+                    Assert.AreEqual(1,q.sqrMagnitude,.0001f);
+                    Assert.Less(Quaternion.Angle(actual,head.localRotation),.06f);
+                    travel+=Quaternion.Angle(actual,previous);
+                    previous=actual;
+                }
+                Assert.Greater(travel,40);
+            }
+            finally { Object.Destroy(root); }
+        }
+
+        [UnityTest]
         public IEnumerator BriefcaseFollowsTheGripThroughStepsStopsAndPooling()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

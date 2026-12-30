@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.13 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.14 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.13 packages in `Builds/HerringboneDemo/Packages/` and `Builds/HerringboneTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.14 packages in `Builds/PlatformFacesDemo/Packages/` and `Builds/PlatformFacesTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,25 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.14
+
+**Keep multiplayer in the single purchase. Defer the paid date, archive pack and subscription.** Both agy and Claude asked to verify that pairs can join through Steam before interpreting a price comparison. They independently read the same brief. The full responses and example are in `Builds/PlatformFacesTest/Reviews/`. Nobody was recruited or charged.
+
+In the fictional example the apparent favourite changes when you look at who actually shared a train. Each quote is per person.
+
+| Price | Pairs that rode a stop | Both wanted a reminder, all assigned pairs | Both wanted a reminder, pairs who rode |
+| --- | ---: | ---: | ---: |
+| $9.99 | 16 / 20 | 8 / 20 (40%) | 7 / 16 (43.75%) |
+| $12.99 | 10 / 20 | 6 / 20 (30%) | 5 / 10 (50%) |
+
+These differences cannot decide a launch price. agy pointed out that private answers miss gifting and negotiation. Claude noted that every pair saw a two-copy offer, so this study alone cannot isolate how much that requirement reduces demand. A free hypothetical reminder also requires less commitment than a purchase.
+
+**What changed.** The [paired reminder worksheet](../Tools/PairPrice.html) records the ride outcome first. Both reviewers proposed balancing draws by experience. The new worksheet assigns prices separately for pairs that rode together and all other attempts. It keeps the number of assigned pairs as the main denominator, shows both the individual and joint answer rates and flags differences in exposure. See [method, file handling and withdrawals](PriceDecision.md#paired-reminder-pilot). Keep the original assignment method when reopening earlier worksheets.
+
+**Rehearsal.** We simulated 250 runs per method, with 26 pairs that shared a stop and 14 that only joined in each run. No withdrawals. The mean absolute difference in shared-stop counts across prices fell from 3.848 pairs to 0.4. The largest fell from 14 to 2. This checks the assignment code only. The result depends on the selected sample sizes. The script and output are in `Builds/PlatformFacesTest/Verification/CheckBalance.cjs` and `balance.log`.
+
+**Before recruitment.** Use reliable separate-account Steam access, specify a fixed recruitment target, retry allowance and decision threshold in writing, and check whether both testers understand that two full copies are required. Use the results to decide which access or messaging problem to investigate. Real retained orders, refunds, support costs and audience reach are needed for a paid decision.
 
 ### Independent reviews for 0.10.13
 

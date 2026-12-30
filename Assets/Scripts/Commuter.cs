@@ -63,6 +63,7 @@ namespace Shiosai
         static readonly int YokeL=Shader.PropertyToID("_YokeL");
         static readonly int YokeR=Shader.PropertyToID("_YokeR");
         readonly float[] opening=new float[2];
+        static readonly int Neck=Shader.PropertyToID("_Neck");
         static readonly int Locks=Shader.PropertyToID("_Locks");
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
@@ -737,11 +738,16 @@ namespace Shiosai
             }
             // The head follows a glance at the gap. Absorb the landing
             // through the knees and chest without dipping the gaze twice.
+            // The head compensates for the rise and fall of each stride.
+            // As the leading shoe lands inside the car, this compensation
+            // yields to the deliberate nod over the sill.
+            float steady=amount*(1-run)*(1-sillLook)*(1-sillLoad);
+            float dip=steady*(.66f+.31f*settle)*(1-2*swing*swing);
             lean+=3.4f*sillLoad;
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
-                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillChin-2.6f*sillLoad,
+                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillChin-2.6f*sillLoad-dip,
                 look*(portrait?2:seated?10:9-amount*5)+tracking*(seated?12:10-amount*4)-turn*.86f+lookAcross*.94f,
                 1.2f*breath-tilt*.62f+.27f*stepRoll-.56f*bank);
             if(mapLine!=null)
@@ -999,6 +1005,9 @@ namespace Shiosai
                 jacket.SetVector(i==0?YokeL:YokeR,new Vector4(shoulder.x+.012f*upper.x,
                     .76f*shoulder.y+.014f*lift,.64f*shoulder.z+.022f*upper.z,lift));
             }
+            // Carry the head turn into the exposed neck on the torso.
+            var q=head.localRotation;
+            jacket.SetVector(Neck,new Vector4(q.x,q.y,q.z,q.w));
             cloth[0].SetPropertyBlock(jacket);
         }
 

@@ -259,6 +259,47 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void InterleavedBlockedInvitationsCannotReappearAsAnonymousOffers()
+        {
+            var preview=new SteamInvitePreview();
+            preview.Ignore(41,73,1);
+            preview.Ignore(42,74,1.5);
+            Assert.IsFalse(preview.Begin(41,0,1.6),"The second room must not displace the first.");
+            Assert.IsFalse(preview.Begin(42,0,1.7));
+            Assert.IsFalse(preview.Pending);
+            Assert.IsTrue(preview.Begin(41,75,1.8),"A different identified friend can invite to the same room.");
+            preview.Clear();
+            Assert.IsFalse(preview.Begin(42,0,3),"Dismissing another offer does not free this room.");
+            Assert.IsTrue(preview.Begin(41,0,3),"The first room expires on its own schedule.");
+        }
+
+        [Test]
+        public void RepeatedCallbacksRefreshOneRoomWithoutDelayingOtherLaunches()
+        {
+            var preview=new SteamInvitePreview();
+            preview.Ignore(41,73,1);
+            preview.Ignore(42,73,1.5);
+            for(int i=0;i<64;i++)preview.Ignore(41,73,2);
+            Assert.IsFalse(preview.Begin(41,0,3.5));
+            Assert.IsTrue(preview.Begin(42,0,3.5),"Only room 41 was refreshed.");
+        }
+
+        [Test]
+        public void OverflowProtectsDisplacedRoomsWithoutLockingOutFriendsOrExtendingTheWindow()
+        {
+            var preview=new SteamInvitePreview();
+            for(ulong lobby=1;lobby<=40;lobby++)preview.Ignore(lobby,73,1);
+            Assert.IsFalse(preview.Begin(1,0,1.1));
+            Assert.IsFalse(preview.Begin(40,0,1.2));
+            Assert.IsTrue(preview.Begin(1,74,1.3));
+            preview.Clear();
+            preview.Ignore(41,73,1.5);
+            Assert.IsFalse(preview.Begin(1,0,2.99));
+            Assert.IsFalse(preview.Begin(41,0,3),"Newer blocked rooms still have their own deadline.");
+            Assert.IsTrue(preview.Begin(1,0,3));
+        }
+
+        [Test]
         public void ANewBlockInvalidatesAnIdentifiedPreviewBeforeTheNextClick()
         {
             var preview=new SteamInvitePreview();

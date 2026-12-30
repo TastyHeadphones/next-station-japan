@@ -461,6 +461,134 @@ namespace Shiosai.Tests
             Assert.IsFalse(buffer.StepThroughDoor(trip,.55,ref feet,ref yaw));
         }
 
+        // At 15 Hz, a .2 m step should advance .1 m either side of a
+        // packet boundary. Resetting the buffer at a route change used to
+        // jump straight to the third point and swallow the next footfall.
+        static void CheckMovingFrame(TokyoNetwork network,TokyoTrip observer,Pose a,Pose b,Pose c,double clock)
+        {
+            Assert.True(TokyoPresence.SameTrain(a,b));
+            Assert.False(TokyoPresence.SameTrain(b,c));
+            a.walking=b.walking=c.walking=true;
+            var history=new PassengerMotion();
+            foreach(var packet in new[]{a,b,c})
+            {
+                Assert.True(TokyoPresence.Valid(network,packet,clock),packet.feet.ToString());
+                Assert.True(TokyoPresence.TryProject(observer,packet,out _,out _));
+                history.Push(packet,(packet.sequence-1)*Tick,observer);
+            }
+            var early=history.Sample(c,2*Tick);
+            var late=history.Sample(c,3*Tick);
+            Assert.AreEqual(c.route,early.route);
+            Assert.AreEqual(c.direction,early.direction);
+            Assert.AreEqual(c.stop,early.stop);
+            Assert.AreEqual(c.arrival,early.arrival);
+            Assert.True(early.walking && late.walking);
+            Assert.Less((early.feet-(a.feet+b.feet)*.5f).magnitude,.0001f);
+            Assert.Less((late.feet-(b.feet+c.feet)*.5f).magnitude,.0001f);
+            Assert.True(TokyoPresence.TryProject(observer,early,out var start,out var yaw));
+            Assert.AreEqual(Vector3.zero,history.FloorTravel(early,yaw,false));
+            Assert.True(TokyoPresence.TryProject(observer,late,out var end,out yaw));
+            var stride=history.FloorTravel(late,yaw,false);
+            Assert.That(stride.magnitude,Is.InRange(.19f,.23f));
+            Assert.Less((stride-(end-start)).magnitude,.0002f);
+        }
+
+        [TestCase("I","大手町",1)]
+        [TestCase("M","新宿",1)]
+        [TestCase("M","東京",1)]
+        [TestCase("M","赤坂見附",-1)]
+        [TestCase("JB","御茶ノ水",-1)]
+        public void FriendsKeepWalkingAcrossTheTrackChange(string code,string station,int sign)
+        {
+            const double clock=780;
+            var network=new TokyoNetwork(false);
+            var line=network.Line(code);
+            var walker=new TokyoTrip(line,line.Index(station),sign);
+            var observer=new TokyoTrip(line,walker.Index,sign);
+            walker.SyncTo(clock);
+            observer.SyncTo(clock);
+            var anchor=Packet(walker,0);
+            anchor.yaw=180;
+            switch(station)
+            {
+                case "大手町":
+                    walker.Feet=new(walker.Side*walker.Mid+1.6f,0,3);
+                    walker.Yaw=90;
+                    break;
+                case "新宿":
+                    anchor.feet=new(-119,0,-270);
+                    Assert.True(ShinjukuWalk.TryMeet(walker,anchor));
+                    walker.Walk(Vector2.up,1.68f);
+                    break;
+                case "東京":
+                    anchor.feet=new(-60,-6.5f,33);
+                    Assert.True(walker.Central.Meet(anchor));
+                    walker.Walk(Vector2.up,2.67f);
+                    break;
+                case "赤坂見附":
+                    walker.Feet=walker.Akasaka.Track(new(-1.30f,-AkasakaWalk.Rise,3));
+                    walker.Yaw=-90;
+                    break;
+                case "御茶ノ水":
+                    walker.Feet=walker.Kanda.Local(new(9.8f,0,3));
+                    walker.Yaw=90;
+                    break;
+            }
+            var a=Packet(walker,1);
+            walker.Walk(Vector2.up,.2f);
+            var b=Packet(walker,2);
+            walker.Walk(Vector2.up,.2f);
+            CheckMovingFrame(network,observer,a,b,Packet(walker,3),clock);
+        }
+
+        [TestCase("M","淡路町",1)]
+        [TestCase("S","新宿三丁目",-1)]
+        public void WalkingDownTheAisleContinuesAcrossAnArrival(string code,string from,int sign)
+        {
+            var network=new TokyoNetwork(false);
+            var line=network.Line(code);
+            var rider=new TokyoTrip(line,line.Index(from),sign);
+            rider.SyncTo(line.Timetable.Offset(rider.Index,sign)+5);
+            Assert.AreEqual(Action.Board,rider.Use());
+            double at=rider.RunStart+line.Timetable.Duration(rider.Index,sign);
+            rider.Yaw=0;
+            rider.SyncTo(at-.10);
+            var a=Packet(rider,1);
+            rider.Walk(Vector2.up,.2f);
+            rider.SyncTo(at-.04);
+            var b=Packet(rider,2);
+            rider.Walk(Vector2.up,.2f);
+            rider.SyncTo(at+.03);
+            CheckMovingFrame(network,rider,a,b,Packet(rider,3),at+.03);
+        }
+
+        [TestCase("other stop")] [TestCase("other train")] [TestCase("unseen")]
+        [TestCase("stale")] [TestCase("invalid")] [TestCase("jump")]
+        public void SimilarCoordinatesAloneNeverCarryOverFootsteps(string reason)
+        {
+            var line=new TokyoNetwork(false).Line("M");
+            var trip=new TokyoTrip(line,line.Index("淡路町"),1);
+            double start=line.Timetable.Offset(trip.Index,1);
+            trip.SyncTo(start+5);
+            if(reason=="other train")Assert.AreEqual(Action.Board,trip.Use());
+            var a=Packet(trip,1);
+            var b=Packet(trip,2);
+            a.walking=b.walking=true;
+            b.arrival+=line.Timetable.Interval;
+            b.feet.z+=.2f;
+            if(reason=="other stop")b.stop=(ushort)line.Index("新大塚");
+            if(reason=="invalid")a.feet.y=-.1f;
+            if(reason=="jump")b.feet.z+=2;
+            var history=new PassengerMotion();
+            history.Push(a,0,trip);
+            history.FloorTravel(a,a.yaw,false);
+            double time=reason=="stale"?.5:Tick;
+            history.Push(b,time,reason=="unseen"?null:trip);
+            var current=history.Sample(b,time);
+            Assert.AreEqual(b.feet,current.feet);
+            Assert.AreEqual(Vector3.zero,history.FloorTravel(current,current.yaw,false));
+        }
+
         [Test]
         public void StationMotionKeepsLatestLogicalStateAndUsesShortestTurn()
         {

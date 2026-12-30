@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.13 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.14 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## When the old host returns
 
@@ -152,7 +152,7 @@ Use three entitled accounts in standard mode with `-noaudio`. A hosts a private 
 2. Repeat with C already hosting a separate ride. If a block arrives during **Connecting**, before the destination check succeeds, C should keep the original group. If Steam has already started joining the new room, C may briefly appear on that roster. Record when the block became visible to the game.
 3. Try both a cold launch and an invitation during play. Have a developer check whether [the invitation handler](../Assets/Scripts/SteamRides.cs) receives a senderless offer and a matching named callback, and in which order. Record only the order and stage. If the blocked callback arrives first, an immediate anonymous repeat of that room should stay hidden. A separate invitation from A should still work.
 
-The game ignores a senderless repeat of the most recently blocked room for two seconds. A link alone cannot establish who sent it. Different friends can invite you to the same room, so a matching room alone cannot prove both notifications came from the same person. The [offline tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) simulate both orders. If Steam sends only one notification, leave the ordering check unverified.
+The game ignores a senderless repeat of each recently blocked room for two seconds. With two blocked senders in different rooms, try both invitations in quick succession and then both anonymous repeats in reverse order. Neither repeat should open an offer. A named invitation from an eligible friend should still work. The game remembers 16 room IDs without sender names. On overflow it holds anonymous links until the evicted entry would have expired. A link alone cannot establish who sent it. Different friends can invite you to the same room, so a matching room alone cannot prove both notifications came from the same person. The [offline tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) simulate both orders. If Steam sends only one notification, leave the ordering check unverified.
 
 ## Check a blocked invitation after a full-room refusal
 

@@ -220,13 +220,13 @@ namespace Shiosai
         // Chin to cranium. The front has denser samples at the nose and orbits.
         // Each section gives elevation, half-width, front, temple, rear and nose.
         static readonly (float y,float w,float front,float side,float back,float bridge)[] Sections={
-            (-106,12,78,67,52,0),(-101,26,88,54,30,0),(-94,39,93,38,7,0),
-            (-80,55,96,17,-14,0),(-70,61,94,8,-31,0),(-62,64,92,3,-43,0),
-            (-55,67,96,0,-55,0),(-52,68,97,0,-59,0),(-49,69,98,-1,-62,0),
-            (-46,69,98,-1,-65,0),(-43,70,99,-2,-68,0),(-39,71,99,-2,-72,0),
-            (-33,73,97,-3,-77,0),(-27,75,95,-3,-82,2),(-23,76,94,-3,-85,10),
-            (-20,76,94,-3,-87,20),(-15,77,94,-3,-90,26),(-9,78,94,-3,-93,23),
-            (0,79,94,-4,-97,17),(7,79,94,-4,-100,12),(10,79,94,-4,-101,11),
+            (-106,13,72,61,43,0),(-101,27,82,49,24,0),(-94,39,89,36,4,0),
+            (-80,55,91,17,-14,0),(-70,61,89,8,-31,0),(-62,64,91,3,-43,0),
+            (-55,67,95,0,-55,0),(-52,68,97,0,-59,0),(-49,69,96,-1,-62,0),
+            (-46,69,98,-1,-65,0),(-43,70,99,-2,-68,0),(-39,71,98,-2,-72,0),
+            (-33,73,96,-3,-77,0),(-27,75,95,-3,-82,3),(-23,76,94,-3,-85,10),
+            (-20,76,94,-3,-87,16),(-15,77,94,-3,-90,20),(-9,78,94,-3,-93,19),
+            (0,79,94,-4,-97,14),(7,79,94,-4,-100,12),(10,79,94,-4,-101,11),
             (12,79,93.7f,-4,-101,10),(15,79,93.3f,-5,-102,9),(18,79,93,-5,-103,8),
             (21,79,93,-5,-104,7),(24,79,93.6f,-5,-105,6),(26,79,94,-5,-105,6),
             (31,79,96,-5,-105,5),(35,79,97,-5,-106,4),(47,79,96,-5,-105,1),
@@ -275,16 +275,20 @@ namespace Shiosai
                     float fold=Falloff((x-22+(y+31)*.44f)/7)*Falloff((y+35)/25);
                     float chin=Falloff(x/28)*Falloff((y+80)/19);
                     float upper=Falloff((x-5)/5)*Falloff((y+32)/10);
-                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(y>0?14:16))
+                    // A broad lower dome blends into the two wings. The bridge
+                    // stays narrow up by the inner corners of the eyes.
+                    float bulb=Falloff((y+15)/14);
+                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(14+6*bulb))
                         +wing*9+cheek*f.cheek+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
-                    // Round the tip into the lower lateral cartilage. The
-                    // ridge narrows just above the wings.
-                    float tip=Falloff((y+15)/12);
-                    z+=tip*(2.5f*Falloff((x-5)/6)-4.15f*Falloff(x/8))*f.nose;
-                    z-=2.5f*Falloff(x/13)*Falloff((y+4)/19);
-                    z+=1.65f*Falloff((x-14)/7)*Falloff((y+17)/8);
+                    z+=bulb*(1.2f*Falloff((x-5)/7)-.35f*Falloff(x/6))*f.nose;
+                    z-=1.15f*Falloff(x/14)*Falloff((y+1)/16);
+                    z+=1.28f*Falloff((x-14)/7)*Falloff((y+17)/8);
+                    // Soften the angle below the lip without setting the
+                    // entire jaw back. Vary the chin with each portrait.
+                    z-=Falloff((y+69)/18)*Falloff(x/32)*(style is 1 or 4?3.1f:1.2f);
+                    z+=Falloff((y+49)/15)*Falloff(x/25)*(.96f+f.arch*.54f);
                     // Carry the orbital recess around to the outer corner.
                     // In profile the cornea projects past this narrow fold.
                     z-=2.6f*Falloff((x-49)/14)*Falloff((y-18)/9);
@@ -298,8 +302,8 @@ namespace Shiosai
                     float lips=Falloff(x/(style is 1 or 3?29:26));
                     float corner=Falloff((x-22)/11)*Falloff((y+49)/10);
                     float peak=Falloff((x-6)/8);
-                    z+=lips*((style is 1 or 4?1.85f:1.46f)*Falloff((y+53)/6)
-                        +(1.64f+.62f*peak)*Falloff((y+45)/5)-.6f*Falloff((y+49)/3))-corner*1.25f;
+                    z+=lips*((style is 1 or 4?2.15f:1.9f)*Falloff((y+53)/6)
+                        +(1.98f+.82f*peak)*Falloff((y+45)/5)-.6f*Falloff((y+49)/3))-corner*1.25f;
                     // Lay the dense rings over a convex globe. Rotate its
                     // tangent away from the cheek, then drape a heavier
                     // upper lid, a crease and a shallower lower lid over it.
@@ -336,7 +340,7 @@ namespace Shiosai
                 }
                 if(r>0)Join(first+(r-1)*stride,stride);
             }
-            int bottom=FacePoint(0,-103,64,Mix(skin,0x69352a,.3f));
+            int bottom=FacePoint(0,-103,55,Mix(skin,0x69352a,.3f));
             int top=FacePoint(0,125,-10,skin),last=first+(rows-1)*stride;
             for(int i=0;i<stride;i++)
             {
@@ -401,7 +405,7 @@ namespace Shiosai
             for(int r=0;r<5;r++)
             {
                 float radius=r switch {0=>.30f,1=>.55f,2=>.73f,3=>1,_=>.89f};
-                float outwards=r switch {0=>-.4f,1=>5.35f,2=>1.2f,3=>5.95f,_=>-10};
+                float outwards=r switch {0=>.35f,1=>5.2f,2=>2.5f,3=>6.9f,_=>-9.5f};
                 for(int i=0;i<count;i++)
                 {
                     float a=-Tau*i/count;
@@ -414,9 +418,13 @@ namespace Shiosai
                     float back=u*(14+3*v+2*Falloff((v-.4f)/.66f))+7*v;
                     float ridge=r==1?2.55f-4.7f*fork:0;
                     float depth=outwards+ridge+5*flap+4*root;
-                    float x=79*width+size*(depth+.39f*back+2*lower);
+                    // Tuck the front attachment behind the temple. Round the
+                    // lower return into the jaw instead of a separate plate.
+                    float front=Falloff((u+.92f)/.71f);
+                    float x=79*width+size*(depth+.44f*back+1.7f*lower
+                        -(r==4?4:2.6f)*front-2.5f*lower*lower);
                     float z=1+size*(depth*.37f-back+2.8f*flap);
-                    float tint=r switch {0=>.61f,1=>.16f,2=>.42f,3=>.09f,_=>.49f};
+                    float tint=r switch {0=>.55f,1=>.16f,2=>.34f,3=>.08f,_=>.24f};
                     int colour=Mix(skin,0x792f27,tint+.12f*fork);
                     colour=Mix(colour,0xf5a683,.34f*lower+.21f*root+.28f*flap);
                     int id=Point(side*x,-4+size*30*v,z,colour);
@@ -625,6 +633,9 @@ namespace Shiosai
                     // leaving a rigid ledge at the edge of the fringe.
                     body-=(longCut?7:4)*front*front*Falloff(t/.29f);
                     if(!longCut)body-=4.5f*Falloff((c-.41f)/.38f)*Falloff(t/.32f);
+                    // Lay the short ends along the receding forehead.
+                    // Tuck the inner ring in further than the exposed edge.
+                    if(cut==9)body-=(row==0?9:4)*front*Falloff(t/.26f);
                     float x=Mathf.Sin(q)*radius*(82+body)*width;
                     float z=Mathf.Cos(q)*radius*(109+body);
                     if(z>0)z*=1+.23f*Mathf.Pow(Mathf.Sin(q),2);
@@ -645,11 +656,15 @@ namespace Shiosai
                     // Grey hair has less contrast at the root. Keep a
                     // dark underlayer where the fringe meets skin.
                     float pigment=style==3?.51f:1;
-                    int tint=Mix(hair,0x120f11,row==0?.57f:shade*pigment);
+                    int tint=Mix(hair,0x120f11,row==0?(style==3?.25f:.47f):shade*pigment);
                     float glint=(.48f+.23f*wave+.21f*ridge)*lift*(1-crease);
                     tint=Mix(tint,style==3?0xe4e0d4:0xaf927d,(style==3?.31f:.13f)*glint);
+                    // The underside of the fringe catches reflected light
+                    // from the brow. Use the same comb angle rather than a
+                    // solid dark rim between the outer locks and the skin.
+                    if(row==0)tint=Mix(tint,skin,(style==3?.24f:.09f)*front);
                     int id=Point(x-14*shape.comb*t,y+(row==0?6:0),z-8,tint,Strand);
-                    g.PassengerUV(id,new(i<count/2?a+Mathf.PI:a-Mathf.PI,t));
+                    g.PassengerUV(id,new(i<count/2?a+Mathf.PI:a-Mathf.PI,row==0?.052f:t));
                 }
                 if(row>0 && far)Join(start+(row-1)*count,count);
             }
@@ -660,7 +675,7 @@ namespace Shiosai
             {
                 g.RoundCrown(start,count,rows);
                 for(int row=0;row<=rows;row++)
-                    g.WrapComb(start+row*count+count/2,Mathf.Max(0,(row-1)/(float)rows));
+                    g.WrapComb(start+row*count+count/2,row==0?.052f:(row-1)/(float)rows);
                 for(int row=0;row<rows;row++)
                 for(int i=0;i<count;i++)
                 {
@@ -689,7 +704,7 @@ namespace Shiosai
                 bool fine=Mathf.Sin(seed*1.27f)>(Mathf.Cos(a)>.48f?-.52f:.20f);
                 // Most locks tuck under the cut. Only the fine hairs carry
                 // past it, with uneven spacing so the edge is never a comb.
-                float length=(fine?17:9)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
+                float length=(fine?15:10)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
                 if(cropped)length*=.53f;
                 float breadth=(fine?.66f:2.8f)+.27f*Mathf.Cos(seed*2.3f);
                 float depth=(fine?1.28f:2.15f)+.47f*Mathf.Sin(seed*1.7f);
@@ -708,7 +723,8 @@ namespace Shiosai
                 length*=1-bang*(fine?.37f:.32f);
                 // Follow the line of the part, even on the shorter cuts.
                 // Give the visible ends enough width to survive filtering.
-                if(fine)breadth*=.91f+.12f*bang;
+                if(fine)breadth*=.84f+.08f*bang;
+                else breadth*=1+.30f*bang;
                 if(root.z>60 && Mathf.Abs(root.x)<65)
                     length=Mathf.Min(length,Mathf.Max(.5f,root.y-47));
                 for(int n=0;n<=4;n++)
@@ -839,16 +855,16 @@ namespace Shiosai
                 float angle=slot*Tau/count;
                 float direction=Mathf.Clamp(2.6f*Mathf.Sin(angle-shape.part),-1,1);
                 float rake=.45f*direction-.84f*shape.comb;
-                float curl=3.35f*Mathf.Sin(seed*.72f);
+                float curl=2.58f*Mathf.Sin(seed*.72f);
                 float drop=(cropped?7:12)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
                 drop=Mathf.Min(drop,Mathf.Max(.7f,root.y-42));
-                float width=.52f+.18f*Mathf.Sin(3*seed);
+                float width=.45f+.13f*Mathf.Sin(3*seed);
                 int shade=Mix(hair,style==3?0xddd8cf:0x977660,.13f+.09f*Mathf.Sin(seed));
                 for(int j=0;j<4;j++)
                 {
                     var centre=j switch {
                         0=>root+across*(drop*rake+curl)-Vector3.up*drop+outwards*(3+.49f*drop),
-                        1=>root+across*(drop*rake*.38f+curl)-Vector3.up*(drop*.48f)+outwards*(4+.28f*drop),
+                        1=>root+across*(drop*rake*.44f+.76f*curl)-Vector3.up*(drop*.48f)+outwards*(4+.28f*drop),
                         2=>Vector3.Lerp(root,At(2),.33f)+outwards*3.2f+across*curl,
                         _=>At(2)-outwards*1.4f
                     };

@@ -247,8 +247,8 @@ namespace Shiosai
         public ulong Target=>check.Target;
         public ulong Sender {get;private set;}
         const double DuplicateWindow=2;
-        double nextLaunch,ignoredUntil;
-        ulong ignoredLobby;
+        readonly (ulong lobby,double until)[] ignoredRooms=new (ulong,double)[16];
+        double nextLaunch;
         string notice;
         double noticeUntil;
 
@@ -258,19 +258,36 @@ namespace Shiosai
         public static bool SuppliesSender(ulong active,ulong? known,ulong lobby,ulong sender)=>
             active!=0 && active==lobby && known==0 && sender!=0;
 
+        void ExpireRooms(double now)
+        {
+            for(int i=0;i<ignoredRooms.Length;i++)
+                if(ignoredRooms[i].until<=now)ignoredRooms[i]=default;
+        }
+
         public void Ignore(ulong lobby,ulong sender,double now)
         {
             if(lobby==0 || sender==0 || !double.IsFinite(now) || now<0)return;
             if(Target==lobby && (Sender==0 || Sender==sender))Clear();
-            // The overlay can also arrive first. Coalesce its immediate
-            // senderless echo without silencing invites from other friends.
-            ignoredLobby=lobby;
-            ignoredUntil=now+DuplicateWindow;
+            // Several blocked overlays can arrive before their launch URLs.
+            // Refresh just this room and keep no sender identities.
+            ExpireRooms(now);
+            int slot=0;
+            for(int i=0;i<ignoredRooms.Length;i++)
+            {
+                if(ignoredRooms[i].lobby==lobby){slot=i;break;}
+                if(ignoredRooms[i].until<ignoredRooms[slot].until)slot=i;
+            }
+            // If the batch exceeds our buffer, pause anonymous launches only
+            // until the displaced room expires. Named friends still get through.
+            var previous=ignoredRooms[slot];
+            if(previous.lobby!=lobby)nextLaunch=Math.Max(nextLaunch,previous.until);
+            ignoredRooms[slot]=(lobby,now+DuplicateWindow);
         }
 
         public bool Begin(ulong target,ulong sender,double now)
         {
             if(target==0 || !double.IsFinite(now) || now<0)return false;
+            ExpireRooms(now);
             if(Pending)
             {
                 // Prioritize an actual overlay invitation over a URL. Reuse
@@ -280,7 +297,8 @@ namespace Shiosai
             }
             if(sender==0)
             {
-                if(now<nextLaunch || target==ignoredLobby && now<ignoredUntil)return false;
+                if(now<nextLaunch)return false;
+                foreach(var ignored in ignoredRooms)if(ignored.lobby==target)return false;
                 nextLaunch=now+DuplicateWindow;
             }
             notice=null;
