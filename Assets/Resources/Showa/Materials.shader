@@ -283,8 +283,15 @@ Shader "Showa/Station and rolling stock"
                     {
                         float scuff=MAP(_Concrete,uv*float2(.21,.071)+.83).g;
                         float matte=smoothstep(.22,.56,scuff*.72+wear*.28);
-                        roughness=saturate(roughness+.17*matte);
-                        polishMask*=.91-.37*matte;
+                        // Older wax is finely abraded even where shoes have
+                        // burnished it. Vary the footprint along the laid slabs,
+                        // never in screen space. Suppress it before it aliases.
+                        float resolved=1-smoothstep(.008,.059,max(pixel.x,pixel.y));
+                        float2 grain=uv*float2(2.68,.73)+float2(.12,.38);
+                        float worn=MAP(_Concrete,grain).r;
+                        float abrasion=lerp(.48,smoothstep(.29,.65,worn),resolved);
+                        roughness=saturate(roughness+.12+.15*matte+.085*abrasion);
+                        polishMask*=(.74-.28*matte)*(1-.28*abrasion);
                     }
                 }
             }
@@ -1088,6 +1095,8 @@ Shader "Showa/Station and rolling stock"
                 rc.y=1-rc.y;
                 float lod=.56+roughness*2.86;
                 if(_TubeRect.z>0)lod+=.35;
+                // Keep the ceiling glow but diffuse lettering and hard edges.
+                if(f==10 && _Interchange>.5)lod+=.48;
                 if(f==39)lod+=.85;
                 float3 refl=SAMPLE_TEXTURE2D_LOD(_Reflected,sampler_Reflected,rc,lod).rgb;
                 if(_ShowaDetail>=2)
@@ -1107,6 +1116,7 @@ Shader "Showa/Station and rolling stock"
                 }
                 float fresnel=(.112+rim*.41);
                 if(_TubeRect.z>0 && _ShowaDetail>=2)fresnel=.084+rim*.29;
+                if(f==10 && _Interchange>.5 && _ShowaDetail<2)fresnel*=.66;
                 if(f==39)fresnel=.065+.39*rim;
                 colour=lerp(colour,refl,fresnel*polishMask*saturate(1.2-roughness*.67)*saturate(gloss*3.5));
             }

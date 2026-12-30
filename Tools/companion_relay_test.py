@@ -83,6 +83,44 @@ def udp():
     return sock
 
 
+class OpeningTests(unittest.TestCase):
+    @staticmethod
+    def record(views=False):
+        return {
+            "host.pair.opening": {"value": f"11 4 Board 93.5 93.5 .04 62 202 {202 if views else -1} 3"},
+            "guest.pair.opening": {"value": f"11 4 Board 93.5 93.5 1.499 81 304 {304 if views else -1} 0"},
+        }
+
+    def test_each_rider_observes_a_live_opening_after_any_wait(self):
+        for views in (False, True):
+            journey.verify_opening(self.record(views), views)
+            with self.assertRaises(RuntimeError):
+                journey.verify_opening(self.record(views), not views)
+
+    def test_missing_or_corrupt_observer_fails(self):
+        for role in ("host", "guest"):
+            key = role + ".pair.opening"
+            data = self.record(True)
+            del data[key]
+            with self.assertRaises(RuntimeError):
+                journey.verify_opening(data, True)
+            for index, invalid in ((0, "0"), (1, "3"), (2, "WaitDoors"), (3, "nan"), (4, "inf"),
+                                   (4, "93.6"), (5, "1.5"), (5, "-.01"), (5, "nan"),
+                                   (6, "4294967296"), (7, "0"), (8, "201"), (9, "-1"), (9, "")):
+                data = self.record(True)
+                fields = data[key]["value"].split()
+                fields[index] = invalid
+                data[key]["value"] = " ".join(fields)
+                with self.subTest(role=role, index=index, invalid=invalid), self.assertRaises(RuntimeError):
+                    journey.verify_opening(data, True)
+
+    def test_separately_valid_checks_on_two_different_services_fail(self):
+        data = self.record()
+        data["guest.pair.opening"]["value"] = "11 4 Board 219.5 219.5 .02 82 305 -1 4"
+        with self.assertRaisesRegex(RuntimeError, "opening service"):
+            journey.verify_opening(data)
+
+
 class BenchTests(unittest.TestCase):
     def record(self, portraits=False):
         # Both roles measure the car from the same origin, in opposite order.

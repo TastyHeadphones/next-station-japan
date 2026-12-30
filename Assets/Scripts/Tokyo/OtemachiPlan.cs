@@ -111,12 +111,16 @@ namespace Shiosai
             public bool Inside(Vector3 p) => Distance(p)>0 && Distance(p)<Run && Mathf.Abs(Across(p))<Width*.5f;
         }
 
+        // Mita island, 建設の機械化 (Dec 1972), p. 47 table 1.
+        // The same width locates the trains in TokyoLayout.
+        public const float MitaWidth=9f, MitaLength=165f;
+
         // Marunouchi has two facing platforms. The other three lines have islands.
         static Deck Marunouchi(int s) => new("M",s,212+s*(1.96f+1.62f+3.15f),238,180,6.3f,58,s*1.49f,-36,36);
         public static readonly Deck[] Decks={
             Marunouchi(1),Marunouchi(-1),
             new("C",1,0,0,180,9.34f,105,0,-77,-21,77),
-            new("I",1,-28,-142,0,9.5f,85,0,-57,57),
+            new("I",1,-28,-142,0,MitaWidth,MitaLength*.5f,0,-57,57),
             new("T",1,256,0,90,10.4f,105,0,-36,76)
         };
         public static Deck Find(string code,int sign) => code switch {

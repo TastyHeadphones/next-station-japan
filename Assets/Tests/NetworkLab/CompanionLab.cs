@@ -54,6 +54,11 @@ namespace Shiosai.NetworkLab
         IEnumerator CompanionFrame(string phase,Page page)
         {
             yield return new WaitForEndOfFrame();
+            CaptureCompanionFrame(phase,page);
+        }
+
+        void CaptureCompanionFrame(string phase,Page page)
+        {
             Check(companionViews && game.Silent && !NetworkVoice() && game.Online &&
                 game.Page==page && game.ThirdPerson==(phase=="bench-seated") && companionRepaint==Time.frameCount &&
                 typeof(Journey).GetField("type",PrivateField).GetValue(game)!=null,
@@ -229,6 +234,59 @@ namespace Shiosai.NetworkLab
             yield return PairTrip(id);
         }
 
+        // A stalled player can be missing an update while the other player
+        // encodes a PNG. Only wait on raw packet age or the previous service.
+        // Never poll until the public UI happens to give the desired answer.
+        IEnumerator Opening(int id,IDictionary passengers)
+        {
+            var ticket=game.CurrentTicket;
+            var peer=passengers[id];
+            Check(peer!=null && ticket.Ticket.Ordinal==11,"ticket 11 boarding peer");
+            var seenAt=peer.GetType().GetField("SeenAt");
+            var pose=peer.GetType().GetField("Pose");
+            double start=Trip.RunStart,deadline=Time.realtimeSinceStartupAsDouble+12;
+            int held=0;
+            while(true)
+            {
+                if(companionViews)yield return new WaitForEndOfFrame();
+                var p=(Pose)pose.GetValue(peer);
+                float age=Time.unscaledTime-(float)seenAt.GetValue(peer);
+                var me=TokyoPresence.Describe(Trip);
+                string detail=$"door frame={Time.frameCount} repaint={companionRepaint} seq={p.sequence} age={age:F4} "+
+                    $"ticket={game.CompanionTicket}/{p.ticket} lost={game.CompanionSignalLost} cue={game.Connection} "+
+                    $"track={game.ConnectionTrack} run={me.arrival:F4}/{p.arrival:F4} remaining={Trip.Remaining:F2}";
+                Check(Time.realtimeSinceStartupAsDouble<deadline && game.Silent && !NetworkVoice() &&
+                    game.Online && game.Page==Page.Ride && game.PeerCount==1 && game.CompanionStatus==Paired &&
+                    game.CompanionId==id && passengers[id]==peer && p.id==id && p.ticket==11 &&
+                    game.CurrentTicket==ticket && ticket.Phase==TransferPhase.BoardFirst &&
+                    Trip.Shared && Trip.Boarding && Trip.Prompt==Action.Board && Trip.Remaining>5 &&
+                    System.Math.Abs(me.arrival-start)<.05 && Journey.AtTicketStart(ticket.Ticket,me) &&
+                    Journey.AtTicketStart(ticket.Ticket,p) && float.IsFinite(age) && age>=0,detail);
+                bool live=age<1.5f;
+                bool same=TokyoPresence.SameTrain(me,p) && System.Math.Abs(start-p.arrival)<.05;
+                Check(same || System.Math.Abs(start-p.arrival-Trip.Line.Timetable.Interval)<.05,detail);
+                if(!live)
+                    Check(game.CompanionSignalLost && !game.CompanionVisible && game.CompanionTicket==0 &&
+                        game.TicketRiders(11)==1 && game.Connection==DepartureCue.None && game.ConnectionTrack==0 &&
+                        game.CompanionStatusKey==null && game.TicketPlatform==PlatformCue.Hold &&
+                        game.SuppressDoorPrompt && game.CanBoardSeparately,"unsafe stale "+detail);
+                else if(same)
+                {
+                    Check(!game.CompanionSignalLost && game.CompanionVisible && game.CompanionTicket==11 &&
+                        game.TicketRiders(11)==2 && game.Connection==DepartureCue.Board && game.ConnectionTrack==4 &&
+                        game.CompanionStatusKey=="pairReady" && game.TicketPlatform==PlatformCue.Board &&
+                        !game.SuppressDoorPrompt && !game.CanBoardSeparately,"unconfirmed "+detail);
+                    if(companionViews)CaptureCompanionFrame("doors",Page.Ride);
+                    Mark(role+".pair.opening",string.Format(Invariant,"{0} {1} {2} {3:R} {4:R} {5:R} {6} {7} {8} {9}",
+                        p.ticket,game.ConnectionTrack,game.Connection,start,p.arrival,age,p.sequence,Time.frameCount,
+                        companionViews?companionRepaint:-1,held));
+                    yield break;
+                }
+                if(held++==0)Debug.Log("Journey lab • awaiting live "+detail);
+                yield return null;
+            }
+        }
+
         // Invite in reverse after the prior link ended. The guest leads a
         // new trip. The host must positively choose a second, independent
         // ticket. Files only order actions, never tell a player where to go.
@@ -248,7 +306,13 @@ namespace Shiosai.NetworkLab
             {
                 Check(game.Silent && !NetworkVoice() && game.CompanionStatus==Paired &&
                     game.Online && game.TicketActive && game.CompanionId==id,"paired during "+step);
-                if(capture && companionViews)yield return CompanionView(step,game.Page);
+                if(step=="doors")
+                {
+                    // Publish the existing barrier in the exact frame we checked and captured.
+                    var check=Opening(id,passengers);
+                    while(check.MoveNext())yield return check.Current;
+                }
+                else if(capture && companionViews)yield return CompanionView(step,game.Page);
                 string key=".pair."+step;
                 Mark(role+key,$"ticket={game.CurrentTicket.Ticket.Ordinal} partner={game.CompanionTicket} page={game.Page}");
                 yield return Until(()=>Marked(other+key),"pair partner "+step,30);

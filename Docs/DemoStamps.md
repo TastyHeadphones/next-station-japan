@@ -62,7 +62,9 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 
 Check the 19 captures against the hashes in the destination’s `report.json`. Inspect each language’s opening view for empty boxes, an unchanged service count and the guest warning about shared local progress. In `Empty.png` only the keyboard outline should remain after clearing a check. Compare `Selected.png` (two checked), `Partial.png` (journal after copying two) and `Remaining.png` (the other four explicitly checked on a new visit).
 
-For 0.8.5, look for `Builds/TailorTest/Import/report.json` on the development Mac. Compare it with the 0.8.4 report in `Builds/GazeTest/Import/report.json`. Check that all five launches completed and all ten languages opened with empty selections. Use [the rollback check](InstallRehearsal.md) to test a 0.8.4 demo save in the 0.8.5 full game separately.
+The 0.8.6 Mac probe completed all five launches. All ten languages opened with empty selections. All 19 image hashes match `Builds/MitaTest/Import/report.json`. The probe used temporary saves with no Steam connection. The [rollback check](InstallRehearsal.md) describes the separate manual test using a 0.8.5 demo save in the 0.8.6 full game.
+
+Earlier Mac reports are in `Builds/TailorTest/Import/report.json` for 0.8.5 and `Builds/GazeTest/Import/report.json` for 0.8.4.
 
 The five launches in 0.8.3 passed. See `Builds/VistaTest/Import/report.json` on the development Mac. All ten language checks started with no stamps selected. Cancel, empty confirmation, keyboard toggling and a second review after copying two marks all passed.
 

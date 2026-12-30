@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Ōtemachi on foot · Next Station Japan</title>
+<style>
+:root{color-scheme:light;--paper:#faf5e7;--ink:#172f32;--ochre:#ffcf70;--verm:#a03124;--rule:#cec5b1;--gap:clamp(14px,2vw,32px)}
+*{box-sizing:border-box}
+body{margin:0;background:#e4ddcb;color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+main{max-width:1370px;margin:clamp(8px,1.5vw,24px) auto;background:var(--paper);border-top:5px solid var(--ink);box-shadow:0 6px 35px #3326091c}
+h1,h2,p,figure{margin:0}
+h1,h2{font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:500;letter-spacing:-.03em;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(30px,3.5vw,49px)}h2{font-size:clamp(32px,3.1vw,47px)}
+:lang(ja) h1,:lang(ja) h2{letter-spacing:.02em;line-height:1.3;font-weight:650}
+:lang(ja) h2{font-size:clamp(28px,2.45vw,36px)}
+header,.mast,.station,.tools,.metadata,footer,.routehead,.paging,.languages,.routekey{display:flex;align-items:center}
+header,footer,.metadata,.routehead,.paging{justify-content:space-between}
+header{gap:14px;padding:14px var(--gap)}
+.mast{gap:16px}
+.seal{width:68px;flex:none;color:var(--verm);transform:rotate(-6deg)}
+.kicker,.tools,.routehead,footer,.metadata,.open{font-size:13px;font-weight:650}
+.kicker{color:var(--verm);letter-spacing:.08em;margin-bottom:3px;text-transform:uppercase}
+.tools{gap:20px}
+.station{font-size:22px;letter-spacing:.12em;gap:12px;border-right:1px solid var(--rule);padding-right:18px}
+.station span{display:block;font-size:12px;letter-spacing:.055em}
+button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{padding:0;border:0;background:transparent}
+button:disabled{cursor:default}
+a:focus-visible,button:focus-visible{outline:3px solid #08739d;outline-offset:3px;box-shadow:0 0 0 3px white;position:relative;z-index:2}
+.languages{border:1px solid var(--ink);border-radius:4px}
+.languages button{padding:0 13px;min-height:40px}
+.languages button[aria-pressed=true]{background:var(--ink);color:#fff}
+.languages button:hover:not([aria-pressed=true]){background:#e5ddc7}
+.viewer{display:grid;grid-template-columns:minmax(0,2.46fr) minmax(310px,1fr);background:var(--ink);color:var(--paper);align-items:center}
+figure{width:100%;background:#0b1d20}
+#large,img{display:block;width:100%;aspect-ratio:16/9}
+img{height:auto;object-fit:contain}
+#large{cursor:zoom-in}
+#large:focus-visible{outline-offset:-5px;outline-color:var(--ochre)}
+#error{padding:20px}
+aside{padding:var(--gap);display:flex;flex-direction:column;align-self:stretch;gap:18px;justify-content:space-between;min-width:0}
+.linebar{display:flex;align-items:center;gap:12px}
+.mark{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;background:white;color:var(--ink);border:6px solid var(--line);font-size:19px;font-weight:800}
+#linename{font-weight:700;line-height:1.32;font-size:19px}
+#othername{display:block;font-size:14px;color:#d7e3df;letter-spacing:.05em}
+#level{margin-left:auto;border:1px solid #a4b8b2;border-radius:3px;padding:4px 10px;font-weight:700;font-size:17px}
+#count{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.1em;font-weight:750;color:var(--ochre);margin:0 0 8px}
+#cue{margin-top:14px;line-height:1.52;font-size:clamp(16px,1.3vw,19px)}
+:lang(ja) #cue{line-height:1.78}
+.metadata{gap:5px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed #aabeba96;font-variant-numeric:tabular-nums}
+.open{color:var(--ochre);text-underline-offset:4px}
+.paging{gap:10px;margin-top:16px}
+.paging button{min-height:48px;flex:1;display:flex;justify-content:center;gap:9px;align-items:center;font-weight:700;border-radius:3px;border:1px solid #b6c7c1}
+.paging b{font-size:21px;line-height:1}
+#next{background:var(--ochre);color:var(--ink);border-color:var(--ochre)}
+.paging button:hover:not(:disabled),#next:hover{background:white;color:var(--ink)}
+.paging button:disabled{opacity:.54}
+nav{padding:12px var(--gap) 8px}
+.routehead{gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#routetitle{font-size:16px}
+#hotkeys{font-weight:500;color:#505c56}
+.diagram{position:relative;padding-left:36px}
+.groups,.points{display:grid;grid-template-columns:repeat(16,minmax(0,1fr))}
+.routekey{gap:7px;justify-content:center;font-weight:700;font-size:14px;border-top:4px solid var(--line);padding:5px 0 1px;line-height:1.2}
+#groups .routekey+.routekey{border-left:2px solid var(--paper)}
+.grade{position:relative;height:112px}
+#rail{position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
+.floors{position:absolute;left:-36px;right:0;top:8px;font-size:13px;font-weight:650;color:#536058}
+.floors div{height:32px;display:flex;gap:12px;align-items:center}
+.floors div:after{content:"";flex:1;border-bottom:1px dashed var(--rule)}
+.points{height:100%;position:relative}
+.points button{height:100%;position:relative;display:flex;justify-content:center;align-items:flex-start;padding-top:calc(6px + var(--drop)*32px);border-radius:6px}
+.points button:hover{background:#ba87301a}
+.points button span{width:36px;height:36px;border-radius:50%;background:#fffdf6;border:3px solid var(--line);font:bold 15px/1 Arial,sans-serif;display:grid;place-items:center}
+.points button:hover span{background:var(--ochre)}
+.points button[aria-current=step] span{background:var(--ink);color:white;box-shadow:0 0 0 2px var(--paper),0 0 0 5px var(--ink)}
+footer{border-top:1px solid var(--rule);gap:10px;padding:12px var(--gap);color:#49564e;font-weight:500}
+footer strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+#missing{padding:24px}
+[hidden]{display:none!important}
+@media(max-width:1380px){main{margin:0}}
+@media(min-width:881px) and (max-height:830px){
+ main{max-width:clamp(1040px,calc(250vh - 690px),1370px);margin:0 auto}
+ header{padding-block:8px}.seal{width:55px}h1{font-size:36px}h2{font-size:32px}
+ aside{gap:12px;padding:16px}#cue{font-size:16px}
+ nav{padding-block:8px 3px}footer{padding-block:8px}
+}
+@media(max-width:1110px){
+ .viewer{grid-template-columns:minmax(0,2.2fr) minmax(294px,1fr)}
+ aside{gap:14px;padding:16px}.mark{width:40px;height:40px;border-width:5px}
+ #cue{margin-top:9px}.paging{margin-top:12px}.routekey{font-size:13px}
+}
+@media(max-width:880px){
+ .viewer{grid-template-columns:1fr}
+ .station{display:none}
+ aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(242px,35%);align-items:center;column-gap:26px}
+ .linebar{grid-column:2;grid-row:1}.description{grid-column:1;grid-row:1/3}
+ .actions{grid-column:2;grid-row:2}
+ #hotkeys{display:none}.seal{width:53px}.mast{gap:10px}
+ .diagram{padding:0}.floors,#rail{display:none}.grade{height:auto}
+ .points{row-gap:6px;grid-template-columns:repeat(8,minmax(0,1fr))}
+ .points button{height:48px;align-items:center;padding:0}
+ .points button:before{content:"";position:absolute;background:var(--line);height:4px;width:100%}
+ .points button span{position:relative}.groups{display:none}
+ .points .routekey{margin-top:4px;font-size:13px;padding-top:5px}
+ footer{align-items:flex-start}
+}
+@media(min-width:881px){.points .routekey{display:none}}
+@media(max-width:600px){
+ header{padding-block:10px;gap:8px}.seal{display:none}h1{font-size:clamp(23px,6.8vw,33px)}
+ .kicker{font-size:10px;letter-spacing:.04em}.languages button{padding:0 8px;min-height:40px}
+ .languages{font-size:12px;flex:none}
+ aside{display:flex;align-items:stretch;gap:12px;padding:15px var(--gap)}
+ .mark{width:35px;height:35px;font-size:15px}
+ #linename{font-size:16px}#othername{display:inline;margin-left:6px;font-size:12px}
+ #level{font-size:15px}#count{font-size:12px;margin-bottom:5px}
+ h2,:lang(ja) h2{font-size:28px}.description{min-height:145px}
+ #cue{font-size:16px}.metadata{padding-top:9px}
+ .routehead{gap:4px;margin-bottom:5px}#routetitle{font-size:14px}
+ .points button span{width:31px;height:31px;font-size:13px}
+ .points button[aria-current=step] span{box-shadow:0 0 0 1px var(--paper),0 0 0 3px var(--ink)}
+ .points .routekey{font-size:12px}
+ footer{font-size:12px;flex-wrap:wrap}
+}
+@media(max-width:370px){
+ :root{--gap:10px}#othername{font-size:11px}
+ .points .routekey{font-size:11px}.points button span{width:29px;height:29px}
+ .languages button{padding:0 6px}.kicker{font-size:9px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="mast">
+  <svg class="seal" aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="currentColor">
+   <circle cx="40" cy="40" r="37" stroke-width="2.5"/><circle cx="40" cy="40" r="33" stroke-width="1.5"/>
+   <path d="M22 51V29Q22 19 40 19T58 29V51L52 56H28Z M23 41H58 M32 56L23 67M48 56L57 67 M27 62H53" stroke-width="2.5"/>
+   <path d="M27 38V28H53V38ZM40 28V38M35 24H45" stroke-width="2.6"/>
+   <g fill="currentColor"><circle cx="30" cy="48" r="2.8"/><circle cx="50" cy="48" r="2.8"/></g>
+  </svg>
+  <div><p class="kicker">Next Station Japan</p><h1 id="title">Ōtemachi on foot</h1></div>
+ </div>
+ <div class="tools">
+  <div class="station" lang="ja">大手町<span>昭和55年<br>10月</span></div>
+  <div class="languages" role="group" aria-label="Language / 言語">
+   <button id="en" lang="en" aria-pressed="true">English</button><button id="ja" lang="ja" aria-pressed="false">日本語</button>
+  </div>
+ </div>
+</header>
+<p id="missing" role="alert">Keep the guide, walk.js and the numbered photographs together and enable JavaScript.<br><span lang="ja">案内ページと walk.js、番号付きの画像を同じフォルダーに入れ、JavaScript を有効にしてください。</span></p>
+<div id="book" hidden>
+ <section class="viewer" aria-labelledby="heading">
+  <figure><a id="large" target="_blank" rel="noopener"><img id="photo" width="1920" height="1080" alt=""></a><p id="error" hidden></p></figure>
+  <aside>
+   <div class="linebar"><span id="code" class="mark"></span><div><span id="linename"></span><span id="othername"></span></div><span id="level"></span></div>
+   <div class="description" aria-live="polite" aria-atomic="true"><span id="count"></span><h2 id="heading"></h2><p id="cue"></p></div>
+   <div class="actions">
+    <div class="metadata"><span id="metres"></span><a class="open" id="open" target="_blank" rel="noopener"></a></div>
+    <div class="paging">
+     <button id="prev"><b aria-hidden="true">←</b><span id="back"></span></button>
+     <button id="next"><span id="forward"></span><b aria-hidden="true">→</b></button>
+    </div>
+   </div>
+  </aside>
+ </section>
+ <nav aria-labelledby="routetitle">
+  <div class="routehead"><strong id="routetitle"></strong><span id="hotkeys"></span><span id="distance"></span></div>
+  <div class="diagram">
+   <div id="groups" class="groups" aria-hidden="true"></div>
+   <div class="grade">
+    <div class="floors" aria-hidden="true"><div>B1</div><div>B2</div><div>B3</div></div>
+    <svg id="rail" viewBox="0 0 1600 112" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="points" class="points"></div>
+   </div>
+  </div>
+ </nav>
+</div>
+<footer><p id="note">Route preview in the game’s October 1980 setting. For play only. Do not use for real journeys.</p><strong id="version"></strong></footer>
+</main>
+<script src="walk.js"></script>
+<script>
+'use strict';
+const routes=[
+ ['M','Marunouchi','丸ノ内線','#cb362d',2],
+ ['T','Tōzai','東西線','#158eaa',6],
+ ['C','Chiyoda','千代田線','#13815c',4],
+ ['I','Mita','三田線','#2463a6',4]
+];
+// A route colour identifies the platform we are walking towards.
+// The photographs stay in capture order, including both return walks.
+const stops=[
+ ['start','Start at track 1','With the red train on your right, walk south past the clock toward the Tokyo end of the platform.',
+   '1番線から出発','赤い電車を右に見ながら、時計の下を通って南の東京寄りへ歩きましょう。'],
+ ['redStairs','Up from the red line','Climb from B2 to the B1 ticket hall. At the top, look for the passage running west.',
+   '丸ノ内線から上へ','地下2階のホームから地下1階の改札階へ上がります。西へ延びる通路を探しましょう。'],
+ ['hall','West to the junction','Walk west along the hall. At the junction, look for the turn toward the Tōzai Line.',
+   '西の分かれ道へ','地下1階の通路を西へ進みます。分かれ道で東西線の案内を探しましょう。'],
+ ['bank','Turn south','Turn left into the passage on the former Fuji Bank side. Stay on B1.',
+   '南へ曲がる','左へ曲がり、富士銀行旧本店側の通路に入ります。地下1階をそのまま進みます。'],
+ ['passage','The long passage','Keep going south on B1. At the end of the passage, turn left toward the connecting stairs.',
+   '長い連絡通路','地下1階を南へ進みます。突き当たりで左へ曲がり、連絡階段に向かいましょう。'],
+ ['link','Down one level','Turn east and take the stairs down to B2. There is one more level to go before the trains.',
+   '東へ向いて下りる','東へ曲がって地下2階へ下ります。東西線のホームはさらにもう1階下です。'],
+ ['blueStairs','Follow the blue rings','Continue east across B2. Take the Tōzai stairs down to the island platform on B3.',
+   '青い丸印をたどる','地下2階を東へ進みます。東西線の階段を下りて、地下3階の島式ホームへ。'],
+ ['tozai','Tōzai · Track 3','Find track 3 on the deepest platform of this walk. Turn around and climb the same stairs back to B2.',
+   '東西線の3番線','この散歩でいちばん深いホームです。3番線を確かめたら、来た階段を地下2階へ戻ります。'],
+ ['return','Back across B2','Face west and cross the promenade. Take the connecting stairs back up to B1.',
+   '地下2階を戻る','西へ向かい、広い通路を渡ります。連絡階段を地下1階まで上がりましょう。'],
+ ['junction','West to Chiyoda','Continue west at the junction. Follow the green Chiyoda signs, then turn right toward the middle stairs.',
+   '西の千代田線へ','分かれ道をそのまま西へ。千代田線の緑の案内をたどり、右手の中央階段へ進みます。'],
+ ['greenStairs','The middle stairs','Face north. Go down to B2 and check the track numbers on the Chiyoda platform.',
+   '中央階段を下りる','北を向いて地下2階へ下ります。千代田線ホームの番線表示を見上げましょう。'],
+ ['chiyoda','Chiyoda · Track 5','Find track 5 on the island. Go back up the middle stairs and head south for the Mita Line.',
+   '千代田線の5番線','島式ホームで5番線を確認します。中央階段から地下1階に戻り、三田線を目指して南へ進みます。'],
+ ['south','South to Mita','Stay on B1 and follow the signs for the Mita Line. Look for the connecting passage on your right.',
+   '南の三田線へ','地下1階を南へ進みます。三田線の案内をたどり、右手の連絡通路を探しましょう。'],
+ ['gates','Turn west at the gates','Turn right into the Mita connection. Continue west toward the platform entrance.',
+   '改札前で西へ','三田線への連絡通路に右折します。ホームへの入口を目指して西へ進みましょう。'],
+ ['greyStairs','The final descent','Turn south and take the stairs down to B2. Look for the blue Mita Line signs.',
+   '最後の下り階段','南を向いて階段を地下2階まで下ります。三田線の青い案内が目印です。'],
+ ['mita','Mita · Track 2','The walk ends beside track 2. You have reached all four platforms at Ōtemachi on foot.',
+   '三田線の2番線','2番線のそばに到着です。これで大手町駅の4路線すべてのホームを歩いて巡りました。']
+];
+const el=id=>document.getElementById(id);
+const pair=n=>String(n).padStart(2,'0');
+const data=window.walk;
+const valid=data && Array.isArray(data.points) && data.points.length===stops.length &&
+ data.points.every((p,i)=>p && p.id===stops[i][0] && /^[a-z0-9_-]+\.jpe?g$/i.test(p.image) &&
+    [1,2,3].includes(p.level) && Number.isFinite(p.metres) && p.metres>=0 &&
+    (!i || p.metres>=data.points[i-1].metres));
+if(valid) setup(data.points);
+function setup(points){
+ let current=0, japanese=false;
+ const photo=el('photo'),buttons=[],headings=[],lineAt=[];
+ const text=(en,ja)=>japanese?ja:en;
+ const routeName=line=>line[japanese?2:1];
+ const set=(id,en,ja)=>{el(id).textContent=text(en,ja)};
+ const metres=n=>Math.round(n).toLocaleString(japanese?'ja-JP':'en-US')+' m';
+ const title=(i)=>stops[i][japanese?3:1];
+ const floor=i=>'B'+points[i].level;
+ const rail=el('rail');
+ routes.forEach(line=>{
+   for(let n=0;n<line[4];n++) lineAt.push(line);
+   for(const mobile of [false,true]){
+     const label=document.createElement('span');
+     label.className='routekey';
+     label.setAttribute('aria-hidden','true');
+     label.style.setProperty('--line',line[3]);
+     label.style.gridColumn='span '+line[4];
+     headings.push({line,label});
+     if(!mobile)el('groups').append(label);
+   }
+ });
+ const y=i=>24+(points[i].level-1)*32;
+ points.forEach((point,i)=>{
+   if(i>0){
+     const segment=document.createElementNS(rail.namespaceURI,'line');
+     const start=i*100-50;
+     for(const [key,value] of Object.entries({x1:start,x2:start+100,y1:y(i-1),y2:y(i),stroke:lineAt[i][3],'stroke-width':6}))
+       segment.setAttribute(key,value);
+     rail.append(segment);
+   }
+   if(i===0||i===8){
+     const n=i===0?1:5;
+     el('points').append(headings[n].label,headings[n+2].label);
+   }
+   const b=document.createElement('button');
+   const badge=document.createElement('span');
+   badge.textContent=pair(i+1);
+   b.append(badge);
+   b.style.setProperty('--line',lineAt[i][3]);
+   b.style.setProperty('--drop',point.level-1);
+   b.onclick=()=>{select(i);if(el('photo').getBoundingClientRect().bottom<130)el('large').scrollIntoView({block:'start'})};
+   el('points').append(b);
+   buttons.push(b);
+ });
+ function translate(){
+   document.documentElement.lang=japanese?'ja':'en';
+   for(const lang of ['en','ja']) el(lang).setAttribute('aria-pressed',String(lang===document.documentElement.lang));
+   set('title','Ōtemachi on foot','大手町駅を歩く');
+   document.title=el('title').textContent+' · Next Station Japan';
+   set('routetitle','Four platforms on foot','4路線のホームを巡る');
+   set('hotkeys','Choose a number or use the ← → keys','番号を選ぶか ← → キーで移動');
+   set('distance',metres(points.at(-1).metres)+' in game','ゲーム内の全長 '+metres(points.at(-1).metres));
+   set('back','Previous','前へ');
+   set('open','Full image ↗','画像を開く ↗');
+   set('error','Keep the numbered images beside this page.','番号付きの画像をこのページと同じフォルダーに入れてください。');
+   set('note','October 1980 in Next Station Japan. This guide shows a walk in the game. Do not use it for real travel.',
+       '『Next Station Japan』で描く昭和55年10月の大手町駅です。ゲーム内の散歩案内です。実際の乗り換えには使えません。');
+   el('version').textContent='v'+data.version;
+   headings.forEach(({line,label})=>{label.textContent=routeName(line)});
+   buttons.forEach((button,i)=>{
+     button.title=pair(i+1)+' · '+floor(i)+' · '+title(i);
+     button.setAttribute('aria-label',button.title);
+   });
+ }
+ function select(index,update=true){
+   if(index<0 || index>=points.length)return;
+   current=index;
+   const line=lineAt[index],p=points[index],number=pair(index+1);
+   buttons.forEach((button,i)=>{
+     if(i===index)button.setAttribute('aria-current','step');
+     else button.removeAttribute('aria-current');
+   });
+   el('code').textContent=line[0];
+   el('code').style.setProperty('--line',line[3]);
+   el('linename').textContent=routeName(line);
+   el('othername').textContent=line[japanese?1:2];
+   el('othername').lang=japanese?'en':'ja';
+   el('level').textContent=floor(index);
+   set('count','View '+number+' / '+points.length,'風景 '+number+' / '+points.length);
+   el('heading').textContent=title(index);
+   el('cue').textContent=stops[index][japanese?4:2];
+   set('metres',metres(p.metres)+' walked','出発から '+metres(p.metres));
+   el('prev').disabled=index===0;
+   const last=index===points.length-1;
+   set('forward',last?'Start over':'Next',last?'最初へ':'次へ');
+   el('next').querySelector('b').textContent=last?'↺':'→';
+   const description=number+' · '+routeName(line)+' · '+floor(index)+' · '+title(index);
+   photo.alt=description;
+   el('large').setAttribute('aria-label',description+' · '+text('Open full image in a new tab','別のタブで画像を開く'));
+   for(const id of ['large','open'])el(id).href=p.image;
+   if(photo.getAttribute('src')!==p.image){
+      el('error').hidden=true;
+      el('large').hidden=false;
+      photo.src=p.image;
+   }
+   if(update)history.replaceState(null,'','#'+document.documentElement.lang+'-'+number);
+ }
+ function readLink(){
+   const match=/^#(en|ja)(?:-(0?[1-9]|1[0-6]))?$/.exec(location.hash);
+   japanese=match?.[1]==='ja';
+   translate();
+   select(Number(match?.[2]||1)-1,false);
+ }
+ photo.onerror=()=>{el('error').hidden=false;el('large').hidden=true};
+ el('prev').onclick=()=>select(current-1);
+ el('next').onclick=()=>select((current+1)%points.length);
+ for(const lang of ['en','ja'])el(lang).onclick=()=>{japanese=lang==='ja';translate();select(current)};
+ document.addEventListener('keydown',event=>{
+   if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+   const index={ArrowRight:current+1,ArrowLeft:current-1,Home:0,End:points.length-1}[event.key];
+   if(!Number.isInteger(index))return;
+   event.preventDefault();
+   const onStrip=buttons.includes(document.activeElement);
+   select(index);
+   if(onStrip)buttons[current].focus({preventScroll:true});
+ });
+ window.addEventListener('hashchange',readLink);
+ readLink();
+ el('missing').hidden=true;
+ el('book').hidden=false;
+}
+</script>
+</body>
+</html>

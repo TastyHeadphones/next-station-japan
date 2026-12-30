@@ -222,13 +222,13 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
-                    float comb=a+.005*sin(19*a+t*8)+.003*sin(7*a-t*11);
-                    float fibres=.15*Thread(112*comb)+.12*Thread(227*comb+3*t)+.1*Thread(391*comb-6*t);
-                    float clumps=.10*Thread(49*comb-t*2)+.07*Thread(73*comb+3*t);
+                    float comb=a+.008*sin(19*a+t*8)+.005*sin(7*a-t*11);
+                    float fibres=.19*Thread(112*comb)+.155*Thread(227*comb+3*t)+.12*Thread(391*comb-6*t);
+                    float clumps=.14*Thread(49*comb-t*2)+.095*Thread(73*comb+3*t);
                     float root=1-smoothstep(.01,.19,t);
                     c*=1+(fibres+clumps-.26*root)*textureFade;
                 }
-                float catchlight=0;
+                float catchlight=0,faceGloss=.01;
                 if(face)
                 {
                     float3 p=i.local;
@@ -250,13 +250,21 @@ Shader "Showa/Passenger"
                         float2 d=(eye-shift-float2(-.0016,.0014))*float2(590,1030);
                         catchlight=exp2(-dot(d,d))*mask;
                     }
-                    float3 map=SAMPLE_TEXTURE2D(_Faces,sampler_Faces,uv).rgb;
-                    c=lerp(c,map*float3(1.086,1.033,.984),opacity);
+                    // Keep the small pigment variations of the original
+                    // atlas up close. Return to normal mips with distance.
+                    float bias=close?-.46*textureFade:0;
+                    float3 map=SAMPLE_TEXTURE2D_BIAS(_Faces,sampler_Faces,uv,bias).rgb;
+                    c=lerp(c,map*float3(1.072,1.042,1.004),opacity);
+                    // The nose and the lip catch narrow highlights. Let
+                    // the cheeks stay matte, including at grazing angles.
+                    float nose=(1-smoothstep(.005,.019,abs(p.x)))*(1-smoothstep(.014,.035,abs(p.y)));
+                    float2 lip=float2(p.x,p.y+.053)*float2(54,320);
+                    faceGloss+=opacity*(.013*nose+.018*exp2(-dot(lip,lip)));
                     // Soft contact beneath the fringe, cheek and eye socket.
                     float fringe=smoothstep(.033,.068,p.y+.26*abs(p.x));
                     float temple=smoothstep(.045,.084,abs(p.x))*smoothstep(-.054,.028,p.y);
                     float2 socket=eye*float2(41,74);
-                    float shade=.35*fringe+.22*temple+.17*exp2(-dot(socket,socket));
+                    float shade=.35*fringe+.22*temple+.19*exp2(-dot(socket,socket));
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
                     c*=1-.36*jaw;
                 }
@@ -269,7 +277,7 @@ Shader "Showa/Passenger"
                     float warmth=sin(p.x*297+sin(523*p.y))*sin(316*p.y-397*p.x);
                     float footprint=max(fwidth(p.x),fwidth(p.y));
                     // Keep pore and pigment variation out of distant faces.
-                    c*=1+textureFade*(warmth*float3(.008,.014,.018)*(1-smoothstep(.001,.0045,footprint))
+                    c*=1+textureFade*(warmth*float3(.011,.019,.024)*(1-smoothstep(.001,.0045,footprint))
                         -.045*pores*(1-smoothstep(.0004,.0011,footprint)));
                 }
                 float3 key=normalize(float3(.61,.83,.66));
@@ -355,7 +363,7 @@ Shader "Showa/Passenger"
                 float rim=pow(1-saturate(dot(v,n)),3.0);
                 float3 h=normalize(v+key);
                 bool shoe=_Ankle.w!=0 && finish==0;
-                float spec=pow(saturate(dot(n,h)),finish==3?58:eyes?74:shoe?37:skin?22:14);
+                float spec=pow(saturate(dot(n,h)),finish==3?58:eyes?74:shoe?37:face?34:skin?22:14);
                 float3 light;
                 float occlusion=1;
                 if(_Studio>.5)light=softbox*.88;
@@ -375,8 +383,8 @@ Shader "Showa/Passenger"
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;
                 if(shoe)col*=.72+.28*smoothstep(.045,.13,i.local.z);
-                float gleam=finish==3?.39:eyes?.069:fabric?.008:skin?.024:hair?.005:silk?.038:shirt?.009:.018+.113*polish;
-                col+=(spec*gleam+rim*(fabric?.017:hair?.013:skin?.035:.039)+.38*catchlight)*light;
+                float gleam=finish==3?.39:eyes?.069:fabric?.008:face?faceGloss:skin?.024:hair?.004:silk?.038:shirt?.009:.018+.113*polish;
+                col+=(spec*gleam+rim*(fabric?.017:hair?.009:face?.016:skin?.035:.039)+.38*catchlight)*light;
                 // The projecting chin cuts the strip light off at the
                 // collar. Carry the penumbra down the shirt and lapels.
                 if(i.local.y>.33 && i.local.y<.61 && _Studio<.5)
@@ -397,16 +405,19 @@ Shader "Showa/Passenger"
                         float3 strand=SafeNormalize(along-n*dot(along,n));
                         float longitudinal=dot(strand,h);
                         float alignment=saturate(1-longitudinal*longitudinal);
-                        float band=pow(alignment,26)*smoothstep(.02,.57,dot(n,h));
-                        float wave=.62+.24*Thread(39*a-3*i.comb.y)+.14*Thread(112*a);
+                        float band=pow(alignment,33)*smoothstep(.02,.57,dot(n,h));
+                        float wave=.54+.25*Thread(39*a-3*i.comb.y)+.19*Thread(112*a);
                         float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
                         sheen=lerp(sheen,band*wave,valid*textureFade);
                     }
-                    col+=light*(.024+.21*c)*sheen;
+                    col+=light*(.014+.24*c)*sheen;
                 }
                 if(skin)
                 {
-                    col+=float3(.042,.009,.005)*saturate(1-abs(k)*1.6);
+                    // Warmth at the light boundary follows the underlying
+                    // pigment. Preserve the shadows in nostrils and folds.
+                    float3 scatter=face?c*light*float3(.073,.038,.026):float3(.042,.009,.005);
+                    col+=scatter*saturate(1-abs(k)*1.6);
                     // The jaw casts a soft shadow across the neck.
                     col*=1-.37*smoothstep(.46,.55,i.local.y);
                 }

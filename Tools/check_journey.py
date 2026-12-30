@@ -506,6 +506,27 @@ def verify_bench(steps, portraits=False):
         raise RuntimeError("Passengers disagree on the service or adjacent bench positions")
 
 
+def verify_opening(steps, views=False):
+    """Both ticket holders observed the same local before either boarded."""
+    arrivals = []
+    for role in ("host", "guest"):
+        key = role + ".pair.opening"
+        sample = steps.get(key, {}).get("value")
+        try:
+            ticket, track, cue, run, peer, age, sequence, frame, repaint, held = sample.split()
+            run, peer, age = map(float, (run, peer, age))
+            sequence, frame, repaint, held = map(int, (sequence, frame, repaint, held))
+        except (AttributeError, ValueError) as error:
+            raise RuntimeError(f"Missing or malformed {key}: {sample!r}") from error
+        if ((ticket, track, cue) != ("11", "4", "Board") or not 0 <= age < 1.5 or
+                not math.isfinite(run) or not math.isfinite(peer) or not 0 <= sequence <= 0xffffffff or
+                frame <= 0 or repaint != (frame if views else -1) or held < 0):
+            raise RuntimeError(f"Unconfirmed boarding frame at {key}: {sample!r}")
+        arrivals.extend((run, peer))
+    if max(arrivals) - min(arrivals) >= .05:
+        raise RuntimeError(f"Companions disagree on the opening service: {arrivals}")
+
+
 def verify_companion(steps, complete=False, missed=False):
     if missed:
         complete = True
@@ -552,8 +573,10 @@ def verify_companion(steps, complete=False, missed=False):
             own, peer = (first, second) if not i else (second, first)
             page = "Together" if phase == "offer" or panel and not i else "Ride"
             key = f"{role}.pair.{phase}"
-            if steps.get(key, {}).get("value") != f"ticket={own} partner={peer} page={page}":
-                raise RuntimeError(f"Unexpected companion ticket result at {key}")
+            observed = steps.get(key, {}).get("value")
+            expected = f"ticket={own} partner={peer} page={page}"
+            if observed != expected:
+                raise RuntimeError(f"Unexpected companion ticket result at {key}: {observed!r}, expected {expected}")
 
         if complete:
             for phase, value in zip(FINISH_VIEWS, (
@@ -967,6 +990,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     verify_platform(steps, views)
                 if done and case == "companion":
                     verify_companion(steps, complete, missed)
+                    verify_opening(steps, views)
                     if bench:
                         verify_bench(steps, portraits=views)
                     if relay is not None:

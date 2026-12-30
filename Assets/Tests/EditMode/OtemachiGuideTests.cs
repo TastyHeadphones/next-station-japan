@@ -9,7 +9,7 @@ namespace Shiosai.Tests
 
         [TestCase("M",58f,36f,-36f)]
         [TestCase("C",105f,77f,-77f)]
-        [TestCase("I",85f,57f,-57f)]
+        [TestCase("I",82.5f,57f,-57f)]
         [TestCase("T",105f,76f,-36f)]
         public void TrackBoardsRepeatAlongBothEdgesWithoutIntersectingStairSigns(string code,float half,
             float north,float south)

@@ -1,6 +1,6 @@
 # From the Tōzai gates to a departing train
 
-**Follow a passenger for 79 seconds at Ōtemachi.** The 0.8.5 recording on the development Mac is `Builds/TailorTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
+**Follow a passenger for 79 seconds at Ōtemachi.** The 0.8.6 recording on the development Mac is `Builds/MitaTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
 
 ![Tōzai train drawing up to the player on track 4](TozaiWalk.png)
 
@@ -29,11 +29,17 @@ At 32 seconds the script calls the [same action as the E key](../Assets/Scripts/
 
 ![Passing the newspaper reader inside the Nakano-bound train at 45 seconds](TozaiReader.png)
 
-The [trace check](../Tools/check_uncut.py) found a single boarding action at frame 960. The 0.8.5 passenger walked 49.89 m before boarding and 9.70 m along the aisle, for 59.59 m in total. The doors closed fully at frame 2,035. The train moved off at frame 2,072 and travelled 19.79 m before the cut, reaching 5.68 m/s. The 0.8.5 export contains 2,370 frames at 30 fps and no audio stream. Both the movie and the trace match the SHA-256 values in `Builds/TailorTest/Uncut/report.json`.
+The [trace check](../Tools/check_uncut.py) found a single boarding action at frame 960. The 0.8.6 passenger walked 49.89 m before boarding and 9.70 m along the aisle, for 59.59 m in total. The doors closed fully at frame 2,035. The train moved off at frame 2,072 and travelled 19.79 m before the cut, reaching 5.68 m/s. The 0.8.6 export contains 2,370 frames at 30 fps and no audio stream. Both the movie and the trace match the SHA-256 values in `Builds/MitaTest/Uncut/report.json`.
 
-**Compare the readers at 40 and 45 seconds.** The earlier 0.8.4 take in `Builds/GazeTest/Uncut` uses the same route. The two `walk.csv` files have identical hashes. The image sequences differ. Compare how the sleeves meet the wrists and how the paper sits in each passenger’s hands. The trace checks where the props appear in the frame. It cannot tell whether those poses look natural.
+**Compare the readers at 40 and 45 seconds.** The 0.8.5 take in `Builds/TailorTest/Uncut` and the 0.8.4 take in `Builds/GazeTest/Uncut` use the same route. All three `walk.csv` files have identical hashes. The image sequences differ. Compare how the sleeves meet the wrists and how the paper sits in each passenger’s hands. The trace checks where the props appear in the frame. It cannot tell whether those poses look natural.
 
 The 0.8.3 take in `Builds/VistaTest/Uncut` ended at the prompt. Over 960 frames the eye travelled 49.89 m and descended 5.28 m. Its largest movement in one frame was 6.8 cm. The [station reconstruction](Otemachi.md) includes estimates where historical records are incomplete. Fixed recording intervals show the intended pace. They cannot establish hardware performance or whether players can find this route without help.
+
+## Follow the other platforms
+
+Open [Ōtemachi on foot](StationWalk/index.html) from a local checkout. Choose **English** or **日本語**, then select a number or press **←** and **→**. View **08** shows Tōzai track **3**. The film above boards from track **4** on the other side of the island. In the guide, turn back upstairs, continue west to Chiyoda and finish at Mita.
+
+The 16 images follow one 768.59 m walk through the game, including the return passages. The guide rounds distances to the nearest metre. It is for play only. Keep `walk.js` and the numbered JPEGs beside `index.html` when copying the guide. The corresponding Mac capture, route trace and report are under `Builds/MitaTest/Walk/`.
 
 ## Verify or repeat
 
@@ -44,7 +50,7 @@ python3 -B Tools/check_uncut_test.py
 python3 -B Tools/check_uncut.py --ffmpeg /path/to/ffmpeg --captures Builds/TozaiTrial
 ```
 
-Keep `Uncut.mp4`, the per-frame trace `walk.csv` and the hashes and measurements in `report.json` together. The five [trace tests](../Tools/check_uncut_test.py) passed in `Builds/TailorTest/Verification/UncutTests.log`. They include missing samples, extra camera jumps and premature departures.
+Keep `Uncut.mp4`, the per-frame trace `walk.csv` and the hashes and measurements in `report.json` together. The five [trace tests](../Tools/check_uncut_test.py) passed for 0.8.6. They include missing samples, extra camera jumps and premature departures. See `Builds/MitaTest/Verification/UncutTests.log` for this run and `Builds/TailorTest/Verification/UncutTests.log` for 0.8.5.
 
 **Reading the trace.** The report counts from frame zero. The CSV’s `frame` column uses the player’s frame counter. Subtract the first row’s value before looking up a frame in the report. In the trace, `board` means the boarding prompt is available and `used` marks the frame that applies the action. Once aboard, use `travel` and `speed` for the train's motion in metres and metres per second. The carriage stays fixed in the passenger's coordinate system.
 

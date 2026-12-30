@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.5 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.6 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.8.5 packages in `Builds/TailorDemo/Packages/` and `Builds/TailorTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.8.6 packages in `Builds/MitaDemo/Packages/` and `Builds/MitaTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -19,6 +19,25 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.6
+
+**Keep the free demo and test a $9.99 single purchase.** agy and Claude both deferred permanent additions until sales and repeat play justify them. Both advised against the monthly and annual archive. The demo already includes the four-line walk. Show what a player can do at a second interchange before asking how much they would pay.
+
+Each reviewer independently examined the same 38 numbered stills, including eight frames from the silent [Tōzai ride](TozaiWalk.md). Both confirmed all were readable. The comparison key was withheld. The brief, images and replies are in `Builds/MitaTest/Reviews/` on the development Mac. Neither reviewer played the game. These judgments cannot establish demand, performance, the feel of walking or the quality of online play.
+
+| Scene | 0.8.5 → 0.8.6 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi commuter | 12 → 11 | Tie | Tie |
+| Chiyoda commuter | 13 → 14 | Tie | Tie |
+| Mita commuter | 15 → 16 | Tie | 16, more natural closed smile |
+| Tōzai commuter | 18 → 17 | Tie | Tie |
+| Tōzai windows | 27 → 22 | No visible difference in glass | No visible difference in glass |
+| Marunouchi windows | 28 → 21 | Softer floor reflections in 21 | Less sign detail in the floor in 21 |
+
+**What to film.** agy chose 36, the departure toward Takebashi. Claude chose 33, the first view of the straps and a standing commuter. They disagreed on the camera perspective during the walk. Show the whole boarding action at normal speed. Both saw stiff, similar-looking passengers and little reflection in the glass. The [measured changes](Passengers.md#passing-commuters-in-086) were hard to see in most portrait pairs. Inspect faces, shoulders and hands in motion before using close-ups.
+
+**What to test with players.** Both identified the correct keys for tickets 09 and 12, read both connections correctly and preferred showing Shinjuku’s walk to B5. Both recognized zero and two selected stamps, raised concerns about shared logins and wanted clearer gamepad guidance. Ask new players to find the Shinjuku ticket unaided and select only their own stamps on a test account. Record controller and keyboard results separately. Claude suggested pausing price work if fewer than nine of the first twelve can explain the offer or copy the right marks. agy proposed a larger 50-person play study with a 20% task failure limit. Treat these as proposals. Keep the [planned price comparison](Wayfinding.md#solo-price-study) separate from usability tests and actual purchases.
 
 ### Independent reviews of 0.8.5
 

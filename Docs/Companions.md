@@ -4,9 +4,9 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.5
+## A first trip for two in 0.8.6
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.5 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/TailorTest` and `Builds/TailorDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.6 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/MitaTest` and `Builds/MitaDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -198,11 +198,21 @@ The second pairing reverses the roles. The guest opens 13 and changes to 11 whil
 
 Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
 
+### Ticket 11 boarding checks in 0.8.6
+
+One 0.8.5 Mac bench rehearsal reported `partner=0` for the host at the open doors. Both passengers later confirmed ticket 11 aboard. The old probe read the ticket after the screenshot and recorded no pose age. A delayed update could explain the result, but that run cannot establish the cause.
+
+At Suidōbashi the [lab](../Assets/Tests/NetworkLab/CompanionLab.cs) now checks both riders at their first open door on the same scheduled local. Each must see the other on ticket 11, the boarding cue and **track 4 for the onward rapid at Ochanomizu**. At 1.5 seconds without an update the probe requires the stale directions and companion ticket to disappear, the hold cue to appear and independent boarding to remain available. It waits only for a fresh position or the current service stamp, for at most 12 seconds and never into the final five seconds. A wrong ticket or a missing boarding cue with fresh matching positions fails the check.
+
+Use the two commands above. In each report, `host.pair.opening` and `guest.pair.opening` record the peer ticket, onward track, cue, local and peer service times, pose age in seconds, packet sequence, frame, repaint frame and count of deferred observations. A native screenshot and its `.pair.doors` result must come from that same repaint. Headless runs use `-1` for the repaint. The deliberate signal interruption still starts only after both door checks. Run `python3 -B Tools/companion_relay_test.py OpeningTests` to exercise the report checks with synthetic data.
+
+For the separate ticket 02 rehearsal, check the [transfer cue at Ōtemachi](SteamPlaytest.md#check-the-transfer-cue-in-086). Both passengers must receive Chiyoda track 5 for Hibiya after getting off the Marunouchi train.
+
 ### Postcards in 0.7.4
 
-For 0.8.5, compare the views and prints in `Builds/TailorTest/Bench` with `Builds/TailorTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
+For 0.8.6, compare the views and prints in `Builds/MitaTest/Bench` with `Builds/MitaTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
 
-For the previous 0.8.4 comparison, use `Builds/GazeTest/Bench` and the two bench reports in `Builds/GazeTest/Verification/`.
+The previous 0.8.5 images and reports are in `Builds/TailorTest/Bench` and `Builds/TailorTest/Verification/`. For the 0.8.4 comparison, use `Builds/GazeTest/Bench` and the two bench reports in `Builds/GazeTest/Verification/`.
 
 The 41 views and prints in `Builds/VistaTest/Bench` match the hashes in `Builds/VistaTest/Verification/Bench.json` for 0.8.3. The separate impaired run dropped 130 packets from guest to host and 132 on the return path.
 

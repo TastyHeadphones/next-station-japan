@@ -27,7 +27,7 @@ namespace Shiosai
                     case ("大手町","M"): return new(6.3f,36,36,1.49f,0,1,2);
                     case ("大手町","T"): return new(10.4f,36,76,0,0,3,4);
                     case ("大手町","C"): return new(9.34f,77,77,0,0,5,6);
-                    case ("大手町","I"): return new(9.5f,57,57,0,0,2,1);
+                    case ("大手町","I"): return new(OtemachiPlan.MitaWidth,57,57,0,0,2,1);
                 }
             }
             if(stop.Name=="東京" && line.Code=="JO")return new(10.8f,62,19,1.65f,0,1,4);

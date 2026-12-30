@@ -69,9 +69,9 @@ def build(work, unity):
 
 def check(app, log, options, expected):
     # Launch hidden, without foreground activation. Batch mode disables display changes.
-    # The ticket preview now encodes 61 full-HD images and exercises all
+    # The ticket preview now encodes 71 full-HD images and exercises all
     # ten locales. Give it the same allowance as the platform capture.
-    capture = any(flag in options for flag in ('-nsj-frame-test', '-nsj-platforms', '-nsj-journey11'))
+    capture = any(flag in options for flag in ('-nsj-frame-test', '-nsj-platforms', '-nsj-journey11', '-nsj-station-walk'))
     subprocess.run(['/usr/bin/open', '-g', '-j', '-n', '-W', app, '--args',
                     '-noaudio', '-nsj-offline', '-nsj-window-test', '-logFile', log, *options],
                    timeout=180 if capture else 65, check=True)

@@ -163,8 +163,13 @@ namespace Shiosai
                         +wing*9+cheek*(style==3?3:5)+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
-                    float lips=Falloff(x/26);
-                    z+=lips*(3.4f*Falloff((y+52)/5)+2.7f*Falloff((y+46)/4));
+                    // Shallow lower roll, paired peaks of the upper lip and
+                    // recessed corners. The texture follows the slight tilt.
+                    float lips=Falloff(x/(style is 1 or 3?29:26));
+                    float corner=Falloff((x-22)/11)*Falloff((y+49)/10);
+                    float peak=Falloff((x-6)/8);
+                    z+=lips*((style is 1 or 4?1.85f:1.46f)*Falloff((y+53)/6)
+                        +(1.64f+.62f*peak)*Falloff((y+45)/5)-.6f*Falloff((y+49)/3))-corner*1.25f;
                     z+=Falloff((x-eyeX)/17)*Falloff((y-18)/8)*3.6f;
                     int c=Mix(skin,0x713b2e,.26f*u*u+.4f*socket+.24f*temple+.21f*hollow
                         +.33f*Falloff((y+26)/7)*Falloff(x/23)+fold*(style==3?.29f:.14f)
@@ -175,7 +180,9 @@ namespace Shiosai
                     c=Mix(c,0xffd9af,.15f*Falloff(x/9)*Falloff((y+5)/27));
                     c=Mix(c,0x603328,Mathf.Clamp01((-y-73)/37)*(.42f+.26f*u));
                     if(style is 0 or 2 or 5)c=Mix(c,0x544a47,.21f*Falloff((y+69)/39));
-                    FacePoint(i<0?-x:x,y,z,c);
+                    float tilt=style switch {1=>.82f,3=>-.71f,4=>1.04f,_=>.55f};
+                    float lift=corner*((local?-1:1)*Mathf.Sign(i)*tilt+(style==3?-.7f:.34f));
+                    FacePoint(i<0?-x:x,y,z,c,lift);
                 }
                 for(int i=1;i<rear;i++)
                 {
@@ -209,7 +216,7 @@ namespace Shiosai
             (142,381,138,262,306,264,412), (147,384,134,267,303,269,410)
         };
 
-        int FacePoint(float x,float y,float z,int colour)
+        int FacePoint(float x,float y,float z,int colour,float lift=0)
         {
             var pin=(local?Other:Map)[style];
             float nose=Mathf.InverseLerp(18,-21,y);
@@ -219,10 +226,16 @@ namespace Shiosai
             // The jaw is narrower than the brow. Ease the projected
             // width at its edge before reaching the silhouette in the tile.
             float u=centre-x*span*(1-.16f*lip*Mathf.SmoothStep(0,1,(Mathf.Abs(x)-21)/32));
+            // Keep the lower lip at the same scale as the upper lip. Only
+            // stretch the remaining skin below the crease over the chin.
+            // Both levels of detail keep the -49 and -62 mm landmark rings.
+            float creaseY=pin.lipY+13*(local?3.94f:3.56f);
             float v=y>18?pin.eye-(y-18)*3.16f:
                 y>=-21?Mathf.Lerp(pin.eye,pin.noseY,nose):
-                y>=-49?Mathf.Lerp(pin.noseY,pin.lipY,lip):pin.lipY+(-y-49)*(505-pin.lipY)/57;
-            int i=Point(x,y,z,colour,FaceSkin);
+                y>=-49?Mathf.Lerp(pin.noseY,pin.lipY,lip):
+                y>=-62?Mathf.Lerp(pin.lipY,creaseY,(-y-49)/13):
+                Mathf.Lerp(creaseY,500,(-y-62)/44);
+            int i=Point(x,y+lift,z,colour,FaceSkin);
             g.PassengerUV(i,new((512*(style%3)+Mathf.Clamp(u,18,494))/1536,
                 1-(512*(style/3)+Mathf.Clamp(v,12,500))/1024));
             return i;
@@ -299,9 +312,14 @@ namespace Shiosai
                         _=>68+17*s+7*part-9*Falloff((s+.31f)/.41f)
                     };
                     float wave=Mathf.Sin(7*a+phase)+.51f*Mathf.Sin(13*a-1.3f*phase);
+                    // A shallow break in the outline at the part, away
+                    // from the heavier sweep on the other side of the brow.
+                    float wavelet=Mathf.Sin(5*a+phase+1.1f*Mathf.Sin(3*a-phase));
+                    brow+=front*((cropped?2:4.5f)*wavelet+5.5f*crease-3*wave);
+                    if(cropped)brow=Mathf.Min(98,brow);
                     float nape=shape.nape+10*s*s+wave*(longCut?5:2);
-                    float side=longCut?shape.nape+8+wave*6:29;
-                    float burn=longCut?side+29:cropped?13:-5;
+                    float side=longCut?shape.nape+12+wave*6:31+wave*3;
+                    float burn=longCut?side+29:cropped?20:4+4*wavelet;
                     // One side of the short wave is tucked behind the ear.
                     if(cut==7 && s>0){side=26;burn=-14;}
                     float root=c<0?Mathf.Lerp(side,nape,Mathf.SmoothStep(0,1,-c*1.45f)):
@@ -315,12 +333,17 @@ namespace Shiosai
                     // The two banks have unequal volume and a narrow valley.
                     float bank=Falloff((d+Mathf.Sign(shape.part)*.51f)/.65f)*front;
                     float q=a+shape.comb*t-(cropped?.12f:.37f)*d*lift;
+                    q+=.035f*wavelet*(1-t)*(longCut?1:.58f);
                     q+=shape.curl*.016f*Mathf.Sin(8*t+3*a+phase)*(1-t);
                     float ridge=Mathf.Cos(11*a+phase+1.2f*Mathf.Sin(5*t+a));
                     float body=shape.body+shape.curl*(.59f*wave+.53f*ridge);
+                    body+=(1-t)*((cropped?1.1f:2.3f)*wavelet-3.4f*crease);
                     if(!far)body+=.88f*Mathf.Sin(23*a+phase+2*t)+.51f*Mathf.Cos(37*a-4*t);
                     body+=(row==0?-12:row==1?-3:row==2?1:3)+lift*(5*bank-4*crease);
-                    if(longCut && y<0)body-=12*Mathf.Pow(y/100,2);
+                    if(longCut && y<0)body-=16*Mathf.Pow(y/100,2);
+                    // Draw the roots in to meet the forehead instead of
+                    // leaving a rigid ledge at the edge of the fringe.
+                    body-=(longCut?7:4)*front*front*Falloff(t/.29f);
                     float x=Mathf.Sin(q)*radius*(82+body)*width;
                     float z=Mathf.Cos(q)*radius*(109+body);
                     if(z>0)z*=1+.23f*Mathf.Pow(Mathf.Sin(q),2);
@@ -328,8 +351,9 @@ namespace Shiosai
                     float roll=shape.lift*Falloff((t-.39f)/.41f)*bank;
                     y+=roll-4.5f*crease*lift;
                     z+=roll*.56f;
-                    int tint=Mix(hair,0x120f11,row==0?.61f:.17f*(1-t)+.47f*crease*(1-t));
-                    float glint=(.55f+.18f*wave+.17f*ridge)*lift*(1-crease);
+                    float shade=(.19f+.095f*wave+.07f*ridge+.45f*crease)*(1-t);
+                    int tint=Mix(hair,0x120f11,row==0?.57f:shade);
+                    float glint=(.48f+.23f*wave+.21f*ridge)*lift*(1-crease);
                     tint=Mix(tint,style==3?0xe4e0d4:0xaf927d,(style==3?.31f:.13f)*glint);
                     int id=Point(x-14*shape.comb*t,y+(row==0?6:0),z-8,tint,Strand);
                     g.PassengerUV(id,new(Mathf.Repeat(a+Mathf.PI,Tau),t));
@@ -355,10 +379,10 @@ namespace Shiosai
                 bool fine=Mathf.Sin(seed*1.27f)>.41f;
                 // Most locks tuck under the cut. Only the fine hairs carry
                 // past it, with uneven spacing so the edge is never a comb.
-                float length=(fine?7:2.7f)*(.52f+.24f*group+.33f*Mathf.Cos(seed));
+                float length=(fine?10:3.7f)*(.56f+.23f*group+.31f*Mathf.Cos(seed));
                 if(cropped)length*=.6f;
                 float breadth=(fine?1.12f:4.1f)+.5f*Mathf.Cos(seed*2.3f);
-                float depth=(fine?1.1f:1.8f)+.54f*Mathf.Sin(seed*1.7f);
+                float depth=(fine?1.56f:2.28f)+.65f*Mathf.Sin(seed*1.7f);
                 float strand=Mathf.Repeat(a+Mathf.PI,Tau);
                 Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+i),
                     g.PassengerLocal(start+r*count+j),offset);
@@ -374,8 +398,8 @@ namespace Shiosai
                     var tangent=new Vector3(centre.z+8,0,-centre.x).normalized;
                     var normal=Vector3.Cross(tangent,along).normalized;
                     float end=n==0?1:n==1?.12f:0;
-                    float drift=rake*.54f-.35f*shape.comb+.24f*Mathf.Sin(seed);
-                    centre+=normal*(n==4?-1:n==0?(fine?-.4f:-2.4f):n==1?.17f:-.3f)
+                    float drift=rake*.72f-.52f*shape.comb+.28f*Mathf.Sin(seed);
+                    centre+=normal*(n==4?-1:n==0?(fine?.35f:-2.4f):n==1?.56f:-.3f)
                         +tangent*(end*length*drift)-Vector3.up*(end*length);
                     float spread=breadth*(n switch {0=>.05f,1=>.36f,2=>1,3=>.89f,_=>.39f});
                     float value=.5f+.28f*group+.22f*Mathf.Sin(seed);

@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.8.5
+Next Station Japan   /   Tokyo, October 1980   /   0.8.6
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.

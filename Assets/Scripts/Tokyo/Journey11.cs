@@ -74,6 +74,12 @@ namespace Shiosai
 
         // Both overlays share the book's Back/Escape handler. A row is a
         // position on this printed side, never a playable ticket selection.
+        public static (int digit,Rect bounds) PreviewRow(int row)
+        {
+            if((uint)row>=5)throw new System.ArgumentOutOfRangeException(nameof(row));
+            return (row+1,new Rect(8,70+106*row,1244,106));
+        }
+
         void EnlargeJourney(int row)
         {
             if(Journey11Page!=4 || Journey11Details || !CanPreviewJourney11 || (uint)row>=5)return;
@@ -101,7 +107,7 @@ namespace Shiosai
             else if(Press(Key.RightArrow) || pad?.rightShoulder.wasPressedThisFrame==true)TurnJourney11(1);
             else if(Journey11Page==4)
                 for(int row=0;row<5;row++)
-                    if(Press((Key)((int)Key.Digit1+row))){EnlargeJourney(row);break;}
+                    if(Press((Key)((int)Key.Digit1+PreviewRow(row).digit-1))){EnlargeJourney(row);break;}
         }
 
         void Journey11Card()
@@ -358,6 +364,36 @@ namespace Shiosai
             Write(L(cue),x+158,y,634,30,19,0x293536);
         }
 
+        // Use the same gold keys as the header. The ticket serial stays on
+        // the tear-off stub, so "2" and "09" have distinct jobs on side A.
+        void RowShortcut(float left,float cy,int digit,bool pointed)
+        {
+            const int ink=0x293536;
+            int plate=pointed?Rust:ink;
+            Box(left,cy-37,40,74,plate,1,5);
+            Box(left+4,cy-33,32,32,Brass,1,3);
+            Center(digit.ToString(),left+4,cy-33,32,32,22,ink);
+            if(pointed && menuPad.Active)
+            {
+                Box(left+6,cy+4,28,28,Linen,1,14);
+                Center("A",left+6,cy+4,28,28,18,ink);
+                return;
+            }
+            // Draw the magnifier in ink so it reads in every shipped font.
+            float u=left+17,v=cy+15;
+            var saved=GUI.matrix;
+            try
+            {
+                GUIUtility.RotateAroundPivot(45,new Vector2(u,v)*scale);
+                Box(u+7,v-2,12,4,Linen,1,2);
+            }
+            finally { GUI.matrix=saved; }
+            Box(u-10,v-10,20,20,Linen,1,10);
+            Box(u-7,v-7,14,14,plate,1,7);
+            Box(u-4,v-1,8,2,Linen);
+            Box(u-1,v-4,2,8,Linen);
+        }
+
         void Journey11Transfers(float x,float y)
         {
             // Register the button on every IMGUI pass, including mouse down.
@@ -366,10 +402,11 @@ namespace Shiosai
             if(MenuButton(flip,GUIContent.none,GUIStyle.none))FlipJourney11Guide();
             Rect enlarge=R(x+710,y+15,242,40);
             if(MenuButton(enlarge,GUIContent.none,GUIStyle.none)){EnlargeJourney(0);return;}
-            int hover=-1;
+            int hover=enlarge.Contains(MenuPointer)?0:-1;
             for(int i=0;i<5;i++)
             {
-                var rect=R(x+24,y+70+106*i,1214,106);
+                var row=PreviewRow(i).bounds;
+                var rect=R(x+row.x,y+row.y,row.width,row.height);
                 if(rect.Contains(MenuPointer))hover=i;
                 if(MenuButton(rect,GUIContent.none,GUIStyle.none)){EnlargeJourney(i);return;}
             }
@@ -387,13 +424,20 @@ namespace Shiosai
             {
                 var t=TransferExample(i,Journey11Alternate);
                 bool both=t.number<=TransferTickets.DemoTotal;
-                float top=y+70+106*i,cy=top+53;
+                var (digit,row)=PreviewRow(i);
+                float rowX=x+row.x,top=y+row.y,cy=top+row.height*.5f;
                 int stripe=both?0x186452:Rust;
-                if(hover==i)Box(x+24,top+2,928,104,Paper);
-                Box(x+24,top,928,2,rule);
+                Box(rowX,top,952-row.x,2,rule);
                 Box(x+995,top,243,2,rule);
-                Box(x+24,top+16,7,74,stripe);
-                InkStamp(t.number-1,x+39,cy-44,88,stripe);
+                if(hover==i)
+                {
+                    // Link the entire route to its stub across the perforation.
+                    Box(rowX,top+2,row.width,row.height-2,Brass,.42f,5);
+                    Box(rowX,top+2,row.width,3,ink,1,1);
+                    Box(rowX,top+row.height-3,row.width,3,ink,1,1);
+                }
+                RowShortcut(rowX+4,cy,digit,hover==i);
+                InkStamp(t.number-1,x+57,cy-38,76,stripe);
                 void Stop(float left,string station,bool hub=false)
                 {
                     var fields=station.Split('|');
@@ -424,7 +468,7 @@ namespace Shiosai
                 Center(t.second+" · "+line,x+994,cy-9,239,28,17,ink);
                 Center(L(t.tip),x+994,cy+18,239,27,17,muted,false);
             }
-            Box(x+24,y+600,928,2,rule);
+            Box(x+8,y+600,944,2,rule);
             Center(L("journeyThrough"),x+24,y+602,928,61,21,ink,false);
             Box(x+993,y+609,246,51,over?Rust:ink,1,4);
             Box(x+1005,y+619,32,31,Brass,1,4);

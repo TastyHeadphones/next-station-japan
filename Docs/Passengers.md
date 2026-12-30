@@ -1,10 +1,34 @@
-# Passengers at Ōtemachi · 0.8.5
+# Passengers at Ōtemachi · 0.8.6
+
+## Passing commuters in 0.8.6
+
+Open `Builds/MitaTest/Review.html#platforms` on the development Mac and select **Passengers → Close-up**. On Mita, look at the mouth of the woman with the red scarf and briefcase (**I0**). In 0.8.5, the colour of the lower lip extended down the chin. Move the divider across her face to see the shorter lip and the shadow beneath it. On Chiyoda (**C1**), follow the hairline from the part to the arm of the glasses. On Marunouchi (**M1**), compare the silver fringe against the red train.
+
+![A grey-haired commuter in a blue jacket passing the Marunouchi train at Ōtemachi](MarunouchiPassenger.png)
+
+The [0.8.5 reviews](Commercial.md#independent-reviews-of-085) called out waxy skin and stiff hair. The [face model](../Assets/Scripts/PassengerHead.cs) now keeps the image scale more even above and below the mouth. The lower lip projects less, and the corners have a slight tilt. The hair follows a less regular outline at the temples with thinner roots against the forehead. The [shader](../Assets/Resources/Showa/Passenger.shader) narrows the highlights on the cheeks, retains small highlights on the nose and lip and lets shadowed skin keep more of its original colour.
+
+The [face test](../Assets/Tests/EditMode/PassengerFaceTests.cs) checks the mouth and chin texture coordinates on all twelve faces at both levels of detail. It passed alongside the [hairline and glasses checks](../Assets/Tests/PlayMode/PassengerTailorTests.cs). The same portraits and haircuts recur. The lips have a fixed expression, and the hair turns with the head. Check the fringe at walking speed as well as in the stills.
+
+### Compare the face regions
+
+The eight pairs use matching camera records and commuter IDs, with Busy crowds, Ultra settings, a 50° field of view and the simulation stopped at 1920 × 1080 on Metal. Run this from the project root to reproduce `Builds/MitaTest/Verification/Walkers.json` from the saved images.
+
+```sh
+python3 -B Tools/platform_pixels.py --portrait Builds/MitaTest/PreviousRiders Builds/MitaTest/Riders
+```
+
+| Sample | Size in pixels | Lowest share changed | Highest share changed |
+| --- | ---: | ---: | ---: |
+| Hair | 76 × 33 | 75.0% · T1 | 91.1% · I1 |
+| Eyes | 68 × 26 | 77.8% · C1 | 91.9% · I1 |
+| Mouth | 50 × 24 | 86.2% · M0 | 96.8% · I0 |
+
+A pixel counts when any RGB channel differs by at least two levels between 0.8.5 and 0.8.6. In **I0**, the average absolute difference over the mouth was 5.46 levels per channel on a 0–255 scale. The fixed samples include nearby skin, glasses or shadows. They show where the render changed. They cannot establish whether the result looks more natural. The [Mita island and floor finish](Coachwork.md#passengers-through-the-glass-in-086) also changed between these captures.
 
 ## Passing commuters in 0.8.5
 
 Set **Station crowds** to Busy and **Surface detail** to Balanced or higher in **Settings → Graphics**. Stand beside a platform sign on the Marunouchi Line. Watch the light on a moving shoulder and the way the collar sits below the jaw. On Mita, look for the red scarf and the crease where it tucks into the jacket.
-
-![A grey-haired commuter in a blue jacket passing the Marunouchi train at Ōtemachi](MarunouchiPassenger.png)
 
 The [haircuts](../Assets/Scripts/PassengerHead.cs) vary the part, crown and exposed forehead across six player profiles and six additional background faces. Close up, the fringe breaks into uneven groups of tapered locks. The simpler distant head keeps the same part and omits the fine locks. Hair stays attached to the head as it turns. The same faces and cuts recur in a crowd.
 
@@ -102,12 +126,12 @@ The earlier brief and [independent reviews](Commercial.md#independent-reviews-of
 
 The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car occupies a clear section across Light, Normal and Busy settings. The tests project seat positions from the two door centres to check visibility. They do not check every sleeve or every possible viewing angle. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
 
-For the 0.8.5 motion review, use `Builds/TailorTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. The 0.8.4 and 0.8.3 recordings remain in `Builds/GazeTest/Straps/` and `Builds/VistaTest/Straps/`. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
+For the 0.8.6 motion review, use `Builds/MitaTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. The earlier recordings remain in `Builds/TailorTest/Straps/` (0.8.5), `Builds/GazeTest/Straps/` (0.8.4) and `Builds/VistaTest/Straps/` (0.8.3). Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
 
 To record a fresh study on macOS with Unity and FFmpeg installed, give [the capture tool](../Tools/check_platforms.py) a new output directory.
 
 ```sh
-python3 -B Tools/check_platforms.py --captures Builds/TailorRepeat --straps "$(command -v ffmpeg)"
+python3 -B Tools/check_platforms.py --captures Builds/MitaRepeat --straps "$(command -v ffmpeg)"
 ```
 
 ## Holding a strap in 0.8.1

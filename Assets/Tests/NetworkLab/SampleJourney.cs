@@ -124,12 +124,21 @@ namespace Shiosai.NetworkLab
                 Trip.Prompt==Action.Leave,"arrival at Otemachi",116);
             Check(Trip.Use()==Action.Leave,"alight together");
             yield return Observe("change",TransferPhase.Walk,"大手町");
-            // Rendering and waiting for the other player can outlive a pose.
-            // Record the actual route only after the live guidance is ready.
-            yield return Until(()=>game.CompanionStatus==CompanionState.Paired && !game.CompanionSignalLost &&
-                game.Connection==DepartureCue.Change && game.ConnectionTrack==5,
-                "fresh onward track after both passengers alight",12);
-            Mark(role+".sample.next",ticket.NextLine.Code+" "+game.ConnectionTrack.ToString(Invariant)+" "+
+            // A nested coroutine can return control a frame after the check.
+            // Sample and record the live cue together, before yielding again.
+            double deadline=Time.realtimeSinceStartupAsDouble+12;
+            int onward;
+            while(true)
+            {
+                Check(game.CompanionStatus==CompanionState.Paired && !Trip.Riding &&
+                    Trip.Stop.Name=="大手町" && ticket.Phase==TransferPhase.Walk,"alighted pair");
+                onward=game.ConnectionTrack;
+                if(!game.CompanionSignalLost && game.Connection==DepartureCue.Change && onward>0)break;
+                Check(Time.realtimeSinceStartupAsDouble<deadline,"fresh onward track after both passengers alight");
+                yield return null;
+            }
+            Check(onward==5,"incorrect Chiyoda track "+onward);
+            Mark(role+".sample.next",ticket.NextLine.Code+" "+onward.ToString(Invariant)+" "+
                 ticket.NextLine.Stops[ticket.NextIndex].Name);
         }
     }

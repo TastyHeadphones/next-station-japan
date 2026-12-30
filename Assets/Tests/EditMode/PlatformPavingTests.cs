@@ -170,7 +170,8 @@ namespace Shiosai.Tests
         [TestCase(-1,3.15f,58)]
         [TestCase(1,3.15f,58)]
         [TestCase(-1,4.67f,105)]
-        [TestCase(1,4.75f,85)]
+        [TestCase(1,4.5f,82.5f)]
+        [TestCase(-1,4.5f,82.5f)]
         [TestCase(-1,5.2f,105)]
         public void PlatformEdgeHasOneFlushTopWithTheStripeInland(int side,float halfWidth,float halfLength)
         {

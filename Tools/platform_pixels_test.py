@@ -141,6 +141,28 @@ class PlatformPixelsTests(unittest.TestCase):
                     self.assertEqual(set(regions), {"hair", "collar", "sleeve"})
                     self.assertEqual(regions["sleeve"]["changed_fraction"], 1, key)
 
+    def test_portrait_requires_lower_face_as_well_as_eyes_and_hair(self):
+        before, after = self.carriage_pair()
+        for folder in (before, after):
+            report = folder / "report.json"
+            report.write_text(report.read_text().replace("doors=", "commuter="))
+        report = after / "report.json"
+        meta = json.loads(report.read_text())
+        for limit in (419, 601):
+            updated = frame((20, 30, 35), ceiling=70, ceiling_rows=limit)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(updated)
+                meta["sha256"][key] = hashlib.sha256(updated).hexdigest()
+            report.write_text(json.dumps(meta))
+            if limit == 419:
+                with self.assertRaisesRegex(RuntimeError, "unchanged for mouth"):
+                    compare_walkers(before, after, portrait=True)
+            else:
+                views = compare_walkers(before, after, portrait=True)["walkers"]
+                self.assertEqual(len(views), 8)
+                for regions in views.values():
+                    self.assertEqual(set(regions), {"hair", "eyes", "mouth"})
+
     def test_no_credit_for_a_new_floor_or_ad_alone(self):
         before, after = self.carriage_pair()
         with self.assertRaisesRegex(RuntimeError, "unchanged for hanging"):

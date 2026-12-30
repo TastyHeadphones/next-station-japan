@@ -212,6 +212,40 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ShortcutAndControllerPointToTheSameRowAcrossBothSides()
+        {
+            int[] sideA={2,9,11,13,15},sideB={1,10,12,14,16};
+            var pad=new MenuPadCursor();
+            var card=new Rect(0,0,1260,760);
+            pad.Enter(Page.Tickets,card,true);
+            for(int i=0;i<5;i++)
+            {
+                var (digit,area)=Journey.PreviewRow(i);
+                Assert.AreEqual(i+1,digit);
+                Assert.AreEqual(sideA[i],Journey.TransferExample(digit-1).number);
+                Assert.AreEqual(sideB[i],Journey.TransferExample(digit-1,true).number);
+                Assert.IsTrue(area.Contains(new Vector2(32,123+106*i)),"key and magnifier");
+                Assert.IsTrue(area.Contains(new Vector2(1225,123+106*i)),"ticket stub");
+                Assert.IsFalse(area.Overlaps(new Rect(710,15,242,40)),"header");
+                Assert.IsFalse(area.Overlaps(new Rect(993,609,246,51)),"flip");
+                if(i>0)Assert.IsFalse(area.Overlaps(Journey.PreviewRow(i-1).bounds));
+
+                // Start where the ticket menu leaves the pointer. One press
+                // must target just the highlighted row, even on another pass.
+                for(int step=0;step<60 && !area.Contains(pad.Position);step++)
+                {
+                    var stick=area.center.y<pad.Position.y?Vector2.up:Vector2.down;
+                    pad.Tick(card,1f/60,stick,Vector2.zero,0,false,false);
+                }
+                pad.Tick(card,1f/60,Vector2.zero,Vector2.zero,0,true,false);
+                for(int row=0;row<5;row++)Assert.AreEqual(i==row,pad.Select(Journey.PreviewRow(row).bounds));
+                Assert.IsFalse(pad.Select(area));
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.PreviewRow(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.PreviewRow(5));
+        }
+
+        [Test]
         public void EnlargedTicketsIdentifyTheActualTrainsAndAnyIntermediateStop()
         {
             var full=TransferTickets.All(new TokyoNetwork(false));
@@ -367,6 +401,12 @@ namespace Shiosai.Tests
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
             Fits("journeyEnlarge",bold,18,161);
+            var keycap=new GUIStyle{font=bold,fontSize=22,wordWrap=false};
+            for(int i=0;i<5;i++)
+            {
+                string key=Journey.PreviewRow(i).digit.ToString();
+                Assert.LessOrEqual(keycap.CalcSize(new GUIContent(key)).x,32,key);
+            }
             Fits("ticketOnFoot",bold,18,240);
             foreach(string key in new[]{"board","ticketChangeAt","ticketFinish"})Fits(key,bold,20,281);
             for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);

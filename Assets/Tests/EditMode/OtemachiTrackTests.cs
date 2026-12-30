@@ -14,7 +14,7 @@ namespace Shiosai.Tests
             "M"=>new(212+1.96f*direction-p.x,p.y,238-p.z),
             "C"=>new(6.29f*direction-p.x,p.y,-p.z),
             "T"=>new(256+p.z,p.y-5.28f,6.82f*direction-p.x),
-            "I"=>new(-28-6.37f*direction+p.x,p.y,-142+p.z),
+            "I"=>new(-28-6.12f*direction+p.x,p.y,-142+p.z),
             _=>throw new System.ArgumentOutOfRangeException(nameof(line))
         };
 
@@ -51,6 +51,35 @@ namespace Shiosai.Tests
                 Check(cycle-9,PlatformCue.Arriving);
                 Check(cycle-.01f,PlatformCue.Arriving);
             }
+        }
+
+        [TestCase(1,-1)]
+        [TestCase(-1,-1)]
+        [TestCase(1,1)]
+        [TestCase(-1,1)]
+        public void MitaEndDoorsClearTheStairsAndWalkersStopAtTheNewEnd(int direction,int end)
+        {
+            var line=network.Line("I");
+            var trip=new TokyoTrip(line,line.Index("大手町"),direction);
+            Assert.AreEqual(9f,trip.Width);
+            Assert.AreEqual(82.5f,trip.Half);
+            Assert.AreEqual(6.12f,trip.Mid,.001f);
+            Assert.AreEqual(22.5f,trip.Half-line.Cars*line.CarLength*.5f,.001f);
+            float z=line.DoorNear(end*trip.Half);
+            Assert.AreEqual(57f*end,z,.001f);
+            trip.Feet=new Vector3(2.77f*direction,0,z);
+            var exit=trip.Hub.Position;
+            Assert.AreEqual(-28-3.35f*direction,exit.x,.001f);
+            Assert.AreEqual(-142+z,exit.z,.001f);
+            Assert.AreEqual(Action.Board,trip.Use());
+            Assert.AreEqual(Action.Leave,trip.Use());
+            Assert.That(Vector3.Distance(exit,trip.Hub.Position),Is.LessThan(.002f));
+            trip.Yaw=0;
+            trip.Walk(Vector2.up*end,35);
+            Assert.IsTrue(trip.Hub.OnPlatform);
+            Assert.That(end*trip.Feet.z,Is.InRange(81.70f,81.85f));
+            trip.Walk(Vector2.down*end,Mathf.Abs(trip.Feet.z-z));
+            Assert.AreEqual(Action.Board,trip.Use());
         }
 
         static TokyoTrip Approach(TokyoLine line,int dir,double arrival,double now)

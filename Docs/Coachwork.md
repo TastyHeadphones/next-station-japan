@@ -6,7 +6,45 @@ Stand beside an open door on the Marunouchi platform and look along the windows.
 
 ![Tōzai window bay and pressed lower panel next to an open door](Alloy.png)
 
-The trains and finishes are original interpretations for the game. The 0.8.5 Mac player views above show the two window angles used in the comparisons below. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+The trains and finishes are original interpretations for the game. The 0.8.6 Mac player views above show the two window angles used in the comparisons below. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+
+## Passengers through the glass in 0.8.6
+
+Open `Builds/MitaTest/Review.html#platforms` on the development Mac. Start with **Passengers** to inspect the [fringe, eyes and lower lip](Passengers.md#passing-commuters-in-086). Switch to **Exterior** and look along the Mita train (**I1**). Follow the ceiling lamps across a window and down to their reflection on the platform. Try **Cabin** to see the people under the carriage lights.
+
+The 0.8.5 and 0.8.6 camera records match. The exterior views use a 58° field of view with platform crowds off. The interior views use 66°. Both show open doors with the simulation stopped at 1920 × 1080 on Metal, Ultra settings. The first two columns below cover fixed areas of the car side. The other two cover parts of the four aisle views. A pixel counts when at least one RGB channel changes by two or more levels.
+
+| Line | Facing the window | Along the car | Lower edge of strap row | Passenger area |
+| --- | ---: | ---: | ---: | ---: |
+| Marunouchi | 20.1% | 21.5% | 8.5% | 22.0% |
+| Tōzai | 23.5% | 29.2% | 8.6% | 12.8% |
+| Chiyoda | 23.4% | 30.0% | 9.2% | 19.8% |
+| Mita | 25.4% | 39.2% | 13.4% | 19.4% |
+
+In the Tōzai **T0** view, the distance between the average RGB colours in two 30 × 75 pixel samples of the reflected sleeve and blue seat rose from 6.256 to 7.809. The sleeve stands out more at that spot. Walk beside the door to check whether the reflection can be mistaken for someone inside. The larger regions in the table include bodywork, people and their surroundings, so the counts cannot isolate a change to the glass.
+
+### How much light returns from the floor?
+
+Stand on the platform, select **High** in **Settings → Graphics**, then change only **Reflections** to Off. The [terrazzo material](../Assets/Resources/Showa/Materials.shader) breaks up the reflected strips of ceiling light with patches of worn wax. At High and Ultra surface detail, the fine scuffs stay fixed on the slabs as you turn. The large white streaks should soften while the doorway and lamps are still visible with reflections on.
+
+The [floor check](../Tools/check_polish.py) compares High with the same settings minus reflections **within each release**. Each number below is the average absolute difference per RGB channel in a strip of platform, on a 0–255 scale. The last column counts the share of pixels in that strip that still changed by two or more levels in any channel in 0.8.6.
+
+| Platform | 0.8.5 | 0.8.6 | Reduction in response | Pixels responding in 0.8.6 |
+| --- | ---: | ---: | ---: | ---: |
+| Marunouchi | 7.772 | 6.428 | 17.3% | 85.8% |
+| Tōzai | 8.654 | 7.094 | 18.0% | 87.7% |
+| Chiyoda | 6.477 | 5.226 | 19.3% | 94.3% |
+| Mita | 6.308 | 4.888 | 22.5% | 79.1% |
+
+The four preset cameras stayed in place. The [Mita island](../Assets/Scripts/Tokyo/OtemachiPlan.cs) changed from 9.5 × 170 m to 9 × 165 m, so even the same camera can see different scenery. See the [station record](Otemachi.md) for historical limits. The measurements describe the response of those screen areas to the switch. They cannot establish a physical reflectance value or the condition of the floor in 1980.
+
+To reproduce `Windows.json`, `Aisles.json` and `Polish.json` in `Builds/MitaTest/Verification`, run these commands from the project root. They read saved images and print JSON. The last command validates both sets of 28 preset captures, including the separate Low and Balanced surface detail pair with reflections disabled.
+
+```sh
+python3 -B Tools/platform_pixels.py --livery Builds/MitaTest/Previous Builds/MitaTest/Body
+python3 -B Tools/platform_pixels.py --straps Builds/MitaTest/Interior Builds/MitaTest/Saloon
+python3 -B Tools/check_polish.py Builds/TailorTest/Presets Builds/MitaTest/Presets
+```
 
 ## Passengers through the glass in 0.8.5
 
@@ -193,11 +231,11 @@ The camera approximates the whole side with one plane. The sliding doors are ins
 
 ## Watch in motion
 
-For a continuous ride at Ōtemachi, use `Builds/TailorTest/Uncut/Uncut.mp4` on the development Mac. The [79-second silent recording](TozaiWalk.md) includes the descent to track 4, the arrival, the game's boarding transition, a short walk through the car and the departure. Compare the readers at 45 seconds with the 0.8.4 take in `Builds/GazeTest/Uncut/`.
+For a continuous ride at Ōtemachi, use `Builds/MitaTest/Uncut/Uncut.mp4` on the development Mac. The [79-second silent recording](TozaiWalk.md) includes the descent to track 4, the arrival, the game's boarding transition, a short walk through the car and the departure. Compare the readers at 45 seconds with the earlier takes in `Builds/TailorTest/Uncut/` (0.8.5) and `Builds/GazeTest/Uncut/` (0.8.4).
 
-For the 26-second platform study, open `Builds/TailorTest/Motion/Otemachi.mp4`. The four shots descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
+For the 26-second platform study, open `Builds/MitaTest/Motion/Otemachi.mp4`. The four shots descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
 
-Open `Builds/TailorTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three 0.8.5 recordings used the Mac player at Ultra on Metal with audio off.
+Open `Builds/MitaTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. These match the 0.8.5 readings. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three 0.8.6 recordings used the Mac player at Ultra on Metal with audio off.
 
 To record a new study on Mac with Unity and an FFmpeg binary that includes libx264, run the command below from the project root. Supply the executable path and choose a new output folder. Capture advances the simulation in fixed 1/30 second steps. Use the [separate frame samples](Otemachi.md#compare-the-four-platforms) to evaluate performance.
 
@@ -207,7 +245,7 @@ python3 -B Tools/check_platforms.py --reel /path/to/ffmpeg --captures Builds/Win
 
 ## Repeat the comparison
 
-On the development Mac, open `Builds/TailorTest/Review.html#platforms`. Use the divider to compare 0.8.4 with 0.8.5. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
+On the development Mac, open `Builds/MitaTest/Review.html#platforms`. Use the divider to compare 0.8.5 with 0.8.6. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
 
 ### Longer comparison from 0.7.8
 
@@ -230,13 +268,24 @@ printf 'Screenshots saved in %s\n' "$work"
 To check the saved images without launching either player, run this command in the original development checkout.
 
 ```sh
-python3 -B Tools/platform_pixels.py --livery Builds/TailorTest/Before Builds/TailorTest/Body
+python3 -B Tools/platform_pixels.py --livery Builds/MitaTest/Before Builds/MitaTest/Body
 ```
 
-The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. In `Builds/TailorTest/Verification/Livery.json`, the share of changed pixels ranged from 85.8% in T1 to 98.7% in M0. This longer comparison starts in 0.7.8, before several changes to the exterior. It cannot measure realism, frame rate or player preference.
+The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. In `Builds/MitaTest/Verification/Livery.json`, the share of changed pixels ranged from 86.0% in T1 to 98.6% in M0. For the earlier comparison through 0.8.5, `Builds/TailorTest/Verification/Livery.json` recorded 85.8% in T1 to 98.7% in M0. Both start in 0.7.8, before several changes to the exterior. They cannot measure realism, frame rate or player preference.
 
-The same report samples four small patches of metal near the tops of the windows. It counts adjacent horizontal pixel pairs that differ by at least five brightness levels on a 0–255 scale, using 20% red, 70% green and 10% blue. In 0.7.7 the counts were 1,070 on Marunouchi, 663 on Tōzai, 1,044 on Chiyoda and 980 on Mita. All four fell to zero in 0.7.8. The counts were 0, 1, 3 and 3 in 0.8.1, then 0, 1, 3 and 2 in 0.8.2 and 0, 1, 2 and 2 in 0.8.3. In 0.8.4 they were 0, 0, 2 and 2. In 0.8.5 they were 0, 1, 3 and 2. This checks the particular areas where the broken highlight had appeared. Inspect the rest of the frame for lost texture.
+The exterior reports sample four small patches of metal near the tops of the windows. The first four columns below count adjacent horizontal pixel pairs that differ by at least five brightness levels on a 0–255 scale, using 20% red, 70% green and 10% blue. The last column gives the separate RGB distance between the reflected sleeve and blue bench in **T0**.
 
-For **T0**, the sleeve and bench colour distance began at 8.10 in 0.7.8, rose to 14.76 in 0.8.1 and fell to 6.18 in 0.8.2. It measured 6.23 in [0.8.3](#window-reflections-in-083), 6.12 in 0.8.4 and 6.26 in [0.8.5](#passengers-through-the-glass-in-085). Watch the figure in motion before choosing store images.
+| Release | Marunouchi M1 | Tōzai T1 | Chiyoda C1 | Mita I1 | Tōzai T0 distance |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.7.7 | 1,070 | 663 | 1,044 | 980 | — |
+| 0.7.8 | 0 | 0 | 0 | 0 | 8.10 |
+| 0.8.1 | 0 | 1 | 3 | 3 | 14.76 |
+| 0.8.2 | 0 | 1 | 3 | 2 | 6.18 |
+| [0.8.3](#window-reflections-in-083) | 0 | 1 | 2 | 2 | 6.23 |
+| 0.8.4 | 0 | 0 | 2 | 2 | 6.12 |
+| [0.8.5](#passengers-through-the-glass-in-085) | 0 | 1 | 3 | 2 | 6.26 |
+| [0.8.6](#passengers-through-the-glass-in-086) | 0 | 1 | 3 | 1 | 7.81 |
+
+The metal samples cover the particular areas where the broken highlight appeared. Inspect the rest of the frame for lost texture and watch the reflected figure in motion before choosing store images.
 
 Use the separate [interior comparison](Bench.md) for seats and flooring. The earlier [platform comparison](PlatformEdge.md) covers the track edge and overhead fittings.
