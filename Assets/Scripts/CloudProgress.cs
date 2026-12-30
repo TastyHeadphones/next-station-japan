@@ -162,7 +162,7 @@ namespace Shiosai
             failure=ProgressSyncState.Unverified;
         }
 
-        static bool Valid(int marks,int trips)=>marks is >=0 and <=7 && trips is >=0 and <=100000000;
+        static bool Valid(int marks,int trips)=>Passenger.ValidStamps(marks) && Passenger.ValidJourneys(trips);
 
         bool Snapshot(Slot slot,out byte[] data)
         {

@@ -36,6 +36,11 @@ namespace Shiosai
                 game.StartCoroutine(game.CourtesyReel(args[at+1]));
                 return;
             }
+            if(Array.IndexOf(args,"-nsj-benchviews")>=0)
+            {
+                game.StartCoroutine(game.BenchViews(args[at+1]));
+                return;
+            }
             bool profiles=Array.IndexOf(args,"-nsj-profiles")>=0;
             if(profiles || Array.IndexOf(args,"-nsj-greetings")>=0)
             {
@@ -159,7 +164,54 @@ namespace Shiosai
                 // the run is independent of the PNG encoding speed.
                 Time.timeScale=0;
                 var language=typeof(Words).GetProperty("Current");
+#if NSJ_OTEMACHI_DEMO
+                var controller=InputSystem.AddDevice<Gamepad>("onwardvirtual");
+                var keyboard=InputSystem.AddDevice<Keyboard>();
+                keyboard.MakeCurrent();
+                IEnumerator Face(UnityEngine.InputSystem.LowLevel.GamepadButton button)
+                {
+                    InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState().WithButton(button));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState());
+                    InputSystem.Update();
+                    yield return null;
+                }
+                IEnumerator Tap(Key key)
+                {
+                    InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                    InputSystem.Update();
+                    yield return null;
+                }
+                string stamps=journal.Export();
+                var foot=t.Feet;
+                void CheckPreview(string code,int selected,bool pad,bool example=false)
+                {
+                    if(Page!=Page.Tickets || !ArrivalPreview || Journey11Page!=4 || !Journey11Details ||
+                       Journey11Pad!=pad || menuPad.Active || Journey11Alternate || enlargedRow!=(example?2:-1) ||
+                       example && (Journey11Focus!=2 || TransferExample(enlargedRow).number!=11) ||
+                       chosenTicket!=selected || confirmTrip || Trip!=t || t.Riding || TicketActive || CurrentTicket!=run ||
+                       journal.Export()!=stamps || PlayerPrefs.GetString(journalKey)!=stamps)
+                        throw new InvalidOperationException($"Invalid arrival guide {code} pad={pad} example={example} "+
+                            $"page={Page} preview={ArrivalPreview} guide={Journey11Page} details={Journey11Details} "+
+                            $"controller={Journey11Pad} row={enlargedRow} selected={chosenTicket}");
+                }
+                void CheckReturn(string code,int selected,bool browsed)
+                {
+                    if(Page!=Page.Ride || !CanPreviewArrival || ArrivalPreview || Journey11Details || Journey11Page!=0 ||
+                       Trip!=t || t.Feet!=foot || t.Riding || CurrentTicket!=run || run.Phase!=TransferPhase.Complete ||
+                       chosenTicket!=selected || browsedCompletion!=browsed || journal.Export()!=stamps ||
+                       PlayerPrefs.GetString(journalKey)!=stamps || online || SharedClock)
+                        throw new InvalidOperationException("Arrival guide changed trip or save "+code);
+                }
+#else
+                if(CanPreviewArrival || OpenArrivalPreview(true) || Page!=Page.Ride)
+                    throw new InvalidOperationException("Demo preview available in full game");
                 var controller=InputSystem.AddDevice<Gamepad>();
+#endif
                 controller.MakeCurrent();
                 try
                 {
@@ -173,12 +225,43 @@ namespace Shiosai
                         receiptUntil=0;
                         if(ShowingReceipt || !NextRideAvailable)throw new InvalidOperationException("Lost shortcut");
                         yield return Capture(code+"-platform");
+#if NSJ_OTEMACHI_DEMO
+                        // Send press and release through the real ride and
+                        // menu updates. Neither preview path may select a trip.
+                        int selectedBefore=chosenTicket;
+                        bool browsedBefore=browsedCompletion;
+                        CheckReturn(code,selectedBefore,browsedBefore);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.South);
+                        CheckPreview(code,selectedBefore,true);
+                        yield return Capture(code+"-preview");
+                        CheckPreview(code,selectedBefore,true);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.North);
+                        CheckPreview(code,selectedBefore,true,true);
+                        yield return Capture(code+"-example");
+                        CheckPreview(code,selectedBefore,true,true);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.East);
+                        CheckPreview(code,selectedBefore,true);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.East);
+                        CheckReturn(code,selectedBefore,browsedBefore);
+                        yield return Tap(Key.P);
+                        yield return Tap(Key.Enter);
+                        CheckPreview(code,selectedBefore,false);
+                        yield return Tap(Key.P);
+                        CheckPreview(code,selectedBefore,false,true);
+                        yield return Tap(Key.Escape);
+                        CheckPreview(code,selectedBefore,false);
+                        yield return Tap(Key.Escape);
+                        CheckReturn(code,selectedBefore,browsedBefore);
+                        yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadUp);
+#else
                         InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState()
                             .WithButton(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadUp));
                         InputSystem.Update();
                         if(!OpenNextTicket(controller))throw new InvalidOperationException("D-pad "+code);
                         InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState());
                         InputSystem.Update();
+#endif
                         yield return Capture(code+"-book");
                         if(!Journey11Pad || Page!=Page.Tickets || chosenTicket!=1 ||
                             TicketActive || Trip!=t || Trip.Riding || journal.TicketCount!=1)
@@ -189,6 +272,9 @@ namespace Shiosai
                 finally
                 {
                     language.SetValue(Text,0);
+#if NSJ_OTEMACHI_DEMO
+                    InputSystem.RemoveDevice(keyboard);
+#endif
                     InputSystem.RemoveDevice(controller);
                 }
 
@@ -857,6 +943,63 @@ namespace Shiosai
 
         // Compare both ends of the wave on the same frame of a stopped
         // timetable. Use the gameplay head, never the studio portrait.
+        // A normally vacant seat in the first car. Freeze the timetable and
+        // the animation clock independently for matched hand and face views.
+        IEnumerator BenchViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var video=VideoSettings.Preset(3);
+            video.crowd=-1;
+            video.motionReduction=2;
+            video.angleStep=-4;
+            ApplyVideo(video);
+            var actor=new Commuter(transform,Palette[0],0);
+            actor.InSaloon(true);
+            var end=new WaitForEndOfFrame();
+            int profile=0;
+            foreach(var code in new[]{"M","T","C","I"})
+            {
+                Visit(code,"大手町");
+                if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
+                hidden=true;
+                ThirdPerson=false;
+                var seat=TokyoPassengers.Seat(Trip.Line,0,0)+Vector3.forward*(1.02f+Trip.TrainZ);
+                for(int pose=0;pose<3;pose++,profile++)
+                {
+                    actor.Outfit(Palette[profile%6],profile%6,profile>=6);
+                    actor.ReadPaper(pose==1);
+                    actor.SeatManner(pose==2?0:1);
+                    actor.PoseAt(seat,90,true,false,4.25,71+profile,0);
+                    for(int angle=0;angle<2;angle++)
+                    {
+                        var eye=seat+(angle==0?new Vector3(1.23f,1.17f,.61f):new Vector3(.63f,.867f,.42f));
+                        var target=seat+(angle==0?new Vector3(.17f,.928f,0):new Vector3(.313f,pose==1?.827f:.647f,0));
+                        var rotation=Quaternion.LookRotation(target-eye).eulerAngles;
+                        Trip.Feet=eye-Vector3.up*1.609f;
+                        Trip.Pitch=rotation.x;Trip.Yaw=rotation.y;
+                        for(int repeat=0;repeat<6;repeat++)yield return null;
+                        yield return end;
+                        if(!hidden || !Trip.Riding || Trip.Line.Code!=code || Time.timeScale!=0 || Video.Quality!=3 ||
+                            Screen.width!=1920 || Screen.height!=1080 || !actor.Body.gameObject.activeInHierarchy ||
+                            Vector3.Distance(View.transform.position,eye)>.005f)
+                            throw new InvalidOperationException($"Changed seat view {code} {eye:F3} {View.transform.position:F3}");
+                        string key=$"{code}{pose}-{angle}";
+                        var image=ScreenCapture.CaptureScreenshotAsTexture();
+                        File.WriteAllBytes(Path.Combine(folder,key+".png"),image.EncodeToPNG());
+                        Destroy(image);
+                        Debug.Log($"[WindowTest] {key} profile={profile} eye={eye:F3}");
+                    }
+                }
+            }
+            Debug.Log("[WindowTest] PASS-BenchViews "+Application.version);
+            Application.Quit(0);
+        }
+
         IEnumerator GreetingViews(string folder,bool profiles)
         {
             yield return new WaitForSecondsRealtime(1);

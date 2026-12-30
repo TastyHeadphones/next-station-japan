@@ -11,6 +11,15 @@ namespace Shiosai
         public Vector3 Feet = new(-16.35f, 0, -.75f);
         public float Yaw = 129, Pitch = 9;
         public int Stamps, Journeys, Credits = 2000;
+        // Both the local passport and the original eight-byte Steam record
+        // have the same limits. A real trip at the maximum must remain savable.
+        const int MaximumJourneys=100000000;
+        internal static bool ValidStamps(int bits)=>bits is >=0 and <=7;
+        internal static bool ValidJourneys(int count)=>count is >=0 and <=MaximumJourneys;
+        internal void CompleteJourney()
+        {
+            if(Journeys<MaximumJourneys)Journeys++;
+        }
         public const int Fare = 420;
         public const float Gate = -9.5f;
         public static readonly Vector3 Machine = new(-14.5f, 0, -3.1f);
@@ -81,7 +90,7 @@ namespace Shiosai
                 case Action.Leave:
                     Station = state.Station;
                     Riding = false;
-                    if (Origin != Station) Journeys++;
+                    if (Origin != Station) CompleteJourney();
                     Feet = new(-2.65f,0,Line.NearestDoor(Feet.z));
                     Yaw = -90; Pitch = 2;
                     break;

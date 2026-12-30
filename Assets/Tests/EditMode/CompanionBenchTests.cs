@@ -176,6 +176,33 @@ namespace Shiosai.Tests
             Assert.That(CompanionBench.Candidate(t,other,now,true,out _),Is.False);
         }
 
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void NarrowPlaceBetweenFriendAndRegularKeepsBothClearOfTheDoor(int side)
+        {
+            var t=Board("M",out var friend,out var now);
+            float middle=t.Line.Centre(0)+(t.Line.Door(0)+t.Line.Door(1))*.5f;
+            float regular=middle+side*.43f;
+            friend.feet=new Vector3(side*.988f,0,middle+side*1.56f);
+            t.Feet=new Vector3(side*.2f,0,friend.feet.z-side*.40f);
+            var original=t.Feet;
+            Assert.That(TokyoPresence.Valid(network,friend,now));
+            Assert.IsFalse(CompanionBench.Candidate(t,friend,now,false,out _),"64 cm overlaps the regular");
+            Assert.IsFalse(CompanionBench.Candidate(t,friend,now,true,out _),"the other side is a doorway");
+            Assert.IsFalse(CompanionBench.Candidate(t,friend,now,true,out _,2),"never narrow into a doorway");
+            Assert.That(CompanionBench.Candidate(t,friend,now,false,out var seat,1));
+            Assert.That(Mathf.Abs(seat.feet.z-regular),Is.EqualTo(.55f).Within(.001f));
+            Assert.That(Mathf.Abs(seat.feet.z-friend.feet.z),Is.EqualTo(.58f).Within(.001f));
+            Assert.That(TokyoPresence.Valid(network,seat,now));
+            Assert.IsFalse(TokyoPresence.Conflict(network,seat,friend,now));
+            Assert.That(t.Feet,Is.EqualTo(original));
+            Assert.That(CompanionBench.WithinReach(t,seat.feet));
+            t.Feet.z=seat.feet.z;
+            Assert.AreEqual(Action.Sit,t.Use());
+            Assert.IsTrue(CompanionBench.Together(t,friend,now));
+            Assert.IsFalse(CompanionBench.Candidate(t,friend,now,false,out _,2));
+        }
+
         [Test]
         public void OnlyAValidAdjacentPositionAcrossTheSameArrivalSurvives()
         {

@@ -8,7 +8,7 @@ namespace Shiosai
     internal sealed class PassengerTailor
     {
         public const int Styles=6;
-        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight, LeftGrip, Handle }
+        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight, LeftGrip, PaperLeft, PaperRight, Handle }
         const int Wool=9, Poplin=46, Silk=47, Buttons=0x342820;
         readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.Handle+1];
         public readonly Material Cloth;
@@ -96,6 +96,9 @@ namespace Shiosai
                 case Part.Grip:case Part.LeftGrip:
                     Arm(g,1,skin,style,true);
                     if(part==Part.LeftGrip)g.MirrorPalm();
+                    break;
+                case Part.PaperLeft:case Part.PaperRight:
+                    PaperArm(g,part==Part.PaperLeft?-1:1,skin,style);
                     break;
                 case Part.MapLeft:case Part.MapRight:
                     ReadingArm(g,part==Part.MapLeft?-1:1,skin,style);
@@ -771,6 +774,9 @@ namespace Shiosai
         // towards the palm, h away from the wrist and z towards the index.
         // Four columns by three rows are left open for the thumb web.
         static void Palm(Geometry g,int s,int skin,bool reading)
+            =>BuildPalm(g,s,skin,reading,false);
+
+        static void BuildPalm(Geometry g,int s,int skin,bool reading,bool pinch)
         {
             int first=g.PassengerStart;
             float offset=reading?5:2;
@@ -835,7 +841,11 @@ namespace Shiosai
                 new(-332,10,10,41,32),new(-338,10,10,40,35),
                 new(-343,9.7f,9,38+tuck*.5f,37),new(reading?-349:-347,7,7.5f,36+tuck,38),
                 new(reading?-351:-349,3,3,35+tuck,38)};
-            Vector3 Centre(int i)=>new(thumb[i].x,-thumb[i].h,thumb[i].z);
+            // The two margins bow in different directions. Bring the
+            // thumb pad forward progressively, leaving its web in place.
+            float press=pinch?(s<0?5:9):0;
+            Vector3 Centre(int i)=>new(thumb[i].x,-thumb[i].h+
+                press*Mathf.SmoothStep(0,1,(i-1)*.2f),thumb[i].z);
             var axis=new Vector3(.56f,.61f,.56f).normalized;
             var across=new Vector3(.71f,0,-.71f);
             int root=g.PassengerStart;
@@ -870,6 +880,33 @@ namespace Shiosai
             int tip=Vertex(Centre(thumb.Length-1),skin,new(5*s,1));
             for(int k=0;k<n;k++)Tri(tip,tip-n+k,tip-n+(k+1)%n);
             g.PassengerFinish(first);
+        }
+
+        // In the page frame -Y runs through the sheet, Z up the column.
+        // The thumb presses the reader's face of the fold. Stagger the
+        // remaining pads along its curved reverse, just inside the edge.
+        static void PaperArm(Geometry g,int s,int skin,int style)
+        {
+            Cuff(g,s,style);
+            skin=HandTone(skin);
+            BuildPalm(g,s,skin,true,true);
+            for(int i=0;i<4;i++)
+            {
+                float z=31-19.5f*i;
+                float size=i switch {1=>1.03f,2=>.94f,3=>.83f,_=>1};
+                float reach=i switch {0=>-41,1=>-48,2=>-42,_=>-30};
+                float rise=i switch {0=>4,1=>1,2=>-1,_=>-4};
+                float pad=18+EveningPaper.Depth(s*(211+reach*.79f)/190,(z+rise-92)/248)+7.5f*size;
+                float lift=15+3*i;
+                Section Ring(float x,float depth,float r,float offset=0)
+                    =>new(-340-depth,r*size,r*.95f*size,z+offset,x*s);
+                Finger(g,skin,s,false,false,
+                    Ring(4,-29,11),Ring(5,-17,11),Ring(5,-7,10.3f),
+                    Ring(5,3,9.8f),Ring(2,lift-3,9.5f),Ring(-3,lift+2,9.1f),
+                    Ring(-9,pad-3,8.5f),Ring(-15,pad-1,8.7f,rise*.35f),
+                    Ring(reach*.56f,pad,8.2f,rise*.7f),Ring(reach*.79f,pad,7.8f,rise),
+                    Ring(reach*.93f,pad,6.4f,rise),Ring(reach,pad,3,rise));
+            }
         }
 
         static void ReadingArm(Geometry g,int s,int skin,int style)

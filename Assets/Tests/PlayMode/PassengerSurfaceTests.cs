@@ -16,6 +16,9 @@ namespace Shiosai.Tests
         [TestCase(9,-.265f,"_Elbow",25.75f)]
         [TestCase(9,-.465f,"_Elbow",200f)]
         // A thumb 63 mm from the saddle sweeps through .315 rad.
+        // The pads rotate around the grip. The covered wrist stays put.
+        [TestCase(8,-.38f,"_Flexion",20f)]
+        [TestCase(8,-.24f,"_Flexion",0f)]
         [TestCase(8,-.349f,"_OpenHand",18.54f)]
         [TestCase(8,-.315f,"_OpenHand",6.81f)]
         [TestCase(8,-.28f,"_OpenHand",0f)]
@@ -59,6 +62,11 @@ namespace Shiosai.Tests
                     // position. Counted pixels still have to land there.
                     dx=amount*millimetres*.001f;
                     dy=Mathf.Abs(dx);
+                }
+                else if(driver=="_Flexion")
+                {
+                    var turn=Quaternion.AngleAxis(amount*30,Vector3.forward);
+                    material.SetVector(driver,new Vector4(turn.x,turn.y,turn.z,turn.w));
                 }
                 else if(driver=="_OpenHand")material.SetFloat(driver,amount);
                 else material.SetVector(driver,new Vector4(amount,0,0,amount));

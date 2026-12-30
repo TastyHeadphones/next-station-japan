@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.4 · Publisher checklist
+# Next Station Japan 0.10.5 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.5, open `Builds/NewsprintTest/Review.html`. Try **Hands** on passenger 05, then **Boarding** at half speed. Compare the demo’s arrival screen and ticket 11 in ten languages. The **Full game preview** button shows two steps in the same demo. To play, open `Start-silent.command` under either Newsprint build. Both are offline packages. Protocol 18 remains in use for local group tests.
 
 For 0.10.4, open `Builds/DaylightTest/Review.html`. Choose a passenger and compare three angles. Choose **After the stamp**, **Compare demo** and **Ticket 02** to check the free preview. The local page offers ten languages for the controller scenes and five silent films. Use `Start-silent.command` in each build to play offline. Everyone on a local group ride needs the same version, now on protocol 18.
 
@@ -44,12 +46,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/DaylightTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/DaylightDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/NewsprintTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/NewsprintDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.5 [seated passengers](Passengers.md#the-evening-paper), the demo and five silent films | `Builds/NewsprintTest/Review.html` |
+| 0.10.5 [companion seating](Companions.md#sitting-in-a-narrow-place), [save recovery](Cloud.md#passport-recovery-in-0105) and package checks | `Builds/NewsprintTest/Verification/` |
+| 0.10.5 [independent reviews](Commercial.md#independent-reviews-for-0105) | `Builds/NewsprintTest/Reviews/` |
 | 0.10.4 [twelve passengers](Passengers.md#twelve-passengers-in-profile), three angles and five films | `Builds/DaylightTest/Review.html` |
 | 0.10.4 [joining together](Companions.md#two-friends-joining-at-once), capacity and installs | `Builds/DaylightTest/Verification/` |
 | 0.10.4 [independent reviews and the demo](Commercial.md#independent-reviews-for-0104) | `Builds/DaylightTest/Reviews/` |
@@ -129,7 +134,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/DaylightTest/WindowsQA/` or `Builds/DaylightDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/NewsprintTest/WindowsQA/` or `Builds/NewsprintDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -184,6 +189,13 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.5
+
+* Unity 6000.7.0f1 passed 1,159 Edit Mode and 90 Play Mode tests. The local tools passed 281 Python tests. The [comparison viewer](Newsprint/index.html) passed interaction checks from 320 to 1,366 pixels wide.
+* The test player rendered 24 matched seat views per version, 36 portrait views, 12 greetings and five silent films with 2,940 frames. The book and platform checks cover ten languages. The full player produced 42 views twice with small pixel differences between runs. The demo produced 62 views, including the shortcut and illustrated example. Its isolated copy routes a named virtual controller to the hidden test window. Live hardware and controller focus still need testing.
+* Two 16-player rooms on one Mac passed admission, refusal and retry. The four-player trip, delayed seat test, group sample, host-loss tests and both transfer rehearsals passed. The new narrow-seat fallback and damaged-passport recovery have local regression tests. Steam account and network behaviour remain unverified.
+* Both editions passed package, checksum, clean install, update from 0.10.4 and rollback checks. Both extracted Mac players passed silent startup on Metal and ad hoc signature verification. The Windows packages still require a native [playthrough](WindowsQA.md).
 
 ### Local build 0.10.4
 
@@ -437,6 +449,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[The 0.10.5 reviews](Commercial.md#independent-reviews-for-0105) cover the visible guide and the risk of promoting untested online play. Both recommend one purchase and multiplayer included. Neither supplies evidence that the example budget can be recovered. Keep recurring charges disabled and the paid launch on hold.
 
 [agy and Claude reviewed 0.10.4 independently](Commercial.md#independent-reviews-for-0104), including the first stamp and preview in the demo. Test the complete purchase at $12.99 against $9.99. Keep multiplayer included. Leave the archive pack and recurring billing disabled. Record whether players discover the full network and the option to travel together before changing the free journeys.
 

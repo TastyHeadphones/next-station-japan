@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using NUnit.Framework;
 
@@ -70,6 +71,183 @@ namespace Shiosai.Tests
             BitConverter.GetBytes(stamps).CopyTo(bytes,0);
             BitConverter.GetBytes(journeys).CopyTo(bytes,4);
             return bytes;
+        }
+
+        // Exercise the actual game reader and writer against temporary
+        // preferences. The inactive component never initializes Steam.
+        sealed class LocalPassport : IDisposable
+        {
+            const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
+            const string Prefix="Steam.73.";
+            readonly UnityEngine.GameObject root=new("Passport recovery");
+            readonly Journey game;
+            readonly RidePreferences prefs=new(true);
+            public string Fail;
+            public LocalPassport(int? bits,int? trips)
+            {
+                root.SetActive(false);
+                game=root.AddComponent<Journey>();
+                typeof(Journey).GetField("prefs",Private).SetValue(game,prefs);
+                typeof(Journey).GetField("profilePrefix",Private).SetValue(game,Prefix);
+                if(bits.HasValue)prefs.SetInt(Prefix+"Stamps",bits.Value);
+                if(trips.HasValue)prefs.SetInt(Prefix+"Journeys",trips.Value);
+            }
+            public int Read(string name)=>prefs.GetInt(Prefix+name,-99);
+            public Passenger Load(CloudProgress progress=null)
+            {
+                typeof(Journey).GetField("progress",Private).SetValue(game,progress);
+                var passenger=(Passenger)typeof(Journey).GetMethod("NewRider",Private).Invoke(game,null);
+                typeof(Journey).GetProperty("Rider").SetValue(game,passenger);
+                return passenger;
+            }
+            public void Save()=>typeof(Journey).GetMethod("Save",Private).Invoke(game,null);
+            public void Stage(string file)
+            {
+                if(file!=Pass)throw new InvalidOperationException();
+                void Write(string key,int value)
+                {
+                    if(key==Prefix+Fail)throw new UnityEngine.PlayerPrefsException("Write failed");
+                    prefs.SetInt(key,value);
+                }
+                typeof(Journey).GetMethod("StagePassport",Private).Invoke(game,
+                    new object[]{(System.Action<string,int>)Write});
+            }
+            public void Dispose()=>UnityEngine.Object.DestroyImmediate(root);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MissingLocalFieldRestoresFromCloudWithoutCreatingAnInvalidBackup(bool missingBits)
+        {
+            using var local=new LocalPassport(missingBits?null:1,missingBits?17:null);
+            rider=local.Load();
+            store.Files[Pass]=Passport(4,12);
+            sync=new CloudProgress(store,store.User,store.App,local.Stage,warnings.Add);
+            Tick();
+            Assert.AreEqual(ProgressSyncState.Current,sync.Passport);
+            Assert.AreEqual(missingBits?4:5,local.Read("Stamps"));
+            Assert.AreEqual(missingBits?17:12,local.Read("Journeys"));
+            Assert.AreEqual(-99,local.Read("Stamps.invalid"));
+            Assert.AreEqual(-99,local.Read("Journeys.invalid"));
+            CollectionAssert.AreEqual(Passport(local.Read("Stamps"),local.Read("Journeys")),store.Files[Pass]);
+        }
+
+        [Test]
+        public void FailedCloudReadLeavesDamagedOriginalUntilAConfirmedRecovery()
+        {
+            using var local=new LocalPassport(-1,15);
+            rider=local.Load();
+            store.Files[Pass]=Passport(2,8);
+            store.ThrowRead=Pass;
+            sync=new CloudProgress(store,store.User,store.App,local.Stage,warnings.Add);
+            Tick();
+            store.ThrowRead=null;
+            store.Files.Remove(Pass);
+            Tick(5);
+            Assert.AreEqual(ProgressSyncState.Unverified,sync.Passport);
+            Assert.AreEqual(-1,local.Read("Stamps"));
+            Assert.AreEqual(-99,local.Read("Stamps.invalid"));
+            Assert.AreEqual(0,store.Attempts);
+            store.Files[Pass]=Passport(2,8);
+            Tick(15);
+            Assert.AreEqual(ProgressSyncState.Current,sync.Passport);
+            Assert.AreEqual(-1,local.Read("Stamps.invalid"));
+            Assert.AreEqual(2,local.Read("Stamps"));
+            CollectionAssert.AreEqual(Passport(2,15),store.Files[Pass]);
+        }
+
+        [TestCase(-1,int.MaxValue,2,12,0)]
+        [TestCase(11,34,2,34,1)]
+        [TestCase(1,-10,3,12,1)]
+        [TestCase(2,100000001,2,12,0)]
+        public void CorruptLocalFieldsCannotMaxOutAHealthyCloudPassport(
+            int bits,int trips,int expectedBits,int expectedTrips,int writes)
+        {
+            using var local=new LocalPassport(bits,trips);
+            rider=local.Load();
+            Assert.AreEqual(bits,local.Read("Stamps"));
+            Assert.AreEqual(trips,local.Read("Journeys"));
+            Assert.AreEqual(-99,local.Read("Stamps.invalid"));
+            Assert.AreEqual(-99,local.Read("Journeys.invalid"));
+            store.Files[Pass]=Passport(2,12);
+            sync=new CloudProgress(store,store.User,store.App,local.Stage,warnings.Add);
+            Tick();
+            Assert.AreEqual(ProgressSyncState.Current,sync.Passport);
+            Assert.AreEqual(writes,store.Attempts);
+            CollectionAssert.AreEqual(Passport(expectedBits,expectedTrips),store.Files[Pass]);
+            Assert.AreEqual(bits is >=0 and <=7?-99:bits,local.Read("Stamps.invalid"));
+            Assert.AreEqual(trips is >=0 and <=100000000?-99:trips,local.Read("Journeys.invalid"));
+            var restored=local.Load();
+            Assert.AreEqual(expectedBits,restored.Stamps);
+            Assert.AreEqual(expectedTrips,restored.Journeys);
+        }
+
+        [TestCase("Stamps.invalid")]
+        [TestCase("Journeys.invalid")]
+        public void FailedBackupKeepsBothOriginalsAndRetriesBeforeReplacingThem(string field)
+        {
+            using var local=new LocalPassport(-1,int.MaxValue){Fail=field};
+            rider=local.Load();
+            store.Files[Pass]=Passport(1,19);
+            sync=new CloudProgress(store,store.User,store.App,local.Stage,warnings.Add);
+            Tick();
+            Assert.AreEqual(ProgressSyncState.LocalFailure,sync.Passport);
+            Assert.AreEqual(-1,local.Read("Stamps"));
+            Assert.AreEqual(int.MaxValue,local.Read("Journeys"));
+            Assert.AreEqual(0,store.Attempts);
+            local.Fail=null;
+            rider.Stamps|=4;
+            // Home and Begin can both replace the passenger before a retry.
+            // Losing Steam after the read must not lose the restored values.
+            rider=local.Load(sync);
+            rider=local.Load(sync);
+            store.Available=false;
+            Tick(5);
+            Assert.AreEqual(ProgressSyncState.Unavailable,sync.Passport);
+            Assert.AreEqual(0,store.Attempts);
+            Assert.AreEqual(-1,local.Read("Stamps.invalid"));
+            Assert.AreEqual(int.MaxValue,local.Read("Journeys.invalid"));
+            Assert.AreEqual(5,local.Read("Stamps"));
+            Assert.AreEqual(19,local.Read("Journeys"));
+            store.Available=true;
+            Tick(15);
+            Assert.AreEqual(ProgressSyncState.Current,sync.Passport);
+            CollectionAssert.AreEqual(Passport(5,19),store.Files[Pass]);
+        }
+
+        [Test]
+        public void OfflineSaveKeepsUnreadableOriginalsThroughLaterSaves()
+        {
+            using var local=new LocalPassport(15,int.MinValue);
+            rider=local.Load();
+            Assert.AreEqual(0,rider.Stamps);
+            Assert.AreEqual(0,rider.Journeys);
+            rider.Stamps=2;
+            local.Save();
+            rider.Journeys=1;
+            local.Save();
+            Assert.AreEqual(15,local.Read("Stamps.invalid"));
+            Assert.AreEqual(int.MinValue,local.Read("Journeys.invalid"));
+            var restored=local.Load();
+            Assert.AreEqual(2,restored.Stamps);
+            Assert.AreEqual(1,restored.Journeys);
+        }
+
+        [TestCase(99999999)]
+        [TestCase(100000000)]
+        public void CompletingAnotherTripAtTheLimitKeepsStampSyncAvailable(int trips)
+        {
+            rider.Journeys=trips;
+            rider.Riding=true;
+            rider.Origin=0;
+            rider.Feet=UnityEngine.Vector3.zero;
+            Assert.AreEqual(Action.Leave,rider.Use(new Line.State(1,5)));
+            Assert.AreEqual(100000000,rider.Journeys);
+            rider.Stamps=1;
+            store.Files[Pass]=Passport(4,11);
+            Tick();
+            Assert.AreEqual(ProgressSyncState.Current,sync.Passport);
+            CollectionAssert.AreEqual(Passport(5,100000000),store.Files[Pass]);
         }
 
         [Test]

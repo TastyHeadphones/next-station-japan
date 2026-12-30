@@ -4,15 +4,21 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Sitting in a narrow place
+
+On a Tokyo train the game tries to sit you 64 cm from your companion. If both places are blocked it checks 58 cm and then 55 cm on either side. To accept a suggestion, stand near the highlighted part of the bench and sit. If someone takes it, the game checks again. Your companion stays seated. A stale or hidden companion gives no suggestion.
+
+The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover both ends of the bench beside a regular passenger. The [group test](../Assets/Tests/EditMode/CompanionSignalTests.cs) adds a third and fourth rider. Door clearance, host acceptance and the reach limit still apply. The local hint does not reserve a place.
+
 ## Two friends joining at once
 
-**0.10.4 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+**0.10.5 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
 
 The [four-player Mac rehearsal](../Assets/Tests/NetworkLab/NetworkJourney.cs) sent two guests to a seated host on the same moving train at once. Each reported the other in the expected place, 0.88 m away. They stood 1.94 m and 1.62 m from the host. The original guest used **Meet** again and stood 0.62 m from the nearest visitor. Each saw the host centred. Both new guests continued offline after removal. The original two continued to Tokyo.
 
-See [the admission tests](../Assets/Tests/EditMode/WelcomeSpotTests.cs), the [position check](../Tools/check_journey.py) and `Builds/DaylightTest/Verification/Journey.json`. A local loopback test still needs confirmation on separate Steam accounts under real network conditions.
+See [the admission tests](../Assets/Tests/EditMode/WelcomeSpotTests.cs), the [position check](../Tools/check_journey.py) and `Builds/NewsprintTest/Verification/Journey.json`. A local loopback test still needs confirmation on separate Steam accounts under real network conditions.
 
 ## Meeting on a moving train
 

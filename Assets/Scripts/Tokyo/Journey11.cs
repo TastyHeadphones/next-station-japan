@@ -7,9 +7,12 @@ namespace Shiosai
     {
         // This is a page in the demo's ticket book. No full-network ticket,
         // journey state or collectible is created when opening the photographs.
-        public bool CanPreviewJourney11=>TokyoNetwork.Demo && Page==Page.Tickets &&
-            !SharedClock && !SampleTrip.Active && !TicketActive && !CarryingFare &&
-            !confirmTrip && journal!=null && journal.TicketCount>0;
+        bool PreviewUnlocked=>TokyoNetwork.Demo && !SharedClock && !SampleTrip.Active &&
+            !TicketActive && !CarryingFare && journal!=null && journal.TicketCount>0;
+        public bool CanPreviewJourney11=>Page==Page.Tickets && PreviewUnlocked && !confirmTrip;
+        public bool CanPreviewArrival=>Page==Page.Ride && PreviewUnlocked && !online &&
+            NextRideAvailable && !CrossingDoor && !overlayActive && !ViewingPlan && !hidden;
+        public bool ArrivalPreview {get;private set;}
         public int Journey11Page {get;private set;}
         public bool Journey11Details {get;private set;}
         public bool Journey11Alternate {get;private set;}
@@ -18,6 +21,51 @@ namespace Shiosai
         int enlargedRow=-1;
         const int Journey11Pages=4;
         Texture2D journeyPhoto;
+
+        // RB is unused in the offline ride. Y remains the camera switch.
+        // Enter the illustrated guide directly, without browsing or selecting
+        // any playable ticket. The normal book uses its own existing entry.
+        bool ArrivalPreviewInput(Gamepad pad)
+        {
+            if(!CanPreviewArrival)return false;
+            bool shoulder=pad?.rightShoulder.wasPressedThisFrame==true;
+            if(!shoulder && !Press(Key.P))return false;
+            if(Press(Key.E) || Press(Key.Space) || Press(Key.M) || pad!=null &&
+               (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame ||
+                pad.buttonNorth.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))return false;
+            return OpenArrivalPreview(shoulder);
+        }
+
+        public bool OpenArrivalPreview(bool pad)
+        {
+            if(!CanPreviewArrival)return false;
+            ArrivalPreview=true;
+            arrivalKeyboard=!pad;
+            Show(Page.Tickets);
+            Journey11Pad=pad;
+            Cursor.visible=!pad;
+            ticketDirections.Step(Vector2.zero,Vector2.up,Time.unscaledTime,true);
+            PreviewJourney11(4);
+            ToggleJourney11Details();
+            return true;
+        }
+
+        void ArrivalShortcut(float x,float y,float span,bool pad)
+        {
+            Box(x,y,span,55,Charcoal,.86f,4);
+            Box(x+9,y+10,52,35,0x39484b,1,4);
+            Center(pad?"RB":"P",x+9,y+10,52,35,18,Linen);
+            Write(L("journeyPreview"),x+74,y+1,span-85,28,17,Linen,true);
+            Write(L("journeyArrival"),x+74,y+26,span-85,26,16,Mint);
+        }
+
+        void ArrivalExample()
+        {
+            // Ticket 11 on side A. Only the printed examples are available.
+            enlargedRow=Journey11Focus=2;
+            menuPad.ClearActions();
+            GUIFocusReset();
+        }
 
         void Journey11Button(float x,float y)
         {
@@ -58,6 +106,7 @@ namespace Shiosai
                 journeyPhoto=image;
             }
             if(page==0 || page==4)Journey11Focus=0;
+            if(page==0)ArrivalPreview=false;
             Journey11Page=page;
             Journey11Details=false;
             enlargedRow=-1;
@@ -72,6 +121,19 @@ namespace Shiosai
 
         void ToggleJourney11Details()
         {
+            if(ArrivalPreview && Journey11Details)
+            {
+                if(enlargedRow<0)
+                {
+                    arrivalKeyboard=Press(Key.Escape) || Press(Key.K) || !Journey11Pad;
+                    Show(Page.Ride);
+                    return;
+                }
+                enlargedRow=-1;
+                menuPad.ClearActions();
+                GUIFocusReset();
+                return;
+            }
             if(!Journey11Details && (Journey11Page==0 || !CanPreviewJourney11))return;
             Journey11Details=!Journey11Details;
             enlargedRow=-1;
@@ -126,6 +188,11 @@ namespace Shiosai
 
         void Journey11Keys()
         {
+            if(ArrivalPreview && enlargedRow<0)
+            {
+                if(Press(Key.P) || ticketY)ArrivalExample();
+                return;
+            }
             if(Press(Key.D) || ticketY)ToggleJourney11Details();
             else if(Press(Key.LeftArrow) || ticketHorizontal<0)TurnPreview(-1);
             else if(Press(Key.RightArrow) || ticketHorizontal>0)TurnPreview(1);
@@ -593,7 +660,8 @@ namespace Shiosai
             Section(72,"journeyDemo","journeySample","journeyCoast");
             Section(197,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
             Section(355,"journeyTransfers","journeyWalk","journeyThrough");
-            Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
+            if(ArrivalPreview)Section(480,"journeyFriends","journeyMeet","journeyOwn","journeyAccess");
+            else Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
 
             // The two selectable services share the end stops of this section.
             // Print only this short example without loading a full TokyoNetwork.
@@ -623,7 +691,23 @@ namespace Shiosai
             Stop(3,"市ケ谷","Ichigaya");
             Stop(4,"四ツ谷","Yotsuya");
 
-            PreviewBack(x,y+696,true);
+            if(PreviewBack(x,y+696,!ArrivalPreview) || !ArrivalPreview)return;
+            Rect example=R(x+246,y+696,1014,56);
+            Box(x+246,y+696,1014,56,example.Contains(MenuPointer)?Paper:Linen,1,4);
+            if(Journey11Pad)PreviewFace("Y",x+260,y+706,36);
+            else
+            {
+                Box(x+260,y+706,36,36,Charcoal,1,4);
+                Center("P",x+260,y+706,36,36,18,Linen);
+            }
+            Write(L("journeyExample"),x+311,y+696,422,56,20,Charcoal,true);
+            var route=TransferExample(2);
+            int language=Text.Current is 1 or 7?0:1;
+            string Name(string name)=>name.Split('|')[language];
+            Box(x+753,y+706,3,36,rule);
+            Center(Name(route.origin)+"   →   "+Name(route.hub)+"   →   "+Name(route.destination),
+                x+770,y+696,474,56,19,muted);
+            if(MenuButton(example,GUIContent.none,GUIStyle.none))ArrivalExample();
         }
     }
 }

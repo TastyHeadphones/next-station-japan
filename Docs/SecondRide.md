@@ -23,8 +23,11 @@ Report 01 finishes out of 40. Divide each event below by all finishers. Mark yes
 - Opened Transfer tickets unaided. Note K, D-pad ↑, controller menu or other path. Record whether the stamp had disappeared.
 - Started 02 voluntarily. A highlighted card alone counts as neither starting nor boarding.
 - Boarded 02 toward Ikebukuro. Separate another ticket, repeating 01 and boarding the visible Ogikubo train.
-- Pressed A or E on the platform without starting a ride, tried RT or Space for free exploration, or opened the full-game preview with Y. Record each separately.
+- Pressed A or E on the platform without starting a ride, tried RT or Space for free exploration, or opened the guide. Record each separately.
+- For the guide, distinguish P or RB on the platform from opening it inside the book. Note if the player chose ticket 11, returned to the platform unaided or mistook the example for a playable ticket. Do not demonstrate the shortcut.
 - Said they expected the shortcut to start 02, felt rushed, or confused the preview with starting a free journey. Record only what they volunteered. Do not prompt them.
+
+Record voluntary completion of 02 separately from starting it. For the [two reviewer proposals](Commercial.md#independent-reviews-for-0105), report completions out of 40 and the number out of 40 who both opened the preview on their own and recalled two paid benefits. Show missing responses separately. These descriptive counts do not replace the stop checks.
 
 Keep the count of people who looked at the preview separate from the count who started another free trip. Note which came first, whether they returned to the book and whether they started 02 afterwards. A preview is not a purchase. At the end of day seven, before showing any price, ask what they remember being able to do in the full game. Record spontaneous references to another interchange or a ride with a friend. Do not supply feature names or correct answers before recording the response.
 

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -378,6 +379,90 @@ namespace Shiosai.Tests
             Assert.IsFalse(game.SuppressDoorPrompt);
             Assert.IsFalse(game.CanBoardSeparately);
             Assert.AreEqual(PlatformCue.Board,game.TicketPlatform);
+        }
+
+        [Test]
+        public void SitBesideRechecksEachVisibleClaimAndNeverShiftsASeatedPlayer()
+        {
+            Use(Action.Board);
+            Set("Clock",start+5);
+            // Ticket 11, JB car 0. The middle bench is clear of regulars.
+            float middle=trip.Line.Centre(0);
+            trip.Yaw=0;
+            trip.Feet=new Vector3(.25f,0,middle+.40f);
+            var friend=TokyoPresence.Describe(trip);
+            friend.seat=1;
+            friend.feet=new Vector3(.988f,0,middle);
+            Assert.That(TokyoPresence.Valid(game.Network1980,friend,game.RailTime));
+            var peers=(IDictionary)Field("peers").GetValue(game);
+            void Seat(int id,float offset)
+            {
+                var p=friend;
+                p.id=id;
+                p.feet.z+=offset;
+                Assert.That(TokyoPresence.Valid(game.Network1980,p,game.RailTime));
+                var peer=System.Activator.CreateInstance(host.GetType(),true);
+                void Put(string key,object value)=>peer.GetType().GetField(key).SetValue(peer,value);
+                Put("Info",new Introduction{id=id,user=(ulong)(202+id)});
+                Put("Pose",p);
+                Put("Seen",true);
+                Put("SeenAt",Time.unscaledTime);
+                Put("Visible",true);
+                peers[id]=peer;
+            }
+            void Expect(float offset)
+            {
+                Assert.That(game.NearbySeat(out var seat));
+                Assert.That(seat.x,Is.EqualTo(friend.feet.x));
+                Assert.That(seat.z-middle,Is.EqualTo(offset).Within(.001f));
+            }
+            var tailor=typeof(Geometry).GetField("Tailor",BindingFlags.NonPublic|BindingFlags.Static);
+            var original=tailor.GetValue(null);
+            var scene=new GameObject("Visible companion");
+            try
+            {
+                tailor.SetValue(null,System.Activator.CreateInstance(tailor.FieldType));
+                Peer("Model",new Commuter(scene.transform,0x324350,0));
+                Peer("Pose",friend);
+                Peer("Seen",true);
+                Peer("Visible",true);
+                Age(0);
+                Expect(.64f);
+                Seat(1,1.10f);
+                Expect(-.64f); // Still prefer a full space on the other side.
+                Seat(2,-.80f);
+                Expect(.55f);
+                Seat(1,1.06f);
+                Assert.IsFalse(game.NearbySeat(out _),"neither gap can seat another passenger");
+                Seat(1,1.10f);
+                Expect(.55f);
+                Age(1.5f);
+                Assert.IsFalse(game.NearbySeat(out _));
+                Age(0);
+                Peer("Blocked",true);
+                Assert.IsFalse(game.CanSitBeside);
+                Peer("Blocked",false);
+                Assert.IsTrue(game.CanSitBeside);
+                Assert.AreEqual(Action.Sit,game.UseTokyoAction());
+                Assert.That(trip.Feet.z-middle,Is.EqualTo(.55f).Within(.001f));
+                var settled=trip.Feet;
+                peers.Remove(1);
+                peers.Remove(2);
+                Assert.IsTrue(game.SittingTogether);
+                Assert.IsFalse(game.NearbySeat(out _));
+                Assert.IsFalse(game.CanSitBeside);
+                Assert.AreEqual(settled,trip.Feet);
+                Assert.AreEqual(friend.feet,((Pose)host.GetType().GetField("Pose").GetValue(host)).feet);
+            }
+            finally
+            {
+                tailor.SetValue(null,original);
+                var generated=new HashSet<Object>();
+                foreach(var f in scene.GetComponentsInChildren<MeshFilter>(true))generated.Add(f.sharedMesh);
+                foreach(var r in scene.GetComponentsInChildren<MeshRenderer>(true))generated.Add(r.sharedMaterial);
+                Object.DestroyImmediate(scene);
+                foreach(var item in generated)if(item)Object.DestroyImmediate(item);
+            }
         }
 
         [Test]

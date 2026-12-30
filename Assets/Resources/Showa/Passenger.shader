@@ -11,6 +11,8 @@ Shader "Showa/Passenger"
         [HideInInspector] _YokeR("Right shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
         [HideInInspector] _SkinRed("Skin reference",Float)=0
+        [HideInInspector] _Flexion("Wrist rotation",Vector)=(0,0,0,1)
+        [HideInInspector] _PalmShade("Hand on thigh",Vector)=(0,0,0,0)
         [HideInInspector] _OpenHand("Hand extension",Float)=0
         [HideInInspector] _Locks("Hair movement",Vector)=(0,0,0,0)
         [HideInInspector] _Orbit("Eye geometry",Vector)=(.032,0,.0044,.0054)
@@ -32,7 +34,7 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _Lenses, _Elbow, _YokeL, _YokeR;
+        float4 _Flexion, _PalmShade, _Lenses, _Elbow, _YokeL, _YokeR;
         float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks, _Orbit;
         float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
@@ -135,6 +137,15 @@ Shader "Showa/Passenger"
                     n.yz=mul(spread,n.yz);
                 }
                 n=SafeNormalize(n);
+            }
+            if(finish==8 && dot(_Flexion.xyz,_Flexion.xyz)>.000001)
+            {
+                // Bend between the cuff and the knuckles, never across
+                // the thumb tip or the pads touching the paper.
+                float w=smoothstep(.253,.318,-p.y);
+                float3 pivot=float3(0,-.34,0);
+                p=lerp(p,pivot+Swing(_Flexion,p-pivot),w);
+                n=SafeNormalize(lerp(n,Swing(_Flexion,n),w));
             }
             if(finish==40)
             {
@@ -374,7 +385,9 @@ Shader "Showa/Passenger"
                     float crease=exp2(-abs(i.local.x)*150)+.44*exp2(-abs(i.local.y)*238);
                     float sheen=.64+.27*abs(dot(n,normalize(float3(.53,.62,-.73))));
                     float grain=Thread((i.local.x+i.local.y*.312)*1415);
-                    return half4(ink*(sheen-.123*crease+.033*grain),1);
+                    float2 touch=(float2(abs(i.local.x),i.local.y)-float2(.189,-.091))*float2(37,17);
+                    float shade=.48*exp2(-dot(touch,touch));
+                    return half4(ink*(sheen-.123*crease+.033*grain)*(1-shade),1);
                 }
                 if(finish==44)
                 {
@@ -463,6 +476,14 @@ Shader "Showa/Passenger"
                         // while the cloth on the outside forms a dark welt.
                         float3 p=i.local;
                         float side=abs(p.x);
+                        if(_PalmShade.w>0)
+                        {
+                            float2 d=p.xy-_PalmShade.xy;
+                            d.x-=d.y*_PalmShade.z;
+                            d*=float2(25,13);
+                            float contact=exp2(-dot(d,d))*smoothstep(.012,.08,p.z);
+                            c*=1-.68*contact*_PalmShade.w;
+                        }
                         float dart=abs(p.z)-.003+.015*p.y;
                         float crease=FoldLight(p.x+.003*sin(13*p.y),.0038);
                         float welt=FoldLight(dart,.0026)*smoothstep(.042,.063,side);
@@ -717,7 +738,16 @@ Shader "Showa/Passenger"
                             +.11*exp2(-pow(abs(life)/wide,2))+.09*exp2(-pow(abs(pad)/wide,2));
                         float palm=smoothstep(.002,.016,-i.local.x*i.comb.y);
                         float edge=smoothstep(.267,.28,h)*(1-smoothstep(.319,.331,h));
-                        c*=1-lines*edge*palm*textureFade;
+                        // Low relief of the four extensor tendons and
+                        // the shallow valleys across the metacarpals.
+                        float span=saturate((h-.264)*16);
+                        float rays=(u-.003)*(.72+.28*span);
+                        float tendon=.5+.5*cos((rays-.008)*322);
+                        float joint=smoothstep(.303,.327,h);
+                        float back=smoothstep(.004,.016,i.local.x*i.comb.y);
+                        float flush=joint*back*tendon;
+                        c*=1+edge*textureFade*(back*(.135*tendon-.074)-lines*palm);
+                        c*=1+float3(.065,-.022,-.046)*flush*textureFade;
                     }
                     if(finish==8 && abs(i.comb.x)>=1 && abs(i.comb.x)<4.5)
                     {
@@ -733,7 +763,12 @@ Shader "Showa/Passenger"
                         float w=.00061+.51*fwidth(h);
                         float fold=exp2(-pow((abs(h-.030+19*u*u))/w,2))
                             +.7*exp2(-pow((abs(h-.013+12*u*u))/w,2));
-                        c*=1-.26*fold*textureFade*(1-smoothstep(-.006,.005,pad));
+                        float back=smoothstep(-.006,.005,pad);
+                        float edge=h-.033+11*u*u;
+                        float knuckle=exp2(-abs(edge)*193);
+                        float wrinkle=exp2(-abs(edge-.002)*1080)+.6*exp2(-abs(edge+.002)*1310);
+                        c*=1-textureFade*(.26*fold*(1-back)+.14*wrinkle*back);
+                        c*=1+float3(.065,-.039,-.052)*knuckle*back*textureFade;
                     }
                     if(finish==8 && abs(i.local.x)>.065 && abs(i.local.y)<.05 && _Orbit.x>0)
                     {

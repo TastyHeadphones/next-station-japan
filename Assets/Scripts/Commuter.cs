@@ -50,6 +50,12 @@ namespace Shiosai
         readonly MaterialPropertyBlock leather=new(),jacket=new(),face=new();
         static readonly int Gaze=Shader.PropertyToID("_Gaze");
         static readonly int OpenHand=Shader.PropertyToID("_OpenHand");
+        static readonly int Flexion=Shader.PropertyToID("_Flexion");
+        static readonly int PalmShade=Shader.PropertyToID("_PalmShade");
+        readonly Quaternion[] flexion={Quaternion.identity,Quaternion.identity};
+        readonly Vector4[] pressure=new Vector4[2];
+        readonly MeshRenderer[] thighs=new MeshRenderer[2];
+        readonly MaterialPropertyBlock lap=new();
         readonly MaterialPropertyBlock hand=new();
         readonly MeshRenderer[] hands=new MeshRenderer[2],sleeves=new MeshRenderer[2];
         readonly MaterialPropertyBlock sleeve=new();
@@ -109,6 +115,7 @@ namespace Shiosai
                 wrists[i]=Joint(i==0?Part.LeftHand:Part.RightHand,arms[i],new(0,-.265f,0));
                 hands[i]=cloth[count-1];
                 legs[i]=Joint(Part.Leg,hips,new(s*.09f,0,0));
+                thighs[i]=cloth[count-1];
                 calves[i]=Joint(Part.Shin,legs[i],new(0,-Thigh,0));
                 shoes[i]=cloth[count-1];
             }
@@ -217,6 +224,7 @@ namespace Shiosai
 
         Part HandPart(Part hand,bool holding)=>mapLine!=null
             ?(hand==Part.LeftHand?Part.MapLeft:Part.MapRight)
+            :newspaper?(hand==Part.LeftHand?Part.PaperLeft:Part.PaperRight)
             :!holding?(Carrying && hand==Part.RightHand?Part.Handle:hand):leftStrap
                 ?(hand==Part.LeftHand?Part.LeftGrip:hand)
                 :(hand==Part.RightHand?Part.Grip:hand);
@@ -266,6 +274,9 @@ namespace Shiosai
             face.SetVector("_Lenses",PassengerHead.Lenses(profile,alternate));
             cloth[1].SetPropertyBlock(face);
             hands[0].GetPropertyBlock(hand);
+            thighs[0].GetPropertyBlock(lap);
+            pressure[0]=pressure[1]=Vector4.zero;
+            flexion[0]=flexion[1]=Quaternion.identity;
             sleeves[0].GetPropertyBlock(sleeve);
             opening[0]=opening[1]=0;
             style=profile;colour=jacket;localFace=alternate;grip=holding;
@@ -737,9 +748,14 @@ namespace Shiosai
                 float roll=s*(3*phaseArm+4*turning);
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
                 wrists[i].localRotation=Quaternion.Euler(elbow,roll,-s*(7+relax*5));
+                legs[i].localPosition=joint*s;
+                float toeOut=stairs || landings.HasValue?0:seated?3+8*Offset(seed+i+2):8-amount*5;
+                Plant(i,i==0?left:right,height,sway+s*pelvis.x+(i==0?shiftL:shiftR),s*toeOut+(i==0?yawL:yawR));
+                var bendHand=Quaternion.identity;
                 float slide=seated?Mathf.SmoothStep(0,1,(s*shiftHand-.78f)*6):0;
                 if(seated && mapLine==null && !newspaper)
-                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,slide);
+                    bendHand=RestArm(i,settle,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,slide,raise);
+                else if(pressure[i].w>0)ShadeLap(i,Vector4.zero);
 
                 // As the forearm swings through, the loose fingers lag a
                 // fraction of a step. During a turn the outside hand opens
@@ -767,10 +783,17 @@ namespace Shiosai
                     float brace=outside*Mathf.Abs(turning)*Mathf.SmoothStep(1,0,step);
                     float delayed=amount*(s*followThrough-.28f*phaseArm);
                     open+=free*(.066f*delayed+.32f*brace);
+                    // Let the hand trail a swinging cuff. As the outside
+                    // foot brakes in the doorway, turn the palm out and
+                    // release it once the second shoe catches up.
+                    float recoil=free*(.45f*phaseArm-.72f*delayed);
+                    float catchStep=outside*Mathf.Abs(turning)*step*free;
+                    bendHand=Quaternion.Euler(4.8f*recoil-6*brace*free,
+                        s*(2.7f*recoil+8*catchStep),s*(2*recoil-5*brace*free));
                     wrists[i].localRotation*=Quaternion.Euler(free*(1.05f*delayed-4*brace),
                         s*free*(1.2f*delayed+7*brace),-s*free*2*brace);
                 }
-                ReleaseFingers(i,open);
+                if(!newspaper)ReleaseFingers(i,open,bendHand);
                 if(!seated && bend>0)
                 {
                     // The shoulder follows the coat, the hand hangs near
@@ -813,9 +836,7 @@ namespace Shiosai
                     var axis=Body.rotation*(Quaternion.Euler(-pendulum,2*lag-5*turning,0)*Vector3.forward);
                     wrists[i].rotation=Quaternion.FromToRotation(wrists[i].forward,axis)*wrists[i].rotation;
                 }
-                legs[i].localPosition=joint*s;
-                float toeOut=stairs || landings.HasValue?0:seated?3+8*Offset(seed+i+2):8-amount*5;
-                Plant(i,i==0?left:right,height,sway+s*pelvis.x+(i==0?shiftL:shiftR),s*toeOut+(i==0?yawL:yawR));
+
             }
             // The thigh lifts the front hem. Keep the back hanging behind
             // the legs and taper the deformation to zero above the pockets.
@@ -895,10 +916,13 @@ namespace Shiosai
             FitSleeves();
         }
 
-        void ReleaseFingers(int side,float fraction)
+        void ReleaseFingers(int side,float fraction,Quaternion? rotation=null)
         {
             float value=Mathf.Clamp01(fraction);
-            if(opening[side]==value)return;
+            var turn=rotation??Quaternion.identity;
+            if(opening[side]==value && flexion[side].Equals(turn))return;
+            flexion[side]=turn;
+            hand.SetVector(Flexion,new Vector4(turn.x,turn.y,turn.z,turn.w));
             hand.SetFloat(OpenHand,opening[side]=value);
             hands[side].SetPropertyBlock(hand);
         }
@@ -944,19 +968,39 @@ namespace Shiosai
                 Quaternion.Inverse(upper)*palm,blend);
         }
 
-        // Solve from the palm back to the shoulder. Aim the elbow
-        // down and slightly out so the sleeve stays clear of the ribs.
-        void RestArm(int i,float settle,float height,float glance,float adjust)
+        void ShadeLap(int side,Vector4 contact)
+        {
+            if(pressure[side].Equals(contact))return;
+            lap.SetVector(PalmShade,pressure[side]=contact);
+            thighs[side].SetPropertyBlock(lap);
+        }
+
+        // Solve in the planted leg's frame. A tucked heel changes the slope
+        // of that thigh even when both hips are at the same height.
+        Quaternion RestArm(int i,float settle,float glance,float adjust,float raise)
         {
             float side=2*i-1;
             float slide=side*glance>.5f || Mathf.Abs(glance)<.5f && settle>.5f?-.026f:.026f;
             float distance=.268f+.079f*settle+.032f*side*glance+slide*adjust;
-            float high=height-Floor-Shin-Sole;
-            // Unload the heel of the hand by five millimetres during
-            // the slide. Both resting points follow the sloping thigh.
-            float top=.119f-high*distance/Thigh+.02f*adjust*(1-adjust);
-            var palm=new Vector3(side*(.087f+.017f*glance-.005f*adjust),top,distance);
-            Reach(i,Quaternion.Inverse(torso.localRotation)*palm-arms[i].localPosition,side*(73-6*adjust));
+            float across=side*(.005f+.011f*glance-.004f*adjust);
+            // Follow the taper of the pressed ridge from mid-thigh to knee.
+            float weight=1-4*adjust*(1-adjust);
+            float depth=Mathf.Lerp(.099f,.083f,(distance-.211f)/.137f);
+            float top=depth*1.064f+.0105f+.005f*(1-weight);
+            var leg=legs[i].localRotation;
+            var palm=legs[i].localPosition+leg*new Vector3(across,-distance,top);
+            var inverse=Quaternion.Inverse(torso.localRotation);
+            Reach(i,inverse*palm-arms[i].localPosition,side*(73-6*adjust));
+
+            // Let the fingers run down the crease. Lift the thumb side a
+            // little and unload the wrist before the hand leaves the knee.
+            float inward=10+10*settle+6*side*glance-5*adjust;
+            var rest=leg*Quaternion.AngleAxis(-side*inward,Vector3.forward)*
+                Quaternion.AngleAxis(-side*(94-7*adjust),Vector3.up);
+            var hand=arms[i].localRotation*wrists[i].localRotation;
+            float load=1-Mathf.SmoothStep(0,1,raise*3);
+            ShadeLap(i,new Vector4(across,-distance,side*inward*Mathf.Deg2Rad,load*(.62f+.38f*weight)));
+            return Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(hand)*inverse*rest,load);
         }
 
         void Reach(int i,Vector3 toPalm,float roll)

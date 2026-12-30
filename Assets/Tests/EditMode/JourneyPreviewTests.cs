@@ -495,6 +495,34 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void PlatformLeafletLabelsFitAndIdentifyAPreviewOnly()
+        {
+            var bold=Resources.Load<Font>("Shiosai800");
+            var regular=Resources.Load<Font>("Shiosai550");
+            void Fits(string key,Font font,int size,int width)
+            {
+                var style=new GUIStyle{font=font,fontSize=size,wordWrap=false};
+                foreach(var label in Translations(key))
+                {
+                    Assert.That(string.IsNullOrWhiteSpace(label),Is.False,key);
+                    StringAssert.DoesNotContain("Steam",label,key);
+                    Assert.That(style.CalcSize(new GUIContent(label)).x,Is.LessThanOrEqualTo(width),label);
+                }
+            }
+            Fits("journeyPreview",bold,16,316);
+            Fits("journeyArrival",regular,15,316);
+            Fits("journeyFriends",bold,23,894);
+            foreach(var key in new[]{"journeyMeet","journeyOwn","journeyAccess"})Fits(key,regular,20,894);
+            Fits("journeyExample",bold,19,422);
+            var example=Journey.TransferExample(2);
+            Assert.That(example.number,Is.GreaterThan(TransferTickets.DemoTotal));
+            Claims("journeyExample",example.number);
+            string[] planned={"Planned","设计中","В планах","En proyecto","Nos planos","Geplant","En projet","計画中","W planach","계획 중"};
+            var titles=Translations("journeyFriends");
+            for(int i=0;i<titles.Length;i++)StringAssert.Contains(planned[i],titles[i],Words.Codes[i]);
+        }
+
+        [Test]
         public void PreviewAndCopyLabelsFitWithoutTinyType()
         {
             // The UI can shrink individual labels to fit. Check a minimum

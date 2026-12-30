@@ -19,6 +19,14 @@ The complete 0.5.4 Tokyo journal uses 390 of the 512 bytes with all 29 services,
 
 **What is saved.** Only the stamps, completed-journey count and journal entries above sync. An unfinished trip, current seat, appearance, graphics, chats, mutes and blocks are outside these files. The journey count spans both worlds. The maximum rule avoids counting the same trip twice. Two independent offline gains from the same prior total can overlap, so the merged count may be lower than the combined number of trips. Distinct stamps survive union.
 
+## Passport recovery in 0.10.5
+
+The [local reader](../Assets/Scripts/Journey.cs) validates `Stamps` and `Journeys` independently. A missing or out-of-range integer contributes zero. The other field remains available, and a valid Steam passport can restore progress. Both Tokyo and Shiosai stop counting at 100,000,000 journeys so new stamps can still sync. A malformed **remote** passport blocks replacement of the whole file.
+
+Before replacing an out-of-range local integer, the game stages its raw value under the same profile’s `Stamps.invalid` or `Journeys.invalid` key. Each key holds only the latest bad value. These backups stay local and never award progress. Missing fields need no backup. A failure staging either backup during Cloud recovery leaves both originals intact. Returning to the title or starting Shiosai keeps the pending gains in memory for the next local retry, even if Steam goes offline. Quitting before a successful save can still lose in-memory gains.
+
+For QA, run [CloudProgressTests](../Assets/Tests/EditMode/CloudProgressTests.cs) with the in-memory store. With local values `-1` and `2147483647` and a valid Steam record of `2` and `12`, expect local restoration to `2` and `12`, both raw backups and zero remote writes. Also check a missing field, a short or failed read followed by a disappearing file, a failed backup followed by an offline retry, and a new stamp at the journey limit. Leave real player preferences untouched.
+
 ## Copying local demo stamps
 
 From 0.7.5, open **Travel journal → Copy demo stamps** from the full game's title screen. This option appears when the local demo has eligible marks missing from the current profile. Check the recipient. [Select individual marks](DemoStamps.md#choose-what-to-keep) before choosing **Copy stamps**. Only selected marks are added. There is no undo. Any remaining marks can be copied later. On a shared computer, everyone using the same OS login can see the same local demo progress. The demo has no Steam account information. Only copy your own stamps.

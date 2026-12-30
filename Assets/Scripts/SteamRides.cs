@@ -180,11 +180,7 @@ namespace Shiosai
         // Persist merged values without re-entering Save() or StoreJournal().
         void SaveMergedProgress(string file)
         {
-            if(file==CloudProgress.PassportFile)
-            {
-                PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
-                PlayerPrefs.SetInt(Profile("Journeys"),Rider.Journeys);
-            }
+            if(file==CloudProgress.PassportFile)StagePassport(prefs.SetInt);
             else PlayerPrefs.SetString(journalKey,journal.Export());
             PlayerPrefs.Save();
         }

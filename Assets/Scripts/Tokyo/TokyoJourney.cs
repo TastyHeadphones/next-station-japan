@@ -97,7 +97,7 @@ namespace Shiosai
 
         void CityInput(Gamepad pad,float dt)
         {
-            if(OpenNextTicket(pad))return;
+            if(OpenNextTicket(pad) || ArrivalPreviewInput(pad))return;
             if(Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true){OpenAtlas();return;}
             if(Press(Key.H))hidden=!hidden;
             if(!CrossingDoor && (Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true))ThirdPerson=!ThirdPerson;
@@ -148,7 +148,7 @@ namespace Shiosai
             {
                 bool stamped=journal.Collect(Trip);
                 if(stamped)StoreJournal();
-                Rider.Journeys++;Trip.Journeys=0;
+                Rider.CompleteJourney();Trip.Journeys=0;
                 Save();Say(stamped?"newStamp":"complete");
             }
             if(!SharedClock)Trip.Advance(dt);

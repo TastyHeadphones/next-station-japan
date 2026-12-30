@@ -209,7 +209,11 @@ namespace Shiosai
                 float brace=4*reach*(1-reach)*lean;
                 if(!distant && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
                     curl+=.36f*brace*(i==0?1:1-waving);
-                ReleaseFingers(i,curl);
+                float handLoad=Mathf.SmoothStep(0,1,(fold-.69f)/.31f);
+                ReleaseFingers(i,curl,Quaternion.Slerp(Quaternion.identity,flexion[i],handLoad));
+                var shade=pressure[i];
+                shade.w*=handLoad;
+                ShadeLap(i,shade);
                 float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),i==0?leftSet:rightSet);
                 Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
             }

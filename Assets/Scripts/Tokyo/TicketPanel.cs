@@ -138,6 +138,7 @@ namespace Shiosai
 
         void NextRideShortcut(float left,float bottom,float space,bool pad)
         {
+            if(CanPreviewArrival)ArrivalShortcut(left,bottom-62,space,pad);
             var next=journal.Tickets[SuggestedOrdinal-1];
             Box(left,bottom,space,46,Linen,.97f,4);
             float key=pad?72:36;
@@ -152,6 +153,7 @@ namespace Shiosai
         {
             ticketBack=Page;
             confirmTrip=false;
+            if(ArrivalPreview)return;
             if(CurrentTicket?.Phase==Complete)
             {
                 if(Press(Key.K))arrivalKeyboard=true;

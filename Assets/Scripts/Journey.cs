@@ -144,9 +144,36 @@ namespace Shiosai
             StartNetwork();
         }
 
-        Passenger NewRider() => new() {
-            Stamps=prefs.GetInt(Profile("Stamps"),0)&7, Journeys=Mathf.Clamp(prefs.GetInt(Profile("Journeys"),0),0,100000000)
-        };
+        Passenger NewRider()
+        {
+            int bits=prefs.GetInt(Profile("Stamps")),trips=prefs.GetInt(Profile("Journeys"));
+            // Masking -1 or clamping a damaged count would publish permanent
+            // maxima to Steam. Let a good local sibling or Cloud record survive.
+            if(!Passenger.ValidStamps(bits))bits=0;
+            if(!Passenger.ValidJourneys(trips))trips=0;
+            // Home and Begin replace the passenger, even during a failed
+            // local merge. Keep the pending gains in this Steam session so
+            // an offline retry cannot overwrite them with stale preferences.
+            if(progress?.Passport==ProgressSyncState.LocalFailure && Rider!=null)
+            {
+                if(Passenger.ValidStamps(Rider.Stamps))bits|=Rider.Stamps;
+                if(Passenger.ValidJourneys(Rider.Journeys))trips=Math.Max(trips,Rider.Journeys);
+            }
+            return new Passenger {Stamps=bits,Journeys=trips};
+        }
+
+        void StagePassport(System.Action<string,int> write)
+        {
+            string stamps=Profile("Stamps"),journeys=Profile("Journeys");
+            int bits=prefs.GetInt(stamps),trips=prefs.GetInt(journeys);
+            // Keep the last unreadable integers locally, in this profile only.
+            // Do not touch preferences just because a save was opened.
+            // Stage both backups first so a failed backup leaves both originals.
+            if(!Passenger.ValidStamps(bits))write(stamps+".invalid",bits);
+            if(!Passenger.ValidJourneys(trips))write(journeys+".invalid",trips);
+            write(stamps,Rider.Stamps);
+            write(journeys,Rider.Journeys);
+        }
 
         public void Begin()
         {
@@ -294,8 +321,7 @@ namespace Shiosai
             }
             prefs.SetFloat("Look",Look);
             if(!Silent)prefs.SetFloat("Sound",VolumeLevel);
-            prefs.SetInt(Profile("Stamps"),Rider.Stamps);
-            prefs.SetInt(Profile("Journeys"),Rider.Journeys);
+            StagePassport(prefs.SetInt);
             prefs.Save();
             SaveCloud();
         }

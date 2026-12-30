@@ -90,9 +90,63 @@ class OnwardReport(unittest.TestCase):
             log.write_text(log.read_text().replace("PASS-Onward", "PASS-DemoOnward"))
             with self.assertRaisesRegex(RuntimeError, "Incomplete"):
                 platforms.publish_onward(images, log, other)
-            with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name):
+            # Changing the marker on a 42-frame full run must never be
+            # enough to publish it as a passing demo.
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
                 platforms.publish_onward(images, log, other, demo=True)
-            self.assertEqual(json.loads((other / "report.json").read_text())["edition"], "demo")
+            self.assertFalse(other.exists())
+
+    def test_demo_requires_preview_and_example_in_every_language(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            log, images, output = root / "player.log", root / "images", root / "output"
+            images.mkdir()
+            keys = [f"{code}-{phase}" for code in "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()
+                    for phase in ("stamp", "platform", "preview", "example", "book")]
+            keys += [f"Case{index}-{step}" for index in range(4) for step in range(3)]
+            for key in keys:
+                (images / (key + ".png")).touch()
+            rows = [f"[WindowTest] Carriage {key}" for key in keys] + ["[WindowTest] PASS-DemoOnward 0.10.5"]
+            log.write_text("\n".join(rows))
+            for key in ("ko-preview", "ja-example"):
+                with self.subTest(key=key):
+                    path = images / (key + ".png")
+                    path.unlink()
+                    with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                        platforms.publish_onward(images, log, output, demo=True)
+                    path.touch()
+            log.write_text("\n".join(rows[:2] + [rows[3], rows[2]] + rows[4:]))
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                platforms.publish_onward(images, log, output, demo=True)
+            log.write_text("\n".join(rows))
+            with patch.object(platforms, "verify_png",
+                              side_effect=lambda p, **kw: p.name.replace("en-example", "en-preview")):
+                with self.assertRaisesRegex(RuntimeError, "Repeated"):
+                    platforms.publish_onward(images, log, output, demo=True)
+            self.assertFalse(output.exists())
+            with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name):
+                platforms.publish_onward(images, log, output, demo=True)
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual(report["edition"], "demo")
+            self.assertEqual(list(report["sha256"]), keys)
+            self.assertEqual(len(report["sha256"]), 62)
+            self.assertFalse(report["audio"])
+
+    def test_virtual_pad_dispatch_is_limited_to_the_isolated_mac_demo(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            scripts = work / "Assets/Scripts"
+            scripts.mkdir(parents=True)
+            for probe in ("Window", "Counter", "Postcard"):
+                (scripts / (probe + "Probe.cs")).touch()
+            menu = scripts / "MenuPad.cs"
+            menu.write_text((Path(__file__).resolve().parent.parent / "Assets/Scripts/MenuPad.cs").read_text())
+            with patch.object(platforms.window, "configure"):
+                platforms.configure(work)
+            self.assertIn("#if NSJ_OTEMACHI_DEMO && UNITY_STANDALONE_OSX && !UNITY_EDITOR", menu.read_text())
+            self.assertIn('!overlayActive && pad?.name=="onwardvirtual"', menu.read_text())
+            self.assertIn("TicketPadTick(Application.isFocused && !overlayActive?pad:null);", menu.read_text())
+            self.assertIn('InputSystem.AddDevice<Gamepad>("onwardvirtual")', (scripts / "PlatformProbe.cs").read_text())
 
 
 class ProfilesReport(unittest.TestCase):
@@ -131,3 +185,62 @@ class ProfilesReport(unittest.TestCase):
             self.assertFalse(self.out.exists())
         with self.assertRaisesRegex(RuntimeError, "Duplicate"):
             self.publish(self.text, repeat=True)
+
+
+class BenchViewsReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        self.frames, self.log, self.out = root / "views", root / "run.log", root / "out"
+        self.frames.mkdir()
+        rows = []
+        for line, z in zip("MTCI", (-46.8, -73.467, -93.467, -53.467)):
+            for pose in range(3):
+                for camera, eye in enumerate((f"(0.244, 1.170, {z:.3f})", f"(-0.356, 0.867, {z-.19:.3f})")):
+                    key = f"{line}{pose}-{camera}"
+                    (self.frames / (key + ".png")).touch()
+                    rows.append(f"[WindowTest] {key} profile={len(rows)//2} eye={eye}")
+        self.text = "\n".join([*rows, "[WindowTest] PASS-BenchViews 0.10.5"])
+
+    def publish(self, text, *, repeat=False):
+        self.log.write_text(text)
+        def digest(p, **kwargs):
+            self.assertEqual(kwargs, dict(dimensions=(1920, 1080), companion=True))
+            return "same" if repeat else p.name
+        with patch.object(platforms, "verify_png", side_effect=digest):
+            platforms.publish_views(self.frames, self.log, self.out, bench_views=True)
+
+    def test_two_views_of_three_profiles_per_line(self):
+        self.publish(self.text)
+        result = json.loads((self.out / "report.json").read_text())
+        self.assertEqual(len(result["views"]), 24)
+        self.assertEqual(len(result["sha256"]), 24)
+        self.assertIn("I2-1", result["sha256"])
+        self.assertEqual(result["version"], "0.10.5")
+        self.assertFalse(result["audio"])
+
+    def test_missing_frame_wrong_profile_camera_or_duplicate_cannot_pass(self):
+        for key, bad in [("PASS-BenchViews", "PASS-Profiles"), ("profile=10", "profile=11"),
+                         ("T0-1", "T1-1"), ("1.170", "NaN"), ("-93.467", "-93.121"),
+                         ("(-0.356, 0.867, -46.990)", "(0.244, 1.170, -46.800)")]:
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                self.publish(self.text.replace(key, bad, 1))
+        with self.assertRaisesRegex(RuntimeError, "Duplicate"):
+            self.publish(self.text, repeat=True)
+        (self.frames / "M1-0.png").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            self.publish(self.text)
+        self.assertFalse(self.out.exists())
+
+    def test_cli_selects_stills_instead_of_bench_movie(self):
+        args = ["check_platforms.py", "--bench-views", "--unity", __file__, "--captures", str(self.out)]
+        with patch.object(platforms.sys, "argv", args), patch.object(platforms.sys, "platform", "darwin"), \
+                patch.object(platforms, "configure"), patch.object(platforms.window, "build"), \
+                patch.object(platforms.window, "check") as check, patch.object(platforms, "publish_views") as publish, \
+                patch.object(platforms, "publish_reel") as reel, patch("builtins.print"):
+            platforms.main()
+        reel.assert_not_called()
+        self.assertEqual(check.call_args.args[2][-1], "-nsj-benchviews")
+        self.assertEqual(check.call_args.args[3], "PASS-BenchViews")
+        self.assertTrue(publish.call_args.kwargs["bench_views"])

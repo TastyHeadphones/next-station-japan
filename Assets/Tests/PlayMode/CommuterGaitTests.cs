@@ -344,6 +344,55 @@ namespace Shiosai.Tests
             yield return null;
         }
 
+        Quaternion HandRotation(Transform hand)
+        {
+            hand.GetComponent<MeshRenderer>().GetPropertyBlock(expression);
+            var v=expression.GetVector("_Flexion");
+            return hand.rotation*new Quaternion(v.x,v.y,v.z,v.w);
+        }
+
+        [UnityTest]
+        public IEnumerator KnucklesTrackThePlantedThighAndReleaseForAGreetingOrWalk()
+        {
+            var jacket=hips.Find("Jacket");
+            for(int profile=0;profile<6;profile++)
+            {
+                person.Dress(0x463f39,profile);
+                float peak=0;
+                for(int tick=0;tick<36;tick++)
+                {
+                    bool wave=tick==22,walk=tick>=23 && tick<35;
+                    person.PoseAt(Vector3.zero,27,tick<23,walk,1.4+tick*.32,profile+tick,walk?1.2f:0,wave);
+                    for(int i=0;i<2;i++)
+                    {
+                        var hand=jacket.GetChild(1+i).GetChild(0);
+                        var leg=hips.GetChild(1+i);
+                        var rot=HandRotation(hand);
+                        leg.GetComponent<MeshRenderer>().GetPropertyBlock(expression);
+                        var mark=expression.GetVector("_PalmShade");
+                        if(tick>=23 || wave && i==1)
+                        {
+                            Assert.AreEqual(0,mark.w);
+                            float flex=Quaternion.Angle(hand.rotation,rot);
+                            if(walk)peak=Mathf.Max(peak,flex);
+                            else Assert.Less(flex,.1f);
+                            continue;
+                        }
+                        var knuckle=leg.InverseTransformPoint(hand.TransformPoint(.34f*Vector3.down));
+                        Assert.That(mark.w,Is.InRange(.61f,1f));
+                        Assert.That(mark.x,Is.EqualTo(knuckle.x).Within(.0003f));
+                        Assert.That(mark.y,Is.EqualTo(knuckle.y).Within(.0003f));
+                        var depth=Mathf.Lerp(.099f,.083f,(-knuckle.y-.211f)/.137f)*1.064f;
+                        Assert.That(knuckle.z-depth,Is.InRange(.010f,.016f));
+                        Assert.Greater(Vector3.Dot(leg.forward,rot*Vector3.right*(2*i-1)),.92f);
+                    }
+                }
+                // The free hand passes through neutral during a stride.
+                Assert.That(peak,Is.InRange(2f,13f));
+            }
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator SeatedOnlookerAdjustsOnePalmAtATimeAndKeepsBothShoesStill()
         {
@@ -575,9 +624,13 @@ namespace Shiosai.Tests
                     var hand=sheet.parent.GetChild(1+i).GetChild(0);
                     var grasp=hand.TransformPoint(new Vector3(0,-.34f,0));
                     var print=sheet.InverseTransformPoint(grasp);
-                    Assert.That(print.x,Is.EqualTo((i*2-1)*.188f).Within(.003f));
+                    Assert.That(print.x,Is.EqualTo((i*2-1)*.211f).Within(.003f));
                     Assert.That(print.y,Is.EqualTo(-.092f).Within(.003f));
-                    Assert.That(print.z,Is.EqualTo(-.006f).Within(.003f));
+                    Assert.That(print.z,Is.EqualTo(-.018f).Within(.003f));
+                    Assert.That(hand.GetComponent<MeshFilter>().sharedMesh.name,
+                        Does.StartWith(i==0?"PaperLeft":"PaperRight"));
+                    var pinch=Quaternion.Inverse(sheet.rotation)*HandRotation(hand);
+                    Assert.Less(Quaternion.Angle(pinch,Quaternion.Euler(-90,0,0)),.1f);
                 }
             }
             Assert.That(readers,Is.GreaterThanOrEqualTo(2));

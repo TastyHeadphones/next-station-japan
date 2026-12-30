@@ -14,6 +14,10 @@ namespace Shiosai
         {
             if(newspaper==reading)return;
             newspaper=reading;
+            // Recycled hands may have just put away a route map.
+            for(int i=0;i<count;i++)
+                if(parts[i] is PassengerTailor.Part.LeftHand or PassengerTailor.Part.RightHand)
+                    meshes[i].sharedMesh=Tailor.Get(style,HandPart(parts[i],grip));
             if(!paper)
             {
                 paper=Root("夕刊",torso);
@@ -36,15 +40,28 @@ namespace Shiosai
             for(int i=0;i<2;i++)
             {
                 int sign=i*2-1;
-                var grip=new Vector3(sign*.188f,-.092f,-.006f);
+                // Keep the heel of the hand outside the 190 mm margin.
+                var grip=new Vector3(sign*.211f,-.092f,-.018f);
                 var palm=paper.localPosition+paper.localRotation*grip;
                 Reach(i,palm-arms[i].localPosition,sign*9);
+                var hand=arms[i].localRotation*wrists[i].localRotation;
+                var pinch=paper.localRotation*Quaternion.Euler(-90,0,0);
+                ReleaseFingers(i,0,Quaternion.Inverse(hand)*pinch);
             }
         }
     }
 
     internal static class EveningPaper
     {
+        // Millimetres from the centre plane. Hands are fitted to the
+        // same fold at mesh creation, including its asymmetric ripple.
+        internal static float Depth(float a,float b)
+        {
+            float end=Mathf.Abs(a);
+            float curl=5*b*b+8*b*b*b;
+            return (1-end)*(35-5*end)+curl-4*Mathf.Abs(b)+2.7f*Mathf.Sin(a*9+b*3);
+        }
+
         public static Mesh Fold()
         {
             var g=new ShowaMesh(Tailor.Cloth);
@@ -56,8 +73,7 @@ namespace Shiosai
                 float u=x/(float)strips,v=y/(float)rows;
                 float a=2*u-1,b=2*v-1;
                 float end=Mathf.Abs(a);
-                float curl=5*b*b+8*b*b*b;
-                float z=(1-end)*(35-5*end)+curl-4*Mathf.Abs(b)+2.7f*Mathf.Sin(a*9+b*3);
+                float z=Depth(a,b);
                 float h=b*248+(1-end*end)*4-4*end*b*b;
                 int n=g.PassengerPoint(new(a*190,h,z+(face==0?-.6f:.6f)),0xffffff,45);
                 float margin=Mathf.Lerp(.002f,.998f,u);

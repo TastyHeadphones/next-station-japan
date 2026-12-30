@@ -1,4 +1,26 @@
-# Passengers at Ōtemachi · 0.10.4
+# Passengers at Ōtemachi · 0.10.5
+
+## The evening paper
+
+In [the comparison viewer](Newsprint/index.html#rider4-1), choose **Hands** and try passengers 02, 05, 08 and 11. The reader's thumb rests behind the sheet. The finger pads follow the rippled front. Choose any of the other eight passengers to compare where the hand meets the knee.
+
+| 0.10.4 | 0.10.5 |
+| --- | --- |
+| ![Open fingers crossing the newspaper](Newsprint/Earlier-T1-1.webp) | ![Four pads wrap around the folded margin](Newsprint/Seated-T1-1.webp) |
+| ![Hands angled towards the gap between the knees](Newsprint/Earlier-M0-1.webp) | ![Relaxed wrists following the legs on Marunouchi](Newsprint/Seated-M0-1.webp) |
+| ![A dozing passenger on Chiyoda](Newsprint/Earlier-C2-0.webp) | ![Same passenger in the new resting pose](Newsprint/Seated-C2-0.webp) |
+
+The [Ogikubo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates the [spectacles and short side part](https://www.kyokai-dori.com/photograph/02.jpg) and the [sleeve and wrist by a bag](https://www.kyokai-dori.com/photograph/04.jpg) to 1980. These are street photographs in Tokyo. They inform the character designs. The faces, newspaper, seating and movements are reconstructions. The wrist motion and finger positions are estimates. The characters still show some hard finger joints, broad locks of hair and smooth skin at close range.
+
+The [arm solver](../Assets/Scripts/Commuter.cs) works from each planted leg back to the shoulder. The hand turns independently of the shirt cuff. The shadow on the trouser leg fades before a wave or rise. The reader has two [separate grips](../Assets/Scripts/PassengerTailor.cs) cut to the curl of the [sheet](../Assets/Scripts/Tokyo/EveningPaper.cs). A free wrist lags the swinging sleeve on a walk and turns outward when braking in a doorway. The ticket book, strap and bag still use their own holds.
+
+The local review in `Builds/NewsprintTest/Review.html` includes five silent films. Use **Boarding** and **Sitting**, then switch builds at the same frame. The 24 still pairs use the same seat, outfit, camera and clock in each build. The probe adds a posed commuter to an empty seat in a stopped car at Ōtemachi. It does not measure unscripted crowd behaviour. Reproduce the current views in a new output folder on a Mac with Metal.
+
+```sh
+python3 -B Tools/check_platforms.py --bench-views --captures Builds/SeatStudy
+```
+
+The [hand tests](../Assets/Tests/EditMode/PassengerHandTests.cs) measure mesh vertices in millimetres on both sides of the sheet. The [movement tests](../Assets/Tests/PlayMode/CommuterGaitTests.cs) check the orientation and support of both hands across six body types. The [shader test](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) checks the rendered displacement in colour and depth normals. The fabric and paper shadows approximate local contact.
 
 ## Twelve passengers in profile
 

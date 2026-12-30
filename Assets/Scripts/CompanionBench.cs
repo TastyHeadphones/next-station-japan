@@ -7,6 +7,7 @@ namespace Shiosai
     public static class CompanionBench
     {
         public const float Spacing=.64f;
+        internal const int Fits=3;
 
         public static bool SameCar(TokyoTrip trip,Pose friend,double now)
         {
@@ -29,13 +30,18 @@ namespace Shiosai
 
         // Called only with the current visible, consenting partner. Reuse
         // the host's door, car-end, regular-passenger and timetable checks.
-        public static bool Candidate(TokyoTrip trip,Pose friend,double now,bool alternate,out Pose claim)
+        public static bool Candidate(TokyoTrip trip,Pose friend,double now,bool alternate,out Pose claim,int fit=0)
         {
             claim=default;
+            // A continuous cushion can have a little less than a full place
+            // between two passengers. Keep a margin over the 54 cm minimum
+            // even at the ends of a long train where floats round differently.
+            float spacing=fit switch {0=>Spacing,1=>.58f,2=>.55f,_=>0};
+            if(spacing==0)return false;
             if(!SameCar(trip,friend,now) || trip.Seated)return false;
             var line=trip.Line;
             float direction=trip.Feet.z>=friend.feet.z?1:-1;
-            float z=friend.feet.z+(alternate?-direction:direction)*Spacing;
+            float z=friend.feet.z+(alternate?-direction:direction)*spacing;
             if(line.Car(z)!=line.Car(friend.feet.z) || Mathf.Abs(z-line.DoorNear(z))<=1.22f)return false;
             var seat=TokyoPresence.Describe(trip);
             seat.feet=new Vector3(.988f*Mathf.Sign(friend.feet.x),0,z);
@@ -60,9 +66,13 @@ namespace Shiosai
             if(!InTokyo || !Trip.Riding || Trip.Seated || !CompanionVisible)return false;
             var friend=Partner;
             double now=RailTime;
-            for(int i=0;i<2;i++)
+            // Prefer the original spacing on either side before trying a
+            // closer fit. A moving observer or a different roster order must
+            // never move a seated passenger or change a claim in flight.
+            for(int fit=0;fit<CompanionBench.Fits;fit++)
+            for(int side=0;side<2;side++)
             {
-                if(!CompanionBench.Candidate(Trip,friend.Pose,now,i==1,out var claim))continue;
+                if(!CompanionBench.Candidate(Trip,friend.Pose,now,side==1,out var claim,fit))continue;
                 bool occupied=false;
                 foreach(var peer in peers.Values)
                 {

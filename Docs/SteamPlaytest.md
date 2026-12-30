@@ -2,7 +2,7 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
-**Local rehearsal only.** For 0.8.7, check `Builds/DaylightTest/Verification/Preview.json` for three separate products. Match the full game, offline demo and Playtest to their Windows x64 and Apple silicon build receipts and confirm each Windows preview passed. Check the preview separately before counting any player as verified.
+**Local rehearsal only.** For 0.8.7, check `Builds/ThresholdTest/Verification/Preview.json` for three separate products. Match the full game, offline demo and Playtest to their Windows x64 and Apple silicon build receipts and confirm each Windows preview passed. Check the preview separately before counting any player as verified.
 
 The 0.8.6 rehearsal used synthetic IDs in `Builds/MitaTest/Verification/Preview.json`. The XML reports in that folder record 908 Edit Mode and 59 Play Mode passes.
 
@@ -24,7 +24,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.10.4 builds with protocol 18 for standard rides**. The local `Builds/ThresholdTest` and `Builds/DaylightDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use matching **0.10.5 builds with protocol 18 for standard rides**. The local `Builds/NewsprintTest` and `Builds/NewsprintDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
 
 Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 

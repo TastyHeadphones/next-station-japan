@@ -25,6 +25,19 @@ SCALES = {"0": 80, "1": 100, "2": 100, "3": 125, "off": 100, "plain": 100, "lit"
 def configure(work):
     window.configure(work)
     scripts = work / "Assets/Scripts"
+    # The probe window stays hidden. The demo's isolated copy can route its
+    # own virtual controller through the ticket UI without taking focus.
+    menu = scripts / "MenuPad.cs"
+    source = menu.read_text()
+    anchor = "                TicketPadTick(Application.isFocused && !overlayActive?pad:null);"
+    if source.count(anchor) != 1:
+        raise RuntimeError("Ticket pad dispatch changed")
+    menu.write_text(source.replace(anchor, """
+#if NSJ_OTEMACHI_DEMO && UNITY_STANDALONE_OSX && !UNITY_EDITOR
+                TicketPadTick(!overlayActive && pad?.name=="onwardvirtual"?pad:null);
+#else
+""" + anchor + """
+#endif"""))
     for name in ("Window", "Counter", "Postcard"):
         (scripts / (name + "Probe.cs")).unlink()
     shutil.copyfile(Path(__file__).with_name("PlatformProbe.cs"), scripts / "PlatformProbe.cs")
@@ -85,7 +98,8 @@ def publish_onward(folder, log, output, *, demo=False):
     """Check receipt, platform and controller-selected ticket for each language."""
     rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
     locales = ("en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
-    keys = [f"{code}-{phase}" for code in locales for phase in ("stamp", "platform", "book")]
+    phases = ("stamp", "platform", "preview", "example", "book") if demo else ("stamp", "platform", "book")
+    keys = [f"{code}-{phase}" for code in locales for phase in phases]
     keys += [f"Case{i}-{j}" for i in range(4) for j in range(3)]
     edition = "DemoOnward" if demo else "Onward"
     if (rows[:-1] != ["Carriage " + k for k in keys] or not re.fullmatch(rf"PASS-{edition} [\w.-]+", rows[-1])
@@ -99,6 +113,11 @@ def publish_onward(folder, log, output, *, demo=False):
                   method="Ticket 01 completed at Tokyo. Original receipt, simulated expiry, D-pad Up opens "
                          "ticket 02 on the same platform. Four staged walkers at Tōzai Ōtemachi, two "
                          "stride positions and a close view of each handle.", sha256=hashes)
+    if demo:
+        report["method"] += (" Before opening the book, virtual RB and Y show the full-game preview and "
+                             "ticket 11 example. B returns to the guide and platform. P and Escape repeat "
+                             "the check on a virtual keyboard. A and Enter have no travel action. "
+                             "The selected ticket, trip, position and saved stamps stay unchanged.")
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -136,7 +155,8 @@ def publish_rail(folder, log, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False, profiles=False):
+def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False, profiles=False,
+                  bench_views=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
     keys = [line + str(sample) for line in LINES for sample in (0, 1)]
@@ -147,11 +167,15 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     if profiles:
         mode = "Profiles"
         keys = [f"Face{profile}-{angle}" for profile in range(12) for angle in (0, 43, 82)]
+    if bench_views:
+        mode = "BenchViews"
+        keys = [f"{line}{pose}-{camera}" for line in LINES for pose in range(3) for camera in range(2)]
+        eyes = {}
     if (len(views) != len(keys) + 1 or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} [\w.-]+", views[-1]) or
             set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
         raise RuntimeError("Incomplete " + mode + " views")
     hashes = {}
-    for key, row in zip(keys, views):
+    for index, (key, row) in enumerate(zip(keys, views)):
         label = "doors=" + ("3" if key[0] == "M" else "4") + " eye=" if saloon else "commuter="
         if greetings:
             label = f"seed={71 + int(key[1])} feet="
@@ -159,8 +183,17 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
             label = f"seed={71 + int(key[4:].split('-')[0])} feet="
         if edge or livery:
             label = ("livery=" if livery else "edge=") + ("-1" if key[0] == "M" else "1") + " eye="
+        if bench_views:
+            label = f"profile={index // 2} eye="
         if not row.startswith(f"[WindowTest] {key} {label}"):
             raise RuntimeError("Bad camera key " + key)
+        if bench_views:
+            line, camera = key[0], key[-1]
+            eye = row.partition(" eye=")[2]
+            if (not re.fullmatch(r"\(-?\d+\.\d{3}, -?\d+\.\d{3}, -?\d+\.\d{3}\)", eye)
+                    or eyes.setdefault((line, camera), eye) != eye
+                    or camera == "1" and eyes[line, "0"] == eye):
+                raise RuntimeError("Invalid bench camera for " + key)
         hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
     if len(set(hashes.values())) != len(keys):
         raise RuntimeError("Duplicate " + mode + " view")
@@ -184,6 +217,11 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     if profiles:
         report["method"] = ("Ultra, Tōzai platform at Ōtemachi. Twelve passengers at a fixed idle instant. "
                             "Body turns by 0, 43 and 82 degrees. Pitch follows eye height.")
+    if bench_views:
+        report["audio"] = False
+        report["method"] = ("Ultra, stationary first car on each of the four Ōtemachi lines. "
+                            "Three staged seated passengers per line, including a newspaper reader. "
+                            "Two camera positions at the same animation time, no HUD.")
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -272,6 +310,7 @@ def main():
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
+    scenes.add_argument("--bench-views", action="store_true", help="Inspect twelve seated passengers from two angles")
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
@@ -315,15 +354,17 @@ def main():
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")
-        elif args.walkers or args.saloon or args.edge or args.livery or args.greetings or args.profiles:
+        elif args.walkers or args.saloon or args.edge or args.livery or args.greetings or args.profiles or args.bench_views:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             if args.greetings:
                 mode = "Greetings"
             if args.profiles:
                 mode = "Profiles"
+            if args.bench_views:
+                mode = "BenchViews"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
             publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery,
-                          greetings=args.greetings, profiles=args.profiles)
+                          greetings=args.greetings, profiles=args.profiles, bench_views=args.bench_views)
             print(args.captures / "report.json")
         else:
             window.check(app, log, options, "PASS-Platforms")

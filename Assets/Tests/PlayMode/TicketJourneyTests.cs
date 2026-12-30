@@ -49,6 +49,7 @@ namespace Shiosai.Tests
                 Assert.That(game.StartTicket(last+1),Is.False);
                 Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(last));
                 Assert.That(game.StartTicket(1));
+                Assert.That(game.OpenArrivalPreview(false),Is.False,"Never replace an active journey");
                 var t=game.Trip;
                 var run=game.CurrentTicket;
                 Assert.That(t.Stop.Name,Is.EqualTo("日本橋"));
@@ -129,6 +130,45 @@ namespace Shiosai.Tests
                 Assert.That(t.Riding,Is.False,"Neither A nor E accepts an unguided ride");
                 Assert.That(t.Feet,Is.EqualTo(platform));
                 Assert.That(game.Page,Is.EqualTo(Page.Ride));
+                var priorSelection=selection.GetValue(game);
+                Assert.That(game.CanPreviewArrival,Is.EqualTo(TokyoNetwork.Demo));
+                if(TokyoNetwork.Demo)
+                {
+                    IEnumerator Face(GamepadButton button)
+                    {
+                        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(button));
+                        yield return null;
+                        InputSystem.QueueStateEvent(pad,new GamepadState());
+                        yield return null;
+                    }
+                    yield return Face(GamepadButton.RightShoulder);
+                    Assert.That(game.ArrivalPreview && game.Journey11Details && game.Journey11Pad);
+                    yield return Face(GamepadButton.South);
+                    Assert.That(game.ArrivalPreview,"A never starts a ticket from the guide");
+                    yield return Face(GamepadButton.North);
+                    Assert.That(game.Journey11Focus,Is.EqualTo(2),"Printed ticket 11");
+                    yield return Face(GamepadButton.East);
+                    Assert.That(game.ArrivalPreview,"The example backs out to the leaflet");
+                    yield return Face(GamepadButton.East);
+                    Assert.That(game.Page,Is.EqualTo(Page.Ride));
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.P));
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return null;
+                    Assert.That(game.ArrivalPreview && !game.Journey11Pad);
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Escape));
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return null;
+                }
+                else Assert.That(game.OpenArrivalPreview(true),Is.False);
+                Assert.That(game.Page,Is.EqualTo(Page.Ride));
+                Assert.That(game.ArrivalPreview,Is.False);
+                Assert.That(game.Journey11Page,Is.Zero);
+                Assert.That(selection.GetValue(game),Is.EqualTo(priorSelection));
+                Assert.That(game.CurrentTicket,Is.SameAs(run));
+                Assert.That(t.Feet,Is.EqualTo(platform));
+                Assert.That(t.Riding,Is.False);
                 InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadUp));
                 yield return null;
                 yield return null;

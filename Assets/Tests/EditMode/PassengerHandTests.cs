@@ -8,11 +8,11 @@ namespace Shiosai.Tests
     public sealed class PassengerHandTests
     {
         // Inspect the generated sections before FinishMesh discards CPU data.
-        static List<Vector3> Hand(int side,int style,bool reading)
+        static List<Vector3> Hand(int side,int style,bool reading,bool paper=false)
         {
             var g=new Geometry();
             var tailor=typeof(Geometry).Assembly.GetType("Shiosai.PassengerTailor");
-            var method=tailor.GetMethod(reading?"ReadingArm":"Arm",BindingFlags.Static|BindingFlags.NonPublic);
+            var method=tailor.GetMethod(paper?"PaperArm":reading?"ReadingArm":"Arm",BindingFlags.Static|BindingFlags.NonPublic);
             object[] args=reading?new object[]{g,side,0xdba17c,style}:new object[]{g,side,0xdba17c,style,false};
             method.Invoke(null,args);
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -89,6 +89,35 @@ namespace Shiosai.Tests
                 Assert.That(thumb,Is.InRange(-4f,-.25f),"Thumb pad near the printed front");
                 Assert.That(forefinger,Is.InRange(.25f,4f),"Fingers supporting the reverse");
             }
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void NewspaperPadsFollowTheFoldOnBothFaces(int side)
+        {
+            var points=Hand(side,0,true,true);
+            const int finger=12*10+2;
+            int first=points.Count-4*finger;
+            float thumb=-100;
+            float[] tips={100,100,100,100};
+            for(int i=0;i<points.Count;i++)
+            {
+                var p=points[i];
+                float x=211*side+p.x,y=p.z-92;
+                if(Mathf.Abs(x)>189 || p.y> -318)continue;
+                float a=x/190,b=y/248,t=Mathf.Abs(a);
+                float depth=(1-t)*(35-5*t)+(5+8*b)*b*b-4*Mathf.Abs(b)+2.7f*Mathf.Sin(a*9+b*3);
+                float gap=-358-p.y-depth;
+                if(i<first)thumb=Mathf.Max(thumb,gap);
+                else
+                {
+                    int digit=(i-first)/finger;
+                    tips[digit]=Mathf.Min(tips[digit],gap);
+                }
+            }
+            Assert.That(thumb,Is.InRange(-4f,.3f),"Opposed thumb");
+            for(int i=0;i<4;i++)
+                Assert.That(tips[i],Is.InRange(-1f,3f),"Finger "+i);
         }
 
         [TestCase(-1)]
