@@ -72,16 +72,26 @@ For an exploratory comparison, randomly allocate sixteen consenting first-time p
 3. Ask what they expected the ticket to do and whether they felt free to choose another destination. Record categories only, without identifiers or recordings. Count a deliberate detour as exploration. Report withdrawals and missing observations separately.
 4. Compare counts over assigned players and over those trying the ticket. Look for fewer mistaken starts without fewer voluntary detours. Treat a small or mixed difference as inconclusive. Revise the cue if players consistently mistake it for a required trip.
 
-For a silent technical check, run `Tools/check_platforms.py` with `--first-trip` or `--demo-first-trip` and a fresh capture folder. For 0.10.26 the check records 22 views per edition. It captures the title in ten languages with no stamps and then with just 01 stamped. K opens the English suggestion in each case. Escape returns without changing either book. Enter with the original book still starts a free ride. This is separate from observing a new player.
+For a silent technical check, run `Tools/check_platforms.py` with `--first-trip` or `--demo-first-trip` and a fresh capture folder. In 0.10.27 Drape, expect **40 views per edition** under `Builds/DrapeTest/FirstTrip` and `Builds/DrapeDemo/FirstTrip`. For each of ten languages the probe checks the empty title, ticket 01, the title with only 01 stamped and the returning ticket. **K** opens the selected ticket. **Esc** returns without starting or changing the journal. **Enter** from the original title starts free roam. English keeps `Ticket01.png` and `Ticket13.png` or `Ticket02.png`. Other languages add a suffix such as `Ticket02-ja.png`. The [0.10.26 comparison](Contour/index.html) used 22 views per edition with English ticket screens only.
 
 ## Coming back after ticket 01
 
-Use the full build and demo in separate groups. Start with a test journal containing only the first transfer stamp. Do this after spontaneous replay observation has closed, or with different participants. Do not show the [comparison](Contour/index.html) beforehand.
+Use the full build and demo in separate groups. Start with a test journal containing only the first transfer stamp. Do this after spontaneous replay observation has closed, or with different participants. Keep the [Drape comparison](Drape/index.html) and the answers below private until the exercise ends.
 
 1. Give a consenting rider the ordinary title screen. Ask “What would you do next?” Let them stop, roam, inspect the suggested ticket or choose another. Record the first action and whether a journey began unintentionally.
-2. Ask where they expect to start, change and finish. Ask whether the numbered ticket is required. The lower plaque is the free ride. In the demo, 02 goes from Tokyo to Hibiya via Ōtemachi. In the full game, 13 is an optional new trip from Ōtemachi to Shimbashi via Tokyo. It does not continue automatically from the end of 01. Check whether a rider skipping 13 can still find 02.
-3. After the unaided choice, ask what the numbers beside the lines mean and which track to use for the second train. The slash on a ticket precedes a count of stops. The demo title shows the change from **track 2 to track 5**. On ticket 02, **Marunouchi / 1** and **Chiyoda / 2** mean one stop and two stops. Do not teach the answer before recording it. Check that Back from the preview preserves the stamp.
-4. Count errors and unknown outcomes over everyone assigned to each edition. If riders follow a stop count to the wrong platform, revise the labels before treating these examples as clear route guidance. A free ride or an alternate ticket is a valid choice. Keep comprehension separate from evidence of a sale.
+2. Ask “Where would this ticket start, where would you change and where would you get off? How would you get to the start?” Record any belief that a connecting trip back to the origin is required. Ask what the lower plaque means. Check whether the rider can choose a different ticket.
+3. After the unaided choice, ask “How far would you ride each train? Which signs would you follow for the second train?” Check the stop count, boarding track, train direction and actual alighting stop separately. Allow a rider to point rather than pronounce a station. Check that **Back** from the preview preserves the stamp.
+4. Report errors and unknowns over everyone assigned to each edition. Count a voluntary alternate trip or free ride as a valid choice. Separate answers before and after prompting. Repeated confusion between a stop count and a platform number warrants another check of the labels. Screenshots establish neither navigation skill nor demand.
+
+**Observer key for 0.10.27.** On the title, **Start journey** uses the lower **Free roam** selection. The plaque opens the station picker. **View ticket** opens a review. Starting there places the rider at that ticket’s origin. No backtracking or numerical sequence is required. The returning title shows tracks at the interchange. The ticket shows boarding tracks for each leg where the station has numbered signs. Pale labels on the coloured line count stops. Dark labels give tracks. The direction names the train to catch, which may continue beyond the ticket’s destination.
+
+| Ticket | First train | Transfer and second train |
+| --- | --- | --- |
+| [01, both editions](Drape/en-full-first.webp) | Nihombashi, Tōzai toward Nakano, one stop. No numbered origin sign. | Ōtemachi, Marunouchi track 1 toward Ogikubo, one stop to Tokyo. |
+| [02, demo suggestion](Drape/en-demo-trip.webp) | Tokyo, Marunouchi track 2 toward Ikebukuro, one stop. | Ōtemachi, green rings through B1 to Chiyoda track 5 toward Yoyogi-uehara, two stops to Hibiya. |
+| [13, full suggestion](Drape/en-full-trip.webp) | Ōtemachi, Marunouchi track 1 toward Ogikubo, one stop. | Tokyo, south stairs and gates from B2 to B5. Take Yokosuka / Sōbu Rapid track 1 toward Kurihama, one stop to Shimbashi. |
+
+For 13, **New interchange** refers to changing trains at Tokyo, where 01 ended. Both lines use the number 1 on separate floors. If the rider mentions **Travel together**, record whether they expect online access from this offline build. Do not promise a group session.
 
 ## Before recruiting
 

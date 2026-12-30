@@ -111,7 +111,8 @@ class FirstTripReport(unittest.TestCase):
         self.log, self.source, self.output = root / "player.log", root / "frames", root / "result"
         self.source.mkdir()
         locales = "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()
-        self.keys = [*locales, "Ticket01", *(k + "-return" for k in locales), "Ticket13"]
+        self.keys = [*locales, "Ticket01", *("Ticket01-" + k for k in locales[1:]),
+                     *(k + "-return" for k in locales), "Ticket13", *("Ticket13-" + k for k in locales[1:])]
         for key in self.keys:
             (self.source / (key + ".png")).touch()
         self.rows = [f"[WindowTest] FirstTrip {key}" for key in self.keys] + ["[WindowTest] PASS-FirstTrip 0.10.12"]
@@ -139,11 +140,12 @@ class FirstTripReport(unittest.TestCase):
             output = self.output / edition
             if demo:
                 self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip").replace("Ticket13", "Ticket02"))
-                (self.source / "Ticket13.png").rename(self.source / "Ticket02.png")
-                self.keys[-1] = "Ticket02"
+                for path in self.source.glob("Ticket13*.png"):
+                    path.rename(path.with_name(path.name.replace("Ticket13", "Ticket02")))
+                self.keys = [key.replace("Ticket13", "Ticket02") for key in self.keys]
             with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name) as verify:
                 platforms.publish_first_trip(self.source, self.log, output, demo=demo)
-                self.assertEqual(verify.call_count, 22)
+                self.assertEqual(verify.call_count, 40)
                 for key in self.keys:
                     verify.assert_any_call(self.source / (key + ".png"), companion=True, dimensions=(1920, 1080))
             report = json.loads((output / "report.json").read_text())
@@ -151,6 +153,24 @@ class FirstTripReport(unittest.TestCase):
             self.assertEqual(report["version"], "0.10.12")
             self.assertFalse(report["audio"])
             self.assertEqual(list(report["sha256"]), self.keys)
+            self.assertIn("Ticket01-ja", report["sha256"])
+            self.assertIn("Ticket02-zh-Hans" if demo else "Ticket13-zh-Hans", report["sha256"])
+            self.assertNotIn("Ticket01-en", report["sha256"])
+
+    def test_all_translated_tickets_required_in_order(self):
+        swapped = self.rows[:]
+        i = self.keys.index("Ticket13-ja")
+        swapped[i], swapped[i+1] = swapped[i+1], swapped[i]
+        old = [s for s in self.rows if "Ticket01-" not in s and "Ticket13-" not in s]
+        for rows in (old, swapped):
+            self.log.write_text("\n".join(rows))
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                platforms.publish_first_trip(self.source, self.log, self.output)
+        self.log.write_text("\n".join(self.rows))
+        (self.source / "Ticket01-ja.png").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            platforms.publish_first_trip(self.source, self.log, self.output)
+        self.assertFalse(self.output.exists())
 
     def test_rejects_full_game_suggestion_in_demo_even_if_markers_changed(self):
         self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip"))

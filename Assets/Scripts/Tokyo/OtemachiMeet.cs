@@ -120,7 +120,7 @@ namespace Shiosai
         }
 
         static byte Choose(TokyoNetwork network,Pose anchor,Surface surface,
-            IReadOnlyList<Pose> nearby,byte assigned,out Vector3 site)
+            IReadOnlyList<Pose> nearby,byte assigned,out Vector3 site,Flight exit=null)
         {
             site=default;
             int start=assigned==0?0:assigned-FirstWalker;
@@ -140,8 +140,18 @@ namespace Shiosai
                 int spoke=(i%2==0?-1:1)*((i+1)/2);
                 float distance=range==0?1.02f:range==1?.68f:1.02f+.66f*(range-1);
                 Vector3 delta=Quaternion.Euler(0,spoke*22.5f,0)*behind*distance;
-                if(surface.Beside(anchor.feet,delta,anchor.direction,out site) &&
-                    Free(network,nearby,site))return (byte)(FirstWalker+index);
+                if(!surface.Beside(anchor.feet,delta,anchor.direction,out site))continue;
+                if(exit!=null)
+                {
+                    // Leave the last tread clear. Upstairs, stop before the
+                    // gates even when a candidate lines up with a gap.
+                    bool upper=surface.Hall==exit.Upper;
+                    float beyond=upper?exit.Distance(site)-Run:-exit.Distance(site);
+                    if(beyond<.65f || upper && !exit.Shared && beyond>1.95f)continue;
+                    if(upper && exit.Escalator && exit.Across(site)>Flight.Divider-.3f &&
+                        beyond<1.3f)continue;
+                }
+                if(Free(network,nearby,site))return (byte)(FirstWalker+index);
             }
             return 0;
         }
@@ -153,11 +163,48 @@ namespace Shiosai
             return Locate(network,anchor,out var surface)?Choose(network,anchor,surface,nearby,assigned,out site):(byte)0;
         }
 
+        // A narrow flight can run out of room before the lobby fills. Move
+        // only the meeting reference to its connected landing. The guest
+        // still receives a normal protocol-19 point and one checked offset.
+        internal static byte LandingSpot(TokyoNetwork network,Pose anchor,IReadOnlyList<Pose> nearby,
+            out Pose meeting,out Vector3 site)
+        {
+            meeting=anchor;
+            site=default;
+            if(!Locate(network,anchor,out var surface) || surface.Flight==null)return 0;
+            var f=surface.Flight;
+            float across=f.Across(anchor.feet);
+            if(!InLane(f,across,Margin))return 0;
+            bool upper=f.OnBelt(anchor.feet) || f.Distance(anchor.feet)>Run*.5f;
+            var floor=new Surface(surface.Deck,upper?f.Upper:f.Shared?2:0);
+            var end=(upper?f.Top:f.Bottom)+f.Right*across;
+            var outward=upper?f.Forward:-f.Forward;
+            // Follow the fixed lane straight out, without crossing a divider.
+            Pose landing=anchor;
+            for(int i=1;i<=8;i++)
+            {
+                landing.feet=end+outward*(.1f*i);
+                landing.feet.y=floor.Height(landing.feet);
+                if(!floor.ClearAt(landing.feet,Margin))return 0;
+            }
+            if(!Locate(network,landing,out var found) || found.Flight!=null || found.Hall!=floor.Hall)return 0;
+            byte slot=Choose(network,landing,floor,nearby,0,out site,f);
+            if(slot!=0)meeting=landing;
+            return slot;
+        }
+
         public static bool TryMeet(TokyoTrip target,Pose anchor,IReadOnlyList<Pose> nearby=null,byte assigned=0)
         {
             if(target?.Hub==null || target.Riding || target.Seated ||
-               !Locate(target.Line.Network,anchor,out var surface) ||
-               Choose(target.Line.Network,anchor,surface,nearby,assigned,out var site)==0)return false;
+               !Locate(target.Line.Network,anchor,out var surface))return false;
+            if(Choose(target.Line.Network,anchor,surface,nearby,assigned,out var site)==0)
+            {
+                // Never reinterpret an invalid assignment. Only a manual
+                // roster meeting has nearby positions and no host allocation.
+                if(assigned!=0 || nearby==null ||
+                   LandingSpot(target.Line.Network,anchor,nearby,out var landing,out site)==0 ||
+                   !Locate(target.Line.Network,landing,out surface))return false;
+            }
             // Commit only after the complete restoration has passed. A
             // failed meet leaves the current view and timetable untouched.
             var hub=target.Hub;

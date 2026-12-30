@@ -12,6 +12,7 @@ Shader "Showa/Passenger"
         [HideInInspector] _YokeL("Left shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _YokeR("Right shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
+        [HideInInspector] _Drape("Silk swing, lift and turn",Vector)=(0,0,0,0)
         [HideInInspector] _SkinRed("Skin reference",Float)=0
         [HideInInspector] _Flexion("Wrist rotation",Vector)=(0,0,0,1)
         [HideInInspector] _PalmShade("Hand on thigh",Vector)=(0,0,0,0)
@@ -38,7 +39,7 @@ Shader "Showa/Passenger"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Flexion, _PalmShade, _Lenses, _Elbow, _YokeL, _YokeR;
-        float4 _ArmBasis, _ArmRoot;
+        float4 _ArmBasis, _ArmRoot, _Drape;
         float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks, _Orbit, _Neck;
         float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
@@ -195,11 +196,30 @@ Shader "Showa/Passenger"
             }
             if(finish==47)
             {
-                // A narrow excursion inside the lapels. Leave the knot
-                // fixed at the collar and avoid the jacket button.
-                float free=(1-smoothstep(.26,.435,p.y))*smoothstep(.15,.23,p.y);
-                p.x+=.007*free*_Hem.w;
-                p.z+=.0026*free*abs(_Hem.w);
+                if(uv.y>180)
+                {
+                    // The front scarf end rides above the shorter end.
+                    // Corners and turned edges share the same hem distance.
+                    float outer=step(380,uv.y);
+                    float height=uv.y-(200+200*outer);
+                    float free=1-smoothstep(-9,113,height);
+                    float twist=_Drape.z*free;
+                    float swing=_Drape.x+twist*(.24*outer-.11);
+                    float lift=_Drape.y+.18*abs(twist);
+                    p.x+=lerp(.006,.011,outer)*free*swing;
+                    p.z+=free*(.003*abs(swing)+lerp(.008,.014,outer)*lift);
+                    p.y+=free*(.0018*swing*swing+.003*lift);
+                    n=SafeNormalize(n+float3(.073*twist,.127*free*lift,0)*n.z);
+                }
+                else if(_Pattern!=1 && _Pattern!=4)
+                {
+                    // The tie is tucked between the lapels. Keep the
+                    // knot and the point near the jacket button still.
+                    float free=(1-smoothstep(.26,.435,p.y))*smoothstep(.15,.23,p.y);
+                    float swing=clamp(_Hem.w+.26*_Drape.x*(1-saturate(abs(_Hem.w))),-1,1);
+                    p.x+=.007*free*swing;
+                    p.z+=free*(.0026*abs(swing)+.005*_Drape.y);
+                }
             }
             // The mouth is centred 49 mm below the head origin. Pull the
             // corners up and back, lifting the cheeks and a little of the
@@ -475,7 +495,19 @@ Shader "Showa/Passenger"
                         float piping=1-smoothstep(.013,.065,abs(diamond-.27));
                         float dotting=1-smoothstep(.048,.132,length(tile));
                         if(_Pattern==1 || _Pattern==4)
-                            c+=float3(.112,.083,.034)*repeatFade*(piping*.50+dotting);
+                        {
+                            float border=i.comb.y>380?i.comb.y-400:i.comb.y-200;
+                            float aa=max(.54,.56*fwidth(border));
+                            float band=1-smoothstep(1.8-aa,1.8+aa,abs(border-22));
+                            float stripe=1-smoothstep(.9-aa,.9+aa,abs(border-16));
+                            float ink=saturate(band+stripe)*(1-smoothstep(2,7,aa));
+                            float3 thread=_Pattern==1?float3(.84,.476,.178):float3(.578,.68,.455);
+                            c=lerp(c,thread,ink*.87);
+                            c+=float3(.112,.083,.034)*repeatFade*(piping*.50+dotting)*(1-ink);
+                            // The raised piping turns down over the hem.
+                            float seam=min(abs(border),i.comb.x*44);
+                            if(i.comb.y>180)c*=1+textureFade*(.17*exp2(-abs(seam-1.5)*1.6)-.23*exp2(-seam));
+                        }
                         if(_Pattern==3 || _Pattern==5)
                             c+=float3(.18,.135,.087)*repeatFade*dotting;
                     }
@@ -664,6 +696,15 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
+                    // Across a bob the comb courses turn almost vertically
+                    // from brow to ear. On the folded underside the mesh
+                    // angle then runs up the temple, painting crossbars.
+                    // Comb across that edge in head space, keeping the
+                    // crown, back and short sideburns in their own UVs.
+                    float bob=(_Pattern==1 || _Pattern==4)?1:0;
+                    float temple=bob*smoothstep(.044,.068,abs(i.local.x))*
+                        smoothstep(-.05,.022,i.local.z)*(1-smoothstep(.044,.079,i.local.y))*
+                        (1-smoothstep(.088,.34,t));
                     float ripple=sin(4*a+9*t+.7*sin(17*a-3*t));
                     // Fine strands on either side of the nape follow a
                     // shallow S-bend between the broader combed sections.
@@ -725,7 +766,7 @@ Shader "Showa/Passenger"
                     // dense. This surface stays opaque in the depth passes.
                     float widowsPeak=smoothstep(.026,.065,i.local.y);
                     float3 bounce=_SkinRed*float3(.64,.276,.153);
-                    float coverage=nearBrow*(.27+.57*widowsPeak+.15*temples);
+                    float coverage=nearBrow*(.27+.57*widowsPeak+.15*temples)*(1-.89*temple);
                     breaks=coverage*textureFade*sparse*(.19+.81*breakUp)*(1-.51*silver);
                     // Short hairs at the ear let patches of warm scalp
                     // show between the darker banks. Fade the effect up
@@ -733,7 +774,7 @@ Shader "Showa/Passenger"
                     float sideCut=temples*smoothstep(-.01,.025,i.local.y)*
                         (1-smoothstep(.044,.088,i.local.y))*(1-smoothstep(.057,.084,i.local.z));
                     float gaps=saturate(.43+.48*loose+.41*Thread(78*wisps+2*t)-.39*furrow);
-                    float scalp=sideCut*(1-smoothstep(-.027,.204,t))*gaps;
+                    float scalp=sideCut*(1-smoothstep(-.027,.204,t))*gaps*(1-.88*temple);
                     c=lerp(c,_SkinRed*float3(.58,.305,.185),scalp*textureFade*(.315+.19*silver));
                     float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
                     // At the boundary small bundles separate, exposing
@@ -746,8 +787,8 @@ Shader "Showa/Passenger"
                     // at narrow temples where the face meets the cut.
                     float fringe=smoothstep(.022,.056,i.local.y)*smoothstep(.008,.053,i.local.z);
                     float thin=1-smoothstep(.006,.043+.084*patch,abs(t));
-                    rootBounce=fringe*textureFade*thin*(.14+.49*silver+.21*patch);
-                    float rootLight=temples*border*textureFade*
+                    rootBounce=fringe*textureFade*thin*(1-.81*temple)*(.14+.49*silver+.21*patch);
+                    float rootLight=temples*border*textureFade*(1-.94*temple)*
                         smoothstep(-.018,.034,i.local.y)*(1-smoothstep(.063,.098,i.local.y))*
                         smoothstep(-.038,.017,i.local.z);
                     float3 undercoat=_SkinRed*float3(.54,.239,.128);
@@ -755,10 +796,15 @@ Shader "Showa/Passenger"
                     breaks=max(breaks,rootLight*patch*.66);
                     float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
                     float contrast=.86*fibres+.38*clumps+.12*section+.34*fine+.23*loose;
+                    // Blend the two directions after filtering. Blending
+                    // phase instead would create whorls along the seam.
+                    float fall=abs(i.local.x)-.47*i.local.z+.17*i.local.y+.0013*sin(69*i.local.y);
+                    float wall=bob>0?.52*Fibre(699*fall)+.34*Fibre(1327*fall)+.12*Thread(1181*fall):0;
+                    contrast=lerp(contrast,wall,temple);
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
                     c=lerp(c,bounce,saturate(breaks+.45*rootBounce*(1-breaks)));
-                    spread=(.081*bank+.059*tuft+.043*filament)*visible*textureFade;
+                    spread=(.081*bank+.059*tuft+.043*filament)*visible*textureFade*(1-.73*temple);
                 }
                 float catchlight=0,faceGloss=.01,tearFilm=0;
                 if(face)

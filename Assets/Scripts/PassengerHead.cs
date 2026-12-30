@@ -975,6 +975,22 @@ namespace Shiosai
                 // Mix pairs that cross near the temple with narrower,
                 // denser groups at the parting above the eyes.
                 float slot=(f/2-3.5f)*3.4f+.73f*(f%2)+.89f*Mathf.Sin(seed);
+                // On the longer bobs, let three of the brow wisps
+                // turn down in front of each ear instead. Locate the
+                // sweep by height so it follows each asymmetrical cut.
+                bool temple=(cut is 1 or 4 or 7 or 10) && (f<3 || f>=13);
+                if(temple)
+                {
+                    int side=f<3?-1:1;
+                    float height=43-(f%3)*7+2.3f*Mathf.Sin(seed);
+                    for(int i=10;i<23;i++)
+                    {
+                        float Y(int k)=>g.PassengerLocal(start+count+(side*k+count)%count).y;
+                        if(Y(i)<height || Y(i+1)>=height)continue;
+                        slot=side*(i+Mathf.InverseLerp(Y(i),Y(i+1),height));
+                        break;
+                    }
+                }
                 int index=Mathf.FloorToInt(slot);
                 int a=(index+count)%count,b=(a+1)%count;
                 Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+a),
@@ -989,6 +1005,13 @@ namespace Shiosai
                 float drop=(cropped?7:12)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
                 drop=Mathf.Min(drop,Mathf.Max(.7f,root.y-42));
                 float width=.412f+.104f*Mathf.Sin(3*seed);
+                if(temple)
+                {
+                    drop=15+5*Mathf.Sin(seed)+4*(f%3);
+                    rake=Mathf.Sign(root.x)*(.53f+.17f*Mathf.Cos(seed));
+                    width*=1.52f;
+                }
+                if(temple)outwards*=.37f;
                 int shade=Mix(hair,style==3?0xddd8cf:0x977660,.13f+.09f*Mathf.Sin(seed));
                 for(int j=0;j<4;j++)
                 {

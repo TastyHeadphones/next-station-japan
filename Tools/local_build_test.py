@@ -1,7 +1,9 @@
 """Offline orchestration tests. No editor, player, signing tools or child processes."""
+import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -202,6 +204,92 @@ class LocalBuild(unittest.TestCase):
                 self.assertNotIn(forbidden, self.jobs)
             self.assertNotIn("LabMac", self.jobs)
             self.assertFalse((out / "LocalBuild.json").exists())
+
+    def test_only_exact_urp_runtime_list_clear_and_restore_are_allowed(self):
+        source = self.root / release.URP_SETTINGS
+        source.parent.mkdir()
+        full = "    m_RuntimeSettings:\n      m_List:\n      - rid: 42\n      - rid: 43\n  m_AssetVersion: 14\n"
+        empty = "    m_RuntimeSettings:\n      m_List: []\n  m_AssetVersion: 14\n"
+        source.write_text(full)
+        scratch = self.root.parent / "import"
+        scratch.mkdir()
+        inputs = release.copy_build_inputs(scratch, release.source_fingerprint())
+        for data in (empty, full):
+            (scratch / release.URP_SETTINGS).write_text(data)
+            release.check_editor_inputs(scratch, inputs, "Unity")
+        for data in (empty.replace("14", "15"), full.replace("42", "41"), full.replace("      - rid: 42\n", "")):
+            (scratch / release.URP_SETTINGS).write_text(data)
+            with self.assertRaisesRegex(release.Invalid, "GlobalSettings"):
+                release.check_editor_inputs(scratch, inputs, "Unity")
+        (scratch / release.URP_SETTINGS).unlink()
+        with self.assertRaisesRegex(release.Invalid, "GlobalSettings"):
+            release.check_editor_inputs(scratch, inputs, "Unity")
+
+    def test_bad_project_copy_fails_before_import_even_for_editor_metadata(self):
+        original = self.root / "Assets/station.cs.meta"
+        original.write_text("guid: original")
+        copytree = shutil.copytree
+
+        def bad_copy(src, dst, *args, **kwargs):
+            result = copytree(src, dst, *args, **kwargs)
+            if src == self.root / "Assets":
+                (dst / "station.cs.meta").write_text("guid: other")
+            return result
+
+        with patch.object(shutil, "copytree", side_effect=bad_copy), self.assertRaisesRegex(release.Invalid, "copy"):
+            build.build(self.out, self.editor, False)
+        self.assertEqual(original.read_text(), "guid: original")
+        self.child.assert_not_called()
+
+    def test_existing_report_fingerprint_keeps_tree_and_guide_order(self):
+        paths = ("Assets/Ride.cs", "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset",
+                 "ProjectSettings/ProjectVersion.txt", "Licenses/Notice", "Docs/First-journey.txt",
+                 "Docs/Demo-journey.txt", "Docs/Playtest-journey.txt")
+        old = hashlib.sha256()
+        for name in paths:
+            path = self.root / name
+            if not path.exists():
+                path.write_text(name)
+            old.update(name.encode() + b"\0")
+            old.update(hashlib.sha256(path.read_bytes()).digest())
+        (self.root / "Assets/.DS_Store").write_text("ignored")
+        self.assertEqual(old.hexdigest(), release.source_fingerprint())
+
+    def test_normal_import_writes_are_allowed_only_in_the_temporary_project(self):
+        (self.root / "Assets/texture.png.meta").write_text("userData:\n")
+        (self.root / "ProjectSettings/UnityConnectSettings.asset").write_text("old")
+        source = release.source_fingerprint()
+
+        def migrate(job):
+            if job == "EditMode":
+                (self.scratch / "Assets/texture.png.meta").write_text("userData: \n")
+                (self.scratch / "ProjectSettings/UnityConnectSettings.asset").write_text("updated")
+            if job == "Mac":
+                settings = self.scratch / "ProjectSettings/Packages/com.unity.dedicated-server"
+                settings.mkdir(parents=True)
+                (settings / "ContentSelectionSettings.asset").write_text("generated on build")
+
+        self.after = migrate
+        build.build(self.out, self.editor, False)
+        self.assertEqual(source, release.source_fingerprint())
+        self.assertEqual(source, json.loads((self.out / "LocalBuild.json").read_text())["sourceSha256"])
+
+    def test_editor_must_build_the_tested_copy_through_the_last_player(self):
+        source = self.root / "Assets/station.cs"
+        source.write_text("v1")
+        for phase in ("EditMode", "LabMac", "Mac", "DemoWindows"):
+            self.jobs.clear()
+            out = self.out / phase
+            def edit(job):
+                if job == phase:
+                    (self.scratch / "Assets/station.cs").write_text("v2")
+            self.after = edit
+            with self.subTest(phase=phase):
+                with self.assertRaisesRegex(release.Invalid, "Assets/station.cs"):
+                    build.build(out, self.editor, True)
+                self.assertEqual(self.jobs[-1], phase)
+                self.assertEqual(source.read_text(), "v1")
+                self.assertFalse((out / "LocalBuild.json").exists())
 
     def test_second_edition_failure_preserves_first_without_success_report(self):
         def fail(job):

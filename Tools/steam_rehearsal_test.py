@@ -187,6 +187,30 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual(self.jobs, ["EditMode", "PlayMode"])
         self.assertFalse((self.out / "Preview.json").exists())
 
+    def test_untracked_probes_in_the_editor_copy_stop_before_first_player(self):
+        def inject(job):
+            if job == "PlayMode":
+                project = next(iter(self.projects))
+                (project / "Assets/Probe.cs").write_text("unintended test probe")
+        self.after = inject
+        with self.assertRaisesRegex(release.Invalid, "Assets/Probe.cs"):
+            rehearsal.build(self.out, self.editor)
+        self.assertEqual(self.jobs, ["EditMode", "PlayMode"])
+        self.assertFalse((self.root / "Assets/Probe.cs").exists())
+        self.assertFalse((self.out / "Preview.json").exists())
+
+    def test_package_removed_from_last_mac_build_stops_before_previews(self):
+        (self.root / "Packages/Transport.cs").write_text("networking")
+        def remove(job):
+            if job == "SteamPlaytestMac":
+                project = next(iter(self.projects))
+                (project / "Packages/Transport.cs").unlink()
+        self.after = remove
+        with self.assertRaisesRegex(release.Invalid, "Packages/Transport.cs"):
+            rehearsal.build(self.out, self.editor)
+        self.assertEqual(self.jobs[-1], "SteamPlaytestMac")
+        self.assertFalse((self.out / "Preview.json").exists())
+
     def test_stale_passing_xml_cannot_cover_a_new_rehearsal(self):
         def backdate(job):
             if job == "PlayMode":

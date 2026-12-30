@@ -139,7 +139,10 @@ def publish_first_trip(folder, log, output, *, demo=False):
     """Check the title before and after the first stamp in the same player."""
     mode = "DemoFirstTrip" if demo else "FirstTrip"
     next_ticket = "02" if demo else "13"
-    keys = (*LOCALES, "Ticket01", *(k + "-return" for k in LOCALES), "Ticket" + next_ticket)
+    def tickets(number):
+        return [f"Ticket{number}" + ("" if locale == "en" else "-" + locale) for locale in LOCALES]
+
+    keys = (*LOCALES, *tickets("01"), *(k + "-return" for k in LOCALES), *tickets(next_ticket))
     rows = [s for s in log.read_text(errors="replace").splitlines() if s.startswith("[WindowTest]")]
     if (rows[:-1] != [f"[WindowTest] {mode} {key}" for key in keys]
             or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} \d+\.\d+\.\d+", rows[-1])
@@ -151,7 +154,8 @@ def publish_first_trip(folder, log, output, *, demo=False):
     report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
                   edition="demo" if demo else "full",
                   method="Offline title in ten languages with an empty journal and then one stamp. "
-                         f"K opens 01 and then {next_ticket} in English. Escape returns without starting "
+                         f"In each language K opens 01 and then {next_ticket}. Each capture checks the "
+                         "selected ticket and unchanged journal. Escape returns without starting "
                          "either ticket or changing the stamps. Enter with the original empty journal "
                          "starts a free Tokyo ride.", sha256=hashes)
     shutil.copytree(folder, output)

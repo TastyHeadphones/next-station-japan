@@ -30,7 +30,12 @@ namespace Shiosai.Tests
             now=host.RunStart+host.Dwell+10;
         }
 
-        byte Assign(int id,double clock=1)=>allocations.Assign(id,network,anchor,now,clock,active,seen);
+        byte Assign(int id,double clock=1)
+        {
+            byte slot=allocations.Assign(id,network,anchor,now,clock,active,seen,out var meeting);
+            Assert.AreEqual(anchor,meeting);
+            return slot;
+        }
         Pose Enter(byte slot)
         {
             var line=TokyoPresence.Line(network,anchor);
@@ -140,6 +145,25 @@ namespace Shiosai.Tests
             anchor=RideSession.JoinAnchor(new Pose{riding=true,seat=3});
             Assert.That(Assign(2),Is.Zero);
             Assert.That(TokyoPresence.ValidStandingSpot(network,anchor,2,0));
+        }
+
+        [Test]
+        public void ShiosaiAndOrdinaryPlatformGuestsKeepTheirOriginalMeetingPoint()
+        {
+            var line=network.Line("M");
+            var other=new TokyoTrip(line,line.Index("淡路町"),1);
+            other.SyncTo(now);
+            anchor=RideSession.JoinAnchor(TokyoPresence.Describe(other));
+            Assert.IsTrue(TokyoPresence.Valid(network,anchor,now));
+            Assert.Zero(Assign(1));
+            Assert.Zero(Assign(2));
+            Assert.IsTrue(TokyoPresence.ValidStandingSpot(network,anchor,2,0));
+            Assert.IsFalse(TokyoPresence.ValidStandingSpot(network,anchor,2,145));
+            anchor=RideSession.JoinAnchor(new Pose{riding=true,feet=new(0,0,7),seat=3});
+            Assert.Zero(Assign(1));
+            Assert.AreEqual(Vector3.zero,anchor.feet);
+            Assert.IsTrue(TokyoPresence.ValidStandingSpot(network,anchor,1,0));
+            Assert.IsFalse(TokyoPresence.ValidStandingSpot(network,anchor,1,145));
         }
 
         [TestCase(0)]

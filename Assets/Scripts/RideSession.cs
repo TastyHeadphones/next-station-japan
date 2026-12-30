@@ -76,8 +76,9 @@ namespace Shiosai
         public void Release(int id){if(pending.Count!=0)pending.Remove(id);}
 
         public byte Assign(int id,TokyoNetwork network,Pose anchor,double railTime,double now,
-            IReadOnlyDictionary<int,Pose> positions,IReadOnlyDictionary<int,float> seen)
+            IReadOnlyDictionary<int,Pose> positions,IReadOnlyDictionary<int,float> seen,out Pose meeting)
         {
+            meeting=anchor;
             Release(id);
             if(id==0 || network==null || !double.IsFinite(now) ||
                 !anchor.riding && !TokyoPresence.Hub(network,anchor) ||
@@ -106,11 +107,14 @@ namespace Shiosai
             Vector3 point;
             byte result=anchor.riding?TokyoPresence.ChooseSpot(network,anchor,railTime,occupied,out point):
                 OtemachiWalk.WalkingSpot(network,anchor,occupied,0,out point);
+            if(!anchor.riding && result==0)
+                result=OtemachiWalk.LandingSpot(network,anchor,occupied,out meeting,out point);
             occupied.Clear();
             if(result!=0)
             {
-                anchor.feet=point;
-                pending[id]=(anchor,now+SteamLobbyFlow.ConnectionSeconds);
+                var held=meeting;
+                held.feet=point;
+                pending[id]=(held,now+SteamLobbyFlow.ConnectionSeconds);
             }
             return result;
         }
@@ -353,9 +357,8 @@ namespace Shiosai
                 StartCoroutine(DisconnectAfterNotice(connection));
                 return;
             }
-            var anchor=JoinAnchor(Game.LocalPose());
-            byte spot=arrivalsAboard.Assign(id,Game.Network1980,anchor,Game.RailTime,Time.unscaledTime,
-                positions,lastSeen);
+            byte spot=arrivalsAboard.Assign(id,Game.Network1980,JoinAnchor(Game.LocalPose()),Game.RailTime,
+                Time.unscaledTime,positions,lastSeen,out var anchor);
             if(id!=0 && anchor.riding && spot==0){connection.Disconnect();return;}
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             // The reliable Introduction goes to every passenger, including

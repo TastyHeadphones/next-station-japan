@@ -538,7 +538,6 @@ namespace Shiosai
             {
                 0=>0x263b58,1=>0x9c452c,2=>0x7b5c33,3=>0x652836,4=>0x19545b,_=>0x334566
             };
-            int trim=style==1?0xf0b975:0xc8d7b4;
             if(!scarf)
                 Cut(g,shirt,Poplin,24,Form.Collar,new(545,55,59,4),new(543,58,64,4),
                     new(535,62,68,6),new(526,65,82,7),new(515,73,91,7));
@@ -558,6 +557,13 @@ namespace Shiosai
             // shading the stitching. Every row shares normals with the next.
             void Panel(int side,int colour,int finish,int across,float roll,params Pleat[] rows)
             {
+                // Both scarf ends have a turned hem. Measure its border
+                // along the sloping cut. The two bands are woven into the
+                // face of the cloth so they cannot pull away on a turn.
+                bool tail=finish==Silk && scarf && rows[rows.Length-1].h<400;
+                var hem=rows[rows.Length-1];
+                Vector2 Border(float u,float y)=>new(Mathf.Min(u,1-u),Mathf.Max(0,y-hem.h-hem.lean*(u-.5f))+
+                    (roll==10?400:200));
                 int first=g.PassengerStart;
                 for(int i=0;i<rows.Length;i++)
                 for(int k=0;k<=across;k++)
@@ -644,6 +650,7 @@ namespace Shiosai
                         g.PassengerUV(p,new((1-u)*(row.r-row.l),-2));
                     if(finish==Poplin && roll>=5)
                         g.PassengerUV(p,new(u*(row.r-row.l),-3));
+                    if(tail)g.PassengerUV(p,Border(u,y));
                     if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
                 // Turn the long edges back under the raised cloth. Use a
@@ -663,6 +670,13 @@ namespace Shiosai
                     else if(finish==Poplin || finish==Silk && scarf)
                         backing.y-=14*Mathf.InverseLerp(458,494,p.y);
                     g.PassengerPoint(backing,Shade(colour,.59f),finish);
+                    if(tail)
+                    {
+                        float u=(edge==0)==(side>0)?0:1;
+                        var border=Border(u,p.y);
+                        g.PassengerUV(a,border);
+                        g.PassengerUV(a+1,border);
+                    }
                     if(finish==Wool)
                     {
                         // The underside follows the same grain, without
@@ -741,8 +755,7 @@ namespace Shiosai
                 Panel(fall,accent,Silk,10,10,new(490,-17,25,21),new(463,-37,9,24),
                     new(434,-51,2,23),new(396,-59,-1,19),new(363,-50,-10,17,19),
                     new(352,-47,-16,15,22));
-                Panel(fall,trim,Silk,10,10,new(377,-54,-6,20,16),new(373,-53,-7,20,16));
-                Panel(fall,trim,Silk,10,10,new(371,-53,-7,20,17),new(369,-52,-8,20,17));
+
                 // A narrow oblique fold runs under the knot and over the blouse.
                 Panel(fall,Shade(accent,.87f),Silk,8,6,new(509,-56,-42,2,1),
                     new(493,-58,5,17,-10),new(481,-26,17,24,-7),new(468,0,9,16));

@@ -1,4 +1,21 @@
-# Passengers at Ōtemachi · 0.10.26
+# Passengers at Ōtemachi · 0.10.27
+
+## Through the train doors
+
+Open [the silent comparison](Drape/index.html) locally. In **Portraits**, move the divider across the hair at the temples of 02 and 05. Check 08 with glasses and 11 from the side. The [1980 Ogikubo street series](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes [short swept hair in profile](https://www.kyokai-dori.com/photograph/02.jpg), [coats and silhouettes in the street](https://www.kyokai-dori.com/photograph/05.jpg) and [a crowd on foot](https://www.kyokai-dori.com/photograph/07.jpg). These photographs are from another Tokyo neighbourhood. They guided the interpretation of the period. The faces and costumes are fictional. The gestures and timing are animated interpretations.
+
+The [bob cuts](../Assets/Scripts/PassengerHead.cs) now carry three tapered wisps towards each ear. Their placement follows the height of the hairline on that side. On the return under a bob, a second set of fine strands follows the length of the hair. The [shader](../Assets/Resources/Showa/Passenger.shader) filters the two patterns separately before blending them. The first attempt twisted the texture into small whorls.
+
+| View | Where to look |
+| --- | --- |
+| **Scarf → Lean** | The two coloured bands are woven along the sloping cut. Follow the tip over the blouse as the passenger bends and stands. The lower end moves farther than the one underneath. |
+| **Tie → Rise** | The ends hang inside the lapels. The point moves less than the wide blade as the seated passenger leans forward. |
+| **Boarding → Sill** | Watch the wrist as the passenger changes support. The free arm gives slightly before recovering. The hand carrying a case keeps the handle. |
+| **Leaving → Stride** | Follow the hands and coat past the edge of the car. Check the return to a loose curl as the next foot lands. |
+
+The two seat views and two doorway views compare 75 frames each. The doorway is a replay of a simulated companion using the local movement code. The walking route through the four lines is a separate test. On the development Mac use `Builds/DrapeTest/Review.html` for the original views and **Clips** for six films. In **Tickets** switch between the journeys offered before and after a first stamp in ten languages.
+
+The [seat transition](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) accounts for the differing timing of the weight shift while lowering or standing. The [rig](../Assets/Scripts/Commuter.cs) samples the swing at the current point in a stride. Guests can join halfway through a movement without waiting for a simulated spring to settle. [Surface tests](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) measure the rendered displacement of each hem and the fixed knot. The [reviews](Commercial.md#independent-reviews-for-01027) still found angular ears, visible strand edges and stiff poses. Inspect the hair in motion as well as in stills. Keep Drape and Contour together for the comparisons below.
 
 ## Getting up from the bench
 

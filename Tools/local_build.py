@@ -62,7 +62,7 @@ def build(output, editor, lab, *, work_dir=None):
     release.require(not output.is_symlink(), "Choose a new output folder, not a link")
     output = output.resolve()
     parents = [p for p in (output, *output.parents) if p.exists()]
-    for path in ("Assets", "Packages", "ProjectSettings", "Tools", "Docs", "Licenses"):
+    for path in (*release.PROJECT_TREES, "Tools", "Docs"):
         source = release.ROOT / path
         # APFS can resolve a different spelling or case to the same folder.
         release.require(not source.exists() or not any(p.samefile(source) for p in parents),
@@ -77,32 +77,31 @@ def build(output, editor, lab, *, work_dir=None):
     # never affect the source checkout or mask an edit made during this run.
     with tempfile.TemporaryDirectory(prefix="nsj-local-", dir=work_dir) as temp:
         project = Path(temp).resolve()
-        for name in ("Assets", "Packages", "ProjectSettings", "Licenses"):
-            shutil.copytree(release.ROOT / name, project / name, ignore=shutil.ignore_patterns(".DS_Store"))
-        (project / "Docs").mkdir()
-        for guide in ("First", "Demo", "Playtest"):
-            name = "Docs/" + guide + "-journey.txt"
-            shutil.copyfile(release.ROOT / name, project / name)
+        inputs = release.copy_build_inputs(project, fingerprint)
         release.require(release.source_fingerprint() == fingerprint, "Project changed while copying inputs")
-        compile_players(output, editor, lab, project, logs, fingerprint)
+        compile_players(output, editor, lab, project, logs, fingerprint, inputs)
 
 
-def compile_players(output, editor, lab, project, logs, fingerprint):
+def compile_players(output, editor, lab, project, logs, fingerprint, inputs):
+    def run(target, job):
+        run_editor(editor, project, logs, target, job)
+        release.check_editor_inputs(project, inputs, job)
+
     full = output / "Test"
     demo = output / "Demo"
     records = full / "Verification"
     records.mkdir(parents=True)
     for suite in release.TESTS:
-        run_editor(editor, project, logs, full, suite)
+        run(full, suite)
     passed = release.test_records(records)
     release.require(release.source_fingerprint() == fingerprint, "Project changed during tests")
     shutil.copytree(records, demo / "Verification")
     if lab:
-        run_editor(editor, project, logs, output / "Lab", "LabMac")
+        run(output / "Lab", "LabMac")
     archives = {}
     for folder, mode, prefix in ((full, "local", ""), (demo, "demo", "Demo")):
         for platform in ("Mac", "Windows"):
-            run_editor(editor, project, logs, folder, prefix + platform)
+            run(folder, prefix + platform)
         release.require(release.source_fingerprint() == fingerprint, "Project changed during tests or build")
         archives[mode] = package(folder, mode)
     release.require(release.source_fingerprint() == fingerprint, "Project changed during packaging")

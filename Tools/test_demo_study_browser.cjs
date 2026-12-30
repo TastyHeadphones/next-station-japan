@@ -1,0 +1,31 @@
+'use strict';
+async function exercise(){
+    const get=id=>document.getElementById(id);
+    const check=(v,msg)=>{if(!v)throw Error(msg)};
+    const fit=()=>check(document.documentElement.scrollWidth<=innerWidth+1,'Layout overflow');
+    const fields=[...document.querySelectorAll('select')];
+    const set=(i,v)=>{fields[i].value=v;fields[i].dispatchEvent(new Event('change'))};
+    check(fields.length===24&&get('findings').hidden&&get('print').disabled,'Fresh pilot');
+    fit();
+    for(let i=0;i<23;i++)set(i,'no');
+    check(get('findings').hidden&&get('meter').value===11,'Premature verdict');
+    set(23,'missing');
+    check(get('decision').textContent.startsWith('Test')&&get('missing').textContent==='1','No recall');
+    fit();
+    for(let i=0;i<7;i++)set(2*i,'yes');
+    check(get('decision').textContent.startsWith('Keep'),'Retain');
+    for(let i=0;i<5;i++)set(2*i+1,'yes');
+    check(get('decision').textContent.includes('missing')&&get('both').textContent==='5','Unclear satisfaction');
+    set(23,'yes');
+    check(!get('print').disabled&&get('decision').textContent.startsWith('Test'),'High satisfaction');
+    set(1,'');
+    check(get('findings').hidden&&get('print').disabled,'Removal reopens');
+    set(1,'yes');
+    get('reset').click();get('cancel').click();
+    check(get('meter').value===12,'Cancelled');
+    get('reset').click();get('clear').click();
+    check(fields.every(s=>s.value==='')&&get('meter').value===0,'Cleared');
+    fit();
+    document.documentElement.dataset.result='passed';
+}
+require('./offline_browser.cjs')(exercise,'DemoStudy',['DemoStudy.js'],'demo-study',process.env.DEMO_STUDY_CAPTURE_DIR);

@@ -353,6 +353,37 @@ namespace Shiosai
 
         static string Serial(int number)=>number.ToString("00");
 
+        // A track belongs to the platform where this leg starts. A stop
+        // count belongs to the route between two stations. Ordinary platforms
+        // without numbered signs should show just the train's direction.
+        public static (int track,string platform,string stops) PrintedLeg(TransferTicket t,bool onward,
+            string trackLabel,string stopsLabel)
+        {
+            int track=onward?InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection):
+                InterchangeTrack.Number(t.First,t.Origin,t.FirstDirection);
+            return (track,track>0?string.Format(trackLabel,track):null,
+                string.Format(stopsLabel,onward?t.SecondStops:t.FirstStops));
+        }
+
+        // Russian and Polish share these three forms for counts 1–20.
+        // Use a number-neutral field label for a longer custom route.
+        public static string StopCountKey(int n)=>n switch
+        {
+            1=>"ticketOneStop",
+            >=2 and <=4=>"ticketFewStops",
+            >=5 and <=20=>"ticketManyStops",
+            _=>"ticketStops"
+        };
+
+        public static string TicketOrderKey(TravelJournal book,TransferTicket t)=>
+            t.Id=="otemachi-shimbashi" && book.HasStamp(book.Tickets[0])?"ticketTokyoReturn":"ticketOrder";
+
+        public static string TicketTipKey(TransferTicket t)=>t.Id=="tokyo-hibiya"?"ticketGreenTip":
+            t.First.Stops[t.FirstHub].Name switch
+            {
+                "新宿"=>"westTip","御茶ノ水"=>"riverTip","東京"=>"tokyoTip",AkasakaWalk.Station=>"akasakaTip",_=>"ticketTip"
+            };
+
         void TicketPanel()
         {
             if(Journey11Page!=0){Journey11Card();return;}
@@ -364,10 +395,13 @@ namespace Shiosai
             bool done=journal.HasStamp(t),current=OnCurrentTicket;
             Write(L("tickets"),a,b+1,709,54,37,Linen,true);
             Right(L("stamps")+"     "+journal.TicketCount+" / "+journal.Tickets.Length,a+735,b+9,321,41,20,Brass);
-            Write(L(t.First.Stops[t.FirstHub].Name switch
-            {
-                "新宿"=>"westTip","御茶ノ水"=>"riverTip","東京"=>"tokyoTip",AkasakaWalk.Station=>"akasakaTip",_=>"ticketTip"
-            }),a,b+61,1054,34,18,Fog);
+            string Stops(int n)=>L(StopCountKey(n))+(n is >=1 and <=20?"":"  {0}");
+            var first=PrintedLeg(t,false,L("changeTrack"),Stops(t.FirstStops));
+            var onward=PrintedLeg(t,true,L("changeTrack"),Stops(t.SecondStops));
+            var tip=TicketTipKey(t);
+            string guidance=tip=="ticketGreenTip"?
+                string.Format(L(tip),onward.track,Towards(t.Second,t.SecondHub,t.SecondDirection)):L(tip);
+            Write(guidance,a,b+61,1054,34,18,Fog);
             float y=b+111;
             Box(a,y,1056,316,Linen,1,6);
             Box(a+814,y,242,316,0xeee1c5,1,5);
@@ -375,7 +409,7 @@ namespace Shiosai
             Box(a+805,y-9,18,18,Charcoal,1,9);
             Box(a+805,y+307,18,18,Charcoal,1,9);
             Write("乗 継 乗 車 券      /      昭 和 55 年 10 月",a+37,y+15,379,36,17,Rust,true);
-            Right(L("ticketStops")+"   "+t.Stops+"       /       "+(t.Metres/1000f).ToString("0.0")+"  km",a+447,y+14,330,38,17,ink);
+            Right(string.Format(Stops(t.Stops),t.Stops)+"       /       "+(t.Metres/1000f).ToString("0.0")+"  km",a+447,y+14,330,38,17,ink);
             Box(a+36,y+59,742,2,tan);
             var origin=t.First.Stops[t.Origin];
             var hub=t.First.Stops[t.FirstHub];
@@ -398,16 +432,23 @@ namespace Shiosai
                 Box(a+x-10,y+171,20,20,ink,1,10);
                 Box(a+x-6,y+175,12,12,Linen,1,6);
             }
-            void Leg(TokyoLine line,int from,int direction,int x,int count)
+            void Leg(TokyoLine line,int from,int direction,int x,int midpoint,(int track,string platform,string stops) print)
             {
+                Box(a+midpoint-63,y+165,126,32,0xe9dec5,1,16);
+                Center(print.stops,a+midpoint-58,y+165,116,32,16,ink);
                 Box(a+x,y+221,42,42,line.Colour,1,21);
                 Box(a+x+6,y+227,30,30,Linen,1,15);
                 Center(line.Code,a+x+6,y+225,30,31,18,ink);
-                Write(Route(line)+"   /   "+count,a+x+57,y+211,280,32,19,ink,true);
+                Write(Route(line),a+x+57,y+211,print.track>0?176:280,32,19,ink,true);
+                if(print.track>0)
+                {
+                    Box(a+x+242,y+211,95,32,ink,1,4);
+                    Center(print.platform,a+x+248,y+211,83,32,17,Linen);
+                }
                 Write(L("direction")+"   "+Towards(line,from,direction),a+x+57,y+242,281,40,17,0x5d5547);
             }
-            Leg(t.First,t.Origin,t.FirstDirection,54,t.FirstStops);
-            Leg(t.Second,t.SecondHub,t.SecondDirection,441,t.SecondStops);
+            Leg(t.First,t.Origin,t.FirstDirection,54,271,first);
+            Leg(t.Second,t.SecondHub,t.SecondDirection,441,543,onward);
             Box(a+406,y+217,2,60,tan);
             Center("No.   55 – 10 – "+Serial(t.Ordinal),a+828,y+16,214,40,17,Rust);
             InkStamp(chosenTicket,a+844,y+63,182,done?Rust:0xbeb093);
@@ -428,7 +469,8 @@ namespace Shiosai
                 Center(Serial(other.Ordinal)+(count>12?" ":"  ")+other.First.Code+"›"+other.Second.Code,x+1,z+73,w-2,33,count>10?13:16,active?ink:Linen);
                 if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
             }
-            string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):NextRideAvailable?L("ticketFresh"):"";
+            string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):NextRideAvailable?L("ticketFresh"):
+                ticketBack==Page.Title && !SampleTrip.Active && journal.TicketCount>0?L(TicketOrderKey(journal,t)):"";
             Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
             if(Journey11Pad && !confirmTrip)
             {

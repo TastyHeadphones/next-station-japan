@@ -55,7 +55,7 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
-In **0.10.26**, use protocol 19 for ordinary groups and 32787 for the private pair test. On foot at Ōtemachi, the host reserves a different position for each arriving guest where space allows. A guest checks the approach on the same floor, flight or platform before stepping into the group. See [meeting on foot](Voice.md#arriving-on-foot-at-otemachi). On a packed stair the group may still have to move apart.
+In **0.10.27**, use protocol 19 for ordinary groups and 32787 for the private pair test. On foot at Ōtemachi, the host reserves a different position for each arriving guest where space allows. A guest checks the approach on the same floor, flight or platform before stepping into the group. See [meeting on foot](Voice.md#arriving-on-foot-at-otemachi). Once the flight fills, meeting on foot can use the connected landing. Guests on the Chiyoda escalator meet uphill. When both places fill the group may still have to move apart.
 
 **0.10.11 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 

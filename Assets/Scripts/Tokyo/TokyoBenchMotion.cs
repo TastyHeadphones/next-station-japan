@@ -38,6 +38,9 @@ namespace Shiosai
         internal float Lead {get;private set;}
         public float Fold=>Mathf.SmoothStep(0,1,(Phase-.43f)/.53f);
         public float Lean=>4*Fold*(1-Fold);
+        // On the way down the silk catches up as the cushion takes
+        // the weight. Rising, it falls forwards as the legs straighten.
+        internal float SilkLoad=>Lean*(.77f+(sitting?1:-1)*.43f*(2*Fold-1));
         // Chest pitch in degrees and cushion compression in metres. A rider
         // getting up loads the feet before lifting the hips. On the way down
         // the shoulders follow contact, then the cushion returns a little.
@@ -289,6 +292,7 @@ namespace Shiosai
             var left=arms[0].localRotation;
             var right=arms[1].localRotation;
             float lCurl=opening[0],rCurl=opening[1];
+            var movingSilk=jacket.GetVector(Drape);
             var lHand=wrists[0].localRotation;
             var rHand=wrists[1].localRotation;
             var lShoulder=arms[0].localPosition;
@@ -296,6 +300,7 @@ namespace Shiosai
             float sway=hips.localPosition.x*(1-fold);
             float up=hips.localPosition.y;
             Ground(position,yaw,true,now,seed,0,0,0,waving,0,0);
+            var sittingSilk=jacket.GetVector(Drape);
             var seatedChest=torso.localRotation;
             float lean=motion.Lean;
             var load=motion.Load;
@@ -377,6 +382,10 @@ namespace Shiosai
                 contact.localPosition=new(0,Floor+.012f,.069f+(l.z+r.z)*.5f);
             }
             jacket.SetVector(Hem,new Vector4(.106f*fold,0,fold,.68f*lean*(first?-1:1)));
+            var silk=Vector4.Lerp(movingSilk,sittingSilk,fold);
+            float trailing=motion.SilkLoad;
+            DrapeSilk(silk.x+(first?-.36f:.36f)*trailing,silk.y+trailing,
+                silk.z+(first?1:-1)*lean*(1-2*fold));
             FitSleeves();
         }
     }

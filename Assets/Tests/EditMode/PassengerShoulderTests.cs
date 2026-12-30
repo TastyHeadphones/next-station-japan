@@ -49,6 +49,38 @@ namespace Shiosai.Tests
             Assert.Greater(right,300);
         }
 
+        [TestCase(1)] [TestCase(4)]
+        public void ScarfBordersStayOnBothSidesOfTheTurnedHem(int style)
+        {
+            var coat=new Cloth("Jacket",style,0xca9066);
+            int outer=0,inner=0;
+            var edge=new Dictionary<Vector3,Vector2>();
+            int joined=0;
+            for(int i=0;i<coat.Count;i++)
+            {
+                var uv=coat.Pattern.Grain(i);
+                if(uv.y<200)continue;
+                bool front=uv.y>=400;
+                if(front)outer++;else inner++;
+                float h=uv.y-(front?400:200);
+                Assert.That(h,Is.InRange(0,155));
+                Assert.That(uv.x,Is.InRange(0,.5f));
+                // Each turned edge is made with its own normals. The
+                // colour and shadow passes must move both copies together.
+                if(uv.x>0)continue;
+                var v=coat.Point(i);
+                if(edge.TryGetValue(v,out var other))
+                {
+                    Assert.AreEqual(other,uv);
+                    joined++;
+                }
+                else edge.Add(v,uv);
+            }
+            Assert.AreEqual(6*(11+4),outer);
+            Assert.AreEqual(4*(10+4),inner);
+            Assert.AreEqual((6+4)*2,joined);
+        }
+
         // Inspect the actual indexed cloth before its CPU copy is released.
         sealed class Cloth
         {

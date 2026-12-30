@@ -47,6 +47,117 @@ namespace Shiosai.Tests
         static readonly Dictionary<int,Pose> Empty=new();
         static readonly Dictionary<int,float> Unseen=new();
 
+        static Welcome RoundTrip(Welcome offer)
+        {
+            if(Mirror.Writer<Welcome>.write==null || Mirror.Reader<Welcome>.read==null)
+                typeof(Welcome).Assembly.GetType("Mirror.GeneratedNetworkCode",true)
+                    .GetMethod("InitReadWriters").Invoke(null,null);
+            var writer=new Mirror.NetworkWriter();
+            writer.Write(offer);
+            var reader=new Mirror.NetworkReader(writer.ToArraySegment());
+            var delivered=reader.Read<Welcome>();
+            Assert.Zero(reader.Remaining);
+            return delivered;
+        }
+
+        [TestCase("C",1,4f,1)]
+        [TestCase("C",-1,9f,1)]
+        [TestCase("T",1,.15f,2)]
+        [TestCase("I",-1,11.05f,1)]
+        public void FullStairUsesItsOwnLandingWithoutStackingOrMovingTheHost(
+            string code,int direction,float distance,int floor)
+        {
+            // The Chiyoda belt always moves up. The shared bank stairs
+            // use the landing on the same half of the flight.
+            bool belt=code=="C";
+            float rise=floor==2?distance*2.64f/5.12f:5.28f-(11.2f-distance)*2.64f/5.12f;
+            var host=At(code,belt?new(-1.8f,distance*5.28f/11.2f,21-distance):
+                new(196.2f-distance,rise,floor==2?-2.6f:-5.4f),belt?180:90,direction);
+            var anchor=RideSession.JoinAnchor(host);
+            Assert.IsTrue(OtemachiWalk.ValidWalker(network,anchor));
+            var slots=new WelcomeSpots();
+            var offers=new Stack<Welcome>();
+            for(int id=1;id<=15;id++)
+            {
+                byte assigned=slots.Assign(id,network,anchor,780,1,Empty,Unseen,out var meeting);
+                Assert.That(assigned,Is.InRange((byte)145,(byte)240),$"Guest {id} had no reservation");
+                offers.Push(RoundTrip(new Welcome{id=id,anchor=meeting,standingSpot=assigned,
+                    sync=new Schedule{version=RideScope.Current.Protocol,time=780}}));
+            }
+            var live=new List<Pose>();
+            int overflow=0;
+            while(offers.Count>0)
+            {
+                var offer=offers.Pop();
+                Assert.IsTrue(TokyoPresence.Valid(network,offer.anchor,offer.sync.time));
+                Assert.IsTrue(TokyoPresence.ValidStandingSpot(network,offer.anchor,offer.id,offer.standingSpot));
+                var guest=Start(code,direction);
+                Assert.IsTrue(OtemachiWalk.TryMeet(guest,offer.anchor,assigned:offer.standingSpot));
+                var actual=TokyoPresence.Describe(guest);
+                Assert.IsTrue(TokyoPresence.Valid(network,actual,780));
+                Assert.AreEqual(anchor.route,actual.route);
+                Assert.AreEqual(anchor.direction,actual.direction);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(anchor.yaw,actual.yaw)),.01f);
+                Assert.Greater(Vector2.Distance(new(actual.feet.x,actual.feet.z),new(host.feet.x,host.feet.z)),.599f);
+                foreach(var other in live)
+                {
+                    var d=other.feet-actual.feet;
+                    if(Mathf.Abs(d.y)<1.9f)Assert.Greater(d.x*d.x+d.z*d.z,.599f*.599f);
+                }
+                if(offer.anchor.feet==anchor.feet)
+                {
+                    Assert.IsTrue(guest.Hub.OnStairs);
+                    Assert.AreEqual(belt,guest.Hub.OnEscalator);
+                }
+                else
+                {
+                    overflow++;
+                    Assert.IsFalse(guest.Hub.OnStairs);
+                    Assert.AreEqual(floor,guest.Hub.Level);
+                    Assert.IsTrue(guest.InPassage);
+                    if(belt)
+                    {
+                        Assert.That(actual.feet.z,Is.InRange(7.849f,9.151f));
+                        if(actual.feet.x<-.74f)Assert.LessOrEqual(actual.feet.z,8.501f);
+                    }
+                    else if(floor==2)Assert.Greater(actual.feet.x,196.84f);
+                    else Assert.Less(actual.feet.x,184.36f);
+                }
+                live.Add(actual);
+            }
+            Assert.That(overflow,Is.InRange(1,14),"The flight must be saturated");
+            Assert.AreEqual(RideSession.JoinAnchor(host),anchor);
+            slots.Release(1);
+            Assert.AreNotEqual(0,slots.Assign(1,network,anchor,780,2,Empty,Unseen,out var released));
+            Assert.AreEqual(anchor,released,"A free spot on the flight takes priority");
+        }
+
+        [Test]
+        public void ManualMeetCanUseTheLandingButCannotReinterpretAnInvalidReservation()
+        {
+            var host=At("C",new(-1.8f,4*5.28f/11.2f,17),180);
+            var people=new List<Pose>();
+            for(int i=0;i<15;i++)
+            {
+                var guest=Start("M");
+                var before=TokyoPresence.Describe(guest);
+                Assert.IsFalse(OtemachiWalk.TryMeet(guest,host,people,255));
+                Assert.AreEqual(before,TokyoPresence.Describe(guest));
+                Assert.IsTrue(OtemachiWalk.TryMeet(guest,host,people));
+                var pose=TokyoPresence.Describe(guest);
+                Assert.IsTrue(TokyoPresence.Valid(network,pose,780));
+                if(!guest.Hub.OnEscalator)
+                {
+                    Assert.Greater(people.Count,0);
+                    Assert.IsFalse(guest.Hub.OnStairs);
+                    Assert.AreEqual(1,guest.Hub.Level);
+                    return;
+                }
+                people.Add(pose);
+            }
+            Assert.Fail("Expected to use the landing before the group filled");
+        }
+
         [TestCase("M",1)]
         [TestCase("M",-1)]
         [TestCase("T",1)]
@@ -64,7 +175,8 @@ namespace Shiosai.Tests
             var assigned=new Stack<byte>();
             for(int id=1;id<=15;id++)
             {
-                byte spot=slots.Assign(id,network,anchor,780,1,Empty,Unseen);
+                byte spot=slots.Assign(id,network,anchor,780,1,Empty,Unseen,out var meeting);
+                Assert.AreEqual(anchor,meeting);
                 Assert.That(spot,Is.InRange((byte)145,(byte)240),$"Guest {id}");
                 Assert.That(TokyoPresence.ValidStandingSpot(network,anchor,id,spot));
                 assigned.Push(spot);
@@ -93,7 +205,7 @@ namespace Shiosai.Tests
             var slots=new WelcomeSpots();
             var live=new Dictionary<int,Pose>();
             var seen=new Dictionary<int,float>{{1,2}};
-            byte Offer(double now)=>slots.Assign(2,network,anchor,780,now,live,seen);
+            byte Offer(double now)=>slots.Assign(2,network,anchor,780,now,live,seen,out _);
             byte first=Offer(1);
             Assert.AreNotEqual(0,first);
             var guest=Start("T");
@@ -122,7 +234,7 @@ namespace Shiosai.Tests
         {
             var anchor=At("M",new(219.34f,1.32f,199.44f));
             var slots=new WelcomeSpots();
-            byte Offer(int id,double now)=>slots.Assign(id,network,anchor,780,now,Empty,Unseen);
+            byte Offer(int id,double now)=>slots.Assign(id,network,anchor,780,now,Empty,Unseen,out _);
             byte first=Offer(1,1),second=Offer(2,1);
             Assert.AreNotEqual(0,first);
             Assert.AreNotEqual(0,second);

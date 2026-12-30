@@ -1,8 +1,8 @@
 # From the Tōzai gates to a departing train
 
-**Follow a passenger for 79 seconds at Ōtemachi.** On the development Mac, open `Builds/ContourTest/Review.html` and select **Clips → Gates to train · 79 s**. The 0.10.26 recording is `Builds/ContourTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
+**Follow a passenger for 79 seconds at Ōtemachi.** On the development Mac, open `Builds/DrapeTest/Review.html` and select **Clips → Gates to train · 79 s**. The 0.10.27 recording is `Builds/DrapeTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
 
-The 0.10.26 export passed a full decode of 2,370 frames at 30 fps with no audio track. The scripted rider crossed the sill at frame 979, walked 9.547 m along the aisle and was aboard for departure at frame 2,072. Watch the guide and newspaper readers at 40 and 45 seconds. The older stills and measurements below are retained for comparison.
+The 0.10.27 export passed a full decode of 2,370 frames at 30 fps with no audio track. The scripted rider crossed the sill at frame 979, walked 9.547 m along the aisle and was aboard for departure at frame 2,072. Watch the guide and newspaper readers at 40 and 45 seconds. The older stills and measurements below are retained for comparison.
 
 ![Tōzai train drawing up to the player on track 4](TozaiWalk.png)
 

@@ -43,6 +43,47 @@ namespace Shiosai.Tests
         void Walk(float metres,double time,float blend=1,float facing=0)
             =>along.Invoke(person,new object[]{Vector3.forward*metres,0f,time,0,metres,1.2f,blend,facing});
 
+        [TestCase(1)] [TestCase(4)] [TestCase(0)]
+        public void SilkFollowsTheStrideAndSettlesAfterAPlatformTurn(int profile)
+        {
+            person.Dress(0x485577,profile);
+            var jacket=hips.Find("Jacket").GetComponent<MeshRenderer>();
+            Vector4 Read()
+            {
+                jacket.GetPropertyBlock(shoe);
+                var v=shoe.GetVector("_Drape");
+                Assert.That(v.x,Is.InRange(-1,1));
+                Assert.That(v.y,Is.InRange(0,1));
+                Assert.That(v.z,Is.InRange(-1,1));
+                return v;
+            }
+            float min=1,max=-1;
+            Vector4 sample=default;
+            for(int i=0;i<=120;i++)
+            {
+                Walk(i*.02f,i/60d);
+                var pose=Read();
+                if(i==17)sample=pose;
+                min=Mathf.Min(min,pose.x);
+                max=Mathf.Max(max,pose.x);
+            }
+            Assert.Less(min,-.2f);
+            Assert.Greater(max,.2f);
+            var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);
+            Vector4 Turn(float t)
+            {
+                turn.Invoke(person,new object[]{Vector3.zero,0f,5d,0,t,0f});
+                return Read();
+            }
+            var left=Turn(-.5f);
+            var right=Turn(.5f);
+            Assert.That(left.x-right.x,Is.GreaterThan(.7f));
+            Assert.That(right.z-left.z,Is.GreaterThan(.7f));
+            Assert.Less(Turn(1).y,right.y-.18f);
+            Walk(17*.02f,17/60d);
+            Assert.AreEqual(sample,Read(),"Previous turn cannot feed back into a repeated sample");
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void SleeveLightingUsesTheFinalUpperArmOnBothSides(bool seated)

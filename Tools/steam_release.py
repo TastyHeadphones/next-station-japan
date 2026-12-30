@@ -142,19 +142,82 @@ def build_work_directory(folder):
     return folder
 
 
-def source_fingerprint():
-    """Hash names and contents. Unity may touch unchanged metadata during imports."""
-    digest = hashlib.sha256()
-    for directory in ("Assets", "Packages", "ProjectSettings", "Licenses",
-                      "Docs/First-journey.txt", "Docs/Demo-journey.txt", "Docs/Playtest-journey.txt"):
-        base = ROOT / directory
+PROJECT_TREES = ("Assets", "Packages", "ProjectSettings", "Licenses")
+PROJECT_GUIDES = ("Docs/First-journey.txt", "Docs/Demo-journey.txt", "Docs/Playtest-journey.txt")
+
+
+def input_hashes(project):
+    files = {}
+    for directory in (*PROJECT_TREES, *PROJECT_GUIDES):
+        base = project / directory
         require(base.exists(), f"Missing commercial build input {directory}")
         for path in sorted(base.rglob("*")) if base.is_dir() else [base]:
             require(not path.is_symlink(), f"Unsupported linked input {path}")
             if path.is_file() and path.name != ".DS_Store":
-                digest.update(path.relative_to(ROOT).as_posix().encode("utf-8") + b"\0")
-                digest.update(bytes.fromhex(checksum(path)))
+                files[path.relative_to(project).as_posix()] = checksum(path)
+    return files
+
+
+def fingerprint(files):
+    # Preserve the original per-directory ordering used in existing reports.
+    digest = hashlib.sha256()
+    for name, value in files.items():
+        digest.update(name.encode("utf-8") + b"\0")
+        digest.update(bytes.fromhex(value))
     return digest.hexdigest()
+
+
+def source_fingerprint():
+    return fingerprint(input_hashes(ROOT))
+
+
+def stable_inputs(files):
+    # Only after verifying the entire copy, allow the pinned editor to
+    # reserialize import metadata and service settings and generate its
+    # ProjectSettings/Packages files. Packages/ itself includes game code.
+    return {name: value for name, value in files.items()
+            if not (name.endswith(".meta") or name == "ProjectSettings/UnityConnectSettings.asset"
+                    or name.startswith("ProjectSettings/Packages/"))}
+
+
+def copy_build_inputs(project, source):
+    """Bind the disposable -projectPath to the recorded checkout before first import."""
+    for directory in PROJECT_TREES:
+        shutil.copytree(ROOT / directory, project / directory, ignore=shutil.ignore_patterns(".DS_Store"))
+    (project / "Docs").mkdir()
+    for guide in PROJECT_GUIDES:
+        shutil.copyfile(ROOT / guide, project / guide)
+    copied = input_hashes(project)
+    require(fingerprint(copied) == source, "Temporary project copy differs from the recorded inputs")
+    return stable_inputs(copied)
+
+
+URP_SETTINGS = "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset"
+
+
+def cleared_runtime_list(original, recorded, actual):
+    # Unity 6000.7 empties the generated runtime list on a clean Editor
+    # import and repopulates it for a player. Accept just that other byte
+    # sequence. Keep every resource, serialized reference and setting bound
+    # to the verified source, including the contents of a nonempty list.
+    if not recorded or not actual or not original.is_file():
+        return False
+    data = original.read_bytes()
+    if hashlib.sha256(data).hexdigest() != recorded:
+        return False
+    emptied, count = re.subn(rb"(?m)^    m_RuntimeSettings:\n      m_List:\n(?:      - rid: -?\d+\n)+",
+                             b"    m_RuntimeSettings:\n      m_List: []\n", data)
+    return count == 1 and hashlib.sha256(emptied).hexdigest() == actual
+
+
+def check_editor_inputs(project, expected, job):
+    current = stable_inputs(input_hashes(project))
+    if current.get(URP_SETTINGS) != expected.get(URP_SETTINGS) and cleared_runtime_list(
+            ROOT / URP_SETTINGS, expected.get(URP_SETTINGS), current.get(URP_SETTINGS)):
+        current[URP_SETTINGS] = expected[URP_SETTINGS]
+    if current != expected:
+        changed = sorted(name for name in current.keys() | expected.keys() if current.get(name) != expected.get(name))
+        raise Invalid(f"Temporary project changed during {job}: " + ", ".join(changed[:5]))
 
 
 def begin(builds):

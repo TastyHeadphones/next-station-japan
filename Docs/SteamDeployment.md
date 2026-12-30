@@ -38,6 +38,14 @@ The [builder](../Tools/local_build.py) copies the saved project files into a tem
 - Check `Logs/` if an editor step stops. Retain a failed run for diagnosis and choose a new output directory to retry. Editing game inputs during the run invalidates it.
 - `LocalBuild.json` appears only after both editions pass verification. It records the project fingerprint, editor version, test counts and archive hashes. Check the archive contents again with `python3 -B Tools/steam_release.py verify --out Builds/Trial/Test/Packages` and repeat for Demo.
 
+### Check the temporary Unity project
+
+For 0.10.27, compare the local builder’s `LocalBuild.json` with `Builds/DrapeRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/DrapeTest` and `Builds/DrapeDemo` for [Windows checks](WindowsQA.md) and [rollback to Contour](InstallRehearsal.md).
+
+Both builders compare the complete temporary copy with the recorded source digest **before the first import**. After each test suite and each player build they recheck the files in the project passed to Unity. In this copy only, the editor can rewrite `.meta` files and `ProjectSettings/UnityConnectSettings.asset` and generate files under `ProjectSettings/Packages/`. The separate top-level `Packages/` source remains covered.
+
+Unity 6000.7 can clear a generated list in `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`. The [verifier](../Tools/steam_release.py) accepts the recorded bytes or exactly one substitution under `m_RuntimeSettings`, replacing the nonempty list of numeric `rid` entries with `m_List: []`. The source file must still match its recorded hash. Any other byte change, including a different nonempty list, fails. On a mismatch, inspect the named job and files and restart from clean inputs. The checks sample files between editor jobs and cannot detect a change reverted within one job.
+
 ## Prepare players
 
 Use the Unity editor pinned in [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt) with both desktop Mono modules and Python 3.9 or newer. Close any other editor using this checkout first. The examples use a macOS builder. Supply your own Steamworks IDs in the shell. They are numeric identifiers. Keep account passwords, Steam Guard codes, certificates and publisher keys out of the project.

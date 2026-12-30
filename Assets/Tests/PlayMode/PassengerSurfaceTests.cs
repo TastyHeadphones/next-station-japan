@@ -24,6 +24,9 @@ namespace Shiosai.Tests
         [TestCase(8,-.28f,"_OpenHand",0f)]
         [TestCase(40,-.075f,"_Locks",6.74f)]
         [TestCase(47,.25f,"_Hem",7f)]
+        [TestCase(47,.36f,"_Drape",6f)]
+        [TestCase(47,.35f,"_Drape",11f)]
+        [TestCase(47,.49f,"_Drape",0f)]
         [TestCase(40,.13f,"_Locks",0f)]
         [TestCase(47,.49f,"_Hem",0f)]
         [TestCase(46,.25f,"_Hem",0f)]
@@ -43,6 +46,7 @@ namespace Shiosai.Tests
             swatch.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
             swatch.colors32=new[]{colour,colour,colour,colour};
             var root=height>.09f?Vector2.up:Vector2.down*.08f;
+            if(driver=="_Drape")root=new Vector2(.5f,height>.4f?532:height>.355f?200:400);
             if(finish==8)root=new Vector2(5,height<-.33f?1:height<-.30f?.83f:0);
             swatch.uv=new[]{root,root,root,root};
             swatch.triangles=new[]{0,1,2,0,2,3,2,1,0,3,2,0};

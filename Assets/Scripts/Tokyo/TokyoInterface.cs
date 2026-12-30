@@ -50,17 +50,21 @@ namespace Shiosai
                 if(book.HasStamp(t))continue;
                 firstMissing??=t;
                 if(t.Ordinal<=TransferTickets.DemoTotal)continue;
-                var hub=t.First.Stops[t.FirstHub].Name;
-                bool visited=false;
-                foreach(var other in book.Tickets)
-                    if(other.First.Stops[other.FirstHub].Name==hub && book.HasStamp(other))
-                    {visited=true;break;}
-                if(visited)continue;
-                // Tokyo continues beyond the last stop on the first ticket.
-                if(hub=="東京")return t;
+                if(!NewInterchange(book,t))continue;
+                // Ticket 01 ends at Tokyo. On 13 it is the interchange.
+                if(t.First.Stops[t.FirstHub].Name=="東京")return t;
                 extra??=t;
             }
             return extra??firstMissing;
+        }
+
+        public static bool NewInterchange(TravelJournal book,TransferTicket t)
+        {
+            if(book.TicketCount==0)return false;
+            var hub=t.First.Stops[t.FirstHub].Name;
+            foreach(var other in book.Tickets)
+                if(other.First.Stops[other.FirstHub].Name==hub && book.HasStamp(other))return false;
+            return true;
         }
 
         // The printed guide has direction-specific details for ten trips.
@@ -104,6 +108,7 @@ namespace Shiosai
         void RouteCard(float x,float y,TransferTicket t,bool titleCard,bool hover)
         {
             bool returning=titleCard && journal.TicketCount!=0;
+            bool newHub=returning && NewInterchange(journal,t);
             if(titleCard)
             {
                 if(hover)Box(x-4,y-4,500,286,Brass,1,9);
@@ -126,11 +131,13 @@ namespace Shiosai
                     Box(x+18,y+9,34,26,hover?Rust:Charcoal,1,5);
                     Center(menuPad.Active?"›":"K",x+18,y+8,34,26,17,Linen);
                 }
-                Write(L("pairView"),x+62,y+7,171,30,17,Rust,true);
+                Write(L("pairView"),x+62,y+7,newHub?142:171,30,17,Rust,true);
                 InkStamp(t.Ordinal-1,x+410,y+95,72,0x9c866a);
             }
             else Write(L(SampleTrip.Pair?"sampleTwo":"sampleSolo"),x+21,y+7,212,30,17,Rust,true);
-            Right("昭和 55 年 10 月",x+236,y+8,142,29,15,Charcoal);
+            if(newHub)
+                Right(L("ticketFreshHub"),x+213,y+8,165,29,16,Rust);
+            else Right("昭和 55 年 10 月",x+236,y+8,142,29,15,Charcoal);
             Box(x+21,y+41,357,2,0xdfd0b5);
             Center("乗 継",x+409,y+18,73,32,18,Charcoal);
             Center(Serial(t.Ordinal),x+409,y+46,73,55,39,Rust);
@@ -177,6 +184,9 @@ namespace Shiosai
             }
 #endif
             GUI.DrawTexture(R(0,0,width*.632f,height),shade);
+            // Keep the station boards in the backdrop from reading as menu
+            // destinations. Leave the train and the ticket side untouched.
+            GUI.DrawTexture(R(0,0,width*.53f,height),shade);
             float x=width*.057f, y=height*.213f;
             Box(x,55,37,37,Rust,1,19);
             Write("東 京     /     昭 和 五 十 五 年",x+54,49,288,44,19,Linen,true);
@@ -226,11 +236,15 @@ namespace Shiosai
                 return;
             }
             float a=width-418,b=height-129;
+            // This plaque belongs to Start journey, independent of the
+            // transfer-ticket suggestion above it. Both halves open the atlas.
+            Box(a-134,b,143,79,Charcoal,.96f,4);
+            Explanation(L("ticketRoam"),a-127,b+5,120,68,Linen);
             Box(a,b,358,79,Linen,.96f,4);
             Box(a+16,b+17,6,45,selected.Colour);
             Write(selected.Stops[start].Name+"   "+selected.Stops[start].Roman,a+35,b+7,300,36,24,Charcoal,true);
             Write(Route(selected)+"    →    "+Towards(selected,start,sign),a+35,b+40,303,31,16,Charcoal);
-            if(MenuButton(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
+            if(MenuButton(R(a-134,b,492,79),GUIContent.none,GUIStyle.none))OpenAtlas();
             if(Page!=Page.Title)return;
             var suggestion=TitleTripCard(journal,SampleTrip.Current);
             if(suggestion==null)return;

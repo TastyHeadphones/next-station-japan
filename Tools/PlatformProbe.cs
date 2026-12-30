@@ -143,11 +143,12 @@ namespace Shiosai
                 InputSystem.Update();
                 yield return null;
             }
-            IEnumerator Record(string key,Page page)
+            IEnumerator Record(string key,Page page,int locale)
             {
                 for(int i=0;i<5;i++)yield return null;
                 yield return new WaitForEndOfFrame();
                 if(Page!=page || Trip!=startTrip || Playing || TicketActive || confirmTrip ||
+                   Text.Current!=locale || (page==Page.Tickets && (chosenTicket!=expectedTicket || Journey11Page!=0)) ||
                    TitleTripCard(journal,SampleTrip.Current)!=journal.Tickets[expectedTicket] ||
                    journal.Export()!=expectedBook ||
                    Screen.width!=1920 || Screen.height!=1080 || online || !Silent)
@@ -158,17 +159,27 @@ namespace Shiosai
                 Debug.Log("[WindowTest] "+mode+" "+key);
             }
             var language=typeof(Words).GetProperty("Current");
-            for(int i=0;i<Words.Codes.Length;i++)
+            IEnumerator Review(string titleSuffix)
             {
-                language.SetValue(Text,i);
-                yield return Record(Words.Codes[i],Page.Title);
+                for(int i=0;i<Words.Codes.Length;i++)
+                {
+                    language.SetValue(Text,i);
+                    yield return Record(Words.Codes[i]+titleSuffix,Page.Title,i);
+                }
+                string ticket="Ticket"+Serial(expectedTicket+1);
+                for(int i=0;i<Words.Codes.Length;i++)
+                {
+                    language.SetValue(Text,i);
+                    yield return Tap(Key.K);
+                    string suffix=Words.Codes[i]=="en"?"":"-"+Words.Codes[i];
+                    yield return Record(ticket+suffix,Page.Tickets,i);
+                    yield return Tap(Key.Escape);
+                    if(Page!=Page.Title || journal.Export()!=expectedBook || Trip!=startTrip || Playing || TicketActive)
+                        throw new InvalidOperationException("Back from "+ticket+suffix);
+                }
+                language.SetValue(Text,0);
             }
-            language.SetValue(Text,0);
-            yield return Tap(Key.K);
-            yield return Record("Ticket01",Page.Tickets);
-            if(chosenTicket!=0)throw new InvalidOperationException("Wrong first ticket");
-            yield return Tap(Key.Escape);
-            if(Page!=Page.Title || journal.Export()!=empty)throw new InvalidOperationException("Back from ticket");
+            yield return Review("");
             // Give a returning passenger one transfer stamp in memory.
             // The preview and Back must leave that same book intact.
             var fresh=journal;
@@ -177,18 +188,7 @@ namespace Shiosai
             if(journal.TicketCount!=1)throw new InvalidOperationException("Expected ticket 01");
             expectedBook=journal.Export();
             expectedTicket=TokyoNetwork.Demo?1:12;
-            for(int i=0;i<Words.Codes.Length;i++)
-            {
-                language.SetValue(Text,i);
-                yield return Record(Words.Codes[i]+"-return",Page.Title);
-            }
-            language.SetValue(Text,0);
-            yield return Tap(Key.K);
-            yield return Record(TokyoNetwork.Demo?"Ticket02":"Ticket13",Page.Tickets);
-            if(chosenTicket!=expectedTicket)throw new InvalidOperationException("Wrong returning ticket");
-            yield return Tap(Key.Escape);
-            if(Page!=Page.Title || journal.Export()!=expectedBook || Playing || TicketActive)
-                throw new InvalidOperationException("Back from suggested ticket");
+            yield return Review("-return");
             journal=fresh;
             yield return Tap(Key.Enter);
             if(!Playing || !InTokyo || TicketActive || Page!=Page.Ride || journal.Export()!=empty)

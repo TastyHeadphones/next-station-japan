@@ -103,6 +103,98 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void TitleCallsOutOnlyNewTransfersAndExplainsTheChangeOfOrigin()
+        {
+            var book=new TravelJournal(new TokyoNetwork(false));
+            var first=book.Tickets[0];
+            var tokyo=book.Tickets[12];
+            Assert.IsFalse(Journey.NewInterchange(book,first));
+            Assert.AreEqual("ticketOrder",Journey.TicketOrderKey(book,tokyo));
+            Assert.AreEqual("東京",first.Second.Stops[first.Destination].Name);
+            Assert.AreEqual("大手町",tokyo.First.Stops[tokyo.Origin].Name);
+            Assert.AreEqual("東京",tokyo.First.Stops[tokyo.FirstHub].Name);
+            book.Merge("@T"+first.Id);
+            Assert.IsFalse(Journey.NewInterchange(book,book.Tickets[1]));
+            Assert.IsTrue(Journey.NewInterchange(book,tokyo));
+            Assert.AreEqual("ticketTokyoReturn",Journey.TicketOrderKey(book,tokyo));
+            Assert.AreEqual("ticketOrder",Journey.TicketOrderKey(book,book.Tickets[1]));
+            foreach(string text in Translations("ticketTokyoReturn"))
+            {
+                StringAssert.Contains("01",text);
+                StringAssert.Contains("13",text);
+            }
+            book.Merge("@T"+book.Tickets[13].Id);
+            Assert.IsFalse(Journey.NewInterchange(book,tokyo),"The reverse trip credits the same interchange.");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void EveryPrintedLegSeparatesItsStopCountFromItsBoardingPlatform(bool demo)
+        {
+            var book=new TravelJournal(new TokyoNetwork(demo));
+            var tracks=Translations("changeTrack");
+            var one=Translations("ticketOneStop");
+            var few=Translations("ticketFewStops");
+            var many=Translations("ticketManyStops");
+            var ink=new GUIStyle{font=Resources.Load<Font>("Shiosai800"),fontSize=15,wordWrap=false};
+            foreach(var t in book.Tickets)
+            foreach(bool onward in new[]{false,true})
+            {
+                int expected=onward?InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection):
+                    InterchangeTrack.Number(t.First,t.Origin,t.FirstDirection);
+                int count=onward?t.SecondStops:t.FirstStops;
+                Assert.That(t.Stops,Is.InRange(2,20));
+                var stops=Translations(Journey.StopCountKey(count));
+                CollectionAssert.AreEqual(count==1?one:count<=4?few:many,stops);
+                if(onward)Assert.Positive(expected,t.Id);
+                for(int i=0;i<tracks.Length;i++)
+                {
+                    var leg=Journey.PrintedLeg(t,onward,tracks[i],stops[i]);
+                    Assert.AreEqual(expected,leg.track,t.Id);
+                    Assert.AreEqual(string.Format(stops[i],count),leg.stops,t.Id);
+                    StringAssert.Contains(count.ToString(),leg.stops);
+                    Assert.LessOrEqual(ink.CalcSize(new GUIContent(leg.stops)).x,116,leg.stops);
+                    if(expected==0)Assert.IsNull(leg.platform,t.Id);
+                    else
+                    {
+                        Assert.AreEqual(string.Format(tracks[i],expected),leg.platform,t.Id);
+                        Assert.AreNotEqual(leg.platform,leg.stops,t.Id);
+                        Assert.LessOrEqual(ink.CalcSize(new GUIContent(leg.platform)).x,83,leg.platform);
+                    }
+                }
+            }
+            Assert.IsNull(Journey.PrintedLeg(book.Tickets[0],false,tracks[0],one[0]).platform,
+                "Nihombashi has no numbered departure sign in this edition.");
+        }
+
+        [Test]
+        public void HibiyaTicketGivesTheGreenLineWayfindingCueAndSignedDestination()
+        {
+            var book=new TravelJournal(new TokyoNetwork(true));
+            var t=book.Tickets[1];
+            Assert.AreEqual("ticketTip",Journey.TicketTipKey(book.Tickets[0]));
+            Assert.AreEqual("ticketGreenTip",Journey.TicketTipKey(t));
+            var start=Journey.PrintedLeg(t,false,"Track {0}","{0} stop");
+            var change=Journey.PrintedLeg(t,true,"Track {0}","{0} stops");
+            Assert.AreEqual("Track 2",start.platform);
+            Assert.AreEqual("1 stop",start.stops);
+            Assert.AreEqual("Track 5",change.platform);
+            Assert.AreEqual("2 stops",change.stops);
+            var end=t.Second.Stops[t.SecondDirection>0?t.Second.Count-1:0];
+            Assert.AreEqual("Yoyogi-uehara",end.Roman);
+            var tips=Translations(Journey.TicketTipKey(t));
+            var style=new GUIStyle{font=Resources.Load<Font>("Shiosai550"),fontSize=17,wordWrap=false};
+            for(int i=0;i<tips.Length;i++)
+            {
+                string direction=i==1 || i==7?end.Name:end.Roman;
+                string text=string.Format(tips[i],change.track,direction);
+                StringAssert.Contains("5",text);
+                StringAssert.Contains(direction,text);
+                Assert.LessOrEqual(style.CalcSize(new GUIContent(text)).x,1054,text);
+            }
+        }
+
+        [Test]
         public void ReturningTitleUsesActualTracksAndTheGuideForTheSameDirection()
         {
             var book=new TravelJournal(new TokyoNetwork(false));
@@ -887,6 +979,10 @@ namespace Shiosai.Tests
                     }
                 }
             }
+            Fits("ticketFreshHub",bold,14,165);
+            Fits("pairView",bold,14,142);
+            Fits("ticketOrder",bold,16,1056);
+            Fits("ticketTokyoReturn",bold,16,1056);
             Fits("changeTrack",bold,17,111,"5");
             Fits("ticketOnFoot",bold,18,240);
             foreach(string key in new[]{"board","ticketChangeAt","ticketFinish"})Fits(key,bold,20,281);
@@ -903,6 +999,8 @@ namespace Shiosai.Tests
             Fits("demoImportShared",bold,16,414);
             Fits("demoImportOffline",bold,16,421);
             var wrap=new GUIStyle{font=regular,fontSize=17,wordWrap=true};
+            foreach(var line in Translations("ticketRoam"))
+                Assert.That(wrap.CalcHeight(new GUIContent(line),120),Is.LessThanOrEqualTo(68),line);
             foreach(var line in Translations("ticketTip"))
                 Assert.That(wrap.CalcHeight(new GUIContent(line),458),Is.LessThanOrEqualTo(82),line);
             foreach(var line in Translations("demoImportTip"))

@@ -67,6 +67,7 @@ namespace Shiosai
         readonly float[] opening=new float[2];
         static readonly int Neck=Shader.PropertyToID("_Neck");
         static readonly int Locks=Shader.PropertyToID("_Locks");
+        static readonly int Drape=Shader.PropertyToID("_Drape");
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
         const float Thigh=.412f,Shin=.364f,Sole=.09f,Tau=2*Mathf.PI,HipLift=.0085f;
@@ -907,8 +908,11 @@ namespace Shiosai
                 float open=0;
                 if(!portrait && !nap && !newspaper && mapLine==null && !(i==1 && Carrying || i==RaisedHand && grip))
                 {
+                    // Relax the two hands independently instead of
+                    // resting four identical straight fingers on each leg.
+                    float restCurl=.036f*Mathf.Sin(phase+s*1.94f)*(1-4*slide*(1-slide));
                     if(!distant)
-                        open=seated?.21f+.08f*settle+.39f*slide*(1-slide):
+                        open=seated?.24f+.054f*settle+restCurl+.39f*slide*(1-slide):
                             (.16f*amount-.093f*phaseArm+.032f*s*followThrough)*(1-run)+
                             Mathf.Abs(turning)*(.22f-.095f*s*Mathf.Sign(pivot));
                     if(i==1 && greeting>0)
@@ -930,6 +934,16 @@ namespace Shiosai
                     // foot brakes in the doorway, turn the palm out and
                     // release it once the second shoe catches up.
                     float recoil=free*(.45f*phaseArm-.72f*delayed);
+                    // As a foot takes the load the wrist gives before
+                    // the elbow. On the sill the leading palm opens to
+                    // balance the next foot, then closes inside the car.
+                    float catchLoad=free*sillLoad*(.62f-.38f*phaseArm);
+                    float easeGrip=.5f+.5f*Mathf.Sin(phase+s*1.7f);
+                    open+=.29f*catchLoad+.092f*amount*free*easeGrip*(1-phaseArm*phaseArm);
+                    recoil-=.86f*catchLoad;
+                    float edge=free*turning*(1-2*step);
+                    arms[i].localRotation*=Quaternion.Euler(-s*4.8f*edge-2.9f*catchLoad,
+                        -3.4f*edge,s*(2.2f*catchLoad+.65f*Mathf.Abs(edge)));
                     float catchStep=outside*Mathf.Abs(turning)*step*free;
                     bendHand=Quaternion.Euler(4.8f*recoil-6*brace*free,
                         s*(2.7f*recoil+8*catchStep),s*(2*recoil-5*brace*free));
@@ -998,6 +1012,14 @@ namespace Shiosai
                 hitch=(r-l)*.5f;
             }
             jacket.SetVector(Hem,new Vector4(drape,hitch,seated?1:0,drag));
+            // The silk over the shirt swings after the shoulder, then
+            // follows the torso into a bow or across a train doorway.
+            // Sample the stride in place. No spring state carries over
+            // when a pool slot changes passenger or replays a remote step.
+            float swaySilk=.46f*swing-.61f*followThrough-.53f*turning;
+            float liftSilk=amount*(.17f+.16f*followThrough)+.49f*sillLoad+
+                .46f*Mathf.Abs(turning)+.72f*bend+Mathf.Max(0,lean-4)*.018f;
+            DrapeSilk(swaySilk+.035f*tilt,liftSilk,.45f*followThrough+.52f*turning);
             if(newspaper)HoldPaper(breath,glance,look);
             FitSleeves();
             if(mapLine!=null)
@@ -1057,6 +1079,12 @@ namespace Shiosai
             shoulder.localRotation=arm;
             wrists[raised].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
             FitSleeves();
+        }
+
+        void DrapeSilk(float swing,float lift,float twist)
+        {
+            jacket.SetVector(Drape,new Vector4(Mathf.Clamp(swing,-1,1),Mathf.Clamp01(lift),
+                Mathf.Clamp(twist,-1,1),0));
         }
 
         void ReleaseFingers(int side,float fraction,Quaternion? rotation=null)

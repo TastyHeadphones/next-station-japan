@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Beyond the demo · Next Station Japan</title>
+<script defer src="DemoStudy.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f1e9;color:#162c30;font:16px/1.48 system-ui,sans-serif}
+main{max-width:1080px;padding:0 28px 50px;margin:auto}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:22px 0 16px;border-bottom:1px solid #abbaad}
+header strong{font-size:17px;letter-spacing:-.03em}
+header strong:before{content:"";display:inline-block;width:12px;height:12px;border:5px solid #b74529;border-radius:50%;margin-right:9px;vertical-align:-4px}
+small,.meta{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+h1{font:500 clamp(38px,6vw,70px)/1.06 Georgia,serif;letter-spacing:-.036em;margin:30px 0 10px}
+h2{font-size:22px;line-height:1.19;margin:0 0 12px}
+p{margin:0 0 15px}
+.lead{max-width:67ch;color:#475c5c}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:38px;align-items:start;margin-top:25px}
+.instructions{border-top:4px solid #b74529;padding-top:17px}
+.prompt{font:500 23px/1.35 Georgia,serif}
+.record{background:#fffdf7;border-top:4px solid #127465;padding:20px}
+.meta{color:#815236}
+#print,#clear{background:#175950;color:white}
+button,select{font:inherit;color:inherit;border:1px solid #98aaa2;background:#fffefa;border-radius:5px;min-height:38px;padding:4px 8px;cursor:pointer}
+select{width:100%;font-size:15px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #bf4e22;outline-offset:2px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:5px;border-bottom:1px solid #d9ded7}
+th{line-height:1.24}
+thead th{vertical-align:bottom}
+tbody th{font:600 14px ui-monospace,monospace;color:#576b66}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.actions,#confirm{margin-top:13px}
+progress{display:block;width:100%;height:9px;accent-color:#187061;margin:3px 0 16px}
+#result{background:#153b3c;color:#fffcf3;margin-top:22px;padding:22px;font-size:15px}
+#result th,#result td,#result caption{color:inherit;padding:5px 2px;font-size:12px;border-color:#50706f;overflow-wrap:anywhere}
+#result strong{color:#fad084}
+#result td{text-align:center}
+caption{text-align:left;font-weight:650}
+dl{margin:10px 0}
+dl div{display:flex;gap:7px;justify-content:space-between;border-bottom:1px solid #50706f;padding:6px 0}
+dd{margin:0;color:#fad084;font-weight:700}
+details{margin:18px 0 0}
+summary{font-weight:650;cursor:pointer;margin-bottom:8px}
+a{color:#155d50}
+@media(max-width:800px){.panes{grid-template-columns:1fr;gap:24px}.record{grid-row:2}.instructions{display:contents}#result{grid-row:3;margin-top:0}.prompt{font-size:20px}main{padding:0 15px 35px}.record,#result{padding:12px}header{flex-wrap:wrap}select{font-size:13px;padding:3px}th,td{padding:4px 2px}thead{font-size:12px}}
+@media print{.record,.interview,.lead,button,details,a,header small,#pending{display:none}body,#result{color:black;background:white}#result strong,dd{color:black}.panes{display:block}main{padding:0}h1{font-size:35px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Next Station Japan</strong><small>Ōtemachi &nbsp; / &nbsp; Demo study</small></header>
+<h1>Beyond the demo</h1>
+<p class="lead">Can new riders tell what a purchase adds? Ask twelve people individually after they try the same offline demo. Keep this sheet out of sight.</p>
+<div class="panes">
+<div class="instructions">
+<section class="interview">
+<h2>Ask in order</h2>
+<p class="meta">01 &nbsp; / &nbsp; Recall</p>
+<p class="prompt">“What, if anything, would you expect to find only in the full game?”</p>
+<p>Wait for an unaided answer. Count a specific addition such as walking through Shinjuku or changing trains at Tokyo. Both editions already include Shiosai, passenger looks and four subway lines at Ōtemachi.</p>
+<p class="meta">02 &nbsp; / &nbsp; Satisfaction</p>
+<p class="prompt">“Would you be content to stop with the demo?”</p>
+<p>Record the answer before explaining the offer or discussing prices. Then ask where they would ride next. Respect a decision to skip either question.</p>
+<details><summary>How to interpret the results</summary>
+<p>Use one row per consenting rider, in order. Choose Unclear for an ambiguous reply and No answer for a skipped question. Leave a field blank until asked. Keep everyone in the group of twelve.</p>
+<p>Try another preview if fewer than seven name a paid feature or at least six would stop here. When unknowns could change the decision, the sheet reports uncertainty. Keep the free content fixed during the comparison.</p>
+<p><a href="../Docs/Commercial.md#check-whether-the-extra-interchanges-matter">Study notes</a> · <a href="Revenue.html">Cost assumptions</a></p>
+</details>
+</section>
+<section id="result" aria-live="polite">
+<div id="pending"><h2>Keep answers independent</h2>Results appear once all twelve rows have both responses. No names, contact details or account IDs are needed.</div>
+<div id="findings" hidden>
+<h2 id="decision"></h2>
+<p id="reason"></p>
+<dl>
+<div><dt>Named a paid feature</dt><dd id="recognised"></dd></div>
+<div><dt>Satisfied with the demo</dt><dd id="enough"></dd></div>
+<div><dt>Answered yes to both</dt><dd id="both"></dd></div>
+<div><dt>Had at least one unknown</dt><dd id="missing"></dd></div>
+</dl>
+<table><caption>Feature recall down the left, satisfaction across</caption>
+<thead><tr><th scope="col">Recall</th><th scope="col">Yes</th><th scope="col">No</th><th scope="col">Unclear</th><th scope="col">No answer</th></tr></thead>
+<tbody id="breakdown"></tbody></table>
+<p><strong>12 demo riders.</strong> This pilot measures how people describe the offer. It cannot establish sales, conversion or a price.</p>
+</div>
+</section>
+</div>
+<section class="record">
+<div class="row"><h2>Observation sheet</h2><strong id="total">0 of 12</strong></div>
+<progress id="meter" max="12" value="0" aria-label="Completed rows"></progress>
+<form autocomplete="off">
+<table><thead><tr><th scope="col">Rider</th><th scope="col">Named a paid feature</th><th scope="col">Satisfied with demo</th></tr></thead>
+<tbody id="observations"></tbody></table>
+</form>
+<div class="actions row"><button id="print" disabled>Print summary</button><button id="reset">Clear sheet</button></div>
+<div id="confirm" hidden><p>Clear all twelve responses?</p><button id="cancel">Cancel</button> <button id="clear">Clear answers</button></div>
+<p style="margin-top:18px">This page works offline. It saves nothing. Print the group summary before closing or reloading.</p>
+</section>
+</div>
+</main>
+</body>
+</html>

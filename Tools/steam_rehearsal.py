@@ -29,7 +29,7 @@ PRODUCTS = {
     "SteamPlaytest": ("Steam Playtest", "steam-playtest", "4294967005", "4294967006", "4294967016"),
 }
 TARGETS = {release.WIN: ("Windows", "StandaloneWindows64"), release.MAC: ("Mac", "StandaloneOSX")}
-INPUTS = ("Assets", "Packages", "ProjectSettings", "Licenses")
+INPUTS = release.PROJECT_TREES
 
 
 def environment(root):
@@ -170,18 +170,14 @@ def build(out, editor, *, work_dir=None):
     initial = {}
     with tempfile.TemporaryDirectory(prefix="nsj-steam-rehearsal-", dir=work_dir) as temp:
         project = Path(temp).resolve()
-        for name in INPUTS:
-            shutil.copytree(release.ROOT / name, project / name, ignore=shutil.ignore_patterns(".DS_Store"))
-        (project / "Docs").mkdir()
-        for name in ("First", "Demo", "Playtest"):
-            guide = "Docs/" + name + "-journey.txt"
-            shutil.copyfile(release.ROOT / guide, project / guide)
+        inputs = release.copy_build_inputs(project, source)
         for folder in PRODUCTS:
             release.begin(out / folder)
         first = out / "Steam"
         records = first / "Verification"
         for suite in release.TESTS:
             editor_job(editor, project, first, suite=suite)
+            release.check_editor_inputs(project, inputs, suite)
         start = json.loads((records / "SteamRun.json").read_text())["started"]
         tests = release.test_records(records, (start, time.time()))
         release.require(source == release.source_fingerprint(), "Inputs changed during import or tests")
@@ -192,6 +188,7 @@ def build(out, editor, *, work_dir=None):
             for folder, (label, _, _, _, _) in PRODUCTS.items():
                 root = out / folder
                 editor_job(editor, project, root, platform=platform)
+                release.check_editor_inputs(project, inputs, folder + TARGETS[platform][0])
                 initial[label, platform] = player_record(root, platform, version, engine)
     for folder, (_, mode, _, win, _) in PRODUCTS.items():
         root = out / folder
