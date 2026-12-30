@@ -505,6 +505,89 @@ assert.equal(windDown({...p,loss:100}).fixedCost,16500);
 // Cost contingency applies to every service month, including the prepaid
 // tail. Check the first whole start that actually funds each scenario.
 const funding=archiveFunding(p);
+assert.equal(funding.noRenewals.termEnd,23);
+assert.equal(funding.noRenewals.termStarts,15771);
+close(funding.noRenewals.termResult,-61153.0952096);
+assert.equal(funding.selected.termEnd,35);
+assert.equal(funding.selected.termStarts,6741);
+for(const [annual,churn,renew,end] of [[100,0,0,23],[100,100,.1,35],[0,100,55,12],
+        [0,99.9,55,24],[1,99.8,0,24],[1,100,1,35],[50,100,0,23]]){
+    const q={...p,annual,churn,renew};
+    const scenario=archiveFunding(q).selected;
+    assert.equal(scenario.termEnd,end);
+    const actual=windDown(q,club(q,1));
+    const margin=actual.totalEarned-1.25*(actual.totalCost-q.setup-q.fixed*actual.lastMonth);
+    const fixed=1.25*(q.setup+end*q.fixed);
+    assert.ok(scenario.termStarts*margin>=fixed && (scenario.termStarts-1)*margin<fixed);
+    close(scenario.termResult,margin*scenario.starts-fixed);
+}
+assert.equal(archiveFunding({...p,join:0}).noRenewals.termResult,null);
+assert.equal(archiveFunding({...p,loss:100}).selected.termStarts,null);
+// Keep the billing cutoff, enrollment and 35 months of fixed expenses
+// identical before attributing any difference to renewal rates.
+for(const [r,monthly,annual,by24,deferred,members,due,extra,full,starts,cash] of [
+    [funding.selected,90,55,-61585.58549183,170.20718535,139.15,20656.30875,0,-82071.68705647,6741,22870],
+    [funding.halfRenewals,45,27.5,-62806.19081353,85.10359268,69.575,20640.654375,0,-83361.74159585,15322,23244],
+    [funding.noRenewals,0,0,-63028.0952096,0,0,0,20625,-83653.0952096,21506,23408]
+]){
+    close(100-r.churn,monthly);
+    close(r.renew,annual);
+    close(r.afterReserve24,by24);
+    close(r.deferred24,deferred);
+    close(r.memberMonthsDue,members);
+    close(r.deliveryDue,due);
+    close(r.extraOverhead,extra);
+    close(r.commonAfterReserve,full);
+    assert.equal(r.commonStarts,starts);
+    assert.equal(r.commonOwners,starts*50);
+    assert.equal(Math.ceil(r.commonTargetOpeningCash),cash);
+    assert.equal(r.commonTargetPeakMonth,2);
+}
+close(funding.selected.commonAfterReserve-funding.noRenewals.commonAfterReserve,1581.40815313);
+assert.ok(funding.selected.afterReserve<funding.noRenewals.afterReserve);
+assert.equal(funding.noRenewals.commonPeakMonth,35);
+assert.equal(funding.noRenewals.peakMonth,24);
+// Rebuild common-window costs and delayed payouts from active members,
+// independent of the planner's fixed-cost top-up and target arithmetic.
+function auditWindow(opts,n){
+    const billed=club(opts,n),months=[...billed.ledger,...windDown(opts,billed).ledger];
+    let due=0,received=0,peak=0;
+    for(let i=0;i<35;i++){
+        due+=1.25*((i===0?opts.setup:0)+opts.fixed+(months[i]?.active??0)*opts.service);
+        peak=Math.max(peak,due-received);
+        received+=billed.ledger[i-opts.lag]?.billed??0;
+    }
+    return {peak,result:billed.billed-due,outstanding:billed.billed-received};
+}
+for(const opts of [p,{...p,lag:12},{...p,annual:0},{...p,renew:0},{...p,clubOwners:0},
+    {...p,annual:100,renew:100,lag:0},{...p,loss:100},{...p,service:10},{...p,join:0},
+    {...p,clubOwners:337050,fixed:0,lag:12}]){
+    for(const r of Object.values(archiveFunding(opts))){
+        const variant={...opts,churn:r.churn,renew:r.renew};
+        const check=auditWindow(variant,r.starts);
+        close(r.earned24+r.deferred24,r.netBillings);
+        close(r.earned24-r.costWithReserve24,r.afterReserve24);
+        close(r.afterReserve24+r.deferred24-r.deliveryDue,r.afterReserve);
+        close(r.afterReserve-r.extraOverhead,r.commonAfterReserve);
+        close(r.commonAfterReserve,check.result);
+        close(r.commonOpeningCash,check.peak);
+        close(r.commonUncollected,check.outstanding);
+        if(r.commonStarts===null){
+            assert.equal(r.commonOwners,null);
+            assert.equal(r.commonTargetOpeningCash,null);
+        }else{
+            const funded=auditWindow(variant,r.commonStarts);
+            close(r.commonTargetOpeningCash,funded.peak);
+            assert.ok(funded.result>=-1e-7);
+            assert.ok(auditWindow(variant,r.commonStarts-1).result<0);
+        }
+    }
+}
+const allCancel=archiveFunding({...p,churn:100,renew:0});
+assert.deepEqual(allCancel.selected,allCancel.noRenewals);
+assert.deepEqual(allCancel.halfRenewals,allCancel.noRenewals);
+assert.equal(archiveFunding({...p,join:0}).halfRenewals.commonOwners,null);
+console.log('Passed equal periods, partial retention, remaining service and common cash targets.');
 for(const [row,opts,starts,after] of [
     [funding.selected,p,6741,-82071.68705647349],
     [funding.noRenewals,{...p,churn:100,renew:0},16249,-63028.0952096]
@@ -790,6 +873,14 @@ assert.equal(metric(report,'Service through final term','ownersNeeded'),259350);
 assert.equal(metric(report,'Club funding selected','requiredStarts'),6741);
 assert.equal(metric(report,'Club funding selected','afterReserve'),-82071.687056);
 assert.equal(metric(report,'Club funding no renewals','requiredOwners'),812450);
+for(const [section,r] of [['selected',funding.selected],['half renewal rates',funding.halfRenewals],
+    ['no renewals',funding.noRenewals]]){
+    for(const key of ['earned24','costWithReserve24','afterReserve24','deferred24','memberMonthsDue','deliveryDue',
+        'extraOverhead','commonAfterReserve','commonStarts','commonOwners','commonOpeningCash',
+        'commonPeakMonth','commonUncollected','commonTargetOpeningCash','commonTargetPeakMonth'])
+        assert.equal(metric(report,'Club funding '+section,key),+r[key].toFixed(6));
+}
+assert.equal(metric(csvRows(thin),'Club funding half renewal rates','commonStarts'),'Unreachable');
 assert.equal(metric(report,'Club funding no renewals','churn'),100);
 assert.equal(metric(report,'Club funding no renewals','renew'),0);
 assert.equal(metric(report,assumptions,'clubOwnersManual'),0);

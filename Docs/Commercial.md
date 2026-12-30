@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.0 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.1 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.0 packages in `Builds/ShoulderDemo/Packages/` and `Builds/ShoulderTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.1 packages in `Builds/PlatformLightDemo/Packages/` and `Builds/PlatformLightTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,17 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.1
+
+**Stick with the one-time purchase. Keep the archive subscription disabled.** agy and Claude independently assessed the same hypothetical 184 signups and the cost of honouring the final paid term. See the brief, assumptions and replies in `Builds/PlatformLightTest/Reviews/`. The [calculator](../Tools/Revenue.html) and [guide](PriceDecision.md#equal-operating-periods) now separate results over a common period from the cost of fulfilling actual terms.
+
+Both reviewers flagged a problem with reading the 35-month comparison as the price of closing. The final cohort joins in month 12. If no one renews, the last annual term ends in month 23. Continuing overhead through month 35 only makes sense if that spending is committed. Ending all fixed costs immediately at month 23 lowers the no-renewal target to 15,771 starts. A 24-month commitment needs 16,249 and a 35-month commitment needs 21,506. None of these scenarios has demonstrated demand.
+
+* **agy** emphasized the risk of upfront annual receipts masking future spending. The chosen scenario needs 337,050 eligible owners at the assumed 2% signup rate. The cash needed at that threshold understates the shortfall if only 184 people sign up.
+* **Claude** highlighted the lack of evidence for the base price, margins, costs and conversion rate. Test the solo journey and measure willingness to return before spending on archive content. Use separate, authorized playtest access for the online trial. Keep price surveys separate from sales.
+
+With identical 35-month overhead and 6,741 starts, the selected rates leave just $8.87 after the contingency. Halving renewal rates leaves a $47,253.40 shortfall. At 184 starts the three equal-period cases all lose over $82,000. Treat these figures as sensitivities. There is no live billing, recurring benefit, upsell or automatic enrollment.
 
 ### Independent reviews for 0.10.0
 

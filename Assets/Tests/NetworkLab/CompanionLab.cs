@@ -134,23 +134,100 @@ namespace Shiosai.NetworkLab
             var jacket=model.Body.Find("Hips/Jacket");
             var hand=jacket.GetChild(2).Find("RightHand");
             Check(game.Video.Motion>0 && game.CompanionVisible && Trip.Seated==seated,"available quick gesture");
-            float before=Mathf.DeltaAngle(0,jacket.localEulerAngles.x);
-            Mark(role+".quick.ready."+key,"ready");
-            yield return Until(()=>Marked(other+".quick.ready."+key),"partner ready for "+key,15);
-            Check(game.SendSignal(signal),"send "+key);
-            bool Active()=>signal==7?game.MyThankYou>.81f && game.ThankYouFor(id)>.81f &&
-                Mathf.DeltaAngle(before,jacket.localEulerAngles.x)>(seated?3:8):
-                game.MySignalWave && game.SignalWaveFor(id) && hand.position.y>jacket.position.y+.24f;
-            yield return Until(Active,"accepted message, echo and moving partner "+key,4);
-            // A wave from quick chat must never be published as a manual
-            // gesture to a passenger who filtered the underlying message.
-            var pose=(Pose)peer.GetType().GetField("Pose").GetValue(peer);
-            Check(!pose.wave && Trip.Seated==seated && Saw(game.Text[QuickChat.Key(signal)]),
-                "translated "+key+" without a network wave or seat change");
-            if(companionViews)yield return CompanionFrame(key,Page.Ride);
+            var poseField=peer.GetType().GetField("Pose");
+            var seenField=peer.GetType().GetField("SeenAt");
+            Pose Current()=>(Pose)poseField.GetValue(peer);
+            float Age()=>Time.unscaledTime-(float)seenField.GetValue(peer);
+            bool Resting()=>!game.MySignalWave && !game.SignalWaveFor(id) &&
+                game.MyThankYou==0 && game.ThankYouFor(id)==0;
+            var lines=(System.Collections.Generic.Queue<string>)typeof(Journey).GetField("lines",PrivateField).GetValue(game);
+            var mine=(string)typeof(Journey).GetField("localLabel",PrivateField).GetValue(game);
+            var theirs=((Introduction)peer.GetType().GetField("Info").GetValue(peer)).name;
+            string message=game.Text[QuickChat.Key(signal)];
+            Check(mine!=null && theirs!=null && mine!=theirs,"distinct greeting labels");
+
+            IEnumerator Turn(bool send,bool receive,string barrier)
+            {
+                // PNG readback can interrupt incoming poses. Require two live
+                // samples and a resting actor BEFORE inviting the other end to send.
+                uint last=Current().sequence;
+                int fresh=0;
+                bool Ready()
+                {
+                    var p=Current();
+                    if(!RideSession.Newer(p.sequence,last))return false;
+                    last=p.sequence;
+                    fresh=Resting() && Age()>=0 && Age()<.2f && game.CompanionVisible &&
+                        !p.wave && !p.walking && !p.reading && p.seat==(seated?1:-1)?fresh+1:0;
+                    return fresh>=2;
+                }
+                yield return Until(Ready,"resting partner before "+barrier+key,5);
+                // The second thanks has the same words as the first. Only a
+                // newly enqueued localized line from the expected sender counts.
+                var prior=lines.ToArray();
+                bool Received(string text)
+                {
+                    foreach(var line in lines)
+                        if(line==text && !System.Array.Exists(prior,old=>ReferenceEquals(line,old)))return true;
+                    return false;
+                }
+                string ownLine=mine+"   "+message,peerLine=theirs+"   "+message;
+                float before=jacket.localEulerAngles.x;
+                string flag=".quick."+barrier+"."+key;
+                Mark(role+flag,barrier=="reply"?"rest "+Time.frameCount.ToString(Invariant):"ready");
+                yield return Until(()=>Marked(other+flag),"partner "+barrier+" for "+key,15);
+                if(send)Check(game.SendSignal(signal),"send "+key);
+
+                bool echo=false,seen=false;
+                float peakOwn=0,peakPeer=0,peakMotion=0,maxAge=0;
+                double start=Time.realtimeSinceStartupAsDouble;
+                while(true)
+                {
+                    var pose=Current();
+                    float own=signal==7?game.MyThankYou:(game.MySignalWave?1:0);
+                    float remote=signal==7?game.ThankYouFor(id):(game.SignalWaveFor(id)?1:0);
+                    float movement=signal==7?Mathf.DeltaAngle(before,jacket.localEulerAngles.x):hand.position.y-jacket.position.y;
+                    float age=Age();
+                    peakOwn=Mathf.Max(peakOwn,own);
+                    peakPeer=Mathf.Max(peakPeer,remote);
+                    peakMotion=Mathf.Max(peakMotion,movement);
+                    maxAge=Mathf.Max(maxAge,age);
+                    // A quick greeting stays local to recipients of the chat.
+                    // A manual wave in the network pose cannot pass this check.
+                    Check(!pose.wave && Trip.Seated==seated && pose.seat==(seated?1:-1) &&
+                        game.CompanionVisible && model.Body.gameObject.activeInHierarchy,"gesture context "+key);
+                    bool mineArrived=Received(ownLine),theirsArrived=Received(peerLine);
+                    Check((send || !mineArrived && own==0) && (receive || !theirsArrived && remote==0),
+                        "unsolicited gesture "+key);
+                    if(!echo && mineArrived && own>.81f)
+                    {
+                        echo=true;
+                        Mark(role+".quick.echo."+key,string.Format(Invariant,"{0} {1:R}",Time.frameCount,own));
+                    }
+                    if(!seen && theirsArrived && remote>.81f && movement>(signal==7?(seated?3:8):.24f))
+                    {
+                        seen=true;
+                        Mark(role+".quick.peer."+key,string.Format(Invariant,"{0} {1:R} {2:R} {3:R} {4}",
+                            Time.frameCount,remote,movement,age,pose.sequence));
+                        if(companionViews)yield return CompanionFrame(key,Page.Ride);
+                    }
+                    if(echo==send && seen==receive)break;
+                    if(Time.realtimeSinceStartupAsDouble-start>=4)
+                        Check(false,$"{key} {barrier} echo={echo} peer={seen} text={mineArrived}/{theirsArrived} "+
+                            $"peaks={peakOwn:F3}/{peakPeer:F3} motion={peakMotion:F3} maxAge={maxAge:F3} seq={pose.sequence}");
+                    yield return null;
+                }
+                Check(Saw(message),"translated "+key);
+                yield return Until(Resting,"gesture returns to rest "+key,6);
+            }
+
+            // Standing exchanges overlap freely. On the bench the guest
+            // waits for the host's bow to finish before returning it. The
+            // two clients must each observe the other actor's actual motion.
+            yield return Turn(!seated || role=="host",!seated || role=="guest","ready");
+            if(seated)yield return Turn(role=="guest",role=="host","reply");
             Mark(role+".quick."+key,"echo peer local-only");
-            yield return Until(()=>Marked(other+".quick."+key) && !game.MySignalWave && !game.SignalWaveFor(id) &&
-                game.MyThankYou==0 && game.ThankYouFor(id)==0,"gesture returns to rest "+key,6);
+            yield return Until(()=>Marked(other+".quick."+key),"partner finished "+key,6);
             yield return new WaitForSecondsRealtime(.34f);
         }
 

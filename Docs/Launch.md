@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.0 · Publisher checklist
+# Next Station Japan 0.10.1 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.1, open `Builds/PlatformLightTest/Review.html`. Select **Wire frames** and **Hand detail**. Choose **Sitting** and play the film at half speed. Step one frame at a time or use **Show 0.10.0** to compare the same moment. A fresh checkout includes [the stills](Hands/index.html#T3). Select **Thank you** to see two seated companions exchange bows.
 
 For 0.10.0, open `Builds/ShoulderTest/Review.html` and choose **Sitting**. Drag **Slide to compare** across the elbow of the blue jacket. Try **Wire frames** for the face and shoulder, **Boarding** for the step into the train and **Mita departure** for a strap grip. The five films are silent. A fresh checkout has the [stills and slider](Sleeves/index.html#rest).
 
@@ -36,12 +38,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/ShoulderTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/ShoulderDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/PlatformLightTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/PlatformLightDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.1 [hands in motion](Passengers.md#hands-in-motion), five films and their earlier versions | `Builds/PlatformLightTest/Review.html` |
+| 0.10.1 [seated replies](Companions.md#return-a-greeting) and gesture evidence | `Builds/PlatformLightTest/Bench/` and `Verification/` |
+| 0.10.1 [subscription timing](Commercial.md#independent-reviews-for-0101) and independent reviews | `Builds/PlatformLightTest/Reviews/` |
 | 0.10.0 [sleeves and glasses](Passengers.md#the-morning-commute), matched stills and silent films | `Builds/ShoulderTest/Review.html` |
 | 0.10.0 [departure at Akasaka-mitsuke](Companions.md#waving-at-akasaka-mitsuke), install and room checks | `Builds/ShoulderTest/Akasaka/` and `Verification/` |
 | 0.10.0 [paired refunds](Commercial.md#independent-reviews-for-0100) and two independent reviews | `Builds/ShoulderTest/Reviews/` |
@@ -109,7 +114,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/ShoulderTest/WindowsQA/` or `Builds/ShoulderDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PlatformLightTest/WindowsQA/` or `Builds/PlatformLightDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -164,6 +169,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.1
+
+* Unity 6000.7.0f1 passed 1,091 Edit Mode and 85 Play Mode tests. The first drafts exceeded the hairline change allowed between detail levels and reduced the forearm swing below 45 mm. The final build passed both original limits and added checks for a closed palm, thumb rotation and finger motion during the entire sit and rise. All 262 Python tests and offline browser checks passed.
+* Both [viewers](Hands/index.html) passed at 1,366, 860, 375 and 320 pixels. The new films contain 2,940 frames with no audio streams. The local viewer switches between builds at the same frame in each of five films. The recordings use fixed time steps and scripted cameras.
+* Two native companion trials each verified 69 captures. The separate delayed, lossy connection also passed. Each test now observes separate gestures and a return to rest. The previous missed signal cannot be diagnosed from the old log. Check real devices under load before advertising online play.
+* Both 16-player rooms refused the extra client and admitted it after a departure. Both host-loss cases passed. The island trials covered four captures at Akasaka-mitsuke and twelve at Ōchanomizu. All multiplayer results are local to one Mac.
+* Both local packages passed checksums, archive checks and install rehearsals from 0.10.0. The [package checks](SteamDeployment.md) compare the saved product identity in both player files and check the compiled save keys. Both extracted Mac players started with audio disabled. The [Windows kits](WindowsQA.md) still need two rides per edition on a PC. No real Steam application or payment was used.
 
 ### Local build 0.10.0
 
@@ -388,6 +401,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[agy and Claude evaluated the subscription's final service months separately in 0.10.1](Commercial.md#independent-reviews-for-0101). Compare committed spending with costs that can end as soon as paid access expires. Both reviewers recommend keeping the subscription off and testing demand for a one-time purchase first.
 
 [agy and Claude checked paired refunds independently in 0.10.0](Commercial.md#independent-reviews-for-0100). Keep the one-time purchase with group play included. Both would defer the paid archive and recurring plan. The additional friend effect is an optional stress test in [Revenue](../Tools/Revenue.html). No sales or player outcomes have been observed.
 

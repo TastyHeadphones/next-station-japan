@@ -87,6 +87,8 @@ a{color:var(--jade)}
 #joinStress .decision :is(th,td){line-height:1.4}
 #joinStress h3{margin-top:14px}
 #joinStress .obligations span{white-space:nowrap}
+#commonTerm .decision th:first-child{width:29%}
+#commonTerm .decision :is(th,td){padding-block:7px}
 @media(max-width:805px){
  .wrap{padding-inline:16px}main{padding-top:22px}.grid{grid-template-columns:minmax(0,1fr);gap:14px}
  #result{display:contents}#result .summary{grid-row:1}.summary[hidden]{display:none}.grid section .box+.box{margin-top:0}
@@ -103,6 +105,9 @@ a{color:var(--jade)}
  #joinStress table{table-layout:fixed}
  #joinStress :is(th,td){padding:7px 1px;letter-spacing:-.02em}
  #joinStress .decision th:first-child{width:23%}
+ #commonTerm table{table-layout:fixed}
+ #commonTerm .decision th:first-child{width:25%}
+ #commonTerm .decision :is(th,td){padding:7px 1px;letter-spacing:-.02em;line-height:1.4}
 }
 </style>
 </head>
@@ -509,9 +514,9 @@ function windDown(p,c=club(p)){
         contribution:c.contribution+remainingEarned-variableCost,
         surplus:c.surplus+remainingEarned-remainingCost};
 }
-function windDownBreakEven(p){
+function windDownBreakEven(p,minimumMonths=24){
     const unit=windDown(p,club(p,1));
-    return wholeStarts(p.setup+unit.lastMonth*p.fixed,unit.totalEarned,unit.contribution);
+    return wholeStarts(p.setup+Math.max(unit.lastMonth,minimumMonths)*p.fixed,unit.totalEarned,unit.contribution);
 }
 function ownersNeeded(starts,join){
     if(starts===0)return 0;
@@ -548,23 +553,56 @@ function archiveFunding(p){
     const owners=ownerPool(p),starts=owners*p.join/100;
     function scenario(s){
         const c=club(s,starts), w=windDown(s,c),factor=1+archiveContingency/100;
-        const requiredStarts=windDownBreakEven({...s,setup:s.setup*factor,
-            fixed:s.fixed*factor,service:s.service*factor});
+        const buffered={...s,setup:s.setup*factor,fixed:s.fixed*factor,service:s.service*factor};
+        const requiredStarts=windDownBreakEven(buffered);
         const reserve=w.totalCost*archiveContingency/100;
         const actual=archiveCash(s,c,w);
         const target=requiredStarts===null?null:club(s,requiredStarts);
         const atTarget=target && archiveCash(s,target,windDown(s,target));
+        // Hold the operating window constant to isolate renewal economics.
+        // The latest annual term ends in M35. Fill only months after actual
+        // obligations with overhead, never with additional sales or members.
+        function commonCash(paid,tail){
+            const ledger=tail.ledger.slice();
+            for(let m=tail.lastMonth+1;m<=35;m++)ledger.push({m,costs:s.fixed});
+            return archiveCash(s,paid,{ledger,lastMonth:35});
+        }
+        const commonStarts=windDownBreakEven(buffered,35);
+        const commonTarget=commonStarts===null?null:club(s,commonStarts);
+        const commonActual=commonCash(c,w);
+        const commonFunded=commonTarget&&commonCash(commonTarget,windDown(s,commonTarget));
+        const extraOverhead=(35-w.lastMonth)*buffered.fixed;
+        // If fixed contracts really can end at the last paid term,
+        // the month 12 cohort can finish before the M24 budget floor.
+        // Compute the horizon for a positive cohort even with zero demand.
+        const lastAnnual=s.annual===0?0:s.renew>0?35:23;
+        const lastMonthly=s.annual===100?0:s.churn<100?24:12;
+        const termEnd=Math.max(lastAnnual,lastMonthly);
+        const unit=windDown(buffered,club(buffered,1));
+        const termStarts=wholeStarts(buffered.setup+termEnd*buffered.fixed,unit.totalEarned,unit.contribution);
+        const afterReserve=c.billed-w.totalCost-reserve;
+        const termResult=starts>0?afterReserve+(w.lastMonth-termEnd)*buffered.fixed:null;
         const joinPercentNeeded=requiredStarts===0?0:
             requiredStarts===null||owners===0?null:requiredStarts*100/owners;
         return {owners,starts,churn:s.churn,renew:s.renew,lastMonth:w.lastMonth,
             netBillings:c.billed,totalCost:w.totalCost,contingencyPercent:archiveContingency,
-            reserve,afterReserve:c.billed-w.totalCost-reserve,requiredStarts,
+            reserve,afterReserve,requiredStarts,
             requiredOwners:ownersNeeded(requiredStarts,s.join),joinPercentNeeded,
+            earned24:c.earned,costWithReserve24:factor*c.cost,afterReserve24:c.earned-factor*c.cost,
+            deferred24:w.remainingEarned,memberMonthsDue:w.memberMonths,
+            termEnd,termStarts,termResult,deliveryDue:w.remainingCost*factor,extraOverhead,commonAfterReserve:afterReserve-extraOverhead,
+            commonStarts,commonOwners:ownersNeeded(commonStarts,s.join),
+            commonOpeningCash:commonActual.openingCash,commonPeakMonth:commonActual.peakMonth,
+            commonUncollected:commonActual.uncollected,
+            commonTargetOpeningCash:commonFunded?.openingCash??null,
+            commonTargetPeakMonth:commonFunded?.peakMonth??null,
             ...actual,targetOpeningCash:atTarget?.openingCash??null,targetPeakMonth:atTarget?.peakMonth??null};
     }
     // Cancellation prevents another charge. It does not reverse an earlier
-    // purchase or shorten a prepaid year of access.
-    return {selected:scenario(p),noRenewals:scenario({...p,churn:100,renew:0})};
+    // purchase or shorten a prepaid year of access. Halve continuation
+    // probabilities, not churn, for the intermediate sensitivity.
+    return {selected:scenario(p),halfRenewals:scenario({...p,churn:50+p.churn/2,renew:p.renew/2}),
+        noRenewals:scenario({...p,churn:100,renew:0})};
 }
 // Freeze the same payment history for both choices. No cohorts, renewals
 // or hypothetical receipts after the cutoff. Finish only the terms sold.
@@ -663,6 +701,7 @@ function csvRows(p){
     record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
     const funding=archiveFunding(p);
     record('Club funding selected',funding.selected);
+    record('Club funding half renewal rates',funding.halfRenewals);
     record('Club funding no renewals',funding.noRenewals);
     const {fulfill,immediate,...terms}=archiveClosure(p,c);
     record('Club closure exposure',terms);
@@ -971,7 +1010,7 @@ function obligations(c,w){
         '<p class="small">'+(w.memberMonths>0?'The selected cohort still needs '+format(w.memberMonths,2)+
             ' member-months of service. Keeping operations open costs '+money(w.fixedCost)+
             ' in fixed expenses and '+money(w.variableCost,2)+' in variable costs. The remaining '+money(w.remainingEarned,2)+
-            ' of earned value comes from prior payments. No new cash arrives.':'The selected cohort has no paid terms left to serve.')+'</p>');
+            ' of earned value comes from prior charges. Only outstanding payouts can still arrive.':'The selected cohort has no paid terms left to serve.')+'</p>');
 }
 function minimumJoin(v){
     if(v.requiredStarts===null)return 'Unreachable';
@@ -984,13 +1023,55 @@ function minimumJoin(v){
 }
 const peak=(value,month)=>value===null?'Unreachable':!value?'$0':
     money(Math.ceil(value))+' · M'+month;
+function commonPanel({selected,halfRenewals,noRenewals}){
+    const row=(name,fn)=>[name,...[selected,halfRenewals,noRenewals].map(fn)];
+    const cash=v=>v===null?'—':money(Math.ceil(v));
+    const target=v=>v===null?'—':format(v);
+    const probability=n=>format(n,Math.abs(10*n-Math.round(10*n))<1e-8?1:2)+'%';
+    const result=row('M35 result',v=>amount(v.commonAfterReserve));
+    result.highlight=true;
+    const delta=selected.commonAfterReserve-noRenewals.commonAfterReserve;
+    const comparison=Math.abs(delta)<.005?'Selected and zero renewals produce the same result to the cent.':
+        'Selected renewals leave '+money(Math.abs(delta),2)+(delta>0?' more':' less')+' than no renewals.';
+    const exposure=selected.commonAfterReserve<-.005?
+        'The chosen rates leave a '+money(-selected.commonAfterReserve,2)+' shortfall.':
+        halfRenewals.commonAfterReserve<-.005?'Half the renewal rates leave a '+money(-halfRenewals.commonAfterReserve,2)+' shortfall.':
+        noRenewals.commonAfterReserve<-.005?'No renewals leave a '+money(-noRenewals.commonAfterReserve,2)+' shortfall.':
+        'Modeled coverage still depends on actual paid demand and costs.';
+    return '<div class="box" id="commonTerm" tabindex="-1"><h2>What do renewals add over the same period?</h2>'+
+        '<p>Keep '+format(selected.starts,1)+' starts and 35 months of fixed costs in all three cases. '+
+        'Compare the chosen monthly and annual renewal rates with half those rates and with no renewals. '+
+        'Costs include 25% contingency. Billing ends after month 24.</p>'+
+        '<p class="obligations">'+comparison+' <strong>'+exposure+'</strong></p>'+
+        '<div class="decision">'+table(['Case','Chosen','Half','None'],[
+            row('Monthly',v=>probability(100-v.churn)),
+            row('Annual',v=>probability(v.renew)),
+            row('Earned by M24',v=>money(v.earned24)),
+            row('Costs to M24',v=>money(v.costWithReserve24)),
+            row('M24 result',v=>amount(v.afterReserve24)),
+            row('Deferred',v=>money(v.deferred24)),
+            row('Member months due',v=>format(v.memberMonthsDue,v.memberMonthsDue?3:0)),
+            row('Cost to finish',v=>money(v.deliveryDue)),
+            row('Extra fixed',v=>money(v.extraOverhead)),
+            result,
+            row('Starts needed',v=>target(v.commonStarts)),
+            row('Owners needed',v=>target(v.commonOwners)),
+            row('Opening cash',v=>cash(v.commonOpeningCash)),
+            row('Cash at target',v=>cash(v.commonTargetOpeningCash)),
+            row('Last paid month',v=>'M'+v.termEnd),
+            row('End costs then',v=>v.termResult==null?'—':amount(v.termResult)),
+            row('Starts then',v=>target(v.termStarts))
+        ])+'</div>'+
+        '<p class="small">Start with the M24 result. Add deferred revenue as service is delivered. Subtract remaining service costs and any extra fixed costs through M35. No second payment arrives when a prepaid month is earned.</p>'+
+        '<p class="small">The last three rows assume fixed costs end with the last paid service month, even before M24. They assume some buyers and no exit costs or notice. With zero starts only the month and target apply. The budget below keeps at least 24 months. All earlier funding targets above assume 35 months. Opening cash uses the entered audience. Cash at target assumes enough owners. A dash means unreachable. <a href="../Docs/PriceDecision.md#equal-operating-periods">Compare budgets</a>.</p></div>';
+}
 function fundingPanel({selected,noRenewals}){
     const pair=(label,fn)=>[label,fn(selected),fn(noRenewals)];
     const count=n=>n===null?'Unreachable':format(n);
     return panel('Can the club cover costs plus '+archiveContingency+'%?',
         '<p>Both cases start with '+format(selected.starts,1)+' memberships from '+format(selected.owners)+
         (p.clubOwners==null?' retained owners estimated in Base game.':' eligible paid owners entered for the club only.')+
-        ' Set aside '+archiveContingency+'% of setup, fixed and per-member costs through the last paid term.</p>'+
+        ' Here fixed costs end after the last paid term or M24, whichever is later. These budgets can span different periods. Use the equal-period comparison above to isolate the effect of renewals.</p>'+
         '<div class="decision">'+table(['Through final term','Selected rates','No renewals'],[
             pair('Last operating month',v=>v.lastMonth),
             pair('Net billings',v=>money(v.netBillings,2)),
@@ -1075,13 +1156,13 @@ function recurring(){
         funding.selected.owners===0?'No retained owners are available to join.':
         'Breaking even at month 24 requires '+rate(threshold,funding.selected.owners)+' of the owner pool.'+
         (threshold>funding.selected.owners?' This cannot be reached with the current pool.':'');
-    return summary('Archive Club · Disabled · 24-month result',money(c.surplus),
+    return summary('Archive Club · Disabled · 24 months before reserve',money(c.surplus),
         'Separate feasibility test with '+format(c.starts,1)+' expected paid starts from '+format(funding.selected.owners)+
         (p.clubOwners==null?' modeled owners.':' entered owners.')+' No checkout is enabled. '+
         (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2):money(funding.selected.afterReserve,2)+' left')+
         ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.',
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
-        fundingPanel(funding)+
+        commonPanel(funding)+fundingPanel(funding)+
         closurePanel(archiveClosure(p,c))+
         obligations(c,w)+
         panel('Subscription exposure','<p>'+coverage+

@@ -91,10 +91,10 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
 
     @staticmethod
-    def shared_image(name, label="", build=1, steam=None, wrong_module=None):
+    def shared_image(name, label="", build=1, steam=None, wrong_module=None, save_keys=()):
         # Synthetic PE/CLI metadata only. The two platforms have independent
         # module IDs, timestamps and debug records, but share the same payload.
-        raw = bytearray(2048 if steam else 1536)
+        raw = bytearray(2048 if steam or save_keys else 1536)
         raw[:2] = b"MZ"
         struct.pack_into("<I", raw, 60, 128)
         struct.pack_into("<4sHHI8xH", raw, 128, b"PE\0\0", 0x14c, 1, build, 224)
@@ -102,7 +102,7 @@ class ReleaseChecks(unittest.TestCase):
         struct.pack_into("<I", raw, 152+92, 16)
         struct.pack_into("<II", raw, 152+96+14*8, 8200, 72)
         struct.pack_into("<8sIIII", raw, 376, b".text", len(raw)-512, 8192, len(raw)-512, 512)
-        size = 1280 if steam else 512
+        size = 1280 if steam else 1024 if save_keys else 512
         struct.pack_into("<IIIII", raw, 520, 72, 0, 8192+128, size, 1)
         meta = 640
         struct.pack_into("<4sHHII12sHH", raw, meta, b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, 5)
@@ -121,8 +121,11 @@ class ReleaseChecks(unittest.TestCase):
                 target = 3-steam if symbol == wrong_module else steam
                 tables += struct.pack("<HHIH", 0x200, 2*i+1, len(strings), target)
                 strings += symbol + b"\0"
+        literals = label.encode("utf-16-le")
+        for key in save_keys:
+            literals += bytes([2*len(key)+1]) + key.encode("utf-16-le") + b"\0"
         for field, data in ((b"#~", tables), (b"#Strings", strings),
-                            (b"#US", label.encode("utf-16-le")), (b"#GUID", bytes([build])*16),
+                            (b"#US", literals), (b"#GUID", bytes([build])*16),
                             (b"#Blob", b"protocol")):
             struct.pack_into("<II", raw, cursor, payload-meta, len(data))
             raw[cursor+8:cursor+8+len(field)] = field
@@ -132,6 +135,16 @@ class ReleaseChecks(unittest.TestCase):
         assert payload <= meta + size
         raw[meta+size] = build
         return raw
+
+    @staticmethod
+    def save_keys(demo=False, playtest=False):
+        shared = ("Journeys", "Stamps", "TokyoJournal1", "TokyoJournal1.")
+        if demo:
+            return (*shared, "OtemachiDemo")
+        online = (*shared, "shiosai-passport-v1.bin", "tokyo-journal-v1.txt")
+        if playtest:
+            return (*online, "SteamPlaytest.", "SteamPlaytest.Guest.")
+        return (*online, "Steam.", "SteamTest.", "OtemachiDemoTokyoJournal1", "OtemachiDemoStamps")
 
     def test_compiled_game_and_transport_match_across_different_build_ids(self):
         content = self.root / "content"
@@ -212,6 +225,7 @@ class ReleaseChecks(unittest.TestCase):
             struct.pack_into(">I", header, 8, 26)
             header.extend(b"6000.7.0f1\0" + struct.pack("<I", target) + b"\0")
             if name == "globalgamemanagers":
+                header.extend(struct.pack("<I16sI20s", 13, b"Shiosai Works", 19, b"Next Station: Japan"))
                 header.extend(struct.pack("<I", len(version)) + version.encode())
                 header.extend(keys)
             if name.endswith(".assets"):
@@ -501,6 +515,24 @@ class ReleaseChecks(unittest.TestCase):
                 '{"names":["Shiosai.dll","Shiosai.NetworkLab.dll"]}')
             with self.assertRaisesRegex(release.Invalid, "lab"):
                 release.player_identity(self.root, "macOS", "0.4.10")
+
+    def test_stale_app_info_cannot_mask_another_playerprefs_domain(self):
+        # The external product file, engine, target and version stay correct.
+        for platform, target in ((release.WIN, 19), (release.MAC, 2)):
+            self.player_metadata(self.root, "0.10.1", target)
+            game = self.root / "globalgamemanagers"
+            original = game.read_bytes()
+            release.player_identity(self.root, platform, "0.10.1", packaged=True)
+            for old, new in ((b"Shiosai Works", b"Shiosai Other"),
+                             (b"Next Station: Japan", b"Next Station: Trial"),
+                             (b"\x13\0\0\0Next", b"\x12\0\0\0Next")):
+                changed = original.replace(old, new)
+                self.assertNotEqual(original, changed)
+                self.assertEqual(len(original), len(changed))
+                game.write_bytes(changed)
+                with self.subTest(platform=platform, value=new), self.assertRaisesRegex(
+                        release.Invalid, "serialized company or product"):
+                    release.player_identity(self.root, platform, "0.10.1", packaged=True)
 
     def test_preview_photo_resources_and_old_fourth_photo_rollback(self):
         names = (b"Local", b"Crossing", b"Rapid")
@@ -972,7 +1004,8 @@ class ReleaseChecks(unittest.TestCase):
                     app = args.app_id if steam else None
                     for prefix, tag in ((False, False), (True, False), (False, True), (True, True)):
                         label = runtime + (" OtemachiDemo" if prefix else "") + (" nsj-demo-journal-v1" if tag else "")
-                        path.write_bytes(self.shared_image(path.name, label))
+                        keys = self.save_keys(demo, playtest) if shared and prefix != playtest else ()
+                        path.write_bytes(self.shared_image(path.name, label, save_keys=keys))
                         with self.subTest(version=version, demo=demo, playtest=playtest, steam=steam, label=label):
                             if playtest:
                                 expected = (False, False)
@@ -985,6 +1018,34 @@ class ReleaseChecks(unittest.TestCase):
                             else:
                                 with self.assertRaisesRegex(release.Invalid, "NSJ_OTEMACHI_DEMO"):
                                     release.check_edition(data, release.WIN, app, demo, playtest, version)
+
+    def test_missing_save_literals_in_full_demo_or_playtest_block_distribution(self):
+        with self.commercial_fixture() as (args, data):
+            path = data / "Managed/Shiosai.dll"
+            for demo, playtest, markers in (
+                (False, False, "nsj-steam.txt OtemachiDemo"),
+                (True, False, "OtemachiDemo nsj-demo-journal-v1"),
+                (False, True, "nsj-steam.txt SteamPlaytest. -nsj-otemachi-solo -nsj-otemachi-pair"),
+            ):
+                def inspect():
+                    release.check_edition(data, release.WIN, args.app_id, demo, playtest, "0.10.1")
+
+                # Every variant retains the correct edition markers and App ID.
+                keys = self.save_keys(demo, playtest)
+                valid = self.shared_image(path.name, markers, save_keys=keys)
+                path.write_bytes(valid)
+                inspect()
+                for key in keys:
+                    literal = bytes([2*len(key)+1]) + key.encode("utf-16-le") + b"\0"
+                    # Rename the standalone literal in the managed string heap.
+                    # Longer strings may still contain the old name. Leaving
+                    # an exact copy in a trailer must not make the player pass.
+                    broken = valid.replace(literal, literal[:1] + b"X" + literal[2:])
+                    self.assertNotEqual(valid, broken)
+                    path.write_bytes(broken + literal)
+                    with self.subTest(key=key, demo=demo, playtest=playtest), self.assertRaisesRegex(
+                            release.Invalid, "save key"):
+                        inspect()
 
     def test_demo_journal_marker_must_be_in_managed_payload(self):
         with self.commercial_fixture(demo=True) as (args, data):
@@ -1834,12 +1895,13 @@ class ReleaseChecks(unittest.TestCase):
             mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo nsj-steam.txt-nsj-client"))
             with self.assertRaisesRegex(release.Invalid, "NSJ_STEAM_RELEASE"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
-            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo nsj-steam.txt"))
+            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo nsj-steam.txt", save_keys=self.save_keys()))
             receipt = {"appId": "90000", "platform": "Windows", "version": "1.0", "unity": "6000.7.0f1",
                        "assemblySha256": release.checksum(data / "Managed/Shiosai.dll")}
             (self.root / "SteamWindows.json").write_text(json.dumps(receipt))
             release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
-            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo nsj-steam.txt different build"))
+            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo nsj-steam.txt different build",
+                                                save_keys=self.save_keys()))
             with self.assertRaisesRegex(release.Invalid, "receipt mismatch"):
                 release.validate_player(self.root, "Windows", "90000", self.root, "1.0")
             mixed.write_bytes(self.shared_image(mixed.name, "nsj-steam.txt OtemachiDemo nsj-demo-journal-v1"))
@@ -1852,7 +1914,8 @@ class ReleaseChecks(unittest.TestCase):
                 mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo " + identity))
                 with self.assertRaisesRegex(release.Invalid, "offline|lab"):
                     release.validate_player(self.root, "Windows", None, self.root, "1.0")
-            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo -nsj-host-nsj-client-nsj-tokyo"))
+            mixed.write_bytes(self.shared_image(mixed.name, "OtemachiDemo -nsj-host-nsj-client-nsj-tokyo",
+                                                save_keys=self.save_keys()))
             release.validate_player(self.root, "Windows", None, self.root, "1.0")
 
     def test_qa_archives_have_only_the_generated_silent_launcher(self):
@@ -2083,7 +2146,8 @@ class ReleaseChecks(unittest.TestCase):
         (data / "Managed").mkdir(parents=True)
         (data / "StreamingAssets").mkdir()
         self.player_metadata(data, "1.0")
-        (data / "Managed/Shiosai.dll").write_bytes(self.shared_image("Shiosai.dll", "OtemachiDemo nsj-steam.txt"))
+        (data / "Managed/Shiosai.dll").write_bytes(
+            self.shared_image("Shiosai.dll", "OtemachiDemo nsj-steam.txt", save_keys=self.save_keys()))
         (data / "StreamingAssets/nsj-steam.txt").write_bytes(b"90000")
         content = self.root / "content/Windows/game"
         content.write_bytes(b"original")

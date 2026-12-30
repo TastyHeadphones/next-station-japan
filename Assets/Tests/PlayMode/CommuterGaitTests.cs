@@ -142,6 +142,51 @@ namespace Shiosai.Tests
             Assert.That(Opening(person)+Opening(person,0),Is.Zero);
         }
 
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void PalmsOpenInSequenceOverTheKneesAndRelaxAtBothEnds(int side)
+        {
+            var line=new TokyoNetwork(false).Line("M");
+            var t=new TokyoTrip(line,0,1);
+            t.SyncTo(line.Timetable.Offset(0,1)+5);
+            Assert.AreEqual(Action.Board,t.Use());
+            t.Yaw=0;
+            float middle=line.Centre(0)+(line.Door(0)+line.Door(1))*.5f;
+            for(int i=0;i<12;i++)
+            {
+                t.Feet=new Vector3(.24f*side,0,middle+i*.1f);
+                if(t.Prompt==Action.Sit)break;
+            }
+            var apply=typeof(Commuter).GetMethod("PoseBench",BindingFlags.NonPublic|BindingFlags.Instance);
+            var move=new TokyoBenchMotion();
+            foreach(bool sitting in new[]{true,false})
+            {
+                var from=t.Feet;
+                var yaw=t.Yaw;
+                Assert.AreEqual(sitting?Action.Sit:Action.Stand,t.Use());
+                move.Begin(t,from,yaw,true,from+Vector3.up*1.4f,Quaternion.identity);
+                float peak=0,lead=0;
+                var last=Vector2.zero;
+                for(int i=0;i<=160;i++)
+                {
+                    apply.Invoke(person,new object[]{move.Position,move.Facing,move,false});
+                    var current=new Vector2(Opening(person,0),Opening(person));
+                    if(i>0)Assert.Less((current-last).magnitude,.075f,"No sudden finger release");
+                    if(move.Fold>.9999f)Assert.That(current.x,Is.InRange(.2f,.4f));
+                    if(move.Fold==0 && move.Step==1)Assert.Less(current.magnitude,.005f);
+                    if(move.Fold>.1f && move.Fold<.6f)
+                    {
+                        peak=Mathf.Max(peak,Mathf.Min(current.x,current.y));
+                        lead=Mathf.Max(lead,Mathf.Abs(current.x-current.y));
+                    }
+                    last=current;
+                    move.Advance(move.Duration/160);
+                }
+                Assert.Greater(peak,.4f);
+                Assert.Greater(lead,.05f);
+            }
+        }
+
         [UnityTest]
         public IEnumerator FeetTakeTurnsCarryingWeightAndArmsCounterSwing()
         {

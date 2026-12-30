@@ -697,11 +697,21 @@ namespace Shiosai
                         open=Mathf.Lerp(open,.94f+.05f*Mathf.Sin((float)(seconds*10.5%Tau)-.65f),
                             Mathf.SmoothStep(0,1,(wave-.18f)/.67f));
                 }
-                if(opening[i]!=open)
+                // The fingers uncurl a little later than the arm swings
+                // forward. On a pivot, spread the balancing hand before
+                // the trailing foot crosses, then let the fingers close.
+                if(!seated && !distant && !portrait && !newspaper && mapLine==null &&
+                    !(i==1 && (Carrying || grip)))
                 {
-                    hand.SetFloat(OpenHand,opening[i]=open);
-                    hands[i].SetPropertyBlock(hand);
+                    float free=(1-raise)*(1-run);
+                    float outside=.5f-.5f*s*Mathf.Sign(pivot);
+                    float brace=outside*Mathf.Abs(turning)*Mathf.SmoothStep(1,0,step);
+                    float delayed=amount*(s*followThrough-.28f*phaseArm);
+                    open+=free*(.066f*delayed+.32f*brace);
+                    wrists[i].localRotation*=Quaternion.Euler(free*(1.05f*delayed-4*brace),
+                        s*free*(1.2f*delayed+7*brace),-s*free*2*brace);
                 }
+                ReleaseFingers(i,open);
                 if(!seated && bend>0)
                 {
                     // The shoulder follows the coat, the hand hangs near
@@ -809,6 +819,14 @@ namespace Shiosai
             shoulder.localRotation=arm;
             wrists[1].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
             FitSleeves();
+        }
+
+        void ReleaseFingers(int side,float fraction)
+        {
+            float value=Mathf.Clamp01(fraction);
+            if(opening[side]==value)return;
+            hand.SetFloat(OpenHand,opening[side]=value);
+            hands[side].SetPropertyBlock(hand);
         }
 
         // Run after both hands reach their final targets. Keep the cloth

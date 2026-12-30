@@ -29,6 +29,35 @@ namespace Shiosai.Tests
             return skin;
         }
 
+        [TestCase(-1,false)]
+        [TestCase(1,false)]
+        [TestCase(-1,true)]
+        [TestCase(1,true)]
+        public void PalmAndThumbShareASingleClosedSurface(int side,bool reading)
+        {
+            var g=new Geometry();
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var tailor=typeof(Geometry).Assembly.GetType("Shiosai.PassengerTailor");
+            tailor.GetMethod("Palm",BindingFlags.NonPublic|BindingFlags.Static)
+                .Invoke(null,new object[]{g,side,0xdba17c,reading});
+            var points=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(g);
+            var triangles=(List<int>)typeof(Geometry).GetField("triangles",flags).GetValue(g);
+            var edges=new HashSet<(int,int)>();
+            float volume=0;
+            for(int i=0;i<triangles.Count;i+=3)
+            {
+                int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+                Assert.IsTrue(edges.Add((a,b)) && edges.Add((b,c)) && edges.Add((c,a)));
+                Vector3 normal=Vector3.Cross(points[b]-points[a],points[c]-points[a]);
+                Assert.Greater(normal.magnitude,1e-7f,"Nondegenerate skin");
+                volume+=Vector3.Dot(normal,points[a]-points[0])/6;
+            }
+            foreach(var edge in edges)Assert.IsTrue(edges.Contains((edge.Item2,edge.Item1)));
+            // A disconnected thumb would add a second closed shell.
+            Assert.AreEqual(2,points.Count-edges.Count/2+triangles.Count/3);
+            Assert.That(volume,Is.InRange(.00016f,.00036f),"Outward winding on either hand");
+        }
+
         [TestCase(-1)]
         [TestCase(1)]
         public void ThumbAndFingersPinchOppositeFacesOfTheFoldedGuide(int side)

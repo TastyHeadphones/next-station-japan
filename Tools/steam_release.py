@@ -22,6 +22,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = "Next Station Japan"
+PREFS_PRODUCT = ("Shiosai Works", "Next Station: Japan")
 ARCHIVED_058_GUIDE = "cd867d6ab496b46b29b27663dd80d7ff7fa88fd7c64651f9b4ffbbf61636c0e3"
 # Words.Names lives in the managed assembly, outside both translation tables.
 LANGUAGE_LABELS = ("English", "简体中文", "Русский", "Español", "Português (BR)",
@@ -964,7 +965,7 @@ def check_player_fonts(path, packaged=False, *, preview_index=None):
 
 
 def player_identity(data, platform, version, *, packaged=False):
-    require((data / "app.info").read_text(encoding="utf-8").splitlines() == ["Shiosai Works", "Next Station: Japan"],
+    require((data / "app.info").read_text(encoding="utf-8").splitlines() == list(PREFS_PRODUCT),
             f"Unexpected {platform} product or company")
     # A consistency check for the pinned Unity 6000.7 Mono serialization. The
     # header contains the engine string and BuildTarget. The PlayerSettings
@@ -975,6 +976,11 @@ def player_identity(data, platform, version, *, packaged=False):
     engine = header[48:80].partition(b"\0")[0] if packaged else project_field("ProjectVersion.txt", "m_EditorVersion").encode()
     require(engine, f"Missing Unity version for {platform}")
     check_unity_files(data, platform, engine)
+    # app.info is a separate file. The serialized company and product must
+    # also identify the same PlayerPrefs domain across installs and editions.
+    names = b"".join(struct.pack("<I", len(s)) + s + bytes(-len(s) % 4)
+                     for s in (name.encode("utf-8") for name in PREFS_PRODUCT))
+    require(header.count(names) == 1, f"Unexpected {platform} serialized company or product in globalgamemanagers")
     tag = version.encode()
     require(struct.pack("<I", len(tag)) + tag in header, f"{platform} version does not match {version}")
     check_assemblies(data, platform)
@@ -1022,6 +1028,25 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
         check_mac(base / (GAME + ".app"), bool(app_id), version, demo=demo)
 
 
+def check_save_keys(strings, platform, demo, playtest):
+    # For these short ASCII literals, the CLI #US record has a one-byte
+    # length, UTF-16LE contents and a zero flag. A substring is insufficient:
+    # OtemachiDemoTokyoJournal1 can survive even if TokyoJournal1 was renamed.
+    keys = ["Stamps", "Journeys", "TokyoJournal1", "TokyoJournal1."]
+    if demo:
+        keys.append("OtemachiDemo")
+    else:
+        keys.extend(("shiosai-passport-v1.bin", "tokyo-journal-v1.txt"))
+        if playtest:
+            keys.extend(("SteamPlaytest.", "SteamPlaytest.Guest."))
+        else:
+            keys.extend(("Steam.", "SteamTest.", "OtemachiDemoStamps", "OtemachiDemoTokyoJournal1"))
+    for key in keys:
+        text = key.encode("utf-16-le")
+        require(bytes([len(text)+1]) + text + b"\0" in strings,
+                f"Missing {platform} save key {key} in Shiosai.dll. Check compatibility before changing profiles.")
+
+
 def check_edition(data, platform, app_id, demo, playtest, version):
     require(not playtest or (app_id and not demo), "Playtest requires a separate Steam player")
     marker = data / "StreamingAssets/nsj-steam.txt"
@@ -1031,7 +1056,7 @@ def check_edition(data, platform, app_id, demo, playtest, version):
     # Starting with 0.7.5 the full game also reads the demo's PlayerPrefs.
     # Use the verified player version, never the checkout's version, for rollback.
     modules = managed_modules(data)
-    code = (data / "Managed/Shiosai.dll").read_bytes()
+    code, _, _, streams = managed_image(data / "Managed/Shiosai.dll")
     can_import = player_version(version) >= (0, 7, 5)
     require((DEMO_PREFIX in code) == (not playtest if can_import else demo),
             f"{platform} NSJ_OTEMACHI_DEMO save prefix mismatch for {version}")
@@ -1066,6 +1091,8 @@ def check_edition(data, platform, app_id, demo, playtest, version):
     require(all(tag not in code or tag in modules["Shiosai.dll"]
                 for tag in (DEMO_PREFIX, DEMO_MARKER, PLAYTEST_PREFIX, runtime_marker, *local_markers, *study_markers)),
             f"{platform} edition marker outside managed gameplay payload")
+    if can_import:
+        check_save_keys(code[slice(*streams[b"#US"])], platform, demo, playtest)
     return modules
 
 

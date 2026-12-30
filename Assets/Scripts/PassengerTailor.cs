@@ -728,12 +728,7 @@ namespace Shiosai
             Cuff(g,s,style);
             skin=HandTone(skin);
             if(gripping){Grip(g,skin);return;}
-            int hand=g.PassengerStart;
-            int baseOfThumb=Palm(g,s,skin,false);
-            // A free hand has a second pose baked into the existing UV
-            // channel. Keep map, strap and paper grips in their own meshes.
-            for(int j=hand;j<baseOfThumb;j++)g.PassengerUV(j,new Vector2(0,s));
-            for(int j=baseOfThumb;j<g.PassengerStart;j++)g.PassengerUV(j,new Vector2(5*s,0));
+            Palm(g,s,skin,false);
             for(int i=0;i<4;i++)
             {
                 // The outside two fingers fold first, with the little finger
@@ -764,23 +759,110 @@ namespace Shiosai
             }
         }
 
-        static int Palm(Geometry g,int s,int skin,bool reading)
+        // One closed surface through the ball of the thumb. Build the
+        // right and left hands in the same palm coordinates, with u
+        // towards the palm, h away from the wrist and z towards the index.
+        // Four columns by three rows are left open for the thumb web.
+        static void Palm(Geometry g,int s,int skin,bool reading)
         {
+            int first=g.PassengerStart;
             float offset=reading?5:2;
-            Cut(g,skin,Cabin,16,Form.Palm,new(-237,28,34),new(-257,24,34),
-                new(-269,21,32),new(-284,21,35,1),new(-300,19,39,2,offset*s),
-                new(-316,17,40,2,offset*s),new(-325,14,38,2,offset*s),new(-332,8,32,3,offset*s));
-            // The thumb root blends into the fleshy pad below the wrist.
-            // Its tip opposes the index finger when pinching a page.
-            int start=g.PassengerStart;
+            Section[] palm={new(-237,28,34),new(-257,24,34),
+                new(-269,21,32),new(-284,21,35,1),new(-300,19,39,2,offset),
+                new(-316,17,40,2,offset),new(-325,14,38,2,offset),new(-332,8,32,3,offset)};
+            int Vertex(Vector3 p,int tint,Vector2 pose)
+            {
+                int id=g.PassengerPoint(new(-p.x*s,-p.y,p.z),tint,Cabin);
+                if(!reading)g.PassengerUV(id,pose);
+                return id;
+            }
+            void Tri(int a,int b,int c)
+            {
+                if(s>0)g.PassengerTriangle(a,b,c);
+                else g.PassengerTriangle(a,c,b);
+            }
+            void Panel(int a,int b,int c,int d){Tri(a,b,c);Tri(a,c,d);}
+            int[,] ids=new int[palm.Length,16];
+            Vector2 fixedSkin=new(0,s);
+            for(int r=0;r<palm.Length;r++)
+            {
+                var row=palm[r];
+                for(int k=0;k<16;k++)
+                {
+                    if(r>2 && r<5 && k>0 && k<4)continue;
+                    float a=k*Mathf.PI/8,x=Mathf.Sin(a),z=Mathf.Cos(a);
+                    x*=1+.36f*z*z;
+                    // Round the heel into the first metacarpal and carry
+                    // the web a little farther up the index side.
+                    float pad=(r==2?3:r==5?4:0)*Mathf.Max(0,1-Mathf.Abs(k-2)*.5f);
+                    float web=k==0 && r==4?3:0;
+                    ids[r,k]=Vertex(new(row.w*x-row.x+pad,-row.h,row.d*z+row.z+web),
+                        Shade(skin,.88f+.1f*x*x),fixedSkin);
+                }
+                if(r==0)continue;
+                for(int k=0;k<16;k++)
+                {
+                    if(r>2 && r<=5 && k<4)continue;
+                    int next=(k+1)%16;
+                    Panel(ids[r-1,k],ids[r-1,next],ids[r,next],ids[r,k]);
+                }
+            }
+            int wrist=Vertex(new(0,237,0),skin,fixedSkin);
+            int end=Vertex(new(-offset,332,3),skin,fixedSkin);
+            for(int k=0;k<16;k++)
+            {
+                int next=(k+1)%16;
+                Tri(wrist,ids[0,next],ids[0,k]);
+                Tri(end,ids[7,k],ids[7,next]);
+            }
+
+            // Continue the fourteen boundary vertices into the thumb.
+            // Rings rotate with the joint, so the pad keeps its volume
+            // when it swings away from the palm to wave.
+            int[] rim={ids[2,0],ids[2,1],ids[2,2],ids[2,3],ids[2,4],
+                ids[3,4],ids[4,4],ids[5,4],ids[5,3],ids[5,2],ids[5,1],
+                ids[5,0],ids[4,0],ids[3,0]};
             float tuck=reading?0:8;
-            Finger(g,skin,s,true,false,new(-268,6,12,16,-s*10),new(-280,13,18,22,-s*12),
-                new(-292,16,19,25,-s*16),new(-304,14,16,31,-s*20),
-                new(-315,11,12,37,-s*24),new(-324,11.5f,12,40,-s*28),
-                new(-332,10,10,41,-s*32),new(-338,10,10,40,-s*35),
-                new(-343,9.7f,9,38+tuck*.5f,-s*37),new(reading?-349:-347,7,7.5f,36+tuck,-s*38),
-                new(reading?-351:-349,3,3,35+tuck,-s*38));
-            return start;
+            Section[] thumb={new(-293,17,16,28,23),new(-304,14,13,33,25),
+                new(-315,11,12,37,26),new(-324,11.5f,12,40,28),
+                new(-332,10,10,41,32),new(-338,10,10,40,35),
+                new(-343,9.7f,9,38+tuck*.5f,37),new(reading?-349:-347,7,7.5f,36+tuck,38),
+                new(reading?-351:-349,3,3,35+tuck,38)};
+            Vector3 Centre(int i)=>new(thumb[i].x,-thumb[i].h,thumb[i].z);
+            var axis=new Vector3(.56f,.61f,.56f).normalized;
+            var across=new Vector3(.71f,0,-.71f);
+            int root=g.PassengerStart;
+            int n=rim.Length;
+            for(int i=0;i<thumb.Length;i++)
+            {
+                var segment=thumb[i];
+                if(i>0)axis=(Centre(Mathf.Min(i+1,thumb.Length-1))-Centre(i-1)).normalized;
+                across=(across-axis*Vector3.Dot(axis,across)).normalized;
+                Vector3 down=Vector3.Cross(axis,across);
+                for(int k=0;k<n;k++)
+                {
+                    float a=(k-2)*2*Mathf.PI/n,u=Mathf.Sin(a),v=-Mathf.Cos(a);
+                    float hue=.984f-.072f*v*v-(i is 2 or 5?.048f:0);
+                    int tone=Shade(skin,hue);
+                    if(i>=5 && i<8 && u<-.78f)
+                    {
+                        tone=Shade(skin,i==7?1.12f:1.015f)+0x000811;
+                        u=.17f*u-.74f;
+                    }
+                    var p=Centre(i)+across*(u*segment.w)+down*(v*segment.d);
+                    Vertex(p,tone,new(5*s,i==0?.12f:i==1?.46f:i==2?.83f:1));
+                }
+                int row=root+i*n;
+                for(int k=0;k<n;k++)
+                {
+                    int next=(k+1)%n;
+                    int Prev(int j)=>i==0?rim[j]:row-n+j;
+                    Panel(Prev(k),Prev(next),row+next,row+k);
+                }
+            }
+            int tip=Vertex(Centre(thumb.Length-1),skin,new(5*s,1));
+            for(int k=0;k<n;k++)Tri(tip,tip-n+k,tip-n+(k+1)%n);
+            g.PassengerFinish(first);
         }
 
         static void ReadingArm(Geometry g,int s,int skin,int style)
@@ -820,7 +902,7 @@ namespace Shiosai
         static void Finger(Geometry g,int skin,int side,bool thumb,bool grip,params Section[] rings)
         {
             int n=grip?12:10;
-            var reference=thumb?(grip?Vector3.left:Vector3.back):Vector3.forward;
+            var reference=thumb?Vector3.left:Vector3.forward;
             int first=g.PassengerStart,last=rings.Length-1;
             Vector3 Centre(int i)=>new(rings[i].x,rings[i].h,rings[i].z);
             for(int i=0;i<=last;i++)

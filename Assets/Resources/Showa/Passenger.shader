@@ -104,7 +104,10 @@ Shader "Showa/Passenger"
                     float flex=uv.y/(.015+.006*(digit-1));
                     tip-=(flex-1)*.019;
                     float t=saturate((-p.y-.329)/(tip-.329));
-                    float falloff=_OpenHand*t*t;
+                    // The index extends before the ring and little
+                    // finger. Release the knuckles before the fingertips.
+                    float release=_OpenHand*(1-.24*(digit-1)*(1-_OpenHand)*t);
+                    float falloff=release*t*t;
                     p.x+=side*uv.y*falloff*.86;
                     p.y-=.34*uv.y*uv.y/(tip-.329)*falloff;
                     p.z+=.0054*(2.42-digit)*_OpenHand*t;
@@ -113,13 +116,22 @@ Shader "Showa/Passenger"
                 }
                 else
                 {
-                    // Open the thumb away from the index. Leave the base
-                    // in the palm and rotate the pad into the light.
-                    float w=smoothstep(.286,.349,-p.y)*_OpenHand;
-                    p.x+=side*.018*w;
-                    p.y+=.009*w;
-                    p.z+=.025*w;
-                    n.yz=mul(float2x2(1,-.5*w,.5*w,1),n.yz);
+                    // The first web shares its vertices with the palm.
+                    // Roll the thumb out of opposition about the saddle
+                    // joint, then abduct it. The tip and nail stay rigid.
+                    float w=uv.y*_OpenHand;
+                    float sa,ca,sb,cb;
+                    sincos(.315*w,sa,ca);
+                    sincos(.55*w,sb,cb);
+                    float2x2 roll=float2x2(ca,-side*sa,side*sa,ca);
+                    float2x2 spread=float2x2(cb,sb,-sb,cb);
+                    float3 pivot=float3(-.020*side,-.286,.020);
+                    p-=pivot;
+                    p.xy=mul(roll,p.xy);
+                    p.yz=mul(spread,p.yz);
+                    p+=pivot;
+                    n.xy=mul(roll,n.xy);
+                    n.yz=mul(spread,n.yz);
                 }
                 n=SafeNormalize(n);
             }
@@ -492,7 +504,12 @@ Shader "Showa/Passenger"
                     fibres+=.16*Thread(659*comb+t*4)+.14*Thread(971*comb-t*3);
                     // Leave darker, irregular channels between sections.
                     // The broadest highlights survive a few metres away.
-                    float clumps=.14*Thread(23*comb-t*2)+.13*Thread(57*comb+3*t)+.08*furrow;
+                    float silver=smoothstep(.068,.29,c.g);
+                    float clumps=.13*Thread(23*comb-t*2)+.112*Thread(57*comb+3*t)+.07*furrow;
+                    // White and dark fibres mix along the same line of
+                    // growth, even where the broader lock catches a lamp.
+                    clumps*=1-.58*silver;
+                    fibres=lerp(fibres,.62*fibres+.13*Thread(512*comb-2*t),silver);
                     // Finer strands continue below the root and catch light
                     // over the temple. Avoid a black line across the fringe.
                     float tip=1-smoothstep(-.074,0,t);
@@ -577,7 +594,7 @@ Shader "Showa/Passenger"
                 }
                 if(skin && close)
                 {
-                    if(finish==8 && i.local.y<-.264 && abs(i.comb.y)>.9)
+                    if(finish==8 && i.local.y<-.264 && abs(i.comb.y)>.9 && abs(i.comb.x)<1)
                     {
                         // Palm creases and a shallow web at the base of
                         // the thumb. Keep these off the back of the hand.
@@ -592,6 +609,22 @@ Shader "Showa/Passenger"
                         float palm=smoothstep(.002,.016,-i.local.x*i.comb.y);
                         float edge=smoothstep(.267,.28,h)*(1-smoothstep(.319,.331,h));
                         c*=1-lines*edge*palm*textureFade;
+                    }
+                    if(finish==8 && abs(i.comb.x)>=1 && abs(i.comb.x)<4.5)
+                    {
+                        // Curved flexion creases stay on the finger pads
+                        // through the wave and the relaxed return swing.
+                        float d=abs(i.comb.x);
+                        float end=d<1.5?.393:d<2.5?.399:d<3.5?.392:.377;
+                        end-=(i.comb.y/(.015+.006*(d-1))-1)*.019;
+                        float u=i.local.z-(.031-.0195*(d-1));
+                        float h=end+i.local.y+u*.09;
+                        float pad=i.local.x*sign(i.comb.x)-.004+
+                            .22*i.comb.y*(1-smoothstep(.020,.044,h));
+                        float w=.00061+.51*fwidth(h);
+                        float fold=exp2(-pow((abs(h-.030+19*u*u))/w,2))
+                            +.7*exp2(-pow((abs(h-.013+12*u*u))/w,2));
+                        c*=1-.26*fold*textureFade*(1-smoothstep(-.006,.005,pad));
                     }
                     // Subtle local mottling and fine pores, fixed to the skin.
                     float2 p=(i.local.xy+i.local.z*float2(.76,-.38));
@@ -756,7 +789,7 @@ Shader "Showa/Passenger"
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
-                    col+=light*(.037+.31*c)*sheen;
+                    col+=light*(.030+.205*c)*sheen;
                 }
                 if(skin)
                 {

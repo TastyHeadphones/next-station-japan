@@ -137,6 +137,7 @@ namespace Shiosai
             var gaze=head.localRotation;
             var left=arms[0].localRotation;
             var right=arms[1].localRotation;
+            float lCurl=opening[0],rCurl=opening[1];
             var lHand=wrists[0].localRotation;
             var rHand=wrists[1].localRotation;
             var lShoulder=arms[0].localPosition;
@@ -181,6 +182,15 @@ namespace Shiosai
                 arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,arms[i].localPosition,fold);
                 arms[i].localRotation=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
                 wrists[i].localRotation=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
+                // Ground above leaves the fingers in the seated pose.
+                // Carry the standing curl into the reach, spread the
+                // palm before loading the knee and relax after contact.
+                // This also runs backwards if the passenger stands up.
+                float curl=Mathf.Lerp(i==0?lCurl:rCurl,opening[i],reach);
+                float brace=4*reach*(1-reach)*lean;
+                if(!distant && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
+                    curl+=.36f*brace*(i==0?1:1-waving);
+                ReleaseFingers(i,curl);
                 float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),i==0?leftSet:rightSet);
                 Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
             }

@@ -595,11 +595,52 @@ def verify_bench(steps, portraits=False):
             raise RuntimeError(f"Expected {role} to observe a partial {step} before the endpoint")
         return when
 
-    # The observer signals receipt of two new stationary poses before the
-    # partner acts. Both players must see the bend before the paired view.
+    # File polls can group many frames together. Compare frames within each
+    # client only, and use shared barriers for ordering across clients.
     def gesture(key, after):
         ready = barrier("quick.ready." + key, after, "ready", "ready")
-        return barrier("quick." + key, ready, "echo peer local-only", "echo peer local-only")
+        seated = key == "bench-thanks"
+        threshold = {"hello": .24, "thanks": 8, "bench-thanks": 3}[key]
+        replies, second, finished = [], [], []
+        for role in roles:
+            prefix = role + ".quick."
+            times, frames = {}, {}
+            for part in (("echo", "peer", "reply") if seated else ("echo", "peer")):
+                name = prefix + part + "." + key
+                times[part] = at(name, ready)
+                try:
+                    fields = steps[name].get("value").split()
+                    if part == "reply":
+                        state, frame = fields
+                        if state != "rest":
+                            raise ValueError
+                    else:
+                        frame, power, *detail = fields
+                        if not .81 < float(power) <= 1 or (key == "hello" and float(power) != 1):
+                            raise ValueError
+                        if part == "peer":
+                            motion, age, sequence = detail
+                            if (not threshold < float(motion) <= (1 if key == "hello" else 180)
+                                    or not 0 <= float(age) < .35 or not 0 <= int(sequence) < 2**32):
+                                raise ValueError
+                        elif detail:
+                            raise ValueError
+                    frames[part] = int(frame)
+                    if frames[part] <= 0:
+                        raise ValueError
+                except (AttributeError, ValueError) as exc:
+                    raise RuntimeError(f"Invalid greeting observation at {name}") from exc
+            if seated:
+                first, last = ("echo", "peer") if role == "host" else ("peer", "echo")
+                if not (frames[first] < frames["reply"] < frames[last] and
+                        times[first] <= times["reply"] <= times[last]):
+                    raise RuntimeError(f"{role} did not recover before the seated reply")
+                replies.append(times["reply"])
+                second.append(times[last])
+            finished.append(at(prefix + key, max(times.values()), "echo peer local-only"))
+        if seated and max(replies) > min(second):
+            raise RuntimeError("The seated reply preceded the other rider's recovery")
+        return max(finished)
 
     exchanged = gesture("thanks", gesture("hello", 0))
     echo = at("guest.quick.goodbye", exchanged, "echo")
@@ -608,6 +649,8 @@ def verify_bench(steps, portraits=False):
     stayed = at("host.meeting.held", preview, "ticket=2 partner=13 stayed=Tokyo")
     opened = barrier("pair.opening", stayed)
     aboard = barrier("pair.aboard", opened)
+    # The observer signals receipt of two new stationary poses before the
+    # partner acts. Both players must see the bend before the paired view.
     first = at("guest.bench.ready.first", aboard, "ready")
     walk = barrier("bench.walk", bend("guest", "lower", first), "seated", "approaching")
     near = barrier("bench.near", walk, "seated", "sit beside")

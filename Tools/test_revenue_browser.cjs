@@ -136,6 +136,26 @@ async function exercise(){
     ok(full.includes('Service through final term,breakEven,5187') && full.split('\r\n').at(-1).startsWith('35,'),'Export through final term');
     ok(full.includes('Club funding selected,requiredStarts,6741') &&
         full.includes('Club funding no renewals,requiredOwners,812450'),'Funding export');
+    const common=text=>by('commonTerm').innerText.includes(text);
+    ok(common('45.0%') && common('27.5%') && common('$1,581.41 more') && common('−$82,072') &&
+        common('−$83,362') && common('−$83,653') && common('15,322') && common('21,506') &&
+        common('1,075,300') && common('$23,408'),'Match fixed periods across three renewal rates');
+    ok(common('139.150') && common('69.575') && common('$20,625') && common('$20,656') &&
+        common('$170'),'Separate deferred revenue, mandatory service and hypothetical overhead');
+    ok(full.includes('Club funding half renewal rates,memberMonthsDue,69.575') &&
+        full.includes('Club funding no renewals,extraOverhead,20625') &&
+        full.includes('Club funding no renewals,commonStarts,21506'),'Equal-window export');
+    ok(common('M23') && common('15,771') && common('−$61,153') && full.includes('Club funding no renewals,termEnd,23') &&
+        full.includes('Club funding no renewals,termStarts,15771'),'End overhead with final access if contracts permit');
+    input('churn',99.9);input('renew',.1);
+    ok(common('0.05%') && common('$20,625'),'Keep very small renewal probabilities visible');
+    input('churn',100);input('renew',0);
+    ok(common('same result') && !common('139.150'),'Identical assumptions give identical results');
+    input('fixed',0);
+    ok(!common('$20,625'),'No imputed costs without overhead');
+    input('churn',10);input('service',10);
+    ok(common(' less than no renewals') && common('—'),'Loss-making service can make renewal harmful');
+    by('reset').click();
     const closure=text=>by('closureStress').innerText.includes(text);
     ok(closure('$264.30') && closure('$170.21') && closure('−$61,585.59') &&
         closure('$61,814 · M24') && closure('$82,072 · M35'),'Paid tail and unused annual refunds');
@@ -200,6 +220,8 @@ async function exercise(){
     input('clubOwners',337050);
     ok(shows('$8.87 left') && shows('$22,870 in opening cash') && shows('337,050 entered owners'),
         'Small full-term surplus does not fund early bills');
+    ok(common('Half the renewal rates leave a $47,253.40 shortfall') && common('−$57,927'),
+        'Display the downside even when the selected case just clears the reserve');
     input('returns',100);
     ok(shows('$8.87 left'),'Manual owner count already excludes reversals');
     input('returns',8);
@@ -350,6 +372,19 @@ async function exercise(){
         range.selectNodeContents(cell);
         ok(range.getBoundingClientRect().height<=parseFloat(getComputedStyle(cell).lineHeight)+1,
             'Do not split launch result '+cell.innerText);
+    }
+    by('reset').click();
+    tab('club');
+    const aligned=by('commonTerm');
+    aligned.scrollIntoView({block:'start'});
+    ok(aligned.scrollWidth<=aligned.clientWidth+1 && aligned.querySelector('.rows').scrollWidth<=
+        aligned.querySelector('.rows').clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1,
+        'Common operating windows fit without horizontal scrolling');
+    for(const cell of aligned.querySelectorAll('td:not(:first-child),th:not(:first-child)')){
+        const range=document.createRange();
+        range.selectNodeContents(cell);
+        ok(range.getBoundingClientRect().height<=parseFloat(getComputedStyle(cell).lineHeight)+1,
+            'Do not split common window result '+cell.innerText);
     }
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');
     document.documentElement.dataset.result='passed';

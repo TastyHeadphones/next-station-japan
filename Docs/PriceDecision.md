@@ -135,11 +135,40 @@ Only separated ranges with positive observed contribution per kept copy in both 
 
 ## Archive Club funding
 
-**Keep billing disabled.** Open [Archive Club](../Tools/Revenue.html#club) to compare the selected renewal rates with everyone cancelling before a second charge. Both start with the same audience. Cancellation preserves the paid month or year. The model retains the 24-month operating budget and covers any remaining prepaid service after billing ends. Even a small number of annual renewals can extend fixed costs through month 35, so zero renewals can mean a smaller cash shortfall.
+**Keep billing disabled.** Open [Archive Club](../Tools/Revenue.html#club) to compare three renewal assumptions over equal operating periods. The top figure is the selected 24-month earned result before contingency. The comparisons below it include contingency. Cancellation preserves the paid month or year. Every scenario stops enrollment after year one and all billing after month 24.
 
 **Choose the denominator.** Leave **Eligible paid owners** blank for the Base game estimate of gross orders less reversed units. If you have a reconciled count of distinct eligible premium owners at the start of the offer, enter it directly. Exclude reversed purchases, free access and duplicate owners. Zero means nobody is eligible. This entry replaces the estimate for the club alone. It never adds study participants or refunds the same orders twice. Club billing losses reduce the modeled receipts after churn while service costs continue in full. Try 0% for lossless collection or enter a separate stress for refunds and uncollected charges. Avoid charging the same failure to churn and losses.
 
 The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
+
+### Equal operating periods
+
+**Use the first comparison to isolate the effect of renewal rates.** Keep the same 184 starts, prices and fixed costs for 35 months, the longest possible delivery period. Half means halving monthly continuation and annual renewal. At 10% monthly churn, continuation falls from 90% to 45%, so churn rises to 55%. These are hypothetical stresses.
+
+| Defaults with contingency | Chosen | Half | None |
+| --- | ---: | ---: | ---: |
+| Monthly continuation / annual renewal | 90% / 55% | 45% / 27.5% | 0% / 0% |
+| Result earned through month 24 | −$61,585.59 | −$62,806.19 | −$63,028.10 |
+| Member-months still owed | 139.15 | 69.575 | 0 |
+| Deferred revenue to recognize | $170.21 | $85.10 | $0 |
+| Remaining delivery cost | $20,656.31 | $20,640.65 | $0 |
+| Extra fixed cost after service | $0 | $0 | $20,625 |
+| **Result through month 35** | **−$82,071.69** | **−$83,361.74** | **−$83,653.10** |
+| Starts needed | 6,741 | 15,322 | 21,506 |
+| Eligible owners needed at 2% | 337,050 | 766,100 | 1,075,300 |
+| Opening cash at each target | $22,870 | $23,244 | $23,408 |
+
+At month 24, count only earnings for delivered service. Add the deferred revenue as the studio fulfills the remaining terms. Subtract the cost of delivery and any fixed expenses for otherwise idle months. This counts each fixed month once. The deferred balance creates no new payment. Scheduled payouts still follow the selected lag.
+
+At equal cost duration the chosen rates improve the result by **$1,581.41** over zero renewals. All three examples lose money. Set **Eligible paid owners** to **337050** to see the risk of relying on a narrow surplus. At 6,741 starts the chosen rates leave $8.87, but half rates fall short by $47,253.40 and no renewals by $57,927.39.
+
+The CSV includes three **Club funding** sections. Reconcile `afterReserve24 + deferred24 − deliveryDue − extraOverhead` to `commonAfterReserve`. Compare `commonOpeningCash` using the entered audience with `commonTargetOpeningCash` at each scenario’s required starts. The monthly ledger at the end still covers only the selected paid-term plan.
+
+### Budget through final paid service
+
+**If costs can stop with access**, use the last three rows of the equal-period table. The last cohort joins in month 12. With zero renewals, its last annual term ends in month 23. At the example costs, closing then saves another $1,875 relative to a minimum 24-month budget. The shortfall at 184 starts falls to $61,153.10, with 15,771 starts needed to cover costs. The CSV fields are `termEnd`, `termResult` and `termStarts`. This assumes positive demand and immediate cancellation of fixed costs with no notice, refunds or exit work. Test contractual obligations separately. With zero starts only the hypothetical service horizon and target apply.
+
+**If fixed commitments last at least two years**, use the next comparison. Cover at least 24 months and every prepaid term. This can give the two paths different durations. With no renewals, ending overhead after month 24 saves eleven months at $1,500 plus reserve, or $20,625. Use that saving only if costs can actually stop. Check notice periods and wind-down work separately under [early closure](#early-closure).
 
 | Illustrative case at 2% joining | Last operating month | Shortfall at 184 starts | Starts needed with contingency | Minimum joining from 9,200 | Owners needed at 2% |
 |---|---:|---:|---:|---:|---:|

@@ -4,6 +4,18 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Return a greeting
+
+On the Chūō–Sōbu Local at Suidōbashi, sit together and use **Quick chat → Thank you**. Watch the bow finish before replying. The two pictures below show different moments in the same conversation.
+
+| The guest watches the host bow | The host sees the reply |
+| --- | --- |
+| ![The host in red inclines their head](Hands/bench-thanks-guest.jpg) | ![The guest in yellow bows in return](Hands/bench-thanks-host.jpg) |
+
+The [0.10.1 rehearsal](../Assets/Tests/NetworkLab/CompanionLab.cs) measures the sender’s echo and the recipient’s animation separately. Each player must receive a fresh translated line, see the other rider move and return to rest. They still greet each other simultaneously while standing. For the seated exchange the host goes first. The second bow starts after both players have seen the first one finish.
+
+One 0.10.0 run failed a check that combined both gestures in a single frame. Its log cannot tell which condition failed. The new [checker](../Tools/check_journey.py) records frames, gesture strength and peer pose age so a repeat can be investigated. This changes how the test observes the game. It leaves the actual chat protocol and player timing alone. See `Builds/PlatformLightTest/Verification/Bench.json` on the development Mac.
+
 ## Waving at Akasaka-mitsuke
 
 Meet on the [lower island at 赤坂見附](Akasaka.md) in the full build. One passenger boards the red Marunouchi train on track 4. The other walks across to the gold Ginza side on track 3. Face each other and wave. When the doors close, follow the other passenger through the glass.

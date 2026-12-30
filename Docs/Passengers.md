@@ -1,4 +1,24 @@
-# Passengers at Ōtemachi · 0.10.0
+# Passengers at Ōtemachi · 0.10.1
+
+## Hands in motion
+
+[Open the new comparisons](Hands/index.html#T3) locally. Choose **Hand detail**. Choose **Slide to compare** and drag the divider over the base of the thumb and follow the line back to the wrist. Choose **Closer look** to compare the hairline and the grey hair at the temples.
+
+| 0.10.0 | 0.10.1 |
+| --- | --- |
+| ![The thumb meets the palm in a dark seam](Sleeves/T0-now.jpg) | ![A single surface curves from the palm into the thumb](Hands/T0-now.jpg) |
+| ![Grey hair above the wire frames](Sleeves/T3-now.jpg) | ![Short groups of hair sweep across the forehead](Hands/T3-now.jpg) |
+| ![Short dark hair at the platform](Sleeves/T2-now.jpg) | ![Finer ends break up the edge of the short cut](Hands/T2-now.jpg) |
+
+On the development Mac, use `Builds/PlatformLightTest/Review.html`. Pause the film and press **Show 0.10.0** to switch to the same frame. Use **−1 frame** and **+1 frame** to follow a movement at 1/30 second intervals.
+
+* **Walking** on Tōzai shows the wrist following the arm swing. The outer fingers release later than the index finger.
+* **Turning** in the Mita doorway shows the free hand open for balance and settle after the turn. **Boarding** follows a step on Marunouchi.
+* **Sitting** on Chiyoda shows one hand opening over the knee before the other. The fingers relax once the rider is seated. In **Standing** the movement runs in reverse.
+
+The [1980 photographs from Ogikubo](https://www.kyokai-dori.com/photoalbum/20051018-107.html) show [short parted hair, wire glasses and the shape of a hand around a pen](https://www.kyokai-dori.com/photograph/02.jpg) and [a relaxed hand against a bag at the counter](https://www.kyokai-dori.com/photograph/04.jpg). I used these details as references for fictional commuters. The prints show another district and give no measurements for motion or colour.
+
+The [hand tests](../Assets/Tests/EditMode/PassengerHandTests.cs) check that the thumb and palm form one closed surface on both hands, including the version holding the guide. The [movement tests](../Assets/Tests/PlayMode/CommuterGaitTests.cs) sample both directions on both sides of the carriage. The [shader tests](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) check the base, middle and end of the thumb in colour and depth normals. The figures still show visible modelling at the hair silhouette and finger joints. The film uses scripted cameras and does not measure live performance.
 
 ## The morning commute
 

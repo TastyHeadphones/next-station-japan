@@ -15,7 +15,9 @@ namespace Shiosai.Tests
         [TestCase(9,-.065f,"_Elbow",0f)]
         [TestCase(9,-.265f,"_Elbow",25.75f)]
         [TestCase(9,-.465f,"_Elbow",200f)]
-        [TestCase(8,-.365f,"_OpenHand",18f)]
+        // A thumb 63 mm from the saddle sweeps through .315 rad.
+        [TestCase(8,-.349f,"_OpenHand",18.54f)]
+        [TestCase(8,-.315f,"_OpenHand",6.81f)]
         [TestCase(8,-.28f,"_OpenHand",0f)]
         [TestCase(40,-.075f,"_Locks",6.74f)]
         [TestCase(47,.25f,"_Hem",7f)]
@@ -38,7 +40,7 @@ namespace Shiosai.Tests
             swatch.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
             swatch.colors32=new[]{colour,colour,colour,colour};
             var root=height>.09f?Vector2.up:Vector2.down*.08f;
-            if(finish==8)root=new Vector2(5,0);
+            if(finish==8)root=new Vector2(5,height<-.33f?1:height<-.30f?.83f:0);
             swatch.uv=new[]{root,root,root,root};
             swatch.triangles=new[]{0,1,2,0,2,3,2,1,0,3,2,0};
             var material=new Material(Resources.Load<Shader>("Showa/Passenger"));

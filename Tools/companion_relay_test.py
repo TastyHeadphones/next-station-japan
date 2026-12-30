@@ -137,6 +137,17 @@ class BenchTests(unittest.TestCase):
                 ("guest", ("approaching", "sit beside", "together 966.838 .988 -4.927 .988 -5.567"))):
             for key, start in (("hello", 5), ("thanks", 8), ("bench-thanks", 103.1)):
                 data[role+".quick.ready."+key] = {"seconds": start, "value": "ready"}
+                # Frame numbers come from the clients, independently of the
+                # directory poller's coarser timestamps.
+                frame = int(start * 30) + (0 if role == "host" else 52)
+                own, peer = (12, 78) if role == "host" else (78, 12)
+                if key == "bench-thanks":
+                    data[role+".quick.reply."+key] = {"seconds": start+.1, "value": f"rest {frame+60}"}
+                motion = {"hello": .28, "thanks": 11.2, "bench-thanks": 4.3}[key]
+                power = 1 if key == "hello" else .89
+                data[role+".quick.echo."+key] = {"seconds": start+own/500, "value": f"{frame+own} {power}"}
+                data[role+".quick.peer."+key] = {"seconds": start+peer/500,
+                    "value": f"{frame+peer} {power} {motion} .061 {frame}"}
                 data[role+".quick."+key] = {"seconds": start+.2, "value": "echo peer local-only"}
             data[role+".quick.goodbye"] = {"seconds": 13 if role=="host" else 11,
                                           "value": "muted" if role=="host" else "echo"}
@@ -169,6 +180,42 @@ class BenchTests(unittest.TestCase):
             journey.verify_bench(data)
         data = self.record()
         data["guest.quick.bench-thanks"]["seconds"] = 100.6
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(data)
+
+    def test_bow_requires_both_actual_movements_and_separate_server_echoes(self):
+        for role in ("host", "guest"):
+            for signal, threshold in (("hello", ".24"), ("thanks", "8"), ("bench-thanks", "3")):
+                for part, field, value in (("echo", 1, ".81"), ("peer", 1, "nan"), ("peer", 2, threshold),
+                                           ("peer", 2, "inf"), ("peer", 3, ".35"), ("peer", 4, "-1")):
+                    data = self.record()
+                    event = data[f"{role}.quick.{part}.{signal}"]
+                    fields = event["value"].split()
+                    fields[field] = value
+                    event["value"] = " ".join(fields)
+                    with self.subTest(role=role, signal=signal, field=field, value=value), self.assertRaises(RuntimeError):
+                        journey.verify_bench(data)
+
+    def test_seated_reply_waits_for_recovery_even_when_one_poll_observes_both_signals(self):
+        for role in ("host", "guest"):
+            for value in ("active 3153", "rest 0", "rest 9999", None):
+                data = self.record()
+                data[role+".quick.reply.bench-thanks"]["value"] = value
+                with self.subTest(role=role, value=value), self.assertRaises(RuntimeError):
+                    journey.verify_bench(data)
+            data = self.record()
+            for step in data.values():
+                step["seconds"] = 102.24
+            journey.verify_bench(data)
+            peer = data[role+".quick.peer.bench-thanks"]
+            own = data[role+".quick.echo.bench-thanks"]
+            peer["value"] = own["value"].split()[0] + " " + peer["value"].split(" ", 1)[1]
+            with self.assertRaises(RuntimeError):
+                journey.verify_bench(data)
+        data = self.record()
+        # Both local timelines are valid, but the host isn't ready for the reply yet.
+        data["guest.quick.echo.bench-thanks"]["seconds"] = 103.21
+        data["host.quick.reply.bench-thanks"]["seconds"] = 103.22
         with self.assertRaises(RuntimeError):
             journey.verify_bench(data)
 
