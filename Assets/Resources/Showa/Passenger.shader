@@ -291,6 +291,15 @@ Shader "Showa/Passenger"
             {
                 return sin(phase)*(1-smoothstep(.8,3.05,fwidth(phase)));
             }
+            // The motif is woven into both the blade and the crosswise wrap.
+            // Integrate a stripe across the pixel, fading to its coverage
+            // when a whole repeat no longer fits on screen. Units are mm.
+            float Stripe(float position,float width,float pixel)
+            {
+                float d=abs(frac(position/47+.5)-.5)*47;
+                float coverage=clamp(.5*(width+pixel)-d,0,min(width,pixel))/pixel;
+                return lerp(coverage,width/47,smoothstep(9,24,pixel));
+            }
             // A pressed cloth ridge casts a narrow return shadow beside a
             // broader highlight. The derivative keeps it stable at oblique
             // angles, including the reflection and a moving shoulder camera.
@@ -385,6 +394,21 @@ Shader "Showa/Passenger"
                 float dist=distance(i.world,_WorldSpaceCameraPos);
                 bool close=(_ShowaDetail>0||_Studio>0)&&dist<6;
                 float textureFade=1-smoothstep(2.5,6,dist);
+                if(silk && _Pattern!=1 && _Pattern!=4 && _Pattern!=5)
+                {
+                    float3 mm=i.local*1000;
+                    float slope=_Pattern==3?-.46:.46;
+                    float repeatPos=mm.y-430-slope*mm.x;
+                    if(mm.y>=480)
+                        repeatPos=mm.x+slope*(mm.y-495)+.13*(mm.z-120)-5;
+                    float pixel=max(fwidth(repeatPos),.55);
+                    float3 yarn=_Pattern==0?float3(.52,.34,.20):
+                                _Pattern==2?float3(.59,.44,.29):float3(.71,.52,.30);
+                    float stripe=Stripe(repeatPos,_Pattern==2?2:3.8,pixel);
+                    c=lerp(c,yarn*(.72+.28*saturate(n.y+.5)),stripe);
+                    if(_Pattern==0)
+                        c=lerp(c,float3(.32,.073,.051),Stripe(repeatPos+8,3.2,pixel));
+                }
                 // Shirt cotton has a fine plain weave. A broad wool or denim
                 // pattern here looks like fur under the chin at talking range.
                 if((shirt||silk) && close)
@@ -397,7 +421,12 @@ Shader "Showa/Passenger"
                     {
                         // A Windsor dimple sits just below the knot.
                         float2 d=(i.local.xy-float2(.001,.467))*float2(284,61);
-                        if(_Pattern!=1 && _Pattern!=4)c*=1-.27*exp2(-dot(d,d));
+                        if(_Pattern!=1 && _Pattern!=4)
+                        {
+                            float under=abs(i.local.x)-.012-.104*max(0,.466-i.local.y);
+                            float gutter=exp2(-abs(under)*271)*smoothstep(.420,.479,i.local.y);
+                            c*=1-.31*exp2(-dot(d,d))-.23*gutter;
+                        }
                         // Small repeating woven motifs on the wrap and blade.
                         // Fade the whole repeat before individual dots alias.
                         float2 weavePos=float2(i.local.x+i.local.y*.42,
@@ -427,7 +456,26 @@ Shader "Showa/Passenger"
                         float underKnot=exp2(-abs(u-tieWidth)*129)*(1-scarf);
                         float chest=smoothstep(.17,.28,y)*(1-smoothstep(.42,.50,y));
                         float placket=FoldLight(u-.018,.004);
-                        c*=1+textureFade*(.071*pull-.22*throat*roll+chest*(placket-.43*underKnot));
+                        if(i.comb.y< -2.5)
+                        {
+                            // The pressed seam follows the actual leading edge
+                            // through the turn, even on the shorter collar.
+                            float edge=i.comb.x*.001;
+                            float seam=FoldLight(edge-.003,.00115);
+                            float thread=Thread(1950*y-860*u);
+                            float stitch=exp2(-pow(abs(edge-.0035)*1170,2));
+                            c*=1+textureFade*(seam+.11*stitch*thread-.23*exp2(-edge*540));
+                        }
+                        else
+                        {
+                            // The projecting point casts a diagonal shadow on
+                            // the shirt beneath it, separate from the tie.
+                            float creaseOffset=u-(.017+.54*(.492-y));
+                            float tip=_Pattern==2?.419:_Pattern==5?.447:_Pattern==3?.425:.432;
+                            float shadow=exp2(-abs(creaseOffset+.003)*97)*smoothstep(tip-.019,tip+.004,y)*
+                                         (1-smoothstep(.481,.513,y))*(1-scarf);
+                            c*=1+textureFade*(.071*pull-.22*throat*roll+chest*(placket-.43*underKnot)-.45*shadow);
+                        }
                     }
                 }
                 if(fabric && close)

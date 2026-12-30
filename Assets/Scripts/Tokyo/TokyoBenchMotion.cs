@@ -179,10 +179,22 @@ namespace Shiosai
                 var b=motion.Landing(to,side,rest,scale,out float end);
                 float f=u*u*u*(10+u*(6*u-15));
                 float lift=Mathf.Sin(Mathf.PI*u);
+                lift*=lift;
                 var local=Vector3.Lerp(a,b,f);
                 toe=Mathf.Lerp(start,end,f)+side*8;
-                shift=side*.09f-local.x-side*.021f*lift*lift;
-                return new(local.z,Floor+Sole+.049f*lift*lift);
+                shift=side*.09f-local.x-side*.021f*lift;
+                if(u<=0 || u>=1)return new(local.z,Floor+Sole);
+                // Back towards the bench toes up, then lower the forefoot
+                // before the heel. The same path runs in reverse on rising.
+                // Pivot about the sole midpoint so the ankle follows the
+                // roll without adding travel or lift to the whole shoe.
+                float reach=Mathf.Clamp01((b-a).sqrMagnitude*7);
+                float pitch=-(.104f+.056f*reach)*lift*Mathf.Sin(Tau*u);
+                float c=Mathf.Cos(pitch),s=Mathf.Sin(pitch);
+                float roll=.069f*(1-c)+Sole*s;
+                float heading=toe*Mathf.Deg2Rad;
+                shift-=roll*Mathf.Sin(heading);
+                return new(local.z+roll*Mathf.Cos(heading),Floor+Sole*c+.069f*s+.049f*lift,pitch);
             }
             var l=Target(-1,out var lx,out var ly);
             var r=Target(1,out var rx,out var ry);

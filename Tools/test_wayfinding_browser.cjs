@@ -28,7 +28,7 @@ async function exercise(){
   click('walkPause');ok(!by('deadline0').value&&!by('hud0').value,'Pause leaves both unknown');
   set('deadline0','limit');set('deadline0','');
   const v1=JSON.parse(await save());
-  v1.version='nsj-wayfinding/1';delete v1.rows[0].deadline;delete v1.rows[0].hud;
+  v1.version='nsj-wayfinding/1';delete v1.rows[0].deadline;delete v1.rows[0].hud;delete v1.rows[0].secondHud;
   click('clear');await load(JSON.stringify(v1));
   ok(by('walkPause').getAttribute('aria-pressed')==='true'&&!by('deadline0').value&&!by('hud0').value,
     'Legacy mark retained with unknown walk observations');
@@ -36,17 +36,24 @@ async function exercise(){
   ok(by('save').disabled&&by('restore').disabled,'Live clock blocks stale exports');
   click('board0');ok(by('time0').value!=='','Timer retained');
   set('time0',1201);ok(by('save').disabled,'No late boards');set('time0',44);
-  click('wrong');finish();
+  click('wrong');set('out','finish');set('again','same');
+  ok(!by('secondLayout').hidden&&!by('secondHud').value,'Start with unknown second display');
+  set('secondHud','compact');set('again','prompt');
+  ok(by('secondLayout').hidden&&!by('secondHud').value,'Changing the observation clears the display');
+  set('again','other');set('secondHud','hidden');fit();click('verified');click('lock');
+  ok(metric('New ticket with HUD hidden')==='1 / 1','Observed a new boarding with display hidden');
   ok(by('stats').innerText.includes('44 s'),'Observed wait');
   ok(metric('Walk observations')==='0 / 1'&&metric('Raised a walking deadline')==='—'&&
     metric('Unknown or unobserved')==='1','Missing observations cannot imply zero concerns');
   for(let j=1;j<5;j++){assign();finish();}
+  ok(metric('Second HUD unknown')==='4'&&metric('New ticket with HUD hidden')==='1 / 5','Unknown is separate');
   ok(by('enroll').hidden&&by('stats').innerText.includes('4 / 5'),'Five solo assignments');
   const solo=await save();fit();
   click('clear');window.confirm=()=>false;await load(solo);ok(by('study').hidden,'Declined import');
   window.confirm=()=>true;await load(solo);ok(await save()===solo,'Round-trip');
   click('clear');set('mode','pair');click('ready');click('plan');
   assign();click('start0');click('start1');click('cancel0');click('board1');
+  ok(!by('secondLayout'),'No second display question for pairs');
   ok(!by('time0').value&&by('time1').value!==''&&!by('save').disabled,'Independent platform timers');
   set('time0',35);set('time1',51);click('early');click('help');fit();
   ok(!by('deadline0').value&&!by('deadline1').value,'Help and elapsed time do not imply a deadline');

@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.16, look for the full and demo kits under `Builds/PassageTest/WindowsQA/` and `Builds/PassageDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.17, look for the full and demo kits under `Builds/LapelTest/WindowsQA/` and `Builds/LapelDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ For 0.10.16, look for the full and demo kits under `Builds/PassageTest/WindowsQA
 | Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
-Check `passed: true` and `stage: complete` for each file. Both 0.10.16 kits passed local checks in isolation after export from `Builds/PassageTest` and `Builds/PassageDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
+Check `passed: true` and `stage: complete` for each file. Both 0.10.17 kits passed local checks in isolation after export from `Builds/LapelTest` and `Builds/LapelDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -19,11 +19,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/PassageTest/Packages --kit Builds/WindowsQA-01016 --report Builds/WindowsPackage-01016.json
-python3 -B Tools/check_windows.py --packages Builds/PassageDemo/Packages --kit Builds/WindowsDemoQA-01016 --report Builds/WindowsDemoPackage-01016.json
+python3 -B Tools/check_windows.py --packages Builds/LapelTest/Packages --kit Builds/WindowsQA-01017 --report Builds/WindowsPackage-01017.json
+python3 -B Tools/check_windows.py --packages Builds/LapelDemo/Packages --kit Builds/WindowsDemoQA-01017 --report Builds/WindowsDemoPackage-01017.json
 ```
 
-The first command prepares the 0.10.16 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.17 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -66,6 +66,8 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 5. With the mouse, point at the stamp and then the ticket number in the same row. The highlight should follow the entire row. Click to enlarge it. Test both edges of the first and last rows near the header and flip controls. **Esc** should return to the same side.
 6. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes those eight plus eight more, with 12 subway and 17 other rail services. The local stops at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid serves only the two endpoints on that stretch. Check that both editions include Shiosai. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 7. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
+
+For 0.10.17 check the [two guide views](Lapel/index.html) in **Demo guide**. Compare against the Mac captures in `Builds/LapelDemo/Cards` and `Builds/LapelDemo/Onward`. On both screens check the four walks, station names, diagrams and line endings. Open the ticket 11 example from the stamp screen and confirm it leads to Kanda. The separate rapid and local example in Details goes toward Yotsuya. Check that the original ticket and stamps are unchanged when returning.
 
 ### Repeat with a physical controller
 
@@ -116,8 +118,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/PassageTest/Packages --review Builds/PassageTest/Verification/WindowsQA.json --report Builds/PassageTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/PassageDemo/Packages --review Builds/PassageDemo/Verification/WindowsQA.json --report Builds/PassageDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/LapelTest/Packages --review Builds/LapelTest/Verification/WindowsQA.json --report Builds/LapelTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/LapelDemo/Packages --review Builds/LapelDemo/Verification/WindowsQA.json --report Builds/LapelDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

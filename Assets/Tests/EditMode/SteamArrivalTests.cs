@@ -58,6 +58,85 @@ namespace Shiosai.Tests
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
 
+        [TestCase("re-elected",true)]
+        [TestCase("owner changed",false)]
+        [TestCase("guest",false)]
+        [TestCase("listener lost",false)]
+        [TestCase("removed",false)]
+        [TestCase("membership lost",false)]
+        [TestCase("account changed",false)]
+        [TestCase("recovering",false)]
+        public void OnlyAStillListeningHostCanRestoreReadinessAfterAFastHandoff(string scenario,bool restore)
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Steam host re-election");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string key)=>typeof(Journey).GetField(key,flags);
+            void Set(string key,object value)=>Field(key).SetValue(game,value);
+            void PollHost()=>typeof(Journey).GetMethod("RestoreListener",flags)
+                .Invoke(game,new object[]{scenario!="listener lost"});
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                room.Members.UnionWith(new ulong[]{11,12});
+                room.Listening.Add(10);
+                var flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                flow.Enter(Stage.Online,0);
+                Set("directory",room);
+                Set("roomOwner",room.Owner);
+                Set("lobby",new Steamworks.CSteamID(500));
+                Set("steam",true);
+                Set("online",true);
+                Set("joinedOnce",true);
+                // The outgoing host withdrew its listener in GiveHost. The
+                // successor leaves before the original server sees a new owner.
+                room.Owner=11;
+                room.SetReady(false);
+                if(scenario!="owner changed")
+                {
+                    room.Members.Remove(11);
+                    room.Owner=10;
+                }
+                if(scenario=="guest")room.Self=12;
+                ulong profile=room.Self;
+                Set("steamAccount",new SteamAccountGate(profile,1,()=>(scenario=="account changed"?13UL:profile,1U)));
+                if(scenario=="removed")game.RemovedByHost();
+                if(scenario=="membership lost")room.Members.Remove(10);
+                if(scenario=="recovering")flow.Recover(1);
+
+                var arrival=new SteamLobbyFlow();
+                if(restore)
+                {
+                    Assert.AreEqual(SteamLobbyFlow.Membership.Current,
+                        flow.AssessMembership(room,10,true,blocked.Contains),"No host restart is scheduled.");
+                    room.Self=12; // Guest's view of the same Steam lobby.
+                    arrival.Enter(Stage.Joining,0);
+                    Assert.IsTrue(arrival.AwaitFirstOwner(room,1));
+                    Assert.AreEqual(SteamLobbyFlow.Readiness.Waiting,
+                        arrival.FirstOwner(room,1,true,blocked.Contains,out _));
+                    room.Self=10;
+                }
+                PollHost();
+                PollHost();
+                CollectionAssert.AreEqual(restore?new[]{false,true}:new[]{false},room.Readiness);
+                if(!restore)return;
+                Assert.AreEqual(Stage.Online,flow.State);
+                room.Self=12;
+                Assert.AreEqual(SteamLobbyFlow.Readiness.Ready,
+                    arrival.FirstOwner(room,2,true,blocked.Contains,out var owner));
+                Assert.AreEqual(10UL,owner);
+                Assert.Zero(arrival.Retries);
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("owner changed",true)]
         [TestCase("transport lost",true)]
         [TestCase("ordinary guest",false)]

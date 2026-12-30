@@ -696,24 +696,57 @@ namespace Shiosai
         void Journey11Guide(float x,float y)
         {
             const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
-            void Section(float top,string heading,string first,string second,string third=null,string fourth=null)
+            // The platform leaflet has a stamp stub. The album uses that
+            // space for the line diagram, so its copy notes sit below the walks.
+            bool leaflet=ArrivalPreview;
+            int language=Text.Current is 1 or 7?0:1;
+            string Name(string name)=>name.Split('|')[language];
+            void Heading(float top,string key)
             {
                 Box(x+24,y+top,928,2,rule);
-                Box(x+24,y+top+15,7,25,Rust);
-                Write(L(heading),x+47,y+top+6,894,40,25,ink,true);
-                Write(L(first),x+47,y+top+48,894,32,21,ink);
-                Write(L(second),x+47,y+top+81,894,32,21,ink);
-                if(third!=null)Write(L(third),x+47,y+top+114,894,32,21,ink);
-                if(fourth!=null)Write(L(fourth),x+47,y+top+147,894,32,21,ink);
+                Box(x+24,y+top+10,7,22,Rust);
+                Write(L(key),x+47,y+top+3,894,36,24,ink,true);
+            }
+            void Section(float top,string heading,string first,string second,string third=null,string fourth=null)
+            {
+                Heading(top,heading);
+                float line=leaflet?34:29, start=y+top+(leaflet?43:39);
+                void Note(string key,int index)=>Write(L(key),x+47,start+index*line,894,line,leaflet?21:20,ink);
+                Note(first,0);
+                Note(second,1);
+                if(third!=null)Note(third,2);
+                if(fourth!=null)Note(fourth,3);
             }
             Section(72,"journeyDemo","journeySample","journeyCoast");
-            Section(197,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
-            Section(355,"journeyTransfers","journeyWalk","journeyThrough");
-            if(ArrivalPreview)Section(480,"journeyFriends","journeyMeet","journeyOwn","journeyAccess");
-            else Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
+            Section(leaflet?197:175,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
 
-            if(ArrivalPreview)ArrivalStampGuide(x,y);
-            else Journey11Stops(x,y);
+            // Side A, omitting the demo's Ōtemachi. The diagrams and walking
+            // cues describe a specific change, not every route through a hub.
+            if(leaflet)
+            {
+                Heading(355,"journeyTransfers");
+                Write(L("journeyWalk"),x+47,y+395,894,34,20,ink);
+            }
+            else Heading(306,"journeyWalk");
+            float rowHeight=leaflet?47:34;
+            for(int i=1;i<=4;i++)
+            {
+                var t=TransferExample(i);
+                float top=y+(leaflet?436:346)+(i-1)*rowHeight;
+                float h=rowHeight-3;
+                Box(x+24,top,928,h,0xebe2cb,1,3);
+                Write(Name(t.hub),x+37,top,181,h,20,ink,true);
+                WalkDiagram(x+218,top+h*.5f,t.number,t.firstInk,t.secondInk,.95f);
+                Write(L(t.tip+"Walk"),x+360,top,582,h,19,ink);
+            }
+            Write(L("journeyThrough"),x+37,y+(leaflet?626:482),905,30,19,muted);
+
+            if(leaflet)ArrivalStampGuide(x,y);
+            else
+            {
+                Section(514,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
+                Journey11Stops(x,y);
+            }
 
             if(PreviewBack(x,y+696,!ArrivalPreview) || !ArrivalPreview)return;
             Rect example=R(x+246,y+696,1014,56);
@@ -726,8 +759,6 @@ namespace Shiosai
             }
             Write(L("journeyExample"),x+311,y+696,422,56,20,Charcoal,true);
             var route=TransferExample(2);
-            int language=Text.Current is 1 or 7?0:1;
-            string Name(string name)=>name.Split('|')[language];
             Box(x+753,y+706,3,36,rule);
             Center(Name(route.origin)+"   →   "+Name(route.hub)+"   →   "+Name(route.destination),
                 x+770,y+696,474,56,19,muted);

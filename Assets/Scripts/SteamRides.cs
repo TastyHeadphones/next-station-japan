@@ -812,6 +812,17 @@ namespace Shiosai
 
         public void RemovedByHost()=>pendingRemoval=true;
 
+        void RestoreListener(bool listening)
+        {
+            // GiveHost withdraws our advertisement. If the successor leaves
+            // and Steam re-elects us before the next poll, the original host
+            // socket never restarts, so no new Welcome will publish it.
+            if(!listening || !steam || !InLobby || steamAccount?.Check()!=true ||
+                !CanAdmitToDirectory(false) || directory.Owner!=roomOwner ||
+                !directory.Contains(roomOwner) || directory.Ready(roomOwner))return;
+            directory.SetReady(true);
+        }
+
         void WithdrawListener()
         {
             // Readiness belongs to the Steam member, not to the election.
@@ -864,6 +875,7 @@ namespace Shiosai
             foreach(var peer in peers.Values)
                 if(!peer.Blocked && SteamIgnored(peer.Info.user))ApplyFilter(peer,peer.Muted,true);
             if(!NetworkServer.active)return;
+            if(steam)RestoreListener(net.transport.ServerActive());
             revoked.Clear();
             arrivals.Clear();
             foreach(var client in NetworkServer.connections.Values)

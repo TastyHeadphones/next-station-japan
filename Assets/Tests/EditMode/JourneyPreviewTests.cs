@@ -560,15 +560,33 @@ namespace Shiosai.Tests
             }
             Fits("journeyPreview",bold,16,316);
             Fits("journeyArrival",regular,15,316);
-            Fits("journeyFriends",bold,23,894);
-            foreach(var key in new[]{"journeyMeet","journeyOwn","journeyAccess"})Fits(key,regular,20,894);
+            Fits("journeyTransfers",bold,22,894);
+            Fits("journeyWalk",bold,17,894);
+            Fits("journeyWalk",regular,18,894);
+            Fits("journeyThrough",regular,17,905);
+            var station=new GUIStyle{font=bold,fontSize=18,wordWrap=false};
+            for(int i=1;i<=4;i++)
+            {
+                var t=Journey.TransferExample(i);
+                Fits(t.tip+"Walk",regular,17,582);
+                foreach(string name in t.hub.Split('|'))
+                    Assert.That(station.CalcSize(new GUIContent(name)).x,Is.LessThanOrEqualTo(181),name);
+            }
             Fits("journeyExample",bold,19,422);
             var example=Journey.TransferExample(2);
             Assert.That(example.number,Is.GreaterThan(TransferTickets.DemoTotal));
             Claims("journeyExample",example.number);
-            string[] planned={"Planned","设计中","В планах","En proyecto","Nos planos","Geplant","En projet","計画中","W planach","계획 중"};
-            var titles=Translations("journeyFriends");
-            for(int i=0;i<titles.Length;i++)StringAssert.Contains(planned[i],titles[i],Words.Codes[i]);
+        }
+
+        [Test]
+        public void LeafletIllustratesOneWalkPerAdditionalInterchangeOnly()
+        {
+            string Hub(TransferTicket t)=>t.First.Stops[t.FirstHub].Name;
+            var demo=TransferTickets.All(new TokyoNetwork(true)).Select(Hub);
+            var extra=TransferTickets.All(new TokyoNetwork(false)).Select(Hub).Except(demo).ToArray();
+            Claims("journeyArrival",extra.Length);
+            var illustrated=Enumerable.Range(1,4).Select(i=>Journey.TransferExample(i).hub.Split('|')[0]);
+            Assert.That(illustrated,Is.EquivalentTo(extra));
         }
 
         [Test]

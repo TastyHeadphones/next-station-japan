@@ -264,7 +264,7 @@ namespace Shiosai
                             // Flatten the face of the knot between the two
                             // rolled edges. Taper towards the tie blade.
                             z+=z*x*x*.33f;
-                            dye*=i==1?1.12f:i==3?.91f:i==4?.63f:1;
+                            dye*=i==1?1.12f:i==4?.91f:i==5?.63f:1;
                         }
                         else dye*=.96f+.13f*Mathf.Cos(a*4+i*1.04f);
                     }
@@ -534,10 +534,7 @@ namespace Shiosai
             {
                 0=>0x263b58,1=>0x9c452c,2=>0x7b5c33,3=>0x652836,4=>0x19545b,_=>0x334566
             };
-            int trim=style switch
-            {
-                0=>0xc7a880,1=>0xf0b975,2=>0xd0be97,3=>0xe3bc96,4=>0xc8d7b4,_=>0x8794ad
-            };
+            int trim=style==1?0xf0b975:0xc8d7b4;
             if(!scarf)
                 Cut(g,shirt,Poplin,24,Form.Collar,new(545,55,59,4),new(543,58,64,4),
                     new(535,62,68,6),new(526,65,82,7),new(515,73,91,7));
@@ -606,6 +603,13 @@ namespace Shiosai
                         // especially along the sides of the knot.
                         float fall=Mathf.SmoothStep(0,1,(y-408)/64);
                         shade-=fall*(scarf?.12f:.19f);
+                        if(!scarf)
+                        {
+                            // Curve the shirt edge behind the facing. Keep
+                            // the upper corners out of the seam on a side view.
+                            float inset=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-39)/17);
+                            z-=inset*Mathf.SmoothStep(0,1,(y-375)/90)*11;
+                        }
                     }
                     else if(finish==Poplin)
                     {
@@ -613,8 +617,10 @@ namespace Shiosai
                         // and a slightly raised stitched edge near the tip.
                         float bend=Mathf.SmoothStep(0,1,(y-430)/74);
                         float curl=Pucker(u-.21f+.09f*bend,.21f)*fullness;
-                        z+=bend*curl*2.7f+(1-bend)*(1.4f-3.6f*fullness);
-                        shade+=bend*curl*.12f-.14f*u*u;
+                        // The long outside edge slips under the lapel.
+                        float tuck=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-40)/19);
+                        z+=bend*curl*3.7f+(1-bend)*(1.4f-3.6f*fullness)-(6+7*bend)*tuck;
+                        shade+=bend*curl*.12f-.11f*u*u-.13f*tuck;
                     }
                     if(k==0 || k==across)shade*=finish==Poplin?.94f:.83f;
                     else if(k==(side<0?1:across-1))shade*=1.04f;
@@ -632,6 +638,8 @@ namespace Shiosai
                     // the sloped corners and the longer double-breasted cut.
                     if(finish==Wool && roll>=5)
                         g.PassengerUV(p,new((1-u)*(row.r-row.l),-2));
+                    if(finish==Poplin && roll>=5)
+                        g.PassengerUV(p,new(u*(row.r-row.l),-3));
                     if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
                 // Turn the long edges back under the raised cloth. Use a
@@ -676,11 +684,14 @@ namespace Shiosai
                 // Separate top collar and notched revers.
                 int peak=style==3?18:0;
                 int spread=style is 2 or 4?5:style==5?-3:0;
+                // The jacket closes over the ends of the shirt collar but
+                // leaves more room for a scarf gathered over the blouse.
+                if(!scarf)spread-=10;
                 Panel(s,0xe9e6e1,Wool,10,7,new(439,68+spread,111,10,1),new(428+peak*.25f,66+spread,point,10,6+peak),
                     new(409,63+spread,point-6,11),new(388,60+spread,point-12,11),new(373,58+spread,point-18,11),new(349,54+spread,point-27,11),
-                    new(315,46,point-39,10),new(269,31,79,9),new(216,11,47,8),
+                    new(315,scarf?46:40,point-39,10),new(269,scarf?31:28,79,9),new(216,11,47,8),
                     new(174,0,19,7),new(157,0,6,6));
-                Panel(s,White,Wool,8,6,new(512,57,78,2),new(494,61,101,6),
+                Panel(s,White,Wool,8,6,new(512,scarf?57:50,78,2),new(494,scarf?61:52,101,6),
                     new(461,64+spread,129,10),new(445,65+spread,134,12,-7),new(434,66+spread,108,12,9),new(415,66+spread,70+spread,12));
                 if(!scarf && s==-1)
                 {
@@ -696,10 +707,12 @@ namespace Shiosai
                 {
                     int tip=style switch {0=>432,2=>419,3=>425,_=>447};
                     int edge=style==3?1:-1;
-                    int pointX=49+spread+edge*s;
+                    int pointX=73+spread+edge*s;
                     Panel(s,Shade(shirt,1.045f),Poplin,8,5,
-                        new(524,31,53,-12,10),new(517,16,55,-2,9),new(509,12,56,6,8),new(497,16,58,11,7),
-                        new(481,23,60+spread,13),new(tip+20,pointX-10,pointX+10,12,-6),new(tip+s*edge*2,pointX-1,pointX+2,10,-2));
+                        new(544,46,50,-12,4),new(535,28,51,-5,8),new(524,16,51,2,10),
+                        new(514,13,52,9,8),new(503,15,54,12,7),new(490,19,58,14,5),
+                        new(476,26,61,14),new(tip+19,pointX-14,pointX+4,13,-6),
+                        new(tip+s*edge*2,pointX-1,pointX+2,11,-2));
                 }
                 // Angled lower flaps and welt. The underside is darkened.
                 Panel(s,0xbab8b6,Wool,10,1,new(89,57,156,4,12),new(50,58,155,4,12));
@@ -735,32 +748,20 @@ namespace Shiosai
             }
             else
             {
-                int w=style==5?21:style==2?32:27;
+                int w=style==5?23:style==2?33:29;
                 Panel(1,accent,Silk,10,5,new(488,-14,15,14),new(464,-14,14,10),
                     new(447,-16,16,9),new(425,-18,18,9),new(375,-22,22,9),new(343,-w+2,w-2,9),
                     new(315,-w,w,9),new(269,-w,w,9),new(216,-13,14,9),new(179,-4,5,8));
-                // The diagonal stripe, narrow double stripe and tie bar vary
-                // among the four shirt-and-tie profiles.
-                if(style!=5)
-                {
-                    for(int i=0;i<4;i++)
-                    {
-                        float y=431-i*47;
-                        float a=y>410?17:y>350?21:w-2;
-                        float slope=style==3?-17:17;
-                        Panel(1,trim,Silk,10,5,new(y,-a,a,10.6f,slope),
-                            new(y-(style==2?2:4),-a,a,10.6f,slope));
-                        if(style==0)Panel(1,0x9d4f40,Silk,10,5,new(y-8,-a,a,10.6f,slope),new(y-12,-a,a,10.6f,slope));
-                    }
-                }
+                // The woven stripes now share the blade's surface. Separate
+                // strips bridged the dimple and floated off the folded silk.
                 // Tuck the wide edge into the collar stand. Vary the width
                 // and tilt of the wrap while keeping the blade centred.
-                int width=style==2?25:style==5?18:22;
+                int width=style==2?22:style==5?17:20;
                 int bias=style==3?-2:style==5?3:1;
                 Cut(g,Shade(accent,1.06f),Silk,16,Form.TieKnot,
-                    new(517,width-5,14,70,bias,bias),new(511,width,17,90,bias,bias),
-                    new(499,width-2,14,111,bias,bias),new(483,15,12,124,0,bias),
-                    new(476,11,8,127));
+                    new(518,width-5,14,70,bias,bias),new(511,width,17,90,bias,bias),
+                    new(503,width-1,15,108,bias,bias),new(496,width-3,14,115,0,bias*2),
+                    new(485,13,11,124),new(480,11,8,127));
                 if(style is 2 or 5)g.Box(.004f,.324f,.164f,.056f,.005f,.004f,0xbca078,Metal,roll:2);
                 // Folded handkerchief behind a slanted breast welt.
                 Panel(-1,shirt,Fabric,7,3,new(361,105,131,9,5),new(333,101,139,7));

@@ -6,6 +6,16 @@ The [0.6.5 screenshot reviews](Commercial.md#the-transfer-at-track-5-in-065) rai
 
 The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a countdown as the pair stepped off the first train. Watch for a spontaneous reaction before the B1 stairs. If the passenger asks for directions or backtracks, record the event under its existing category. Do not suggest that there is a deadline. In 0.6.8 both layouts hide the first train’s countdown on the walk, including on the opposite edge at Chiyoda. The later wait on track 5 is part of the trip. Keep the build with the study plan and mark the HUD separately for each rider. Keep earlier results separate. Check whether riders understand the difference between the gold route distance and the green distance to their companion without being told.
 
+## Second boarding in the solo pilot
+
+Use [Finding Hibiya](../Tools/Wayfinding.html) with the five-rider solo pilot. After a finish, allow five minutes of optional play. Keep the controls, journal and guide out of the conversation. Count a repeat only when the rider voluntarily boards. Record a new ticket separately from another attempt on the same one.
+
+When the observer selects an unprompted ride, **HUD just after boarding again** appears. Record Compact, Full or Hidden after the transition settles. Use Unknown if the display was obscured, the rider opened another panel or you missed the instant. Do not infer this from the HUD on leaving Marunouchi or from the absence of a countdown. Switching the ticket choice clears this second observation.
+
+Report new tickets boarded with the HUD hidden over all assignments. Count same-ticket, visible and unknown displays separately among the voluntary second boardings. The display could have been hidden for a photograph or left off from an earlier ride. This measure cannot establish route recall, paid demand or an intention to return another day. The [reviewers](Commercial.md#independent-reviews-for-01017) suggested testing that motivation. The pilot has no automatic tracking or existing participant results.
+
+For a separate [demo guide check](Lapel/index.html), show the example only after recording spontaneous use. Ask what changes at Ochanomizu, where ticket 11 ends and whether Tokyo is walkable in the demo. Distinguish the ticket to Kanda from the separate local-versus-rapid stop comparison toward Yotsuya. Keep the old private-ride prompts below for the earlier versions only.
+
 ## The title invitation
 
 Treat this as a separate usability exercise. Ticket **01** runs from Nihombashi to Tokyo via Ōtemachi. The assigned Hibiya study below uses ticket **02**. Keep different participants and records. Neither exercise measures purchases.
@@ -267,7 +277,7 @@ Export after every session. **Export JSON** saves marked events, selections abou
 
 If **PlaytestModel.js** is missing, the worksheet blocks new solo price assignments. Export and withdrawal still work if scoring fails. Keep the latest JSON, replace the missing script with the matching copy and reopen the file in an empty tab.
 
-The pilot and original pair worksheet reads versions 1 and 2 and saves version 3. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The solo offer study uses `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Seven-day returns use `nsj-pair-week/1`. Keep studies separate.
+The solo pilot saves version 4 and reads versions 1–3 with an unknown second display. The original pair worksheet saves version 3 and reads versions 1 and 2. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The solo offer study uses `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Seven-day returns use `nsj-pair-week/1`. Keep studies separate.
 
 If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
 

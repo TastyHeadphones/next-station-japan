@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.16 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.17 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.16 packages in `Builds/PassageDemo/Packages/` and `Builds/PassageTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.17 packages in `Builds/LapelDemo/Packages/` and `Builds/LapelTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,14 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.17
+
+agy and Claude separately opened the same three English screenshots from the local Mac demo, the offer summary and the revised store opening. See `Builds/LapelTest/Reviews/` for the brief, inputs and their replies. The [new guide](Lapel/index.html) shows each extra interchange, a diagram of the walk and a short direction. Both reviewers identified the four additional walks and the change from four to 29 Tokyo services and eight to sixteen tickets. Neither established that players will return after a first stamp.
+
+* agy found the save instructions prominent and the separate stop diagram easy to confuse with ticket 11. The example opened from the stamp screen actually leads to Kanda. The details panel shows a separate comparison toward Yotsuya. Watch which panel riders open before interpreting an answer. Check whether they can distinguish a train stop from a walking transfer.
+* Claude suggested inviting another trip with the guide hidden. First observe [unprompted second boardings](Wayfinding.md#second-boarding-in-the-solo-pilot) without adding a hint. The worksheet now records the second display separately in that pilot. Keep the price and paired studies unchanged.
+* Keep the $9.99 and $12.99 one-time tests, no subscription and no launch extras. Hold claims about Steam groups until live checks. Both reviewers suggested studying repeat sessions and wishlist behaviour when a demo is available. Measure those independently from purchases, refunds and support costs. No customers have participated in this review.
 
 ### Independent reviews for 0.10.16
 

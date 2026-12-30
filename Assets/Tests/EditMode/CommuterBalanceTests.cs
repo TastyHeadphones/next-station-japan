@@ -79,7 +79,8 @@ namespace Shiosai.Tests
                     Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
                     var move=new TokyoBenchMotion();
                     move.Begin(trip,origin,facing,true,default,Quaternion.identity);
-                    int lifted=0,changes=0;
+                    int lifted=0,changes=0,toeHigh=0,heelHigh=0;
+                    int steps=!sit || heading==90?4:2;
                     var planted=new bool[2];
                     var last=new Vector3[2];
                     var fixedAt=new Vector3[2];
@@ -88,11 +89,30 @@ namespace Shiosai.Tests
                         if(move.Fold==0)
                         {
                             pose.Invoke(person,new object[]{car*move.Position,move.Facing+36,move,false});
+                            // Check both ends of the actual shoe after the
+                            // ankle shader transform. Keep its centre on the
+                            // original 49 mm arc in both directions.
+                            float beat=Mathf.Repeat(move.Step*steps,1);
+                            float arc=Mathf.Sin(Mathf.PI*Mathf.Clamp01((beat-.025f)/.95f));
+                            float highest=0;
                             int support=0;
                             for(int leg=0;leg<2;leg++)
                             {
                                 var heel=Sole(leg,-.077f);
                                 var toe=Sole(leg,.215f);
+                                highest=Mathf.Max(highest,(toe.y+heel.y)*.5f);
+                                float difference=toe.y-heel.y;
+                                if(Mathf.Abs(difference)>.032f)Assert.Fail("Excessive ankle roll during the turn");
+                                if(difference>.015f)
+                                {
+                                    if(beat>=.5f)Assert.Fail("Toe raised too late on the backward step");
+                                    toeHigh|=1<<leg;
+                                }
+                                if(difference<-.015f)
+                                {
+                                    if(beat<=.5f)Assert.Fail("Heel raised too early on the backward step");
+                                    heelHigh|=1<<leg;
+                                }
                                 if(last[leg]!=default && Vector3.Distance(last[leg],toe)>.047f)
                                     Assert.Fail($"Jump in approach at {heading}, {j}, {leg}");
                                 last[leg]=toe;
@@ -110,12 +130,16 @@ namespace Shiosai.Tests
                                 if(Vector3.Distance(fixedAt[leg],toe)>.0007f)
                                     Assert.Fail($"Slide at {heading}, {j}, {leg}, {sit}, {Vector3.Distance(fixedAt[leg],toe)}");
                             }
+                            if(Mathf.Abs(highest-(.0135f+.049f*arc*arc*person.Body.localScale.x))>.00025f)
+                                Assert.Fail($"Sole centre left the swing arc at {heading}, {j}, {sit}");
                             Assert.GreaterOrEqual(support,1);
                         }
                         move.Advance(move.Duration/240);
                     }
                     Assert.AreEqual(3,lifted);
-                    Assert.AreEqual(!sit || heading==90?4:2,changes);
+                    Assert.AreEqual(3,toeHigh);
+                    Assert.AreEqual(3,heelHigh);
+                    Assert.AreEqual(steps,changes);
                 }
             }
         }

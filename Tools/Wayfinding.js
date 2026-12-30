@@ -1,11 +1,12 @@
 'use strict';
 (function(){
-const version='nsj-wayfinding/3';
+const version='nsj-wayfinding/3',pilotVersion='nsj-wayfinding/4';
 const offerVersion='nsj-solo-price/1',fileLimit=256*1024;
 const prices=['9.99','12.99'],perPrice=120;
 const offerFields=['offer','shown'];
 const oldFields=['phase','events','seconds','out','again','place','prices'];
 const fields=[...oldFields,'deadline','hud'];
+const pilotFields=[...fields,'secondHud'];
 const pairFields=[...fields,'contact','departure'];
 const weekFields=[...pairFields,'access','later'];
 const accessTypes={first:'First invite worked',retry:'Joined after a retry'};
@@ -43,6 +44,7 @@ const shape=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).
 const week=d=>d.mode==='week';
 const pair=d=>d.mode==='pair'||week(d);
 const soloOffer=d=>d.mode==='offer';
+const spontaneous=value=>value==='same'||value==='other';
 const target=d=>soloOffer(d)?2*perPrice:pair(d)?20:5;
 const people=d=>pair(d)?2:1;
 const blanks=d=>Array(people(d)).fill(null);
@@ -68,14 +70,17 @@ function drawOffer(d){
 }
 function validate(d){
   requireThat(shape(d,['version','mode','stop','rows'])&&
-    (soloOffer(d)?d.version===offerVersion:week(d)?d.version==='nsj-pair-week/1':d.version===version&&['solo','pair'].includes(d.mode))&&
+    (soloOffer(d)?d.version===offerVersion:week(d)?d.version==='nsj-pair-week/1':
+      d.mode==='solo'?d.version===pilotVersion:d.mode==='pair'&&d.version===version)&&
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   if(soloOffer(d))for(const price of prices)requireThat(d.rows.filter(r=>r?.offer===price).length<=perPrice);
   d.rows.forEach((r,i)=>{
     if(soloOffer(d))requireThat(prices.includes(r?.offer));
     if(r?.phase==='withdrawn'){requireThat(shape(r,soloOffer(d)?['phase','offer']:['phase']));return;}
-    requireThat(shape(r,soloOffer(d)?soloOfferFields:week(d)?weekFields:pair(d)?pairFields:fields)&&
+    requireThat(shape(r,soloOffer(d)?soloOfferFields:week(d)?weekFields:pair(d)?pairFields:pilotFields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
+    if(d.mode==='solo')requireThat(r.secondHud===null||
+      r.phase==='closed'&&r.out==='finish'&&spontaneous(r.again)&&owns(layouts,r.secondHud));
     if(week(d)){
       requireThat(r.access===null||r.phase==='closed'&&!didNotStart(r.out)&&owns(accessTypes,r.access));
       requireThat(Array.isArray(r.later)&&r.later.length===2&&r.later.every(v=>v===null||r.phase==='closed'&&owns(weekAnswers,v)));
@@ -102,7 +107,8 @@ function validate(d){
   });
   return d;
 }
-const plan=mode=>validate({version:mode==='offer'?offerVersion:mode==='week'?'nsj-pair-week/1':version,mode,stop:false,rows:[]});
+const plan=mode=>validate({version:mode==='offer'?offerVersion:mode==='week'?'nsj-pair-week/1':
+  mode==='solo'?pilotVersion:version,mode,stop:false,rows:[]});
 function change(current,action,i,key,value){
   validate(current);
   const d={...current,rows:current.rows.slice()};
@@ -113,7 +119,7 @@ function change(current,action,i,key,value){
     requireThat(i===true&&!d.rows.some(pending)&&d.rows.length<target(d),'Confirm consent and finish the current session first.');
     d.rows.push({phase:'live',events:[],seconds:blanks(d),out:null,again:null,place:null,prices:blanks(d),
       deadline:blanks(d),hud:blanks(d),...(soloOffer(d)?{offer:drawOffer(d),shown:false}:pair(d)?{contact:null,departure:null}:{}),
-      ...(week(d)?{access:null,later:blanks(d)}:{})});
+      ...(week(d)?{access:null,later:blanks(d)}:d.mode==='solo'?{secondHud:null}:{})});
   }else{
     requireThat(Number.isInteger(i)&&i>=0&&i<d.rows.length);
     const r={...d.rows[i]};
@@ -146,6 +152,8 @@ function change(current,action,i,key,value){
         }else{
           requireThat(action==='lock'&&key?.verified===true,'Confirm the observation before locking it.');
           r.out=key.out;r.place=key.place??null;r.again=key.again??null;
+          if(d.mode==='solo')r.secondHud=key.secondHud??null;
+          else requireThat(key.secondHud==null);
           if(week(d))r.access=key.access??null;
           r.phase=priceEligible(d,r)?'private':'closed';
         }
@@ -179,6 +187,16 @@ function load(text,current){
       if(pair(d)){r.contact=null;r.departure=null;}
     }
     d.version=version;
+  }
+  // The layout on leaving Marunouchi says nothing about a later boarding.
+  if(d?.mode==='solo'&&d.version===version){
+    requireThat(Array.isArray(d.rows)&&d.rows.length<=target(d));
+    for(const r of d.rows){
+      if(r?.phase==='withdrawn')continue;
+      requireThat(shape(r,fields));
+      r.secondHud=null;
+    }
+    d.version=pilotVersion;
   }
   validate(d);
   if(current){
@@ -279,6 +297,9 @@ function report(d){
     out,clean:count(clean),events:tally(checks,observed),places:tally(places,(r,k)=>r.place===k),
     ...(pair(d)?{contact:pairs(contacts,'contact'),departure:pairs(departures,'departure')}:{}),
     replay:tally(replay,(r,k)=>r.again===k),cleanReplay:count(r=>clean(r)&&r.again==='other'),
+    ...(d.mode==='solo'?{secondHud:{...tally(layouts,(r,k)=>r.secondHud===k),
+      unknown:count(r=>spontaneous(r.again)&&r.secondHud===null),
+      newHidden:count(r=>r.again==='other'&&r.secondHud==='hidden')}}:{}),
     deadline:riders(deadlines,'deadline'),hud:riders(layouts,'hud'),
     timed:times.length,median:times.length?(times[mid]+times[Math.floor((times.length-1)/2)])/2:null,
     yes:answered('yes'),no:answered('no'),unsure:answered('unsure'),skip:answered('skip'),
@@ -343,6 +364,12 @@ function dashboard(){
       '</dl><p>First departure carrying either rider. Fractions give confirmed cases among all assigned pairs. A dash means no observation. Remarks alone do not count as errors. Journey-wide splits can happen elsewhere.</p>':'')+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
     list(replay,{...s.replay,other:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
+  if(s.secondHud)html+='<h3>Unprompted second boarding</h3><dl>'+
+    share('New ticket with HUD hidden',s.secondHud.newHidden)+
+    item('Same ticket with HUD hidden',s.secondHud.hidden-s.secondHud.newHidden)+
+    item('Compact or full HUD',s.secondHud.compact+s.secondHud.full)+
+    item('Second HUD unknown',s.secondHud.unknown)+'</dl>'+
+    '<p>The fraction includes all assignments. Counts below it cover other voluntary boardings. A hidden display alone cannot establish that someone remembered the route.</p>';
   if(s.complete&&pairs&&!s.follow){
     html+='<h3>Optional $12.99 response</h3><dl>'+share('Individual yes',s.yes,assigned)+
       item('No',s.no)+item('Unsure',s.unsure)+item('Skipped',s.skip)+item('Not recorded',s.missing)+share('Both said yes',s.both)+'</dl>'+
@@ -398,6 +425,7 @@ function live(r){
     (week(data)?'<label id="invitation">How did they first get into the group?<select id="access">'+options(accessTypes,[],'Unknown')+'</select></label>':'')+
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
     '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+'<select id="again">'+options(replay,duo?[]:['one'])+'</select></label>'+
+    (data.mode==='solo'?'<label id="secondLayout" hidden>HUD just after boarding again · observe without asking<select id="secondHud">'+options(layouts,[],'Unknown')+'</select></label>':'')+
     '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Unticked issues mean no observed issue. I kept unclear rider observations unknown and recorded any interruptions or missing replay opportunities.</label>'+
     '<button id="lock" class="primary" disabled>Lock observation</button>';
 }
@@ -434,6 +462,7 @@ function refresh(){
   if(week(data))by('invitation').hidden=didNotStart(by('out').value);
   by('place').parentNode.hidden=!needPlace(by('out').value);
   by('second').hidden=by('out').value!=='finish';
+  if(data.mode==='solo')by('secondLayout').hidden=by('second').hidden||!spontaneous(by('again').value);
   const invalid=r.seconds.some((_,i)=>!by('time'+i).validity.valid);
   by('save').disabled=!!starts.size||invalid;
   by('restore').disabled=by('pick').disabled=by('save').disabled;
@@ -483,11 +512,14 @@ function bindLive(){
     };
   });
   for(const id of ['verified','place','out','again'])by(id).onchange=refresh;
+  if(data.mode==='solo')for(const id of ['out','again'])
+    by(id).addEventListener('change',()=>{by('secondHud').value='';});
   by('lock').onclick=()=>{
     if(!confirm('Lock all observed behavior for this assignment? This cannot be edited later.'))return;
     try{
       update('lock',{verified:by('verified').checked,out:by('out').value,place:by('location').hidden?null:by('place').value,
         access:week(data)&&!by('invitation').hidden?by('access').value||null:null,
+        secondHud:data.mode==='solo'&&!by('secondLayout').hidden?by('secondHud').value||null:null,
         again:by('second').hidden?null:by('again').value});
       draw();
     }catch(e){message(e.message,true);}

@@ -1,4 +1,24 @@
-# Passengers at Ōtemachi · 0.10.16
+# Passengers at Ōtemachi · 0.10.17
+
+## Taking a seat
+
+[Open the comparison locally](Lapel/index.html). In **Bench turn**, click **Feet** and step through frames 2–6 and 9–13. The left half shows 0.10.16 and the right half shows 0.10.17. The [silent comparison](Lapel/Turn.mp4) combines both shots into one stream. It shows each side of the Chiyoda carriage once at 30 frames per second. The viewer starts paused and offers quarter speed.
+
+The free shoe used to stay parallel to the floor throughout a backward step. The [turn](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) now lifts the toe and rolls toward the ball of the foot before the heel comes down. The same motion reverses as the passenger stands up. The centre of the sole follows the original arc, which rises 49 mm. [Balance checks](../Assets/Tests/EditMode/CommuterBalanceTests.cs) sample both feet on each side of the carriage at five starting headings.
+
+Two local clients completed the standard and delayed first-frame bench trials. Each produced 69 checked views. In the delayed trial the first frame after a pause of about 1.43 s on sitting and 1.57 s on rising held the original position. Both players then completed the movement. See `Builds/LapelTest/Verification/Bench.json` and `FirstDraw.json`.
+
+### The shirt under the jacket
+
+| Before | After |
+| --- | --- |
+| ![Old collar and knot on a pale checked suit](Lapel/a8-0.webp) | ![Long points tucked under the jacket, stripe turning across the knot](Lapel/b8-0.webp) |
+
+Select **Shirts & ties** for four versions of the shirt, each seen head-on and at 32°. I used the [1980 street photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) for silhouettes and a [photograph dated 30 May 1980](https://globe.asahi.com/article/11660787) for the relationship between a folded white collar, knot and dark lapel. No likeness or photographic pixels from those images were imported. The patterns, colours and cuts are interpretations. This pass retains the existing faces and hairstyles.
+
+The [shirt points](../Assets/Scripts/PassengerTailor.cs) roll over the stand and tuck under the jacket. Each point carries the seam distance along its leading edge. The [shader](../Assets/Resources/Showa/Passenger.shader) weaves stripes into the silk, changes their direction at the knot and softens them as the image shrinks. Separate stripe strips used to bridge the dimple. The [tests](../Assets/Tests/EditMode/PassengerShoulderTests.cs) check the tips against the surface of each jacket, the shirt below the knot and the existing body mesh budget. The collar and shoulders still show angular edges at close range.
+
+Look under `Builds/LapelTest/` for the full-resolution views in `Tailoring`, `Profiles`, `BenchViews` and `Press`, and the four silent clips in `SeatTurn`, `Seat`, `People` and `Boarding`. The earlier two portrait sets are in `Previous`.
 
 ## Room to board
 

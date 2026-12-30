@@ -56,10 +56,12 @@ namespace Shiosai.Tests
             readonly List<int> triangles;
             readonly List<Color32> colours;
             public int Count=>vertices.Count;
+            public Vector3 Point(int i)=>vertices[i];
+            public Facing Pattern{get;}=new();
 
             public Cloth(string part,params object[] parameters)
             {
-                var g=new Geometry();
+                var g=Pattern;
                 var args=new List<object>{g};
                 args.AddRange(parameters);
                 typeof(Geometry).Assembly.GetType("Shiosai.PassengerTailor",true)
@@ -107,6 +109,37 @@ namespace Shiosai.Tests
                     result=Mathf.Max(result,side*x);
                 }
                 return result;
+            }
+        }
+
+        [TestCase(0)] [TestCase(2)] [TestCase(3)] [TestCase(5)]
+        public void PressedCollarFollowsTheStandAndBothPointsSlipUnderWool(int style)
+        {
+            var coat=new Cloth("Jacket",style,0xca9066);
+            foreach(int side in new[]{-1,1})
+            {
+                var tip=Vector3.up;
+                float roll=0;
+                int rows=0;
+                for(int i=0;i<coat.Count;i++)
+                {
+                    var p=coat.Point(i);
+                    var grain=coat.Pattern.Grain(i);
+                    if(p.x*side<=0 || grain.y!=-3)continue;
+                    Assert.That(grain.x,Is.InRange(0f,55f));
+                    if(grain.x>.001f)continue;
+                    rows++;
+                    roll=Mathf.Max(roll,p.y);
+                    if(p.y<tip.y)tip=p;
+                }
+                Assert.That(rows,Is.GreaterThanOrEqualTo(8));
+                Assert.That(roll,Is.InRange(.524f,.54f));
+                Assert.That(tip.y,Is.InRange(.412f,.453f));
+                // The hidden point mustn't float out through the jacket
+                // or sink through the entire thickness of the chest.
+                tip*=1000;
+                Assert.That(coat.Front(9,tip.x,tip.y)-tip.z,Is.InRange(1f,18f));
+                Assert.Greater(coat.Front(46,side*34,467)-coat.Front(9,side*34,467),3f);
             }
         }
 

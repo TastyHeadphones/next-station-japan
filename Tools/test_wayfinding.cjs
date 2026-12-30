@@ -384,3 +384,40 @@ test('fixed price groups retain all slots, hold interim results and test sensiti
   for(const r of d.rows)if(r.shown&&r.offer==='12.99')r.prices[0]='unsure';
   assert.equal(report(d).comparison.result,'short');
 });
+
+test('voluntary second boarding distinguishes the display, the route and a missed observation',()=>{
+  const boarded=(d,again,secondHud)=>change(assign(d),'lock',d.rows.length,
+    {verified:true,out:'finish',again,secondHud});
+  let d=boarded(plan('solo'),'other','hidden');
+  d=boarded(d,'same','hidden');
+  d=boarded(d,'other','full');
+  d=boarded(d,'same',null);
+  d=lock(assign(d),'finish','prompt');
+  const s=report(load(dump(d)));
+  assert.deepEqual(s.secondHud,{compact:0,full:1,hidden:2,unknown:1,newHidden:1});
+  assert.equal(s.hud.unknown,5);
+  assert.equal(s.cleanReplay,2);
+  const removed=change(d,'withdraw',0);
+  assert.deepEqual(removed.rows[0],{phase:'withdrawn'});
+  assert.equal(report(removed).secondHud.newHidden,0);
+  assert.equal(report(removed).n,5);
+  for(const kind of ['prompt','none','unknown'])assert.throws(()=>boarded(plan('solo'),kind,'hidden'));
+  assert.throws(()=>boarded(plan('pair'),'other','hidden'));
+  assert.throws(()=>boarded(plan('offer'),'same','hidden'));
+  assert.throws(()=>boarded(plan('solo'),'other','not observed'));
+  const live=assign(plan('solo'));live.rows[0].secondHud='hidden';
+  assert.throws(()=>dump(live));
+});
+
+test('old solo records preserve first-trip HUD without inferring a second display',()=>{
+  const current=lock(change(assign(plan('solo')),'hud',0,0,'hidden'));
+  const copy=JSON.parse(dump(current));
+  copy.version='nsj-wayfinding/3';
+  assert.throws(()=>load(JSON.stringify(copy)));
+  delete copy.rows[0].secondHud;
+  const migrated=load(JSON.stringify(copy));
+  assert.deepEqual(migrated,current);
+  assert.equal(report(migrated).secondHud.unknown,1);
+  assert.equal(report(migrated).secondHud.hidden,0);
+  assert.equal(report(migrated).hud.hidden,1);
+});

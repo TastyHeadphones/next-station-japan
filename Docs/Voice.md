@@ -1,6 +1,14 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.16 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.17 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## When the original host wins a second election
+
+On a private Steam test branch, use a host and two eligible guests. Transfer the host role, then have the chosen successor leave immediately. Record the lobby owner, who still has a listening socket and whether the third participant can join. Repeat with a stable successor and with an interrupted original host. Keep these results separate from ordinary crash recovery.
+
+If Steam returns ownership before the original server sees the change, that server may still be listening. Its previous handoff cleared the readiness flag. [The next member check](../Assets/Scripts/SteamRides.cs) now restores a missing flag only while the original account still owns the lobby, belongs to it and runs a live server in the online state. The flag must stay down during removal or recovery, after an account change or if the socket closes. Verify a newcomer can connect after the fast return and check for duplicate hosts.
+
+Eight [simulated cases](../Assets/Tests/EditMode/SteamArrivalTests.cs) passed in 0.10.17. They use a local membership directory. Live Steam election, socket timing and a join from a different network remain untested.
 
 ## Repeated invitation after a refusal
 
