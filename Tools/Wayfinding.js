@@ -1,6 +1,6 @@
 'use strict';
 (function(){
-const version='nsj-wayfinding/3',pilotVersion='nsj-wayfinding/4';
+const version='nsj-wayfinding/3',hudPilot='nsj-wayfinding/4',pilotVersion='nsj-wayfinding/5';
 const offerVersion='nsj-solo-price/1',fileLimit=256*1024;
 const prices=['9.99','12.99'],perPrice=120;
 const offerFields=['offer','shown'];
@@ -25,6 +25,12 @@ const outcomes={finish:'Reached Hibiya',one:'Only one finished',abandon:'Stopped
   join:'Could not start together',none:'No start',lost:'Observation interrupted'};
 const replay={other:'Different ticket, unprompted',same:'Same ticket, unprompted',one:'Only one rider volunteered',
   none:'No second ride',prompt:'Prompted or suggested',unknown:'Opportunity or outcome unknown'};
+// One outcome per finisher. Accepting a visible challenge is distinct from
+// an independent replay, and a restart alone does not establish boarding.
+const pilotReplay={other:'Different ticket, unprompted',same:'02 from book, unprompted',
+  signs:'L / R3 · boarded 02',tried:'L / R3 · restart only',prompt:'Person prompted or helped',
+  none:'No second ride',unknown:'Opportunity or outcome unknown'};
+const replayChoices=d=>d.version===pilotVersion?pilotReplay:replay;
 const places={tokyo:'Tokyo',m:'First ride / exit',hall:'Transfer passage',island:'Chiyoda platform',
   c:'Onward ride / exit',unknown:'Unclear'};
 const answers={yes:'Yes',no:'No',unsure:'Unsure',skip:'Prefer not to answer'};
@@ -71,7 +77,7 @@ function drawOffer(d){
 function validate(d){
   requireThat(shape(d,['version','mode','stop','rows'])&&
     (soloOffer(d)?d.version===offerVersion:week(d)?d.version==='nsj-pair-week/1':
-      d.mode==='solo'?d.version===pilotVersion:d.mode==='pair'&&d.version===version)&&
+      d.mode==='solo'?[hudPilot,pilotVersion].includes(d.version):d.mode==='pair'&&d.version===version)&&
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   if(soloOffer(d))for(const price of prices)requireThat(d.rows.filter(r=>r?.offer===price).length<=perPrice);
   d.rows.forEach((r,i)=>{
@@ -100,7 +106,7 @@ function validate(d){
     }
     requireThat(owns(outcomes,r.out)&&(pair(d)||!['one','join'].includes(r.out)),'Choose an observed session outcome.');
     requireThat(needPlace(r.out)?owns(places,r.place):r.place===null,'Choose where the attempt ended.');
-    requireThat(r.out==='finish'?owns(replay,r.again)&&(pair(d)||r.again!=='one'):r.again===null,'Choose the second ride outcome or mark it unknown.');
+    requireThat(r.out==='finish'?owns(replayChoices(d),r.again)&&(pair(d)||r.again!=='one'):r.again===null,'Choose the second ride outcome or mark it unknown.');
     if(didNotStart(r.out))requireThat(!r.events.length&&!r.contact&&!r.departure&&[...r.seconds,...r.deadline,...r.hud].every(n=>n===null),
       'No-start records cannot include journey observations.');
     if(!priceEligible(d,r))requireThat(r.phase==='closed'&&r.prices.every(v=>v===null));
@@ -196,12 +202,14 @@ function load(text,current){
       requireThat(shape(r,fields));
       r.secondHud=null;
     }
-    d.version=pilotVersion;
+    // A recorded "same" cannot identify the route into a replay. Keep the
+    // original pilot's questions even if more riders have yet to be assigned.
+    d.version=hudPilot;
   }
   validate(d);
   if(current){
     validate(current);
-    requireThat(d.mode===current.mode&&(!current.stop||d.stop),'Cannot change studies or undo a safety stop.');
+    requireThat(d.mode===current.mode&&d.version===current.version&&(!current.stop||d.stop),'Cannot change studies or undo a safety stop.');
     current.rows.forEach((r,i)=>{
       const incoming=d.rows[i];
       requireThat(incoming&&incoming.offer===r.offer&&(incoming.phase==='withdrawn'||JSON.stringify(incoming)===JSON.stringify(r)),
@@ -296,7 +304,7 @@ function report(d){
     unknown:n-closed.length+out.lost,started:closed.length-out.none-out.join-out.lost,
     out,clean:count(clean),events:tally(checks,observed),places:tally(places,(r,k)=>r.place===k),
     ...(pair(d)?{contact:pairs(contacts,'contact'),departure:pairs(departures,'departure')}:{}),
-    replay:tally(replay,(r,k)=>r.again===k),cleanReplay:count(r=>clean(r)&&r.again==='other'),
+    replay:tally(replayChoices(d),(r,k)=>r.again===k),cleanReplay:count(r=>clean(r)&&r.again==='other'),
     ...(d.mode==='solo'?{secondHud:{...tally(layouts,(r,k)=>r.secondHud===k),
       unknown:count(r=>spontaneous(r.again)&&r.secondHud===null),
       newHidden:count(r=>r.again==='other'&&r.secondHud==='hidden')}}:{}),
@@ -363,7 +371,11 @@ function dashboard(){
       list(departures,s.departure)+item('Departure unknown',s.departure.unknown)+
       '</dl><p>First departure carrying either rider. Fractions give confirmed cases among all assigned pairs. A dash means no observation. Remarks alone do not count as errors. Journey-wide splits can happen elsewhere.</p>':'')+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
-    list(replay,{...s.replay,other:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
+    (data.version===pilotVersion?share('L / R3 · boarded 02',s.replay.signs)+
+      item('L / R3 · restart only',s.replay.tried):'')+
+    list(replayChoices(data),{...s.replay,other:0,signs:0,tried:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
+  if(data.version===pilotVersion)html+='<p>The on-screen replay offer counts separately. Boarding after L / R3 does not prove that the rider completed the walk without arrows.</p>';
+  if(data.version===hudPilot)html+='<p>Earlier pilot · no separate L / R3 observation. Use a new plan for the replay offer.</p>';
   if(s.secondHud)html+='<h3>Unprompted second boarding</h3><dl>'+
     share('New ticket with HUD hidden',s.secondHud.newHidden)+
     item('Same ticket with HUD hidden',s.secondHud.hidden-s.secondHud.newHidden)+
@@ -424,7 +436,10 @@ function live(r){
     '<label>First trip<select id="out">'+options({...outcomes,finish:duo?'Both reached Hibiya':outcomes.finish},duo?[]:['one','join'])+'</select></label>'+
     (week(data)?'<label id="invitation">How did they first get into the group?<select id="access">'+options(accessTypes,[],'Unknown')+'</select></label>':'')+
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
-    '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+'<select id="again">'+options(replay,duo?[]:['one'])+'</select></label>'+
+    '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+
+    '<select id="again">'+options(replayChoices(data),duo?[]:['one'])+'</select>'+
+    (data.version===pilotVersion?'<small>Count the first ticket boarded. Any outside hint first? Choose “Person prompted or helped”. For L / R3, verify the return to Tokyo. “Restart only” requires no boarding in five minutes. Leave unclear cases unknown.</small>':
+      soloOffer(data)?'<small>For an accepted L / R3 replay offer, choose “Prompted or suggested”.</small>':'')+'</label>'+
     (data.mode==='solo'?'<label id="secondLayout" hidden>HUD just after boarding again · observe without asking<select id="secondHud">'+options(layouts,[],'Unknown')+'</select></label>':'')+
     '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Unticked issues mean no observed issue. I kept unclear rider observations unknown and recorded any interruptions or missing replay opportunities.</label>'+
     '<button id="lock" class="primary" disabled>Lock observation</button>';

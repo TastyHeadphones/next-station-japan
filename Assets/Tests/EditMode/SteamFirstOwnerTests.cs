@@ -72,6 +72,84 @@ namespace Shiosai.Tests
             Assert.AreEqual(1,flow.Retries);
         }
 
+        [TestCase("block",true)]
+        [TestCase("block save failed",true)]
+        [TestCase("host before introduction",true)]
+        [TestCase("peer relationship",true)]
+        [TestCase("outsider",false)]
+        [TestCase("status only",false)]
+        [TestCase("mute",false)]
+        public void BlockedHostIsRecheckedBeforeTheNextGuestPose(string scenario,bool urgent)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var root=new GameObject("Host privacy change");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            void Set(string name,object value)=>Field(name).SetValue(game,value);
+            void Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                flow.Enter(Stage.Online,0);
+                Set("lobby",new CSteamID(41));
+                Set("directory",lobby);
+                Set("roomOwner",lobby.Owner);
+                Set("online",true);
+                Set("joinedOnce",true);
+                Set("steam",true);
+                double due=Time.unscaledTimeAsDouble+1;
+                Set("checkOwnerAt",due); // The normal roster check just ran.
+                var blocks=(List<ulong>)Field("blockedUsers").GetValue(game);
+                bool beforeIntro=scenario=="host before introduction";
+                ulong user=scenario=="peer relationship"?12UL:lobby.Owner;
+                object peer=null;
+                if(!beforeIntro)
+                {
+                    lobby.Members.Add(user);
+                    int id=user==lobby.Owner?0:3;
+                    peer=System.Activator.CreateInstance(typeof(Journey).GetNestedType("Peer",BindingFlags.NonPublic),true);
+                    peer.GetType().GetField("Info").SetValue(peer,new Introduction{id=id,user=user});
+                    ((System.Collections.IDictionary)Field("peers").GetValue(game)).Add(id,peer);
+                }
+                if(scenario is "block" or "block save failed")
+                {
+                    bool saved=RidePrivacyChange.Block(blocks,user,true,()=>Call("ApplyFilter",peer,false,true),
+                        _=>Assert.AreEqual(0d,Field("checkOwnerAt").GetValue(game),"Revocation precedes storage."),
+                        ()=>{if(scenario=="block save failed")throw new PlayerPrefsException("test");});
+                    Assert.AreEqual(scenario=="block",saved);
+                }
+                else if(scenario=="mute")Assert.IsTrue(game.SetMuted(0,true));
+                else
+                {
+                    Call("PersonaChanged",new PersonaStateChange_t {
+                        m_ulSteamID=scenario=="outsider"?99UL:user,
+                        m_nChangeFlags=scenario=="status only"?EPersonaChange.k_EPersonaChangeStatus:
+                            EPersonaChange.k_EPersonaChangeRelationshipChanged
+                    });
+                    if(beforeIntro)blocks.Add(user); // Simulate the relationship lookup below.
+                }
+                Assert.AreEqual(urgent?0d:due,Field("checkOwnerAt").GetValue(game));
+                Assert.IsTrue(game.Online,"Never tear down the transport inside a callback.");
+                // Use the fake directory and local block list only. This runs
+                // the real poll and exit without dispatching Steam or sockets.
+                Set("steam",false);
+                Call("TickNetwork");
+                bool leave=blocks.Contains(lobby.Owner);
+                Assert.AreEqual(!leave,game.Online);
+                Assert.AreEqual(leave?Stage.Idle:Stage.Online,flow.State);
+                if(leave)Assert.AreEqual("soloAfterLoss",Field("status").GetValue(game));
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("inviting guest",false)]
         [TestCase("late sender",false)]
         [TestCase("former owner",false)]

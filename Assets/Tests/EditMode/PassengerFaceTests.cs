@@ -107,7 +107,15 @@ namespace Shiosai.Tests
                 foreach(int side in new[]{-1,1})
                 {
                     int ear=first+(side>0?81:0);
-                    Assert.That(p[ear+80].x*side,Is.InRange(.066f,.087f));
+                    // The bowl clears the temple. At the front the rim meets
+                    // the skin without disappearing halfway down its edge.
+                    float temple=79*orbit.x/32;
+                    int back=side>0?0:8,front=8-back;
+                    Assert.That(p[ear+80].x*side-temple,Is.InRange(.00044f,.00062f));
+                    Assert.That(p[ear+48+front].x*side-temple,Is.InRange(.0014f,.0043f));
+                    float groove=p[ear+32+back].x*side;
+                    Assert.Greater(p[ear+16+back].x*side-groove,.0016f);
+                    Assert.Greater(p[ear+48+back].x*side-groove,.0045f);
                     Assert.Greater(p[ear+3*16+12].y-p[ear+3*16+4].y,.053f);
                     for(int j=0;j<16;j++)
                     {

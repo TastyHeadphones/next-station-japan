@@ -28,8 +28,11 @@ async function exercise(){
   click('walkPause');ok(!by('deadline0').value&&!by('hud0').value,'Pause leaves both unknown');
   set('deadline0','limit');set('deadline0','');
   const v1=JSON.parse(await save());
+  ok(by('again').querySelector('option[value="signs"]'),'New pilot offers signs observation');
   v1.version='nsj-wayfinding/1';delete v1.rows[0].deadline;delete v1.rows[0].hud;delete v1.rows[0].secondHud;
   click('clear');await load(JSON.stringify(v1));
+  ok(!by('again').querySelector('option[value="signs"]')&&by('stats').innerText.includes('Earlier pilot'),
+    'Older pilots cannot silently change the replay definition');
   ok(by('walkPause').getAttribute('aria-pressed')==='true'&&!by('deadline0').value&&!by('hud0').value,
     'Legacy mark retained with unknown walk observations');
   click('first');click('first');click('start0');
@@ -51,6 +54,20 @@ async function exercise(){
   const solo=await save();fit();
   click('clear');window.confirm=()=>false;await load(solo);ok(by('study').hidden,'Declined import');
   window.confirm=()=>true;await load(solo);ok(await save()===solo,'Round-trip');
+  click('clear');click('ready');click('plan');
+  for(const choice of ['signs','tried','prompt']){
+    assign();set('out','finish');set('again','same');set('secondHud','hidden');
+    set('again',choice);fit();
+    ok(by('secondLayout').hidden&&!by('secondHud').value,'No spontaneous HUD count for '+choice);
+    click('verified');click('lock');
+  }
+  ok(metric('L / R3 · boarded 02')==='1 / 3'&&metric('L / R3 · restart only')==='1'&&
+    metric('Person prompted or helped')==='1'&&metric('Second HUD unknown')==='0'&&
+    metric('New route unprompted')==='0 / 3','Prompted choices excluded from voluntary replay');
+  const challenge=await save();click('clear');await load(challenge);
+  ok(await save()===challenge,'New pilot round-trip');
+  set('pick','0');click('withdraw');fit();
+  ok(metric('L / R3 · boarded 02')==='0 / 3','Erase the replay and retain the denominator');
   click('clear');set('mode','pair');click('ready');click('plan');
   assign();click('start0');click('start1');click('cancel0');click('board1');
   ok(!by('secondLayout'),'No second display question for pairs');
@@ -137,6 +154,8 @@ async function exercise(){
   set('mode','offer');click('ready');
   ok(by('plan').disabled&&!by('scoring').hidden&&by('scoring').innerText.includes('PlaytestModel'),'Missing scoring helper blocks enrolment');
   studyModel.wilson=wilson;set('mode','offer');click('ready');click('plan');assign();
+  ok(!by('again').querySelector('option[value="signs"]')&&by('second').textContent.includes('Prompted or suggested'),
+    'Price study keeps its own prompted category');
   const initial=JSON.parse(await save()),price=initial.rows[0].offer;
   ok(!document.body.innerText.includes(price)&&!by('reveal'),'Price concealed until lock');
   finish();ok(by('reveal').disabled&&!by('card').open,'Separate permission for card');

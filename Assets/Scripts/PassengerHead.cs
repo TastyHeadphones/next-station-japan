@@ -402,38 +402,43 @@ namespace Shiosai
             int start=g.PassengerStart;
             const int count=16;
             float size=style switch {3=>1.065f,1 or 4=>.91f,_=>1};
+            // u runs towards the back of the head on both sides. Lean the
+            // upper half back, leaving a rounded lobe beneath the notch.
+            float lean=(local?5.2f:4.6f)+(style is 2 or 5?1.2f:-.3f);
+            float swing=style switch {3=>.38f,0=>.29f,5=>.33f,_=>.26f};
             for(int r=0;r<5;r++)
             {
-                float radius=r switch {0=>.30f,1=>.55f,2=>.73f,3=>1,_=>.89f};
-                float outwards=r switch {0=>.35f,1=>5.2f,2=>2.5f,3=>6.9f,_=>-9.5f};
+                float radius=r switch {0=>.285f,1=>.50f,2=>.726f,3=>1,_=>.91f};
+                float outwards=r switch {0=>2.95f,1=>9,2=>4.2f,3=>8.55f,_=>-8.5f};
                 for(int i=0;i<count;i++)
                 {
                     float a=-Tau*i/count;
-                    float v=Mathf.Sin(a)*radius-.16f*(1-radius);
-                    float u=Mathf.Cos(a)*radius*side-.22f*(1-radius);
-                    float lower=Falloff((v+.82f)/.5f);
-                    float flap=Falloff((u+.64f)/.38f)*Falloff((v+.19f)/.31f);
-                    float root=Falloff((u+.36f)/.42f)*Falloff((v-.15f)/.31f);
-                    float fork=Falloff((u-.05f)/.24f)*Falloff((v-.41f)/.32f);
-                    float back=u*(14+3*v+2*Falloff((v-.4f)/.66f))+7*v;
-                    float ridge=r==1?2.55f-4.7f*fork:0;
-                    float depth=outwards+ridge+5*flap+4*root;
-                    // Tuck the front attachment behind the temple. Round the
-                    // lower return into the jaw instead of a separate plate.
-                    float front=Falloff((u+.92f)/.71f);
-                    float x=79*width+size*(depth+.44f*back+1.7f*lower
-                        -(r==4?4:2.6f)*front-2.5f*lower*lower);
-                    float z=1+size*(depth*.37f-back+2.8f*flap);
-                    float tint=r switch {0=>.55f,1=>.16f,2=>.34f,3=>.08f,_=>.24f};
-                    int colour=Mix(skin,0x792f27,tint+.12f*fork);
-                    colour=Mix(colour,0xf5a683,.34f*lower+.21f*root+.28f*flap);
+                    float v=Mathf.Sin(a)*radius-.165f*(1-radius);
+                    float u=Mathf.Cos(a)*radius*side-.195f*(1-radius);
+                    float lobe=Falloff((v+.82f)/.48f);
+                    float tragus=Falloff((u+.55f)/.4f)*Falloff((v+.19f)/.29f);
+                    float root=Falloff((u+.41f)/.35f)*Falloff((v-.12f)/.26f);
+                    float fork=Falloff((u+.04f)/.31f)*Falloff((v-.41f)/.29f);
+                    float back=u*(16.2f+2.25f*v+1.8f*Falloff((v-.38f)/.55f))+lean*v;
+                    // A small rise in front of the canal and a bifurcation
+                    // above it. Recess the groove beneath the outer rim.
+                    float depth=outwards+(r<=1?5.6f*tragus+3.5f*root-4.1f*fork:0);
+                    if(r==2)depth+=3.8f*lobe;
+                    if(r==3)depth-=2.4f*lobe;
+                    float attachment=Falloff((u+.97f)/.36f);
+                    float x=79*width+size*(depth+swing*back-(r==4?5f:.35f)*attachment-2.8f*lobe*lobe);
+                    float z=1+size*(depth*.26f-back-1.8f*tragus+2*root);
+                    float tint=r switch {0=>.245f,1=>.027f,2=>.27f,3=>.043f,_=>.255f};
+                    int colour=Mix(skin,0x84382c,tint*(1-.72f*attachment)+.16f*fork);
+                    colour=Mix(colour,0xf5a683,.24f*lobe+.13f*root+.24f*tragus);
                     int id=Point(side*x,-4+size*30*v,z,colour);
                     g.PassengerUV(id,new(.5f+.5f*u,.5f+.5f*v));
                 }
                 if(r>0)Join(start+(r-1)*count,count);
             }
-            int centre=Point(side*77*width,-9,8,Mix(skin,0x401c1b,.9f));
-            g.PassengerUV(centre,new(.39f,.42f));
+            // Keep the bowl outside the temple even on wider faces.
+            int centre=Point(side*(79*width+.55f*size),-4-5*size,1+4.8f*size,Mix(skin,0x602a21,.66f));
+            g.PassengerUV(centre,new(.403f,.4175f));
             for(int j=0;j<count;j++)g.PassengerTriangle(centre,start+(j+1)%count,start+j);
         }
 

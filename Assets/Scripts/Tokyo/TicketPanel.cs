@@ -20,7 +20,7 @@ namespace Shiosai
         }
         int chosenTicket;
         Page ticketBack;
-        bool confirmTrip,browsedCompletion,leftArrival,arrivalKeyboard;
+        bool confirmTrip,browsedCompletion,leftArrival,arrivalKeyboard,bySigns;
         float receiptUntil;
 
         // The group shares a route number only. No stamps or profile data go
@@ -41,7 +41,7 @@ namespace Shiosai
         {
             arrival=default;
             CurrentTicket=null;
-            browsedCompletion=leftArrival=arrivalKeyboard=false;
+            browsedCompletion=leftArrival=arrivalKeyboard=bySigns=false;
             Fare=null;
             if(city!=null)city.WindowTime=-1;
             receiptUntil=0;
@@ -58,6 +58,7 @@ namespace Shiosai
 
         void ObserveTicket()
         {
+            if(SharedClock)bySigns=false;
             // A completed ticket remains available to the journal even
             // after boarding another service. End the photo on departure.
             if(arrival.rider!=null && (!WithArrivingPeer(Partner) ||
@@ -101,6 +102,36 @@ namespace Shiosai
 
         bool ArrivalPad=>Gamepad.current!=null && !arrivalKeyboard;
 
+        // A replay is a normal ticket, with only its live walking directions
+        // folded away. Leave the timetable, door cues and paper plan usable.
+        public bool BySigns=>bySigns && TicketActive && !SharedClock;
+        public bool FindingBySigns=>BySigns && GuidingTransfer;
+        bool SoloTicketInput=>Page==Page.Ride && !SharedClock && !attempt && !InLobby &&
+            !SampleTrip.Active && !HasInvitation && !CrossingDoor && !overlayActive &&
+            !ViewingPlan && !hidden && inspect<=0 && !TakingPicture &&
+            (Application.isFocused || Application.isBatchMode);
+        public bool CanReplayBySigns=>NextRideAvailable && SoloTicketInput;
+
+        bool SignShortcut(Gamepad pad)
+        {
+            if(!Press(Key.L) && pad?.rightStickButton.wasPressedThisFrame!=true)return false;
+            // Never turn a camera, timetable or boarding action into a restart.
+            if(!SoloTicketInput || Down(Key.E) || Down(Key.Space) || Down(Key.C) || Press(Key.F) ||
+               Press(Key.H) || Press(Key.P) || Press(Key.Tab) || Press(Key.M) || Press(Key.R) ||
+               Press(Key.G) || pad!=null && (pad.buttonSouth.isPressed || pad.rightTrigger.isPressed ||
+               pad.leftStickButton.isPressed || pad.buttonWest.wasPressedThisFrame ||
+               pad.buttonNorth.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame ||
+               pad.rightShoulder.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame))return false;
+            if(FindingBySigns)
+            {
+                bySigns=false;
+                return false; // Keep walking on the frame help is requested.
+            }
+            if(!NextRideAvailable || !StartTicket(CurrentTicket.Ticket.Ordinal))return false;
+            bySigns=true;
+            return true;
+        }
+
         // Do not reuse the alight/confirm button at an arrival door. A
         // distinct press boards without a hold, double tap or timed choice.
         // Nothing is queued while the door is closed, or in another menu.
@@ -126,7 +157,7 @@ namespace Shiosai
 
         bool OpenNextTicket(Gamepad pad)
         {
-            if(pad?.dpad.up.wasPressedThisFrame!=true || !NextRideAvailable)return false;
+            if(pad?.dpad.up.wasPressedThisFrame!=true || !NextRideAvailable)return SignShortcut(pad);
             arrivalKeyboard=false;
             Show(Page.Tickets);
             Journey11Pad=true;
@@ -138,8 +169,33 @@ namespace Shiosai
 
         void NextRideShortcut(float left,float bottom,float space,bool pad)
         {
-            if(CanPreviewArrival)ArrivalShortcut(left,bottom-62,space,pad);
             var next=journal.Tickets[SuggestedOrdinal-1];
+            if(CanReplayBySigns)
+            {
+                // Give the actual ride the paper strip. Keep both secondary
+                // choices in the same footprint as the old two-line leaflet.
+                bool preview=CanPreviewArrival;
+                float y=bottom-(preview?64:32);
+                Box(left,y,space,46,Linen,.97f,4);
+                Box(left+7,y+7,46,32,Rust,1,4);
+                Center(pad?"R3":"L",left+7,y+7,46,32,17,Linen);
+                Write(string.Format(L("ticketBySigns"),Serial(CurrentTicket.Ticket.Ordinal)),
+                    left+64,y,space-75,46,18,Charcoal,true);
+                y+=50;
+                Box(left,y,space,preview?60:28,Charcoal,.9f,4);
+                float badge=pad?78:40;
+                Center(pad?"D-pad ↑":"K",left+4,y,badge,28,16,Brass);
+                Write(L("ticketAnother"),left+badge+10,y,space-badge-183,28,16,Linen,true);
+                Right(Serial(next.Ordinal)+"  "+Call(next.Second.Stops[next.Destination]),
+                    left+space-172,y,160,28,16,Linen);
+                if(preview)
+                {
+                    Center(pad?"RB":"P",left+4,y+31,badge,28,16,Brass);
+                    Write(L("journeyPreview"),left+badge+10,y+31,space-badge-22,28,16,Linen,true);
+                }
+                return;
+            }
+            if(CanPreviewArrival)ArrivalShortcut(left,bottom-62,space,pad);
             Box(left,bottom,space,46,Linen,.97f,4);
             float key=pad?72:36;
             Box(left+7,bottom+7,key,32,Rust,1,4);
@@ -430,7 +486,9 @@ namespace Shiosai
             if(door is not (PlatformCue.None or PlatformCue.Board))target="";
             string detail=Trip.Riding?L("ticketStops")+"   "+run.RemainingStops+"     /     "+Route(l):
                 L("direction")+"   "+Towards(l,0,run.NextDirection)+"     /     "+L("ticketRide")+"   "+aim;
-            if(walkNow)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
+            bool signs=FindingBySigns;
+            if(walkNow)detail=signs?Route(l)+"   →   "+Towards(l,0,run.NextDirection):
+                Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+L("direction")+"   "+Towards(l,0,run.NextDirection);
             if(run.ThroughStop)
             {
                 target="";
@@ -444,7 +502,7 @@ namespace Shiosai
             {
                 action=L("ticketWrong");
                 target=aim;
-                detail=Trip.Riding?L("leave"):Trip.Transfer==null?"R   "+L("reverse"):
+                detail=Trip.Riding?L("leave"):Trip.Transfer==null?"R   "+L("reverse"):signs?L("ticketOpposite"):
                     Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"   "+L("ticketOpposite");
             }
             // A waiting companion may let an entire train pass. Avoid
@@ -461,7 +519,7 @@ namespace Shiosai
                 if(walkNow)
                 {
                     target=" /   "+TrackText(number);
-                    detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+Route(l)+"   →   "+Towards(l,0,run.NextDirection);
+                    if(!signs)detail=Trip.Transfer.GuideTo(l.Code,run.NextDirection)+"     /     "+Route(l)+"   →   "+Towards(l,0,run.NextDirection);
                 }
                 else if(door==PlatformCue.Hold)detail=TrackText(number)+"   /   "+detail;
                 else detail=TrackText(number)+"   /   "+L("ticketRide")+"   "+aim;
@@ -469,6 +527,13 @@ namespace Shiosai
             float x=width*.5f-245;
             int ink=run.WrongWay || door is PlatformCue.Closing or PlatformCue.Departing?Brass:door==PlatformCue.Board?Mint:Linen;
             string title=target.Length==0?action:action+"    "+target;
+            if(signs && SoloTicketInput)
+            {
+                float y=CompactHud?104:122;
+                Box(x+102,y,286,32,Charcoal,.9f,4);
+                Center((Gamepad.current==null?"L":"L / R3")+"    "+L("ticketArrows"),
+                    x+109,y,272,32,16,Mint);
+            }
             if(CompactHud)
             {
                 Box(x,26,490,76,Charcoal,.91f,5);

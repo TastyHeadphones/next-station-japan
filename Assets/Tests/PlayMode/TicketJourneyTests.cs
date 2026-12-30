@@ -52,18 +52,22 @@ namespace Shiosai.Tests
                 Assert.That(game.OpenArrivalPreview(false),Is.False,"Never replace an active journey");
                 var t=game.Trip;
                 var run=game.CurrentTicket;
-                Assert.That(t.Stop.Name,Is.EqualTo("日本橋"));
-                Assert.That(t.Use(),Is.EqualTo(Action.Board));
-                yield return null;
-                Assert.That(run.Phase,Is.EqualTo(TransferPhase.RideFirst));
-                t.Yaw=0;
-                t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
-                t.Advance(t.Dwell+t.Run);
-                t.Advance(4);
-                yield return null;
-                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
-                yield return null;
-                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
+                IEnumerator FirstLeg()
+                {
+                    Assert.That(t.Stop.Name,Is.EqualTo("日本橋"));
+                    Assert.That(t.Use(),Is.EqualTo(Action.Board));
+                    yield return null;
+                    Assert.That(run.Phase,Is.EqualTo(TransferPhase.RideFirst));
+                    t.Yaw=0;
+                    t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
+                    t.Advance(t.Dwell+t.Run);
+                    t.Advance(4);
+                    yield return null;
+                    Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                    yield return null;
+                    Assert.That(run.Phase,Is.EqualTo(TransferPhase.Walk));
+                }
+                yield return FirstLeg();
                 game.Show(Page.Tickets);
                 float at=t.Time;
                 yield return null;
@@ -84,26 +88,33 @@ namespace Shiosai.Tests
                     }
                     Assert.That(game.TicketActive);
                 }
+                IEnumerator SecondLeg(bool firstStamp)
+                {
+                    Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
+                    yield return null;
+                    Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
+                    Assert.That(game.FindingBySigns,Is.False);
+                    Assert.That(t.Use(),Is.EqualTo(Action.Board));
+                    yield return null;
+                    t.Advance(t.Dwell+t.Run);
+                    t.Advance(4);
+                    yield return null;
+                    Assert.That(t.Stop.Name,Is.EqualTo("東京"));
+                    if(firstStamp)Assert.That(PlayerPrefs.HasKey(key),Is.False);
+                    Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                    yield return null;
+                    Assert.That(run.Phase,Is.EqualTo(TransferPhase.Complete));
+                    Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                }
                 Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
                 yield return null;
-                Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
-                yield return null;
-                Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardSecond));
-                Assert.That(t.Use(),Is.EqualTo(Action.Board));
-                yield return null;
-                t.Advance(t.Dwell+t.Run);
-                t.Advance(4);
-                yield return null;
-                Assert.That(t.Stop.Name,Is.EqualTo("東京"));
-                Assert.That(PlayerPrefs.HasKey(key),Is.False);
-                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
-                yield return null;
-                Assert.That(run.Phase,Is.EqualTo(TransferPhase.Complete));
-                Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                yield return SecondLeg(true);
                 Assert.That(game.Page,Is.EqualTo(Page.Ride),"A stamp must never open the menu");
                 Assert.That((float)typeof(Journey).GetField("receiptUntil",flags).GetValue(game),
                     Is.GreaterThan(Time.unscaledTime));
                 Assert.That(game.NextRideAvailable);
+                Assert.That(game.CanReplayBySigns);
+                Assert.That(game.BySigns,Is.False);
                 settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
                 settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 pad=InputSystem.AddDevice<Gamepad>();
@@ -173,6 +184,7 @@ namespace Shiosai.Tests
                 yield return null;
                 yield return null;
                 Assert.That(game.Page,Is.EqualTo(Page.Tickets),"D-pad Up opens the book without starting a ride");
+                Assert.That(game.CanReplayBySigns,Is.False);
                 InputSystem.QueueStateEvent(pad,new GamepadState());
                 yield return null;
                 Assert.That(selection.GetValue(game),Is.EqualTo(1),"Ticket 02 starts here at Tokyo");
@@ -205,13 +217,72 @@ namespace Shiosai.Tests
                 yield return null;
                 yield return null;
                 Assert.That(t.Riding,Is.True,"Space intentionally boards even with a connected controller");
+                Assert.That(game.CanReplayBySigns,Is.False);
                 Assert.That(game.CurrentTicket,Is.SameAs(run));
                 Assert.That(selection.GetValue(game),Is.EqualTo(3));
                 Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 yield return null;
+                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                yield return null;
+                Assert.That(game.CanReplayBySigns,"The replay outlasts the receipt");
+                var online=typeof(Journey).GetField("online",flags);
+                online.SetValue(game,true);
+                try{Assert.That(game.CanReplayBySigns,Is.False,"Never restart a shared journey");}
+                finally{online.SetValue(game,false);}
+                var click=new GamepadState().WithButton(GamepadButton.RightStick);
+                InputSystem.QueueStateEvent(pad,click);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Tab));
+                yield return null;
+                Assert.That(game.ThirdPerson);
+                Assert.That(game.CurrentTicket,Is.SameAs(run),"A camera change wins over replay");
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
+
+                // Start with R3 after keyboard use. Complete the same journey
+                // by the signs, then use L and restore help in mid-transfer.
+                for(int pass=0;pass<2;pass++)
+                {
+                    if(pass==0)InputSystem.QueueStateEvent(pad,click);
+                    else InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.L));
+                    yield return null;
+                    Assert.That(game.CurrentTicket,Is.Not.SameAs(run));
+                    run=game.CurrentTicket;
+                    t=game.Trip;
+                    Assert.That(run.Ticket.Ordinal,Is.EqualTo(1),"Replay the stub, not the browsed ticket");
+                    Assert.That(run.Phase,Is.EqualTo(TransferPhase.BoardFirst));
+                    Assert.That(game.BySigns);
+                    Assert.That(game.FindingBySigns,Is.False,"Keep boarding instructions");
+                    Assert.That(game.CanReplayBySigns,Is.False);
+                    InputSystem.QueueStateEvent(pad,new GamepadState());
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return FirstLeg();
+                    Assert.That(game.FindingBySigns);
+                    Assert.That(game.GuidingTransfer,"Keep the transfer untimed");
+                    Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
+                    yield return null;
+                    Assert.That(game.FindingBySigns);
+                    Assert.That(run.BoardingTrack,Is.GreaterThan(0));
+                    if(pass==1)
+                    {
+                        var feet=t.Hub.Position;
+                        InputSystem.QueueStateEvent(pad,click);
+                        yield return null;
+                        Assert.That(game.BySigns || game.FindingBySigns,Is.False);
+                        Assert.That(game.GuidingTransfer);
+                        Assert.That(game.CurrentTicket,Is.SameAs(run));
+                        Assert.That(t.Hub.Position,Is.EqualTo(feet),"Showing arrows does not relocate the rider");
+                        InputSystem.QueueStateEvent(pad,new GamepadState());
+                        yield return null;
+                        break;
+                    }
+                    yield return SecondLeg(false);
+                    Assert.That(game.CanReplayBySigns);
+                }
                 game.StartTicket(2);
                 Assert.That(game.NextRideAvailable,Is.False);
+                Assert.That(game.BySigns,Is.False);
                 game.Visit("T","木場");
                 Assert.That(game.TicketActive,Is.False);
                 game.Home();

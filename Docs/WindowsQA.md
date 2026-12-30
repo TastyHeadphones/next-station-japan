@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.17, look for the full and demo kits under `Builds/LapelTest/WindowsQA/` and `Builds/LapelDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.18, look for the full and demo kits under `Builds/SignTest/WindowsQA/` and `Builds/SignDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ For 0.10.17, look for the full and demo kits under `Builds/LapelTest/WindowsQA/`
 | Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
-Check `passed: true` and `stage: complete` for each file. Both 0.10.17 kits passed local checks in isolation after export from `Builds/LapelTest` and `Builds/LapelDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
+Check `passed: true` and `stage: complete` for each file. Try reviewing each package-only report as a negative control. The reviewer must reject both. A successful export alone leaves Windows gameplay unverified.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -19,11 +19,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/LapelTest/Packages --kit Builds/WindowsQA-01017 --report Builds/WindowsPackage-01017.json
-python3 -B Tools/check_windows.py --packages Builds/LapelDemo/Packages --kit Builds/WindowsDemoQA-01017 --report Builds/WindowsDemoPackage-01017.json
+python3 -B Tools/check_windows.py --packages Builds/SignTest/Packages --kit Builds/WindowsQA-01018 --report Builds/WindowsPackage-01018.json
+python3 -B Tools/check_windows.py --packages Builds/SignDemo/Packages --kit Builds/WindowsDemoQA-01018 --report Builds/WindowsDemoPackage-01018.json
 ```
 
-The first command prepares the 0.10.17 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.18 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -48,10 +48,14 @@ For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides 
 
 Wait until **WindowsQA.json** records a successful run. The two timed rides require exact stamp counts. For this separate check, extract the entire verified ZIP to a fresh folder and run `Windows\Start-silent.cmd`. This opens the same edition with audio and Steam disabled. Use the same disposable Windows profile. The extra journey changes its saves.
 
-1. After earning stamp 01 at Tokyo, let the stamp fade and verify that the prompt still says **View tickets** for **02 Hibiya**. Verify **No time limit**. At the open doors, try **E** or **A**. You should remain on the platform. Verify that **Space** or **RT** is labeled for free roam. Keep that separate ride for the end of this test. Press **K** or **D-pad ↑**, check that the book opens without changing platforms, choose **02** and select **Start journey**. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
-2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and reopen the map. Check the position and direction against the signs. From the B1 junction face the Ōtemachi Building passage. Check that the arrow leads straight ahead and the small triangle stays on the position marker. The timetable should keep running.
+1. From the title press **K**, choose **02 Hibiya** and select **Start journey**. If you plan to test copying stamps, do this in the demo only and leave ticket 01 for a separate profile. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
+2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and check **No time limit**. Reopen the map and compare the position and direction with the signs. From the B1 junction face the Ōtemachi Building passage. Check that the arrow leads straight ahead and the small triangle stays on the position marker. The timetable should keep running.
 3. At the green Chiyoda island, walk toward track **6** without boarding. Look for **Wrong direction**. The map should still point to **5**. Cross the island to track 5 and confirm the warning clears. Wait there long enough to see a train leave. Check for **Train leaving**, **Wait for next train** and **Next train arriving**, in that order. Look for dark side lamps on the moving train, then red lamps alongside the open doors. Check that **Board train** disappears at the closing warning and stays hidden while the next train approaches. Move beside an open doorway on track 5. Confirm that both the ticket and the action key now allow boarding toward Yoyogi-uehara.
 4. Stand near a door at Nijūbashimae. With doors open, check **Stay on the train**, one stop remaining and a decreasing departure countdown. There should be no instruction to get off. Stay aboard without pressing **E** or skipping time. After departure the timer should change to arrival at Hibiya. Get off there and check the ticket 02 stamp.
+5. Let the receipt fade at Hibiya. Check **Replay 02 using station signs** and **View tickets**. At an open door, **E** or **A** should leave you on the platform. Check **Space** or **RT** is labelled for free roam. Use **K** or **D-pad ↑** to browse another ticket, then back out without starting it.
+6. Press **L** or click the right stick (**R3**). Confirm ticket **02** restarts at Tokyo, even after browsing another ticket. At Ōtemachi the walking arrow and distance should be hidden. Check the track number and destination. Hold **N** or **D-pad Down** to see the map. Release the map, then press **L** or **R3** during the transfer for **Show arrows**. The arrow and distance should return without moving you. Finish at Hibiya and check the stamp count stays the same.
+
+On a separate fresh profile, finish ticket **01** from Nihombashi to Tokyo. Check that the next ticket offered is **02 Hibiya**. Try replaying 01 without restoring arrows. In both rides, boarding cues and train times should still work.
 
 Record each outcome separately with the edition, ZIP digest, language, screen size and input device. Note clipped labels, an unreadable map, missing warnings or conflicting prompts. The checker does not observe these steps.
 
@@ -64,10 +68,10 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 3. Check page four, **Change trains on foot**. Side A shows 02 in both editions and 09, 11, 13 and 15 in the full game. Choose **Turn to side B**. Match 01, 10, 12, 14 and 16 to the same five stations. Check that only 01 on [side B](TransferReturn.png) is playable in the demo and the button now reads **Turn to side A**. Try reversing the guide with **F** and controller **X**. Check that turning to a photo and back resets the guide to side A. Wrap around in both directions.
 4. On side A, press the gold key **2** to enlarge [ticket 09](ShinjukuTicket.png). Look for the change from track 2 to 5 at Shinjuku. Press **Esc**, turn the guide over and press **3** to open [ticket 12](OchanomizuTicket.png). Check that the change at Ōchanomizu is from track 2 to 1. The two-digit number at the right identifies the ticket. It is independent of the shortcut at the left.
 5. With the mouse, point at the stamp and then the ticket number in the same row. The highlight should follow the entire row. Click to enlarge it. Test both edges of the first and last rows near the header and flip controls. **Esc** should return to the same side.
-6. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes those eight plus eight more, with 12 subway and 17 other rail services. The local stops at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid serves only the two endpoints on that stretch. Check that both editions include Shiosai. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
+6. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). The offline demo offers four Tokyo services and eight tickets. The full game adds eight tickets and has 12 subway and 17 other rail services. Check that both editions include Shiosai. Follow the ticket 11 diagram from Suidōbashi on the yellow local to Ochanomizu. Cross from track 3 to 4 on the same island, take the orange rapid to **Kanda** and check **Get off for stamp**. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 7. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-For 0.10.17 check the [two guide views](Lapel/index.html) in **Demo guide**. Compare against the Mac captures in `Builds/LapelDemo/Cards` and `Builds/LapelDemo/Onward`. On both screens check the four walks, station names, diagrams and line endings. Open the ticket 11 example from the stamp screen and confirm it leads to Kanda. The separate rapid and local example in Details goes toward Yotsuya. Check that the original ticket and stamps are unchanged when returning.
+At the arrival platform in the demo, press **P** or **RB** for the leaflet, then **P** or **Y** for **View example · Ticket 11**. Compare its route with the diagram in **What’s included?** Both must end at Kanda. Check all four additional walks, the station names and the line endings. Use **Esc** or **B** twice to return to the same platform with your ticket and stamps unchanged. Compare with `Builds/SignDemo/Cards` and `Builds/SignDemo/Onward` once captured.
 
 ### Repeat with a physical controller
 
@@ -107,6 +111,8 @@ Repeat the 0.8.5 tailoring check. Watch the lower edge of a coat as a commuter w
 
 After the stamp checks, use the silent launcher and start **Ōtemachi on foot**. Open the [numbered guide](StationWalk/index.html) from a local checkout for reference. Take the stairs from Marunouchi track 1 up to B1, descend to Tōzai track 3 on B3, return up the same stairs and continue west to Chiyoda. Finish at the Mita island on B2. Record any blocked passage, sudden change in position or disagreement between the signs and map.
 
+Press **Tab** for third person. On a Marunouchi stair and in the Tōzai underpass, walk up and down, stop midway, then take a step back. Watch the planted shoe, rising toe and weight shift onto the next tread. Record sliding, clipping, sudden knee snaps or a jump at the landing. Compare the [stair reference](Motion.md#the-stairs-at-ōtemachi).
+
 Check the stairs and both edges of the Mita island. The island has measured 9 m by 165 m in the game since 0.8.6, down from 9.5 m by 170 m. Try approaching the platform end, moving around the columns and walking back toward a doorway. Compare the floor with reflections on High and Off. On the Tōzai platform, compare the [track 4 boarding sequence](TozaiWalk.md) separately. These checks change progress and must stay outside the timed rides.
 
 ## Inspect outdoor platforms in the full game
@@ -118,8 +124,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/LapelTest/Packages --review Builds/LapelTest/Verification/WindowsQA.json --report Builds/LapelTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/LapelDemo/Packages --review Builds/LapelDemo/Verification/WindowsQA.json --report Builds/LapelDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/SignTest/Packages --review Builds/SignTest/Verification/WindowsQA.json --report Builds/SignTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/SignDemo/Packages --review Builds/SignDemo/Verification/WindowsQA.json --report Builds/SignDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

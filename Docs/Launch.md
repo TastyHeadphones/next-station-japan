@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.17 · Publisher checklist
+# Next Station Japan 0.10.18 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,13 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#taking-a-seat). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#on-the-station-stairs). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01017) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01018) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
+
+For 0.10.18 open [On the Tōzai stairs](Sign/index.html) locally. The development Mac also has `Builds/SignTest/Review.html` with four additional full-resolution clips. Try **Toe lift** and **Heel lift**. Under **By the signs**, compare the same corridor before and after showing arrows. Launch with `Start-silent.command` in `Builds/SignDemo` or `Builds/SignTest`. Complete a solo transfer and press L or R3 at the destination to replay that ticket. During the walk, the same button brings back directions.
 
 For 0.10.17 open [Taking a seat](Lapel/index.html) locally. Compare the shoes at frame 11. Choose **Shirts & ties** for the changed collar, or **Demo guide** to switch between English and Japanese. Start offline with `Start-silent.command` in `Builds/LapelDemo` or `Builds/LapelTest`.
 
@@ -78,14 +80,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/LapelTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/LapelDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/SignTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/SignDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.10.17 [silent comparisons](Lapel/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01017) | `Builds/LapelTest/SeatTurn/`, `Builds/LapelTest/StoreKit/` and `Builds/LapelTest/Reviews/` |
-| 0.10.17 desktop tests and Steam rehearsal | `Builds/LapelTest/Verification/`, `Builds/LapelDemo/Verification/` and `Builds/LapelRehearsal/Preview.json` |
+| 0.10.18 [silent comparisons](Sign/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01018) | `Builds/SignTest/Stairs/`, `Builds/SignTest/StoreKit/` and `Builds/SignTest/Reviews/` |
+| 0.10.18 desktop tests and Steam rehearsal | `Builds/SignTest/Verification/`, `Builds/SignDemo/Verification/` and `Builds/SignRehearsal/Preview.json` |
 | 0.10.16 [store materials](StorePage.md#boarding-artwork-for-01016) and [reviews](Commercial.md#independent-reviews-for-01016) | `Builds/PassageTest/StoreKit/` and `Builds/PassageTest/Reviews/` |
 | 0.10.16 tests and packaging | `Builds/PassageTest/Verification/`, `Builds/PassageDemo/Verification/` and `Builds/PassageRehearsal/Preview.json` |
 | 0.10.14 [passengers](Passengers.md#on-the-platform-at-ōtemachi) and seven silent recordings | `Builds/PlatformFacesTest/Review.html` |
@@ -197,7 +199,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/LapelTest/WindowsQA/` or `Builds/LapelDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SignTest/WindowsQA/` or `Builds/SignDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -252,6 +254,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.18
+
+* Unity passed 1,341 Edit Mode and 93 Play Mode tests. All 333 Python and 59 JavaScript tests passed. The [comparison viewer](Sign/index.html) and [first-ride form](Wayfinding.md#second-boarding-in-the-solo-pilot) passed offline at four browser widths.
+* In both editions a hidden, silent Mac test player completed ticket 01, replayed with L and restored directions with R3 without moving. Another R3 replay reached Tokyo with walking directions folded away. The journal kept one stamp. See `Signs/report.json` in each build folder. The [Mac probe](../Tools/check_platforms.py) accepts `--by-signs` or `--demo-by-signs`. Only the isolated test project accepts a virtual pad without focus. Test physical controllers separately.
+* The demo recorded 75 guide views and 62 arrival and luggage views. The full game recorded 42 arrival and luggage views. The [ticket 11 guide](Sign/en.webp) now follows the same trip as the preview. Check readability with native speakers.
+* Both local routes reached 16 players, refused guest 17 and admitted that same guest after a departure. The journey, restricted sample and two host-loss trials passed. The [privacy tests](Voice.md#blocking-the-host-during-a-ride) bring forward the membership check after a block. Steam callback order and real network conditions remain untested.
+* An automated 768.59 m walk connected all four Ōtemachi lines in 5,244 movement steps. See `Builds/SignTest/Walk/index.html` for the route and 16 landmarks. The [store kit](StorePage.md#boarding-artwork-for-01016) contains seven in-game screenshots.
+* Both Mac archives started with Metal, audio disabled and the offline flag. The local ad hoc signatures passed integrity checks. Upgrade, rollback, restoration and reinstallation checks used synthetic journals on local copies. The Windows kits passed file validation only.
+* Six offline builds with synthetic IDs and three Windows SteamPipe previews passed verification. These are private rehearsal outputs. Use the local ZIPs for QA. Keep [native Windows playthroughs](WindowsQA.md), live Steam review, production signing and demand checks open.
 
 ### Local build 0.10.17
 

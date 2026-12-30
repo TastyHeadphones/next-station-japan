@@ -180,6 +180,38 @@ class FirstTripReport(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
 
+class ReplayReport(unittest.TestCase):
+    def test_both_controls_must_return_the_original_stamp(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            images, log = root / "images", root / "player.log"
+            images.mkdir()
+            names = ("Offer", "Depart", "Signs", "Help", "Return")
+            for name in names:
+                (images / (name + ".png")).touch()
+            rows = ["Carriage " + name for name in names[:-1]]
+            rows += ["Replay L help=R3 stamps=1", "Replay R3 help=none stamps=1", "Carriage Return",
+                     "PASS-Signs 0.10.18"]
+            good = "".join("[WindowTest] " + row + "\n" for row in rows)
+            for bad in ("", good.replace("stamps=1", "stamps=2"), good.replace("help=none", "help=L"),
+                        good.replace("Carriage Signs", "Carriage Help"), good.replace("PASS-Signs", "PASS-DemoSigns")):
+                log.write_text(bad)
+                with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                    platforms.publish_signs(images, log, root / "full")
+            log.write_text(good)
+            with patch.object(platforms, "verify_png", return_value="same"):
+                with self.assertRaisesRegex(RuntimeError, "Repeated"):
+                    platforms.publish_signs(images, log, root / "full")
+            for edition in ("full", "demo"):
+                demo = edition == "demo"
+                log.write_text(good.replace("PASS-Signs", "PASS-DemoSigns") if demo else good)
+                with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name):
+                    platforms.publish_signs(images, log, root / edition, demo=demo)
+                report = json.loads((root / edition / "report.json").read_text())
+                self.assertEqual(report["edition"], edition)
+                self.assertEqual(list(report["sha256"]), list(names))
+
+
 class OnwardReport(unittest.TestCase):
     def test_controller_sequence_needs_all_languages_and_distinct_views(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -255,7 +287,7 @@ class OnwardReport(unittest.TestCase):
             self.assertEqual(len(report["sha256"]), 62)
             self.assertFalse(report["audio"])
 
-    def test_virtual_pad_dispatch_is_limited_to_the_isolated_mac_demo(self):
+    def test_virtual_input_is_limited_to_the_isolated_mac_probe(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             scripts = work / "Assets/Scripts"
@@ -263,12 +295,18 @@ class OnwardReport(unittest.TestCase):
             for probe in ("Window", "Counter", "Postcard"):
                 (scripts / (probe + "Probe.cs")).touch()
             menu = scripts / "MenuPad.cs"
-            menu.write_text((Path(__file__).resolve().parent.parent / "Assets/Scripts/MenuPad.cs").read_text())
+            originals = Path(__file__).resolve().parent.parent / "Assets/Scripts"
+            menu.write_text((originals / "MenuPad.cs").read_text())
+            ticket = scripts / "Tokyo/TicketPanel.cs"
+            ticket.parent.mkdir()
+            ticket.write_text((originals / "Tokyo/TicketPanel.cs").read_text())
+            self.assertNotIn("onwardvirtual", ticket.read_text())
             with patch.object(platforms.window, "configure"):
                 platforms.configure(work)
             self.assertIn("#if NSJ_OTEMACHI_DEMO && UNITY_STANDALONE_OSX && !UNITY_EDITOR", menu.read_text())
             self.assertIn('!overlayActive && pad?.name=="onwardvirtual"', menu.read_text())
             self.assertIn("TicketPadTick(Application.isFocused && !overlayActive?pad:null);", menu.read_text())
+            self.assertIn('Application.isBatchMode || Gamepad.current?.name=="onwardvirtual"', ticket.read_text())
             self.assertIn('InputSystem.AddDevice<Gamepad>("onwardvirtual")', (scripts / "PlatformProbe.cs").read_text())
 
 

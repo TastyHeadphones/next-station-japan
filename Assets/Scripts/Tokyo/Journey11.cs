@@ -20,7 +20,10 @@ namespace Shiosai
         public int Journey11Focus {get;private set;}
         int enlargedRow=-1;
         const int Journey11Pages=4;
-        Texture2D journeyPhoto;
+        // Always side A of the printed guide, even if the player last saw B.
+        public const int Journey11ExampleRow=2;
+        const string CrossingPrint="Journey11/Crossing";
+        Texture2D journeyPhoto,journeyInset;
 
         // RB is unused in the offline ride. Y remains the camera switch.
         // Enter the illustrated guide directly, without browsing or selecting
@@ -62,7 +65,7 @@ namespace Shiosai
         void ArrivalExample()
         {
             // Ticket 11 on side A. Only the printed examples are available.
-            enlargedRow=Journey11Focus=2;
+            enlargedRow=Journey11Focus=Journey11ExampleRow;
             menuPad.ClearActions();
             GUIFocusReset();
         }
@@ -98,7 +101,7 @@ namespace Shiosai
             else
             {
                 string key=page switch {
-                    1=>"Journey11/Local",2=>"Journey11/Crossing",
+                    1=>"Journey11/Local",2=>CrossingPrint,
                     _=>"Journey11/Rapid"
                 };
                 var image=Resources.Load<Texture2D>(key);
@@ -106,7 +109,11 @@ namespace Shiosai
                 journeyPhoto=image;
             }
             if(page==0 || page==4)Journey11Focus=0;
-            if(page==0)ArrivalPreview=false;
+            if(page==0)
+            {
+                journeyInset=null;
+                ArrivalPreview=false;
+            }
             Journey11Page=page;
             Journey11Details=false;
             enlargedRow=-1;
@@ -318,24 +325,26 @@ namespace Shiosai
             Center(L(caption),x+24,y+601,928,65,23,ink);
             Center(L("tickets"),x+997,y+14,240,44,20,muted);
             Box(x+999,y+69,236,2,tan);
-            Box(x+1014,y+131,8,137,0xdfb324);
-            Box(x+1014,y+268,8,137,0xed652c);
-            void Stop(int i,string name,string roman)
+            var route=TransferExample(Journey11ExampleRow);
+            Box(x+1014,y+131,8,137,route.firstInk);
+            Box(x+1014,y+268,8,137,route.secondInk);
+            void Stop(int i,string pair)
             {
+                var names=pair.Split('|');
                 float cy=y+131+(i-1)*137;
                 bool here=i==page;
                 int mark=here?Rust:ink;
                 Box(x+1004,cy-14,28,28,mark,1,14);
                 Box(x+1009,cy-9,18,18,stub,1,9);
                 if(here)Box(x+1013,cy-5,10,10,Rust,1,5);
-                Write(name,x+1049,cy-43,188,49,32,mark,true);
-                Write(roman,x+1050,cy+4,186,33,20,mark,here);
+                Write(names[0],x+1049,cy-43,188,49,32,mark,true);
+                Write(names[1],x+1050,cy+4,186,33,20,mark,here);
             }
-            Stop(1,"水道橋","Suidōbashi");
-            Stop(2,"御茶ノ水","Ochanomizu");
-            Stop(3,"神田","Kanda");
-            Write("JB   /   "+L("local"),x+1050,y+179,185,34,16,muted,true);
-            Write("JC   /   "+L("rapid"),x+1050,y+316,185,34,16,muted,true);
+            Stop(1,route.origin);
+            Stop(2,route.hub);
+            Stop(3,route.destination);
+            Write(route.first+"   /   "+L("local"),x+1050,y+179,185,34,16,muted,true);
+            Write(route.second+"   /   "+L("rapid"),x+1050,y+316,185,34,16,muted,true);
             Box(x+999,y+463,236,2,tan);
             InkStamp(10,x+1027,y+481,180,Rust);
 
@@ -663,34 +672,51 @@ namespace Shiosai
 
         void Journey11Stops(float x,float y)
         {
-            const int ink=0x293536, muted=0x635744, rule=0xd9c9a8, stub=0xeee1c5;
-            // The two selectable services share the end stops of this section.
-            // Print only this short example without loading a full TokyoNetwork.
-            Center(L("journeyStops"),x+997,y+14,240,44,20,muted);
-            Box(x+999,y+69,236,2,rule);
-            void Service(float left,float top,int colour,string label)
+            if(Event.current.type!=EventType.Repaint)return;
+            const int ink=0x293536, muted=0x635744, rule=0xcab991, stub=0xeee1c5;
+            var t=TransferExample(Journey11ExampleRow);
+            Box(x+995,y+15,93,37,Rust,1,3);
+            Center("No. "+Serial(t.number),x+995,y+15,93,37,20,Linen);
+            Write(L("journeyStops"),x+1103,y+10,139,47,23,ink,true);
+
+            // The inset is a reprint of the interchange photograph. Keep the
+            // current album photo, printed side and keyboard selection untouched.
+            if(!journeyInset)journeyInset=Resources.Load<Texture2D>(CrossingPrint);
+            if(journeyInset)
             {
-                Box(x+left,y+top,7,606-top,colour);
-                Box(x+left,y+top,1072-left,7,colour);
-                Write(L(label),x+1084,y+top-13,156,33,17,ink,true);
+                Box(x+995,y+64,244,139,ink);
+                Graphics.DrawTexture(R(x+997,y+66,240,135),journeyInset);
             }
-            Service(1011,99,0xdfb324,"local");
-            Service(1041,137,0xed652c,"rapid");
-            void Stop(int i,string name,string roman)
+            void Ride(int top,int bottom,int middle,string code,int colour,string label)
             {
-                float cy=y+202+i*100;
-                bool both=i==0 || i==4;
-                float w=both?54:24;
-                Box(x+1002,cy-12,w,24,ink,1,12);
-                Box(x+1007,cy-7,w-10,14,stub,1,7);
-                Write(name,x+1070,cy-34,170,39,26,ink,true);
-                Write(roman,x+1071,cy+3,169,31,18,muted);
+                Box(x+1006,y+top,9,bottom-top,colour);
+                Box(x+998,y+middle-12,25,25,ink,1,13);
+                Center("↓",x+998,y+middle-13,25,26,19,Linen);
+                Box(x+1037,y+middle-15,43,30,colour,1,3);
+                Center(code,x+1037,y+middle-15,43,30,18,ink);
+                Write(L(label),x+1091,y+middle-17,150,34,19,ink,true);
             }
-            Stop(0,"御茶ノ水","Ochanomizu");
-            Stop(1,"水道橋","Suidōbashi");
-            Stop(2,"飯田橋","Iidabashi");
-            Stop(3,"市ケ谷","Ichigaya");
-            Stop(4,"四ツ谷","Yotsuya");
+            void Stop(int cy,string pair,bool change=false)
+            {
+                var names=pair.Split('|');
+                int c=change?Rust:ink;
+                Box(x+996,y+cy-14,29,29,c,1,15);
+                Box(x+1001,y+cy-9,19,19,stub,1,10);
+                if(change)Box(x+1006,y+cy-4,9,9,Rust,1,5);
+                Write(names[0],x+1037,y+cy-22,205,34,27,c,true);
+                Write(names[1],x+1037,y+cy+12,205,27,19,ink,true);
+            }
+            Ride(260,370,322,t.first,t.firstInk,"local");
+            Ride(370,536,487,t.second,t.secondInk,"rapid");
+            Write(L("board"),x+1037,y+210,205,28,17,muted);
+            Stop(260,t.origin);
+            Stop(370,t.hub,true);
+            Write(L(t.tip),x+1037,y+409,205,27,18,Rust,true);
+            Write(L("journeyLevelChange"),x+1037,y+436,205,25,17,muted);
+            Stop(536,t.destination);
+            Write(L("ticketFinish"),x+1037,y+575,205,31,18,muted);
+            Box(x+995,y+615,244,2,rule);
+            Center(L("journeyFull"),x+990,y+620,254,42,20,Rust);
         }
 
         void Journey11Guide(float x,float y)
@@ -758,7 +784,7 @@ namespace Shiosai
                 Center("P",x+260,y+706,36,36,18,Linen);
             }
             Write(L("journeyExample"),x+311,y+696,422,56,20,Charcoal,true);
-            var route=TransferExample(2);
+            var route=TransferExample(Journey11ExampleRow);
             Box(x+753,y+706,3,36,rule);
             Center(Name(route.origin)+"   →   "+Name(route.hub)+"   →   "+Name(route.destination),
                 x+770,y+696,474,56,19,muted);

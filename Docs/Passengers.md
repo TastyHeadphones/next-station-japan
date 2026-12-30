@@ -1,4 +1,22 @@
-# Passengers at Ōtemachi · 0.10.17
+# Passengers at Ōtemachi · 0.10.18
+
+## On the station stairs
+
+[Open the silent comparison locally](Sign/index.html). Try **Toe lift**, step forward to **Foot down**, then select **Heel lift** to see the return trip. The [four-second clip](Sign/Stairs.mp4) uses one Tōzai stairway at Ōtemachi. Both halves use the current models, lighting and camera. The left half runs the walking routine from 0.10.17. The right half shows the new motion. This close camera and the comparison actor were staged for inspection.
+
+The [ankle](../Assets/Scripts/Commuter.cs) now rotates during the free part of the step. The heel stays low as the toe clears the uphill edge. On descent the toe reaches down first. The shoe levels before taking weight. The [Play Mode test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) samples five points on each sole at 31 instants for six body types, alternating the leading foot. It checks both directions on 160 and 165 mm risers. During the middle of the step the toe and heel differ in height by 40 to 67 mm. The planted sole stays within 1 mm of its tread in these cases.
+
+### Above the ear
+
+| 0.10.17 | 0.10.18 |
+| --- | --- |
+| ![Earlier silver crop](Sign/earlier9.webp) | ![New ear folds and finer temple hair](Sign/now9.webp) |
+
+In **Profiles**, choose **Silver hair** and **Glasses**. The [ear mesh](../Assets/Scripts/PassengerHead.cs) leans back above the canal and has a raised inner fork, a recess beneath the outer rim and a fuller lobe. I adjusted the front edge after a test view showed a gap beside the temple. The [shader](../Assets/Resources/Showa/Passenger.shader) softens the short hair around the temple and shades the pinna in its own coordinates. The [geometry checks](../Assets/Tests/EditMode/PassengerFaceTests.cs) measure the clearance on both sides of twelve heads.
+
+I used the [1980 Ogikubo street album](https://www.kyokai-dori.com/photoalbum/20051018-107.html), including [one street view](https://www.kyokai-dori.com/photograph/02.jpg), to judge the shapes of short haircuts and how much ear they leave visible. The ear shapes and faces are fictional. No photographic pixels were imported from the album. The hair still separates into visible bands and the edges of the ears and jaws look angular up close. The images are work in progress.
+
+On the development Mac, open `Builds/SignTest/Review.html` and select **Passengers in motion**. Pick a line or camera and step through the contact frames. The two sets of 36 matched portraits are in `Builds/SignTest/Profiles` and `Previous/Profiles` under the same folder. See `Stairs` for 240 source frames and `SeatTurn`, `Seat`, `People` and `Boarding` for silent motion checks. Sitting and boarding use the earlier motion described below.
 
 ## Taking a seat
 

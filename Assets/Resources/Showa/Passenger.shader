@@ -668,9 +668,17 @@ Shader "Showa/Passenger"
                     float sparse=(1-smoothstep(.002,.122,t))*(.17+.83*breakUp);
                     float3 bounce=_SkinRed*float3(.47,.23,.135);
                     c=lerp(c,bounce,sparse*nearBrow*(.55+.25*temples-.3*silver)*textureFade);
+                    // Short hairs at the ear let patches of warm scalp
+                    // show between the darker banks. Fade the effect up
+                    // the cut and keep the ends of a long bob opaque.
+                    float sideCut=temples*smoothstep(-.01,.025,i.local.y)*
+                        (1-smoothstep(.044,.088,i.local.y))*(1-smoothstep(.057,.084,i.local.z));
+                    float gaps=saturate(.43+.48*loose+.41*Thread(78*wisps+2*t)-.39*furrow);
+                    float scalp=sideCut*(1-smoothstep(-.027,.204,t))*gaps;
+                    c=lerp(c,_SkinRed*float3(.58,.305,.185),scalp*textureFade*(.315+.19*silver));
                     float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
                     float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
-                    float contrast=.71*fibres+.49*clumps+.13*section+.28*fine+.24*loose;
+                    float contrast=.64*fibres+.42*clumps+.15*section+.38*fine+.31*loose;
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
                 }
@@ -880,14 +888,23 @@ Shader "Showa/Passenger"
                         // Shadow the arch and canal, leave a thin warm edge.
                         float2 ear=i.comb*2-1;
                         float radius=length(ear);
-                        float rim=1-smoothstep(.03,.12+fwidth(radius),abs(radius-.72));
-                        float2 cavity=(ear+float2(.21,.13))*float2(3.9,5.1);
-                        float hollow=exp2(-dot(cavity,cavity));
-                        float ridge=ear.x-.28+.4*ear.y*ear.y;
-                        float relief=FoldLight(ridge,.137)*(1-smoothstep(.31,.61,abs(ear.y)));
-                        float arch=smoothstep(-.58,.14,ear.y);
-                        float edge=smoothstep(.74,.97,radius);
-                        c*=1+textureFade*(relief-.44*hollow-.36*rim*arch+edge*float3(.17,.08,.03));
+                        float2 canal=(ear+float2(.29,.19))*float2(5.8,8.5);
+                        float hollow=exp2(-dot(canal,canal));
+                        float sidewall=smoothstep(-.78,-.1,ear.x);
+                        float upper=smoothstep(-.68,.04,ear.y);
+                        // Recess the scapha behind the turned outer rim.
+                        // The two branches of the inner ridge enclose a
+                        // shallow triangular hollow just above the bowl.
+                        float roll=FoldLight(.88-radius,.083);
+                        float inner=ear.x-.32+.63*ear.y*ear.y;
+                        float stem=FoldLight(inner,.116)*(1-smoothstep(.29,.61,abs(ear.y)));
+                        float fork=FoldLight(.248+.25*ear.x-ear.y,.071)*
+                            smoothstep(-.44,-.16,ear.x)*(1-smoothstep(.06,.34,ear.x));
+                        float lobe=FoldLight(-.438-.21*ear.x-ear.y,.084)*(1-smoothstep(.14,.46,abs(ear.x)));
+                        float2 pit=(ear-float2(-.04,.425))*float2(5.4,7.3);
+                        float relief=1.85*roll*upper+1.69*stem+1.6*fork+.97*lobe-.25*exp2(-dot(pit,pit));
+                        float warm=smoothstep(.76,.99,radius);
+                        c*=1+textureFade*(relief*sidewall-.68*hollow+float3(.20,.07,.036)*warm);
                     }
                     // Subtle local mottling and fine pores, fixed to the skin.
                     float2 p=(i.local.xy+i.local.z*float2(.76,-.38));

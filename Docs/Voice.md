@@ -1,6 +1,12 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.17 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.18 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Blocking the host during a ride
+
+The host receives positions to resolve seat claims. In 0.10.18, [applying a block](../Assets/Scripts/PassengerPrivacy.cs) brings the membership check forward, even if saving fails. A [Steam relationship update](../Assets/Scripts/SteamRides.cs) for a peer or the host also triggers a check, even before the host appears in the roster. If the host is blocked, the guest returns to solo travel before sending another position. Packets already sent may still arrive.
+
+On a private branch with `-noaudio`, have a moving guest mute the host, confirm the ride continues, then block the host in the game. Repeat using Steam’s own block control. Confirm the guest keeps their trip, leaves the group and makes no automatic return. With a third account, check that blocking another guest leaves the ride connected. Have a developer verify the order of the block, membership check and next position send without recording coordinates. The [offline cases](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) cannot establish Steam callback timing. Leave that check open until observed live.
 
 ## When the original host wins a second election
 

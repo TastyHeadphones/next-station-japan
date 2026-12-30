@@ -92,6 +92,10 @@ namespace Shiosai
 
         void ApplyFilter(Peer p,bool mute,bool block)
         {
+            // The host receives positions for seat arbitration even when
+            // forwarding is blocked. Recheck membership before the next
+            // outgoing pose, outside the roster iteration and save callback.
+            if(steam && block && !p.Blocked)checkOwnerAt=0;
             p.Muted=mute;
             p.Blocked=block;
             SendFilter(p);

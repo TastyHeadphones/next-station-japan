@@ -39,6 +39,14 @@ def configure(work):
 #else
 """ + anchor + """
 #endif"""))
+    # Only the isolated Mac player can use a test pad while the real
+    # window is hidden. Leave every other gate on the shortcut intact.
+    ticket = scripts / "Tokyo/TicketPanel.cs"
+    source = ticket.read_text()
+    guard = "            (Application.isFocused || Application.isBatchMode);"
+    if source.count(guard) != 1:
+        raise RuntimeError("Solo ticket input guard changed")
+    ticket.write_text(source.replace(guard, guard[:-2] + ' || Gamepad.current?.name=="onwardvirtual");'))
     for name in ("Window", "Counter", "Postcard"):
         (scripts / (name + "Probe.cs")).unlink()
     shutil.copyfile(Path(__file__).with_name("PlatformProbe.cs"), scripts / "PlatformProbe.cs")
@@ -144,6 +152,28 @@ def publish_first_trip(folder, log, output, *, demo=False):
                   method="Offline title with an empty journal in ten languages. On a virtual keyboard, "
                          "K opens ticket 01 in English without starting it, Escape returns to the title "
                          "and Enter starts a free Tokyo ride. The journal remains empty.", sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
+def publish_signs(folder, log, output, *, demo=False):
+    """Both ways to replay must reach Tokyo without duplicating the stamp."""
+    keys = ("Offer", "Depart", "Signs", "Help", "Return")
+    expected = ["Carriage " + k for k in keys[:-1]]
+    expected += ["Replay L help=R3 stamps=1", "Replay R3 help=none stamps=1", "Carriage Return"]
+    rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
+    edition = "DemoSigns" if demo else "Signs"
+    if (rows[:-1] != expected or not re.fullmatch(rf"PASS-{edition} [\w.-]+", rows[-1])
+            or set(folder.iterdir()) != {folder / (k + ".png") for k in keys}):
+        raise RuntimeError("Incomplete station sign replay")
+    hashes = {k: verify_png(folder / (k + ".png"), companion=True, dimensions=(1920, 1080)) for k in keys}
+    if len(set(hashes.values())) != len(keys):
+        raise RuntimeError("Repeated station sign image")
+    report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  edition="demo" if demo else "full", events=rows,
+                  method="Complete ticket 01. Replay with L, use R3 to restore directions during the walk "
+                         "without moving, then finish at Tokyo. Replay with R3 without restoring directions. "
+                         "Check that the journal still has one stamp after each arrival.", sha256=hashes)
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -453,6 +483,8 @@ def main():
     scenes.add_argument("--bench-views", action="store_true", help="Inspect twelve seated passengers from two angles")
     scenes.add_argument("--glass", action="store_true", help="Compare the four spectacle frames with and without glass")
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
+    scenes.add_argument("--by-signs", action="store_true", help="Replay a transfer by the signs with L and R3")
+    scenes.add_argument("--demo-by-signs", action="store_true", help="Replay ticket 01 twice in the demo")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
     scenes.add_argument("--first-trip", action="store_true", help="Check the ten title cards, ticket 01 and free ride")
@@ -473,7 +505,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nsj-platforms-") as temp:
         work = Path(temp)
         configure(work)
-        app = window.build(work, editor, demo=args.demo_onward or args.demo_first_trip)
+        app = window.build(work, editor, demo=args.demo_onward or args.demo_first_trip or args.demo_by_signs)
         folder = work / "Presets"
         folder.mkdir()
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
@@ -496,6 +528,11 @@ def main():
             marker = "PASS-DemoFirstTrip" if args.demo_first_trip else "PASS-FirstTrip"
             window.check(app, log, [*options, "-nsj-firsttrip"], marker)
             publish_first_trip(folder, log, args.captures, demo=args.demo_first_trip)
+            print(args.captures / "report.json")
+        elif args.by_signs or args.demo_by_signs:
+            marker = "PASS-DemoSigns" if args.demo_by_signs else "PASS-Signs"
+            window.check(app, log, [*options, "-nsj-onward", "-nsj-signs"], marker)
+            publish_signs(folder, log, args.captures, demo=args.demo_by_signs)
             print(args.captures / "report.json")
         elif args.onward or args.demo_onward:
             marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"

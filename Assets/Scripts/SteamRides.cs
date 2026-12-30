@@ -308,9 +308,14 @@ namespace Shiosai
         void PersonaChanged(PersonaStateChange_t change)
         {
             if(!online || !InLobby || pendingRemoval || directory==null)return;
+            // Steam can report a block before the host's Introduction.
+            // Resolve it after the callback batch and before sending poses.
+            bool relationship=(change.m_nChangeFlags & EPersonaChange.k_EPersonaChangeRelationshipChanged)!=0;
+            if(relationship && change.m_ulSteamID==roomOwner)checkOwnerAt=0;
             foreach(var peer in peers.Values)
             {
                 if(peer.Info.user!=change.m_ulSteamID)continue;
+                if(relationship)checkOwnerAt=0;
                 if(!peer.Blocked && directory.Contains(peer.Info.user))
                     SteamLobbyPolicy.RefreshPersona(ref peer.Info,change,SteamFriends.GetFriendPersonaName,Filter);
                 return;

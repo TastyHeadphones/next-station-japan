@@ -209,15 +209,6 @@ namespace Shiosai
             if(!StartTicket(1))throw new InvalidOperationException("Ticket 01");
             var t=Trip;
             var run=CurrentTicket;
-            if(t.Use()!=Action.Board)throw new InvalidOperationException("First train");
-            yield return null;
-            t.Yaw=0;
-            t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
-            t.Advance(t.Dwell+t.Run);
-            t.Advance(4);
-            yield return null;
-            if(t.Use()!=Action.Leave)throw new InvalidOperationException("Interchange");
-            yield return null;
             void Walk(float x,float z)
             {
                 var d=new Vector3(x,0,z)-t.Hub.Position;
@@ -230,19 +221,36 @@ namespace Shiosai
                     run.Observe(t);
                 }
             }
-            Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
-            yield return null;
-            Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
-            yield return null;
-            if(t.Use()!=Action.Board)throw new InvalidOperationException("Second train");
-            yield return null;
-            t.Advance(t.Dwell+t.Run);
-            t.Advance(4);
-            yield return null;
-            if(t.Use()!=Action.Leave)throw new InvalidOperationException("Destination");
-            yield return null;
-            if(run.Phase!=TransferPhase.Complete || Page!=Page.Ride || t.Stop.Name!="東京" || journal.TicketCount!=1)
-                throw new InvalidOperationException("Ticket receipt");
+            IEnumerator FirstLeg()
+            {
+                if(t.Use()!=Action.Board)throw new InvalidOperationException("First train");
+                yield return null;
+                t.Yaw=0;
+                t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
+                t.Advance(t.Dwell+t.Run);
+                t.Advance(4);
+                yield return null;
+                if(t.Use()!=Action.Leave)throw new InvalidOperationException("Interchange");
+                yield return null;
+                Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
+                yield return null;
+            }
+            IEnumerator SecondLeg()
+            {
+                Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
+                yield return null;
+                if(t.Use()!=Action.Board)throw new InvalidOperationException("Second train");
+                yield return null;
+                t.Advance(t.Dwell+t.Run);
+                t.Advance(4);
+                yield return null;
+                if(t.Use()!=Action.Leave)throw new InvalidOperationException("Destination");
+                yield return null;
+                if(run.Phase!=TransferPhase.Complete || Page!=Page.Ride || t.Stop.Name!="東京" || journal.TicketCount!=1)
+                    throw new InvalidOperationException("Ticket receipt");
+            }
+            yield return FirstLeg();
+            yield return SecondLeg();
             if(onward)
             {
                 // Keep the original trip and the world visible. Set the
@@ -250,7 +258,6 @@ namespace Shiosai
                 // the run is independent of the PNG encoding speed.
                 Time.timeScale=0;
                 var language=typeof(Words).GetProperty("Current");
-#if NSJ_OTEMACHI_DEMO
                 var controller=InputSystem.AddDevice<Gamepad>("onwardvirtual");
                 var keyboard=InputSystem.AddDevice<Keyboard>();
                 keyboard.MakeCurrent();
@@ -273,6 +280,7 @@ namespace Shiosai
                     yield return null;
                 }
                 string stamps=journal.Export();
+#if NSJ_OTEMACHI_DEMO
                 var foot=t.Feet;
                 void CheckPreview(string code,int selected,bool pad,bool example=false)
                 {
@@ -296,11 +304,58 @@ namespace Shiosai
 #else
                 if(CanPreviewArrival || OpenArrivalPreview(true) || Page!=Page.Ride)
                     throw new InvalidOperationException("Demo preview available in full game");
-                var controller=InputSystem.AddDevice<Gamepad>();
 #endif
                 controller.MakeCurrent();
                 try
                 {
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-signs")>=0)
+                    {
+                        language.SetValue(Text,0);
+                        receiptUntil=0;
+                        if(!CanReplayBySigns)throw new InvalidOperationException("Missing replay");
+                        yield return Capture("Offer");
+                        for(int pass=0;pass<2;pass++)
+                        {
+                            if(pass==0)yield return Tap(Key.L);
+                            else yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.RightStick);
+                            if(Trip==t || CurrentTicket==run || CurrentTicket?.Ticket.Ordinal!=1 ||
+                               !BySigns || FindingBySigns || CanReplayBySigns)
+                                throw new InvalidOperationException("Did not restart ticket 01 "+pass);
+                            t=Trip;
+                            run=CurrentTicket;
+                            if(pass==0)yield return Capture("Depart");
+                            yield return FirstLeg();
+                            if(!FindingBySigns || run.BoardingTrack<=0 || ShowTrainClock)
+                                throw new InvalidOperationException("Expected unguided transfer");
+                            if(pass==0)
+                            {
+                                yield return Capture("Signs");
+                                var position=t.Hub.Position;
+                                yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.RightStick);
+                                if(BySigns || !GuidingTransfer || Trip!=t || t.Hub.Position!=position || CurrentTicket!=run)
+                                    throw new InvalidOperationException("Directions changed the journey");
+                                yield return Capture("Help");
+                            }
+                            yield return SecondLeg();
+                            if(!CanReplayBySigns || journal.Export()!=stamps || SharedClock || online)
+                                throw new InvalidOperationException("Replay changed progress");
+                            Debug.Log("[WindowTest] Replay "+(pass==0?"L help=R3":"R3 help=none")+" stamps=1");
+                        }
+                        receiptUntil=Time.unscaledTime+9;
+                        yield return Capture("Return");
+#if NSJ_OTEMACHI_DEMO
+                        if(journal.Tickets.Length!=8 || PlayerPrefs.GetString(journalKey)!=stamps)
+                            throw new InvalidOperationException("Demo save changed after replay");
+                        PlayerPrefs.DeleteKey(journalKey);
+                        PlayerPrefs.Save();
+                        Debug.Log("[WindowTest] PASS-DemoSigns "+Application.version);
+#else
+                        if(journal.Tickets.Length!=16)throw new InvalidOperationException("Full ticket count");
+                        Debug.Log("[WindowTest] PASS-Signs "+Application.version);
+#endif
+                        Application.Quit(0);
+                        yield break;
+                    }
                     for(int i=0;i<Words.Codes.Length;i++)
                     {
                         language.SetValue(Text,i);
@@ -358,9 +413,7 @@ namespace Shiosai
                 finally
                 {
                     language.SetValue(Text,0);
-#if NSJ_OTEMACHI_DEMO
                     InputSystem.RemoveDevice(keyboard);
-#endif
                     InputSystem.RemoveDevice(controller);
                 }
 

@@ -466,6 +466,41 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator SwingShoeClearsTheNosingAndLevelsBeforeTakingWeight()
+        {
+            const float tread=.32f;
+            foreach(float rise in new[]{.165f,-.165f,.16f,-.16f})
+            for(int style=0;style<6;style++)
+            {
+                person.Dress(0x463f39,style);
+                for(int k=1;k<=2;k++)
+                {
+                    int free=(k^style)&1;
+                    for(int tick=1;tick<32;tick++)
+                    {
+                        float t=tick/32f,d=(k+t)*tread;
+                        person.PoseOnSteps(new(0,d/tread*rise,d),0,1.5,style,d,tread,rise);
+                        float heel=Sole(free,-.077f).y,toe=Sole(free,.215f).y;
+                        if(tick==16)
+                            Assert.That((toe-heel)*Mathf.Sign(rise),Is.InRange(.04f,.067f));
+                        if(tick==1 || tick==31)Assert.Less(Mathf.Abs(toe-heel),.001f);
+                        // Walk the actual sole across the riser. A positive
+                        // height at the ankle alone would miss a buried toe.
+                        for(int j=0;j<=4;j++)
+                        {
+                            float z=-.077f+j*.073f;
+                            var shoe=Sole(free,z);
+                            float top=(Mathf.FloorToInt(shoe.z/tread)+(rise>0?1:0))*rise;
+                            Assert.GreaterOrEqual(shoe.y,top-.001f);
+                            Assert.AreEqual((k+(rise>0?1:0))*rise,Sole(1-free,z).y,.001f);
+                        }
+                    }
+                }
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator ShoeAndContactShadowLandOnBothFlightsAtEveryHeight()
         {
             foreach(float rise in new[]{.165f,-.165f,.16f,-.16f})

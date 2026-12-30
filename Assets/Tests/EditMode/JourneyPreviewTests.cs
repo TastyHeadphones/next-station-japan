@@ -403,6 +403,28 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void AlbumItineraryFollowsTicketElevenAcrossTheSamePlatformToKanda()
+        {
+            var route=Journey.TransferExample(Journey.Journey11ExampleRow);
+            var ticket=TransferTickets.All(new TokyoNetwork(false)).Single(t=>t.Ordinal==11);
+            Assert.That(route.number,Is.EqualTo(ticket.Ordinal));
+            Assert.AreEqual(("JB","JC"),(route.first,route.second));
+            Assert.AreEqual(("水道橋|Suidōbashi","御茶ノ水|Ochanomizu","神田|Kanda"),
+                            (route.origin,route.hub,route.destination));
+            Assert.AreEqual((1,1),(ticket.FirstStops,ticket.SecondStops));
+            Assert.AreEqual(ticket.FirstHub,ticket.First.Neighbour(ticket.Origin,ticket.FirstDirection));
+            Assert.AreEqual(ticket.Destination,ticket.Second.Neighbour(ticket.SecondHub,ticket.SecondDirection));
+            Assert.AreEqual(3,InterchangeTrack.Number(ticket.First,ticket.FirstHub,ticket.FirstDirection));
+            Assert.AreEqual(4,InterchangeTrack.Number(ticket.Second,ticket.SecondHub,ticket.SecondDirection));
+            Assert.AreEqual(KandaWalk.PlatformSide(ticket.First.Code,ticket.FirstDirection),
+                            KandaWalk.PlatformSide(ticket.Second.Code,ticket.SecondDirection));
+            Claims(route.tip,3,4);
+            var print=Resources.Load<Texture2D>("Journey11/Crossing");
+            Assert.IsNotNull(print);
+            Assert.AreEqual(16*print.height,9*print.width,"The itinerary must show the complete photograph.");
+        }
+
+        [Test]
         public void EveryPreviewExplainsStampCopyExclusionsAndUsesGoldForGinza()
         {
             string[] excluded={"are not copied","不复制","не копируются","no se copian","não são copiados",
@@ -573,7 +595,7 @@ namespace Shiosai.Tests
                     Assert.That(station.CalcSize(new GUIContent(name)).x,Is.LessThanOrEqualTo(181),name);
             }
             Fits("journeyExample",bold,19,422);
-            var example=Journey.TransferExample(2);
+            var example=Journey.TransferExample(Journey.Journey11ExampleRow);
             Assert.That(example.number,Is.GreaterThan(TransferTickets.DemoTotal));
             Claims("journeyExample",example.number);
         }
@@ -662,6 +684,14 @@ namespace Shiosai.Tests
             Fits("journeyPreviewBack",bold,18,248);
             Fits("back",bold,18,150);
             Fits("journeyDetails",bold,19,478);
+            Fits("journeyStops",bold,21,139);
+            Fits("journeyFull",bold,18,254);
+            Fits("board",regular,17,205);
+            Fits("local",bold,19,150);
+            Fits("rapid",bold,19,150);
+            Fits("journeyIsland",bold,18,205);
+            Fits("journeyLevelChange",regular,17,205);
+            Fits("ticketFinish",regular,15,205);
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
             Fits("journeyEnlarge",bold,18,161);

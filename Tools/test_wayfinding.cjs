@@ -416,8 +416,44 @@ test('old solo records preserve first-trip HUD without inferring a second displa
   assert.throws(()=>load(JSON.stringify(copy)));
   delete copy.rows[0].secondHud;
   const migrated=load(JSON.stringify(copy));
-  assert.deepEqual(migrated,current);
+  assert.deepEqual(migrated,{...current,version:'nsj-wayfinding/4'});
   assert.equal(report(migrated).secondHud.unknown,1);
   assert.equal(report(migrated).secondHud.hidden,0);
   assert.equal(report(migrated).hud.hidden,1);
+});
+
+test('solo · the signs offer, outside prompting and a book replay stay separate',()=>{
+  let d=plan('solo');
+  assert.equal(d.version,'nsj-wayfinding/5');
+  for(const choice of ['signs','tried','prompt','same','other'])d=lock(assign(d),'finish',choice);
+  const s=report(load(dump(d)));
+  assert.deepEqual(s.replay,{other:1,same:1,signs:1,tried:1,prompt:1,none:0,unknown:0});
+  assert.equal(s.secondHud.unknown,2);
+  assert.equal(s.cleanReplay,1);
+  assert.equal(s.clean,5);
+  assert.equal(s.n,5);
+  const gone=change(d,'withdraw',0);
+  assert.deepEqual(gone.rows[0],{phase:'withdrawn'});
+  assert.equal(report(gone).replay.signs,0);
+  assert.equal(report(gone).n,5);
+  assert.throws(()=>load(dump(d),gone));
+  for(const v of ['signs','tried']){
+    for(const mode of ['pair','week','offer'])assert.throws(()=>lock(assign(plan(mode)),'finish',v));
+    const bad={...d,version:'nsj-wayfinding/4'};
+    assert.throws(()=>load(JSON.stringify(bad)));
+    const live=assign(plan('solo'));
+    assert.throws(()=>change(live,'lock',0,{verified:true,out:'abandon',place:'hall',again:v}));
+    assert.throws(()=>change(live,'lock',0,{verified:true,out:'finish',again:v,secondHud:'hidden'}));
+  }
+});
+test('v4 · keep a prior same-ticket observation and unfinished pilot on their original definitions',()=>{
+  const d=lock(assign(plan('solo')),'finish','same');
+  const prior={...d,version:'nsj-wayfinding/4'};
+  const restored=load(dump(prior));
+  assert.deepEqual(restored,prior);
+  assert.equal(report(restored).replay.same,1);
+  assert.equal(report(restored).replay.signs,undefined);
+  assert.throws(()=>load(dump(prior),d));
+  assert.throws(()=>load(dump(d),prior));
+  assert.throws(()=>lock(assign(restored),'finish','signs'));
 });

@@ -620,7 +620,15 @@ namespace Shiosai
             float travel=Mathf.SmoothStep(-1,1,(t-(rise>0?.28f:.04f))/.68f);
             float climb=Mathf.SmoothStep(-1,1,(t-(rise>0?.03f:.43f))/.54f);
             float lift=Mathf.Sin(Mathf.PI*t);
-            var free=new Foot(z-.069f+travel*tread/scale,y+Sole+climb*rise/scale+.052f*lift*lift);
+            // Lift the toe to clear the uphill edge. On descent the heel
+            // trails higher and the toe feels for the next tread. Keep the
+            // lower end on the original swing arc, easing flat at contact.
+            float arc=lift*lift;
+            float pitch=arc*(rise>0?-.16f:.21f);
+            float pivot=rise>0?-.077f:.215f;
+            float sin=Mathf.Sin(pitch),cos=Mathf.Cos(pitch);
+            var free=new Foot(z-.069f+travel*tread/scale+pivot*(1-cos)+Sole*sin,
+                              y+Sole*cos+pivot*sin+climb*rise/scale+.052f*arc,pitch);
             if(contact)
             {
                 ShadowOffset(0);

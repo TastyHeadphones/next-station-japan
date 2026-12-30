@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.17 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.18 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.17 packages in `Builds/LapelDemo/Packages/` and `Builds/LapelTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.18 packages in `Builds/SignDemo/Packages/` and `Builds/SignTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,15 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.18
+
+agy and Claude independently inspected the [arrival choices](Sign/Offer.webp), [unguided walk](Sign/Signs.webp), full-game preview and [ticket 11 guide](Sign/en.webp), along with the opening store copy and offers. Their inputs and replies are in `Builds/SignTest/Reviews/`. Neither played a live Steam session. Both favoured $9.99 as a first price to test and advised against recurring billing. We have no evidence that a price will cover costs.
+
+* agy saw the appeal of reading station signs but flagged the overlapping boards in the corridor, the distance between decisions and the number of journeys already free. It proposed scheduled connections and a 30-day demo test with 500 players. Its suggested completion and wishlist thresholds are unvalidated. We cannot infer individual wishlists from local game sessions.
+* Claude thought replay was the strongest arrival choice and worried that four simultaneous choices compete for attention. It proposed more route combinations and observing twenty new players. A small mock checkout study could reveal confusion, but its results could not establish an optimal price or a launch date.
+
+**Decision.** Keep the eight-ticket demo and the untimed walk. Test whether new riders notice the replay, board again and identify a trip worth buying. The [solo pilot](Wayfinding.md#second-boarding-in-the-solo-pilot) separates accepting the on-screen offer from unprompted new trips, outside help and uncompleted restarts. Test price separately. Hold multiplayer claims until live tests pass. No additional game mode or paid content has been promised.
 
 ### Independent reviews for 0.10.17
 
