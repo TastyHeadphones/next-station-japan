@@ -108,6 +108,52 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void LongLocksTurnBackIntoTheCapAndStayNearTheScalp()
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var vertices=typeof(Geometry).GetField("positions",flags);
+            var colour=typeof(Geometry).GetField("colours",flags);
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,style,true,local,false});
+                var p=(List<Vector3>)vertices.GetValue(head);
+                var c=(List<Color32>)colour.GetValue(head);
+                const int sections=104,rows=12;
+                int cap=c.FindIndex(q=>q.a==40);
+                int first=cap+sections*rows+2+sections*4*5;
+                int last=c.FindLastIndex(q=>q.a==40);
+                string id=$"profile {style}, local={local}";
+                Assert.AreEqual(sections/2*6*3,last-first+1,id);
+                int bends=0,ends=0;
+                for(int i=first+1;i<last;i+=3)
+                {
+                    int row=1+Mathf.RoundToInt(head.CombHeight(i)*11);
+                    float nearest=float.PositiveInfinity;
+                    for(int j=0;j<sections;j++)
+                    {
+                        int ring=cap+sections*row;
+                        var a=p[ring+j];
+                        var edge=p[ring+(j+1)%sections]-a;
+                        float u=Mathf.Clamp01(Vector3.Dot(p[i]-a,edge)/Mathf.Max(edge.sqrMagnitude,1e-12f));
+                        nearest=Mathf.Min(nearest,(p[i]-a-edge*u).magnitude);
+                    }
+                    Assert.Less(nearest,.009f,id);
+                    if(nearest>.0016f)bends++;
+                    if(i+3>last || head.CombHeight(i+3)<head.CombHeight(i))
+                    {
+                        Assert.Less(nearest,.0012f,id);
+                        ends++;
+                    }
+                }
+                Assert.AreEqual(sections/2,ends,id);
+                Assert.Greater(bends,5,id);
+            }
+        }
+
+        [Test]
         public void LowerLipKeepsTheScaleAboveTheMouthOnBothAtlasesAndBothMeshes()
         {
             // The 512 px portraits have little chin below the lower lip.

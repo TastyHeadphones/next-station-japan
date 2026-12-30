@@ -157,5 +157,45 @@ namespace Shiosai.Tests
                 }
             }
         }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void ObliqueSilhouetteRollsIntoTheSleeveDuringStrideAndMapReading(int style)
+        {
+            var coat=new Cloth("Jacket",style,0xca9066);
+            var sleeve=new Cloth("Sleeve",style);
+            foreach(int side in new[]{-1,1})
+            {
+                // A front view alone misses the projecting shelf behind
+                // the arm. Measure the combined outline above the armpit
+                // from a passing walker and a standing rider looking down.
+                float Recess(float yaw,float pitch,Vector3 pivot,Quaternion arm,int top,int bottom)
+                {
+                    var view=Matrix4x4.Rotate(Quaternion.AngleAxis(pitch,Vector3.right)*
+                        Quaternion.AngleAxis(-side*yaw,Vector3.up));
+                    var lifted=view*Matrix4x4.TRS(pivot,arm,Vector3.one);
+                    float peak=0,depth=0;
+                    for(int mm=top;mm>=bottom;mm-=2)
+                    {
+                        float y=mm*.001f;
+                        float reach=Mathf.Max(coat.Reach(y,side,view),sleeve.Reach(y,side,lifted));
+                        Assert.That(reach,Is.InRange(.13f,.27f));
+                        peak=Mathf.Max(peak,reach);
+                        depth=Mathf.Max(depth,peak-reach);
+                    }
+                    return depth;
+                }
+                var stride=Recess(30,11,new(side*.2f,.425f,.028f),
+                    Quaternion.Euler(-18,-4*side,9*side),423,390);
+                var seated=Recess(50,22,new(side*.192f,.414f,.007f),
+                    Quaternion.Euler(-23,0,9*side),370,321);
+                Assert.That(stride,Is.LessThan(.0045f),"Outward step beneath the shoulder pad");
+                Assert.That(seated,Is.LessThan(.008f),"Map reader seen from above");
+            }
+        }
     }
 }

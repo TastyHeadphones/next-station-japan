@@ -8,9 +8,9 @@ namespace Shiosai
     internal sealed class PassengerTailor
     {
         public const int Styles=6;
-        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead }
+        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight }
         const int Wool=9, Poplin=46, Silk=47, Buttons=0x342820;
-        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.FarLocalHead+1];
+        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.MapRight+1];
         public readonly Material Cloth;
         Material locals;
         // Keep the optional face sheet off player avatars, including the
@@ -90,6 +90,9 @@ namespace Shiosai
                 case Part.Leg:Trousers(g,trousers,style);break;
                 case Part.Shin:Shin(g,trousers,style);break;
                 case Part.Grip:Arm(g,1,skin,style,true);break;
+                case Part.MapLeft:case Part.MapRight:
+                    ReadingArm(g,part==Part.MapLeft?-1:1,skin,style);
+                    break;
             }
             return patterns[style,(int)part]=g.FinishMesh(part+" • "+style);
         }
@@ -132,6 +135,15 @@ namespace Shiosai
             float lower=Pucker(bias-150+49*u,20);
             float underarm=Pucker(y-246-97*u+across*7,30);
             return tension*(5.9f*upper+4.6f*lower+4.3f*underarm*u);
+        }
+
+        // Draw the front and back panels inward at the armhole. The
+        // sleeve supplies the roundness over the ball of the shoulder.
+        static float Armhole(float across,float y)
+        {
+            float edge=Mathf.SmoothStep(0,1,(Mathf.Abs(across)-.69f)/.26f);
+            float crown=Mathf.SmoothStep(0,1,(y-351)/76)*Mathf.SmoothStep(1,0,(y-453)/39);
+            return 1-.17f*edge*crown;
         }
 
         enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, Forearm }
@@ -177,14 +189,8 @@ namespace Shiosai
                         }
                         float hem=Mathf.Clamp01((81-y)/156);
                         y+=hem*(9*x*x+Mathf.Max(z,0)*34*Mathf.Pow(1-Mathf.Abs(x),6));
-                        // Keep depth across the shoulder blade and around
-                        // the armhole. A pure ellipse narrows to a point at
-                        // the moving sleeve and leaves a deep notch there.
-                        float shoulder=Mathf.SmoothStep(0,1,(y-351)/76)*
-                            Mathf.SmoothStep(1,0,(y-453)/39);
-                        float edge=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-.69f)/.26f);
-                        z*=1+.29f*edge*shoulder;
-                        dye*=1-.22f*Mathf.Pow(Mathf.Abs(x),6)*Mathf.Clamp01(1-Mathf.Abs(y-325)/125);
+                        z*=Armhole(x,y);
+                        dye*=1-.16f*Mathf.Pow(Mathf.Abs(x),6)*Mathf.Clamp01(1-Mathf.Abs(y-315)/105);
                     }
                     if(form==Form.Collar || form==Form.Scarf)
                     {
@@ -214,6 +220,11 @@ namespace Shiosai
                         float pull=Pucker(y+153+39*x-19*z,25)*Mathf.Clamp01((-y-70)/55);
                         z+=.055f*pull*z;
                         dye*=1+.092f*pull;
+                        // A shallow diagonal tuck below the sleeve head.
+                        // Leave its top and the elbow joint undisturbed.
+                        float tuck=Pucker(y+81+21*z+8*x,23)*Mathf.SmoothStep(0,1,(-y-38)/28);
+                        z*=1+.045f*tuck;
+                        dye*=1+.078f*tuck;
                     }
                     if(form==Form.Forearm)
                     {
@@ -316,13 +327,12 @@ namespace Shiosai
 
         static void Sleeve(Geometry g,int style)
         {
-            // The fixed shoulder carries the slope of the coat. Keep the
-            // revolving sleeve head below it during the walking swing. Its
-            // outward edge meets the roll just above the shoulder pivot.
+            // Carry more cloth fore and aft than sideways. This rounded
+            // crown meets the sloping coat when the shoulder rolls forward.
             int f=style is 1 or 4?-4:style==2?3:0;
             Cut(g,White,Wool,20,Form.Sleeve,
-                new(31,10,14),new(28,21,26),new(21,32+f,39),new(10,42+f,55),
-                new(-5,49+f,63),new(-28,54+f,68),new(-63,54+f,67),
+                new(31,10,15),new(27,23,33),new(20,32+f,47),new(10,40+f,59),
+                new(-5,47+f,69),new(-29,53+f,72),new(-63,54+f,67),
                 new(-112,52+f,64,-2,0,-5),new(-132,52+f,63,-2,0,-7),new(-151,52+f,62,-3,0,-10),
                 new(-172,55+f,64,-3,0,-9),new(-183,52+f,61,-4,0,-6),
                 new(-204,51+f,60,-4,0,4),new(-214,54+f,63,-2,0,7),
@@ -418,12 +428,12 @@ namespace Shiosai
             bool scarf=style is 1 or 4;
             int waist=scarf?156:style==2?183:171;
             int pad=scarf?-4:style is 0 or 2?4:0;
-            // A continuous roll over the joint, then a hollow under the
-            // arm. Leave room for the upper arm to swing and turn upwards.
+            // Slope continuously from the nape. Turn under above the
+            // shoulder pivot so the fixed pad cannot overhang the upper arm.
             Section[] coat={
-                new(526,69,76),new(511,119,94),new(495,162+pad,103),new(481,193+pad,110),
-                new(467,219+pad,116,1),new(452,230+pad,119,3),new(439,235+pad,121,4),
-                new(423,236+pad,123,4),new(398,222+pad,130,6),new(378,202+pad,135,7),
+                new(526,66,76),new(513,104,94),new(498,147+pad,103),new(481,187+pad,110),
+                new(467,214+pad,113,1),new(456,224.5f+pad,114,3),new(440,227.5f+pad,115,4),
+                new(423,220+pad,122,4),new(400,201+pad,126,6),new(378,198+pad,133,7),
                 new(349,196,139,9),new(313,189,139,9),new(291,186,137,9),new(269,182,134,8),
                 new(239,waist+8,129,6),new(210,waist+4,124,4),new(186,waist+1,121,2),new(165,waist,120,1),
                 new(143,waist+3,123,0,0,6),new(131,waist+6,126,1,0,8),
@@ -445,8 +455,8 @@ namespace Shiosai
                 0=>0xc7a880,1=>0xf0b975,2=>0xd0be97,3=>0xe3bc96,4=>0xc8d7b4,_=>0x8794ad
             };
             if(!scarf)
-                Cut(g,shirt,Poplin,24,Form.Collar,new(542,53,56,4),new(541,58,63,4),
-                    new(536,60,67,5),new(526,66,84,6),new(515,78,93,7));
+                Cut(g,shirt,Poplin,24,Form.Collar,new(545,55,59,4),new(543,58,64,4),
+                    new(535,62,68,6),new(526,65,82,7),new(515,73,91,7));
 
             float Front(float x,float y)
             {
@@ -455,7 +465,8 @@ namespace Shiosai
                 var a=coat[j-1];var b=coat[j];
                 float t=Mathf.InverseLerp(a.h,b.h,y);
                 float r=x/Mathf.Lerp(a.w,b.w,t);
-                return Mathf.Lerp(a.z,b.z,t)+Mathf.Lerp(a.d,b.d,t)*Mathf.Sqrt(Mathf.Max(.13f,1-r*r))+Drape(r,y);
+                float depth=Mathf.Lerp(a.d,b.d,t)*Mathf.Sqrt(Mathf.Max(.13f,1-r*r))+Drape(r,y);
+                return Mathf.Lerp(a.z,b.z,t)+depth*Armhole(r,y);
             }
 
             // Loft each panel around the chest, rolling the edge under and
@@ -644,7 +655,7 @@ namespace Shiosai
             }
         }
 
-        static void Arm(Geometry g,int s,int skin,int style,bool gripping=false)
+        static void Cuff(Geometry g,int s,int style)
         {
             Cut(g,White,Wool,18,Form.Forearm,
                 new(45,17,21),new(24,44,47),new(-6,52,57),new(-25,53,60,1,0,7),
@@ -658,52 +669,134 @@ namespace Shiosai
             for(int i=0;i<(style==5?2:3);i++)
                 Button(g,new(s*(49-i),-223+i*15,-13),s,5.8f,Buttons);
             Button(g,new(s*43,-249,3),s,3.7f,0xc7b9a7);
-            if(gripping){Grip(g,skin);return;}
+        }
 
-            // Narrow wrist, broad knuckle line and a short palm. The fingers
-            // wrap inwards around the rig's grip point at y=-340 mm.
-            int palm=Shade(skin,1.035f);
-            Cut(g,skin,Cabin,16,Form.Palm,new(-237,28,34),new(-257,24,34),
-                new(-269,23,33),new(-285,24,36),new(-300,22,41,1),
-                new(-316,20,42,2),new(-326,17,40,2),new(-333,10,35,3));
-            // Thenar eminence, thumb joint and fingertip.
-            Cut(g,palm,Cabin,11,Form.Plain,new(-271,6,11,22,-s*11),new(-285,15,19,28,-s*15),
-                new(-304,15,18,34,-s*20),new(-316,13,14,39,-s*23),new(-324,12,13,42,-s*27),
-                new(-336,11,11,43,-s*31),new(-343,9,9,42,-s*35),new(-348,5,5,41,-s*36));
+        // Slightly deeper colour at the exposed wrist, less yellow at
+        // the knuckles. All the tones follow the wearer's own complexion.
+        static int HandTone(int c)=>Shade(c,.91f)+0x01010a;
+
+        static void Arm(Geometry g,int s,int skin,int style,bool gripping=false)
+        {
+            Cuff(g,s,style);
+            skin=HandTone(skin);
+            if(gripping){Grip(g,skin);return;}
+            Palm(g,s,skin,false);
             for(int i=0;i<4;i++)
             {
-                float z=32-20*i;
-                float curl=3+i*2;
-                float tip=i switch {0=>-391,1=>-399,2=>-395,_=>-382};
-                float y=tip+26;
-                float r=i==3?9.2f:10.5f;
-                Cut(g,skin,Cabin,10,Form.Plain,
-                    new(-311,r*1.23f,11,z,3*s),new(-324,r*1.25f,11,z,4*s),
-                    new(-334,r,10,z,4*s),new(y+12,r*.94f,9.5f,z,0),
-                    new(y+7,r,9.8f,z,-s*2),new(y+3,r*.95f,9.2f,z,-s*4),
-                    new(y-6,r*.87f,8.5f,z,-s*(6+curl*.33f)),
-                    new(tip+12,r*.84f,8.2f,z+1,-s*(10+curl*.5f)),
-                    new(tip+6,r*.83f,8.1f,z+2,-s*(14+curl*.7f)),
-                    new(tip+2,r*.62f,6.3f,z+2,-s*(17+curl*.8f)),
-                    new(tip,r*.26f,2.8f,z+3,-s*(19+curl*.83f)));
-                // Peach nail beds turn down with the last finger joint.
-                int first=g.PassengerStart;
-                for(int j=0;j<4;j++)
-                for(int k=-2;k<=2;k++)
-                {
-                    float width=j==0||j==3?3.2f:5;
-                    float x=r*.84f+1.4f-(10+curl*.5f)-(j-1)*(3.3f+.11f*curl)-.48f*k*k;
-                    float h=tip+16-4*j;
-                    int p=g.PassengerPoint(new(s*x,h,z+1+j*.42f+k*width*.5f),
-                        Shade(palm,j==3?1.14f:1.045f),Cabin);
-                    if(j>0 && k>-2)
-                    {
-                        if(s<0)Join(g,p-1,p,p-5,p-6);
-                        else Join(g,p,p-1,p-6,p-5);
-                    }
-                }
-                g.PassengerFinish(first);
+                // The outside two fingers fold first, with the little finger
+                // set lower at the root. Keep the index slightly extended.
+                float z=31-19.5f*i;
+                float size=i switch {1=>1.04f,2=>.96f,3=>.84f,_=>1};
+                float flex=style switch {1=>.8f,2=>1.13f,4=>.89f,_=>1};
+                float curl=(15+6*i)*flex;
+                float tip=(i switch {0=>393,1=>399,2=>392,_=>377})-(flex-1)*19;
+                float fan=(1.6f-i)*2;
+                Section Pad(float y,float x,float breadth,float thickness,float spread=0)
+                    =>new(-y,breadth*size,thickness*size,z+fan*spread,x*s);
+                Finger(g,skin,s,false,false,
+                    Pad(311,4,12,11),Pad(324,6,12,10.6f),Pad(333,5,10.2f,9.4f),
+                    Pad(tip-39,4-.05f*curl,8.8f,8.8f,.2f),
+                    Pad(tip-32,4-.12f*curl,9.8f,9.4f,.32f),
+                    Pad(tip-26,4-.23f*curl,8.6f,8.3f,.42f),
+                    Pad(tip-17,4-.41f*curl,8.1f,7.8f,.68f),
+                    Pad(tip-13,4-.51f*curl,8.4f,8,.75f),
+                    Pad(tip-8,4-.68f*curl,8,7.6f,.87f),
+                    Pad(tip-3,4-.87f*curl,6.5f,6.4f,.95f),
+                    Pad(tip,4-curl,2.9f,3,1));
             }
+        }
+
+        static void Palm(Geometry g,int s,int skin,bool reading)
+        {
+            float offset=reading?5:2;
+            Cut(g,skin,Cabin,16,Form.Palm,new(-237,28,34),new(-257,24,34),
+                new(-269,21,32),new(-284,21,35,1),new(-300,19,39,2,offset*s),
+                new(-316,17,40,2,offset*s),new(-325,14,38,2,offset*s),new(-332,8,32,3,offset*s));
+            // The thumb root blends into the fleshy pad below the wrist.
+            // Its tip opposes the index finger when pinching a page.
+            float tuck=reading?0:8;
+            Finger(g,skin,s,true,false,new(-268,6,12,16,-s*10),new(-280,13,18,22,-s*12),
+                new(-292,16,19,25,-s*16),new(-304,14,16,31,-s*20),
+                new(-315,11,12,37,-s*24),new(-324,11.5f,12,40,-s*28),
+                new(-332,10,10,41,-s*32),new(-338,10,10,40,-s*35),
+                new(-343,9.7f,9,38+tuck*.5f,-s*37),new(reading?-349:-347,7,7.5f,36+tuck,-s*38),
+                new(reading?-351:-349,3,3,35+tuck,-s*38));
+        }
+
+        static void ReadingArm(Geometry g,int s,int skin,int style)
+        {
+            Cuff(g,s,style);
+            skin=HandTone(skin);
+            Palm(g,s,skin,true);
+            // The outside edge sits at 205 mm. Route the fingers round it
+            // before bringing the pads back against the far side of the fold.
+            // Both sleeves and the guide move with the torso during breathing.
+            var wrist=Quaternion.Inverse(Quaternion.Euler(-40,0,9*s)*Quaternion.Euler(-91,s,-3*s));
+            for(int i=0;i<4;i++)
+            {
+                float z=31-19.5f*i;
+                float size=i switch {1=>1.03f,2=>.94f,3=>.83f,_=>1};
+                float reach=i switch {0=>177,1=>166,2=>177,_=>196};
+                float high=-8-18*i;
+                float depth=i switch {0=>17.4f,1=>21,2=>18,_=>27};
+                Section Pad(float x,float y,float d,float r)
+                {
+                    var p=wrist*new Vector3(s*(x-220.8f),y+54,d-19);
+                    return new(p.y-340,r*size,r*.96f*size,p.z,p.x);
+                }
+                Finger(g,skin,s,false,false,new(-312,11,10,z,6*s),new(-326,11,10,z,7*s),
+                    new(-336,10,9,z,6*s),Pad(221,high-16,7+11*i,9.4f),
+                    Pad(217,high-10,14+8*i,10),Pad(212,high-6,17+5*i,8.9f),
+                    Pad(Mathf.Lerp(212,reach,.14f),high-3,depth+2,8),
+                    Pad(Mathf.Lerp(212,reach,.32f),high,depth,8.7f),
+                    Pad(Mathf.Lerp(212,reach,.57f),high+1,depth-1,8),
+                    Pad(Mathf.Lerp(212,reach,.86f),high+1,depth-1,6.8f),
+                    Pad(reach,high,depth-1,3));
+            }
+        }
+
+        // Sweep across the knuckle, not along a fixed world axis. The
+        // flattened nail and its pale edge share vertices with the pad.
+        static void Finger(Geometry g,int skin,int side,bool thumb,bool grip,params Section[] rings)
+        {
+            int n=grip?12:10;
+            var reference=thumb?(grip?Vector3.left:Vector3.back):Vector3.forward;
+            int first=g.PassengerStart,last=rings.Length-1;
+            Vector3 Centre(int i)=>new(rings[i].x,rings[i].h,rings[i].z);
+            for(int i=0;i<=last;i++)
+            {
+                var axis=(Centre(Mathf.Min(last,i+1))-Centre(Mathf.Max(0,i-1))).normalized;
+                var across=Vector3.Cross(reference,axis).normalized;
+                var width=Vector3.Cross(axis,across);
+                for(int j=0;j<n;j++)
+                {
+                    float a=(j+(grip?0:.5f))*2*Mathf.PI/n;
+                    float u=Mathf.Sin(a),v=Mathf.Cos(a),back=grip && thumb?v:u*side;
+                    bool nail=i>=last-3 && i<last && back>.78f;
+                    float tone=i switch {0=>.76f,1=>.88f,2=>.94f,4=>.9f,7=>.935f,_=>.99f};
+                    tone*=1-.094f*v*v+.035f*back;
+                    int pigment=nail?Shade(skin,i==last-1?1.12f:1.015f)+0x000811:
+                        Shade(skin,tone)+(i is 4 or 7?0x070102:0);
+                    if(nail && !grip)u=side*(.74f+.17f*back);
+                    g.PassengerPoint(Centre(i)+across*(rings[i].w*u)+width*(rings[i].d*v),pigment,Cabin);
+                }
+                if(i==0)continue;
+                int row=first+i*n;
+                for(int j=0;j<n;j++)
+                {
+                    int a=row+j,b=row+(j+1)%n;
+                    Join(g,a,b,b-n,a-n);
+                }
+            }
+            int start=g.PassengerPoint(Centre(0),skin,Cabin);
+            int tip=g.PassengerPoint(Centre(last),skin,Cabin);
+            for(int j=0;j<n;j++)
+            {
+                int k=(j+1)%n;
+                g.PassengerTriangle(start,first+j,first+k);
+                g.PassengerTriangle(tip,first+last*n+k,first+last*n+j);
+            }
+            g.PassengerFinish(first);
         }
 
         static void Grip(Geometry g,int skin)
@@ -718,7 +811,7 @@ namespace Shiosai
                 new(-270,6,10,17,-7),new(-282,14,17,21,-9),
                 new(-296,16,19,26,-10),new(-306,15,16,31,-15),
                 new(-317,12,12,36,-20),new(-324,6,8,37,-24));
-            Digit(g,skin,true,new(-300,12,11,31,-14),new(-310,13,12,36,-20),
+            Finger(g,skin,1,true,true,new(-300,12,11,31,-14),new(-310,13,12,36,-20),
                 new(-319,12,12,37,-27),new(-326,11,11,35,-32),
                 new(-331,10,10,31,-36),new(-335,10.5f,10.3f,26,-37),
                 new(-339,9.8f,10,20,-37),new(-342,9,9,14,-37),
@@ -737,7 +830,7 @@ namespace Shiosai
                     float r=9.4f+Mathf.Max(7.7f,radius*size);
                     return new(y-r*Mathf.Sin(a),radius*size,width*size,z,r*Mathf.Cos(a));
                 }
-                Digit(g,skin,false,new(-322,11*size,10*size,z,21),
+                Finger(g,skin,1,false,true,new(-322,11*size,10*size,z,21),
                     Arc(-23,11,10),Arc(0,10.2f,9.4f),Arc(23,9.7f,9.2f),
                     Arc(45,9.4f,9),Arc(62,10.1f,9.3f),Arc(76,9.6f,9.1f),
                     Arc(97,9.1f,8.9f),Arc(Mathf.Lerp(97,end-55,.25f),8.9f,8.7f),
@@ -747,47 +840,5 @@ namespace Shiosai
             }
         }
 
-        // Sweep elliptical sections perpendicular to each phalanx. The
-        // dorsal surface carries the nail bed and a narrow lighter rim.
-        static void Digit(Geometry g,int skin,bool thumb,params Section[] rings)
-        {
-            const int n=12;
-            int first=g.PassengerStart,last=rings.Length-1;
-            Vector3 Centre(int i)=>new(rings[i].x,rings[i].h,rings[i].z);
-            for(int i=0;i<=last;i++)
-            {
-                Vector3 axis=(Centre(Mathf.Min(last,i+1))-Centre(Mathf.Max(0,i-1))).normalized;
-                Vector3 across=Vector3.Cross(thumb?Vector3.left:Vector3.forward,axis).normalized;
-                Vector3 dorsal=Vector3.Cross(axis,across);
-                for(int j=0;j<n;j++)
-                {
-                    float a=j*2*Mathf.PI/n;
-                    float u=Mathf.Sin(a),v=Mathf.Cos(a);
-                    float back=thumb?v:u;
-                    bool nail=i>=last-3 && i<last && back>.8f;
-                    float tone=nail?(i==last-1?1.17f:1.085f):.96f+.073f*back;
-                    if(i>0 && i<last-3 && rings[i].w>rings[i-1].w)tone*=.96f;
-                    g.PassengerPoint(Centre(i)+across*(rings[i].w*u)+dorsal*(rings[i].d*v),
-                        Shade(skin,tone),Cabin);
-                }
-                if(i==0)continue;
-                int row=first+i*n;
-                for(int j=0;j<n;j++)
-                {
-                    int a=row+j,b=row+(j+1)%n;
-                    Join(g,a,b,b-n,a-n);
-                }
-            }
-            int start=g.PassengerPoint(Centre(0),skin,Cabin);
-            int tip=g.PassengerPoint(Centre(last),skin,Cabin);
-            int end=first+last*n;
-            for(int j=0;j<n;j++)
-            {
-                int k=(j+1)%n;
-                g.PassengerTriangle(start,first+j,first+k);
-                g.PassengerTriangle(tip,end+k,end+j);
-            }
-            g.PassengerFinish(first);
-        }
     }
 }

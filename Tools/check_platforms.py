@@ -132,14 +132,20 @@ def publish_wall(app, folder, log, options, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False):
+def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
-    frames, mode = (720, "People") if people else (480, "Straps") if straps else (780, "Reel")
+    frames, mode = ((300, "Bench") if bench else (720, "People") if people else
+                    (480, "Straps") if straps else (780, "Reel"))
     records = window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
     match = re.fullmatch(r"\[WindowTest\] PASS-" + mode + r" ([\w.-]+) " + str(frames), records[-1])
     if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(frames)}:
         raise RuntimeError("Incomplete " + mode + " footage")
-    if people:
+    if bench:
+        shots = [f"{i*150+j} shoulder={i==0} seated={j<90}" for i in range(2) for j in (38, 65, 105, 140)]
+        if len(records) != 9 or any(not row.startswith(f"[WindowTest] Bench {shot} eye=")
+                                    for shot, row in zip(shots, records)):
+            raise RuntimeError("Missing seated transition or return to the aisle")
+    elif people:
         shots = [(i*180+j, code) for i, code in enumerate("TMCI") for j in (0, 179)]
         if len(records) != 9 or any(not row.startswith(f"[WindowTest] People {n} {code} eye=")
                                     for (n, code), row in zip(shots, records)):
@@ -151,13 +157,18 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
     elif not any("Reel 645 M " in entry and entry.endswith("aboard=True") for entry in records):
         raise RuntimeError("Missing boarding action")
     # Explicit video input only. The output has no audio stream.
-    movie = folder.parent / ("People.mp4" if people else "Straps.mp4" if straps else "Otemachi.mp4")
+    # Keep the encoded movie with this take. Two passes (for example
+    # standing normally and looking down) can share the same parent.
+    movie = folder / ("Otemachi.mp4" if mode == "Reel" else mode + ".mp4")
     subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-framerate", "30",
                     "-i", folder / "%04d.jpg", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-crf", "16", "-preset", "fast", "-movflags", "+faststart", movie], check=True)
+    if not movie.is_file() or not movie.stat().st_size:
+        raise RuntimeError("Encoder did not write " + movie.name)
     report = {"version": match[1], "resolution": "1920 × 1080", "frames": frames,
               "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
-              "method": ("Tōzai walk, Marunouchi boarding and seated views on Chiyoda and Mita."
+              "method": ("Chiyoda seat action, shoulder view followed by first person."
+                         if bench else "Tōzai walk, Marunouchi boarding and seated views on Chiyoda and Mita."
                          if people else "Fixed-step Mita departure and Chiyoda approach. Scripted camera, measured palm centre."
                          if straps else "Fixed-step offline player, scripted walk, cuts between platforms."),
               "records": records, "sha256": hashlib.sha256(movie.read_bytes()).hexdigest()}
@@ -174,6 +185,7 @@ def main():
     scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
     scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
     scenes.add_argument("--people", type=Path, metavar="FFMPEG", help="Record 24 silent seconds of platform, boarding and bench movement")
+    scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
@@ -195,10 +207,11 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        if args.reel or args.straps or args.people:
-            publish_reel(app, folder, log, options, args.reel or args.straps or args.people,
-                         args.captures, straps=bool(args.straps), people=bool(args.people))
-            print(args.captures / ("People.mp4" if args.people else "Straps.mp4" if args.straps else "Otemachi.mp4"))
+        if args.reel or args.straps or args.people or args.bench:
+            publish_reel(app, folder, log, options, args.reel or args.straps or args.people or args.bench,
+                         args.captures, straps=bool(args.straps), people=bool(args.people), bench=bool(args.bench))
+            print(args.captures / ("Bench.mp4" if args.bench else "People.mp4" if args.people else
+                                   "Straps.mp4" if args.straps else "Otemachi.mp4"))
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")

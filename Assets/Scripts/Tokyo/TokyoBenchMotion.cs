@@ -1,0 +1,165 @@
+using UnityEngine;
+
+namespace Shiosai
+{
+    // Car-local metres only. The seat claim, movement and network pose
+    // always use TokyoTrip directly, including during a reversal.
+    public struct TokyoBenchMotion
+    {
+        TokyoTrip owner;
+        Vector3 seat,aisle,correction,oldEye,oldTarget;
+        float standingYaw,turnCorrection,initial,orbit;
+        Quaternion oldLook;
+        bool sitting,shoulder,orbitKnown;
+        public float Duration {get;private set;}
+        public float Elapsed {get;private set;}
+        public bool Active=>Elapsed<Duration;
+        float Time01=>Duration>0?Mathf.Clamp01(Elapsed/Duration):1;
+        float Phase=>Mathf.Lerp(initial,sitting?1:0,Time01);
+        float Approach=>Mathf.Clamp01(Phase/.43f);
+        float Ready=>Mathf.SmoothStep(0,1,Approach);
+        float Release=>Mathf.SmoothStep(1,0,Time01);
+        float Side=>Mathf.Sign(seat.x);
+        public float Fold=>Mathf.SmoothStep(0,1,(Phase-.43f)/.53f);
+        public float Lean=>4*Fold*(1-Fold);
+        public float Step=>Approach;
+        public float Facing=>Mathf.LerpAngle(sitting||owner==null?standingYaw:owner.Yaw,-90*Side,Ready)+turnCorrection*Release;
+        public Vector3 Position
+        {
+            get
+            {
+                // Finish the turn on the aisle side of the cushion. Leave
+                // the ankles here while the pelvis moves back and down.
+                var mark=new Vector3(.566f*Side,0,seat.z);
+                return Vector3.Lerp(Vector3.Lerp(aisle,mark,Ready),seat,Fold)+correction*Release;
+            }
+        }
+        public Vector3 Target=>Position+new Vector3(-Side*.18f*Lean,Mathf.Lerp(1.609f,1.198f,Fold)-.047f*Lean,0);
+
+        public void Begin(TokyoTrip trip,Vector3 before,float yaw,bool thirdPerson,Vector3 eye,Quaternion view)
+        {
+            var nextSeat=trip.Seated?trip.Feet:before;
+            bool reverse=Active && owner==trip && sitting!=trip.Seated && shoulder==thirdPerson &&
+                (nextSeat-seat).sqrMagnitude<.000001f;
+            float start=reverse?Phase:trip.Seated?0:1;
+            var prior=reverse?Position:before;
+            float priorYaw=reverse?Facing:trip.Seated?yaw:-90*Mathf.Sign(before.x);
+            var target=reverse?Target:before+Vector3.up*(trip.Seated?1.609f:1.198f);
+            this=default;
+            owner=trip;
+            sitting=trip.Seated;
+            seat=nextSeat;
+            aisle=sitting?before:trip.Feet;
+            standingYaw=yaw;
+            initial=start;
+            Duration=Mathf.Max(.26f,(sitting?1.22f:1.1f)*(sitting?1-start:start));
+            shoulder=thirdPerson;
+            oldEye=eye;
+            oldLook=view;
+            oldTarget=target;
+            correction=prior-Position;
+            turnCorrection=Mathf.DeltaAngle(Facing,priorYaw);
+        }
+
+        public bool Matches(TokyoTrip trip,bool thirdPerson)=>Active && owner==trip &&
+            trip.Riding && trip.Seated==sitting && shoulder==thirdPerson &&
+            (trip.Feet-(sitting?seat:aisle)).sqrMagnitude<.000001f;
+
+        public void Advance(float dt)=>Elapsed=Mathf.Min(Duration,Elapsed+Mathf.Max(dt,0));
+
+        public void Frame(ref Vector3 eye,ref Quaternion view,Vector3 destination)
+        {
+            float w=Mathf.SmoothStep(0,1,Time01);
+            var start=oldEye-oldTarget;
+            var end=eye-destination;
+            // Orbit around the passenger, never through the face. Retract
+            // the arm when either view is backed up against a window.
+            if(shoulder && start.sqrMagnitude>.16f && end.sqrMagnitude>.16f)
+            {
+                float a=Mathf.Atan2(start.x,start.z)*Mathf.Rad2Deg;
+                float b=Mathf.Atan2(end.x,end.z)*Mathf.Rad2Deg;
+                // Unwrap the orbit continuously while the rider pans past
+                // the opposite bearing, rather than changing sides at 180°.
+                orbit=orbitKnown?orbit+Mathf.DeltaAngle(orbit,b):a+Mathf.DeltaAngle(a,b);
+                orbitKnown=true;
+                float turn=Mathf.Lerp(a,orbit,w)*Mathf.Deg2Rad;
+                float r=Mathf.Lerp(new Vector2(start.x,start.z).magnitude,new Vector2(end.x,end.z).magnitude,w);
+                eye=Target+new Vector3(r*Mathf.Sin(turn),Mathf.Lerp(start.y,end.y,w),r*Mathf.Cos(turn));
+                eye.x=Mathf.Clamp(eye.x,-1.171f,1.171f);
+                eye.y=Mathf.Clamp(eye.y,1.05f,TokyoCarCamera.OverheadClearance(eye.x));
+                var aim=Target-eye-Vector3.up*.265f;
+                if(aim.sqrMagnitude>.0001f)view=Quaternion.LookRotation(aim);
+            }
+            else
+            {
+                eye=Target+Vector3.Lerp(start,end,w);
+                view=Quaternion.Slerp(oldLook,view,w);
+            }
+        }
+    }
+
+    public sealed partial class Commuter
+    {
+        // Reuse both live endpoints, including individual build, breath,
+        // seated posture and greeting. Solve the knees after moving the hips
+        // so neither foot dives under the floor during the transfer of weight.
+        internal void PoseBench(Vector3 position,float yaw,TokyoBenchMotion motion,bool wave)
+        {
+            if(!initialized)Pose(position,yaw,false,false,wave);
+            else waving=Mathf.MoveTowards(waving,wave?1:0,Time.deltaTime*4.4f);
+            stride=0;
+            float fold=motion.Fold;
+            double now=Time.timeAsDouble;
+            if(fold<=0)
+            {
+                float step=motion.Step;
+                float swing=Mathf.Sin(Mathf.PI*step);
+                Ground(position,yaw,false,now,seed,1-step,.86f,.81f*swing*swing,waving,0,0);
+                return;
+            }
+            Ground(position,yaw,false,now,seed,0,0,0,waving,0,0);
+            var chest=torso.localRotation;
+            var gaze=head.localRotation;
+            var left=arms[0].localRotation;
+            var right=arms[1].localRotation;
+            var lHand=wrists[0].localRotation;
+            var rHand=wrists[1].localRotation;
+            var lShoulder=arms[0].localPosition;
+            var rShoulder=arms[1].localPosition;
+            float sway=hips.localPosition.x*(1-fold);
+            float up=hips.localPosition.y;
+            Ground(position,yaw,true,now,seed,0,0,0,waving,0,0);
+            float lean=motion.Lean;
+            torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*Quaternion.Euler(20*lean,0,0);
+            head.localRotation=Quaternion.Slerp(gaze,head.localRotation,fold)*Quaternion.Euler(-13*lean,0,0);
+
+            float seat=.535f/scale;
+            var ankles=SeatedAnkles(seed,seat-Floor-Sole-Shin);
+            float rest=.117f*Fraction(seed*.73205)-.0585f;
+            // Each heel adjusts once near the top of the bend. From then
+            // on the ankle-to-hip offset cancels the pelvis travel exactly.
+            float back=.422f*(1-fold)/scale;
+            float set=Mathf.SmoothStep(0,1,fold/.29f);
+            var l=new Foot(Mathf.Lerp(-rest,ankles.x-.422f/scale,set)+.422f/scale-back,Sole+Floor);
+            var r=new Foot(Mathf.Lerp(rest,ankles.y-.422f/scale,set)+.422f/scale-back,Sole+Floor);
+            float height=Mathf.Min(Mathf.Lerp(up,seat,fold),Mathf.Min(l.Limit(sway),r.Limit(sway)));
+            hips.localPosition=new(sway,height,0);
+            for(int i=0;i<2;i++)
+            {
+                float reach=Mathf.SmoothStep(0,1,fold*1.35f);
+                arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,arms[i].localPosition,fold);
+                arms[i].localRotation=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
+                wrists[i].localRotation=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
+                float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),fold);
+                Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
+            }
+            if(contact)
+            {
+                ShadowOffset((l.z-r.z)*.5f);
+                contact.localPosition=new(0,Floor+.012f,.069f+(l.z+r.z)*.5f);
+            }
+            jacket.SetVector(Hem,new Vector4(.106f*fold,0,fold,0));
+            cloth[0].SetPropertyBlock(jacket);
+        }
+    }
+}

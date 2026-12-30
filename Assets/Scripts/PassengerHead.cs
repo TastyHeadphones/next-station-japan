@@ -446,7 +446,7 @@ namespace Shiosai
                     }
                     y+=roll-4.5f*crease*lift;
                     z+=roll*.56f;
-                    float shade=(.19f+.095f*wave+.07f*ridge+.45f*crease)*(1-t);
+                    float shade=(.26f+.13f*wave+.11f*ridge+.49f*crease)*(1-t);
                     int tint=Mix(hair,0x120f11,row==0?.57f:shade);
                     float glint=(.48f+.23f*wave+.21f*ridge)*lift*(1-crease);
                     tint=Mix(tint,style==3?0xe4e0d4:0xaf927d,(style==3?.31f:.13f)*glint);
@@ -475,9 +475,9 @@ namespace Shiosai
                 bool fine=Mathf.Sin(seed*1.27f)>.41f;
                 // Most locks tuck under the cut. Only the fine hairs carry
                 // past it, with uneven spacing so the edge is never a comb.
-                float length=(fine?14:6)*(.66f+.33f*group+.24f*Mathf.Cos(seed));
+                float length=(fine?17:9)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
                 if(cropped)length*=.53f;
-                float breadth=(fine?.94f:5.25f)+.47f*Mathf.Cos(seed*2.3f);
+                float breadth=(fine?1.32f:4.8f)+.58f*Mathf.Cos(seed*2.3f);
                 float depth=(fine?1.4f:2.9f)+.54f*Mathf.Sin(seed*1.7f);
                 float curl=(cropped?1.8f:longCut?7:5)*(.61f*group-.78f*shape.comb);
                 float strand=Mathf.Repeat(a+Mathf.PI,Tau);
@@ -499,7 +499,7 @@ namespace Shiosai
                     // neighbouring locks together instead of a row of spikes.
                     float sweep=n switch {0=>-.46f,1=>.22f,2=>1,3=>.68f,_=>0};
                     float drift=rake*.51f-.83f*shape.comb+.19f*Mathf.Sin(seed);
-                    centre+=normal*(n==4?-1.8f:n==0?(fine?.45f:-2.8f):n==1?.3f:-.5f)
+                    centre+=normal*(n==4?-1.8f:n==0?(fine?1.1f:-1.4f):n==1?1.55f:.28f)
                         +tangent*(end*length*drift+curl*sweep)-Vector3.up*(end*length);
                     float spread=breadth*(n switch {0=>.065f,1=>.51f,2=>1,3=>.88f,_=>.3f});
                     float value=.5f+.28f*group+.22f*Mathf.Sin(seed);
@@ -514,6 +514,69 @@ namespace Shiosai
                         // darker roots directly beneath them in the shader.
                         g.PassengerUV(id,new(strand+u*spread*.011f,n==0?-.075f:(row-1)*.091f));
                         if(n>0 && k>0)Quad(id-5,id-4,id,id-1);
+                    }
+                }
+            }
+            if(!far)OuterLocks(start,count,rows,cut,cropped,longCut);
+        }
+
+        // The short fringe follows the hairline. These longer, overlapping
+        // sections follow the comb from crown to ear, clearing the underlying
+        // cap over the bend and disappearing back under it at the part.
+        void OuterLocks(int start,int count,int rows,int cut,bool cropped,bool longCut)
+        {
+            var shape=Cuts[cut];
+            float volume=cropped?.52f:longCut?1.21f:1;
+            for(int i=0;i<count;i+=2)
+            {
+                float seed=2.39996f*i+cut*1.96f;
+                float a=i*Tau/count;
+                float bank=Mathf.Sin(a-shape.part);
+                float wave=Mathf.Sin(5*a+cut+.66f*Mathf.Sin(3*a));
+                float curl=.53f*Mathf.Cos(seed)-.86f*shape.comb+.68f*wave;
+                // Mix narrow arcs with the broad waves. Vary the position
+                // of the ends independently of the spacing of the cap rings.
+                // Each section advances the seed by about 4.8 radians.
+                // Sample across the cut, avoiding a near-full turn per step.
+                bool fine=Mathf.Cos(.97f*seed)>.42f;
+                int low=fine?1:Mathf.Sin(seed)>.28f?2:3;
+                int high=rows-(Mathf.Cos(seed)<-.28f?2:0);
+                float radius=(fine?1.24f:5.85f)*(1+.22f*Mathf.Sin(seed*1.72f));
+                float height=volume*(fine?6.2f:4.1f)*(1+.29f*wave);
+                float tint=.5f+.5f*Mathf.Sin(seed*4.47f);
+                bool silver=style==3;
+                int baseTone=Mix(hair,0x100e10,(silver?.52f:.35f)*(1-tint));
+                int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.56f:.22f));
+                // Six cross-sections per lock leave room for spectacle
+                // frames within the close head's 6,000 vertex budget.
+                for(int section=0;section<6;section++)
+                {
+                    float t=section/5f;
+                    int r=Mathf.RoundToInt(Mathf.Lerp(low,high,t));
+                    float bend=Mathf.Sin(t*Mathf.PI);
+                    // Sample between adjacent sections of the scalp. This
+                    // also handles hair crossing the rear UV seam.
+                    float sweep=volume*(1-t)*(curl+1.55f*bank)*1.38f;
+                    float sector=i+sweep+.41f*Mathf.Sin(7*t+seed);
+                    int j=Mathf.FloorToInt(sector);
+                    int u=(j+count)%count,v=(u+1)%count;
+                    Vector3 At(int row)=>Vector3.Lerp(g.PassengerLocal(start+row*count+u),
+                        g.PassengerLocal(start+row*count+v),sector-j);
+                    var p=At(r);
+                    var up=(At(Mathf.Min(r+1,rows))-At(r-1)).normalized;
+                    var right=(g.PassengerLocal(start+r*count+v)-g.PassengerLocal(start+r*count+u)).normalized;
+                    var normal=Vector3.Cross(right,up).normalized;
+                    // Pull the broad sections under the neighbouring hair
+                    // at the sides. The fine ones trace the silhouette.
+                    float half=radius*(.035f+.965f*bend)*(1-.42f*t);
+                    float arch=height*bend;
+                    for(int k=-1;k<=1;k++)
+                    {
+                        float depth=k==0?arch:arch*(fine?.82f:.04f);
+                        int tone=k==0?highlight:baseTone;
+                        int id=g.PassengerPoint(p+normal*(depth-1.14f)+right*(k*half),tone,Strand);
+                        g.PassengerUV(id,new(Mathf.Repeat(a+Mathf.PI,Tau)+k*half*.011f,(r-1)/(float)rows));
+                        if(r>low && k>-1)Quad(id-4,id-3,id,id-1);
                     }
                 }
             }

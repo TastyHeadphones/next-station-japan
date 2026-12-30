@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-bench")>=0)
+            {
+                game.StartCoroutine(game.BenchReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-people")>=0)
             {
                 game.StartCoroutine(game.PeopleReel(args[at+1]));
@@ -129,6 +134,62 @@ namespace Shiosai
                 }
             }
             Debug.Log($"[WindowTest] PASS-People {Application.version} {number}");
+            Application.Quit(0);
+        }
+
+        // Exercise the normal seat action, including the shoulder-camera
+        // collision check and the return to the aisle. Do not pose a double.
+        IEnumerator BenchReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=0;
+            settings.crowd=1;
+            ApplyVideo(settings);
+            var end=new WaitForEndOfFrame();
+            int number=0;
+            foreach(bool shoulder in new[]{true,false})
+            {
+                Visit("C","大手町");
+                if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
+                ThirdPerson=shoulder;
+                hidden=true;
+                Trip.Yaw=shoulder?18:-55;
+                Trip.Pitch=9;
+                float centre=Trip.Line.Centre(Trip.Line.Car(Trip.Feet.z));
+                for(int i=0;i<=40;i++)
+                {
+                    Trip.Feet=new(shoulder?.24f:-.21f,0,centre+(i%2==0?i:-i)*.156f);
+                    if(Trip.Prompt==Action.Sit)break;
+                }
+                if(Trip.Prompt!=Action.Sit)throw new InvalidOperationException("No empty seat");
+                for(int i=-8;i<150;i++)
+                {
+                    if(i==15 && UseTokyoAction()!=Action.Sit)throw new InvalidOperationException("Sit");
+                    if(i==90 && UseTokyoAction()!=Action.Stand)throw new InvalidOperationException("Stand");
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Riding || Trip.Seated!=(i>=15 && i<90) || !Silent || online ||
+                        ThirdPerson!=shoulder || Screen.width!=1920 || Screen.height!=1080 ||
+                        Video.Motion!=1 || (i==38 || i==105) && (!benchMotion.Active ||
+                        benchMotion.Fold<=.02f || benchMotion.Fold>=.99f) ||
+                        (i==65 || i==140) && benchMotion.Active)
+                        throw new InvalidOperationException($"Unexpected bench pose {number}, fold {benchMotion.Fold}");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    if(i==38 || i==65 || i==105 || i==140)Debug.Log(FormattableString.Invariant(
+                        $"[WindowTest] Bench {number} shoulder={shoulder} seated={Trip.Seated} eye={View.transform.position:F3}"));
+                    number++;
+                }
+            }
+            Debug.Log($"[WindowTest] PASS-Bench {Application.version} {number}");
             Application.Quit(0);
         }
 

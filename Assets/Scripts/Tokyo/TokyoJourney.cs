@@ -75,7 +75,19 @@ namespace Shiosai
         }
 
         TokyoDoorStep doorStep;
+        TokyoBenchMotion benchMotion;
         public bool CrossingDoor=>doorStep.Matches(Trip);
+
+        void StartBenchMotion(Vector3 start,float yaw)
+        {
+            if(rig==null || Video.Motion<=0 || !InTokyo || Page!=Page.Ride || CrossingDoor || inspect>0)return;
+            // The lens was projected into the curving JB car on the last
+            // render. Work in that car's frame throughout the movement.
+            var origin=Vector3.zero;
+            var inverse=Quaternion.Inverse(KandaScene.CarPoint(Trip,ref origin,start.z));
+            benchMotion.Begin(Trip,start,yaw,Shoulder,inverse*(rig.transform.position-origin),
+                inverse*rig.transform.rotation);
+        }
 
         void StartDoorStep(Vector3 start,float yaw,float pitch)
         {
@@ -144,6 +156,7 @@ namespace Shiosai
             bool title=!InTokyo;
             if(title)
             {
+                benchMotion=default;
                 rig.Lens.FieldOfView=61;
                 rig.transform.SetPositionAndRotation(new(-4.28f,1.48f,-31.25f),Quaternion.Euler(.5f,22+.59f*Mathf.Sin(Time.time*.133f),0));
             }
@@ -153,13 +166,15 @@ namespace Shiosai
                 float sway=Trip.Riding?Trip.Speed*.00059f*Video.Motion:0;
                 Vector3 target=Trip.Feet+Vector3.up*(Trip.Seated?1.198f:1.609f);
                 Vector3 eye=target+new Vector3(Mathf.Sin(Time.time*2.3f)*sway,moving?.021f*Mathf.Sin(step*2)*Video.Motion:0,0);
-                var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,sway*16*Mathf.Sin(Time.time*2));
+                float roll=sway*16*Mathf.Sin(Time.time*2);
+                var q=Quaternion.Euler(Trip.Pitch,Trip.Yaw,roll);
                 bool reading=ReadingMap;
                 if(BenchPortrait)
                     rig.Lens.FieldOfView=TokyoCarCamera.Portrait(Trip,Partner.Pose.feet.z,View.aspect,out eye,out q);
                 else if(Shoulder && !reading)
                 {
-                    eye+=q*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
+                    var arm=Trip.Riding?TokyoCarCamera.ShoulderAim(Trip,roll):q;
+                    eye+=arm*new Vector3(.16f,.427f,Trip.Riding?-1.097f:-2.16f);
                     eye.y=Mathf.Clamp(eye.y,Trip.Feet.y+1.05f,Trip.Feet.y+(Trip.Riding?2.19f:2.61f));
                     if(Trip.Riding)eye=TokyoCarCamera.Resolve(Trip,target,eye);
                     else if(Trip.Hub!=null)eye=city.UnderSigns(Trip.Hub.Camera(eye));
@@ -182,10 +197,22 @@ namespace Shiosai
                 }
                 float facing=Trip.Seated?(Trip.Feet.x<0?90:-90):Trip.Yaw;
                 var feet=Trip.Feet;
+                // A new view, map, rejected seat, move or journey always
+                // wins. Never keep stale interpolation across a camera cut.
+                if(benchMotion.Active && (!benchMotion.Matches(Trip,Shoulder) || reading ||
+                    BenchPortrait || CrossingDoor || Page!=Page.Ride || inspect>0 || Video.Motion<=0))
+                    benchMotion=default;
                 if(CrossingDoor)
                 {
                     doorStep.Frame(Video.Motion,ref eye,ref q,out feet,out facing);
                     target=feet+Vector3.up*1.609f;
+                }
+                else if(benchMotion.Active)
+                {
+                    benchMotion.Frame(ref eye,ref q,target);
+                    target=benchMotion.Target;
+                    feet=benchMotion.Position;
+                    facing=benchMotion.Facing;
                 }
                 if(reading || Shoulder || city.ReflectPassenger(Trip))
                 {
@@ -194,8 +221,10 @@ namespace Shiosai
                     visitor.Dress(Palette[Coat],Style);
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
                     visitor.ReadMap(reading?Trip.Line:null,reading);
-                    visitor.PoseTraveller(Trip,feet,facing,moving,Time.time<waveUntil);
+                    if(benchMotion.Active)visitor.PoseBench(feet,facing,benchMotion,Time.time<waveUntil);
+                    else visitor.PoseTraveller(Trip,feet,facing,moving,Time.time<waveUntil);
                 }
+                if(benchMotion.Active)benchMotion.Advance(Time.deltaTime);
                 if(visitor!=null)
                 {
                     if(!reading && !Shoulder)visitor.ReadMap(null);

@@ -8,6 +8,22 @@ namespace Shiosai
     {
         const float HalfOpening=.325f,Header=1.94f,FrameDepth=.285f;
 
+        // Straps hang at ±.65 m, below the luggage rack. Ease the lens
+        // under the bottom of the rings before reaching either row.
+        internal static float OverheadClearance(float x)
+            =>Mathf.SmoothStep(1.88f,1.51f,(Mathf.Abs(x)-.18f)/.34f);
+
+        // The ceiling already limits the height of the third-person lens.
+        // Continuing to pitch the arm down past 42 degrees would shorten
+        // it below the obstruction cutoff even in an empty aisle. Keep the
+        // actual input pitch intact for first person and window clearance.
+        public static Quaternion ShoulderAim(TokyoTrip trip,float roll)
+        {
+            float pitch=trip.Pitch;
+            if(pitch>30) pitch=30+8*(1-Mathf.Exp(-(pitch-30)/8));
+            return Quaternion.Euler(pitch,trip.Yaw,roll);
+        }
+
         // A pair on the same bench has clear sight lines to the middle of
         // the aisle. Work in the car's frame, before the bend at Kanda.
         // The normal shoulder orbit can pass behind the nearer passenger.
@@ -46,7 +62,7 @@ namespace Shiosai
             }
             float end=line.Cars*line.CarLength*.5f-.61f;
             proposed.x=Mathf.Clamp(proposed.x,-1.171f,1.171f);
-            proposed.y=Mathf.Clamp(proposed.y,1.05f,2.19f);
+            proposed.y=Mathf.Clamp(proposed.y,1.05f,OverheadClearance(proposed.x));
             proposed.z=Mathf.Clamp(proposed.z,-end,end);
 
             // A single camera arm is shorter than half the shortest car.

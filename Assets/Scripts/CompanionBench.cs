@@ -82,15 +82,16 @@ namespace Shiosai
 
         public Action UseTokyoAction()
         {
+            var start=Trip.Feet;
             // A small adjustment along the cushion as the passenger sits.
             // Recalculate at input time. Leave, stand and ordinary sit retain
             // their normal interaction, including after a lost signal.
             if(NearbySeat(out var seat) && CompanionBench.WithinReach(Trip,seat))
                 Trip.Feet.z=seat.z;
-            var start=Trip.Feet;
             float yaw=Trip.Yaw,pitch=Trip.Pitch;
             var action=Trip.Use();
             if(action is Action.Board or Action.Leave)StartDoorStep(start,yaw,pitch);
+            else if(action is Action.Sit or Action.Stand)StartBenchMotion(start,yaw);
             return action;
         }
 

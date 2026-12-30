@@ -133,6 +133,9 @@ namespace Shiosai
             }
             if(mapLine==line)return;
             mapLine=line;
+            for(int i=0;i<count;i++)
+                if(parts[i] is Part.LeftHand or Part.RightHand)
+                    meshes[i].sharedMesh=Tailor.Get(style,HandPart(parts[i],grip));
             if(line==null)
             {
                 if(guide)guide.gameObject.SetActive(false);
@@ -155,6 +158,10 @@ namespace Shiosai
         }
 
         bool localFace,grip,distant;
+        Part HandPart(Part hand,bool holding)=>mapLine!=null
+            ?(hand==Part.LeftHand?Part.MapLeft:Part.MapRight)
+            :(hand==Part.RightHand && holding?Part.Grip:hand);
+
         Part HeadPart(bool alternate)=>distant
             ?(alternate?Part.FarLocalHead:Part.FarHead)
             :(alternate?Part.LocalHead:Part.Head);
@@ -185,7 +192,7 @@ namespace Shiosai
             {
                 var part=parts[i];
                 if(part==Part.Head)part=HeadPart(alternate);
-                if(part==Part.RightHand && holding)part=Part.Grip;
+                if(part is Part.LeftHand or Part.RightHand)part=HandPart(part,holding);
                 if(profile!=style || part!=parts[i] || part==Part.Head && localFace || part==Part.RightHand && grip)
                     meshes[i].sharedMesh=Tailor.Get(profile,part);
                 if(parts[i]==Part.Head && localFace!=alternate)
@@ -584,7 +591,9 @@ namespace Shiosai
                 if(mapLine!=null)
                 {
                     arms[i].localRotation=Quaternion.Euler(-23+breath,0,9*s);
-                    wrists[i].localRotation=Quaternion.Euler(-91-breath*2,s,-3*s);
+                    // The page and upper arm rise together. A second wrist
+                    // flex here would drag the fingertips through the fold.
+                    wrists[i].localRotation=Quaternion.Euler(-91,s,-3*s);
                 }
                 if(Carrying && i==1 && !seated && wave==0)
                 {

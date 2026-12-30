@@ -225,14 +225,16 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
-                    float comb=a+.012*sin(19*a+t*8)+.016*sin(7*a-t*11);
-                    float fibres=.21*Thread(112*comb)+.16*Thread(227*comb+3*t)+.12*Thread(391*comb-6*t);
-                    float clumps=.18*Thread(31*comb-t*2)+.12*Thread(57*comb+3*t);
+                    float comb=a+.008*sin(19*a+t*8)+.013*sin(7*a-t*11);
+                    float fibres=.28*Thread(112*comb)+.23*Thread(227*comb+3*t)+.14*Thread(391*comb-6*t);
+                    // Leave darker, irregular channels between sections.
+                    // The broadest highlights survive a few metres away.
+                    float clumps=.23*Thread(23*comb-t*2)+.14*Thread(57*comb+3*t);
                     // Finer strands continue below the root and catch light
                     // over the temple. Avoid a black line across the fringe.
                     float tip=1-smoothstep(-.074,0,t);
                     float root=(1-tip)*(1-smoothstep(.01,.19,t));
-                    c*=1+(fibres+clumps-.22*root+.11*tip)*textureFade;
+                    c*=max(.19,1+(fibres+clumps-.23*root+.11*tip)*textureFade);
                 }
                 float catchlight=0,faceGloss=.01;
                 if(face)
@@ -446,14 +448,14 @@ Shader "Showa/Passenger"
                         float alignment=saturate(1-longitudinal*longitudinal);
                         // Soft, warm secondary reflection along the bend
                         // of the lock, behind the narrow white highlight.
-                        float band=pow(alignment,42)*smoothstep(.02,.57,dot(n,h));
-                        float wave=.62+.27*Thread(39*a-3*i.comb.y)+.19*Thread(112*a);
+                        float band=pow(alignment,28)*smoothstep(.02,.57,dot(n,h));
+                        float wave=.76+.34*Thread(39*a-3*i.comb.y)+.27*Thread(112*a);
                         float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
                         sheen=lerp(sheen,band*wave,valid*textureFade);
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
-                    col+=light*(.022+.28*c)*sheen;
+                    col+=light*(.037+.31*c)*sheen;
                 }
                 if(skin)
                 {

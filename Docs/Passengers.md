@@ -1,4 +1,34 @@
-# Passengers at Ōtemachi · 0.9.0
+# Passengers at Ōtemachi · 0.9.1
+
+## Taking a seat on Chiyoda
+
+With **Camera sway** enabled in Graphics, board a Chiyoda train at Ōtemachi and walk along the red bench away from the doors. Press **Tab** for third person. Face an empty place and press **E** when the seat prompt appears. Watch the passenger turn, bend at the knees and lower onto the cushion. Press **E** again to stand. On a controller use **Y** to switch views and **A** for the action.
+
+[See the turn into the seat](OtemachiPeople/ChiyodaBend.jpg) · [Compare the seated pose](OtemachiPeople/ChiyodaBench.jpg)
+
+![The player on a Chiyoda bench with a commuter reading the paper](OtemachiPeople/ChiyodaBench.jpg)
+
+On the development Mac, the ten-second film in `Builds/CombTest/Bench/Bench.mp4` shows the shoulder view first. At five seconds the view switches to first person on the other bench. [The camera](../Assets/Scripts/Tokyo/TokyoCarCamera.cs) lowers as it approaches the straps. In an early recording a ring blocked the passenger at frame 39. After standing up, the lens ended up behind the bars of the luggage rack at frame 140. The repeat recording clears both. A separate check caught the camera switching to first person when looking steeply down during the rise. The shoulder camera now eases into its limit while keeping the full input angle for first person.
+
+The [movement](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) takes 1.22 seconds to sit and 1.10 to rise. Pressing the action button again reverses it. Walking away, changing the view or opening the map ends the transition. With **Camera sway** off the pose changes immediately. The seat is claimed or released as soon as you press the button. This is a local Tokyo animation. Other players still receive the same seat state as in 0.9.0.
+
+### Hair, tailoring and hands
+
+The [1980 photographs from Shinjuku and Ogikubo](#dress-and-faces) informed both passes. In close views, individual sections of [hair](../Assets/Scripts/PassengerHead.cs) now sweep across the crown and overlap the fringe. Look at the grey temples on Marunouchi and the fuller fringe of the reader on Mita. The coat narrows into a fuller sleeve and sits closer to the neck. The [hands](../Assets/Scripts/PassengerTailor.cs) use different finger lengths and bends. The reader holds a thumb on one side of the folded guide and the other fingers on the far side.
+
+![A seated Mita passenger holding a folded guide](OtemachiPeople/MitaGuide.jpg)
+
+The lighting on skin, rigid hair and the seam between the arm and shoulder remain visible signs of a model. These shots show original game characters. They do not identify specific riders or document who was at Ōtemachi that day.
+
+### Replay the seat action
+
+Play `Builds/CombTest/People/Otemachi.mp4` to see both passes side by side. The first 24 seconds show matching crops of the original 0.8.9 film and 0.9.1. The final ten seconds show the new seat action.
+
+Open `Builds/CombTest/Review.html` for the new seat film, the 26 paired views from 0.9.0 and 0.9.1 and a separate strap test. The [older comparison](#compare-two-versions-in-motion) isolates the walking and boarding changes from 0.8.9. The seat probe checks a partial bend, a seated hold, a partial rise and a standing hold from each perspective. It runs the same interaction as the player. To record it again with a local FFmpeg executable on Mac, choose an unused output folder.
+
+```sh
+python3 -B Tools/check_platforms.py --bench "$(command -v ffmpeg)" --captures Builds/SeatFilm
+```
 
 ## Boarding at Ōtemachi in 0.9.0
 
@@ -24,7 +54,7 @@ On Tōzai, watch the hips shift over the supporting foot while the opposite shou
 
 ![Two seated commuters beside the Ōtemachi sign on Chiyoda](OtemachiPeople/0369.jpg)
 
-Across the aisle on Chiyoda, a passenger reads a guide beside another looking towards the door. Their ankle positions vary with their stance. The gaze shifts first and the shoulders follow. The [pose code](../Assets/Scripts/Commuter.cs) also handles the quieter movements of resting riders. These are seated poses and gestures. The action of lowering the player onto a bench still changes directly to the seated state.
+Across the aisle on Chiyoda, a passenger reads a guide beside another looking towards the door. Their ankle positions vary with their stance. The gaze shifts first and the shoulders follow. The [pose code](../Assets/Scripts/Commuter.cs) also handles the quieter movements of resting riders. These are seated poses and gestures. The player changed directly to a seated state in 0.9.0. The next build added the [sit and rise movement](#taking-a-seat-on-chiyoda).
 
 ### Compare two versions in motion
 

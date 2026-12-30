@@ -10,6 +10,24 @@ namespace Shiosai.Tests
 
         [TestCase(-1)]
         [TestCase(1)]
+        public void StandingAfterReadingKeepsTheLensBelowTheRings(int side)
+        {
+            var line=network.Line("C");
+            var t=new TokyoTrip(line,0,1){Riding=true};
+            var head=new Vector3(0,1.609f,line.Centre(1));
+            var last=head+new Vector3(0,.27f,-.9f);
+            for(int step=0;step<=110;step++)
+            {
+                float x=step*.01f;
+                var eye=TokyoCarCamera.Resolve(t,head,head+new Vector3(side*x,.5f,-.9f));
+                Assert.Less(Vector3.Distance(eye,last),.025f);
+                if(x>=.52f)Assert.LessOrEqual(eye.y,1.511f);
+                last=eye;
+            }
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
         public void BothBenchesKeepAnAisleViewThroughAFullTurn(int side)
         {
             var line=network.Line("M");

@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.9.0 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.9.1 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.9.0 packages in `Builds/FootfallDemo/Packages/` and `Builds/FootfallTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.9.1 packages in `Builds/CombDemo/Packages/` and `Builds/CombTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,15 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews during 0.9.1
+
+**No clear preference for the revised stills.** agy and Claude reviewed six more pairs independently. Each saw the same brief, three paired platform views and three paired frames from the film, with no version labels. Both opened all twelve files. The original views, the brief, the version key and both reports are in `Builds/CombTest/Reviews/` on the development Mac. The preview used more geometry in the upper hair than the packaged build. Neither reviewer played the game or judged movement. Use the [finished films](Passengers.md#replay-the-seat-action) for that comparison.
+
+* agy rated all six pairs even. The jacket shoulders still look boxy, and the shadows under commuters are faint.
+* Claude rated five even and slightly preferred the older Chiyoda seated frame. Review the face shading under the chin, the hand on the guide and the bend in the sleeve. A comment about the station spelling was checked against the sign and all four [line records](../Assets/Resources/Tokyo1980.txt). They use Ōtemachi with a macron.
+
+Both recommended testing $9.99 and $12.99 as single purchases and deferring expansions and recurring plans. In the demo pilot, ask for a passenger realism rating before presenting price choices. Record whether participants want more trips after eight tickets and why. Test internet rides with actual Steam identities before including multiplayer in a store pitch. These reviews supply hypotheses. No players have been surveyed here and no sales have been demonstrated.
 
 ### Independent reviews of 0.9.0
 
