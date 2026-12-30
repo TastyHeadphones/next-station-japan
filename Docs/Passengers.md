@@ -1,4 +1,16 @@
-# Passengers at Ōtemachi · 0.10.8
+# Passengers at Ōtemachi · 0.10.9
+
+## Walking on a moving train
+
+A passenger who takes a step down the aisle should cover the same distance in the eyes of someone aboard and someone on the platform. The old stride included movement of the observer’s train. [PassengerMotion](../Assets/Scripts/PassengerMotion.cs) now measures movement on the passenger’s floor and rotates that step into view. At the doors it follows the crossing relative to the landing. Sitting down, losing sight of someone or receiving a discontinuous position starts a new measurement. A rider’s initial stance follows their identity within the ride.
+
+![Agreement between observers during a four-second walk, pause and restart](Footing/ankles.svg)
+
+* In two separate Unity Play Mode runs, one observer saw the local floor. The other saw a projection turned through 90° and moving at 2.2 m/s. The simulated passenger walked at 1.25 m/s for 1.5 seconds, stopped for one second and walked another 1.5 seconds. Both observers received the same samples.
+* After bringing the ankle joints into the same coordinates, the larger left or right discrepancy per frame had a median of **231 mm in 0.10.8** and **under 1 mm in 0.10.9**. The peak fell from 688 mm to under 1 mm across the 240 frames. Each ankle is a point on the shin, above the sole. The probe source, raw values and Unity results are in `Builds/FootingTest/Verification/FootTrial/` on the development Mac.
+* The [automated test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) also changes direction during the walk and compares both shin transforms. These tests measure agreement between observers. They cannot establish the naturalness of foot contact, motion over the internet or how people walked in 1980.
+
+See [A seat for two](Footing/index.html#bench-walk) for a pair of game views and [the earlier period photographs and renders](#the-hairline-and-the-collar) for appearance. Faces, hair and tailoring are unchanged in this build. The characters still look modelled at close range.
 
 ## The hairline and the collar
 

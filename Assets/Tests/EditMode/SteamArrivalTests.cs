@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using System.Reflection;
 using Mirror;
 using NUnit.Framework;
+using UnityEngine;
 using Result=Shiosai.SteamArrivalQueue.Result;
+using Stage=Shiosai.SteamLobbyFlow.Stage;
 
 namespace Shiosai.Tests
 {
@@ -47,6 +50,56 @@ namespace Shiosai.Tests
 
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
+
+        [TestCase("removed")]
+        [TestCase("leaving")]
+        [TestCase("account lost")]
+        [TestCase("owner changed")]
+        [TestCase("recovering")]
+        public void AStaleRosterCannotAdmitGuestsAfterTheHostLosesAuthority(string eventName)
+        {
+            // Use the real immediate and deferred admission lookup. An
+            // inactive Journey and synthetic directory need no Steam client.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Arrival after host loss");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            void Set(string field,object value)=>typeof(Journey).GetField(field,flags).SetValue(game,value);
+            try
+            {
+                Set("directory",room);
+                Set("roomOwner",room.Owner);
+                var flow=(SteamLobbyFlow)typeof(Journey).GetField("room",flags).GetValue(game);
+                flow.Enter(Stage.Connecting,1);
+                room.Members.Add(11);
+                Assert.AreEqual(10UL,game.Identity(Socket(0)).user,"Host can start its own listener");
+                Assert.AreEqual(0UL,game.Identity(guest).user,"An open socket alone cannot admit guests");
+                flow.Enter(Stage.Online,2);
+                Set("online",true);
+                Assert.AreEqual(11UL,game.Identity(guest).user);
+                var late=Socket(2,"12");
+                Assert.IsTrue(Begin(late));
+                room.Members.Add(12);
+                Assert.AreEqual(Result.Verify,Poll(late));
+
+                switch(eventName)
+                {
+                    case "removed":game.RemovedByHost();break;
+                    case "leaving":Set("leaving",true);break;
+                    case "account lost":Set("steamAccount",new SteamAccountGate(0,1,()=>default));break;
+                    case "owner changed":room.Self=room.Owner=11;break;
+                    case "recovering":Assert.IsTrue(flow.Recover(12));break;
+                }
+                Assert.AreEqual(0UL,game.Identity(late).user,"A successful poll only authorizes a fresh lookup");
+                Assert.AreEqual(0UL,game.Identity(guest).user,"Immediate arrivals need the same gate");
+            }
+            finally
+            {
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
 
         [Test]
         public void LateMembershipAllowsExactlyOneNormalAdmissionAttempt()

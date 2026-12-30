@@ -72,6 +72,16 @@ namespace Shiosai.Tests
                     bool stepping=motion.StepThroughDoor(viewer,now,ref world,ref yaw);
                     if(i==0)Assert.IsTrue(stepping);
                     var site=Site(viewer,world);
+                    var travel=motion.FloorTravel(sample,yaw,stepping);
+                    if(stepping)
+                    {
+                        // A switch of railway axes cannot add half an island
+                        // to the stride or reverse the walking direction.
+                        KandaRail.Frame(viewer,out _,out var axes);
+                        Assert.Less((Quaternion.Inverse(axes)*travel-(site-previous)).magnitude,
+                            .0002f,"Stride at frame "+i);
+                    }
+                    else Assert.AreEqual(Vector3.zero,travel);
                     Assert.Less(Vector3.Distance(site,previous),.045f,"Frame "+i);
                     var local=KandaWalk.Track(code,sign,site);
                     if(local.x*rider.Side is >1.14f and <1.90f)

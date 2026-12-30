@@ -18,14 +18,22 @@ namespace Shiosai
             PoseAtStation(position,yaw,trip.Seated,walking,wave,hub?.Position,hub?.Bearing??0);
         }
 
-        public void PosePeer(TokyoNetwork network,Pose peer,Vector3 position,float yaw)
+        public void PosePeer(TokyoNetwork network,Pose peer,Vector3 position,float yaw,Vector3? travel=null)
         {
+            if(!initialized)
+            {
+                // The same passenger can enter view at very different world
+                // positions. Keep their rest stance and step phase consistent.
+                seed=(peer.id^(peer.id>>16))&4095;
+                progress=Offset(seed);
+                initialized=true;
+            }
             bool hub=network!=null && !peer.riding && TokyoPresence.Hub(network,peer);
-            PoseAtStation(position,yaw,peer.seat>=0,peer.walking,peer.wave,hub?peer.feet:null,peer.yaw-yaw);
+            PoseAtStation(position,yaw,peer.seat>=0,peer.walking,peer.wave,hub?peer.feet:null,peer.yaw-yaw,travel);
         }
 
         void PoseAtStation(Vector3 position,float yaw,bool seated,bool walking,bool wave,
-                           Vector3? station,float bearing)
+                           Vector3? station,float bearing,Vector3? floorTravel=null)
         {
             var previous=lastSite;
             lastSite=station;
@@ -61,7 +69,7 @@ namespace Shiosai
                 return;
             }
             direction=0;
-            Pose(position,yaw,seated,walking,wave);
+            PoseOnFloor(position,yaw,seated,walking,wave,floorTravel??position-Body.position);
         }
     }
 

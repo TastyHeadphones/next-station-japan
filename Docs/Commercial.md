@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.8 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.9 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.8 packages in `Builds/TempleDemo/Packages/` and `Builds/TempleTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.9 packages in `Builds/FootingDemo/Packages/` and `Builds/FootingTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,26 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.9
+
+agy and Claude separately reviewed the same brief and case. See `Builds/FootingTest/Reviews/` on the development Mac. Both recommend one purchase with multiplayer included. Neither reviewer found evidence of substantial profit. At the illustrative 10,000 orders, the base game contributes about $36,600 at $9.99 or $48,700 at $12.99 against assumed costs of $105,100. The $4.99 pack would contribute about $1,124 against a $1,800 cost. Defer the pack and both subscription terms.
+
+The [calculator](../Tools/Revenue.html#paid) now requires a fresh check of group comparability after a change to any of the twelve source fields. Both reviewers caught the reversal in this **invented example**. Each cell shows receipts after refunds per eligible visitor, before costs.
+
+| Price | Initial count | Revised count |
+| --- | --- | --- |
+| $9.99 | $1,770 / 1,000 = $1.77 | $1,770 / 1,000 = $1.77 |
+| $12.99 | $4,065 / 1,000 = $4.065 | $4,065 / 5,000 = $0.813 |
+
+The checkbox records a human judgment. Claude flagged the unexplained gap between gross receipts and orders multiplied by list price. Reconcile it against actual discounts, currency and refund records. Check eligibility, random assignment, duplicate visitors and time windows against original records. If the groups cover different audiences, retain only a descriptive result. Neither set of figures supports a launch price.
+
+| Reviewer | Proposed test | What it can tell us |
+| --- | --- | --- |
+| agy | Require a 95% confidence interval supporting higher net contribution per visitor with no increase in refunds. Compare paired access with asking the second participant to apply independently. | A separate application can reveal friction. It cannot measure a second purchase. |
+| Claude | Require the 90% lower bound on the gain to exceed zero and limit any increase in refunds to two percentage points. Try the closed Playtest with pairs on different networks. | The Playtest can measure first joins and return rides. It cannot measure paid conversion. |
+
+Start with the [closed Playtest](SteamPlaytest.md) and the [paired pilot](PriceDecision.md#paired-reminder-pilot). Keep access free for both participants. Ask separately whether each person would pay. Decide the paid study design, interval, refund tolerance and sample size before looking at any sales. Use settled contribution per eligible visitor, including actual deductions and support costs. Keep $9.99 and $12.99 as hypotheses until comparable paid evidence exists.
 
 ### Independent reviews for 0.10.7
 

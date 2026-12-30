@@ -734,8 +734,16 @@ namespace Shiosai
             else Begin();
         }
 
+        // Steam may deliver a socket after a removal in the same callback
+        // batch, while the cached roster still lists both passengers. Only
+        // the host's own connection may bootstrap the room before Welcome.
+        bool CanAdmitToDirectory(bool self)=>
+            !pendingRemoval && !leaving && !SteamAccountLost &&
+            (self ? room.State==Stage.Connecting : online && room.State==Stage.Online) &&
+            directory!=null && roomOwner!=0 && directory.Self==roomOwner;
+
         internal bool WaitForMembership(NetworkConnectionToClient client)=>
-            steam && Hosting && !pendingRemoval && !leaving && directory!=null && directory.Self==roomOwner &&
+            steam && NetworkServer.active && CanAdmitToDirectory(false) &&
             net.Arrivals.Begin(client,directory,RoomId,Excluded,IsIgnored,Time.unscaledTimeAsDouble);
 
         public Introduction Identity(NetworkConnectionToClient c)
@@ -743,7 +751,7 @@ namespace Shiosai
             int id=c.connectionId;
             if(localTest && directory==null)
                 return new Introduction{id=id,user=(ulong)(uint)id+1};
-            if(directory==null || directory.Owner!=directory.Self || !directory.Contains(directory.Self))return default;
+            if(!CanAdmitToDirectory(id==0) || directory.Owner!=roomOwner || !directory.Contains(roomOwner))return default;
             ulong user=id==0?directory.Self:directory.Identify(c.address);
             if(user==0 || id!=0 && (user==directory.Self || !directory.Contains(user) || IsIgnored(user)))return default;
             string name=steam?PassengerName(id==0?SteamFriends.GetPersonaName():

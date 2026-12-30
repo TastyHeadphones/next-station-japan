@@ -55,6 +55,46 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator TwoObserversSeeTheSameFootfallFromDifferentMovingFrames()
+        {
+            var other=new Commuter(null,0x463f39,0);
+            var fixedFloor=new PassengerMotion();
+            var movingFloor=new PassengerMotion();
+            try
+            {
+                var peer=new Pose {id=47,seat=-1,riding=true,walking=true};
+                for(int frame=0;frame<50;frame++)
+                {
+                    // A walking passenger, then the same person stationary
+                    // on a moving floor. Reverse the observer's railway axis.
+                    peer.sequence++;
+                    peer.walking=frame<34;
+                    if(peer.walking)peer.feet.z+=1.25f*Time.deltaTime;
+                    float bearing=frame<17?90:180;
+                    var orientation=Quaternion.Euler(0,bearing,0);
+                    var centre=new Vector3(1.5f,0,2+.17f*frame);
+                    double now=Time.unscaledTimeAsDouble;
+                    fixedFloor.Push(peer,now);
+                    movingFloor.Push(peer,now);
+                    var copy=fixedFloor.Sample(peer,now);
+                    var parallel=movingFloor.Sample(peer,now);
+                    person.PosePeer(null,copy,copy.feet,0,fixedFloor.FloorTravel(copy,0,false));
+                    other.PosePeer(null,parallel,centre+orientation*parallel.feet,bearing,
+                        movingFloor.FloorTravel(parallel,bearing,false));
+                    for(int leg=1;leg<=2;leg++)
+                    {
+                        var a=hips.GetChild(leg).Find("Shin");
+                        var b=other.Body.Find("Hips").GetChild(leg).Find("Shin");
+                        Assert.Less(Vector3.Distance(centre+orientation*a.position,b.position),.001f,$"frame {frame}");
+                        Assert.Less(Quaternion.Angle(orientation*a.rotation,b.rotation),.1f,$"frame {frame}");
+                    }
+                    yield return null;
+                }
+            }
+            finally {Object.Destroy(other.Body.gameObject);}
+        }
+
+        [UnityTest]
         public IEnumerator GreetingUsesTheSameHeadAndResetsAfterStandingAndSeatedWaves()
         {
             var head=hips.Find("Jacket/Head");

@@ -1,6 +1,12 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.8 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.9 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## A guest arrives during a host change
+
+Use a third test account to start joining while the host leaves or loses the lobby. The late connection must receive no welcome or passenger identity from the old host, even if the cached roster still contains both accounts. The remaining players can try a new invitation from the replacement host once it is online. Check both logs and confirm that the abandoned connection cannot send chat to the room.
+
+[The host](../Assets/Scripts/SteamRides.cs) can introduce its own local connection while starting the ride. A guest needs an online owner with a current membership. The [arrival tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) exercise callback order with a simulated directory. Repeat with live accounts before opening public rides.
 
 ## Late Steam replies in 0.9.6
 

@@ -1,8 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
 
 namespace Shiosai.NetworkLab
 {
@@ -20,6 +24,148 @@ namespace Shiosai.NetworkLab
             _=>rider?6:-14
         };
 
+        // Reserve the same filename on the observed frame. The ticket-expiry
+        // relay uses that instant, not completion of PNG compression, to cut
+        // the connection. The runner reads images only after both roles pass.
+        sealed class Exposure
+        {
+            public string Phase;
+            public int Frame,Width,Height;
+            public bool Screen,Flip;
+            public FileStream Output;
+            public byte[] Pixels;
+            public Exception Error;
+            public Task Write;
+            public double Started;
+            public int Size=>checked(Width*Height*4);
+
+            // Only owned arrays, an exclusive stream and Unity's thread-safe
+            // array encoder leave the main thread. No camera or texture access.
+            public void Save()
+            {
+                using(Output)
+                {
+                    if(Flip)
+                    {
+                        int stride=Width*4;
+                        byte[] row=new byte[stride];
+                        for(int y=0;y<Height/2;y++)
+                        {
+                            int a=y*stride,b=(Height-1-y)*stride;
+                            Buffer.BlockCopy(Pixels,a,row,0,stride);
+                            Buffer.BlockCopy(Pixels,b,Pixels,a,stride);
+                            Buffer.BlockCopy(row,0,Pixels,b,stride);
+                        }
+                    }
+                    // The platform verifier requires the original RGB24 PNG.
+                    byte[] data=Pixels;
+                    if(!Screen)
+                    {
+                        data=new byte[Width*Height*3];
+                        for(int i=0,j=0;i<Pixels.Length;i+=4)
+                        {
+                            data[j++]=Pixels[i];
+                            data[j++]=Pixels[i+1];
+                            data[j++]=Pixels[i+2];
+                        }
+                    }
+                    var format=Screen?GraphicsFormat.R8G8B8A8_UNorm:GraphicsFormat.R8G8B8_UNorm;
+                    var png=ImageConversion.EncodeArrayToPNG(data,format,(uint)Width,(uint)Height);
+                    if(png==null || png.Length==0)throw new IOException("Empty lab PNG");
+                    Output.Write(png,0,png.Length);
+                }
+            }
+        }
+
+        // A single encoder per player, with room for one translated burst.
+        // Overload must fail the run, never substitute a later frame.
+        readonly Queue<Exposure> exposures=new();
+        int exposureBytes,exposurePeak,exposureCount;
+        double exposureMax;
+        bool exposureFailed;
+        void QueueExposure(string phase,ref RenderTexture target,bool screen)
+        {
+            var shot=new Exposure {Phase=phase,Frame=Time.frameCount,Width=target.width,Height=target.height,
+                Screen=screen,Started=Time.realtimeSinceStartupAsDouble};
+            Check(exposures.Count<12 && shot.Size<=96*1024*1024-exposureBytes,"capture backlog "+phase);
+            string folder=Filename("views");
+            Directory.CreateDirectory(folder);
+            shot.Output=new FileStream(Path.Combine(folder,phase+"-"+role+".png"),FileMode.CreateNew,FileAccess.Write);
+            try
+            {
+                if(SystemInfo.supportsAsyncGPUReadback)
+                {
+                    // Screen copies use the display origin. The camera already
+                    // renders into a texture with Unity's texture projection.
+                    shot.Flip=screen && SystemInfo.graphicsUVStartsAtTop;
+                    var source=target;
+                    AsyncGPUReadback.Request(source,0,TextureFormat.RGBA32,request=>{
+                        try
+                        {
+                            if(request.hasError)throw new IOException("GPU readback failed");
+                            shot.Pixels=request.GetData<byte>().ToArray();
+                        }
+                        catch(Exception e){shot.Error=e;}
+                        finally{RenderTexture.ReleaseTemporary(source);}
+                    });
+                    target=null; // callback owns the source until the copy completes
+                }
+                else
+                {
+                    var previous=RenderTexture.active;
+                    var copy=new Texture2D(shot.Width,shot.Height,TextureFormat.RGBA32,false);
+                    try
+                    {
+                        RenderTexture.active=target;
+                        copy.ReadPixels(new Rect(0,0,shot.Width,shot.Height),0,0,false);
+                        shot.Pixels=copy.GetRawTextureData();
+                    }
+                    finally{RenderTexture.active=previous;Destroy(copy);}
+                }
+            }
+            catch{shot.Output.Dispose();throw;}
+            exposures.Enqueue(shot);
+            exposureBytes+=shot.Size;
+            exposurePeak=Math.Max(exposurePeak,exposures.Count);
+        }
+
+        void PollExposures()
+        {
+            if(exposureFailed)return;
+            while(exposures.Count>0)
+            {
+                var shot=exposures.Peek();
+                try
+                {
+                    if(shot.Error!=null)throw shot.Error;
+                    if(shot.Pixels==null)return;
+                    if(shot.Pixels.Length!=shot.Size)throw new IOException("Unexpected RGBA readback size");
+                    shot.Write??=Task.Run(shot.Save);
+                    if(!shot.Write.IsCompleted)return;
+                    shot.Write.GetAwaiter().GetResult();
+                }
+                catch(Exception e)
+                {
+                    exposureFailed=true;
+                    shot.Output.Dispose();
+                    Application.Quit(5);
+                    throw new IOException($"Journey lab {role} capture {shot.Phase} frame={shot.Frame} failed: {e.Message}",e);
+                }
+                exposures.Dequeue();
+                exposureBytes-=shot.Size;
+                exposureCount++;
+                exposureMax=Math.Max(exposureMax,Time.realtimeSinceStartupAsDouble-shot.Started);
+            }
+        }
+
+        void OnDestroy()
+        {
+            // A failed assertion can terminate the player before the final
+            // drain. Only the running writer may close its own stream.
+            foreach(var shot in exposures)
+                if(shot.Write==null)shot.Output.Dispose();
+        }
+
         void CaptureView(string phase)
         {
             const int width=1280,height=720;
@@ -32,7 +178,6 @@ namespace Shiosai.NetworkLab
             var target=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);
             var previous=camera.targetTexture;
             var active=RenderTexture.active;
-            Texture2D frame=null;
             try
             {
                 camera.targetTexture=target;
@@ -43,23 +188,13 @@ namespace Shiosai.NetworkLab
                         "peer in player camera "+phase+" "+point);
                 }
                 camera.Render();
-                RenderTexture.active=target;
-                frame=new Texture2D(width,height,TextureFormat.RGB24,false);
-                frame.ReadPixels(new Rect(0,0,width,height),0,0,false);
-                frame.Apply(false);
-                string folder=Filename("views");
-                Directory.CreateDirectory(folder);
-                string file=Path.Combine(folder,phase+"-"+role+".png");
-                using var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write);
-                byte[] png=frame.EncodeToPNG();
-                stream.Write(png,0,png.Length);
+                QueueExposure(phase,ref target,false);
             }
             finally
             {
                 camera.targetTexture=previous;
                 RenderTexture.active=active;
-                RenderTexture.ReleaseTemporary(target);
-                if(frame)Destroy(frame);
+                if(target)RenderTexture.ReleaseTemporary(target);
             }
         }
 

@@ -149,7 +149,7 @@ def main(argv=None):
                       method=f"Drop both directions for {GAP_MS} ms during ticket 11 review. Check stale rejection, "
                              "fresh consent exactly once, then paired boarding and seating. "
                              "Marker times are observations by the polling process.",
-                      steps=steps, captureSha256=hashes)
+                      steps=steps, captureSha256=hashes, capturePipeline=journey.capture_pipeline(root, hashes))
     payload = json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False)
     with report.open("x", encoding="utf-8") as output:
         output.write(payload + "\n")

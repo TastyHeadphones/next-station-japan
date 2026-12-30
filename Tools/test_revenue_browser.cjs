@@ -288,7 +288,8 @@ async function exercise(){
         eligible1:1000,unknown1:0,bought1:360,reversed1:10,gross1:4180,returned1:115
     };
     input('eligible0',1000);
-    ok(shows('Awaiting both cohorts') && !shows('NaN'),'Incomplete cohort stays partial');
+    ok(shows('Awaiting both cohorts') && !shows('NaN') && by('comparable').disabled,
+        'Cannot confirm comparability before entering both cohorts');
     for(const [key,value] of Object.entries(values))input(key,value);
     ok(shows('Descriptive only') && shows('20.00%') && !shows('What if the same rates held?'),'Comparison held');
     by('comparable').click();
@@ -299,12 +300,24 @@ async function exercise(){
     const report=await blob.text();
     ok(report.includes('Comparison,status,challenger') && report.includes('$9.99 input,unknown,0') &&
         !report.includes('Archive Club') && !report.includes('conversion,'),'Separate paid evidence export');
+    input('eligible1',5000);
+    ok(!by('comparable').checked && shows('Descriptive only'),'Changed denominator requires a fresh check');
+    by('csv').click();
+    const amended=await blob.text();
+    ok(amended.includes('Comparison,status,descriptive') && amended.includes('Comparison,comparable,0'),
+        'Changing the sample clears the prior claim in CSV');
+    by('comparable').click();
+    ok(shows('$9.99 merits a retest'),'Only a new comparison can reverse the price signal');
+    input('eligible1',1000);
     input('bought1',40);input('reversed1',0);input('returned1',0);input('gross1',468);
+    by('comparable').click();
     ok(shows('$9.99 merits a retest') && by('receiptCheck1').hidden,'Ordinary USD totals');
     input('gross1',46800);
     ok(by('csv').disabled && !by('result').innerText && !by('receiptCheck1').hidden &&
         by('receiptDetail1').textContent.includes('kept orders by $46,280.40'),'No retest for a cents error');
     input('gross1',468);
+    ok(!by('comparable').checked && shows('Descriptive only'),'Corrected dollars clear the previous comparison');
+    by('comparable').click();
     ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Corrected amounts need no override');
     input('gross1',540);input('returned0',208);
     ok(!by('receiptCheck0').hidden && by('receiptDetail0').textContent.includes('reversed orders by $8.20') &&
@@ -313,6 +326,8 @@ async function exercise(){
     by('reviewUSD0').click();
     ok(by('csv').disabled && !by('reviewUSD1').checked,'One group cannot approve another');
     by('reviewUSD1').click();
+    ok(shows('Descriptive only') && !by('comparable').checked,'Currency checks are separate from comparability');
+    by('comparable').click();
     ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Verified regional prices accepted');
     by('csv').click();
     const checked=await blob.text();
@@ -327,6 +342,7 @@ async function exercise(){
     for(const [key,value] of Object.entries(values))input(key,value);
     ok(by('receiptCheck0').hidden && by('receiptCheck1').hidden && !by('csv').disabled,'Reconciled data');
     input('unknown0',420);
+    by('comparable').click();
     ok(shows('No clear difference'),'Unresolved outcomes widen range');
     input('unknown0',781);
     ok(!by('problem').hidden && by('csv').disabled && !by('result').innerText,'Outcomes must fit cohort');
@@ -334,6 +350,7 @@ async function exercise(){
     input('returned0',0);
     ok(!by('problem').hidden && by('csv').disabled,'Refund mismatch');
     input('returned0',180);
+    by('comparable').click();
     input('reach',-1);
     ok(!by('problem').hidden && by('csv').disabled,'Invalid reach');
     input('reach',0);

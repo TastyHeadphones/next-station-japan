@@ -289,7 +289,10 @@ namespace Shiosai
             foreach(var shoe in shoes)shoe.localBounds=new Bounds(new(0,-.25f,0),new(.32f,.78f,.56f));
         }
 
-        public void Pose(Vector3 position,float yaw,bool seated,bool walking,bool wave=false)
+        public void Pose(Vector3 position,float yaw,bool seated,bool walking,bool wave=false)=>
+            PoseOnFloor(position,yaw,seated,walking,wave,position-Body.position);
+
+        void PoseOnFloor(Vector3 position,float yaw,bool seated,bool walking,bool wave,Vector3 travel)
         {
             float dt=Time.deltaTime;
             if(!initialized)
@@ -304,7 +307,6 @@ namespace Shiosai
             float metres=0;
             if(stride>0 && dt>0)
             {
-                var travel=position-Body.position;
                 travel.y=0;
                 metres=travel.magnitude;
                 // A sprint reaches 4.87 m/s. Ignore jumps between scenes and

@@ -387,22 +387,24 @@ function paidStudy(p,x={}){
     const stage=nextSpend(p,x,arms);
     const [a,b]=arms;
     const parity=a.margin>0 && b.margin>0?a.margin/b.margin:null;
+    const ready=arms.every(v=>v.state==='complete');
+    const comparable=ready && x.comparable===true;
     const decision=stage?.error||arms.some(v=>v.state==='invalid')?'invalid':
         arms.every(v=>v.state==='empty')?'empty':
-        arms.some(v=>v.state!=='complete')?'incomplete':
-        !x.comparable?'descriptive':
+        !ready?'incomplete':
+        !comparable?'descriptive':
         arms.some(v=>!(v.perKept>0))?'insufficient':
         a.floor>b.ceiling?'baseline':b.floor>a.ceiling?'challenger':'overlap';
-    return {arms,decision,parity,stage};
+    return {arms,decision,parity,stage,ready,comparable};
 }
 function paidRows(p,x){
-    const {arms,decision,parity,stage}=paidStudy(p,x);
+    const {arms,decision,parity,stage,comparable}=paidStudy(p,x);
     if(stage?.error)throw Error(stage.error);
     if(decision==='invalid')throw Error('Reconcile paid cohorts first.');
     // Independent export so a measured cohort is never mixed with the
     // illustrative order, survey or subscription assumptions.
     const rows=[['Paid evidence USD','Metric','Value'],['Comparison','status',decision],
-        ['Comparison','comparable',Number(!!x.comparable)],['Scenario','futureReach',x.reach??''],
+        ['Comparison','comparable',Number(comparable)],['Scenario','futureReach',x.reach??''],
         ['Scenario','volumeParityRatio',parity??'Unavailable']];
     for(const key of ['cash','time','target','tax','share','support','regional','discount','returns'])
         rows.push(['Scenario',key,p[key]]);
@@ -771,7 +773,7 @@ function paidControls(){
         (paidInputs['reviewUSD'+i]?' checked':'')+'><span>I verified the order counts, USD amounts and regional prices against the source report.</span></label></div></fieldset>').join('')+
         '<fieldset><legend>Comparison</legend><label class="match"><input id="comparable" type="checkbox"'+
         (paidInputs.comparable?' checked':'')+'><span>Independent groups with comparable markets, exposure, timing and refund follow-up. The comparison was planned in advance.</span></label>'+
-        '<p>Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
+        '<p>Complete both groups first. Editing either group clears this check. Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
 }
 function controls(){
     const notes={
@@ -925,7 +927,7 @@ function paidView(){
     const outcomes={
         empty:['No paid evidence','Enter a future audience size to see what it would take to cover costs. Leave unavailable sales data blank.'],
         incomplete:['Awaiting both cohorts','A complete cohort can show its own costs. A price comparison needs both.'],
-        descriptive:['Descriptive only','These groups have not been confirmed as comparable. Differences may reflect who saw each offer.'],
+        descriptive:['Descriptive only','Check the current groups under Comparison before interpreting a price difference. Who saw each offer matters.'],
         insufficient:['No positive comparison','Both groups need a retained buyer and positive contribution per kept copy.'],
         overlap:['No clear difference','The ranges overlap. Keep spending capped and review the sample before acting.'],
         baseline:['$9.99 merits a retest','The baseline leads under these assumptions. Replicate before setting a price.'],
@@ -1226,12 +1228,18 @@ function draw(event){
         // A review applies only to the specific figures that were checked.
         const edited=event?.target;
         const group=edited?.type==='number' && edited.closest('[data-cohort]');
-        if(group)el('reviewUSD'+group.dataset.cohort).checked=false;
+        const comparison=el('comparable');
+        if(group){
+            el('reviewUSD'+group.dataset.cohort).checked=false;
+            comparison.checked=false;
+        }
         inputs.querySelectorAll('input[type=number]').forEach(node=>
             paidInputs[node.id]=node.value===''?null:node.valueAsNumber);
         for(const i of [0,1])paidInputs['reviewUSD'+i]=el('reviewUSD'+i).checked;
-        paidInputs.comparable=el('comparable').checked;
+        paidInputs.comparable=comparison.checked;
         const study=paidStudy(p,paidInputs);
+        comparison.disabled=!study.ready;
+        comparison.checked=paidInputs.comparable=study.comparable;
         study.arms.forEach((arm,i)=>{
             const box=el('receiptCheck'+i);
             box.hidden=arm.keptOverList==null;

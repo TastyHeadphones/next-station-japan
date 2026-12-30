@@ -1,10 +1,59 @@
 """Offline checks for the two views of Ōchanomizu on a live timetable."""
+import tempfile
 import unittest
+from pathlib import Path
 
 if __package__:
-    from .check_journey import verify_river
+    from .check_journey import capture_pipeline, verify_river
 else:
-    from check_journey import verify_river
+    from check_journey import capture_pipeline, verify_river
+
+
+class CapturePipelineTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.host = self.root / "host.log"
+        self.guest = self.root / "guest.log"
+        self.host_line = "Journey lab • host captures=2 peak=2 maxCompletionMs=842.5 asyncGPU=True\n"
+        self.guest_line = "Journey lab • guest captures=1 peak=1 maxCompletionMs=94,0 asyncGPU=False\n"
+        self.views = {"a-host.png": "", "b-host.png": "", "a-guest.png": ""}
+
+    def test_native_and_fallback_timings_follow_actual_roles(self):
+        self.host.write_text(self.host_line, encoding="utf-8")
+        self.guest.write_text(self.guest_line, encoding="utf-8")
+        result = capture_pipeline(self.root, self.views)
+        self.assertEqual(result["host"]["peakOutstanding"], 2)
+        self.assertEqual(result["guest"]["maxCompletionMs"], 94)
+        self.assertTrue(result["host"]["asyncGPU"])
+        self.assertFalse(result["guest"]["asyncGPU"])
+
+    def test_prints_bypass_queue_but_translated_arrival_screens_do_not(self):
+        self.host.write_text(self.host_line, encoding="utf-8")
+        self.guest.write_text(self.guest_line, encoding="utf-8")
+        for role in ("host", "guest"):
+            for phase in ("portrait", "arrival"):
+                self.views[f"{phase}-{role}.png"] = ""
+        self.assertEqual(capture_pipeline(self.root, self.views)["host"]["saved"], 2)
+        self.views["arrival-ja-host.png"] = ""
+        with self.assertRaisesRegex(RuntimeError, "saved 2, expected 3"):
+            capture_pipeline(self.root, self.views)
+
+    def test_missing_data_is_not_zero_latency(self):
+        self.assertEqual(capture_pipeline(self.root, self.views), {})
+        self.guest.write_text(self.guest_line, encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            capture_pipeline(self.root, self.views)
+
+    def test_inconsistent_writer_summaries_cannot_pass(self):
+        self.guest.write_text(self.guest_line, encoding="utf-8")
+        for line in (self.host_line * 2, self.host_line.replace("peak=2", "peak=3"),
+                     self.host_line.replace("captures=2", "captures=3"),
+                     self.host_line.replace("842.5", "NaN")):
+            with self.subTest(line=line), self.assertRaises(RuntimeError):
+                self.host.write_text(line, encoding="utf-8")
+                capture_pipeline(self.root, self.views)
 
 
 def observations():

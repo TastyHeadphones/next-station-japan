@@ -161,6 +161,11 @@ namespace Shiosai.NetworkLab
                 else yield return Follow();
                 yield return Arrival();
             }
+            // Never publish a pass while any exact-frame readback or file
+            // write is pending. Update keeps polling without blocking KCP.
+            if(exposures.Count>0)yield return Until(()=>exposures.Count==0,"finishing lab captures",12);
+            if(exposureCount>0)Debug.Log($"Journey lab • {role} captures={exposureCount} peak={exposurePeak} "+
+                $"maxCompletionMs={exposureMax*1000:F1} asyncGPU={SystemInfo.supportsAsyncGPUReadback}");
             Mark(role+".passed");
             yield return Until(()=>Marked("all.passed"),"all passengers finished",130);
             if(companionViews)Debug.Log("Companion trial complete "+role);

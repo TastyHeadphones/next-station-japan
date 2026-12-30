@@ -38,6 +38,7 @@ namespace Shiosai.NetworkLab
 
         void Update()
         {
+            if(exposures.Count>0)PollExposures();
             if(companionViews && (Time.realtimeSinceStartupAsDouble>225 || Marked("stop")))Application.Quit(4);
         }
 
@@ -63,18 +64,15 @@ namespace Shiosai.NetworkLab
                 game.Page==page && game.ThirdPerson==(phase is "bench-seated" or "bench-thanks") && companionRepaint==Time.frameCount &&
                 typeof(Journey).GetField("type",PrivateField).GetValue(game)!=null,
                 "companion IMGUI did not render "+phase);
-            var frame=ScreenCapture.CaptureScreenshotAsTexture();
-            Check(frame && frame.width==Screen.width && frame.height==Screen.height,"companion backbuffer "+phase);
+            var frame=RenderTexture.GetTemporary(Screen.width,Screen.height,0,RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.sRGB);
             try
             {
-                string folder=Filename("views");
-                Directory.CreateDirectory(folder);
-                using var stream=new FileStream(Path.Combine(folder,phase+"-"+role+".png"),
-                    FileMode.CreateNew,FileAccess.Write);
-                byte[] bytes=frame.EncodeToPNG();
-                stream.Write(bytes,0,bytes.Length);
+                ScreenCapture.CaptureScreenshotIntoRenderTexture(frame);
+                Check(frame && frame.width==Screen.width && frame.height==Screen.height,"companion backbuffer "+phase);
+                QueueExposure(phase,ref frame,true);
             }
-            finally {Destroy(frame);}
+            finally {if(frame)RenderTexture.ReleaseTemporary(frame);}
         }
 
         IEnumerator CompanionView(string phase,Page page)
@@ -442,8 +440,8 @@ namespace Shiosai.NetworkLab
             }
         }
 
-        // Native PNG readback can span a signal timeout. Observe the real
-        // preview every frame, including the frame after encoding. Never use
+        // Native frame stalls can span a signal timeout. Observe the real
+        // preview every frame, including the frame after capture. Never use
         // the expired panel as a translated confirmation or revive its consent.
         IEnumerator BenchTicketReview(int id,IDictionary passengers)
         {
@@ -530,7 +528,7 @@ namespace Shiosai.NetworkLab
                         pictured=p.sequence;
                         captured=true;
                         if(!last)break;
-                        continue; // check again after the final PNG readback
+                        continue; // check again after the final frame
                     }
                     if(!RideSession.Newer(p.sequence,pictured) || age>=.35f)continue;
                     Mark("host.pair.confirm",$"ticket={original.Ticket.Ordinal} partner={game.CompanionTicket} page={game.Page}");
@@ -840,8 +838,8 @@ namespace Shiosai.NetworkLab
                 Mark(role+".bench."+key,result);
                 yield return Until(()=>Marked(other+".bench."+key),"partner bench "+key,12);
             }
-            // A synchronous PNG readback on either end can outlast the
-            // interpolation history. Start each observed action only after
+            // A stall on either end can outlast the interpolation history.
+            // Start each observed action only after
             // the viewer has actually received two new stationary poses.
             IEnumerator Listen(string key,bool observer,bool seated)
             {

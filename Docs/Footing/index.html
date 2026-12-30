@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A seat for two · Next Station Japan</title>
+<style>
+:root{--paper:#f7f3e7;--ink:#172f2f;--quiet:#536459;--red:#a13322;--rail:#d0caba;--teal:#075a54}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(14px,3vw,46px);max-width:1610px;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,footer,.tools,.heading,.legend,figcaption,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.heading,footer,.tools,figcaption{justify-content:space-between}
+header{border-top:6px solid var(--ink);border-bottom:1px solid var(--rail);padding:11px 0;font:bold 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+header span:last-child{color:var(--red)}
+svg{vertical-align:middle;margin-right:10px}
+.heading{margin:21px 0 18px;align-items:flex-end}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(36px,5vw,80px)/1.06 Georgia,serif;letter-spacing:-.045em}
+h1+p{color:var(--quiet);margin-top:7px}
+.stamp{color:var(--red);text-align:center;font:bold 13px/1.35 ui-monospace,monospace;border:3px double;padding:6px 18px;transform:rotate(-3deg);border-radius:4px;letter-spacing:.09em}
+.stamp b{display:block;font:700 25px/1.4 serif;border-bottom:1px solid;margin-bottom:4px;letter-spacing:.18em}
+button{background:none;color:inherit;border:0;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:42px;padding:6px 14px}
+button:hover{background:#e5e3d4}
+button:focus-visible,a:focus-visible{outline:3px solid #006eaa;outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(9,1fr);margin:0 0 14px}
+nav button{padding:5px 1px;position:relative;display:grid;justify-items:center;align-content:start;gap:6px}
+nav button:before{content:"";position:absolute;top:18px;height:4px;left:0;right:0;background:#b5bbaa}
+nav button:first-child:before{left:50%}
+nav button:last-child:before{right:50%}
+nav b{background:var(--paper);border:2px solid #64776b;z-index:1;width:30px;height:30px;border-radius:50%;font:600 13px/26px ui-monospace,monospace}
+nav [aria-pressed=true]{color:var(--red)}
+nav [aria-pressed=true] b{background:var(--red);color:white;border-color:var(--red);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--red)}
+.tools{border-block:1px solid var(--rail);padding:10px 0}
+.switch{gap:0;border:1px solid #a8afa3;border-radius:5px;overflow:hidden}
+.switch button+button{border-left:1px solid #a8afa3}
+.switch button[aria-pressed=true]{background:var(--ink);color:white}
+.switch button:focus-visible{outline-offset:-4px;outline-color:#ce8e2e}
+#position{font:700 14px ui-monospace,monospace;min-width:56px;text-align:center;color:var(--quiet)}
+.legend{gap:4px}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:15px auto 0}
+.views.single{grid-template-columns:1fr;max-width:1200px}
+figcaption{margin:0 0 8px;font-size:14px;gap:4px}
+figcaption span,.note,footer{color:var(--quiet);font-size:13px}
+figcaption b:before{content:"";display:inline-block;vertical-align:baseline;width:10px;height:10px;background:var(--red);border-radius:50%;margin-right:7px}
+figure+figure b:before{background:#bf7803}
+img{width:100%;height:auto;display:block;background:var(--ink);border-radius:3px}
+figure a{display:block;cursor:zoom-in}
+.summary{margin:20px 0;border-left:4px solid var(--teal);padding-left:16px}
+h2{font:normal 29px/1.25 Georgia,serif;letter-spacing:-.02em}
+.summary p{margin-top:4px;max-width:76ch}
+footer{margin-top:16px;padding:14px 0;border-top:1px solid var(--rail)}
+a{color:var(--teal);text-underline-offset:3px}
+footer a{font-weight:650}
+[hidden]{display:none!important}
+@media(max-width:940px){
+ nav button{font-size:12px}.stamp{display:none}.views{gap:12px}
+}
+@media(max-width:730px){
+ .views{grid-template-columns:1fr}nav{grid-template-columns:repeat(3,1fr);gap:4px}
+ nav button{display:flex;align-items:center;justify-content:flex-start;font-size:13px}
+ nav b{font-size:12px;width:24px;height:24px;line-height:20px}
+ nav button:before{display:none}
+ .tools{gap:6px}.legend,.switch{flex:1 1 265px;justify-content:space-between}.switch button{flex:1 1 auto}
+ header{font-size:11px;gap:5px}header span:last-child{letter-spacing:.03em}.heading{margin:14px 0}
+}
+@media(max-width:395px){nav button{font-size:12px;gap:4px}nav b{width:20px;height:20px;line-height:16px;font-size:10px}.legend button{padding:6px 8px}}
+details{margin-top:15px;max-width:850px}
+summary{cursor:pointer;color:var(--teal);font-weight:650;padding:8px 0}
+details p{max-width:75ch}
+#plot{display:block;margin-top:14px;cursor:zoom-in}
+#graph{background:none}
+</style>
+<header><span><svg width="35" height="22" viewBox="0 0 35 22" aria-hidden="true"><path d="M0 5H12C19 5 17 17 25 17H35M0 17H12C19 17 17 5 25 5H35" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="5" cy="5" r="4" fill="#a13322"/><circle cx="30" cy="5" r="4" fill="#a13322"/></svg>Next Station Japan</span><span>Tokyo · October 1980</span></header>
+<main>
+<div class="heading">
+ <div><h1>A seat for two</h1><p>Follow Aki and Ren from a wave on the platform to a shared photograph.</p></div>
+ <div class="stamp"><b lang="ja">水道橋</b>SUIDŌBASHI</div>
+</div>
+<nav aria-label="Journey stages"></nav>
+<div class="tools">
+ <div class="switch" role="group" aria-label="Camera"><button data-view="both" aria-pressed="true">Both</button><button data-view="host" aria-pressed="false">Aki</button><button data-view="guest" aria-pressed="false">Ren</button></div>
+ <div class="legend"><button id="prev">← Previous</button><span id="position"></span><button id="next">Next →</button></div>
+</div>
+<div class="views">
+ <figure><figcaption><b>Aki’s view</b><span>Host · English</span></figcaption><a target="_blank" rel="noopener"><img id="host" alt="" width="1280" height="720"></a></figure>
+ <figure><figcaption><b>Ren’s view</b><span lang="ja">ゲスト · 日本語</span></figcaption><a target="_blank" rel="noopener"><img id="guest" alt="" width="1280" height="720"></a></figure>
+</div>
+<div class="summary" aria-live="polite" aria-atomic="true"><h2 id="scene"></h2><p id="detail"></p></div>
+<p class="note">Use ← and → to step through the ride. Open a picture for the full resolution. The two cameras show the same stage, a few frames apart.</p>
+<details>
+ <summary>How steady is the walk on a moving train?</summary>
+ <p>In a separate test, one camera moved and turned 90° relative to the other. We checked where each put the same rider’s ankles, after aligning both views. Over 240 frames, the median difference fell from 23.1 cm to under 1 mm. This tests agreement between cameras. It cannot measure realism.</p>
+ <a id="plot" target="_blank" rel="noopener"><img id="graph" alt="Ankle positions differ by up to 69 cm in 0.10.8. In 0.10.9 the line stays below 1 mm." width="850" height="360"></a>
+</details>
+</main>
+<footer>
+ <span>0.10.9 · Two local players on one Mac · Silent test</span>
+ <a id="faces">Faces at Ōtemachi</a><a id="steps">From platform to seat</a>
+ <a id="full" hidden>Full build</a><a id="demo" hidden>Demo</a>
+</footer>
+<script>
+const stages = [
+ ['hello','Hello','Across the platform at Tokyo','Ren wears mustard. Aki wears red. The pair have agreed to share their direction and distance. A wave and a greeting work across languages.','Ren waves under the fluorescent lights.','Aki waves from beside the platform columns.'],
+ ['confirm','Ticket','A change of plans','Ren is at Suidōbashi. Aki can keep the current ticket or join Ren on ticket 11 to Kanda via Ochanomizu. Only Aki moves on confirmation.','The route and the option to keep the current ticket.','Ren waits at Suidōbashi.'],
+ ['platform','Meet','Look for the matching jacket','Now the two riders face each other at Suidōbashi. Each sees the other rider’s name and the same distance.','Ren beside a station sign.','Aki in a striped tie and glasses.'],
+ ['doors','Doors','Wait for the doors','The yellow Chūō–Sōbu Local is going towards Chiba. Each rider has to board separately.','An open door and the boarding prompt.','The same door seen from farther along the platform.'],
+ ['aboard','Aisle','On the same train','Both riders can see the blue benches and rows of hanging straps. The next change is at Ochanomizu.','Looking down the aisle beside Ren.','The car seen from the other side of the doorway.'],
+ ['bench-walk','Walk','A place by the window','Aki has sat down. Ren walks up the aisle past a passenger with a newspaper.','Ren in the aisle opposite Aki.','Aki seated by the window.'],
+ ['bench-near','Beside','One seat over','The small marker points Ren to the space next to Aki. It is still up to Ren to sit down.','Ren standing beside the bench.','A marker on the blue cushion beside Aki.'],
+ ['bench-seated','Seated','Shoulder to shoulder','The camera pulls back to show the pair together. Look at their shoulders, the angle of their heads and the way their hands rest on their knees.','Ren and Aki on the same bench with the English prompts.','The two seats with the Japanese prompts.'],
+ ['portrait','Print','Two stamps from Suidōbashi','Aki raises a hand. Each camera saves its own print with both seals, the line, the station and the time.','Aki waves straight at the camera.','Aki waves as Ren glances away.']
+];
+const byId=id=>document.getElementById(id), views=document.querySelector('.views');
+const local=location.pathname.endsWith('/Review.html');
+const prefix=local?'../../Docs/':'../';
+byId('graph').src=byId('plot').href=(local?'Verification/':'')+'ankles.svg';
+byId('faces').href=prefix+'Temple/index.html';
+byId('steps').href=prefix+'WeightShift/index.html';
+if(local){
+ byId('full').href='Packages/';
+ byId('demo').href='../FootingDemo/Packages/';
+ byId('full').hidden=byId('demo').hidden=false;
+}
+let index=0;
+function select(n){
+ index=(n+stages.length)%stages.length;
+ const [file,label,title,detail,aki,ren]=stages[index];
+ for(const [role,alt] of [['host',aki],['guest',ren]]){
+   const image=byId(role);
+   const src=(local?'Bench/':'')+file+'-'+role+(local?'.png':'.webp');
+   image.alt=alt;
+   image.width=file==='portrait'?1920:1280;
+   image.height=file==='portrait'?1280:720;
+   image.parentElement.href=image.src=src;
+ }
+ byId('scene').textContent=title;
+ byId('detail').textContent=detail;
+ byId('position').textContent=(index+1)+' / '+stages.length;
+ buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+ if(location.hash!=='#'+file)history.replaceState(null,'','#'+file);
+}
+const buttons=stages.map(([,label],i)=>{
+ const button=document.createElement('button');
+ const num=document.createElement('b');
+ num.textContent=String(i+1).padStart(2,'0');
+ button.append(num,label);
+ button.onclick=()=>select(i);
+ document.querySelector('nav').append(button);
+ return button;
+});
+const cameras=document.querySelectorAll('[data-view]');
+for(const b of cameras)b.onclick=()=>{
+ const view=b.dataset.view;
+ views.classList.toggle('single',view!=='both');
+ for(const role of ['host','guest'])byId(role).closest('figure').hidden=view!=='both'&&role!==view;
+ for(const other of cameras)other.setAttribute('aria-pressed',String(b===other));
+};
+byId('prev').onclick=()=>select(index-1);
+byId('next').onclick=()=>select(index+1);
+addEventListener('keydown',event=>{
+ if(event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;
+ if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   event.preventDefault();
+   select(index+(event.key==='ArrowLeft'?-1:1));
+   if(event.target.closest('nav'))buttons[index].focus();
+ }
+});
+function restore(){select(Math.max(0,stages.findIndex(s=>s[0]===location.hash.slice(1))))}
+addEventListener('hashchange',restore);
+restore();
+</script>
+</html>

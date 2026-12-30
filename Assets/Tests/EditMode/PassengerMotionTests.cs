@@ -295,6 +295,55 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void FinalFootfallUsesTheBufferedWalkAndNotTheNewestStandingPacket()
+        {
+            var motion=new PassengerMotion();
+            var a=Walk(1,0);
+            var b=Walk(2,.1f);
+            var rest=Walk(3,.2f);
+            rest.walking=false;
+            motion.Push(a,0);
+            motion.Push(b,Tick);
+            motion.Push(rest,2*Tick);
+            var approaching=motion.Sample(rest,2*Tick);
+            Assert.IsTrue(approaching.walking);
+            Assert.AreEqual(Vector3.zero,motion.FloorTravel(approaching,0,false));
+            var finishing=motion.Sample(rest,3*Tick);
+            Assert.IsTrue(finishing.walking);
+            Assert.That(motion.FloorTravel(finishing,90,false).z,Is.EqualTo(-.1f).Within(.00001f));
+            Assert.IsFalse(motion.Sample(rest,4*Tick).walking);
+            Assert.IsFalse(rest.walking);
+            Assert.AreEqual(.2f,rest.feet.x);
+        }
+
+        [TestCase("stale")]
+        [TestCase("hidden")]
+        [TestCase("seat")]
+        [TestCase("jump")]
+        [TestCase("new rider")]
+        [TestCase("different train")]
+        public void DiscontinuousFramesNeverAddPhantomSteps(string reason)
+        {
+            var buffer=new PassengerMotion();
+            var a=Walk(1,0);
+            var b=Walk(2,.3f);
+            buffer.Push(a,0);
+            buffer.FloorTravel(a,0,false);
+            double t=Tick;
+            switch(reason)
+            {
+                case "stale":t=.4;break;
+                case "hidden":buffer.ResetFooting();break;
+                case "seat":b.seat=1;break;
+                case "jump":b.feet.x=6;break;
+                case "new rider":b.id++;break;
+                case "different train":b.arrival+=90;break;
+            }
+            buffer.Push(b,t);
+            Assert.AreEqual(Vector3.zero,buffer.FloorTravel(buffer.Sample(b,t+.12),90,false));
+        }
+
+        [Test]
         public void TrainLocalSampleDoesNotLagTheMovingTrain()
         {
             var buffer=new PassengerMotion();

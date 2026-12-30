@@ -15,6 +15,7 @@ namespace Shiosai
             public Vector3 feet;
             public float yaw;
             public double time;
+            public bool walking;
         }
 
         readonly Frame[] frames=new Frame[Capacity];
@@ -31,6 +32,32 @@ namespace Shiosai
         double began;
         TokyoBenchMotion bench;
         double benchAt;
+        Vector3 previousFooting,doorFooting;
+        Quaternion doorRotation;
+        bool measured,onStep;
+
+        // Measure stride on the platform or carriage floor, then rotate the
+        // displacement into the viewer's CURRENT frame. Subtracting projected
+        // positions makes the observer's train and camera move the rider's legs.
+        // Only the rendered body consumes this. All decisions use the roster.
+        public void ResetFooting()=>measured=false;
+        public Vector3 FloorTravel(Pose sample,float projectedYaw,bool stepping)
+        {
+            if(count==0 || sample.id!=last.id || sample.sequence!=last.sequence ||
+                sample.seat>=0 || bench.Active || stepping && duration<=0)
+            {
+                ResetFooting();
+                return Vector3.zero;
+            }
+            var point=stepping?doorFooting:sample.feet;
+            var step=measured && stepping==onStep?point-previousFooting:Vector3.zero;
+            previousFooting=point;
+            measured=true;
+            onStep=stepping;
+            if(step.sqrMagnitude<1e-12f)return Vector3.zero;
+            var rotation=stepping?doorRotation:Quaternion.Euler(0,Mathf.DeltaAngle(sample.yaw,projectedYaw),0);
+            return rotation*step;
+        }
 
         public void CancelDoor()
         {
@@ -40,7 +67,7 @@ namespace Shiosai
         }
 
         public void CancelBench()=>bench=default;
-        public void Clear(){count=0;CancelDoor();CancelBench();}
+        public void Clear(){count=0;CancelDoor();CancelBench();ResetFooting();}
 
         void AdvanceBench(double now)
         {
@@ -175,8 +202,10 @@ namespace Shiosai
             if((start-position-rotation*offset).sqrMagnitude>.0004f){CancelDoor();return false;}
             float t=(float)(elapsed/duration);
             float d=length*TokyoDoorStep.Stride(t);
-            position+=rotation*(d<approach?Vector3.Lerp(offset,via,d/approach):
-                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach)));
+            doorFooting=d<approach?Vector3.Lerp(offset,via,d/approach):
+                Vector3.Lerp(via,Vector3.zero,(d-approach)/(length-approach));
+            doorRotation=rotation;
+            position+=rotation*doorFooting;
             float facing=side*(last.riding?-90:90);
             if(riverAxis!=0)facing+=rotation.eulerAngles.y;
             yaw=t<.5f?Mathf.LerpAngle(fromYaw,facing,Mathf.SmoothStep(0,1,2*t)):
@@ -204,6 +233,7 @@ namespace Shiosai
                    !TokyoPresence.SameTrain(last,pose) || (last.feet-pose.feet).sqrMagnitude>reach*reach)
                 {
                     count=0;
+                    ResetFooting();
                     CancelDoor();
                     if(gap<Stale)BeginDoor(visibleIn,pose,now);
                 }
@@ -228,7 +258,7 @@ namespace Shiosai
                 head=(head+1)%Capacity;
                 if(count<Capacity)count++;
             }
-            frames[head]=new Frame {feet=pose.feet,yaw=pose.yaw%360f,time=stamp};
+            frames[head]=new Frame {feet=pose.feet,yaw=pose.yaw%360f,time=stamp,walking=pose.walking};
             last=pose;
             received=now;
         }
@@ -255,12 +285,17 @@ namespace Shiosai
                     float t=(float)((target-left.time)/(right.time-left.time));
                     latest.feet=Vector3.Lerp(left.feet,right.feet,t);
                     latest.yaw=Mathf.LerpAngle(left.yaw,right.yaw,t);
+                    // Keep the feet in phase with the delayed translation.
+                    // Gesture, ticket and appearance still use the latest data.
+                    latest.walking=latest.seat<0 && (left.walking || right.walking) &&
+                        (right.feet-left.feet).sqrMagnitude>1e-8f;
                     return latest;
                 }
                 right=left;
             }
             latest.feet=right.feet;
             latest.yaw=right.yaw;
+            latest.walking=latest.seat<0 && right.walking;
             return latest;
         }
     }

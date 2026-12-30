@@ -81,6 +81,43 @@ SAMPLE_VIEWS = ("platform", "moving", "change", "second-hall", "second-hall-plan
                 "second-empty", "second-incoming",
                 "second-open", "second-one", "second-both", "second-train", "second-through", "second-through-later", "second-arrival")
 FINISH_VIEWS = ("local", "crossing", "rapid", "stamp")
+CAMERA_PRINTS = {f"{phase}-{role}.png" for phase in ("portrait", "arrival") for role in ("host", "guest")}
+
+
+def capture_pipeline(root, hashes):
+    """Reconcile completed native saves with the images checked by the runner.
+
+    Pre-0.10.9 labs did not record queue statistics. Keep those reports
+    readable without attributing a zero latency to unmeasured work.
+    """
+    # Souvenirs come from the in-game camera roll. They have their own
+    # dimensions and hashes, but never pass through the lab readback queue.
+    queued = hashes.keys() - CAMERA_PRINTS
+    result = {}
+    for role in ("host", "guest"):
+        log = root / (role + ".log")
+        if not log.is_file():
+            continue
+        prefix = f"Journey lab • {role} captures="
+        records = [line[len(prefix):] for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                   if line.startswith(prefix)]
+        if not records:
+            continue
+        match = re.fullmatch(r"(\d+) peak=(\d+) maxCompletionMs=(\d+[.,]\d) asyncGPU=(True|False)",
+                             records[0])
+        if not match or len(records) != 1:
+            raise RuntimeError(f"Unexpected {role} capture summary")
+        count, peak = int(match[1]), int(match[2])
+        expected = sum(name.endswith("-" + role + ".png") for name in queued)
+        latency = float(match[3].replace(",", "."))
+        if count != expected or not 1 <= peak <= min(count, 12) or not math.isfinite(latency):
+            raise RuntimeError(f"Invalid {role} capture count, queue depth or completion time "
+                               f"(saved {count}, expected {expected}, peak {peak}, ms {latency})")
+        result[role] = dict(saved=count, peakOutstanding=peak, maxCompletionMs=latency,
+                            asyncGPU=match[4] == "True")
+    if result and (len(result) != 2 or sum(row["saved"] for row in result.values()) != len(queued)):
+        raise RuntimeError("Missing capture summary for one or more views")
+    return result
 
 
 def save_views(root, destination, case="platform", complete=False, missed=False, gap=False, bench=False):
@@ -124,7 +161,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     native = companion or case == "sample"
     dimensions = (1280, 720) if case == "sample" else None
     digests = {name: verify_png(source / name, native,
-                                dimensions=(1920, 1280) if name in ("portrait-host.png", "portrait-guest.png", "arrival-host.png", "arrival-guest.png") else dimensions)
+                                dimensions=(1920, 1280) if name in CAMERA_PRINTS else dimensions)
                for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
@@ -1368,6 +1405,7 @@ def main():
         if args.captures:
             report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed,
                                                    args.gap or args.board_gap, args.bench)
+            report["capturePipeline"] = capture_pipeline(root, report["captureSha256"])
             print(f"Verified {len(report['captureSha256'])} {args.case} views in", args.captures)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

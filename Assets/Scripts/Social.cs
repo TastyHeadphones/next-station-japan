@@ -196,6 +196,7 @@ namespace Shiosai
                     p.ClearSignal();
                     p.Motion.CancelDoor();
                     p.Motion.CancelBench();
+                    p.Motion.ResetFooting();
                     p.StopVoice();
                     // Retain arrival times while off camera so stale gestures
                     // expire even if this peer returns during a packet gap.
@@ -215,11 +216,16 @@ namespace Shiosai
                 var gesture=GestureFor(p);
                 p.Model.Thank(gesture.thanks*Video.Motion);
                 pose.wave|=gesture.wave;
-                if(atBench)p.Model.PoseBench(position,yaw,seatMove,pose.wave);
+                if(atBench)
+                {
+                    p.Motion.ResetFooting();
+                    p.Model.PoseBench(position,yaw,seatMove,pose.wave);
+                }
                 else
                 {
                     if(pose.seat>=0)yaw=(pose.feet.x<0?90:-90)+Mathf.DeltaAngle(pose.yaw,yaw);
-                    p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw);
+                    var travel=p.Motion.FloorTravel(pose,yaw,stepping);
+                    p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw,travel);
                 }
                 // Do not play queued speech after either rider walks away,
                 // changes trains or stops sending usable position updates.

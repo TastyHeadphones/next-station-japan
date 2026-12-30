@@ -300,6 +300,8 @@ assert.equal(paidStudy({...p,discount:100,returns:90,refundValue:99},cohort).arm
 assert.equal(paidStudy({...p,discount:100,returns:90,refundValue:99},cohort).arms[0].net,first.net);
 assert.equal(paidStudy({...p,cash:0,time:0},cohort).arms[0].outside,0);
 assert.equal(paidStudy(p,{...cohort,eligible1:5000}).decision,'baseline');
+assert.equal(paidStudy(p,{...cohort,comparable:'false'}).decision,'descriptive');
+assert.equal(paidRows(p,{...cohort,eligible1:null}).find(row=>row[1]==='comparable')[2],0);
 assert.equal(paidStudy(p,{...cohort,eligible1:2200}).decision,'overlap');
 assert.equal(paidStudy(p,{...cohort,unknown0:420}).decision,'overlap');
 assert.equal(paidStudy(p,{...cohort,unknown0:780}).arms[0].high,score(980,1000)[1]);
@@ -1002,4 +1004,48 @@ app.draw();
 assert.match(nodes.result.innerHTML,/Both terms would leave nothing/);
 assert.match(nodes.result.innerHTML,/Out of range/);
 assert.doesNotMatch(nodes.result.innerHTML,/NaN|Infinity|undefined/);
+
+// Run the actual paid form handler. A changed source denominator alone can
+// reverse the apparent leader. A prior comparison cannot attest to that edit.
+const comparison=nodes.comparable={checked:false};
+for(const i of [0,1]){
+    nodes['reviewUSD'+i]={checked:false};
+    nodes['receiptCheck'+i]={};
+}
+const source={...group,reach:25000,nextCash:4000};
+nodes.controls.querySelector=()=>null;
+nodes.controls.querySelectorAll=()=>Object.entries(source).map(([id,v])=>
+    ({id,value:v==null?'':String(v),valueAsNumber:v}));
+const paidForm=require('node:vm').runInNewContext(js+'\n'+ui.split("el('controls').addEventListener")[0]+
+    '\npage="paid"; ({draw,exportRows:()=>paidRows(p,paidInputs)})',{document:doc});
+const confirmGroups=()=>{comparison.checked=true;paidForm.draw({target:comparison});};
+function edit(id,v){
+    source[id]=v;
+    paidForm.draw({target:{type:'number',closest:()=>id in group?{dataset:{cohort:id.at(-1)}}:null}});
+}
+edit('eligible1',null);
+assert.equal(comparison.disabled,true);
+edit('eligible1',1000);
+assert.equal(comparison.disabled,false);
+confirmGroups();
+edit('reach',7500);
+edit('nextCash',2000);
+assert.equal(comparison.checked,true);
+assert.match(nodes.result.innerHTML,/\$12\.99 merits a retest/);
+edit('eligible1',5000);
+assert.equal(comparison.checked,false);
+assert.match(nodes.result.innerHTML,/Descriptive only/);
+assert.equal(metric(paidForm.exportRows(),'Comparison','comparable'),0);
+assert.equal(metric(paidForm.exportRows(),'Comparison','status'),'descriptive');
+confirmGroups();
+assert.match(nodes.result.innerHTML,/\$9\.99 merits a retest/);
+for(const key of Object.keys(group)){
+    confirmGroups();
+    edit(key,null);
+    assert.equal(comparison.disabled,true,key);
+    edit(key,group[key]);
+    assert.equal(comparison.checked,false,key);
+    assert.equal(comparison.disabled,false,key);
+}
+console.log('Passed cohort confirmation, source edits, scenario changes and price reversal checks.');
 console.log('Passed base, paid evidence, add-on, refunds, 24-month and final-term scenarios, controls and CSV checks.');

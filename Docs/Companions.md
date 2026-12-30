@@ -4,6 +4,23 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## A seat for two
+
+Open [the nine pairs of pictures](Footing/index.html) in a local browser and choose **Both**. Use the arrows to move between stages. The views come from two clients running on one Mac, with different cameras, languages and capture times. The local copy in `Builds/FootingTest/Review.html` opens the original PNGs.
+
+| Aki · host | Ren · guest |
+| --- | --- |
+| ![Ren waves from across the platform](Footing/hello-host.webp) | ![Aki waves beside the columns at Tokyo](Footing/hello-guest.webp) |
+| ![Ren stands by the seat](Footing/bench-near-host.webp) | ![An arrow points to the space beside Aki](Footing/bench-near-guest.webp) |
+| ![Aki waves for the photograph](Footing/portrait-host.webp) | ![Ren turns away for a moment](Footing/portrait-guest.webp) |
+
+* **Hello.** Accept an invitation to share direction and distance. Greet the other player. At Tokyo the two names are four metres apart.
+* **Ticket.** Ren changes to ticket 11. Aki chooses whether to keep ticket 02 or join Ren at Suidōbashi. An expired confirmation requires a new review.
+* **Doors.** Each rider boards. Watch the [other passenger’s stride](Passengers.md#walking-on-a-moving-train) after the train departs.
+* **Beside.** Aki sits first. Ren finds the marker by the blue cushion and can sit down or continue along the aisle. Each camera can save a separate photograph with both stamps.
+
+The [outage test](../Tools/check_ticket_expiry.py) in 0.10.9 verified 67 screenshots from the lab and two prints from the in-game camera roll. Only the screenshots pass through the graphics queue. Saving them now runs in the background. The trial waits for every save and checks filenames, image sizes and hashes. A missed frame, a failed write or more than twelve outstanding requests fails the trial.
+
 ## When a ticket offer goes stale
 
 If a companion’s position stops updating during review, keep your own ticket. Wait until the rider is back at the first platform, reopen the offer and check the route before accepting. A fresh position alone cannot restore an expired confirmation.
@@ -32,7 +49,7 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
-**0.10.8 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+**0.10.9 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
 
