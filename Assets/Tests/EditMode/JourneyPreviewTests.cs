@@ -212,6 +212,61 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void IllustratedWalksMatchTheArrivalAndDepartureFloors()
+        {
+            var full=TransferTickets.All(new TokyoNetwork(false));
+            foreach(bool alternate in new[]{false,true})
+            for(int i=0;i<5;i++)
+            {
+                var row=Journey.TransferExample(i,alternate);
+                var t=full.Single(ticket=>ticket.Ordinal==row.number);
+                var arrival=new TokyoTrip(t.First,t.FirstHub,t.FirstDirection);
+                var departure=new TokyoTrip(t.Second,t.SecondHub,t.SecondDirection);
+                var profile=Journey.PreviewWalk(t.Ordinal);
+                Assert.That(profile.start,Is.EqualTo(arrival.Transfer.Level),t.Id);
+                Assert.That(profile.end,Is.EqualTo(departure.Transfer.Level),t.Id);
+                Assert.That(profile.high,Is.EqualTo(1),t.Id);
+                bool flat=profile.start==profile.high && profile.end==profile.high;
+                Assert.That(flat,Is.EqualTo(t.Ordinal is 11 or 12 or 15),t.Id);
+                if(arrival.Kanda!=null)
+                    Assert.AreEqual(KandaWalk.PlatformSide(t.First.Code,t.FirstDirection),
+                                    KandaWalk.PlatformSide(t.Second.Code,t.SecondDirection),t.Id);
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.PreviewWalk(3));
+        }
+
+        [Test]
+        public void EveryLanguageHasTenDistinctWalkCuesWithTheRightNumbers()
+        {
+            var keys=Enumerable.Range(0,5).SelectMany(i=>new[]{
+                Journey.TransferExample(i).tip+"Walk",Journey.TransferExample(i,true).tip+"Walk"
+            }).Select(Translations).ToArray();
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                var cues=keys.Select(row=>row[i]).ToArray();
+                Assert.AreEqual(10,cues.Distinct().Count(),Words.Codes[i]);
+                foreach(string text in cues)
+                {
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(text),Words.Codes[i]);
+                    StringAssert.DoesNotContain("Steam",text);
+                }
+            }
+            Claims("journeyGreenWalk",1);
+            Claims("journeyRedWalk",3);
+            Claims("journeyWestWalk",5);
+            Claims("journeyPlazaWalk",5);
+            Claims("journeySouthWalk",4,1);
+            Claims("journeyClimbWalk",2,1);
+            var full=TransferTickets.All(new TokyoNetwork(false));
+            var tokyo=full.Single(t=>t.Ordinal==13);
+            Claims("journeyArcadeWalk",InterchangeTrack.Number(tokyo.Second,tokyo.SecondHub,tokyo.SecondDirection));
+            var river=full.Single(t=>t.Ordinal==12);
+            int localStops=Math.Abs(river.First.Index(river.Second.Stops[river.Destination].Name)-river.FirstHub);
+            Assert.AreEqual(1,river.SecondStops);
+            Claims("journeyRiverWalk",localStops-river.SecondStops);
+        }
+
+        [Test]
         public void GuideFlipNamesTheOtherSideWithoutAdvertisingMoreTickets()
         {
             foreach(string label in Translations("journeyFlip"))
@@ -266,6 +321,8 @@ namespace Shiosai.Tests
             Fits("journeyFlip",bold,16,181,"A");
             Fits("journeyFlip",bold,16,181,"B");
             for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);
+            foreach(bool alternate in new[]{false,true})
+                for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,alternate).tip+"Walk",regular,17,634);
             Fits("demoImportTitle",bold,31,709);
             Fits("demoImportServices",bold,16,245);
             Fits("demoImportShared",bold,16,414);

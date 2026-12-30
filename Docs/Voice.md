@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.3 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.4 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -32,7 +32,7 @@ The game binds a Steam session to the account and app selected at launch. It rec
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1. For 0.8.3, check `Builds/VistaTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-082`.
+The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1 and `Builds/VistaTest/Profile/report.json` for 0.8.3. For 0.8.4, check `Builds/GazeTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-084`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -58,9 +58,23 @@ Use separate entitled accounts on a private Steam branch with `-noaudio`. Run th
 
 1. **Wrong limit.** Use an authorized test host that can change its own private lobby limit. Invite the solo guest, then change the limit to 15 before the guest accepts in the game. Keep a free place and leave the app, build and route unchanged. Confirm the guest actually receives the changed limit. Expect **Use the same game, version and play mode.** The guest should never call `JoinLobby`, appear on the host’s roster or see a full-room retry. Check the solo ticket is intact. A different build or play mode tests a different rule.
 2. **Compatible but full.** Use the normal 16-place host. Invite the solo guest before the last place fills. Fill it, then accept in the game. A compatible 16/16 allows Steam to attempt admission. An explicit full-room refusal should show **This ride is full** and **Try again** for 90 seconds. Free a place and verify the same guest can retry. In a separate trial change the limit before retrying and check that the guest stops before another join.
-3. **Already in a group.** Repeat from an active group. A known full destination should leave the original group connected without attempting admission. Missing population data should show **Ride unavailable or full** and preserve that group.
+3. **Already in a group.** Repeat from an active group. A known full destination should leave the original group connected without attempting admission. If the first refresh gives no count, follow the [group switch checks](#switching-groups-in-084).
 
 For solo invitations, [the capacity check](../Assets/Scripts/SteamLobbyPolicy.cs) rejects a known wrong limit or more passengers than the mode supports. Unknown pre-join counts can still lead to an admission attempt. Membership and capacity are checked again after entry. If Steam does not return the intended data or a test host cannot vary the limit, leave that case unverified. [Local policy tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) cannot establish the order of Steam callbacks.
+
+## Switching groups in 0.8.4
+
+Steam allows a passenger to hold only one regular lobby membership. A zero member count can mean the client has no data. [Valve on lobby types](https://partner.steamgames.com/doc/api/ISteamMatchmaking#ELobbyType) and [member counts](https://partner.steamgames.com/doc/api/ISteamMatchmaking#GetNumLobbyMembers)
+
+After you accept an invitation in the game, your group stays connected while the destination is checked. If Steam confirms the route and build but reports zero members and no conflicting limit, the game [requests fresh details](../Assets/Scripts/SteamLobbyPolicy.cs) after half a second. If the count is still missing, it tries once more after another second. Both checks fit within the original ten seconds. A solo traveller accepting a first invitation, including a guest joining the private pair, skips these extra checks. Private groups still publish no passenger counts.
+
+Use three entitled accounts with `-noaudio`. A hosts a ride with B. C hosts a separate private ride and invites B. Repeat with the pair launch option on all three machines. Have a developer observe the target lobby responses in [CheckInvitation](../Assets/Scripts/SteamRides.cs) without recording identifiers.
+
+1. Leave the offer open, then decline. B should remain with A. Repeat and cancel during **Connecting**. A late response must leave B in the original group.
+2. Accept while the count shows **?**. If a fresh response confirms the same game, build, route, expected limit and a free place, B can switch to C. Check B actually joins and can move. A vacancy is never reserved.
+3. If all three responses report zero, expect **Ride unavailable or full**. A full destination should show **This ride is full**. If Steam stops responding, the check can time out. In each case B should still be travelling with A. If B chooses to leave A independently, C can send a fresh invitation for an ordinary solo admission.
+
+The [automated tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate missing counts and late replies. A question mark in the preview says nothing about the next response. Record the delayed-count case as unverified unless you see the sequence after acceptance.
 
 ## Check a blocked invitation after a full-room refusal
 

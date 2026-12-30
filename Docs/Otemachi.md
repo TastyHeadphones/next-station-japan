@@ -1,4 +1,4 @@
-# 大手町  Ōtemachi on foot
+# 大手町  Ōtemachi on foot · 0.8.4
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
 
@@ -157,6 +157,12 @@ The [Edit Mode tests](../Assets/Tests/EditMode/OtemachiLightingTests.cs) check f
 
 ### Passing other passengers
 
+In 0.8.4, select **Settings → Graphics → Station crowds → Busy** and set **Surface detail** to Balanced or above. Stand to one side of the central Chiyoda stairs. Watch a commuter’s eyes as they approach the steps, then turn towards the platform lights. Compare the shadow under the hairline with the small highlight in each eye. On the train, look for the [different rhythms of a reader and a standing passenger](Passengers.md#where-passengers-look-in-084).
+
+The [station crowd](../Assets/Scripts/Tokyo/OtemachiCrowd.cs) measures each walker’s position against the player’s feet, including the height difference on stairs. Beyond 8 m it uses a lighter head without animated eyes. On the way back, full detail returns below 6.5 m. The gap helps avoid repeated switches near the boundary. Watch for a change in the hair outline at either threshold. The finer eye and hair shading fades separately with distance from the camera. These are rendering choices. They do not change the [historical traffic estimates](StationCrowds.md#what-moves) or which corridors people use.
+
+For a close comparison, use `Builds/GazeTest/PreviousRiders` (0.8.3) and `Builds/GazeTest/Riders` (0.8.4). Compare each folder’s `report.json` for the same commuter, position and viewing angles before inspecting the two images per line. Start with `C0.png` and `C1.png` for Chiyoda. The [capture procedure](#light-on-commuters) stops the clock. Check blinking, changing distance and movement separately in play.
+
 In 0.6.4 the highlights on a nearby passenger’s hair follow the comb direction on the model. Fine skin detail falls away as it becomes smaller than a pixel. The [shader](../Assets/Resources/Showa/Passenger.shader) keeps the effect confined to the passenger. Use `Builds/SampleTest/Review.html` to compare eight matching 0.6.3 and 0.6.4 views. In each shot the cropped head area changed more than a reference patch. See `Verification/Shading.json` in the same folder for the pixel differences. The two reviewers disagreed on whether the change was perceptible. The faces and hair remain stylized.
 
 When two friends walk through the same spot, the camera can pass through a head or shoulder. The other person’s mesh and handheld map now disappear when the lens enters that space. A five-centimetre margin prevents flicker as they separate. This changes rendering only. Neither person loses the other’s directions, voice settings or place on the train.
@@ -179,7 +185,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ### Outside the carriages
 
-In 0.8.3, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
+In 0.8.4, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections, look for the columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Check whether a reflection can be mistaken for someone inside. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
 
 ### Inside the carriages
 
@@ -214,7 +220,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/VistaTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+For 0.8.4, open `Builds/GazeTest/Presets/index.html` on the development Mac. The earlier 0.8.3 gallery is in `Builds/VistaTest/Presets/`. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -237,6 +243,21 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+The four consecutive passes used builds 0.8.4, 0.8.3, 0.8.3 and 0.8.4, in that order. Open `Timings.json`, `ReferenceA.json`, `ReferenceB.json` and `TimingsAlone.json` in `Builds/GazeTest/Verification/` for the intervals. Both builds used the same 16 camera and preset combinations. Other processes, including two local passengers, were running.
+
+At Ultra on the platform the medians overlapped (8.00–8.15 ms for 0.8.4 and 8.07–8.16 ms for 0.8.3). The 95th percentiles were slightly slower in 0.8.4 on the platform (10.85–10.92 vs 10.40–10.61 ms) and in the Chiyoda passage (7.52–7.67 vs 6.95–6.97 ms). The lighter head meshes reduce vertex counts. These trials do not establish an overall speedup or isolate the cost of eye animation.
+
+**0.8.4 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1.92 / 4.81 | 1.22 / 2.75 | 0.83 / 1.01 | 0.86 / 1.00 |
+| Balanced | 4.13 / 7.63 | 2.21 / 3.41 | 1.49 / 1.72 | 1.42 / 2.45 |
+| High | 5.83 / 9.14 | 2.86 / 4.79 | 1.91 / 3.70 | 1.75 / 2.10 |
+| Ultra | 8.15 / 10.85 | 4.53 / 7.67 | 3.40 / 5.24 | 3.22 / 5.25 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/GazeTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 70° field of view through a restart.
 
 **0.8.3 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
 

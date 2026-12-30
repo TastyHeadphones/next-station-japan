@@ -6,6 +6,48 @@ namespace Shiosai.Tests
 {
     public sealed class PassengerLensTests
     {
+        delegate Vector4 Sample(double time,int seed,bool reading,bool nap,float side,float down);
+        static readonly Sample Focus=(Sample)System.Delegate.CreateDelegate(typeof(Sample),
+            typeof(Commuter).GetMethod("Focus",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic));
+
+        [TestCase(-93)]
+        [TestCase(0)]
+        [TestCase(119)]
+        public void FixationsAreRepeatableAndBlinkIndependentlyOfClothing(int seed)
+        {
+            int shut=0,asynchronous=0;
+            for(int frame=0;frame<900;frame++)
+            {
+                double t=frame/60.0;
+                var eye=Focus(t,seed,false,false,.74f,.67f);
+                if(eye.z>.95f)shut++;
+                if(eye.z>.9f && Focus(t,seed+6,false,false,0,0).z==0)asynchronous++;
+                Assert.That(eye.z,Is.InRange(0f,1f));
+                Assert.That(eye.x,Is.InRange(-1f,1f));
+                Assert.That(eye.y,Is.InRange(-1f,1f));
+                Assert.That(Focus(t,seed,false,false,.74f,.67f),Is.EqualTo(eye));
+            }
+            Assert.That(shut,Is.InRange(3,24));
+            Assert.That(asynchronous,Is.Positive);
+        }
+
+        [Test]
+        public void ReadersScanThePageAndSleepersKeepTheirEyesClosed()
+        {
+            float left=1,right=-1;
+            for(int frame=0;frame<=120;frame++)
+            {
+                double t=98765+frame/60.0;
+                var eye=Focus(t,215,true,false,0,0);
+                left=Mathf.Min(left,eye.x);
+                right=Mathf.Max(right,eye.x);
+                Assert.That(eye.y,Is.LessThan(-.5f));
+                Assert.That(Focus(t,215,false,true,1,0),Is.EqualTo(new Vector4(0,0,1,0)));
+            }
+            Assert.That(left,Is.LessThan(-.8f));
+            Assert.That(right,Is.GreaterThan(.8f));
+        }
+
         [Test]
         public void OlderSavesStaySharpAndPresetsKeepBothOpticalControls()
         {

@@ -10,6 +10,83 @@ namespace Shiosai.Tests
     public sealed class PassengerTailorTests
     {
         [UnityTest]
+        public IEnumerator DistantResidentsShareLighterHeadsAndKeepTheirFacesAndGlasses()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var root=new GameObject("Background head test");
+            try
+            {
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var outfit=typeof(Commuter).GetMethod("Outfit",flags);
+                var detail=typeof(Commuter).GetMethod("Detail",flags);
+                var resident=new Commuter(root.transform,0x232824,0);
+                var other=new Commuter(root.transform,0x414247,1);
+                MeshFilter Head(Commuter person)=>person.Body.Find("Hips/Jacket/Head").GetComponent<MeshFilter>();
+                var head=Head(resident);
+                var renderer=head.GetComponent<MeshRenderer>();
+                void Distance(Commuter person,float metres)=>detail.Invoke(person,new object[]{metres*metres});
+                Distance(other,9);
+                for(int style=0;style<6;style++)
+                foreach(bool local in new[]{false,true})
+                {
+                    string name=(local?"LocalHead":"Head")+" • "+style;
+                    int frames=(local?style is 1 or 5:style is 0 or 3)?168:0;
+                    outfit.Invoke(resident,new object[]{0x232824,style,local,false});
+                    var near=head.sharedMesh;
+                    Assert.AreEqual(name,near.name);
+                    Assert.AreEqual(4760+frames,near.vertexCount);
+                    var fabric=renderer.sharedMaterial;
+                    Assert.AreEqual(local?"Straphangers":"Commuters",fabric.GetTexture("_Faces").name);
+                    Distance(resident,8);
+                    Assert.AreSame(near,head.sharedMesh);
+                    Distance(resident,8.01f);
+                    var far=head.sharedMesh;
+                    Assert.AreEqual("Far"+name,far.name);
+                    Assert.AreEqual(834+frames,far.vertexCount);
+                    Assert.Less(far.GetIndexCount(0)*3,near.GetIndexCount(0));
+                    Assert.IsTrue(far.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0));
+                    Assert.IsTrue(far.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal));
+                    Assert.AreSame(fabric,renderer.sharedMaterial);
+                    Assert.Less((far.bounds.min-near.bounds.min).magnitude,.024f);
+                    Assert.Less((far.bounds.max-near.bounds.max).magnitude,.024f);
+                    // Another slot is recycled while still far away. Changing
+                    // profile and texture must retain the shared cheaper mesh.
+                    outfit.Invoke(other,new object[]{0x414247,style,local,false});
+                    Assert.AreSame(far,Head(other).sharedMesh);
+                    Distance(resident,6.5f);
+                    Assert.AreSame(far,head.sharedMesh);
+                    Distance(resident,6.49f);
+                    Assert.AreSame(near,head.sharedMesh);
+                    Assert.AreSame(far,Head(other).sharedMesh);
+                }
+            }
+            finally{Object.Destroy(root);}
+        }
+
+        [UnityTest]
+        public IEnumerator MovingAnAvatarFarAwayKeepsTheFullPlayerAndPortraitMeshes()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var root=new GameObject("Player head test");
+            try
+            {
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var peer=new Commuter(root.transform,0x232824,3);
+                var studio=new Commuter(root.transform,0x232824,3,true);
+                var head=peer.Body.Find("Hips/Jacket/Head").GetComponent<MeshFilter>();
+                var near=head.sharedMesh;
+                peer.Pose(new Vector3(31,0,-44),90,false,true);
+                typeof(Commuter).GetMethod("Detail",flags).Invoke(studio,new object[]{400f});
+                Assert.AreEqual("Head • 3",near.name);
+                Assert.AreSame(near,head.sharedMesh);
+                Assert.AreSame(near,studio.Body.Find("Hips/Jacket/Head").GetComponent<MeshFilter>().sharedMesh);
+            }
+            finally{Object.Destroy(root);}
+        }
+
+        [UnityTest]
         public IEnumerator LocalFacesAndGripsFollowTheHoopWithoutChangingPlayerAvatars()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

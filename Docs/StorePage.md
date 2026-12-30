@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.8.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.8.4 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -92,7 +92,9 @@ The demo uses a [separate local profile](DemoStamps.md) shared by everyone under
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a two-sided guide. **Turn to side B** changes the examples for the same five stations. Across both sides the guide shows tickets 01 and 02 from the demo and all eight full-game additions, 09–16. Ōtemachi is playable on foot in both editions. The full game adds walking transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, check the 0.8.3 guide and details in `Builds/VistaTest/Cards/` and **Select stamps to copy** in `Builds/VistaTest/Import/` when available. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Use fresh images for the new opt-in step. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+Each example now has a [small diagram and a tip](Ochanomizu.md#preview-ticket-11-in-the-demo). The diagrams show changes in level. Avoid using them to estimate walking times. After an unassisted demo session, ask riders to describe one of the added changes in their own words. Can they tell which Akasaka-mitsuke trip needs stairs, or what they would pass on the way to track 1 at Tokyo? Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
+
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, try the packaged 0.8.4 demo under `Builds/GazeDemo`. Check the guide and details in `Builds/GazeTest/Cards/` and **Select stamps to copy** in `Builds/GazeTest/Import/` when available. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 

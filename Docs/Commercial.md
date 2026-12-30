@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.3 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.4 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.8.3 packages in `Builds/VistaDemo/Packages/` and `Builds/VistaTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.8.4 packages in `Builds/GazeDemo/Packages/` and `Builds/GazeTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -19,6 +19,27 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.4
+
+**Keep the single purchase and test both prices.** agy chose $9.99 because the characters and activities need work. Claude chose $12.99 for the breadth of the network. Both opposed launching the proposed $2.99 monthly or $29.99 annual archive. agy would defer expansions. Claude would consider permanent purchases for new regions or interchanges. Neither review establishes willingness to pay. Keep the eight-ticket demo intact while testing whether people return for a second journey.
+
+Each reviewer inspected all 36 stills independently with the same brief and no access to the other response. On the development Mac see `Builds/GazeTest/Reviews/` for the images, brief, `agy.md` and `Claude.md`. Neither played the game or watched the film. The comparison order varied. The window pairs tested whether a reviewer would report a difference in a finish we had left alone.
+
+| Scene | 0.8.3 → 0.8.4 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi commuter | 11 → 12 | Tie | 12, less glare under the chin |
+| Chiyoda commuter | 14 → 13 | Tie | Tie |
+| Mita commuter | 16 → 15 | Tie | Tie |
+| Tōzai commuter | 17 → 18 | Tie | 18, softer collar shadow |
+| Tōzai and Marunouchi windows | 27 → 22, 28 → 21 | Tie | Tie |
+
+**Choose the store image with players.** agy chose [23 on the Mita platform](MitaPlatform.png). Claude chose 33, the view down the Tōzai aisle at 35 seconds in the [continuous take](TozaiWalk.md). Both could describe boarding and the moving train. Both saw rigid hair, collars and faces. Claude spotted repeated commuters and questioned newspaper contact. agy also called out the shoulders and sparse platform. The [image measurements](Passengers.md#where-passengers-look-in-084) establish a rendering change, while these reviews put the visible gain mostly at the collar. Check movement, boarding comfort and character variety in a hands-on trial.
+
+**What readers understood.** Both distinguished riding through Tokyo from changing there on foot, identified one versus five walking interchanges, and described the steps on the transfer cards. Both counted zero and then two selected stamps and identified the shared computer login. They found the cards dense, especially at small sizes. They noticed “gold” in English and “yellow” in Japanese for the same Ginza train. Have native readers check colour cues and the wording about progress that stays separate. Neither reviewer could tell how long the paid journeys would hold their interest. A service count alone did not answer that question.
+
+**Test before launch.** Claude proposed 24 first-time riders and a pause if fewer than 17 complete ticket 02 unaided within ten minutes or fewer than 20 understand the shared save. agy proposed 100 potential customers and a delay below 50% completing a transfer, above 20% misstating scope or below 25% choosing $9.99. These are alternative proposals. Keep the existing [pilot and separate price study](Wayfinding.md) and report exits, time to transfer, stamp comprehension and return visits separately. Do not count a hypothetical purchase as a sale. With no true demand data, the projected 6,741 archive starts with renewals and 16,249 without renewals remain cost illustrations.
+
 
 ### Independent reviews of 0.8.3
 

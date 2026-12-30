@@ -35,15 +35,17 @@ Turn the pages with the on-screen arrows, **←** and **→**, or the controller
 
 Page four, **Change trains on foot**, opens on side A. Read the middle station in each row to find the interchange. The right column names the onward service. For ticket 02 at Ōtemachi, look for **C · Chiyoda** and follow the green rings toward track 5. The demo also lets you ride through Tokyo Station on the Marunouchi Line. Changing there on foot requires the full game.
 
+**Read the small diagram from left to right.** The first dot is the train you leave. The second is the one you catch. A flat line means you can walk across the same platform. Steps show where the walk goes up or down. The drawing simplifies each route. It shows neither distance nor individual stair counts. The tip beside it gives you something to look for along the way.
+
 ![Five transfer examples on page four. The first row shows Tokyo to Hibiya via Ōtemachi. The four lower rows show the extra walks in the full game.](TransferGuide.png)
 
 | Ticket | Walk | What to look for | Availability |
 | --- | --- | --- | --- |
 | 02 | Ōtemachi · M → C | Green rings to track 5 | Demo and full game |
-| 09 | Shinjuku · M → S | West Exit and 新線 gates | Full game |
-| 11 | Ōchanomizu · JB → JC | Track 3 to 4 on one island | Full game |
-| 13 | Tokyo · M → JO | Escalator to the B5 platform | Full game |
-| 15 | Akasaka-mitsuke · M → G | Upper platform | Full game |
+| 09 | Shinjuku · M → S | Cross the [west plaza](ShinjukuWalk.md), find the 新線 gates and descend to B5 | Full game |
+| 11 | Ōchanomizu · JB → JC | Cross from track 3 to 4 on one island, without stairs | Full game |
+| 13 | Tokyo · M → JO | Pass the [shop windows](TokyoCentral.md#behind-the-glass) and head down to track 1 on B5 | Full game |
+| 15 | Akasaka-mitsuke · M → G | Pass the [paired columns](Akasaka.md) on the upper island to reach the gold train | Full game |
 
 Choose **Turn to side B**, press **F** or use gamepad **X**. The same five stations now appear in different journeys. On side B, **Turn to side A** takes you back. The guide shows ten examples in total, two from the eight demo tickets and all eight additional full-game tickets. To start a trip, leave the preview and select a playable ticket.
 
@@ -57,6 +59,8 @@ Choose **Turn to side B**, press **F** or use gamepad **X**. The same five stati
 | 14 | Tokyo · JO → M | Shin-nihombashi | Ginza | Full game |
 | 16 | Akasaka-mitsuke · G → M | Aoyama-itchōme | Yotsuya | Full game |
 
+Compare 15 with 16. The first walk is level. The second takes you upstairs from B2 to B1 for the red train. At Ōchanomizu both changes are level, on different islands. On 12 the rapid runs straight to Yotsuya, skipping the local’s three intermediate stops.
+
 From any page choose **What’s included?**, press **D** or use the top controller face button (**Y**). **Back to preview**, **Esc** or controller **B** returns to the same page and side. Turning to a photo and returning to page four resets the guide to side A. Go back once more to return to the selected ticket.
 
 The five stations on the right illustrate how the journal counts [29 Tokyo services](Tokyo1980.md#coverage). Between Ōchanomizu and Yotsuya, the yellow local also calls at Suidōbashi, Iidabashi and Ichigaya. The orange rapid skips all three. Each earns its own service stamp. The full game offers 12 subway services, including two branches, and 17 other rail services.
@@ -67,7 +71,9 @@ Both editions include the seaside Shiosai Line. All 16 full-game tickets can be 
 
 The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs).
 
-For 0.8.3, inspect `Builds/VistaTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. The 0.8.2 report in `Builds/LumenTest/Cards/` lists 61 views. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. Test the [stamp choices](WindowsQA.md#copy-demo-stamps-by-hand) in the full game separately. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+For 0.8.4, inspect `Builds/GazeTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. Compare the new diagrams and tips in each language’s `Transfers` and `Alternates` views with the earlier guide in `Builds/VistaTest/Cards/` (0.8.3). The [preview tests](../Assets/Tests/EditMode/JourneyPreviewTests.cs) compare the two ends of each walk with the platform levels in the full game. Test the [stamp choices](WindowsQA.md#copy-demo-stamps-by-hand) separately.
+
+The 0.8.2 report in `Builds/LumenTest/Cards/` lists 61 views. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

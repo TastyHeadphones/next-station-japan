@@ -137,7 +137,7 @@ namespace Shiosai
             return false;
         }
 
-        void KandaPlatforms(TokyoTrip t,float hour,int crowdLimit)
+        void KandaPlatforms(TokyoTrip t,float hour,int crowdLimit,Vector3 viewer)
         {
             KandaRail.Frame(t,out var origin,out var rotation);
             float bearing=rotation.eulerAngles.y;
@@ -149,7 +149,9 @@ namespace Shiosai
                 if(person.Body.gameObject.activeSelf!=visible)person.Body.gameObject.SetActive(visible);
                 if(!visible)continue;
                 var site=KandaWalk.PassengerSite(i<9?1:-1,slot,hour,out float yaw,out bool walking);
-                person.Pose(origin+rotation*site,yaw+bearing,false,walking);
+                var point=origin+rotation*site;
+                person.Detail((point-viewer).sqrMagnitude);
+                person.Pose(point,yaw+bearing,false,walking);
             }
         }
 
@@ -246,6 +248,7 @@ namespace Shiosai
                     if(!person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(true);
                     int look=Wardrobe(trip.Line,car,4);
                     person.Outfit(colours[(look+2)%colours.Length],look%PassengerTailor.Styles,(look/6&1)==0,true);
+                    person.Detail((feet-trip.Feet).sqrMagnitude);
                     var q=Tilt(trip.StrapAngles);
                     // Wardrobe already advances by five each car. A stride
                     // of four avoids repeating the same weight and gaze.
@@ -271,6 +274,10 @@ namespace Shiosai
             var line=t.Line;
             bool atTracks=t.West?.Hall!=true && t.Central?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
             bool curved=atTracks && line.Code=="JB" && KandaScene.InRange(t);
+            // On the curving Sōbu track a rider's feet are still in the
+            // straight carriage frame. Project them just like the camera.
+            var viewer=t.Feet;
+            if(curved && t.Riding)KandaScene.CarPoint(t,ref viewer,t.Feet.z);
             // A rolling window reuses distant passengers. A visible car keeps
             // its models and clothes as the passenger walks through a gangway.
             float focus=(t.Feet.z-t.TrainZ)/line.CarLength+(line.Cars-1)*.5f;
@@ -291,6 +298,7 @@ namespace Shiosai
                     if(curved)yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
                     else seat.z+=t.TrainZ;
                     Prepare(person,line,car,i,count);
+                    person.Detail((seat-viewer).sqrMagnitude);
                     person.Pose(seat,yaw,true,false);
                 }
             }
@@ -299,7 +307,7 @@ namespace Shiosai
             if(atTracks && (KandaWalk.Available(line,t.Stop) || KandaWalk.Available(line,t.Next)) &&
                 Mathf.Abs(KandaRail.StationZ(t))<t.Half+115)
             {
-                KandaPlatforms(t,hour,crowdLimit);
+                KandaPlatforms(t,hour,crowdLimit,viewer);
                 return;
             }
             for(int j=0;j<2;j++)
@@ -327,7 +335,9 @@ namespace Shiosai
                     float edge=walking?3.82f:2.716f+.23f*Mathf.Cos(index+k);
                     if(far)edge=3.24f+layout.Width-edge;
                     float yaw=walking?(outbound?0:180):(far?90:-90)*hand+Mathf.Cos(k+index)*17;
-                    person.Pose(new(hand*edge,0,z+d),yaw,false,walking);
+                    var point=new Vector3(hand*edge,0,z+d);
+                    person.Detail((point-viewer).sqrMagnitude);
+                    person.Pose(point,yaw,false,walking);
                 }
             }
         }

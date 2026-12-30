@@ -7,9 +7,9 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, compare_aisles, compare_straps, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from .platform_pixels import _unfilter, compare_aisles, compare_straps, compare_walkers, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 else:
-    from platform_pixels import _unfilter, compare_aisles, compare_straps, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from platform_pixels import _unfilter, compare_aisles, compare_straps, compare_walkers, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 
 
 def frame(rgb, *, alpha=None, ceiling=0, ceiling_rows=800, speck=False, coat=None):
@@ -90,6 +90,34 @@ class PlatformPixelsTests(unittest.TestCase):
                       "sha256": dict.fromkeys(keys, hashlib.sha256(data).hexdigest())}
             (folder / "report.json").write_text(json.dumps(report))
         return before, after
+
+    def test_walkers_need_matching_commuters_and_both_regions(self):
+        before, after = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "walkers"):
+            compare_walkers(before, after)
+        for folder in (before, after):
+            report = folder / "report.json"
+            report.write_text(report.read_text().replace("doors=", "commuter="))
+        report = after / "report.json"
+        meta = json.loads(report.read_text())
+        for limit in (435, 690):
+            updated = frame((20, 30, 35), ceiling=70, ceiling_rows=limit)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(updated)
+                meta["sha256"][key] = hashlib.sha256(updated).hexdigest()
+            report.write_text(json.dumps(meta))
+            if limit == 435:
+                with self.assertRaisesRegex(RuntimeError, "unchanged for collar"):
+                    compare_walkers(before, after)
+            else:
+                result = compare_walkers(before, after)
+                self.assertEqual(len(result["walkers"]), 8)
+                for patches in result["walkers"].values():
+                    self.assertEqual(set(patches), {"eyes", "collar"})
+                    self.assertEqual(patches["eyes"]["changed_fraction"], 1)
+        report.write_text(report.read_text().replace("commuter=4", "commuter=5"))
+        with self.assertRaisesRegex(RuntimeError, "Mismatched"):
+            compare_walkers(before, after)
 
     def test_no_credit_for_a_new_floor_or_ad_alone(self):
         before, after = self.carriage_pair()

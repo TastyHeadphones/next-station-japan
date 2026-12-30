@@ -62,6 +62,7 @@ def verify(work):
             "resolution": "1920 × 1080", "checks": ["empty journal", "one temporary stamp",
             "localized pages and details", "first photo and five-transfer guide details", "no active Steam session",
             "keyboard navigation and wraparound", "Back and Escape", "both sides of transfer guide",
+            "ten localized walking cues per language",
             "gamepad flip, details and return", "guide closed on exit", "unchanged trip and journal",
             "active ticket exclusion", "eight-ticket limit"], "jpeg_sha256": sources, "sha256": hashes}
 

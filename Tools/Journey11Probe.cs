@@ -93,6 +93,13 @@ namespace Shiosai
                     "journeyFlip","journeyRed","journeyPlaza","journeyRiver","journeySouth","journeyClimb",
                     "journeyOverlap","journeyStops","journeyTickets","journeyStamps"})
                     Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"translation "+key);
+                foreach(bool side in new[]{false,true})
+                    for(int row=0;row<5;row++)
+                    {
+                        var t=TransferExample(row,side);
+                        string key=t.tip+"Walk";
+                        Check(!string.IsNullOrWhiteSpace(L(key)) && L(key)!=key,"walking cue "+key);
+                    }
                 yield return Tap(Key.P);
                 // Terms should be discoverable on the first picture as well as the last.
                 yield return Tap(Key.D);

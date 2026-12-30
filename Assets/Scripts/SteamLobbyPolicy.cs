@@ -291,13 +291,14 @@ namespace Shiosai
     {
         public ulong Target {get;private set;}
         public bool Pending=>Target!=0;
-        double deadline;
+        double deadline,recheckAt;
+        int rechecks;
         bool? refreshed;
 
         public void Begin(ulong target,double now)
         {
+            Clear();
             Target=target;
-            refreshed=null;
             deadline=now+10;
         }
 
@@ -305,21 +306,71 @@ namespace Shiosai
         {
             Target=0;
             refreshed=null;
+            recheckAt=0;
+            rechecks=0;
         }
 
         public void Observe(ulong lobby,ulong member,bool success)
         {
-            if(Pending && lobby==Target && (member==lobby || member==0 && !success))
+            // A closure wins over a late positive update in the same batch.
+            if(Pending && refreshed!=false && lobby==Target && (member==lobby || member==0 && !success))
                 refreshed=success;
         }
 
         // Resolve outside the Steam callback, after checking for lost authority.
         public bool Resolve(double now,out string problem)
         {
+            if(!Ready(now,out problem))return false;
+            Clear();
+            return true;
+        }
+
+        bool Ready(double now,out string problem)
+        {
             problem=null;
             if(!Pending || now<deadline && !refreshed.HasValue)return false;
             if(now>=deadline)problem="timeout";
             else if(refreshed!=true)problem="rideClosed";
+            return true;
+        }
+
+        // Only one regular Steam lobby can be held. A passenger switching
+        // groups needs a confirmed vacancy before giving up the current one.
+        // If the roster lags the metadata, fetch it again after 0.5 s and
+        // 1 s, without extending the original ten-second acceptance check.
+        public bool ResolveInvitation(double now,bool? offered,bool online,
+            Func<ulong,(bool? world,int limit,int count)> inspect,Func<ulong,bool> request,out string problem)
+        {
+            problem=null;
+            if(recheckAt>0 && now<deadline && refreshed!=false)
+            {
+                if(now<recheckAt)return false;
+                recheckAt=0;
+                refreshed=null;
+                if(request(Target))return false;
+                problem="unavailable";
+                Clear();
+                return true;
+            }
+            if(!Ready(now,out problem))return false;
+            if(problem==null)
+            {
+                var listing=inspect(Target);
+                problem=InvitationProblem(offered,online,listing);
+                if(online && problem=="unavailable" && listing.count==0 &&
+                    (listing.limit==0 || listing.limit==SteamLobbyPolicy.Capacity) && rechecks<2)
+                {
+                    double next=now+(rechecks+1)*.5;
+                    if(next<deadline)
+                    {
+                        rechecks++;
+                        recheckAt=next;
+                        refreshed=null;
+                        problem=null;
+                        return false;
+                    }
+                }
+            }
             Clear();
             return true;
         }

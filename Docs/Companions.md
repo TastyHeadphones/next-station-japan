@@ -4,15 +4,17 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.3
+## A first trip for two in 0.8.4
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.3 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/VistaTest` and `Builds/VistaDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.4 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/GazeTest` and `Builds/GazeDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
 3. **Both** — Start transfer ticket **02**. Hosting from the title in **Private trip for two** starts it for the host. The guest can choose **Host’s ticket 02 → Start journey**. On a standard Tokyo ride, each person can use **K → 02 → Start journey**. Check that both screens show 東京 Tokyo on the red Marunouchi Line. Stay on the platform until you find each other.
 
-**If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately. If Steam has no passenger count yet, stay in the current ride and retry the invitation.
+**If the invitation fails**, look for a six-second message at the top of the title screen or **Travel together**. “Use the same game, version and play mode” means you should compare the Steam app, installed version and launch options on both computers. A standard Playtest and **Private trip for two** use separate rooms. The solo sample and public demo cannot join. For a closed ride or a timeout, check that the host still has a free place and ask for a fresh invitation. A failed preview leaves your existing ride or search in place. If the Steam Overlay is unavailable, the host sees a prompt for six seconds and can retry immediately.
+
+**If the count shows a question mark**, you can still accept a first invitation. When [switching groups](Voice.md#switching-groups-in-084), accept once and wait while the game checks for space. If Steam has no count yet, the game can ask twice more within ten seconds. You stay in your current group if Steam cannot confirm a vacancy. Ask for a fresh invitation to try later. A confirmed vacancy can still fill before you join.
 
 **If an invited ride fills up**, a solo passenger who sees **This ride is full** can choose **Try again** within 90 seconds when a place opens. If the [room capacity conflicts with your play mode](Voice.md#check-capacity-before-joining-an-invited-ride), check the mode and ask for a new invitation. Waiting for a vacancy won’t fix a capacity mismatch. If Steam reports that you’ve blocked the person who invited you, the retry closes. Unblocking them won’t reopen that offer. Ask for a fresh invitation if you want to join later.
 
@@ -196,7 +198,9 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
-The 41 views and prints in `Builds/VistaTest/Bench` match the hashes in `Builds/VistaTest/Verification/Bench.json` for 0.8.3. The separate impaired run dropped 130 packets from guest to host and 132 on the return path. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
+For 0.8.4, compare the views and prints in `Builds/GazeTest/Bench` with `Builds/GazeTest/Verification/Bench.json` once generated. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
+
+The 41 views and prints in `Builds/VistaTest/Bench` match the hashes in `Builds/VistaTest/Verification/Bench.json` for 0.8.3. The separate impaired run dropped 130 packets from guest to host and 132 on the return path.
 
 All 41 images in `Builds/LumenTest/Bench` match the 0.8.2 hashes in `Builds/LumenTest/Verification/Bench.json`. The separate 0.8.2 `BenchImpaired.json` records 132 dropped packets in each direction on the local relay. Both riders reported adjacent seats 64 cm apart and returned to standing.
 

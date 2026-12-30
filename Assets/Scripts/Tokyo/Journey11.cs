@@ -201,6 +201,52 @@ namespace Shiosai
             _=>throw new System.ArgumentOutOfRangeException(nameof(code))
         };
 
+        // A side view of the walk, left to right. Use ITransferWalk.Level
+        // (1 on the open-air island). The horizontal gaps are schematic.
+        public static (int start,int high,int end) PreviewWalk(int ticket)=>ticket switch {
+            1=>(3,1,2), 2=>(2,1,2),
+            9 or 13=>(2,1,5), 10 or 14=>(5,1,2),
+            11 or 12 or 15=>(1,1,1), 16=>(2,1,1),
+            _=>throw new System.ArgumentOutOfRangeException(nameof(ticket))
+        };
+
+        void PrintWalk(float x,float y,int number,int first,int second,string cue)
+        {
+            const int ink=0x394641;
+            var (start,high,end)=PreviewWalk(number);
+            int depth=Mathf.Max(start,end)-high;
+            float step=depth>2?4:7;
+            float At(int floor)=>y+15+(floor-high-depth*.5f)*step;
+            Box(x,y,806,30,0xebe2cb,1,4);
+            // Level runs and short risers join the two service colours.
+            // A longer central run distinguishes the west plaza at Shinjuku.
+            float span=number is 9 or 10?22:34;
+            void Flight(float left,int from,int to)
+            {
+                int n=Mathf.Abs(to-from);
+                float dx=span/(n+1);
+                int sign=to<from?-1:1;
+                for(int i=0;i<=n;i++)
+                {
+                    float top=At(from+i*sign),u=left+i*dx;
+                    Box(u,top-1,dx+1,2,ink);
+                    if(i<n)Box(u+dx-1,top-1+(sign<0?-step:0),2,step+2,ink);
+                }
+            }
+            Flight(x+17,start,high);
+            Box(x+17+span,At(high)-1,108-2*span,2,ink);
+            Flight(x+125-span,high,end);
+            void Dot(float center,int floor,int colour)
+            {
+                Box(center-6,At(floor)-6,12,12,colour,1,6);
+                Box(center-3,At(floor)-3,6,6,Paper,1,3);
+            }
+            Dot(x+17,start,first);
+            Dot(x+125,end,second);
+            Box(x+142,y+5,1,20,0xb7a789);
+            Write(L(cue),x+158,y,634,30,18,ink);
+        }
+
         void Journey11Transfers(float x,float y)
         {
             // Register the button on every IMGUI pass, including mouse down.
@@ -227,22 +273,24 @@ namespace Shiosai
                 void Stop(float left,string station,bool hub=false)
                 {
                     var fields=station.Split('|');
-                    Center(fields[0],x+left,cy-37,202,43,hub?28:23,hub?Rust:ink);
-                    Center(fields[1],x+left,cy+4,202,33,19,hub?Rust:muted,hub);
+                    Center(fields[0],x+left,top+5,202,36,hub?27:23,hub?Rust:ink);
+                    Center(fields[1],x+left,top+39,202,30,19,hub?Rust:muted,hub);
                 }
                 void Segment(float left,string code,int colour)
                 {
-                    Box(x+left,cy-3,53,6,colour);
-                    Box(x+left,cy-23,46,46,colour,1,23);
-                    Box(x+left+5,cy-18,36,36,Paper,1,18);
-                    Center(code,x+left+5,cy-18,36,36,17,ink);
-                    Center("→",x+left+49,cy-20,32,40,24,ink);
+                    float mid=top+37;
+                    Box(x+left,mid-3,53,6,colour);
+                    Box(x+left,mid-23,46,46,colour,1,23);
+                    Box(x+left+5,mid-18,36,36,Paper,1,18);
+                    Center(code,x+left+5,mid-18,36,36,17,ink);
+                    Center("→",x+left+49,mid-20,32,40,24,ink);
                 }
                 Stop(135,t.origin);
                 Segment(342,t.first,t.firstInk);
                 Stop(433,t.hub,true);
                 Segment(646,t.second,t.secondInk);
                 Stop(740,t.destination);
+                PrintWalk(x+136,top+71,t.number,t.firstInk,t.secondInk,t.tip+"Walk");
                 Box(x+994,cy-43,239,32,stripe,1,3);
                 Center(Serial(t.number),x+996,cy-43,48,32,20,Linen);
                 Box(x+1045,cy-37,1,20,Linen,.6f);

@@ -332,6 +332,129 @@ namespace Shiosai.Tests
 
         [TestCase(true)]
         [TestCase(false)]
+        public void SoloInvitationWithNoRosterNeverWaitsForAnOnlineSwitch(bool tokyo)
+        {
+            var check=new SteamInviteCheck();
+            check.Begin(41,0);
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveInvitation(.1,tokyo,false,_=>(tokyo,0,0),
+                _=>throw new System.Exception("Solo admission must not be delayed"),out var problem));
+            Assert.IsNull(problem);
+            Assert.IsFalse(check.Pending);
+            Assert.IsFalse(SteamLobbyPolicy.Compatible(SteamLobbyPolicy.Tag,"a","a",SteamLobbyPolicy.Mode(tokyo),
+                SteamLobbyPolicy.Capacity,0,out _),"A successful Steam entry still requires a real roster.");
+        }
+
+        [TestCase(true,16,1,null)]
+        [TestCase(true,16,16,"roomFull")]
+        [TestCase(true,15,1,"incompatible")]
+        [TestCase(false,16,1,"incompatible")]
+        public void GroupSwitchNeedsAnotherSteamConfirmationAfterAMissingCount(bool world,int limit,int count,string expected)
+        {
+            var check=new SteamInviteCheck();
+            int reads=0,requests=0;
+            (bool?,int,int) Inspect(ulong target)
+            {
+                Assert.AreEqual(41UL,target);
+                if(++reads==1)return (true,16,SteamPublicCount.Read(false,0,"1"));
+                return (world,limit,count);
+            }
+            bool Request(ulong target){Assert.AreEqual(41UL,target);requests++;return true;}
+            bool Done(double now)=>check.ResolveInvitation(now,true,true,Inspect,Request,out _);
+            check.Begin(41,1);
+            check.Observe(41,41,true);
+            Assert.IsFalse(Done(2));
+            Assert.IsTrue(check.Pending);
+            check.Observe(41,41,true); // Duplicate before the second request.
+            Assert.IsFalse(Done(2.49));
+            Assert.Zero(requests);
+            Assert.IsFalse(Done(2.5));
+            Assert.AreEqual(1,requests);
+            check.Observe(42,42,true);
+            check.Observe(41,99,true);
+            Assert.IsFalse(Done(2.6));
+            Assert.AreEqual(1,reads);
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveInvitation(3,true,true,Inspect,Request,out var problem));
+            Assert.AreEqual(expected,problem);
+            Assert.AreEqual(2,reads);
+            Assert.IsFalse(check.Pending);
+            Assert.IsFalse(Done(4));
+        }
+
+        [Test]
+        public void PermanentlyUnknownMembershipNeverSpendsMoreThanTwoAdditionalRequests()
+        {
+            var check=new SteamInviteCheck();
+            int requests=0;
+            bool Request(ulong target){requests++;return true;}
+            bool Done(double now)=>check.ResolveInvitation(now,false,true,_=>(false,0,0),Request,out _);
+            check.Begin(41,0);
+            check.Observe(41,41,true);
+            Assert.IsFalse(Done(1));
+            Assert.IsFalse(Done(1.5));
+            check.Observe(41,41,true);
+            Assert.IsFalse(Done(2));
+            Assert.IsFalse(Done(2.99));
+            Assert.AreEqual(1,requests);
+            Assert.IsFalse(Done(3));
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveInvitation(4,false,true,_=>(false,16,0),Request,out var problem));
+            Assert.AreEqual("unavailable",problem);
+            Assert.AreEqual(2,requests);
+            Assert.IsFalse(check.Pending);
+            Assert.IsFalse(Done(5));
+        }
+
+        [TestCase("cancel",null)]
+        [TestCase("refused","unavailable")]
+        [TestCase("closed","rideClosed")]
+        [TestCase("late","timeout")]
+        public void InvitationRecheckHonoursCancellationLobbyLossAndOriginalDeadline(string action,string expected)
+        {
+            var check=new SteamInviteCheck();
+            int requests=0;
+            bool Request(ulong target){requests++;return action!="refused";}
+            check.Begin(41,0);
+            check.Observe(41,41,true);
+            Assert.IsFalse(check.ResolveInvitation(9,true,true,_=>(true,16,0),Request,out _));
+            if(action=="cancel")check.Clear();
+            if(action=="closed")
+            {
+                check.Observe(41,0,false);
+                check.Observe(41,41,true);
+            }
+            bool done=check.ResolveInvitation(9.5,true,true,_=>throw new System.Exception("Stale listing"),Request,out var problem);
+            if(action=="late")
+            {
+                Assert.IsFalse(done);
+                check.Observe(41,41,true);
+                done=check.ResolveInvitation(10,true,true,_=>throw new System.Exception("Expired listing"),Request,out problem);
+            }
+            Assert.AreEqual(action!="cancel",done);
+            Assert.AreEqual(expected,problem);
+            Assert.AreEqual((action is "refused" or "late")?1:0,requests);
+            Assert.IsFalse(check.Pending);
+            check.Observe(41,41,true);
+            Assert.IsFalse(check.ResolveInvitation(11,true,true,_=>(true,16,1),Request,out _));
+            Assert.IsFalse(check.Pending);
+        }
+
+        [TestCase(15,1)]
+        [TestCase(16,9.5)]
+        public void WrongLimitOrNoTimeLeftNeverSchedulesAnotherCountRequest(int limit,double now)
+        {
+            var check=new SteamInviteCheck();
+            check.Begin(41,0);
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveInvitation(now,true,true,_=>(true,limit,0),
+                _=>throw new System.Exception("Unexpected count request"),out var problem));
+            Assert.AreEqual("unavailable",problem);
+            Assert.IsFalse(check.Pending);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
         public void NonMemberCanFindAndRecheckAPublicRideWithoutTheSteamRoster(bool tokyo)
         {
             int capacity=SteamLobbyPolicy.Capacity;

@@ -6,6 +6,7 @@ Shader "Showa/Passenger"
         _Studio("Portrait lighting",Float)=0
         [HideInInspector] _Pattern("Cloth cut",Float)=0
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
+        [HideInInspector] _Gaze("Fixation and lid closure",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
         _Cards("Rail diagrams",2D)="white"{}
         _Rows("Four lines",Vector)=(0,3,4,8)
@@ -23,7 +24,7 @@ Shader "Showa/Passenger"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float4 _Jacket, _Ankle, _Rows, _Hem;
+        float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze;
         float _Studio, _Pattern;
         CBUFFER_END
 
@@ -41,12 +42,8 @@ Shader "Showa/Passenger"
             // same deformation. The fitting-room atlas stays open-eyed.
             if(abs(finish*255-43)<.4 && _Studio<.5 && p.z>.048 && p.y>.0 && p.y<.036)
             {
-                float profile=floor(uv.x*3)+3*floor(2-uv.y*2);
-                float interval=3.23+profile*.347;
-                float t=frac((_Time.y+profile*1.597)/interval)*interval;
-                float blink=smoothstep(0,.064,t)*(1-smoothstep(.084,.197,t));
                 float edge=1-smoothstep(.012,.021,abs(abs(p.x)-.032));
-                float w=blink*edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
+                float w=_Gaze.z*edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
                 p.y=lerp(p.y,.016,w*.995);
                 p.z+=w*.0007;
             }
@@ -210,8 +207,11 @@ Shader "Showa/Passenger"
                     float a=i.comb.x,t=i.comb.y;
                     float comb=a+.005*sin(19*a+t*8)+.003*sin(7*a-t*11);
                     float fibres=.18*Thread(112*comb)+.14*Thread(227*comb+3*t)+.1*Thread(391*comb-6*t);
-                    c*=1+fibres*textureFade;
+                    float clumps=.17*Thread(49*comb-t*2)+.096*Thread(73*comb+3*t);
+                    float root=1-smoothstep(.01,.19,t);
+                    c*=1+(fibres+clumps-.26*root)*textureFade;
                 }
+                float catchlight=0;
                 if(face)
                 {
                     float3 p=i.local;
@@ -220,9 +220,28 @@ Shader "Showa/Passenger"
                     float chin=smoothstep(-.099,-.076,p.y);
                     float brow=1-smoothstep(.051,.065,p.y);
                     float opacity=smoothstep(.024,.056,p.z)*cheek*chin*brow;
-                    float3 map=SAMPLE_TEXTURE2D(_Faces,sampler_Faces,i.comb).rgb;
-                    c=lerp(c,map*float3(1.12,1.098,1.044),opacity);
-                    c*=.96+.04*(1-smoothstep(.014,.036,p.y));
+                    float2 uv=i.comb;
+                    float2 eye=float2(p.x-sign(p.x)*.032,p.y-.018);
+                    if(close && p.z>.053 && _Studio<.5)
+                    {
+                        // The atlas runs right to left, at about three texels
+                        // per millimetre. Anchor the lids and both canthi.
+                        float2 r=eye*float2(70,140);
+                        float mask=(1-smoothstep(.19,1,dot(r,r)))*(1-_Gaze.z)*textureFade;
+                        float2 shift=_Gaze.xy*float2(.00225,.00146);
+                        uv+=shift*float2(2,-3)*mask;
+                        float2 d=(eye-shift-float2(-.0016,.0014))*float2(590,1030);
+                        catchlight=exp2(-dot(d,d))*mask;
+                    }
+                    float3 map=SAMPLE_TEXTURE2D(_Faces,sampler_Faces,uv).rgb;
+                    c=lerp(c,map*float3(1.086,1.033,.984),opacity);
+                    // Soft contact beneath the fringe, cheek and eye socket.
+                    float fringe=smoothstep(.033,.068,p.y+.26*abs(p.x));
+                    float temple=smoothstep(.045,.084,abs(p.x))*smoothstep(-.054,.028,p.y);
+                    float2 socket=eye*float2(41,74);
+                    float shade=.35*fringe+.22*temple+.17*exp2(-dot(socket,socket));
+                    c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
+                    c*=1-.36*jaw;
                 }
                 if(skin && close)
                 {
@@ -333,14 +352,21 @@ Shader "Showa/Passenger"
                     occlusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     #endif
                 }
-                if(face)light=lerp(light,(_Studio>.5?float3(.99,.965,.95):float3(.82,.81,.77)),.25);
+                if(face)light=lerp(light,(_Studio>.5?float3(.99,.965,.95):float3(.82,.81,.77)),_Studio>.5?.25:.11);
                 float3 col=c*light;
                 // Polished leather above the matte sole, with the uppers
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;
                 if(shoe)col*=.72+.28*smoothstep(.045,.13,i.local.z);
                 float gleam=finish==3?.39:eyes?.069:fabric?.008:skin?.024:hair?.009:.018+.113*polish;
-                col+=(spec*gleam+rim*(fabric?.024:hair?.019:skin?.046:.039))*light;
+                col+=(spec*gleam+rim*(fabric?.017:hair?.013:skin?.035:.039)+.38*catchlight)*light;
+                // The projecting chin cuts the strip light off at the
+                // collar. Carry the penumbra down the shirt and lapels.
+                if(i.local.y>.33 && i.local.y<.61 && _Studio<.5)
+                {
+                    float2 collar=(i.local.xy-float2(0,.546))*float2(8.6,8);
+                    col*=1-.54*exp2(-dot(collar,collar))*smoothstep(-.08,.05,i.local.z);
+                }
                 if(hair)
                 {
                     // Strand direction follows the swept locks, including

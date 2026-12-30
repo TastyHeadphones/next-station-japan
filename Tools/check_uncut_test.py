@@ -1,5 +1,6 @@
 """Offline checks for walk continuity. Never opens a player or a media device."""
 import io
+import math
 import unittest
 
 if __package__:
@@ -10,13 +11,13 @@ else:
 
 def sample(**changes):
     data = io.StringIO()
-    data.write("frame,clock,eyeX,eyeY,eyeZ,yaw,pitch,zone,trainZ,open,board,hud\n")
+    data.write("frame,clock,eyeX,eyeY,eyeZ,yaw,pitch,zone,trainZ,open,board,hud,used,travel,speed,guide,paper,doorInView\n")
 
     def ease(low, high):
         f = min(1, max(0, (s-low)/(high-low)))
         return f*f*(3-2*f)
 
-    for i in range(960):
+    for i in range(2370):
         s = i/30
         v = max(0, min(1, (s-24)/5))
         z = -55.4 + (55.4-23/3)*(min(s, 24)+5*(v-v**3*(1-.5*v)))/26.5
@@ -26,8 +27,22 @@ def sample(**changes):
         yaw = (2-4*ease(0, 4)+17*ease(9, 14)+13*ease(14, 16)-15*ease(17, 21)
                +56*ease(21, 27)+24*ease(26, 33))
         pitch = 4 + 17*ease(2, 6)-19*ease(8, 12)+3*ease(18, 24)-4*ease(26, 33)
-        train, door = .475*max(0, 26-s)**2, ease(26.7, 28.3)
-        values = [100+i, 95+s, x, y, z, yaw, pitch, zone, train, door, int(door > .97), int(i >= 840)]
+        train, door = .475*max(0, 26-s)**2, ease(26.7, 28.3)-ease(66.2, 67.8)
+        if s >= 32:
+            zone = "saloon"
+            x = -.28+.28*ease(32, 33.5)+.25*ease(51, 56)
+            z = -23/3-4.89*ease(33, 40)-1.94*ease(41, 47)+(-17+23/3+6.83)*ease(47, 54)
+            yaw = (180-10*ease(32, 36)-28*ease(36, 41)+73*ease(41, 47)-25*ease(47, 51)
+                   +75*ease(51, 57)+17*ease(57, 62)-16*ease(62, 66)+7*ease(66, 71)+25*ease(71, 80))
+            pitch = (2+20*ease(32, 40)+4*ease(40, 45)-16*ease(45, 51)
+                     -9*ease(51, 58)-8*ease(58, 62)+11*ease(62, 66)-2*ease(66, 80))
+        t = max(0, s-69)
+        ramp = 17.5/.68
+        travel = 8.75*(t-ramp/math.pi*math.sin(math.pi*t/ramp))
+        speed = 8.75*(1-math.cos(math.pi*t/ramp))
+        values = [100+i, 95+s, x, y, z, yaw, pitch, zone, train, door, int(door > .97 and s < 32),
+                  int(28 <= s < 33 or s >= 74), int(i == 960), travel, speed,
+                  int(37 < s < 41), int(44 < s < 48), int(s > 56)]
         for k, (at, value) in changes.items():
             if i == at:
                 values[int(k)] = value
@@ -42,7 +57,10 @@ class UncutTest(unittest.TestCase):
         self.assertEqual(stats["arrivalFrame"], 780)
         self.assertLess(stats["maxTurnDegrees"], 1)
         self.assertLess(stats["maxStepMetres"], .07)
-        self.assertGreater(stats["distance3DMetres"], 49)
+        self.assertGreater(stats["distance3DMetres"], 59)
+        self.assertEqual(stats["boardingStepMetres"], 2.63)
+        self.assertEqual(stats["departureFrame"], 2071)
+        self.assertGreater(stats["endSpeedMps"], 5)
 
     def test_discontinuities(self):
         for field, at, value in [
@@ -52,6 +70,23 @@ class UncutTest(unittest.TestCase):
         ]:
             with self.subTest(field=field), self.assertRaises(RuntimeError):
                 uncut.inspect_walk(sample(**{str(field): (at, value)}))
+
+    def test_boarding_and_departure(self):
+        for field, at, value in [
+            (2, 960, -.29-1), (5, 960, 91), (12, 960, 0), (12, 961, 1), (10, 990, 1),
+            (7, 1000, "platform"), (4, 1370, -8), (9, 1900, .98), (17, 2002, 0),
+            (13, 2005, .01), (14, 2010, .01), (9, 2120, .02), (13, 2330, 0), (14, 2330, 0)
+        ]:
+            with self.subTest(field=field, frame=at), self.assertRaises(RuntimeError):
+                uncut.inspect_walk(sample(**{str(field): (at, value)}))
+
+    def test_both_readers(self):
+        for col in (15, 16):
+            rows = [r.split(",") for r in sample()]
+            for row in rows[1:]:
+                row[col] = "0"
+            with self.assertRaisesRegex(RuntimeError, "Missing close view"):
+                uncut.inspect_walk([",".join(row) for row in rows])
 
     def test_cut_short(self):
         with self.assertRaises(RuntimeError):

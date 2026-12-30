@@ -201,6 +201,7 @@ namespace Shiosai
                 var state=snapshots[id];
                 var person=pool[k];
                 var point=frame.TransformPoint(state.Site);
+                person.Detail((point-trip.Feet).sqrMagnitude);
                 float yaw=state.Yaw-bearing;
                 if(state.Ground==OtemachiTraffic.Surface.Steps)
                     person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser);

@@ -21,7 +21,8 @@ namespace Shiosai
         readonly MeshRenderer contactSurface;
         static readonly int ShoeLead=Shader.PropertyToID("_ShoeLead");
         float contactLead;
-        readonly MaterialPropertyBlock leather=new(),jacket=new();
+        readonly MaterialPropertyBlock leather=new(),jacket=new(),face=new();
+        static readonly int Gaze=Shader.PropertyToID("_Gaze");
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
         const float Thigh=.412f,Shin=.364f,Sole=.09f,Tau=2*Mathf.PI;
@@ -150,7 +151,24 @@ namespace Shiosai
             guide.GetComponent<MeshRenderer>().SetPropertyBlock(paper);
         }
 
-        bool localFace,grip;
+        bool localFace,grip,distant;
+        Part HeadPart(bool alternate)=>distant
+            ?(alternate?Part.FarLocalHead:Part.FarHead)
+            :(alternate?Part.LocalHead:Part.Head);
+
+        // Only scenery crowds opt in. A rider lingering near the threshold
+        // should not see the hair silhouette change with every walking step.
+        internal void Detail(float distanceSqr)
+        {
+            if(portrait || (distant?distanceSqr>=6.5f*6.5f:distanceSqr<=8*8))return;
+            distant=!distant;
+            meshes[1].sharedMesh=Tailor.Get(style,HeadPart(localFace));
+            if(distant)
+            {
+                face.SetVector(Gaze,Vector4.zero);
+                cloth[1].SetPropertyBlock(face);
+            }
+        }
         public void Dress(int jacket,int profile)=>Outfit(jacket,profile,false,false);
 
         internal void Outfit(int jacket,int profile,bool alternate,bool holding=false)
@@ -163,7 +181,7 @@ namespace Shiosai
             for(int i=0;i<count;i++)
             {
                 var part=parts[i];
-                if(part==Part.Head && alternate)part=Part.LocalHead;
+                if(part==Part.Head)part=HeadPart(alternate);
                 if(part==Part.RightHand && holding)part=Part.Grip;
                 if(profile!=style || part!=parts[i] || part==Part.Head && localFace || part==Part.RightHand && grip)
                     meshes[i].sharedMesh=Tailor.Get(profile,part);
@@ -172,6 +190,7 @@ namespace Shiosai
                 cloth[i].SetPropertyBlock(props);
             }
             cloth[0].GetPropertyBlock(this.jacket);
+            cloth[1].GetPropertyBlock(face);
             style=profile;colour=jacket;localFace=alternate;grip=holding;
             scale=style switch {1=>.953f,2=>1.036f,3=>.984f,4=>.967f,5=>1.021f,_=>1};
             Body.localScale=Vector3.one*scale;
@@ -228,6 +247,34 @@ namespace Shiosai
         static float Running(float speed)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.55f,4.4f,speed));
         static float Fraction(double x)=>(float)(x-System.Math.Floor(x));
         static float Offset(int seed)=>Fraction(seed*.61803398875);
+
+        // Absolute time keeps fixations and blinks continuous when the station
+        // recycles a crowd slot or a reflection renders a second view.
+        internal static Vector4 Focus(double seconds,int seed,bool reading,bool nap,float side,float down)
+        {
+            if(nap)return new(0,0,1,0);
+            double phase=seconds+6.7*Offset(seed+3);
+            double period=3.12+1.97*Offset(seed+7);
+            float t=Fraction(phase/period)*(float)period;
+            float blink=Mathf.SmoothStep(0,1,t/.063f)*(1-Mathf.SmoothStep(0,1,(t-.089f)/.126f));
+            // Hold each fixation, then shift in 85 ms. On paper, scan
+            // four positions along a line before returning to its start.
+            double span=reading?.36:1.23+.68*Offset(seed);
+            double index=System.Math.Floor(phase/span);
+            float mix=Mathf.SmoothStep(0,1,(float)(phase-span*index)/.085f);
+            float Aim(double i)=>reading?1.8f-4.8f*Fraction(i*.25):1.16f*Fraction(i*.381966+seed*.117)-.58f;
+            float x=Mathf.Lerp(Aim(index-1),Aim(index),mix);
+            if(reading)return new(x*.51f,-.76f,blink,0);
+            float dy=Mathf.Lerp(Fraction((index-1)*.719),Fraction(index*.719),mix);
+            return new(Mathf.Clamp(x+side,-1,1),Mathf.Clamp(.44f*dy-.3f-down,-1,1),blink,0);
+        }
+
+        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down)
+        {
+            if(portrait || distant || eyesOnly)return;
+            face.SetVector(Gaze,Focus(seconds,seed,reading,nap,side,down));
+            cloth[1].SetPropertyBlock(face);
+        }
         static float Length(int seed,float speed)=>Mathf.Clamp((.61f+.46f*speed)*
             (.94f+.12f*Fraction(seed*.414213562)),.54f,2.88f);
 
@@ -378,6 +425,8 @@ namespace Shiosai
             // Let the commuter settle into a nap, or glance down the aisle
             // for a few seconds before looking back across the carriage.
             float attention=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.6f,.3f,glance));
+            Eyes(seconds,seed,newspaper || mapLine!=null,nap,
+                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f);
             if(nap)
             {
                 lean=14+2*glance;
@@ -475,6 +524,7 @@ namespace Shiosai
             torso.localRotation=Quaternion.Euler(lean+settle+side*(ring.z-feet.z-.133f*side)*22,
                 -.32f*turn+3*settle,hips.localPosition.x*45+tangent.y*62-2);
             head.localRotation=Quaternion.Euler(pitch+glance*6-lean,gaze*(.6f+.6f*glance),-3*settle);
+            Eyes(seconds,key,false,false,gaze*.014f,pitch*.015f);
 
             // The left hand hangs low, rests at the pocket or bends
             // in front of the jacket. Keep the elbow clear of the ribs.

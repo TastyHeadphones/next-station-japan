@@ -105,7 +105,7 @@ def inspect_floor(folder, line):
             "detail": compare("detail", "plain", "lit")}
 
 
-def _view_reports(before, after, edge=False, livery=False):
+def _view_reports(before, after, edge=False, livery=False, walkers=False):
     previous, current = [json.loads((root / "report.json").read_text()) for root in (before, after)]
     keys = [line + i for line in STRIPS for i in "01"]
     label = "livery" if livery else "platform" if edge else "carriage"
@@ -115,10 +115,34 @@ def _view_reports(before, after, edge=False, livery=False):
     option, marker = ("edge", "edge=") if edge else ("saloon", "doors=")
     if livery:
         option, marker = "livery", "livery="
+    if walkers:
+        option, marker = "walkers", "commuter="
     if len(current["views"]) != len(keys) or any(not row.startswith(f"[WindowTest] {key} {marker}")
                                                  for key, row in zip(keys, current["views"])):
         raise RuntimeError(f"Expected --{option} camera records")
     return previous, current, label, keys
+
+
+def compare_walkers(before, after):
+    """Verify the matched walker cameras, then isolate face and collar changes.
+
+    Centres in the 1920 x 1080 probe are deliberately fixed, not selected
+    from the difference image. Motion and likeness still need human review.
+    """
+    previous, current, _, keys = _view_reports(before, after, walkers=True)
+    centres = {"M0": (1103, 403), "M1": (683, 501), "T0": (1082, 400), "T1": (689, 534),
+               "C0": (1178, 412), "C1": (816, 476), "I0": (1185, 443), "I1": (805, 518)}
+    changes = {}
+    for key in keys:
+        hashes = previous["sha256"][key], current["sha256"][key]
+        if not all(isinstance(value, str) for value in hashes):
+            raise RuntimeError(f"Missing walker capture digest for {key}")
+        x, y = centres[key]
+        regions = {"eyes": (x-34, y-13, x+34, y+13), "collar": (x-41, y+70, x+41, y+116)}
+        changes[key] = {name: {"rect_px": list(rect), **_compare(
+            key, name, rect, before / (key+".png"), after / (key+".png"), hashes)}
+            for name, rect in regions.items()}
+    return {"before": previous["version"], "after": current["version"], "walkers": changes}
 
 
 def compare_aisles(before, after):
@@ -235,10 +259,11 @@ if __name__ == "__main__":
     import argparse
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Compare two --saloon, --livery or --edge capture folders")
+    parser = argparse.ArgumentParser(description="Compare two --saloon, --walkers, --livery or --edge capture folders")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--aisles", action="store_true", help="Compare hanging ads and bench areas in --saloon captures")
     mode.add_argument("--straps", action="store_true", help="Check both the strap row and passenger area in --saloon captures")
+    mode.add_argument("--walkers", action="store_true", help="Check the eye and collar areas of matched passing commuters")
     mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
     mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
     parser.add_argument("before", type=Path)
@@ -249,4 +274,6 @@ if __name__ == "__main__":
         compare = compare_aisles
     elif args.straps:
         compare = compare_straps
+    elif args.walkers:
+        compare = compare_walkers
     print(json.dumps(compare(args.before, args.after), indent=2))

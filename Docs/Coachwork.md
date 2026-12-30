@@ -6,7 +6,7 @@ Stand beside an open door on the Marunouchi platform and look along the windows.
 
 ![Tōzai window bay and pressed lower panel next to an open door](Alloy.png)
 
-The trains and finishes are original interpretations for the game. These images are from the 0.8.3 Mac player. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+The trains and finishes are original interpretations for the game. These images are from the 0.8.4 Mac player. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
 
 ## What the historical records support
 
@@ -171,11 +171,11 @@ The camera approximates the whole side with one plane. The sliding doors are ins
 
 ## Watch in motion
 
-For a continuous approach to the Tōzai train, open `Builds/VistaTest/Uncut/Uncut.mp4` on the development Mac. The 32-second, 1280 × 720 recording follows a scripted 49.89 m walk from the gates down to B3. The train arrives at 26 seconds. The HUD appears at 28 seconds, just before the boarding prompt. The shot ends on the platform. The starting position and train timing were staged.
+For a continuous ride at Ōtemachi, open `Builds/GazeTest/Uncut/Uncut.mp4` on the development Mac. The [79-second silent recording](TozaiWalk.md) includes the descent to track 4, the arrival, the game's boarding transition, a short walk through the car and the departure.
 
-For the 26-second platform study, open `Builds/VistaTest/Motion/Otemachi.mp4`. The four shots descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
+For the 26-second platform study, open `Builds/GazeTest/Motion/Otemachi.mp4`. The four shots descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
 
-Open `Builds/VistaTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three recordings use the 0.8.3 Metal player at Ultra with audio off.
+Open `Builds/GazeTest/Straps/Straps.mp4` to review a Mita departure and a Chiyoda approach. The largest distance between the palm reference point and the target was 0.0002 mm on Mita and 0.0004 mm on Chiyoda over 240 frames each. Check the [fingers and cuffs](Passengers.md#checking-the-new-poses) by eye. All three recordings use the 0.8.3 Metal player at Ultra with audio off.
 
 To record a new study on Mac with Unity and an FFmpeg binary that includes libx264, run the command below from the project root. Supply the executable path and choose a new output folder. Capture advances the simulation in fixed 1/30 second steps. Use the [separate frame samples](Otemachi.md#compare-the-four-platforms) to evaluate performance.
 
@@ -185,7 +185,7 @@ python3 -B Tools/check_platforms.py --reel /path/to/ffmpeg --captures Builds/Win
 
 ## Repeat the comparison
 
-On the development Mac, open `Builds/VistaTest/Review.html#platforms`. Use the divider to compare the two versions. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
+On the development Mac, open `Builds/GazeTest/Review.html#platforms`. Use the divider to compare the two versions. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. In the exterior set, **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
 
 The [camera probe](../Tools/PlatformProbe.cs) ran against 0.7.8 and 0.8.3 at 1920 × 1080 on Metal with Ultra selected, a 58° field of view, platform crowds off, open doors and a stopped simulation. It checks that the camera stands clear of obstacles. All eight pairs have matching camera records.
 
@@ -206,10 +206,10 @@ printf 'Screenshots saved in %s\n' "$work"
 To check the saved images without launching either player, run this command in the original development checkout.
 
 ```sh
-python3 -B Tools/platform_pixels.py --livery Builds/VistaTest/Before Builds/VistaTest/Body
+python3 -B Tools/platform_pixels.py --livery Builds/GazeTest/Before Builds/GazeTest/Body
 ```
 
-The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. In `Builds/VistaTest/Verification/Livery.json`, the share of changed pixels ranged from 85.8% in C1 to 98.8% in M0. This longer comparison starts in 0.7.8, before several changes to the exterior. It cannot measure realism, frame rate or player preference.
+The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. In `Builds/GazeTest/Verification/Livery.json`, the share of changed pixels ranged from 85.8% in C1 to 98.8% in M0. This longer comparison starts in 0.7.8, before several changes to the exterior. It cannot measure realism, frame rate or player preference.
 
 The same report samples four small patches of metal near the tops of the windows. It counts adjacent horizontal pixel pairs that differ by at least five brightness levels on a 0–255 scale, using 20% red, 70% green and 10% blue. In 0.7.7 the counts were 1,070 on Marunouchi, 663 on Tōzai, 1,044 on Chiyoda and 980 on Mita. All four fell to zero in 0.7.8. The counts were 0, 1, 3 and 3 in 0.8.1, then 0, 1, 3 and 2 in 0.8.2 and 0, 1, 2 and 2 in 0.8.3. This checks the particular areas where the broken highlight had appeared. Inspect the rest of the frame for lost texture.
 

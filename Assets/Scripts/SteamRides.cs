@@ -410,6 +410,9 @@ namespace Shiosai
             Say(reason,6);
         }
 
+        (bool? world,int limit,int count) InvitedListing(ulong target)=>Listing(new CSteamID(target),false);
+        static bool RefreshInvitation(ulong target)=>SteamMatchmaking.RequestLobbyData(new CSteamID(target));
+
         void CheckInvitation(double now)
         {
             if(!inviteCheck.Pending)return;
@@ -417,7 +420,7 @@ namespace Shiosai
                 invited.m_SteamID!=inviteCheck.Target ||
                 pendingRemoval || !SteamUser.BLoggedOn() || IsIgnored(inviter.m_SteamID))
             {KeepCurrentRide("unavailable");return;}
-            if(!inviteCheck.Resolve(now,out var problem))return;
+            if(!inviteCheck.ResolveInvitation(now,offeredWorld,online,InvitedListing,RefreshInvitation,out var problem))return;
             if(online && (directory==null || directory.Owner!=roomOwner || !directory.Contains(directory.Self) ||
                 !CanLead(roomOwner)))
             {
@@ -426,7 +429,6 @@ namespace Shiosai
                 return;
             }
             CSteamID target=invited;
-            problem??=SteamInviteCheck.InvitationProblem(offeredWorld,online,Listing(target,false));
             if(problem!=null){KeepCurrentRide(problem);return;}
             bool? accepted=offeredWorld;
             ulong sender=inviter.m_SteamID;

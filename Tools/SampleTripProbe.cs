@@ -34,6 +34,7 @@ namespace Shiosai.NetworkLab
             typeof(Journey).GetField("journalKey",PrivateField).SetValue(game,key);
             var hub=Trip.Hub;
             var hidden=typeof(Journey).GetField("hidden",PrivateField);
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
             bool HudVisible()=>game.Page==Page.Ride && !game.ReadingMap && !(bool)hidden.GetValue(game) &&
                 game.CompanionVisible && game.CompanionId==id && game.CompanionTicket==2;
 
@@ -50,10 +51,19 @@ namespace Shiosai.NetworkLab
                         string code=Words.Codes[index];
                         language.SetValue(game.Text,index);
                         yield return null;
-                        yield return CompanionFrame(n==0?"second-hall":"second-hall-"+code,Page.Ride);
+                        // Check the state that produced the captured frame. A
+                        // nested coroutine can resume one Update later, after
+                        // a delayed readback has aged the companion pose.
+                        float age=PeerAge();
+                        double start=Time.realtimeSinceStartupAsDouble;
+                        var capture=CompanionFrame(n==0?"second-hall":"second-hall-"+code,Page.Ride);
+                        while(capture.MoveNext())yield return capture.Current;
+                        double elapsed=Time.realtimeSinceStartupAsDouble-start;
                         Check(HudVisible() && game.GuidingTransfer && !game.ShowTrainClock && game.Text.Current==index && game.Connection==DepartureCue.Change &&
                             game.ConnectionTrack==5 && Trip.InPassage && Trip.Hub.Level==1 &&
-                            ticket.Phase==TransferPhase.Walk && journal.TicketCount==0,"meeting board "+code);
+                            ticket.Phase==TransferPhase.Walk && journal.TicketCount==0,
+                            $"meeting board {code} readback={elapsed:F3}s priorAge={age:F3} "+
+                            $"level={hub.Level} passage={Trip.InPassage} guiding={game.GuidingTransfer} "+DoorState("hall"));
                         Mark(role+".study.hall."+code,game.Text["pairMeet"]);
                     }
                 }
@@ -115,7 +125,6 @@ namespace Shiosai.NetworkLab
                     Trip.Dwell,Trip.Remaining,Trip.Run,game.Text[departed?"arr":"dep"]));
             }
 
-            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
             float PeerAge()
             {
                 var peer=peers[id];

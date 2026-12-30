@@ -1,4 +1,4 @@
-# A paper guide on the Marunouchi Line
+# A paper guide on the Marunouchi Line · 0.8.4
 
 Start a Tokyo ride, step into the car and sit down. Hold **B** on the keyboard or **D-pad Up** on a controller. Your passenger lifts a paper guide. Release to look up again. You keep your seat, ticket and camera preference. Watch your stop. The train keeps running.
 
@@ -13,6 +13,36 @@ The first strip is the line you boarded. On a Marunouchi train, the other three 
 [The guide](../Assets/Scripts/Tokyo/PocketGuide.cs) shares the station artwork with the overhead diagrams. Both sides of the paper curve along a centre fold with clear margins for the thumbs. Each train prints four different rows. The selection starts with the current service, then checks interchanges at Ōtemachi, Ochanomizu, Tokyo and Shinjuku, followed by other stops. Any spare row uses another available line. The demo can only select its four lines. The full game uses all 29 services across its guides. Shiosai is separate.
 
 The first-person reading view fits the sheet to the screen. The original view returns on release, even in third person. Opening a menu hides the guide. A wave takes priority. One seated commuter in a populated car is assigned the same diagrams. During a group ride a second player sees your hands and guide. The host validates your seated pose and each client selects the artwork locally. A stale update, a block or a departure clears the pose.
+
+## Where passengers look in 0.8.4
+
+On a Mita train, look across the aisle at someone reading the newspaper. Set **Surface detail** to Balanced or higher. From a couple of metres away, watch the eyes move along the page and return to the start. Compare the reader with someone holding a strap. On the platform, watch a commuter look down on the stairs. The portrait in **My passenger** stays open-eyed.
+
+The [animation](../Assets/Scripts/Commuter.cs) gives each passenger a repeatable rhythm. A reader looks down and scans four positions, spending 0.36 seconds at each step. A glance shifts over about 85 milliseconds. Blink intervals vary from about 3.1 to 5.1 seconds, and the dozing pose keeps the lids closed. These are scripted gestures. The eyes do not follow individual printed words or track the player.
+
+The [passenger shader](../Assets/Resources/Showa/Passenger.shader) moves the eyelids and shifts a small area of the face texture inside each eye. The glint fades as the lids close. Look for softer shade beneath the fringe, around the eyes and over the collar, and darker roots between groups of hair strands. At Balanced and above, fine hair detail, the eye shift and the glint fade between 2.5 and 6 m from the camera. The blink uses the head geometry and has a separate distance limit.
+
+### Nearby and distant faces
+
+The [Tokyo train and platform crowds](../Assets/Scripts/Tokyo/TokyoPassengers.cs) and [Ōtemachi walkers](../Assets/Scripts/Tokyo/OtemachiCrowd.cs) switch to a simpler head **beyond 8 m** from the player’s position. The detailed head returns **inside 6.5 m**. Between those distances the previous choice holds, so a small step back and forth does not repeatedly switch the hair outline. Moving the camera closer without moving the player can change the shading independently.
+
+The [distant head](../Assets/Scripts/PassengerHead.cs) keeps the face texture, major contours and glasses while omitting fine folds, individual locks and animated eye movement. Each style reuses its own meshes. Player avatars and fitting-room portraits keep the full head. Look for a sudden change in a fringe or glasses while passing a commuter in either direction. Check people seen through the carriage window as well.
+
+### Check the animation
+
+Compare the [platform views](Otemachi.md#passing-other-passengers) with the aisle shots in `Builds/GazeTest/Interior` (0.8.3) and `Builds/GazeTest/Saloon` (0.8.4). Use **I0** for Mita and **C0** for Chiyoda. Still frames can show a shadow or a closed lid. Check a moving passenger for several seconds to judge whether a glance, blink and head turn work together.
+
+The [gaze tests](../Assets/Tests/EditMode/PassengerLensTests.cs) sample repeatability, different blink times, reading and sleep. The [mesh tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) check the two distance thresholds, shared meshes, face textures, glasses and the full-detail player and portrait. They cannot establish whether a face looks natural or whether the change improves frame times on a particular machine.
+
+![Marunouchi commuter passing the Ogikubo train at Ōtemachi](MarunouchiPassenger.png)
+
+The 0.8.4 comparison uses the same eight cameras as 0.8.3. At least 87% of the eye-area pixels and 91% of the collar-area pixels changed by two or more levels in one colour channel in each pair. Those percentages describe small rectangles at 1920 × 1080, including any hair and glasses in them. Use the slider and watch the walk in motion to judge the result.
+
+To repeat with the two captures on the development Mac, run this from the project root.
+
+```sh
+python3 -B Tools/platform_pixels.py --walkers Builds/GazeTest/PreviousRiders Builds/GazeTest/Riders
+```
 
 ## Holding a strap in 0.8.2
 
@@ -42,12 +72,12 @@ The earlier brief and [independent reviews](Commercial.md#independent-reviews-of
 
 The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car occupies a clear section across Light, Normal and Busy settings. The tests project seat positions from the two door centres to check visibility. They do not check every sleeve or every possible viewing angle. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
 
-For the 0.8.3 motion review, use `Builds/VistaTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
+For the 0.8.4 motion review, use `Builds/GazeTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Compare with the 0.8.3 recording in `Builds/VistaTest/Straps/`. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
 
 To record a fresh study on macOS with Unity and FFmpeg installed, give [the capture tool](../Tools/check_platforms.py) a new output directory.
 
 ```sh
-python3 Tools/check_platforms.py --captures Builds/LumenRepeat --straps "$(command -v ffmpeg)"
+python3 -B Tools/check_platforms.py --captures Builds/GazeRepeat --straps "$(command -v ffmpeg)"
 ```
 
 ## Holding a strap in 0.8.1
