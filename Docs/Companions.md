@@ -32,7 +32,7 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
-**0.10.7 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+**0.10.8 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
 

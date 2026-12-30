@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.7 · Publisher checklist
+# Next Station Japan 0.10.8 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.8, open `Builds/TempleTest/Review.html`. Choose **Compare**, then **Swept wave**. Use **Closer look** on **Silk scarf**. Choose **Follow a blink in five frames** to study a face. Expand **Play six silent films from this build** to check the motion at the door and seat. To play, use `Start-silent.command` in TempleTest or TempleDemo.
 
 For 0.10.7, open `Builds/WeightShiftTest/Review.html` and select **Compare**. Choose one of seven passenger clips. Expand **Full recordings and offline builds on this Mac** for both editions. Use `Start-silent.command` in WeightShiftTest or WeightShiftDemo to ride on the development Mac.
 
@@ -50,12 +52,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/WeightShiftTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/WeightShiftDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/TempleTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/TempleDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.8 [passenger comparisons](Passengers.md#the-hairline-and-the-collar) and silent recordings | `Builds/TempleTest/Review.html` |
+| 0.10.8 verified views, packages and test reports | `Builds/TempleTest/Verification/` |
 | 0.10.7 [step comparisons](Passengers.md#from-platform-to-seat) and six films | `Builds/WeightShiftTest/Review.html` |
 | 0.10.7 [companion checks](Companions.md#when-a-ticket-offer-goes-stale) and offline packages | `Builds/WeightShiftTest/Verification/` |
 | 0.10.7 [independent reviews](Commercial.md#independent-reviews-for-0107) | `Builds/WeightShiftTest/Reviews/` |
@@ -144,7 +148,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/WeightShiftTest/WindowsQA/` or `Builds/WeightShiftDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/TempleTest/WindowsQA/` or `Builds/TempleDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -200,9 +204,18 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
+### Local build 0.10.8
+
+* Both Unity 6000.7.0f1 projects passed 1,186 Edit Mode and 90 Play Mode tests. The tools passed 304 Python tests and ten JavaScript test scripts. Both fonts covered 1,504 characters.
+* [Faces at Ōtemachi](Temple/index.html) compares eight pairs from 108 matched views per version. The first render still hid part of the cheek and showed the blouse through the scarf. The final render uses a stronger sweep toward the ear and a shallower fold above the lapel. Camera angle can still hide the far side of a face. Hair edges and some clothing folds remain visibly modelled.
+* The local viewer adds 60 eye poses, five per passenger, and six silent films. The first probe measured 53.45% closure for one half-shut frame outside its three-point tolerance. Moving the sample one millisecond earlier passed all twelve closing and opening checks without changing the animation. The six films have 3,090 frames in total and share their pose and camera records with 0.10.7. The gallery controls passed at 320, 375, 860 and 1,366 pixels.
+* Tokyo and Shiosai each admitted 16 local players, refused a seventeenth and admitted the waiting guest after a vacancy. The four-player ride, private sample and both host-loss exercises passed. These were loopback tests on one Mac. The 0.10.7 timing misses under load still need investigation before advertising online play.
+* Both editions passed archive, update from 0.10.7, rollback, reinstall and silent startup checks on Apple silicon. The Windows kits passed their package checks. Both package-only reports were correctly rejected as evidence of [Windows gameplay](WindowsQA.md).
+* The [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) verified six players and three Windows previews. All 693 build inputs matched a Git archive. No live accounts or Steam services were used. Publisher signing, notarization, native Windows and internet tests remain open.
+
 ### Local build 0.10.7
 
-* Each of two independent Unity 6000.7.0f1 runs passed 1,182 Edit Mode and 90 Play Mode tests. The tools passed 304 Python and nine revenue calculator tests. The [seven silent comparisons](WeightShift/index.html) and local review page passed browser checks at 320, 375, 860 and 1,366 pixels.
+* Each of two independent Unity 6000.7.0f1 runs passed 1,182 Edit Mode and 90 Play Mode tests. The tools passed 304 Python tests and the JavaScript commercial checks. The [seven silent comparisons](WeightShift/index.html) and local review page passed browser checks at 320, 375, 860 and 1,366 pixels.
 * Six recordings cover 3,090 frames in each version, including a new fixed camera showing both feet as a passenger turns to sit. The versions share camera and pose timings. The current build has 72 portrait angles, 24 seated views, 12 greetings and ten languages of controller prompts. The simulated controller produced 62 demo views and 42 full game views. Repeating the full game sequence produced small pixel differences.
 * On one Mac, both 16-player rooms passed admission, refusal and retry. The four-player trip, private sample, host loss and delayed bench checks passed. Two transfer tests produced four and twelve verified views. Both the regular companion run and the run with a forced 5.4-second network interruption produced 69 verified views each. The [outage check](Companions.md#when-a-ticket-offer-goes-stale) required a stale invitation to fail and a fresh offer to receive consent.
 * **Repeat under load before release.** Earlier runs missed the host’s companion at the meeting, the pair at the shutter, a seated transition during the outage test and the guest outside the train at the river transfer. Repeats with less competing work passed. The logs do not establish the cause. Keep the unsuccessful runs alongside the passes in `Builds/WeightShiftTest/Verification`.

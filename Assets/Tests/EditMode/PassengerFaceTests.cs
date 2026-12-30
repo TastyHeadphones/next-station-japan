@@ -145,6 +145,45 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(1)]
+        [TestCase(4)]
+        [TestCase(7)]
+        [TestCase(10)]
+        public void BobClearsEyeAndCheekInProfile(int cut)
+        {
+            // Slice triangles in head space. Testing only vertices misses
+            // a broad lock crossing the eye between two rings of the cut.
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            foreach(bool far in new[]{false,true})
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,cut%6,true,cut>=6,far});
+                var p=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+                var c=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(head);
+                var index=(List<int>)typeof(Geometry).GetField("triangles",flags).GetValue(head);
+                foreach(int side in new[]{-1,1})
+                foreach(float height in new[]{.018f,-.018f})
+                {
+                    float leading=float.NegativeInfinity;
+                    for(int i=0;i<index.Count;i+=3)
+                    {
+                        if(c[index[i]].a!=40)continue;
+                        for(int j=0;j<3;j++)
+                        {
+                            Vector3 a=p[index[i+j]],b=p[index[i+(j+1)%3]];
+                            if((a.y<height)==(b.y<height))continue;
+                            var q=Vector3.Lerp(a,b,(height-a.y)/(b.y-a.y));
+                            if(q.x*side>.05f)leading=Mathf.Max(leading,q.z);
+                        }
+                    }
+                    string id=$"cut {cut}, far={far}, side={side}, height={height}";
+                    // The swept side of cut 7 finishes behind the ear.
+                    Assert.That(leading,Is.InRange(-.109f,height>0?.069f:.059f),id);
+                }
+            }
+        }
+
         [Test]
         public void OnlyCloseHairUsesTaperedTipsAndEveryTipMeetsItsLock()
         {

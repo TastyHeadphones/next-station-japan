@@ -414,7 +414,6 @@ Shader "Showa/Passenger"
                 bool hair=finish==40;
                 bool shirt=finish==46;
                 bool silk=finish==47;
-                bool eyes=face && abs(abs(i.local.x)-_Orbit.x)<.014 && abs(i.local.y-.018)<.005 && i.local.z>.053;
                 bool lapel=finish==9 && c.x<.84 && i.local.y>.16;
                 if(finish==9)c*=_Jacket.rgb;
                 float dist=distance(i.world,_WorldSpaceCameraPos);
@@ -597,7 +596,7 @@ Shader "Showa/Passenger"
                     c*=max(.19,1+(.81*fibres+clumps-.26*root+.15*tip+.38*loose)*textureFade);
                     c+=textureFade*split*lerp(float3(.059,.041,.031),float3(.16,.154,.146),silver);
                 }
-                float catchlight=0,faceGloss=.01;
+                float catchlight=0,faceGloss=.01,tearFilm=0;
                 if(face)
                 {
                     float3 p=i.local;
@@ -613,6 +612,11 @@ Shader "Showa/Passenger"
                     float outward=eye.x*sign(p.x);
                     float tilt=_Orbit.y*outward*(1-smoothstep(.003,.019,abs(outward)));
                     eye.y-=tilt;
+                    // Follow the tilted opening in the undeformed lid UVs.
+                    // A closing eyelid reflects like skin, even on the far LOD.
+                    float2 aperture=eye/float2(.013,max(_Orbit.z,.001));
+                    float radiusSq=dot(aperture,aperture);
+                    if(p.z>.053)tearFilm=(1-smoothstep(.62,1.17,radiusSq))*(1-_Gaze.z);
                     if(close && p.z>.053 && _Studio<.5)
                     {
                         // The atlas runs right to left, at about three texels
@@ -630,14 +634,18 @@ Shader "Showa/Passenger"
                         float2 pixel=fwidth(eye);
                         float2 width=max(size,pixel*.66);
                         float2 d=(eye-glint)/width;
-                        float anti=dot(size,size)/dot(width,width);
-                        float2 edge=float2(eye.x/.013,eye.y/_Orbit.z);
-                        float open=saturate(1-dot(edge,edge));
-                        float lit=smoothstep(.02,.33,open)*smoothstep(.04,.44,look.z);
-                        float lid=eye.y+_Orbit.z-.003*edge.x*edge.x;
-                        float wetEdge=1-smoothstep(.00011,.00052+fwidth(lid),abs(lid));
-                        catchlight=(1.44*exp2(-dot(d,d))*anti*lit+
-                            .23*wetEdge*saturate(1-edge.x*edge.x))*textureFade*(1-_Gaze.z);
+                        // Conserve the area of the reflected tube when one
+                        // axis falls below a pixel. A faint broad reflection
+                        // surrounds its bright core on the curved cornea.
+                        float anti=(size.x*size.y)/(width.x*width.y);
+                        float halo=exp2(-.25*dot(d,d));
+                        float core=halo*halo;
+                        float lit=smoothstep(.02,.33,1-radiusSq)*smoothstep(.04,.44,look.z);
+                        float lid=eye.y+_Orbit.z-.003*aperture.x*aperture.x;
+                        float band=.00052+fwidth(lid);
+                        float wetEdge=(1-smoothstep(.00011,band,abs(lid)))*(.00052/band);
+                        catchlight=((1.36*core*core+.08*halo)*anti*lit+
+                            .23*wetEdge*saturate(1-aperture.x*aperture.x))*textureFade*(1-_Gaze.z);
                     }
                     // Keep the small pigment variations of the original
                     // atlas up close. Return to normal mips with distance.
@@ -668,9 +676,7 @@ Shader "Showa/Passenger"
                         // the upper lid's shadow. Soften subpixel details.
                         float2 iris=eye-_Gaze.xy*float2(.00225,.00146);
                         float r=length(iris)/_Orbit.w;
-                        float2 aperture=eye/float2(.013,_Orbit.z);
-                        float coverage=1-smoothstep(.62,1.17,dot(aperture,aperture));
-                        float irisFade=textureFade*coverage*(1-_Gaze.z)*
+                        float irisFade=textureFade*tearFilm*
                             (1-smoothstep(.18,.62,fwidth(r)));
                         float rim=1-smoothstep(.02,.15+fwidth(r),abs(r-.88));
                         float irisRing=smoothstep(.35,.58,r)*(1-smoothstep(.62,.94,r));
@@ -796,8 +802,18 @@ Shader "Showa/Passenger"
                     }
                     // Subtle local mottling and fine pores, fixed to the skin.
                     float2 p=(i.local.xy+i.local.z*float2(.76,-.38));
-                    float2 cell=frac(p*float2(621,737)+.19);
-                    float pores=saturate(1-6*dot(cell-.5,cell-.5));
+                    float2 grid=p*float2(621,737)+.19;
+                    float2 cell=frac(grid)-.5;
+                    float pores=saturate(1-6*dot(cell,cell));
+                    if(face)
+                    {
+                        // Break up the regular rows visible at the temples.
+                        // The pore stays inside its cell as the head turns.
+                        float2 seed=frac(floor(grid)*float2(.1031,.1137));
+                        seed+=dot(seed,seed.yx+19.19);
+                        cell-=.46*(frac(seed*float2(11.17,7.13))-.5);
+                        pores=saturate(1-15*dot(cell,cell))*(1-tearFilm);
+                    }
                     float warmth=sin(p.x*297+sin(523*p.y))*sin(316*p.y-397*p.x);
                     float footprint=max(fwidth(p.x),fwidth(p.y));
                     // Keep pore and pigment variation out of distant faces.
@@ -887,7 +903,7 @@ Shader "Showa/Passenger"
                 float rim=pow(1-saturate(dot(v,n)),3.0);
                 float3 h=normalize(v+key);
                 bool shoe=_Ankle.w!=0 && finish==0;
-                float spec=pow(saturate(dot(n,h)),finish==3?58:eyes?74:shoe?37:face?34:skin?22:14);
+                float spec=pow(saturate(dot(n,h)),finish==3?58:shoe?37:face?34+40*tearFilm:skin?22:14);
                 float3 light;
                 float occlusion=1;
                 if(_Studio>.5)light=softbox*.88;
@@ -917,7 +933,7 @@ Shader "Showa/Passenger"
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;
                 if(shoe)col*=.72+.28*smoothstep(.045,.13,i.local.z);
-                float gleam=finish==3?.39:eyes?.069:fabric?.008:face?faceGloss:skin?.024:hair?.004:silk?.038:shirt?.009:.018+.113*polish;
+                float gleam=finish==3?.39:fabric?.008:face?lerp(faceGloss,.069,tearFilm):skin?.024:hair?.004:silk?.038:shirt?.009:.018+.113*polish;
                 col+=(spec*gleam+rim*(fabric?.017:hair?.009:face?.016:skin?.035:.039)+.38*catchlight)*light;
                 if(fabric && close)
                 {

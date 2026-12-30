@@ -517,10 +517,15 @@ namespace Shiosai
                     if(cut==7 && s>0){side=26;burn=-14;}
                     // Leave the top of the ear exposed on short cuts. Fade
                     // the sideburn into the temple before it meets the part.
-                    float temple=Mathf.SmoothStep(0,1,(c-.28f)/(longCut?.52f:.46f));
+                    // The two arcs meet at the same point on both meshes.
+                    // Start the sweep earlier on the short wave with glasses.
+                    float corner=cut switch {
+                        1 or 10=>.235f,4=>.215f,7=>.17f,_=>.28f
+                    };
+                    float temple=Mathf.SmoothStep(0,1,(c-corner)/(longCut?.45f:.46f));
                     if(!longCut)temple+=temple*(1-temple)*(.36f+.22f*s*shape.comb);
                     float root=c<0?Mathf.Lerp(side,nape,Mathf.SmoothStep(0,1,-c*1.45f)):
-                        c<.28f?Mathf.Lerp(side,burn,Mathf.SmoothStep(0,1,c/.28f)):
+                        c<corner?Mathf.Lerp(side,burn,Mathf.SmoothStep(0,1,c/corner)):
                         Mathf.Lerp(burn,brow,temple);
                     if(!far)root+=(1.4f*Mathf.Sin(17*a+phase)+.88f*Mathf.Cos(29*a-phase))*(cropped?.5f:1);
                     // Some short groups lift away from the brow. Keep
@@ -541,6 +546,14 @@ namespace Shiosai
                     float q=a+shape.comb*t-(cropped?.12f:.37f)*d*lift;
                     q+=.035f*wavelet*(1-t)*(longCut?1:.58f);
                     q+=shape.curl*.016f*Mathf.Sin(8*t+3*a+phase)*(1-t);
+                    if(longCut)
+                    {
+                        // A lock leaving the temple turns towards the ear
+                        // before it reaches the cheek. Rotate it around the
+                        // head so the bob keeps its volume in front view.
+                        float sweep=Falloff((c-.48f)/.64f)*Falloff((y-7)/107);
+                        q+=s*(cut switch {1=>.16f,4=>.51f,7=>.54f,_=>.35f})*sweep;
+                    }
                     float ridge=Mathf.Cos(11*a+phase+1.2f*Mathf.Sin(5*t+a));
                     // A low wave wraps around each side of the head. Its
                     // high point trails the leading edge of the part.

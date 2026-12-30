@@ -533,7 +533,13 @@ namespace Shiosai
                     if(finish==Silk && scarf)
                     {
                         float flute=Mathf.Sin(u*10+1.2f+y*.028f)*fullness;
-                        z+=flute*3.2f;
+                        // The broad front wrap and its diagonal pleat turn
+                        // back into the neckband. Keep the knot proud and
+                        // let the two tails hang clear below the throat.
+                        float wrap=Mathf.SmoothStep(0,1,(Mathf.Abs(x)-32)/35)*
+                            Mathf.SmoothStep(0,1,(y-462)/22);
+                        // Leave the wrap proud of the blouse and lapel.
+                        z+=flute*3.2f-Mathf.Max(0,row.lift-7.5f)*wrap;
                         shade+=flute*.16f;
                     }
                     else if(finish==Silk)
@@ -643,8 +649,8 @@ namespace Shiosai
                 // Sweep both sides into the knot, extending the underside
                 // under the rolled edge even where the neck turns away.
                 Panel(fall,accent,Silk,14,6,new(521,-51,43,-20,8),
-                    new(509,-65,59,-3,6),new(501,-76,73,9,2),
-                    new(494,-71,72,14,-2),new(481,-48,49,17,-11),new(476,-11,35,16,-7));
+                    new(509,-65,59,-3,6),new(501,-71,69,9,2),
+                    new(494,-65,66,14,-2),new(481,-43,47,17,-11),new(476,-11,28,16,-7));
                 Panel(fall,Shade(accent,.78f),Silk,9,7,new(492,-29,23,17),new(454,-9,43,14),
                     new(402,8,55,13),new(361,20,45,10,-22));
                 Panel(fall,accent,Silk,10,10,new(490,-17,25,21),new(463,-37,9,24),

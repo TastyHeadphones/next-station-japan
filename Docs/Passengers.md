@@ -1,4 +1,20 @@
-# Passengers at Ōtemachi · 0.10.7
+# Passengers at Ōtemachi · 0.10.8
+
+## The hairline and the collar
+
+Open [Faces at Ōtemachi](Temple/index.html) locally. Select **Compare** and drag the divider. Try **Swept wave** at the Tōzai platform, then follow the reader with the black frames to **Evening paper** in a Chiyoda car. On the development Mac, `Builds/TempleTest/Review.html` includes six silent films. Expand **Follow a blink in five frames**, choose a passenger and drag through the five stills. Each person blinks on their own clock. The five samples are open, closing, closed, opening and open again.
+
+| 0.10.7 | 0.10.8 |
+| --- | --- |
+| ![The hair crosses the cheek](Temple/wave-before.webp) | ![The hair curves back above the cheek](Temple/wave-after.webp) |
+| ![An angular edge at the lapel](Temple/scarf-before.webp) | ![Silk turned back towards the neck](Temple/scarf-after.webp) |
+| ![Reader looking down in the first car](Temple/paper-before.webp) | ![Reader with a shorter temple above the black frame](Temple/paper-after.webp) |
+
+The [Ogikubo shopping street collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates the [glasses, temple and shirt collar](https://www.kyokai-dori.com/photograph/02.jpg), [shoppers with bags](https://www.kyokai-dori.com/photograph/04.jpg) and [longer hair in profile](https://www.kyokai-dori.com/photograph/08.jpg) to 1980. These are street photographs in Tokyo. The passengers are original characters. The cuts and folds interpret the photographs, and the motion uses estimated timing.
+
+* The [four longer cuts](../Assets/Scripts/PassengerHead.cs) turn back between the brow and cheek. The bend changes with the height of the lock. Both mesh resolutions use the same curve. [Four tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) slice the triangles at eye and cheek height on each side. They measure clearance in head space. The camera can still see overlap when someone looks away.
+* The [face material](../Assets/Resources/Showa/Passenger.shader) follows the slant of each lid and fades the reflection as the eye closes. Fine skin texture varies across the temple. The [scarf](../Assets/Scripts/PassengerTailor.cs) narrows as it returns to the knot, with room for the blouse underneath.
+* The comparison uses 108 matching views per build. Both sets have 72 portrait angles, 12 greetings and 24 seated views. Each pair keeps the same pose and camera. The hair silhouette, upper sleeves and stiff cloth can still look artificial up close.
 
 ## From platform to seat
 
