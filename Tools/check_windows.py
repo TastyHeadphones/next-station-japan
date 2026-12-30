@@ -1,4 +1,4 @@
-"""Check a transferred QA ZIP or supervise two silent, offline rides on Windows."""
+"""Check a QA ZIP, supervise two silent Windows rides or review a returned ride report offline."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -222,6 +222,51 @@ def rides(exe, folder, report):
         stage.update(journeys=count, journal=sorted(journal))
 
 
+def review(path, package):
+    """Match an unsigned tester report against a fresh install of the builder's own ZIP."""
+    def distinct(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), "Duplicate fields in Windows report")
+        return result
+
+    require(path.is_file(), "Supply the tester's WindowsQA.json")
+    with path.open("rb") as stream:
+        raw = stream.read(65537)
+    require(len(raw) <= 65536, "Unexpected Windows report size")
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=distinct)
+    except (json.JSONDecodeError, UnicodeError, RecursionError) as exc:
+        raise release.Invalid("Unreadable Windows report") from exc
+    require(isinstance(data, dict) and data.get("mode") == "windows-play",
+            "Expected a Windows playthrough, not a package check or review")
+    identity = {"version", "edition", "archive", "engine", "zipSha256", "manifestSha256", "gameplaySha256"}
+    require(data.keys() == identity | {"mode", "passed", "stage", "windowsGameplayVerified", "packageVerified",
+                                       "startedUtc", "finishedUtc", "windowsBuild", "launchFlags", "rides"}
+            and data["stage"] == "complete" and data["passed"] is True
+            and data["packageVerified"] is True and data["windowsGameplayVerified"] is True,
+            "Expected a complete successful Windows playthrough with no fault fields")
+    for field in sorted(identity):
+        require(data[field] == package[field], f"Windows report differs from checked package in {field}")
+    require(type(data["windowsBuild"]) is int and data["windowsBuild"] > 0 and data["launchFlags"] == list(FLAGS),
+            "Missing Windows build or incorrect silent offline launch options")
+    try:
+        start, end = (datetime.fromisoformat(data[field]) for field in ("startedUtc", "finishedUtc"))
+    except (TypeError, ValueError) as exc:
+        raise release.Invalid("Invalid Windows report times") from exc
+    require(start.tzinfo == end.tzinfo == timezone.utc and start < end, "Expected ordered UTC playthrough times")
+    runs = data["rides"]
+    require(isinstance(runs, list) and len(runs) == 2, "Expected both Windows rides")
+    for i, run in enumerate(runs, 1):
+        require(isinstance(run, dict) and run.keys() == {"line", "exitCode", "renderer", "journeys", "journal"}
+                and run["line"] == "MT"[i-1] and run["renderer"] in ("Direct3D 11", "Direct3D 12")
+                and type(run["exitCode"]) is int and run["exitCode"] == 0
+                and type(run["journeys"]) is int and run["journeys"] == i and run["journal"] == list("MT"[:i]),
+                f"Invalid Windows ride {i} exit, renderer or progress")
+    # Keep an exact reference to the evidence, without echoing arbitrary input
+    # or issuing a new windows-play result on the reviewer's machine.
+    return hashlib.sha256(raw).hexdigest()
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--packages", type=Path, required=True, help="Folder with the Windows ZIP and manifest.json")
@@ -230,12 +275,15 @@ def main(argv=None):
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--play", action="store_true", help="On Windows only, open two silent interactive rides")
     mode.add_argument("--kit", type=Path, help="Export a checked Windows test folder to a fresh path")
+    mode.add_argument("--review", type=Path, metavar="WindowsQA.json",
+                      help="Match a tester's two-ride report to the original package without launching anything")
     args = p.parse_args(argv)
     if args.play and (sys.platform != "win32" or not args.sha256):
         p.error("--play requires Windows and --sha256 from your trusted build machine")
     if args.report.suffix.lower() != ".json":
         p.error("Choose a new .json report file")
-    report = {"mode": "windows-play" if args.play else "package-only", "packageVerified": False,
+    mode_name = "windows-play" if args.play else "windows-review" if args.review else "package-only"
+    report = {"mode": mode_name, "packageVerified": False,
               "stage": "package",
               "windowsGameplayVerified": False, "passed": False,
               "startedUtc": datetime.now(timezone.utc).isoformat()}
@@ -254,11 +302,16 @@ def main(argv=None):
             if args.kit:
                 report["stage"] = "kit"
                 export_kit(args.packages, args.kit, report)
+            if args.review:
+                report["stage"] = "review"
+                report["reviewedSha256"] = review(args.review, report)
             report.update(passed=True, windowsGameplayVerified=args.play, stage="complete")
         except (Exception, KeyboardInterrupt) as error:
             report["failure"] = type(error).__name__
             if isinstance(error, PlayerFault):
                 report["logFault"] = str(error)
+            elif report["stage"] == "review" and isinstance(error, release.Invalid):
+                report["reviewIssue"] = str(error)
             print("Failed", report["failure"], error, file=sys.stderr)
         report["finishedUtc"] = datetime.now(timezone.utc).isoformat()
         json.dump(report, output, indent=2)

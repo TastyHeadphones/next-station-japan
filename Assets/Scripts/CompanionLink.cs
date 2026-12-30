@@ -1,5 +1,42 @@
 namespace Shiosai
 {
+    // A native press can survive several repaints. The controller may
+    // instead dispatch during Layout, before a replacement is visible.
+    // Bind each action to the actual admission object, not its reusable ID.
+    public struct CompanionInput<T> where T:class
+    {
+        T passenger;
+        (CompanionState state,uint token,bool accepting,int page) action;
+        int painted;
+        bool shown;
+
+        public bool Observe(T current,CompanionLink link,int page,int frame,bool repaint,bool held)
+        {
+            var next=(link.State,link.Token,link.Accepting,page);
+            bool same=shown && ReferenceEquals(passenger,current) && action==next &&
+                (frame==painted || frame==unchecked(painted+1));
+            if(repaint)
+            {
+                // Never rearm a replacement under a held mouse, even if
+                // the original passenger returns to the same row.
+                if(held && !same)this=default;
+                else
+                {
+                    passenger=current;
+                    action=next;
+                    painted=frame;
+                    shown=true;
+                }
+            }
+            return same;
+        }
+
+        public void Forget(T departing)
+        {
+            if(ReferenceEquals(passenger,departing))this=default;
+        }
+    }
+
     // One invitation per connection. A recycled connection ID, a stale reply
     // or an unsolicited server confirmation must never enable a marker.
     public sealed class CompanionLink

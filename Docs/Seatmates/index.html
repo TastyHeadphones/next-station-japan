@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Two seats at Suidōbashi · Next Station Japan</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f7f5eb;color:#182f31;font:16px/1.52 system-ui,sans-serif}
+main {width:min(1520px,94%);margin:auto;padding:18px 0 42px}
+header, nav, .tags, figcaption,footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header {border-bottom:2px solid;margin-bottom:18px;padding-bottom:12px;font-weight:700}
+header div {display:flex;gap:10px;align-items:center}
+.ticket {background:#f5c83e;padding:3px 9px;font-size:18px}
+small,figcaption,footer {font-size:.85rem;font-weight:600}
+h1 {margin:0;font:600 clamp(2rem,4vw,3.6rem)/1.15 Georgia,serif;letter-spacing:-.025em}
+p {margin:9px 0 16px}
+nav {justify-content:start;gap:6px;margin-bottom:15px}
+button {cursor:pointer;font:600 .92rem/1.4 system-ui,sans-serif;background:transparent;color:inherit;border:1px solid #85938d;padding:10px 15px;border-radius:4px}
+button:hover {background:#e5e8de}
+button[aria-pressed=true] {background:#173e3b;border-color:#173e3b;color:white;box-shadow:inset 0 -4px #f5c83e}
+button:focus-visible,a:focus-visible {outline:3px solid #b33715;outline-offset:2px}
+#pair {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure {margin:0;min-width:0}
+figcaption {background:#163331;color:#fdf9ee;padding:7px 12px;gap:6px}
+img {display:block;width:100%;height:auto}
+a {color:#115b58;text-underline-offset:3px}
+a:hover {color:#a13718}
+a:has(img) {display:block}
+#caption {font-size:1.1rem;margin:0 0 18px}
+.tags {justify-content:start;margin:14px 0;gap:8px 18px}
+section {margin-top:24px;padding:14px 0;border-top:1px solid #99a499}
+h2 {margin:0;font-size:1.05rem}
+footer {border-top:2px solid;margin-top:20px;padding-top:12px}
+[hidden] {display:none}
+@media(max-width:760px) {#pair {grid-template-columns:1fr}button {padding:9px;font-size:.85rem}header{gap:6px}main{padding-top:10px}#caption{font-size:1rem}}
+</style>
+<main>
+<header><div><span class="ticket">11</span> 中央・総武線　Chūō–Sōbu Local</div><small>Next Station Japan　/　0.9.2</small></header>
+<h1>Two seats at Suidōbashi</h1>
+<p>Follow the same ride from two screens. Select a stop in the sequence or use the left and right arrow keys. Open either picture for the full frame.</p>
+<nav aria-label="Journey"></nav>
+<p id="caption" aria-live="polite"></p>
+<div id="pair">
+<figure><figcaption><span>Aki　/　Host</span><span>English</span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption><span>Ren　/　Guest</span><span lang="ja">日本語</span></figcaption><a><img alt=""></a></figure>
+</div>
+<section>
+<h2>What the two clients saw</h2>
+<p>On one Mac, two scripted players joined over a local network connection. Both saw the other passenger partway down and partway up. The seats are 64 cm apart. These are separate captures of each stage, so the clocks can differ slightly. A connection over Steam still needs testing.</p>
+<div class="tags" id="evidence" hidden>
+<a href="Verification/Bench.json">Both views</a><a href="Verification/DelayedBench.json">Delayed connection</a>
+<a href="Verification/CapacityTokyo.json">Tokyo group</a><a href="Verification/CapacityShiosai.json">Shiosai group</a>
+<a href="../CombTest/Review.html">Earlier Ōtemachi films</a></div>
+</section>
+<section id="editions" hidden>
+<h2>Local builds　/　Steam disabled</h2>
+<p>On this Mac, use <b>Start-silent.command</b> in SeatmateTest or SeatmateDemo. The demo is solo. The Windows archives still need a PC test.</p>
+<div class="tags"><b>Full test</b>
+<a href="Packages/Next-Station-Japan-macOS.zip">Apple silicon</a>
+<a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows x64</a>
+<a href="Packages/SHA256SUMS">Checksums</a></div>
+<div class="tags"><b>Demo</b>
+<a href="../SeatmateDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a>
+<a href="../SeatmateDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a>
+<a href="../SeatmateDemo/Packages/SHA256SUMS">Checksums</a></div>
+<div class="tags"><b>Independent business reviews</b>
+<a href="Reviews/case.txt">Briefing</a><a href="Reviews/agy.md">agy</a><a href="Reviews/Claude.md">Claude</a></div>
+</section>
+<footer><span>水道橋　→　御茶ノ水</span><a href="../../Tools/Revenue.html">Price scenarios</a><a href="../../Tools/ArchiveClub.html">Membership simulation</a><a href="../../Docs/Launch.md">Publisher checklist</a></footer>
+</main>
+<script>
+const local = location.pathname.endsWith('/Review.html');
+const steps = [
+    ['bench-walk','Walk over','Aki has the first seat. Ren walks along the aisle toward the open place on the blue bench.'],
+    ['bench-near','Find a seat','Ren faces the empty cushion. The green pointer and 隣に座る mark the available seat beside Aki.'],
+    ['bench-joined','Sit down','After the turn and knee bend, the cameras settle at seated eye level. Each rider can still look around independently.'],
+    ['bench-seated','Sit together','Both press Tab to bring the camera across the aisle. Ren wears yellow. Aki wears a striped red jacket.'],
+    ['portrait','Take a postcard','Aki waves. Each player keeps a separate print with the green companion seal and a red station stamp.']
+];
+if (local) {
+    document.querySelector('#evidence').hidden = document.querySelector('#editions').hidden = false;
+    steps.unshift(['invitation','Pair up','At Tokyo, Aki sends a companion request. Ren chooses whether to share directions.'],
+        ['platform','Meet','Both players choose ticket 11. On the Suidōbashi platform, each sees the other before the local arrives.'],
+        ['doors','Board','The same train has opened its doors. Both players can see when their partner is ready to board.']);
+}
+const nav = document.querySelector('nav');
+const frames = [...document.querySelectorAll('figure a')];
+const buttons = steps.map((step,i) => {
+    const b = document.createElement('button');
+    b.textContent = step[1];
+    b.addEventListener('click',()=>show(i));
+    nav.append(b);
+    return b;
+});
+let active;
+function show(i) {
+    active = i;
+    const [key,title,caption] = steps[i];
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'));
+    document.querySelector('#caption').textContent = caption;
+    frames.forEach((a,j)=>{
+        const img = a.querySelector('img');
+        img.alt = title + (j?' from Ren’s screen':' from Aki’s screen');
+        a.href = img.src = (local?'Bench/':'') + key + (j?'-guest':'-host') + (local?'.png':'.jpg');
+    });
+    history.replaceState(null,'','#'+key);
+}
+document.addEventListener('keydown',e=>{
+    if(e.altKey || e.ctrlKey || e.metaKey || !['ArrowRight','ArrowLeft'].includes(e.key))return;
+    e.preventDefault();
+    show((active+(e.key==='ArrowRight'?1:-1)+steps.length)%steps.length);
+    buttons[active].focus();
+});
+const start = steps.findIndex(s=>'#'+s[0]===location.hash);
+show(start<0?steps.length-2:start);
+</script>
+</html>

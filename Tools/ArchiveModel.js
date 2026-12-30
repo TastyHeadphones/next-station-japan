@@ -58,7 +58,7 @@ function replay(account, events, serverAsOf, online) {
         if(!current)return;
         if(!pending && current.renewal && !current.revoked && !current.failed && at>=current.end){
             pending={agreement:current.agreement,plan:current.plan,approved:true,
-                cancelled:true,dueRenewal:true};
+                cancelled:true,dueRenewal:true,eligibleFrom:current.until};
         }
         current.renewal=false;
     }
@@ -104,6 +104,7 @@ function replay(account, events, serverAsOf, online) {
             }
             if (e.kind==='approve'){
                 requireValue(!pending.cancelled && !closed,'Agreement already cancelled');
+                if(!pending.approved)pending.eligibleFrom=e.at;
                 pending.approved=true;
             }else pending=null; // Final no-payment report, never just a timeout.
             continue;
@@ -112,8 +113,10 @@ function replay(account, events, serverAsOf, online) {
             const order=id(e.order);
             const prior=orders.get(order);
             if (prior) {
-                // A processor may report the same settled order more than once.
+                // A retry can have a later arrival time. It cannot change
+                // the payment date, term or quote of a recognized purchase.
                 requireValue(prior.agreement===agreement && prior.until===e.until,'Conflicting order replay');
+                requireValue(e.paidAt===undefined || prior.paidAt===e.paidAt,'Conflicting payment date');
                 quoteMatches(e,prior.plan);
                 continue;
             }
@@ -130,13 +133,21 @@ function replay(account, events, serverAsOf, online) {
             }
             const plan=pending?pending.plan:current.plan;
             quoteMatches(e,plan);
+            // "at" orders reports as consumed. A delayed report must use
+            // the independently confirmed payment date to check the term.
+            // Legacy fixtures with a single clock are immediate payments.
+            const paidAt=e.paidAt===undefined?e.at:e.paidAt;
+            const paid=timestamp(paidAt);
+            const earliest=pending?timestamp(pending.eligibleFrom):current.end;
+            requireValue(paid>=earliest && paid<=at,'Payment outside verified interval');
             const end=timestamp(e.until);
             // The endpoint is given by the service. These loose ranges catch
             // malformed test data without assuming that every month has 30 days.
-            const term=(end-at)/86400000;
+            const term=(end-paid)/86400000;
             requireValue(term>=plans[plan].minDays && term<=plans[plan].maxDays,'Invalid paid term');
-            orders.set(order,{agreement,plan,until:e.until});
+            orders.set(order,{agreement,plan,until:e.until,paidAt});
             current={agreement,plan,order,end,until:e.until,
+                paidAt,reportedAt:e.at,
                 renewal:!closed && !pending?.cancelled,revoked:false,failed:false};
             pending=null;
             continue;
@@ -180,6 +191,7 @@ function replay(account, events, serverAsOf, online) {
     }
     if (pending) return {...inactive(pending.approved?'awaiting settlement':'awaiting approval'),
         plan:pending.plan,closed,cancelled:pending.cancelled,renewal:pending.cancelled?false:null,
+        eligibleFrom:pending.eligibleFrom??null,settledOrder:current?.order??null,
         dueRenewal:!!pending.dueRenewal,pendingOrder:pending.order??null};
     const active=live(now);
     const status=active?(current.renewal?'active':'ending'):
@@ -188,6 +200,7 @@ function replay(account, events, serverAsOf, online) {
     const renewal=closed||!current?false:current.renewal;
     return {...base, archive:active, status, renewal,closed,
         canEnroll:!closed && !active && renewal===false,
+        settledOrder:current?.order??null,paidAt:current?.paidAt??null,reportedAt:current?.reportedAt??null,
         plan:current?.plan??null, paidThrough:current&&!current.revoked?current.until:null};
 }
 
@@ -219,7 +232,10 @@ class ArchiveScenario {
             // No owner records are exposed on the simulated borrower screen.
             return {...replay('borrower',[],this.at,this.online),status:'borrower',canEnroll:false};
         }
-        const charge=this.online?this.events.findLast(e=>e.kind==='settled'):null;
+        // Follow the first verified report for this payment, not a
+        // duplicate receipt or a replay of an older order.
+        const charge=state.settledOrder?
+            this.events.find(e=>e.kind==='settled' && e.order===state.settledOrder):null;
         return {...state,charge,dismissed:this.dismissed && state.canEnroll};
     }
     actions() {
@@ -232,7 +248,7 @@ class ArchiveScenario {
         else if(v.canEnroll)out.push('monthly','annual','base');
         if(v.status==='awaiting approval')out.push('approve','deny');
         if(v.status==='awaiting settlement'){
-            out.push('settle','deny');
+            out.push('settle','late','deny');
             if(!v.cancelled)out.push('cancel');
         }
         if(v.status==='reversed'){
@@ -247,6 +263,10 @@ class ArchiveScenario {
         if(v.renewal){
             if(v.status==='payment failed')out.push('recover','cancel');
             else {out.push('renew','fail');if(!v.archive)out.push('cancel');}
+            if(v.status==='expired'){
+                out.push('late');
+                if(this.at===v.paidThrough)out.push('wait');
+            }
         }
         return out;
     }
@@ -260,6 +280,7 @@ class ArchiveScenario {
         let agreement=previous?.agreement;
         let report;
         const quote=plan=>({plan,cents:plans[plan].cents,currency:'USD'});
+        const daysAfter=(date,days)=>new Date(timestamp(date)+days*86400000).toISOString().replace('.000Z','Z');
         switch(action){
             case 'reset': Object.assign(this,new ArchiveScenario());break;
             case 'offline': case 'online': this.online=action==='online';break;
@@ -274,17 +295,26 @@ class ArchiveScenario {
                 // payment is reported. In particular, it never extends a term.
                 this.at=v.paidThrough;
                 break;
-            case 'settle': case 'recover': case 'renew': {
-                if(action==='renew')at=v.paidThrough;
-                if(action==='recover')at=new Date(timestamp(at)+2*86400000).toISOString().replace('.000Z','Z');
-                const anchor=action==='renew'||v.dueRenewal?v.charge.anchor:new Date(at).getUTCDate();
-                report={kind:'settled',order:v.pendingOrder||'O'+seq,...quote(v.plan),anchor,until:termEnd(at,v.plan,anchor)};
+            case 'wait': this.at=daysAfter(at,2);break;
+            case 'settle': case 'recover': case 'renew': case 'late': {
+                if(action==='renew' && v.archive)at=v.paidThrough;
+                if(action==='recover')at=daysAfter(at,2);
+                // Only this explicit example assumes payment on the due
+                // date and a report five days later. No term is inferred
+                // from silence, cancellation or a clock-only advance.
+                const due=v.eligibleFrom??v.paidThrough;
+                const paidAt=action==='late'?due:at;
+                if(action==='late')at=daysAfter(paidAt,5);
+                const onTime=(action==='renew'||v.dueRenewal||v.status==='expired') && paidAt===due;
+                const anchor=onTime?v.charge.anchor:new Date(paidAt).getUTCDate();
+                report={kind:'settled',order:v.pendingOrder||'O'+seq,...quote(v.plan),anchor,
+                    ...(paidAt!==at?{paidAt}:{}),until:termEnd(paidAt,v.plan,anchor)};
                 break;
             }
             case 'approve': case 'deny':
                 report={kind:action,...(v.pendingOrder?{order:v.pendingOrder}:{})};
                 break;
-            case 'fail': at=v.paidThrough;report={kind:'failed'};break;
+            case 'fail': if(v.archive)at=v.paidThrough;report={kind:'failed'};break;
             case 'refund': case 'chargeback': report={kind:action,order:v.charge.order};break;
             default: report={kind:action};
         }

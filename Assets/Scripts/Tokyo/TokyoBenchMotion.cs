@@ -37,19 +37,34 @@ namespace Shiosai
         public Vector3 Target=>Position+new Vector3(-Side*.18f*Lean,Mathf.Lerp(1.609f,1.198f,Fold)-.047f*Lean,0);
 
         public void Begin(TokyoTrip trip,Vector3 before,float yaw,bool thirdPerson,Vector3 eye,Quaternion view)
+            =>Begin(trip,trip.Seated,before,trip.Feet,yaw,thirdPerson,eye,view);
+
+        // A remote rider has no local trip or camera. Both endpoints are
+        // received in carriage metres, even on the bend at Kanda.
+        internal void BeginPeer(Pose before,Pose after)
+            =>Begin(null,after.seat==1,before.feet,after.feet,after.seat==1?before.yaw:after.yaw,
+                false,default,Quaternion.identity);
+
+        internal void PeerFacing(float yaw)
         {
-            var nextSeat=trip.Seated?trip.Feet:before;
-            bool reverse=Active && owner==trip && sitting!=trip.Seated && shoulder==thirdPerson &&
+            if(!sitting)standingYaw=yaw;
+        }
+
+        void Begin(TokyoTrip trip,bool sit,Vector3 before,Vector3 after,float yaw,bool thirdPerson,
+            Vector3 eye,Quaternion view)
+        {
+            var nextSeat=sit?after:before;
+            bool reverse=Active && owner==trip && sitting!=sit && shoulder==thirdPerson &&
                 (nextSeat-seat).sqrMagnitude<.000001f;
-            float start=reverse?Phase:trip.Seated?0:1;
+            float start=reverse?Phase:sit?0:1;
             var prior=reverse?Position:before;
-            float priorYaw=reverse?Facing:trip.Seated?yaw:-90*Mathf.Sign(before.x);
-            var target=reverse?Target:before+Vector3.up*(trip.Seated?1.609f:1.198f);
+            float priorYaw=reverse?Facing:sit?yaw:-90*Mathf.Sign(before.x);
+            var target=reverse?Target:before+Vector3.up*(sit?1.609f:1.198f);
             this=default;
             owner=trip;
-            sitting=trip.Seated;
+            sitting=sit;
             seat=nextSeat;
-            aisle=sitting?before:trip.Feet;
+            aisle=sitting?before:after;
             standingYaw=yaw;
             initial=start;
             Duration=Mathf.Max(.26f,(sitting?1.22f:1.1f)*(sitting?1-start:start));

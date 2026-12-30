@@ -43,6 +43,26 @@ async function exercise(){
     input('returns',10);
     ok(by('refundValue').disabled && by('refundValue').value==='10','Relink refund rate');
     by('reset').click();
+    tab('pack');
+    ok(shows('$2.4423056') && shows('921.260632') && shows('922') && shows('18,440') &&
+        shows('10.1%') && shows('$1,126.54'),'Full precision pack funding at 25% contingency');
+    ok(shows('−$48,387.33') && shows('−$49,063.87') && shows('−$49,513.87') &&
+        shows('Archive Club stays disabled'),'Separate base and pack exposure');
+    by('csv').click();
+    const packs=await blob.text();
+    ok(packs.includes('Supporter Pack,per,2.4423056') && packs.includes('Supporter Pack,requiredOrders,922') &&
+        packs.includes('Supporter Pack,requiredOwners,18440') &&
+        packs.includes('Supporter Pack,fundingGap,1126.539424'),'Precise pack CSV');
+    input('attach',0);
+    ok(shows('Unreachable') && shows('zero attachment') && shows('$2,250.00'),'No buyer denominator at zero attach');
+    input('attach',5);input('orders',0);
+    ok(shows('No owners') && shows('18,440'),'Missing audience still needs retained owners');
+    input('orders',10000);input('packReturns',100);
+    ok(shows('No positive pack receipts') && shows('Unreachable') && !shows('NaN') && !shows('Infinity'),
+        'Unavailable pack margin');
+    by('csv').click();
+    ok((await blob.text()).includes('Supporter Pack,requiredOrders,Unreachable'),'No false zero order target');
+    by('reset').click();
     tab('club');
     ok(shows('5,187 paid starts') && shows('259,350 retained owners') && shows('−$13,207.86'),'Service to month 35');
     ok(shows('Can the club cover costs plus 25%?') && shows('6,741') && shows('337,050') &&

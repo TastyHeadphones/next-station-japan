@@ -41,6 +41,7 @@ namespace Shiosai
             if(!online || HasInvitation || Recovering)return false;
             bool shortcut=Page==Page.Ride;
             Show(Page.Together);
+            ClearCompanionInput();
             companionsOpen=true;
             companionShortcut=shortcut;
             hidden=false;
@@ -60,8 +61,8 @@ namespace Shiosai
         {
             companion.Clear();
             pairPreview=null;
-            companionChoice=confirmMeet=displayedPeer=null;
-            System.Array.Clear(companionRows,0,companionRows.Length);
+            companionChoice=confirmMeet=null;
+            ClearCompanionInput();
             companionErrorUntil=companionUntil=0;
             companionsOpen=false;
         }
@@ -70,8 +71,8 @@ namespace Shiosai
         {
             if(companionChoice==p)companionChoice=null;
             if(confirmMeet==p)confirmMeet=null;
-            if(displayedPeer==p)displayedPeer=null;
-            for(int i=0;i<companionRows.Length;i++)if(companionRows[i]==p)companionRows[i]=null;
+            companionCard.Forget(p);
+            for(int i=0;i<companionRows.Length;i++)companionRows[i].Forget(p);
             if(companion.Matches(p.Info.id,p.Info.user))companion.Clear();
         }
 
@@ -195,10 +196,15 @@ namespace Shiosai
 
         // Remember the exact person and invitation the player saw before their
         // click. A departure, a new request or a page turn can reorder the list.
-        readonly Peer[] companionRows=new Peer[5];
-        uint displayedOffer;
-        Peer displayedPeer;
-        CompanionState displayedState;
+        readonly CompanionInput<Peer>[] companionRows=new CompanionInput<Peer>[5];
+        CompanionInput<Peer> companionCard;
+
+        void ClearCompanionInput()
+        {
+            companionCard=default;
+            System.Array.Clear(companionRows,0,companionRows.Length);
+        }
+
         void CompanionPanel()
         {
             const float w=656,h=604;
@@ -208,7 +214,21 @@ namespace Shiosai
             Box(x,y,w,6,Mint);
             x+=30;
             Write(L("companion"),x,y+23,422,48,32,Paper,true);
-            if(pairPreview!=null){PairTicketPanel(x,y);return;}
+            if(pairPreview!=null){companionCard=default;PairTicketPanel(x,y);return;}
+            var selected=companionChoice??Partner;
+            var e=Event.current;
+            bool repaint=e.type==EventType.Repaint,held=GUIUtility.hotControl!=0;
+            // A partner's changing location or ticket must never prevent
+            // ending the pairing. Ticket previews have their own identity.
+            bool armed=companionCard.Observe(selected,companion,0,Time.frameCount,repaint,held);
+            if(!armed)
+            {
+                // Invite, Accept and Resume share a rectangle. A pending
+                // press on any of them must not reach its replacement.
+                menuPad.ClearActions();
+                GUIUtility.hotControl=0;
+                if(e.type is EventType.MouseDown or EventType.MouseUp)e.Use();
+            }
             if(companion.State==CompanionState.None && companionChoice==null)
             {
                 int entries=0;
@@ -234,28 +254,20 @@ namespace Shiosai
                     Write(p.Info.name,x+67,t+4,374,29,19,Linen,true);
                     Write(CompanionLocation(p),x+67,t+31,374,23,15,Mint);
                     Right(L("companionInvite")+"  ›",x+448,t,128,60,17,Brass);
-                    if(MenuButton(r,GUIContent.none,GUIStyle.none) && companionRows[slot]==p)
+                    bool same=companionRows[slot].Observe(p,companion,companionPage,Time.frameCount,repaint,held);
+                    if(MenuButton(r,GUIContent.none,GUIStyle.none) && armed && same)
                         companionChoice=p;
-                    if(Event.current.type==EventType.Repaint)companionRows[slot]=p;
                 }
                 if(Time.unscaledTimeAsDouble<companionErrorUntil)
                     Center(L("companionBusy"),x,y+490,596,33,17,Brass);
                 if(Button(L("back"),x,y+524,596,53,false,"‹"))CloseCompanions();
                 return;
             }
-            var selected=companionChoice??Partner;
             if(!CompanionAllowed(selected))return;
             var state=companion.State;
             bool paired=state==CompanionState.Paired;
             bool received=state==CompanionState.Received;
             bool offer=companionChoice!=null;
-            bool armed=displayedPeer==selected && displayedState==state && displayedOffer==companion.Token;
-            if(Event.current.type==EventType.Repaint)
-            {
-                displayedPeer=selected;
-                displayedState=state;
-                displayedOffer=companion.Token;
-            }
             Box(x,y+96,596,169,Linen,1,6);
             Box(x,y+96,596,8,selected.Seen?Palette[selected.Pose.coat]:Dim);
             string label=paired?L("companionOn"):L(offer?"companionInvite":received?"companionAsked":"companionSent");

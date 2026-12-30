@@ -1,4 +1,4 @@
-Next Station Japan   /   Steam Playtest   /   0.9.1
+Next Station Japan   /   Steam Playtest   /   0.9.2
 
 This free test is for people with access to the same Steam Playtest.
 Launch from your Steam library. Both players need this Playtest and the

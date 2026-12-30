@@ -198,6 +198,48 @@ const addon=pack(p);
 assert.equal(addon.orders,460);
 assert.equal(addon.breakEven,738);
 close(addon.surplus,-676.539424);
+// A US $4.99 pack contributes $2.4423056 at the illustrative mix.
+// Rounding that to $2.44 first changes the 25% funding decision.
+close(addon.per,2.4423056);
+close(addon.breakEvenEquivalent,737.0085054057117);
+close(addon.fundingEquivalent,921.2606317571397);
+assert.equal(addon.breakEvenOwners,14760);
+assert.equal(addon.reserve,450);
+assert.equal(addon.fundingTarget,2250);
+assert.equal(addon.requiredOrders,922);
+assert.equal(Math.ceil(addon.fundingTarget/+addon.per.toFixed(2)),923);
+assert.equal(addon.requiredOwners,18440);
+close(addon.fundingGap,1126.539424);
+close(addon.afterReserve,-1126.539424);
+close(addon.baseAlone,b.surplus);
+close(addon.combined,-49063.868064);
+close(addon.combinedAfterReserve,-49513.868064);
+const actualPack=orders=>pack({...p,orders,returns:0,attach:100});
+close(actualPack(921).afterReserve,-.6365424);
+close(actualPack(922).afterReserve,1.8057632);
+assert.equal(actualPack(922).fundingGap,0);
+assert.ok(pack({...p,attach:10}).afterReserve<0);
+assert.ok(pack({...p,attach:10.1}).afterReserve>0);
+assert.ok(pack({...p,attach:10.1}).combinedAfterReserve<0);
+close(pack({...p,join:100,year:900}).combined,addon.combined);
+const noBuyers=pack({...p,attach:0});
+assert.equal(noBuyers.requiredOwners,null);
+assert.equal(noBuyers.requiredOrders,922);
+assert.equal(noBuyers.fundingGap,2250);
+assert.equal(pack({...p,returns:100}).orders,0);
+assert.equal(pack({...p,orders:0}).requiredOwners,18440);
+for(const patch of [{packDiscount:100},{packReturns:100},{tax:100},{share:0},{regional:0}]){
+    const unavailable=pack({...p,...patch});
+    assert.equal(unavailable.fundingEquivalent,null);
+    assert.equal(unavailable.requiredOwners,null);
+    assert.equal(unavailable.requiredOrders,null);
+    assert.equal(unavailable.fundingGap,2250);
+}
+const freePack=pack({...p,attach:0,packCost:0});
+assert.equal(freePack.requiredOwners,0);
+assert.equal(freePack.requiredOrders,0);
+assert.equal(freePack.fundingGap,0);
+assert.equal(pack({...p,regional:100,tax:0,share:100,packReturns:0,packPrice:.29,packCost:116}).requiredOrders,500);
 assert.equal(pack({...p,orders:0}).orders,0);
 assert.equal(pack({...p,packReturns:100}).breakEven,null);
 close(base({...p,attach:99,join:99}).surplus,b.surplus);
@@ -357,6 +399,11 @@ assert.equal(noJoin.lastMonth,24);
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+for(const field of ['per','fundingEquivalent','breakEvenEquivalent','breakEvenOwners','fundingGap','reserve',
+    'fundingTarget','requiredOrders','requiredOwners','afterReserve','baseAlone','combined','combinedAfterReserve'])
+    assert.equal(metric(report,'Supporter Pack',field),addon[field]);
+assert.equal(metric(csvRows({...p,attach:0}),'Supporter Pack','requiredOwners'),'Unreachable');
+assert.equal(metric(csvRows({...p,packReturns:100}),'Supporter Pack','requiredOrders'),'Unreachable');
 // Zero fixed costs cannot make a loss per subscription viable.
 const lossPerStart={...p,setup:0,fixed:0,service:2};
 assert.ok(club(lossPerStart).surplus<0&&windDown(lossPerStart).surplus<0);

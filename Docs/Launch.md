@@ -1,10 +1,12 @@
-# Next Station Japan 0.9.1 · Publisher checklist
+# Next Station Japan 0.9.2 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Open `Builds/CombTest/Review.html` to [sit and stand on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) or compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
+Open `Builds/SeatmateTest/Review.html` to compare the host and guest, read both business reviews and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the smaller gallery](Seatmates/index.html) to see the five bench stages.
+
+Open the 0.9.1 gallery in `Builds/CombTest/Review.html` to [sit and stand on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) or compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
 
 Start either local edition with its silent launcher. Press **K** and pick ticket **02**. At Ōtemachi hold **N** or **D-pad Down** to [see the transfer](Otemachi.md#carry-the-station-map). Follow Chiyoda track 5 toward Yoyogi-uehara. Ride past Nijūbashimae and get off at Hibiya. Choose **Settings → Ride HUD (Tokyo)** to compare Compact and Full. In **Settings → Graphics** choose a preset or tune reflections, crowd size, field of view and other settings.
 
@@ -24,12 +26,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/CombTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/CombDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/SeatmateTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/SeatmateDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.2 [seating for two](Companions.md#sit-beside-a-friend-in-092) and local packages | `Builds/SeatmateTest/Review.html` |
+| 0.9.2 [price reviews](Commercial.md#separate-price-reviews-for-092) by agy and Claude | `Builds/SeatmateTest/Reviews/` |
+| 0.9.2 startup, installations, network checks and captures | `Builds/SeatmateTest/Verification/` and `Builds/SeatmateTest/Bench/` |
 | 0.9.1 seat film, passenger comparisons and packages | `Builds/CombTest/Review.html` |
 | 0.9.1 [independent preview reviews](Commercial.md#independent-reviews-during-091) | `Builds/CombTest/Reviews/` |
 | 0.9.1 tests, startup, upgrades and rollbacks | `Builds/CombTest/Verification/` |
@@ -67,7 +72,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/CombTest/WindowsQA/` or `Builds/CombDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SeatmateTest/WindowsQA/` or `Builds/SeatmateDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -122,6 +127,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.2
+
+The isolated Unity build passed 1,034 Edit Mode and 59 Play Mode tests. All 229 Python tests passed. Both editions built for Apple silicon and Windows x64. The four archives passed file and checksum verification. Both extracted Mac applications passed ad hoc signature checks and started silently. The installation rehearsal between 0.9.1 and 0.9.2 covered clean install, update, rollback, restoration and reinstall for both products on both file layouts. This checks files and save fixtures. It does not test Steam delivery.
+
+* [Both seats](Companions.md#sit-beside-a-friend-in-092) were visible on the same scheduled local. Both players observed the other lowering and rising. A separate run with delay and loss passed the same movement checks. Inspect all 41 original views in `Bench/`. These runs used two local processes on one Mac.
+* On Tokyo and Shiosai independently, 16 local players saw 240 directed peer relationships. A 17th player was refused and joined in the same process after a departure. The capacity trials reported zero invalid KCP sends. Real Steam access, authentication, lobby ownership, Internet performance and voice remain open.
+* With a 5.4-second interruption at the doors, the host boarded alone. Fresh positions let the guest join the same service (`BoardGap.json`). After both planned and abrupt host departures on each route, a replacement host reunited with the rider. Losing that replacement led to continued solo play on cancellation or timeout. The local lab supplied the election result. Steam must still select the correct owner in a live lobby. See `tokyo.json`, `shiosai.json` and their `-crash` variants.
+* [The Windows review](WindowsQA.md#review-the-returned-reports) compares a returned report with the exact ZIP. It rejected both of our package checks as evidence of gameplay. `RejectedPackageOnly.json` is the expected failure in each edition. Obtain two real rides on a Windows PC per edition. Review the reports together with the tester's observations.
+* The [membership simulation](../Tools/ArchiveClub.html) now distinguishes the original payment date from the arrival of a delayed report. A previous payment can restore the balance of its term after cancellation without restarting renewal. [The calculator](../Tools/Revenue.html) separates the base result from optional pack costs and its contingency. The membership, pricing and pair-study pages passed offline interaction checks at 320, 375, 860 and 1280 pixels. No payments or renewals were enabled.
 
 ### Local build 0.9.1
 
@@ -271,6 +286,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[agy and Claude separately reviewed the 0.9.2 price scenarios](Commercial.md#separate-price-reviews-for-092). Both advise testing the base purchase before funding extras. Having two people test a free invitation does not establish two sales. At the example costs, the higher price must retain about 75.2% of the lower price's order volume. There are no order measurements yet.
 
 In [0.8.7](Commercial.md#independent-reviews-of-087) agy and Claude each inspected 44 stills. Both preferred $9.99 once and deferred paid extras. Both identified the controller sequence for ticket 12 and noticed the cursor over the caption. Check the [continuous boarding clip](Boarding.mp4) with players. The stills left doubts about the doorway and the ×10 clock. Neither review measures demand.
 

@@ -19,6 +19,116 @@ namespace Shiosai.Tests
             return pose;
         }
 
+        static TokyoTrip Aisle(string code,int side)
+        {
+            var line=new TokyoNetwork(false).Line(code);
+            var trip=new TokyoTrip(line,line.Index("大手町"),1);
+            trip.SyncTo(line.Timetable.Arrival(trip.Index,trip.Direction,4500)+5);
+            Assert.AreEqual(Action.Board,trip.Use());
+            float centre=line.Centre(line.Car(trip.Feet.z));
+            trip.Yaw=side*67;
+            for(int i=0;i<=65;i++)
+            {
+                trip.Feet=new(.21f*side,0,centre+(i%2==0?i:-i)*.1f);
+                if(trip.Prompt==Action.Sit)return trip;
+            }
+            Assert.Fail("No free seat on "+code);
+            return null;
+        }
+
+        [TestCase("M",1)] [TestCase("T",-1)] [TestCase("C",1)] [TestCase("I",-1)]
+        public void WatchBothSeatActionsWithoutMovingTheClaim(string line,int side)
+        {
+            var trip=Aisle(line,side);
+            var buffer=new PassengerMotion();
+            uint seq=1;
+            buffer.Push(Packet(trip,seq),0,trip);
+            double now=0;
+            foreach(bool sit in new[]{true,false})
+            {
+                var before=trip.Feet;
+                Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+                var peer=Packet(trip,++seq);
+                var previous=before;
+                bool partial=false;
+                for(int frame=0;frame<=90;frame++)
+                {
+                    now+=1d/60;
+                    if(frame%4==0 && frame!=32)
+                    {
+                        peer.sequence=++seq;
+                        buffer.Push(peer,now,trip);
+                    }
+                    var copy=buffer.Sample(peer,now);
+                    Assert.AreEqual(trip.Feet,copy.feet);
+                    Assert.AreEqual(sit?1:-1,copy.seat);
+                    // A projected coach may curve while the sender sits.
+                    float angle=33+frame*.1f;
+                    var rotation=Quaternion.Euler(0,angle,0);
+                    var origin=new Vector3(0,0,frame*.07f);
+                    var body=origin+rotation*copy.feet;
+                    float yaw=angle+copy.yaw;
+                    bool active=buffer.StepAtBench(trip,copy,now,ref body,ref yaw,out var bend);
+                    var local=Quaternion.Inverse(rotation)*(body-origin);
+                    Assert.Less(Vector3.Distance(previous,local),.052f);
+                    if(frame==0)Assert.IsTrue(active);
+                    if(active && bend.Lean>.8f)partial=true;
+                    if(frame==90)Assert.IsFalse(active);
+                    previous=local;
+                }
+                Assert.IsTrue(partial);
+                Assert.Less(Vector3.Distance(previous,trip.Feet),.0001f);
+            }
+        }
+
+        [TestCase("reverse")] [TestCase("lost")] [TestCase("hidden")]
+        [TestCase("disabled")] [TestCase("walking")] [TestCase("out-of-order")]
+        [TestCase("map")] [TestCase("another seat")] [TestCase("new peer")]
+        public void OnlyContinuousVisibleSeatingKeepsTheVisualBlend(string reason)
+        {
+            var trip=Aisle("M",1);
+            var buffer=new PassengerMotion();
+            var initial=Packet(trip,1);
+            buffer.Push(initial,0,trip);
+            Assert.AreEqual(Action.Sit,trip.Use());
+            var peer=Packet(trip,2);
+            for(int i=1;i<=9;i++)
+            {
+                peer.sequence++;
+                buffer.Push(peer,i*.1,trip);
+            }
+            var position=peer.feet;
+            float yaw=peer.yaw;
+            Assert.True(buffer.StepAtBench(trip,peer,.9,ref position,ref yaw,out var first));
+            Assert.That(first.Fold,Is.InRange(.1f,.9f));
+            double now=.91;
+            switch(reason)
+            {
+                case "reverse":case "walking":
+                    trip.Use();
+                    peer=Packet(trip,20);
+                    peer.walking=reason=="walking";
+                    break;
+                case "lost":now=1.4;break;
+                case "hidden":buffer.CancelBench();break;
+                case "disabled":
+                    Assert.False(buffer.StepAtBench(null,peer,now,ref position,ref yaw,out _));
+                    break;
+                case "out-of-order":buffer.Push(initial,now,trip);break;
+                case "map":peer.reading=true;break;
+                case "another seat":peer.feet.z+=.65f;break;
+                case "new peer":peer.id++;break;
+            }
+            peer.sequence++;
+            buffer.Push(peer,now,trip);
+            var rendered=peer.feet;
+            float heading=peer.yaw;
+            bool enabled=buffer.StepAtBench(trip,peer,now,ref rendered,ref heading,out var result);
+            Assert.AreEqual(reason is "reverse" or "out-of-order",enabled);
+            if(enabled)Assert.Less(Vector3.Distance(position,rendered),.025f);
+            else Assert.AreEqual(peer.feet,rendered);
+        }
+
         [TestCase("M","東京",-1,false)]
         [TestCase("M","大手町",-1,false)]
         [TestCase("M","大手町",1,true)]

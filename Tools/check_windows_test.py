@@ -206,9 +206,12 @@ class Simulation(unittest.TestCase):
         stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
         self.code = 0
         self.log = LOG
+        self.package = dict(version="0.5.8", edition="demo", archive=qa.release.archive_name("Windows", True),
+                            zipSha256="0"*64, manifestSha256="1"*64, gameplaySha256="2"*64,
+                            packageVerified=True, engine=UNITY)
 
     def fake_install(self, packages, folder, pin, report):
-        report.update(version="0.5.8", edition="demo", zipSha256=pin, packageVerified=True, engine=UNITY)
+        report.update(self.package)
         return folder / "Windows" / "Next Station Japan.exe"
 
     def fake_player(self, args, **kwargs):
@@ -237,6 +240,109 @@ class Simulation(unittest.TestCase):
         self.assertEqual(result["rides"][1]["journal"], ["M", "T"])
         self.assertTrue(all(call.args == (True,) for call in self.guest.call_args_list))
         self.assertFalse(Path(self.proc.call_args.args[0][-1]).parent.exists())
+
+    def returned(self):
+        # Use the real report writer. Only the hardware, registry and package
+        # inspection are simulated. No files from a developer's build required.
+        # Windows can give two identical timestamps for a sub-ms simulation.
+        clock = [qa.datetime(2026, 1, 2, 8, minute, tzinfo=qa.timezone.utc) for minute in (20, 24)]
+        with patch.object(qa, "datetime") as timer:
+            timer.now.side_effect = clock
+            self.assertEqual(qa.main(self.play), 0)
+        self.proc.reset_mock()
+        self.guest.reset_mock()
+        self.install.reset_mock()
+        return json.loads(self.output.read_bytes())
+
+    def test_review_matches_original_play_report_on_builder_without_playing(self):
+        self.returned()
+        raw = self.output.read_bytes()
+        dest = self.root / "review.json"
+        cmd = ["--packages", str(self.root), "--review", str(self.output), "--report", str(dest)]
+        with patch.object(qa.sys, "platform", "darwin"):
+            self.assertEqual(qa.main(cmd), 0)
+        self.install.assert_called_once()
+        self.proc.assert_not_called()
+        self.guest.assert_not_called()
+        result = json.loads(dest.read_bytes())
+        self.assertEqual(self.output.read_bytes(), raw)
+        self.assertEqual(result["reviewedSha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result["mode"], "windows-review")
+        self.assertTrue(result["packageVerified"] and result["passed"])
+        self.assertFalse(result["windowsGameplayVerified"])
+        with self.assertRaises(Invalid):
+            qa.review(dest, self.package)
+
+    def test_review_requires_exact_build_even_for_a_repack_of_the_same_version(self):
+        self.returned()
+        for key, changed in (("version", "0.9.1"), ("engine", "6000.7.1f1"), ("edition", "local"),
+                             ("archive", qa.release.archive_name("Windows", False)), ("zipSha256", "a"*64),
+                             ("manifestSha256", "b"*64), ("gameplaySha256", "c"*64)):
+            with self.subTest(key=key), self.assertRaisesRegex(Invalid, key):
+                qa.review(self.output, dict(self.package, **{key: changed}))
+
+    def test_review_requires_complete_silent_run_with_ordered_times(self):
+        source = self.returned()
+        for key, value in (("mode", "package-only"), ("stage", "cleanup"), ("passed", 1),
+                           ("packageVerified", False), ("windowsGameplayVerified", False),
+                           ("failure", "PlayerFault"), ("logFault", "runtime"),
+                           ("windowsBuild", True), ("windowsBuild", 0),
+                           ("launchFlags", list(qa.FLAGS[1:])), ("launchFlags", [*qa.FLAGS, "-batchmode"]),
+                           ("startedUtc", "2026-01-01T12:00:00"), ("startedUtc", "bad"),
+                           ("finishedUtc", source["startedUtc"]), ("finishedUtc", "2000-01-01T00:00:00+00:00"),
+                           ("rides", source["rides"][:1]), ("rides", source["rides"][::-1]),
+                           ("rides", source["rides"] * 2)):
+            with self.subTest(key=key, value=value), self.assertRaises(Invalid):
+                self.output.write_text(json.dumps(dict(source, **{key: value})))
+                qa.review(self.output, self.package)
+
+    def test_review_checks_each_exit_renderer_line_and_saved_progress(self):
+        source = self.returned()
+        for index in range(2):
+            for key, value in (("exitCode", 1), ("exitCode", False), ("renderer", "Null"),
+                               ("line", "T" if index == 0 else "M"), ("journeys", True),
+                               ("journeys", index+2), ("journal", ["T"]), ("journal", ["M", "M"])):
+                runs = source["rides"].copy()
+                runs[index] = dict(runs[index], **{key: value})
+                with self.subTest(ride=index, key=key, value=value), self.assertRaisesRegex(Invalid, f"ride {index+1}"):
+                    self.output.write_text(json.dumps(dict(source, rides=runs)))
+                    qa.review(self.output, self.package)
+
+    def test_review_rejects_malformed_or_ambiguous_json_without_copying_input(self):
+        source = self.returned()
+        raw = json.dumps(source)
+        for bad in (b"", b"\xff", b"[]", b" " * 65537 + raw.encode(),
+                    raw.replace('"exitCode": 0', '"exitCode": 1, "exitCode": 0').encode(),
+                    raw.replace('"passed": true', '"passed": false, "passed": true').encode()):
+            self.output.write_bytes(bad)
+            with self.assertRaises(Invalid):
+                qa.review(self.output, self.package)
+        self.output.write_text(json.dumps(dict(source, private="do not echo")))
+        dest = self.root / "review.json"
+        self.assertEqual(qa.main(["--packages", str(self.root), "--review", str(self.output),
+                                  "--report", str(dest)]), 1)
+        result = json.loads(dest.read_bytes())
+        self.assertEqual(result["stage"], "review")
+        self.assertTrue(result["packageVerified"])
+        self.assertFalse(result["passed"])
+        self.assertNotIn("reviewedSha256", result)
+        self.assertNotIn("do not echo", dest.read_text())
+        self.proc.assert_not_called()
+        self.guest.assert_not_called()
+
+    def test_review_cannot_run_a_player_export_a_kit_or_overwrite_evidence(self):
+        self.returned()
+        raw = self.output.read_bytes()
+        with self.assertRaises(SystemExit):
+            qa.main(self.cmd + ["--review", str(self.output)])
+        cmd = ["--packages", str(self.root), "--report", str(self.root / "unused.json")]
+        for options in (["--play", "--sha256", "0"*64], ["--kit", str(self.root / "kit")]):
+            with self.subTest(options=options), self.assertRaises(SystemExit):
+                qa.main(cmd + ["--review", str(self.output)] + options)
+        self.assertEqual(self.output.read_bytes(), raw)
+        self.install.assert_not_called()
+        self.proc.assert_not_called()
+        self.guest.assert_not_called()
 
     def test_clean_quit_without_ride_is_failure(self):
         self.guest.side_effect = [(0, set()), (0, set())]

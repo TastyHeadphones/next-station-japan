@@ -4,6 +4,23 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Sit beside a friend in 0.9.2
+
+Join the same Tokyo ride and pair up. Board the same carriage. One of you should take a seat with an open place to one side. The other can walk over, face the empty cushion and use **E** or controller **A** when the prompt appears. On the bench, use **Tab** or **Y** to switch from your own view to the camera facing both passengers. Press **C** to save a print. Each player can stand up independently.
+
+[Follow the two riders](Seatmates/index.html) by opening the gallery from your local checkout. The left screen belongs to Aki in red, the right to Ren in yellow. [Find the empty seat](Seatmates/bench-near-guest.jpg) · [Sit down](Seatmates/bench-joined-guest.jpg) · [Take a postcard](Seatmates/portrait-host.jpg)
+
+![Two riders in the shared view on the yellow local at Suidōbashi](Seatmates/bench-seated-host.jpg)
+
+**Check a changed invitation.** In the companion panel, hold the mouse button over a rider or an invitation. If that passenger leaves or the invitation changes before you release, check the new card and choose again. The game checks the passenger, page and offer that were on screen. A replacement rider with the same connection number cannot inherit that click. Keyboard and controller choices also wait for the new card to appear.
+
+**Check the movement.** Turn on **Settings → Graphics → Camera sway**. At Ōtemachi try both benches on a Chiyoda train. On one screen switch the setting off and repeat. Only that screen should show an immediate seat change. The other passenger needs a recent view of both ends of the move. An update gap of 350 ms or longer, opening the map, a corrected seat or walking away can end it. The seat claim and direction marker follow the confirmed position even during the bend. The animation sends no extra messages.
+
+**What ran on this Mac.** The scripted ticket 11 ride starts at Suidōbashi. Aki sits first. Ren approaches the free side, stopping 18 cm off centre. The seat positions agree across both clients to within 2 cm and are 64 cm apart. Before saving the shared view, the lab checks the height of the other model’s hips relative to its root and the distance from that root to the accepted seat. Both must be between endpoints. It checks the reverse movement on standing. The [report reader](../Tools/check_journey.py) checks the order, direction and train against the boarding record.
+
+* `Builds/SeatmateTest/Verification/Bench.json` records 41 views including the two prints. The two observers saw the model 20.4 cm and 18.0 cm short of its seat while lowering. The first trial missed one bend. A screenshot stall could have contributed, but that trial did not record packet timing. The lab now waits for two fresh stationary poses after blocking captures before triggering each observed action. The production timeout is unchanged.
+* In `DelayedBench.json` a second pair ran without pictures. A local relay added 50–90 ms each way and dropped 137 packets toward the host and 138 toward the guest. Both observers still measured a partial sit and rise. These scripted checks do not measure how smooth a public Steam connection feels.
+
 ## A first trip for two in 0.8.8
 
 **Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.8 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/CursorTest` and `Builds/CursorDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.

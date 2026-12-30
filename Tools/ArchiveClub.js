@@ -49,10 +49,14 @@ function passenger(v){
             'You approved the '+v.plan+' option. A confirmed payment is required for access.';
         return heading(title)+'<p>'+reason+'</p>'+ticket([
             ['Payment being checked',nameOf(v.plan)+' · '+price(v.plan)],
+            [v.dueRenewal?'Renewal due':'Approved',when(v.eligibleFrom)],
             ['Renewal',v.cancelled?'Off':'Awaiting settlement']])+
             note('Do not start another agreement. Use the support desk to simulate the final report.')+
             actions(v.cancelled?'':button('cancel','Cancel renewal',true),button('desk','Show reporting controls ↓'));
     }
+    const delayed=v.paidAt && v.paidAt!==v.reportedAt;
+    const payment=delayed?[['Payment date',when(v.paidAt)],['Report received',when(v.reportedAt)]]:
+        v.paidAt?[['Last confirmed payment',when(v.paidAt)]]:[];
     if(v.status==='reversed'){
         const title=scenario.events.findLast(e=>e.kind==='chargeback'||e.kind==='refund').kind==='chargeback'?'Chargeback recorded':'Refund confirmed';
         const status=v.renewal===null?'Unconfirmed':v.renewal?'Still active':'Off';
@@ -64,7 +68,7 @@ function passenger(v){
             button('base','Stay with base',true)+button('compare','Review other options');
         return heading(title)+'<p>Access to the reversed term ended immediately. '+info+'</p>'+
             ticket([['Reversed term',nameOf(v.plan)],['Order',v.charge.order+' · '+money(v.charge.cents)],
-                ['Original settlement',when(v.charge.at)],['Renewal',status]])+actions(options);
+                ...payment,['Renewal',status]])+actions(options);
     }
     if(v.status==='no agreement')return compare();
     const checking=v.status==='expired' && v.renewal;
@@ -81,9 +85,10 @@ function passenger(v){
     const next=v.archive && v.renewal?when(end):v.renewal?'Check Steam for status':'None';
     let html=heading(title)+'<p>'+info+'</p>'+ticket([
         ['Plan · USD',nameOf(v.plan)+' · '+price(v.plan)],['Archive',v.archive?'Available online':'Unavailable'],
-        ['Last confirmed payment',when(v.charge.at)],[v.archive?'Access ends at':'Access ended at',when(end)],
+        ...payment,[v.archive?'Access ends at':'Access ended at',when(end)],
         ['Automatic renewal',v.renewal?price(v.plan)+' per '+period(v.plan):'Off'],['Next renewal',next]
     ]);
+    if(delayed)html+=note('The report arrived after payment. Your original term dates stay the same. Receiving the report did not trigger an extra charge.');
     if(v.renewal)html+=actions(button('cancel','Cancel renewal',true),button('desk',failed?'Show recovery controls':'Show support controls'));
     else if(v.archive&&!v.closed)html+=actions(button('resume','Simulate resuming '+price(v.plan)+' per '+period(v.plan)),button('end','Advance to term end'));
     if(v.archive && !v.closed)html+=note('To change plans, cancel renewal and wait for paid time to end. Then choose and approve a new term. There is no automatic switch or prorated charge.');
@@ -96,13 +101,14 @@ const labels={offer:'Option selected',approve:'Authorization approved',deny:'No 
     chargeback:'Chargeback confirmed',billingActive:'Renewal still active',close:'Service closure confirmed'};
 function guidance(v){
     if(v.status==='awaiting settlement'&&v.cancelled)
-        return ['Reconcile the outstanding charge','Resolve the existing payment even after cancellation or closure. Never initiate another charge.'];
+        return ['Reconcile the outstanding charge','Resolve the existing payment even after cancellation or closure. A delayed report confirms the earlier payment date. Never initiate another charge.'];
     if(v.closed)return ['Closure','No new agreements or renewals. Honor all remaining paid time.'];
     if(v.dismissed)return ['No club enrollment','No charge is due. Never suggest a subscription to fix a base-game problem.'];
     if(v.archive)return v.renewal?
         ['Paid term confirmed','A reversal ends this term immediately. A cancellation leaves the paid time intact.'] :
         ['Ending at the paid boundary','Advance time to try a different plan. Resuming would restore the current rate.'];
-    if(v.status==='expired' && v.renewal)return ['Report outstanding','Resolve the original renewal. Do not create a second agreement.'];
+    if(v.status==='expired' && v.renewal)return ['Report outstanding',
+        'No access until payment is confirmed. Try cancelling before a delayed report arrives. Keep the original paid dates if the report confirms payment on the due date.'];
     if(v.status==='reversed'&&v.renewal===null)
         return ['Verify renewal separately','Simulate the agreement status returned by Steam. Keep another enrollment blocked until renewal is confirmed off.'];
     if(v.status==='reversed'&&v.renewal)
@@ -133,7 +139,8 @@ function desk(v){
             ['settle',v.cancelled?'Confirm existing payment':'Confirm payment'],['deny',v.status==='awaiting settlement'?'Confirm no payment':'Decline offer'],
             ['billingActive','Confirm still active'],
             ...(v.status==='reversed'&&v.renewal===null?[['cancel','Confirm renewal off']]:[]),
-            ['renew','Renew successfully'],['fail','Fail renewal'],['recover','Recover in 2 days'],
+            ['renew',v.archive?'Renew successfully':'Confirm payment today'],['fail','Fail renewal'],['recover','Recover in 2 days'],
+            ['wait','Advance 2 days without a report'],['late','Receive delayed report (day 5)'],
             ['end','Reach term end'],['refund','Confirm refund'],['chargeback','Chargeback']
         ])+group('Test a condition',[
             ['offline','Go offline'],['online','Reconnect'],['guest','Family member'],['owner','Return to owner'],['close','Close service']
@@ -142,7 +149,8 @@ function desk(v){
     el('caption').textContent='Simulated reports · '+(hidden?'hidden':scenario.events.length);
     el('events').innerHTML=hidden?'':scenario.events.slice().reverse().map(e=>
         `<li><strong>${e.seq} · ${labels[e.kind]}</strong> ${e.cents?money(e.cents):''}
-        <small>${when(e.at)} ${e.agreement||''} ${e.order||''}</small>
+        <small>${e.paidAt?'Received ':''}${when(e.at)} ${e.agreement||''} ${e.order||''}</small>
+        ${e.paidAt?'<small>Paid '+when(e.paidAt)+'</small>':''}
         ${e.until?'<small>Ends '+when(e.until)+'</small>':''}</li>`).join('') || '<li>No reports yet.</li>';
 }
 let showOptions=false;

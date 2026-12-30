@@ -124,18 +124,101 @@ class OpeningTests(unittest.TestCase):
 class BenchTests(unittest.TestCase):
     def record(self, portraits=False):
         # Both roles measure the car from the same origin, in opposite order.
-        data = {}
+        data = {
+            "guest.bench.ready.first": {"seconds": 100.2, "value": "ready"},
+            "host.bench.ready.second": {"seconds": 102.1, "value": "ready"},
+            "guest.bench.ready.leave": {"seconds": 103.6, "value": "ready"},
+        }
         for role, samples in (
                 ("host", ("seated", "seated", "together 966.838 .988 -5.567 .988 -4.927")),
                 ("guest", ("approaching", "sit beside", "together 966.838 .988 -4.927 .988 -5.567"))):
-            data[role+".pair.aboard"] = {"seconds": 100}
+            repaint = 2641 if portraits else -1
+            data[role+".pair.opening"] = {"seconds": 99.8,
+                "value": f"11 4 Board 966.838149 966.838149 .24 987 2641 {repaint} 0"}
+            data[role+".pair.aboard"] = {"seconds": 100, "value": "ticket=11 partner=11 page=Ride"}
             for i, (phase, value) in enumerate(zip(("walk", "near", "seated", "stood"),
                                                     (*samples, "standing clear"))):
                 data[role+".bench."+phase] = {"seconds": 101+i, "value": value}
             if portraits:
                 data[role+".bench.joined"] = {"seconds": 102.5, "value": "first person"}
                 data[role+".bench.print"] = {"seconds": 103.5, "value": "two seals"}
+            data[role+".bench.lower"] = {"seconds": 102.2 if role=="host" else 100.6, "value": ".66 .18"}
+            data[role+".bench.rise"] = {"seconds": 103.9 if role=="host" else 103.8, "value": ".66 .76"}
         return data
+
+    def test_three_fresh_pose_signals_are_required_before_each_observation(self):
+        for key, early, late in (("guest.bench.ready.first", 99.9, 100.7),
+                                 ("host.bench.ready.second", 101.9, 102.3),
+                                 ("guest.bench.ready.leave", 103.4, 103.9)):
+            for field, value in (("seconds", early), ("seconds", late), ("value", "waiting")):
+                data = self.record(True)
+                data[key][field] = value
+                with self.subTest(key=key, field=field, value=value), self.assertRaises(RuntimeError):
+                    journey.verify_bench(data, portraits=True)
+
+    def test_both_views_wait_for_the_remote_bend(self):
+        # An older impaired rehearsal published guest.seated before the
+        # host had seen the guest lower. A local-only ordering check missed it.
+        for views, key, when in ((False, "host.bench.walk", 100.4),
+                                 (False, "guest.bench.seated", 102.15),
+                                 (True, "guest.bench.joined", 102.15),
+                                 (True, "host.bench.rise", 103.7)):
+            data = self.record(views)
+            data[key]["seconds"] = when
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                journey.verify_bench(data, portraits=views)
+
+    def test_delayed_observer_can_receive_the_second_rise_after_guest_stood(self):
+        data = self.record(True)
+        data["guest.bench.stood"]["seconds"] = 103.85
+        data["guest.bench.rise"]["value"] = "0.5673 0.9478"
+        data["host.bench.rise"]["value"] = "0.6126 0.8961"
+        journey.verify_bench(data, portraits=True)
+
+    def test_lower_and_rise_use_distinct_committed_endpoints(self):
+        for role in ("host", "guest"):
+            for step, incorrect in (("lower", ".69 .76"), ("rise", ".69 .19")):
+                data = self.record()
+                data[f"{role}.bench.{step}"]["value"] = incorrect
+                with self.subTest(role=role, step=step), self.assertRaisesRegex(RuntimeError, step):
+                    journey.verify_bench(data)
+
+    def test_reciprocal_seated_measurements_must_still_match_the_opening(self):
+        data = self.record()
+        for role in ("host", "guest"):
+            sample = data[role+".bench.seated"]
+            sample["value"] = sample["value"].replace("966.838", "1092.838")
+        with self.assertRaisesRegex(RuntimeError, "changed service"):
+            journey.verify_bench(data)
+
+    def test_opening_precision_and_early_bends_leave_room_for_rounding(self):
+        data = self.record()
+        for role in ("host", "guest"):
+            opening = data[role+".pair.opening"]
+            opening["value"] = opening["value"].replace("966.838149", "966.8881")
+            data[role+".bench.lower"]["value"] = "0.7400 0.3875"
+            data[role+".bench.rise"]["value"] = "0.5600 0.9601"
+        # A 49.8 ms timing difference plus up to half a millisecond lost
+        # when printing the seat's run start to three decimal places.
+        journey.verify_bench(data)
+        data["guest.pair.opening"]["seconds"] = 100.1
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(data)
+
+    def test_pose_endpoints_cannot_pass_for_a_remote_sit_or_rise(self):
+        for role in ("host", "guest"):
+            for step in ("lower", "rise"):
+                key = role+".bench."+step
+                for field, value in (("value", ".535 .0"), ("value", ".8 .25"), ("value", ".67 0"),
+                                     ("value", ".64 nan"), ("value", ".65"), ("seconds", True),
+                                     ("seconds", 105), ("seconds", 99)):
+                    data = self.record()
+                    data[key][field] = value
+                    with self.assertRaises(RuntimeError):
+                        journey.verify_bench(data)
+                del data[key]
+                with self.assertRaises(RuntimeError):
+                    journey.verify_bench(data)
 
     def test_simultaneous_barriers_in_one_poll_are_valid(self):
         for portraits in (False, True):

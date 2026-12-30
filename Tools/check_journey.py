@@ -466,40 +466,73 @@ def verify_gap(steps, board_gap=False):
 
 
 def verify_bench(steps, portraits=False):
-    seats = {}
-    previous = 0
-    # The lab uses a barrier at each phase. A poll may see several markers
-    # at the same time, but neither player can proceed before both arrive.
-    for phase, expected in (("pair.aboard", None), ("bench.walk", ("seated", "approaching")),
-                            ("bench.near", ("seated", "sit beside")),
-                            ("bench.joined", ("first person", "first person")),
-                            ("bench.seated", None), ("bench.print", ("two seals", "two seals")),
-                            ("bench.stood", ("standing clear", "standing clear"))):
-        if not portraits and phase in ("bench.joined", "bench.print"):
-            continue
-        current = previous
-        for index, role in enumerate(("host", "guest")):
-            item = steps.get(f"{role}.{phase}", {})
-            if not isinstance(item, dict):
-                raise RuntimeError(f"Invalid {role} bench observation at {phase}")
-            observed = item.get("value")
-            seconds = item.get("seconds")
-            if (type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < previous or
-                    expected and observed != expected[index]):
-                raise RuntimeError(f"Missing or out-of-order {role} bench observation at {phase}")
-            current = max(current, seconds)
-            if phase == "bench.seated":
-                fields = observed.split() if isinstance(observed, str) else []
-                if len(fields) != 6 or fields[0] != "together":
-                    raise RuntimeError(f"Missing {role} seated positions")
-                try:
-                    seats[role] = tuple(map(float, fields[1:]))
-                except ValueError as exc:
-                    raise RuntimeError(f"Invalid {role} seated positions") from exc
-                if not all(map(math.isfinite, seats[role])):
-                    raise RuntimeError(f"Nonfinite {role} seated positions")
-        previous = current
+    opening = verify_opening(steps, portraits)
+    roles = ("host", "guest")
+
+    def at(key, after, expected=None):
+        item = steps.get(key)
+        seconds = item.get("seconds") if isinstance(item, dict) else None
+        if (type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < after or
+                (expected is not None and item.get("value") != expected)):
+            raise RuntimeError(f"Missing, invalid or out-of-order bench observation at {key}")
+        return seconds
+
+    def barrier(phase, after, host=None, guest=None):
+        return max(at("host." + phase, after, host), at("guest." + phase, after, guest))
+
+    def bend(role, step, after):
+        key = f"{role}.bench.{step}"
+        when = at(key, after)
+        try:
+            hips, distance = map(float, steps[key].get("value").split())
+        except (AttributeError, ValueError) as exc:
+            raise RuntimeError(f"Unreadable {role} bench measurement") from exc
+        # During the fold the body moves between 0.566 and 0.988 m across
+        # the car. On lowering the committed pose is the seat. On rising
+        # it is the aisle at x=0. Rotation into the curved car preserves
+        # distance. Allow several cm around the ends and F4 rounding.
+        low, high = (.015, .46) if step == "lower" else (.52, 1.04)
+        if not .56 <= hips <= .74 or not low <= distance <= high:
+            raise RuntimeError(f"Expected {role} to observe a partial {step} before the endpoint")
+        return when
+
+    # The observer signals receipt of two new stationary poses before the
+    # partner acts. Both players must see the bend before the paired view.
+    opened = barrier("pair.opening", 0)
+    aboard = barrier("pair.aboard", opened)
+    first = at("guest.bench.ready.first", aboard, "ready")
+    walk = barrier("bench.walk", bend("guest", "lower", first), "seated", "approaching")
+    near = barrier("bench.near", walk, "seated", "sit beside")
+    second = at("host.bench.ready.second", near, "ready")
+    settled = bend("host", "lower", second)
+    if portraits:
+        settled = barrier("bench.joined", settled, "first person", "first person")
+    seated = barrier("bench.seated", settled)
+    if portraits:
+        seated = barrier("bench.print", seated, "two seals", "two seals")
+    leave = at("guest.bench.ready.leave", seated, "ready")
+    guest_saw_host = bend("guest", "rise", leave)
+    host_saw_guest = bend("host", "rise", guest_saw_host)
+    # The guest can report standing before the host sees the second rise.
+    at("guest.bench.stood", guest_saw_host, "standing clear")
+    at("host.bench.stood", host_saw_guest, "standing clear")
+
     # Both players report the run start, their own X/Z and the peer's received X/Z.
+    seats = {}
+    for role in roles:
+        observed = steps[role + ".bench.seated"].get("value")
+        fields = observed.split() if isinstance(observed, str) else []
+        if len(fields) != 6 or fields[0] != "together":
+            raise RuntimeError(f"Missing {role} seated positions")
+        try:
+            seats[role] = tuple(map(float, fields[1:]))
+        except ValueError as exc:
+            raise RuntimeError(f"Invalid {role} seated positions") from exc
+        if not all(map(math.isfinite, seats[role])):
+            raise RuntimeError(f"Nonfinite {role} seated positions")
+        # The boarding sample is round-trip precision, the bench uses F3.
+        if any(abs(seats[role][0] - arrival) > .0505 for arrival in opening):
+            raise RuntimeError(f"{role} changed service between boarding and the bench")
     h, g = seats["host"], seats["guest"]
     if (abs(h[0]-g[0]) > .05 or math.dist(h[1:3], g[3:]) > .02 or math.dist(g[1:3], h[3:]) > .02 or
             abs(h[1]-.988) > .01 or abs(g[1]-.988) > .01 or abs(g[2]-h[2]-.64) > .01):
@@ -511,7 +544,8 @@ def verify_opening(steps, views=False):
     arrivals = []
     for role in ("host", "guest"):
         key = role + ".pair.opening"
-        sample = steps.get(key, {}).get("value")
+        record = steps.get(key)
+        sample = record.get("value") if isinstance(record, dict) else None
         try:
             ticket, track, cue, run, peer, age, sequence, frame, repaint, held = sample.split()
             run, peer, age = map(float, (run, peer, age))
@@ -525,6 +559,7 @@ def verify_opening(steps, views=False):
         arrivals.extend((run, peer))
     if max(arrivals) - min(arrivals) >= .05:
         raise RuntimeError(f"Companions disagree on the opening service: {arrivals}")
+    return arrivals
 
 
 def verify_companion(steps, complete=False, missed=False):
@@ -940,10 +975,13 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 # The two denied clients exit after reporting their own refusal.
                 rejected = sample and role in ("standard", "overflow") and (root / f"{role}.passed").is_file()
                 check(role, proc, rejected)
+            # Markers observed in a single directory snapshot cannot be
+            # ordered by filename. One poll may span a clock rounding edge.
+            bench_poll = round(time.monotonic() - started, 2) if bench else None
             for mark in sorted(root.iterdir()):
                 if not mark.is_file() or mark.name in steps or mark.suffix in (".log", ".tmp"):
                     continue
-                elapsed = round(time.monotonic() - started, 2)
+                elapsed = bench_poll if bench else round(time.monotonic() - started, 2)
                 steps[mark.name] = dict(seconds=elapsed, value=mark.read_text(encoding="utf-8"))
                 print(f"{elapsed:6.2f}  {mark.name}  {steps[mark.name]['value']}", flush=True)
             if gap and relay.gap_start is None and all(role + ".pair.doors" in steps for role in ("host", "guest")):
@@ -990,9 +1028,10 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     verify_platform(steps, views)
                 if done and case == "companion":
                     verify_companion(steps, complete, missed)
-                    verify_opening(steps, views)
                     if bench:
                         verify_bench(steps, portraits=views)
+                    else:
+                        verify_opening(steps, views)
                     if relay is not None:
                         relay.verify()
                         if gap:

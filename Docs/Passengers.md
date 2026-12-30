@@ -1,4 +1,4 @@
-# Passengers at Ōtemachi · 0.9.1
+# Passengers at Ōtemachi · 0.9.2
 
 ## Taking a seat on Chiyoda
 
@@ -10,7 +10,11 @@ With **Camera sway** enabled in Graphics, board a Chiyoda train at Ōtemachi and
 
 On the development Mac, the ten-second film in `Builds/CombTest/Bench/Bench.mp4` shows the shoulder view first. At five seconds the view switches to first person on the other bench. [The camera](../Assets/Scripts/Tokyo/TokyoCarCamera.cs) lowers as it approaches the straps. In an early recording a ring blocked the passenger at frame 39. After standing up, the lens ended up behind the bars of the luggage rack at frame 140. The repeat recording clears both. A separate check caught the camera switching to first person when looking steeply down during the rise. The shoulder camera now eases into its limit while keeping the full input angle for first person.
 
-The [movement](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) takes 1.22 seconds to sit and 1.10 to rise. Pressing the action button again reverses it. Walking away, changing the view or opening the map ends the transition. With **Camera sway** off the pose changes immediately. The seat is claimed or released as soon as you press the button. This is a local Tokyo animation. Other players still receive the same seat state as in 0.9.0.
+The [movement](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) takes 1.22 seconds to sit and 1.10 to rise. Pressing the action button again reverses it. Walking away, changing the view or opening the map ends the transition. With **Camera sway** off the pose changes immediately. The seat is claimed or released as soon as you press the button. In 0.9.2 a [nearby player](Companions.md#sit-beside-a-friend-in-092) on a shared Tokyo ride can see the passenger turn, sit and stand. Each screen uses its own motion setting. The movement follows the train through a bend. It can end early if updates stop or the rider starts walking.
+
+[Two screens at the bench](Seatmates/index.html) · [First person](Seatmates/bench-joined-guest.jpg) · [Shared view](Seatmates/bench-seated-host.jpg) · [Postcard](Seatmates/portrait-guest.jpg)
+
+The two-player captures are from the Chūō–Sōbu Local at Suidōbashi. They check the movement on an actual shared ride. The Chiyoda film above shows the local action at Ōtemachi. Version 0.9.2 keeps the 0.9.1 character art.
 
 ### Hair, tailoring and hands
 

@@ -28,6 +28,8 @@ namespace Shiosai
         Vector3 offset,via,landing;
         float duration,approach,length,side,dwell;
         double began;
+        TokyoBenchMotion bench;
+        double benchAt;
 
         public void CancelDoor()
         {
@@ -35,7 +37,76 @@ namespace Shiosai
             beforeDoor=default;
         }
 
-        public void Clear(){count=0;CancelDoor();}
+        public void CancelBench()=>bench=default;
+        public void Clear(){count=0;CancelDoor();CancelBench();}
+
+        void AdvanceBench(double now)
+        {
+            if(!bench.Active)return;
+            bench.Advance((float)(now-benchAt));
+            benchAt=now;
+        }
+
+        void UpdateBench(TokyoTrip viewer,Pose next,double now)
+        {
+            if(viewer is not {Shared:true} || !last.riding || !next.riding ||
+                last.reading || next.reading || now-received>=Stale ||
+                !(TokyoPresence.SameTrain(last,next) ||
+                  TokyoPresence.AcrossArrival(viewer.Line.Network,last,next,viewer.SyncSeconds)))
+            {
+                CancelBench();
+                return;
+            }
+            if(last.seat==next.seat)
+            {
+                // Seated heartbeats reset the walk buffer, not the bend.
+                // A correction or a first walking step takes priority.
+                if((next.feet-last.feet).sqrMagnitude>.000001f || next.walking)CancelBench();
+                return;
+            }
+            var network=viewer.Line.Network;
+            var line=TokyoPresence.Line(network,next);
+            var standing=next.seat==1?last:next;
+            if(line==null || line.Car(last.feet.z)!=line.Car(next.feet.z) ||
+               Mathf.Abs(last.feet.z-next.feet.z)>.35f ||
+               (next.seat<0 && (next.walking || Mathf.Abs(next.feet.x)>.001f)) ||
+               Mathf.Abs(standing.feet.x)>.62f ||
+               !TokyoPresence.Valid(network,last,viewer.SyncSeconds) ||
+               !TokyoPresence.Valid(network,next,viewer.SyncSeconds) ||
+               !TokyoPresence.TryProject(viewer,last,out _,out _) ||
+               !TokyoPresence.TryProject(viewer,next,out _,out _))
+            {
+                CancelBench();
+                return;
+            }
+            AdvanceBench(now);
+            bench.BeginPeer(last,next);
+            benchAt=now;
+        }
+
+        // Keep both seat authority and voice eligibility on the latest packet.
+        // Rotate the visual offset into the projected car's current frame.
+        public bool StepAtBench(TokyoTrip viewer,Pose sample,double now,ref Vector3 position,
+            ref float yaw,out TokyoBenchMotion motion)
+        {
+            motion=default;
+            if(!bench.Active)return false;
+            if(viewer is not {Shared:true} || !double.IsFinite(now) || now<benchAt || now<received ||
+               now-received>=Stale || sample.id!=last.id || sample.sequence!=last.sequence ||
+               !TokyoPresence.TryProject(viewer,last,out _,out _))
+            {
+                CancelBench();
+                return false;
+            }
+            AdvanceBench(now);
+            if(!bench.Active)return false;
+            bench.PeerFacing(sample.yaw);
+            float angle=Mathf.DeltaAngle(sample.yaw,yaw);
+            position+=Quaternion.Euler(0,angle,0)*(bench.Position-sample.feet);
+            yaw=bench.Facing+angle;
+            motion=bench;
+            return true;
+        }
 
         void BeginDoor(TokyoTrip viewer,Pose next,double now)
         {
@@ -110,13 +181,15 @@ namespace Shiosai
             {
                 if(!RideSession.Newer(pose.sequence,last.sequence) || now<received)return;
                 double gap=now-received;
+                if(bench.Active || last.seat!=pose.seat)UpdateBench(visibleIn,pose,now);
                 // Allow for running, stairs and a lost update. Larger changes
                 // are jumps, even when both ends are in the same station.
                 float reach=Mathf.Clamp(.5f+7*(float)gap,1.25f,2.25f);
                 if(gap>=Stale || last.seat>=0 || pose.seat>=0 || last.riding!=pose.riding ||
                    !TokyoPresence.SameTrain(last,pose) || (last.feet-pose.feet).sqrMagnitude>reach*reach)
                 {
-                    Clear();
+                    count=0;
+                    CancelDoor();
                     if(gap<Stale)BeginDoor(visibleIn,pose,now);
                 }
                 else if(gap<2*Tick)

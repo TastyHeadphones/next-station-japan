@@ -500,6 +500,27 @@ namespace Shiosai.NetworkLab
             // The guest must see and approach the vacant side past the host.
             var first=new Vector3(.988f,0,Trip.Line.DoorNear(Trip.Feet.z)+2.1f);
             var second=first+Vector3.forward*.64f;
+            // Observe a partial bend in the other client's actual model.
+            // The committed seat must already be correct during the motion.
+            IEnumerator ObserveBend(bool down)
+            {
+                var peer=peers[id];
+                var model=(Commuter)peer.GetType().GetField("Model").GetValue(peer);
+                var hips=model.Body.Find("Hips");
+                float height=0,distance=0;
+                bool Moving()
+                {
+                    var current=partner();
+                    if(current.seat!=(down?1:-1) || !current.riding || !game.CompanionVisible ||
+                        !model.Body.gameObject.activeInHierarchy)return false;
+                    height=hips.position.y-model.Body.position.y;
+                    distance=Vector3.Distance(model.Body.position,game.World(current));
+                    return height>.56f && height<.74f && distance>.015f && distance<1.04f;
+                }
+                yield return Until(Moving,down?"friend lowering onto seat":"friend rising from seat",4);
+                Mark(role+".bench."+(down?"lower":"rise"),
+                    string.Format(Invariant,"{0:F4} {1:F4}",height,distance));
+            }
             bool Live(bool seated,Vector3 expected)
             {
                 if(!game.Silent || NetworkVoice() || !game.Online || game.Page!=Page.Ride ||
@@ -527,14 +548,44 @@ namespace Shiosai.NetworkLab
                 Mark(role+".bench."+key,result);
                 yield return Until(()=>Marked(other+".bench."+key),"partner bench "+key,12);
             }
+            // A synchronous PNG readback on either end can outlast the
+            // interpolation history. Start each observed action only after
+            // the viewer has actually received two new stationary poses.
+            IEnumerator Listen(string key,bool observer,bool seated)
+            {
+                string flag="bench.ready."+key;
+                if(!observer)
+                {
+                    yield return Until(()=>Marked(other+"."+flag),"peer ready for "+key,6);
+                    yield break;
+                }
+                var previous=partner();
+                int count=0;
+                bool Fresh()
+                {
+                    var p=partner();
+                    if(!RideSession.Newer(p.sequence,previous.sequence))return false;
+                    count=!p.walking && !p.reading && Live(seated,p.feet) ?
+                        (p.feet==previous.feet?count+1:1):0;
+                    previous=p;
+                    return count>=2;
+                }
+                yield return Until(Fresh,"two fresh poses before "+key,5);
+                Mark(role+"."+flag,"ready");
+            }
             Check(!Trip.Seated && !game.SittingTogether && !game.CanSitBeside,"standing after boarding");
+            yield return Listen("first",!host,false);
             if(host)
             {
                 Trip.Yaw=90;
                 Check(game.UseTokyoAction()==Action.Sit && Trip.Seated && Vector3.Distance(Trip.Feet,first)<.01f,
                     "ordinary first seat");
             }
-            else yield return Until(()=>Live(true,first) && game.NearbySeat(out _),"guest sees vacant seat");
+            else
+            {
+                yield return ObserveBend(true);
+                yield return Until(()=>Live(true,first) && game.NearbySeat(out _),"guest sees vacant seat");
+            }
             IEnumerator Approach(bool near)
             {
                 if(!host)
@@ -565,11 +616,16 @@ namespace Shiosai.NetworkLab
             }
             yield return Approach(false);
             yield return Approach(true);
+            yield return Listen("second",host,false);
             if(!host)Check(game.CanSitBeside && game.UseTokyoAction()==Action.Sit &&
                 Vector3.Distance(Trip.Feet,second)<.01f,"guest aligned on sitting");
+            if(host)yield return ObserveBend(true);
             bool Together()=>Trip.Seated && Trip.Prompt==Action.Stand && game.SittingTogether &&
                 !game.CanSitBeside && !game.NearbySeat(out _) && Live(true,host?second:first);
             yield return Until(Together,"both seated");
+            var motion=typeof(Journey).GetField("benchMotion",PrivateField);
+            yield return Until(()=>!((TokyoBenchMotion)motion.GetValue(game)).Active &&
+                Marked(other+".bench.lower") && Together(),"both seated views settled",5);
             Trip.Yaw=host?-100:-136;
             Trip.Pitch=6;
             if(companionViews)
@@ -596,9 +652,15 @@ namespace Shiosai.NetworkLab
             }
             game.ThirdPerson=false;
             Check(!game.Caption().Together,"ordinary seated view keeps station stamp only");
+            yield return Listen("leave",!host,true);
             first.x=second.x=0;
-            if(!host)yield return Until(()=>Trip.Seated && !game.SittingTogether && Live(false,first),"host stood first");
+            if(!host)
+            {
+                yield return ObserveBend(false);
+                yield return Until(()=>Trip.Seated && !game.SittingTogether && Live(false,first),"host stood first");
+            }
             Check(game.UseTokyoAction()==Action.Stand && !Trip.Seated,"ordinary stand");
+            if(host)yield return ObserveBend(false);
             yield return Stage("stood",()=>Live(false,host?second:first) && !game.SittingTogether &&
                 !game.CanSitBeside && !game.NearbySeat(out _),"standing clear",false);
         }

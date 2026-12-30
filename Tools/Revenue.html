@@ -327,9 +327,21 @@ function paidRows(p,x){
     return rows;
 }
 function pack(p){
-    const orders=base(p).owners*p.attach/100;
+    const game=base(p),orders=game.owners*p.attach/100;
     const per=p.packPrice*p.regional/100*(1-p.packDiscount/100)*(1-p.packReturns/100)*(1-p.tax/100)*p.share/100;
-    return {orders,per,receipts:orders*per,surplus:orders*per-p.packCost,breakEven:needed(p.packCost,per)};
+    const receipts=orders*per,surplus=receipts-p.packCost;
+    const contingencyPercent=25,reserve=p.packCost*contingencyPercent/100;
+    const fundingTarget=p.packCost+reserve,afterReserve=receipts-fundingTarget;
+    // Preserve full precision through the division. Whole orders come
+    // before whole owners, since each sale requires one distinct owner.
+    const equivalents=cost=>cost===0?0:per>0?cost/per:null;
+    const count=cost=>cost===0?0:wholeStarts(cost,per,per);
+    const breakEven=count(p.packCost),requiredOrders=count(fundingTarget);
+    return {orders,per,receipts,surplus,breakEven,owners:game.owners,
+        breakEvenEquivalent:equivalents(p.packCost),breakEvenOwners:ownersNeeded(breakEven,p.attach),
+        contingencyPercent,reserve,fundingTarget,afterReserve,fundingGap:Math.max(0,-afterReserve),
+        fundingEquivalent:equivalents(fundingTarget),requiredOrders,requiredOwners:ownersNeeded(requiredOrders,p.attach),
+        baseAlone:game.surplus,combined:game.surplus+surplus,combinedAfterReserve:game.surplus+afterReserve};
 }
 // Equal new cohorts in months 1–12. Annual access runs twelve months per paid term.
 // Loss is a revenue haircut. Service is still costed in full for active months.
@@ -356,7 +368,7 @@ function club(p,starts=base(p).owners*p.join/100){
         cost:sum(0,24,'costs'),surplus:sum(0,24,'surplus'),billed:sum(0,24,'billed'),
         contribution:sum(0,24,'earned')-sum(0,24,'variable')};
 }
-function clubStarts(cost,earned,margin){
+function wholeStarts(cost,earned,margin){
     // Up to 35 months of summed receipts and costs can leave a tiny
     // positive residual at exact parity. Never fund a plan on roundoff.
     const tolerance=64*Number.EPSILON*Math.abs(earned);
@@ -366,7 +378,7 @@ function clubStarts(cost,earned,margin){
 }
 function clubBreakEven(p){
     const unit=club(p,1);
-    return clubStarts(p.setup+24*p.fixed,unit.earned,unit.contribution);
+    return wholeStarts(p.setup+24*p.fixed,unit.earned,unit.contribution);
 }
 // Stop every billing plan after month 24. Each annual renewal from months
 // 14–24 still has between one and eleven paid service months to deliver.
@@ -395,7 +407,7 @@ function windDown(p,c=club(p)){
 }
 function windDownBreakEven(p){
     const unit=windDown(p,club(p,1));
-    return clubStarts(p.setup+unit.lastMonth*p.fixed,unit.totalEarned,unit.contribution);
+    return wholeStarts(p.setup+unit.lastMonth*p.fixed,unit.totalEarned,unit.contribution);
 }
 function ownersNeeded(starts,join){
     if(starts===0)return 0;
@@ -432,13 +444,13 @@ function scenarios(p,c=club(p)){
 }
 function csvRows(p){
     const rows=[['Scenario','Metric','Value']];
-    function record(section,obj){
+    function record(section,obj,fullPrecision=false){
         for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))
-            rows.push([section,k,v===null?'Unreachable':+v.toFixed(6)]);
+            rows.push([section,k,v===null?'Unreachable':fullPrecision?v:+v.toFixed(6)]);
     }
     record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null)});
     record('Base year 1',base(p));
-    record('Supporter Pack',pack(p));
+    record('Supporter Pack',pack(p),true);
     const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
     record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
     record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
@@ -628,10 +640,35 @@ function paidView(){
 }
 function supporter(a){
     const d=pack(p);
-    return summary('Supporter Pack · 12 months after its launch',money(d.surplus),
-        'Incremental result for optional, permanent extras. '+format(a.owners)+' retained base owners eligible.',
-        [['Pack orders',format(d.orders)],['Net per order',money(d.per,2)],['Break-even attach',rate(d.breakEven,a.owners)]])+
-        panel('Can the extras pay for themselves?','<p>'+money(d.receipts)+' receipts less '+money(p.packCost)+' all-in cost. Break-even requires '+(d.breakEven===null?'positive contribution.':qty(d.breakEven)+' orders.')+'</p>'+
+    const count=(n,places=0)=>n===null?'Unreachable':format(n,places);
+    // Round minimum percentages up to a value the input actually accepts.
+    const attach=n=>n===null?'Unreachable':n===0?'0%':!a.owners?'No owners':
+        n>a.owners?'Over 100%':pc(Math.ceil(1000*n/a.owners)/10);
+    const reason=d.per<=0?'No positive pack receipts per order.':
+        !a.owners?'There are no retained owners to buy the pack.':
+        !p.attach?'At zero attachment, a larger audience still produces no orders.':
+        d.requiredOrders>a.owners?'Even one order per retained owner falls short of the reserve target.':'';
+    const net=d.per.toLocaleString('en-US',{minimumFractionDigits:2,maximumSignificantDigits:15});
+    return summary('Supporter Pack · 12 months after its launch',money(d.surplus,2),
+        'Pack alone before reserve. '+format(a.owners)+' retained owners at '+pc(p.attach)+' attachment. '+reason,
+        [['Expected orders',format(d.orders,1)],['Pack receipts',money(d.receipts,2)],['Gap with reserve',money(d.fundingGap,2)]])+
+        panel('Can the pack fund itself?',
+        '<p>Each gross order contributes $'+net+'. '+(d.per>0?'Divide the target by that amount before rounding up to whole orders.':
+        'No order volume can cover a positive pack cost at this rate.')+'</p>'+
+        '<div class="decision">'+table(['DLC only','At cost','With '+d.contingencyPercent+'% reserve'],[
+            ['Target',money(p.packCost,2),money(d.fundingTarget,2)],
+            ['Orders before rounding',count(d.breakEvenEquivalent,6),count(d.fundingEquivalent,6)],
+            ['Gross orders needed',count(d.breakEven),count(d.requiredOrders)],
+            ['Minimum buyer share',attach(d.breakEven),attach(d.requiredOrders)],
+            ['Owners needed at '+pc(p.attach),count(d.breakEvenOwners),count(d.requiredOwners)],
+            ['Pack result',amount(d.surplus,2),amount(d.afterReserve,2)]
+        ])+'</div><p class="small">Minimum attachment rounds up to the next selectable 0.1%. The '+money(d.reserve,2)+
+        ' reserve applies only to pack costs. The CSV retains full calculation precision.</p>')+
+        panel('Does the base game cover its own budget?',
+        '<p>Base alone '+amount(d.baseAlone,2)+'. With the pack '+amount(d.combined,2)+
+        '. After setting aside the DLC reserve '+amount(d.combinedAfterReserve,2)+'.</p>'+
+        '<p class="small">The base result includes '+money(a.cost)+' of costs and owner time. Edit those in Base game. Count only extra costs here. The two launch years may differ. Archive Club stays disabled and contributes nothing.</p>')+
+        panel('Pack sales at other attach rates','<p>Results before contingency, with the same retained owners.</p>'+
         table(['Attach','Orders','Receipts','Surplus'],[...new Set([1,3,5,10,p.attach])].sort((a,b)=>a-b).map(attach=>{
             const s=pack({...p,attach});const row=[pc(attach),format(s.orders),money(s.receipts),amount(s.surplus)];
             row.highlight=attach===p.attach;return row;

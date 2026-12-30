@@ -139,6 +139,58 @@ assert.throws(()=>view([...closed,event(5,'offer',end,year)],end),/disabled/);
 assert.equal(sample().at(-1).status,'closed');
 console.log('Passed simulated offers, renewals, switches, expiry, offline, reversals, report replay and closure.');
 
+// Report arrival is monotonic but a paid date may precede a later
+// cancellation. The service still owes exactly the original paid term.
+const stoppedAt='2028-03-03T00:00:00Z';
+const received='2028-03-07T00:00:00Z';
+const delayed={...renew,seq:5,at:received,paidAt:end};
+for(const kind of ['cancel','close']){
+    const pending=[...series,event(4,kind,stoppedAt)];
+    const confirmed=[...pending,delayed];
+    const waiting=view(pending,received);
+    assert.equal(waiting.archive,false);
+    assert.equal(waiting.canEnroll,false);
+    const term=view(confirmed,received);
+    assert.equal(term.status,'ending');
+    assert.equal(term.renewal,false);
+    assert.equal(term.paidAt,end);
+    assert.equal(term.reportedAt,received);
+    assert.equal(term.paidThrough,secondEnd);
+    assert.equal(term.canEnroll,false);
+    assert.equal(view(confirmed,secondEnd).archive,false);
+    assert.equal(view(confirmed,secondEnd).canEnroll,kind==='cancel');
+    // A resend with a new receipt time, even for an older order, cannot
+    // move the original dates or displace a more recent paid term.
+    for(const e of [delayed,paid]){
+        const again={...e,seq:6,at:'2028-03-09T00:00:00Z'};
+        assert.deepEqual(view([...confirmed,again],again.at),term);
+    }
+    assert.throws(()=>view([...confirmed,{...delayed,seq:6,paidAt:stoppedAt}],received),/Conflicting payment date/);
+    assert.throws(()=>view([...pending,{...delayed,paidAt:start}],received),/verified interval/);
+    assert.throws(()=>view([...pending,{...delayed,at:end}],received),/Out-of-order/);
+    assert.throws(()=>view([...pending,{...delayed,until:'2028-04-07T00:00:00Z'}],received),/paid term/);
+    // No retroactive unlock if a missed report is finally reconciled
+    // after the exclusive endpoint has passed.
+    const expired=view([...pending,{...delayed,at:secondEnd}],secondEnd);
+    assert.equal(expired.archive,false);
+    assert.equal(expired.paidThrough,secondEnd);
+    assert.equal(expired.renewal,false);
+    assert.equal(expired.canEnroll,kind==='cancel');
+}
+const paidLate={...paid,at:'2028-02-08T00:00:00Z',paidAt:start};
+const reportedLate=view([offer,approve,paidLate],paidLate.at);
+assert.equal(reportedLate.paidThrough,end);
+assert.equal(reportedLate.renewal,true);
+assert.equal(reportedLate.archive,true);
+assert.throws(()=>view([offer,{...approve,at:'2028-02-02T00:00:00Z'},paidLate],paidLate.at),/verified interval/);
+assert.throws(()=>view([offer,approve,{...paid,paidAt:'2028-02-02T00:00:00Z'}]),/verified interval/);
+for(const bad of [null,'2028-02-01','2028-02-30T00:00:00Z',123])
+    assert.throws(()=>view([offer,approve,{...paid,paidAt:bad}]),/UTC/);
+const annualLate=[...switched.slice(0,-1),{...switched.at(-1),paidAt:end,at:received}];
+assert.equal(view(annualLate,received).paidThrough,'2029-03-01T00:00:00Z');
+assert.equal(view(annualLate,received,false).paidAt,undefined);
+console.log('Passed delayed receipts, cancelled and closed terms, expiry, retries and conflicting payment dates.');
+
 // The UI and CLI share replay(). Exercise the available action list as well as
 // ledger consistency. No browser or platform libraries are required here.
 const {ArchiveScenario,termEnd}=require('./ArchiveModel.js');
@@ -231,6 +283,28 @@ assert.throws(()=>test.act('resume'),/Unavailable/);
 step('end','closed');
 assert.throws(()=>test.act('annual'),/Unavailable/);
 console.log('Passed calendar boundaries, plan changes, opt-out, family isolation, service recovery and closure.');
+
+for(const action of ['cancel','close']){
+    const run=new ArchiveScenario();
+    for(const act of ['monthly','approve','settle','end','wait'])run.act(act);
+    assert.equal(run.at,'2028-03-02T12:00:00Z');
+    assert.equal(run.snapshot().archive,false);
+    assert.throws(()=>run.act('wait'),/Unavailable/);
+    assert.equal(run.act(action).canEnroll,false);
+    const v=run.act('late');
+    assert.equal(v.charge.paidAt,'2028-02-29T12:00:00Z');
+    assert.equal(v.reportedAt,'2028-03-05T12:00:00Z');
+    assert.equal(v.paidThrough,'2028-03-31T12:00:00Z');
+    assert.equal(v.renewal,false);
+    assert.equal(run.act('guest').settledOrder,null);
+    assert.equal(run.act('owner').paidThrough,v.paidThrough);
+    assert.equal(run.act('end').canEnroll,action==='cancel');
+}
+const recovery=new ArchiveScenario();
+for(const act of ['monthly','approve','settle','end','wait'])recovery.act(act);
+assert.equal(recovery.act('renew').paidThrough,'2028-04-02T12:00:00Z');
+assert.equal(recovery.act('renew').paidThrough,'2028-05-02T12:00:00Z');
+console.log('Passed leap-day payment through the March cancellation and the separate late-payment calendar.');
 
 // A deterministic walk through the offered controls catches stale actions
 // after interrupted renewals, plan switches, account changes and closure.

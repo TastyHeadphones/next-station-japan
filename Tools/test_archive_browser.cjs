@@ -38,6 +38,28 @@ async function exercise(){
     click('cancel','Renewal stopped');click('settle','Renewal cancelled');
     ok(text().includes('31 Mar 2028'),'Lost anniversary on delayed renewal report');
     click('reset');
+    for(const stop of ['cancel','close']){
+        click('monthly');click('approve');click('settle');click('end','Renewal unconfirmed');
+        click('wait','Renewal unconfirmed');
+        ok(document.getElementById('desk').innerText.includes('2 Mar 2028'),'Wait did not advance the clock');
+        ok(!find('wait')&&!find('annual')&&!find('monthly'),'Unresolved renewal opened another option');
+        click(stop,'Renewal stopped');click('late','Renewal cancelled');
+        for(const date of ['29 Feb 2028','5 Mar 2028','31 Mar 2028'])
+            ok(text().includes(date),'Missing payment, reporting or end date '+date);
+        const reports=document.getElementById('events').textContent;
+        ok(reports.includes('Received 5 Mar 2028')&&reports.includes('Paid 29 Feb 2028'),'Ledger dates conflated');
+        ok(!find('renew')&&!find('monthly')&&!find('late'),'Delayed receipt allowed a new charge');
+        click('guest','Family member');
+        ok(!document.body.textContent.includes('29 Feb 2028'),'Private payment date leaked to borrower');
+        click('owner','31 Mar 2028');
+        click('end',stop==='close'?'Archive service closed':'Paid term ended');
+        click('reset');
+    }
+    click('annual');click('approve');click('late','31 Jan 2029');
+    ok(text().includes('5 Feb 2028'),'Missing initial report date');
+    click('refund','Refund confirmed');
+    ok(text().includes('31 Jan 2028')&&text().includes('5 Feb 2028'),'Reversal lost original dates');
+    click('reset');
     click('monthly','29 Feb 2028');click('approve','Checking payment');
     ok(!find('monthly')&&!find('annual'),'Offered duplicate');
     click('offline','unavailable');click('online','Checking payment');
@@ -67,7 +89,7 @@ async function exercise(){
     click('close','Renewal cancelled');click('end','Archive service closed');
     click('reset','Choose how to travel');
     if(innerWidth>600){
-        click('monthly');click('approve');click('settle');click('fail');
+        click('monthly');click('approve');click('settle');click('end');click('wait');click('cancel');click('late');
         document.getElementById('ledger').open=true;
     }
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');

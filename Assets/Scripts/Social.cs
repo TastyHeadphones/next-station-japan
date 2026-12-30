@@ -183,6 +183,7 @@ namespace Shiosai
                 if(!show)
                 {
                     p.Motion.CancelDoor();
+                    p.Motion.CancelBench();
                     p.StopVoice();
                     // Retain arrival times while off camera so stale gestures
                     // expire even if this peer returns during a packet gap.
@@ -192,11 +193,17 @@ namespace Shiosai
                 }
                 if(p.Motion.StepThroughDoor(InTokyo && Video.Motion>0?Trip:null,Time.unscaledTimeAsDouble,
                     ref position,ref yaw))pose.walking=true;
+                bool atBench=p.Motion.StepAtBench(InTokyo && Video.Motion>0?Trip:null,pose,
+                    Time.unscaledTimeAsDouble,ref position,ref yaw,out var seatMove);
                 p.Display=position;
                 p.Visible=true;
-                if(pose.seat>=0)yaw=pose.feet.x<0?90:-90;
                 p.Model.InSaloon(InTokyo && pose.riding);
-                p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw);
+                if(atBench)p.Model.PoseBench(position,yaw,seatMove,pose.wave);
+                else
+                {
+                    if(pose.seat>=0)yaw=(pose.feet.x<0?90:-90)+Mathf.DeltaAngle(pose.yaw,yaw);
+                    p.Model.PosePeer(InTokyo?Network1980:null,pose,p.Display,yaw);
+                }
                 // Do not play queued speech after either rider walks away,
                 // changes trains or stops sending usable position updates.
                 if(p.Voice!=null)

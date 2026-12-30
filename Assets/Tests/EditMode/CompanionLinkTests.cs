@@ -9,6 +9,97 @@ namespace Shiosai.Tests
         static CompanionNotice Note(CompanionState state,uint serial=5,int peer=0,ulong user=102)=>
             new() {state=state,token=serial,peer=peer,user=user};
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WithdrawalCannotRetargetHeldAcceptEvenAfterRepainting(bool samePassenger)
+        {
+            var link=new CompanionLink();
+            var card=new CompanionInput<object>();
+            var first=new object();
+            var next=samePassenger?first:new object();
+            Assert.IsTrue(link.Apply(Note(Received)));
+            Assert.IsFalse(card.Observe(first,link,0,10,true,false));
+            Assert.IsTrue(card.Observe(first,link,0,11,true,true));
+            Assert.IsTrue(link.Apply(Note(None)));
+            Assert.IsTrue(link.Apply(samePassenger?Note(Received,6):Note(Received,6,1,103)));
+            Assert.IsFalse(card.Observe(next,link,0,12,true,true));
+            Assert.IsFalse(card.Observe(next,link,0,13,true,true));
+            if(card.Observe(next,link,0,14,false,false))link.Accept();
+            Assert.IsFalse(link.Accepting,"Mouse-up belonged to the withdrawn invitation.");
+            Assert.IsFalse(card.Observe(next,link,0,14,true,false));
+            Assert.IsTrue(card.Observe(next,link,0,15,false,false));
+            Assert.IsTrue(link.Accept());
+            Assert.IsFalse(card.Observe(next,link,0,15,false,false),"Resume replaced Accept.");
+        }
+
+        [Test]
+        public void ControllerInviteCannotBecomeAcceptAtTheSamePosition()
+        {
+            var link=new CompanionLink();
+            var passenger=new object();
+            var card=new CompanionInput<object>();
+            var pad=new MenuPadCursor();
+            Rect view=new(0,0,1330,820);
+            Rect button=new(view.center.x-298,view.center.y-302+448,596,57);
+            pad.Enter(Page.Together,view,true);
+            for(int i=0;i<40 && !button.Contains(pad.Position);i++)
+                pad.Tick(view,1f/60,Vector2.down,default,0,false,false);
+            Assert.IsTrue(button.Contains(pad.Position));
+            card.Observe(passenger,link,0,20,true,false);
+            void Press()=>pad.Tick(view,1f/60,default,default,0,true,false);
+            Press();
+            Assert.IsTrue(link.Apply(Note(Received)));
+            bool armed=card.Observe(passenger,link,0,21,false,false);
+            Assert.IsFalse(armed,"Layout cannot confirm an unseen offer.");
+            if(!armed)pad.ClearActions();
+            Assert.IsFalse(card.Observe(passenger,link,0,21,true,false));
+            Assert.IsFalse(pad.Select(button));
+            Assert.IsFalse(link.Accepting);
+            Press();
+            Assert.IsTrue(card.Observe(passenger,link,0,22,false,false) && pad.Select(button) && link.Accept());
+        }
+
+        [Test]
+        public void ReorderingAndReadmissionRequireFreshSelection()
+        {
+            var link=new CompanionLink();
+            var row=new CompanionInput<object>();
+            object first=(id:7,user:103UL),returning=(id:7,user:103UL),other=new object();
+            Assert.AreEqual(first,returning);
+            Assert.AreNotSame(first,returning);
+            row.Observe(first,link,0,30,true,false);
+            Assert.IsTrue(row.Observe(first,link,0,31,true,true));
+            Assert.IsFalse(row.Observe(other,link,0,32,true,true));
+            Assert.IsFalse(row.Observe(first,link,0,33,true,true));
+            Assert.IsFalse(row.Observe(first,link,0,34,false,false));
+            row.Observe(first,link,0,34,true,false);
+            Assert.IsFalse(row.Observe(returning,link,0,35,false,false));
+            Assert.IsFalse(row.Observe(first,link,1,35,false,false));
+            row.Forget(first);
+            Assert.IsFalse(row.Observe(first,link,0,35,false,false));
+            row.Observe(returning,link,0,35,true,false);
+            Assert.IsTrue(row.Observe(returning,link,0,36,false,false));
+            Assert.IsFalse(row.Observe(returning,link,0,37,false,false),"Row no longer visible last frame.");
+        }
+
+        [Test]
+        public void ConsentLossDisarmsThePairedCardAndUnderlyingChooser()
+        {
+            var link=new CompanionLink();
+            var card=new CompanionInput<object>();
+            var partner=new object();
+            Assert.IsTrue(link.Apply(Note(Received)) && link.Accept() && link.Apply(Note(Paired)));
+            card.Observe(partner,link,0,40,true,false);
+            Assert.IsTrue(card.Observe(partner,link,0,41,true,true));
+            card.Forget(partner);
+            Assert.IsFalse(card.Observe(partner,link,0,42,false,true));
+            link.Clear();
+            Assert.IsFalse(card.Observe(null,link,0,42,true,true));
+            Assert.IsFalse(card.Observe(null,link,0,43,false,false));
+            card.Observe(null,link,0,43,true,false);
+            Assert.IsTrue(card.Observe(null,link,0,44,false,false));
+        }
+
         [Test]
         public void AReplyCannotGrantConsentForTheRecipient()
         {

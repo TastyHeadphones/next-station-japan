@@ -2,7 +2,15 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.8.8, look for the full and demo kits under `Builds/CursorTest/WindowsQA/` and `Builds/CursorDemo/WindowsQA/` after export. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `kitExported: true`, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
+For 0.9.2, look for the full and demo kits under `Builds/SeatmateTest/WindowsQA/` and `Builds/SeatmateDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+
+| File | Mode | What a pass establishes |
+| --- | --- | --- |
+| Builder’s `Verification/WindowsPackage.json` | `package-only` | The local archive passed file checks. Confirm the version and `kitExported: true` before sending a kit. |
+| Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
+| Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
+
+Check `passed: true` and `stage: complete` for each file. The 0.9.2 Windows archives in `Builds/SeatmateTest` and `Builds/SeatmateDemo` passed local package checks. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -11,11 +19,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/CursorTest/Packages --kit Builds/WindowsQA-088 --report Builds/WindowsPackage-088.json
-python3 -B Tools/check_windows.py --packages Builds/CursorDemo/Packages --kit Builds/WindowsDemoQA-088 --report Builds/WindowsDemoPackage-088.json
+python3 -B Tools/check_windows.py --packages Builds/SeatmateTest/Packages --kit Builds/WindowsQA-092 --report Builds/WindowsPackage-092.json
+python3 -B Tools/check_windows.py --packages Builds/SeatmateDemo/Packages --kit Builds/WindowsDemoQA-092 --report Builds/WindowsDemoPackage-092.json
 ```
 
-The first command prepares the 0.8.8 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.9.2 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -68,7 +76,7 @@ Use a controller that the game recognizes. Record the model, input mode and whet
 3. Press **←** to reach 14 and restore keyboard hints. Press **Esc** and check that gold **1–5** are back. Move the stick, then move the mouse. The active prompts should follow each change. Move a stick again and disconnect the controller. The keyboard prompts should return. Reconnect for the final check. None of these changes should start a journey.
 4. With the controller, open a row again. **B** returns to side B. **Y** opens details. Try both shoulder buttons while reading details. **B** should still return to side B. Go back once more and check the original selection and stamp count.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare the [four controller references](Ochanomizu.md#verification-on-mac) in `Builds/CursorTest/Cards/`. The Mac probe uses a virtual device. It cannot confirm Windows controller behavior.
+Check legibility in each advertised language on Windows and record untested combinations. Compare the [four controller references](Ochanomizu.md#verification-on-mac) from 0.8.8 in `Builds/CursorTest/Cards/`. The Mac probe uses a virtual device. It cannot confirm Windows controller behavior.
 
 For 0.8.6, see `Builds/MitaTest/Cards/`, including `en-Transfers.png`, `en-Alternates.png`, `en-Enlarged.png` and `ja-Enlarged.png`. Use `Builds/TailorTest/Cards/` for 0.8.5 before the row key labels, `Builds/GazeTest/Cards/` for 0.8.4 and `Builds/VistaTest/Cards/` for 0.8.3. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 
@@ -103,9 +111,22 @@ Check the stairs and both edges of the Mita island. The island has measured 9 m 
 
 Use the silent launcher after the timed rides. Start ticket 11 and look down while walking along the platform at Suidōbashi. At Ochanomizu, climb the footbridge stairs and turn slowly on the landing. Check the surfaces for flickering treads, bright mirror images and missing safety strips. Return to the original island and ride the rapid to Kanda. Compare the outdoor paving there with the underground Ginza platform at Kanda using the route selector. Record the graphics preset and any artifacts. These are manual graphics checks.
 
+## Review the returned reports
+
+Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
+
+```sh
+python3 -B Tools/check_windows.py --packages Builds/SeatmateTest/Packages --review Builds/SeatmateTest/Verification/WindowsQA.json --report Builds/SeatmateTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/SeatmateDemo/Packages --review Builds/SeatmateDemo/Verification/WindowsQA.json --report Builds/SeatmateDemo/Verification/WindowsReview.json
+```
+
+Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.
+
+A successful `windows-review` record includes `reviewedSha256`, the digest of the returned file, and leaves `windowsGameplayVerified` false. Keep all three records. On failure check `stage`, `failure` and any `reviewIssue`. A report is unsigned. The review checks consistency and cannot authenticate the tester, machine or reported observations.
+
 ## Decide whether the candidate passed
 
-Keep **WindowsQA.json** with the builder’s report. Require matching `zipSha256`, `gameplaySha256`, edition and version, exit code 0, `mode` equal to `windows-play`, and both `passed` and `windowsGameplayVerified` true. A `package-only` report cannot satisfy this check.
+Compare the package identity in the review with the builder’s original export record. If a target lacks a passing playthrough and matching review, leave that edition’s Windows execution check open.
 
 The player must initialize the packaged engine and a Direct3D 11 or 12 renderer, avoid recognized runtime, graphics, content and online faults, and exit cleanly twice. The guest counter must advance from zero to one to two. The registry journal must contain first `M`, then both `M` and `T`. This verifies that progress survived a process restart. The report includes the Windows build, renderer API, flags, exit codes and progress checks. It omits account names, paths, raw logs and GPU identifiers. On failure, read `stage`, `failure`, any `logFault` and the local console message. A missing report is inconclusive.
 
