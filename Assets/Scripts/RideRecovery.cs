@@ -78,6 +78,7 @@ namespace Shiosai
                 (message.id==0)!=NetworkServer.active)return false;
             if(TokyoLobby && !TokyoPresence.Valid(Network1980,message.anchor,
                 message.sync.time+message.sync.railEpoch))return false;
+            if(!TokyoPresence.ValidStandingSpot(Network1980,message.anchor,message.id,message.standingSpot))return false;
             if(directory!=null && (roomOwner!=directory.Owner || !CanLead(roomOwner) ||
                 !directory.Contains(directory.Self) || message.host!=roomOwner || message.user!=directory.Self))
                 return false;

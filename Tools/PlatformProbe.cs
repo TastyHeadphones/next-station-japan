@@ -36,9 +36,10 @@ namespace Shiosai
                 game.StartCoroutine(game.CourtesyReel(args[at+1]));
                 return;
             }
-            if(Array.IndexOf(args,"-nsj-greetings")>=0)
+            bool profiles=Array.IndexOf(args,"-nsj-profiles")>=0;
+            if(profiles || Array.IndexOf(args,"-nsj-greetings")>=0)
             {
-                game.StartCoroutine(game.GreetingViews(args[at+1]));
+                game.StartCoroutine(game.GreetingViews(args[at+1],profiles));
                 return;
             }
             if(Array.IndexOf(args,"-nsj-bench")>=0)
@@ -102,9 +103,18 @@ namespace Shiosai
                 Destroy(shot);
                 Debug.Log("[WindowTest] Carriage "+name);
             }
+#if NSJ_OTEMACHI_DEMO
+            // The demo deliberately ignores the local network profile flag.
+            // Use its actual save path with a private key in the probe domain.
+            if(!onward || Application.identifier!="jp.shiosai.windowtrial" || profilePrefix!="OtemachiDemo")
+                throw new InvalidOperationException("Expected isolated demo");
+            journal=new TravelJournal(Network1980);
+            journalKey="WindowTrial."+Guid.NewGuid().ToString("N");
+#else
             prefs=new RidePreferences(true);
             if(!prefs.Temporary)throw new InvalidOperationException("Expected temporary journal");
             LoadJournal();
+#endif
             if(!StartTicket(1))throw new InvalidOperationException("Ticket 01");
             var t=Trip;
             var run=CurrentTicket;
@@ -216,7 +226,16 @@ namespace Shiosai
                             throw new InvalidOperationException("Case handle slipped");
                     }
                 }
+#if NSJ_OTEMACHI_DEMO
+                if(journal.Tickets.Length!=8 || !PlayerPrefs.HasKey(journalKey))
+                    throw new InvalidOperationException("Demo ticket count or save");
+                PlayerPrefs.DeleteKey(journalKey);
+                PlayerPrefs.Save();
+                Debug.Log("[WindowTest] PASS-DemoOnward "+Application.version);
+#else
+                if(journal.Tickets.Length!=16)throw new InvalidOperationException("Full ticket count");
                 Debug.Log("[WindowTest] PASS-Onward "+Application.version);
+#endif
                 Application.Quit(0);
                 yield break;
             }
@@ -838,7 +857,7 @@ namespace Shiosai
 
         // Compare both ends of the wave on the same frame of a stopped
         // timetable. Use the gameplay head, never the studio portrait.
-        IEnumerator GreetingViews(string folder)
+        IEnumerator GreetingViews(string folder,bool profiles)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -855,33 +874,41 @@ namespace Shiosai
             hidden=true;
             ThirdPerson=false;
             Trip.Yaw=0;
-            Trip.Pitch=6;
-            var feet=Trip.Feet+Vector3.forward*.68f;
+            Trip.Pitch=profiles?3:6;
+            var feet=Trip.Feet+Vector3.forward*(profiles?.475f:.68f);
             var actor=new Commuter(transform,Palette[0],0);
             var end=new WaitForEndOfFrame();
-            for(int profile=0;profile<6;profile++)
+            for(int profile=0;profile<(profiles?12:6);profile++)
             {
-                actor.Dress(Palette[profile],profile);
+                actor.Outfit(Palette[profile%6],profile%6,profile>=6);
                 int seed=71+profile;
                 double time=1.5;
                 if(Commuter.Focus(time,seed,false,false,0,0).z>0)time+=.32;
-                for(int wave=0;wave<2;wave++)
+                for(int view=0;view<(profiles?3:2);view++)
                 {
-                    actor.PoseAt(feet,180,false,false,time,seed,0,wave==1);
-                    for(int i=0;i<16;i++)yield return null;
+                    // Keep the idle animation at the same instant while turning.
+                    int angle=profiles?view switch {1=>43,2=>82,_=>0}:0;
+                    actor.PoseAt(feet,180+angle,false,false,time,seed,0,!profiles && view==1);
+                    if(profiles)
+                    {
+                        var head=actor.Body.Find("Hips/Jacket/Head");
+                        var eye=head.TransformPoint(new Vector3(0,.018f,.080f));
+                        Trip.Pitch=-Mathf.Atan2(eye.y-Trip.Feet.y-1.609f,eye.z-Trip.Feet.z)*Mathf.Rad2Deg;
+                    }
+                    for(int i=0;i<(profiles?6:16);i++)yield return null;
                     yield return end;
                     if(!hidden || !Trip.Hub.OnPlatform || Trip.Riding || Trip.Line.Code!="T" ||
                         Screen.width!=1920 || Screen.height!=1080 || Time.timeScale!=0 || Clock!=0 ||
                         Video.Quality!=3 || !actor.Body.gameObject.activeInHierarchy)
                         throw new InvalidOperationException("Changed greeting view");
-                    string key="T"+profile+(wave==0?"-idle":"-wave");
+                    string key=profiles?$"Face{profile}-{angle}":"T"+profile+(view==0?"-idle":"-wave");
                     var image=ScreenCapture.CaptureScreenshotAsTexture();
                     File.WriteAllBytes(Path.Combine(folder,key+".png"),image.EncodeToPNG());
                     Destroy(image);
                     Debug.Log($"[WindowTest] {key} seed={seed} feet={feet:F3}");
                 }
             }
-            Debug.Log("[WindowTest] PASS-Greetings "+Application.version);
+            Debug.Log("[WindowTest] PASS-"+(profiles?"Profiles ":"Greetings ")+Application.version);
             Application.Quit(0);
         }
 

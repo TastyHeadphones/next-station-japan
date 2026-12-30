@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.3 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.4 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.3 packages in `Builds/TransferDemo/Packages/` and `Builds/TransferTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.4 packages in `Builds/DaylightDemo/Packages/` and `Builds/DaylightTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,30 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.4
+
+**Keep the complete game a single purchase.** Test $12.99 against $9.99, with the same co-op access at either price. Leave the eight free journeys in the demo during the pilot. Keep the proposed archive pack and recurring billing on hold.
+
+| First stamp in the demo | Full game |
+| --- | --- |
+| ![One stamp earned out of eight](Daylight/Demo-Stamp.webp) | ![One stamp earned out of sixteen](Daylight/Stamp.webp) |
+| ![Start the free journey with A or preview the full game with Y](Daylight/Demo-Book.webp) | ![The ticket strip continues to other lines in the full game](Daylight/Book.webp) |
+
+In [the viewer](Daylight/index.html#platform), select **Compare demo**, then **Ticket 02**. After completing 01 at Tokyo you can let the train leave. On the platform, **RT** or **Space** boards the train for free exploration. **D-pad ↑** or **K** opens the ticket book without starting another journey. In the book, **A** starts the selected ticket. The demo adds a separate **Y** preview.
+
+agy and Claude independently inspected the previous and current controls, then separately compared the demo and full game. Both could distinguish continuing for free from seeing the preview. Both raised the risk that a solo player may exhaust their interest before discovering the other interchanges and shared rides. agy proposed a shorter demo and an earlier preview. Claude questioned whether people reopen the book at all. Keep the demo unchanged until the [unaided second-ride pilot](SecondRide.md) distinguishes discovery problems from choosing to stop. The local briefs, captures and reviews are in `Builds/DaylightTest/Reviews/` and its `Demo/` subfolder. The reviewers inspected stills. They did not buy the game, ride together or measure demand.
+
+Both favor $12.99 with co-op included, subject to evidence. At the [calculator’s example margins](../Tools/Revenue.html), $12.99 needs about 75.16% of the $9.99 order volume to match its contribution. That comparison still leaves an absolute target of 21,602 gross orders to cover $105,100. The 10,000-order scenario falls short at either price. Use the [240-person study](Wayfinding.md#solo-price-study) to choose what to test next. Require [real order and refund evidence](PriceDecision.md) for a paid decision. Prove live invitations with two accounts first and verify full sessions before advertising 16 players.
+
+**Check the denominator before funding extras.** Claude’s initial pack estimate applied 5% to all 10,000 orders. Only 9,200 owners remain after the assumed base refunds. That gives 460 pack orders and about $1,123 against $1,800 of costs. Each gross pack order contributes $2.4423056. The exact threshold exceeds 737, so round up to 738 or 14,760 retained owners at 5% take-up. With the [reserve](#optional-permanent-dlc), require 922 pack orders. The same example produces only 184 initial subscribers. No one has committed to paying either a monthly or an annual fee.
+
+To regenerate each set in an isolated Mac player, use a new directory for each run. The demo uses a disposable journal key in a separate app identity. Each edition must complete 01, keep one stamp after the receipt expires and select 02 without starting it. The [checks](../Tools/check_platforms.py) reject a swapped edition marker.
+
+```sh
+python3 -B Tools/check_platforms.py --demo-onward --captures Builds/DemoTicketStudy
+python3 -B Tools/check_platforms.py --onward --captures Builds/FullTicketStudy
+```
 
 ### Independent reviews for 0.10.3
 
@@ -107,7 +131,7 @@ Both checked the [early closure example](PriceDecision.md#early-closure). With 1
 
 agy flagged the assumption that eleven months of fixed costs and contingency disappear immediately. Those months alone cost $20,625. Claude flagged the conflict with the commitment to finish every paid term. The apparent $20,486.10 saving with credits disappears if closure costs that much or if lost trust costs 5,598 base orders at $3.66 contribution each, or 4,207 at $4.87. These use rounded margins. Retain the commitment to finish paid terms in any future plan. The refund calculation is a stress test and assumes no authorization to terminate prepaid access.
 
-Keep recurring billing disabled. Even with renewals, the example requires 6,741 starts and $22,870 up front at that scale. A permanent $4.99 archive pack would need rights clearance and **737 gross orders** to cover $1,800 under the example deductions. The calculation already includes 5% returns, so counting 737 retained buyers would deduct returns twice. At 5% take-up among 9,200 owners only 460 would order.
+Keep recurring billing disabled. Even with renewals, the example requires 6,741 starts and $22,870 up front at that scale. A permanent $4.99 archive pack would need rights clearance and **738 gross orders** to cover $1,800 under the example deductions. The calculation already includes 5% returns, so counting only retained buyers would deduct returns twice. At 5% take-up among 9,200 owners only 460 would order.
 
 ### Independent funding reviews for 0.9.6
 

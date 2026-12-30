@@ -113,29 +113,33 @@ namespace Shiosai
             Trip.Pitch=Mathf.Clamp(Trip.Pitch-turn.y*Look,-70,74);
             if(city.WindowTime>=0)city.WindowTime+=dt;
             bool aboard=Trip.Riding;
+            bool use=Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true;
             if(CrossingDoor)
             {
                 moving=doorStep.Walking;
                 if(moving)step+=dt*9.4f;
             }
-            else if(Press(Key.E)||pad?.buttonSouth.wasPressedThisFrame==true)
+            else if(!ArrivalDoorInput(pad,use))
             {
-                if(Trip.AtStairs){OpenAtlas();return;}
-                if(!TakeTicket())UseTokyoAction();
-            }
-            else
-            {
-                Vector2 v=new((Down(Key.D)?1:0)-(Down(Key.A)?1:0),(Down(Key.W)?1:0)-(Down(Key.S)?1:0));
-                v=Vector2.ClampMagnitude(v+(pad?.leftStick.ReadValue()??Vector2.zero),1);
-                if(v.sqrMagnitude>.02f&&!Trip.Seated)
+                if(use)
                 {
-                    float d=Mathf.Min(dt,.08f)*(Down(Key.LeftShift)?4.87f:2.63f);
-                    Vector3 old=Trip.Feet;
-                    float yaw=Trip.Yaw,pitch=Trip.Pitch;
-                    Trip.Walk(v,d);
-                    if(aboard!=Trip.Riding)StartDoorStep(old,yaw,pitch);
-                    moving=(old-Trip.Feet).sqrMagnitude>.000001f;
-                    if(moving)step+=d*4.15f;
+                    if(Trip.AtStairs){OpenAtlas();return;}
+                    if(!TakeTicket())UseTokyoAction();
+                }
+                else
+                {
+                    Vector2 v=new((Down(Key.D)?1:0)-(Down(Key.A)?1:0),(Down(Key.W)?1:0)-(Down(Key.S)?1:0));
+                    v=Vector2.ClampMagnitude(v+(pad?.leftStick.ReadValue()??Vector2.zero),1);
+                    if(v.sqrMagnitude>.02f&&!Trip.Seated)
+                    {
+                        float d=Mathf.Min(dt,.08f)*(Down(Key.LeftShift)?4.87f:2.63f);
+                        Vector3 old=Trip.Feet;
+                        float yaw=Trip.Yaw,pitch=Trip.Pitch;
+                        Trip.Walk(v,d);
+                        if(aboard!=Trip.Riding)StartDoorStep(old,yaw,pitch);
+                        moving=(old-Trip.Feet).sqrMagnitude>.000001f;
+                        if(moving)step+=d*4.15f;
+                    }
                 }
             }
             ObserveTicket();

@@ -511,6 +511,7 @@ namespace Shiosai
     // the passenger's newer session.
     public sealed class SteamLobbyFlow
     {
+        public const int ConnectionSeconds=28;
         public enum Stage { Idle, Creating, Browsing, Joining, Connecting, Recovering, Online, WaitingOwner, CheckingListing }
         public enum Readiness { Waiting, Ready, Unavailable, Timeout }
         public enum Membership { Current, Retry, Lost }
@@ -574,7 +575,7 @@ namespace Shiosai
                 firstOwner=previousOwner=0;
             }
             Deadline=now+(stage switch {
-                Stage.Connecting=>28,
+                Stage.Connecting=>ConnectionSeconds,
                 Stage.Browsing=>22,
                 Stage.Recovering=>Retries==1?2:5,
                 Stage.WaitingOwner=>0,

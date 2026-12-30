@@ -48,11 +48,12 @@ def install_hud_trial(work):
     hud.write_text(source.replace(start, start + '\n#if UNITY_STANDALONE_OSX && !UNITY_EDITOR\n            ProbeHudRow();\n#endif'))
 
 
-def build(work, unity):
+def build(work, unity, *, demo=False):
     log = work / 'editor.log'
+    method = 'DemoMac' if demo else 'Mac'
     result = subprocess.run([unity, '-batchmode', '-noaudio', '-nsj-offline', '-quit',
                              '-projectPath', work, '-buildTarget', 'StandaloneOSX',
-                             '-executeMethod', 'Shiosai.Editor.DesktopBuild.Mac', '-logFile', log],
+                             '-executeMethod', 'Shiosai.Editor.DesktopBuild.' + method, '-logFile', log],
                             env=dict(os.environ, NSJ_BUILD_ROOT=str(work / 'Builds')))
     if result.returncode:
         lines = log.read_text(errors='replace').splitlines()

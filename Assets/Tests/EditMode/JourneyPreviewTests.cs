@@ -469,6 +469,8 @@ namespace Shiosai.Tests
             }
             foreach(var label in Translations("ticketStamped"))Fits(label+"   /   16",16,269);
             foreach(var label in Translations("ticketPass"))Fits(label,17,364);
+            foreach(var label in Translations("ticketExplore"))Fits(label,17,236);
+            foreach(var label in Translations("ticketSpace"))Fits(label,16,92);
             foreach(var label in Translations("ticketFresh"))Fits(label,17,1056);
             foreach(var label in Translations("noTimeLimit"))Fits(label,16,191);
             // Narrowest 1330-unit canvas, with the larger controller badge.
@@ -481,6 +483,14 @@ namespace Shiosai.Tests
                 Fits(stop.Name+"   "+stop.Roman,21,364);
                 Fits("16  "+stop.Name,15,160);
                 Fits("16  "+stop.Roman,15,160);
+                // The optional unaccompanied ride is always labelled with
+                // its actual terminus, including after reversing the platform.
+                var line=ticket.Second;
+                foreach(var end in new[]{line.Stops[0],line.Stops[line.Count-1]})
+                {
+                    Fits(line.Code+"   →   "+end.Roman,15,236);
+                    Fits(line.Code+"   →   "+end.Name,15,236);
+                }
             }
         }
 

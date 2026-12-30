@@ -479,7 +479,7 @@ namespace Shiosai
                 new(-76,201,156),new(-79,194,151),new(-80,35,31)
             };
             Cut(g,White,Wool,32,Form.Coat,coat);
-            Cut(g,skin,Cabin,18,Form.Plain,new(629,48,48,19),new(580,49,51,10),
+            Cut(g,skin,Cabin,18,Form.Plain,new(629,52,53,19),new(580,51,53,10),
                 new(539,53,56,5),new(508,59,60),new(474,67,69));
 
             int shirt=Shirt(style);
@@ -678,7 +678,7 @@ namespace Shiosai
                 int width=style==2?25:style==5?18:22;
                 int bias=style==3?-2:style==5?3:1;
                 Cut(g,Shade(accent,1.06f),Silk,16,Form.TieKnot,
-                    new(517,width-5,8,86,bias,bias),new(511,width,12,96,bias,bias),
+                    new(517,width-5,12,79,bias,bias),new(511,width,15,93,bias,bias),
                     new(499,width-2,14,111,bias,bias),new(483,15,12,124,0,bias),
                     new(476,11,8,127));
                 if(style is 2 or 5)g.Box(.004f,.324f,.164f,.056f,.005f,.004f,0xbca078,Metal,roll:2);

@@ -262,6 +262,7 @@ namespace Shiosai
             }
             cloth[0].GetPropertyBlock(this.jacket);
             cloth[1].GetPropertyBlock(face);
+            face.SetVector("_Orbit",PassengerHead.Orbit(profile,alternate));
             face.SetVector("_Lenses",PassengerHead.Lenses(profile,alternate));
             cloth[1].SetPropertyBlock(face);
             hands[0].GetPropertyBlock(hand);
@@ -661,6 +662,14 @@ namespace Shiosai
             lean+=(seated?8:15)*bend;
             turn*=1-.86f*bend;
             tilt*=1-.8f*bend;
+            // Let the upper body follow the planted foot. The unsupported
+            // shoulder drops, but the gaze stays level through the step.
+            // At the threshold the torso banks into the turn before the
+            // shoes realign. Both offsets disappear at the end of a turn.
+            float stepRoll=amount*(1-run)*pelvis.y/HipLift;
+            float bank=pivot*4*(1-step);
+            tilt+=1.7f*bank-1.12f*stepRoll;
+            lean+=.83f*Mathf.Abs(bank)+.51f*stepRoll*stepRoll;
             if(Carrying && !seated)
             {
                 // Keep the load over the supporting foot. Lift the empty
@@ -673,7 +682,7 @@ namespace Shiosai
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
                 1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod,
                 look*(portrait?2:seated?15:14-amount*8)-turn*.86f+lookAcross*.94f,
-                1.2f*breath-tilt*.62f);
+                1.2f*breath-tilt*.62f+.27f*stepRoll-.56f*bank);
             if(mapLine!=null)
                 head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);
             else if(seated && newspaper)

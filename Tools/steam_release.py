@@ -48,10 +48,13 @@ STEAM_RIDE_IMPORTS = (
     b"SteamAPI_ISteamNetworkingSockets_AcceptConnection", b"SteamAPI_ISteamNetworkingSockets_SendMessageToConnection",
     b"SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection",
 )
-# Also required by SteamRides.InitNetwork and the Steamworks.NET callback pump.
+# Required by SteamRides.InitNetwork, cold invites and the callback pump.
+# The pinned SDK includes the same wrappers in each edition. Only the Playtest
+# game assembly should actually reference the SteamApps entitlement check.
 STEAM_EXPORTS = (
     b"SteamAPI_IsSteamRunning", b"SteamInternal_SteamAPI_Init", b"SteamAPI_Shutdown",
     b"SteamAPI_ISteamUtils_GetAppID", b"SteamAPI_ISteamUser_GetSteamID", b"SteamAPI_ISteamApps_BIsSubscribed",
+    b"SteamAPI_ISteamApps_GetCurrentGameLanguage", b"SteamAPI_ISteamApps_GetLaunchCommandLine",
     b"SteamAPI_GetHSteamPipe", b"SteamAPI_ManualDispatch_Init", b"SteamAPI_ManualDispatch_RunFrame",
     b"SteamAPI_ManualDispatch_GetNextCallback", b"SteamAPI_ManualDispatch_GetAPICallResult",
     b"SteamAPI_ManualDispatch_FreeLastCallback",
@@ -783,13 +786,7 @@ def managed_payload(path):
     return raw[start:lo] + raw[hi:end]
 
 
-def check_steam_binding(path, platform):
-    """Resolve Steamworks.NET's startup and shared ride imports to the native module."""
-    expected = b"steam_api64" if platform == WIN else b"steam_api"
-    problem = f"Invalid {platform} Steamworks.NET binding in {path}. Expected {expected.decode()} for Steam startup and rides."
-    raw, _, _, streams = managed_image(path)
-    tables = raw[slice(*streams[b"#~"])]
-    strings = raw[slice(*streams[b"#Strings"])]
+def metadata_layout(tables, problem):
     # ECMA-335 II.24.2.6. The heap flags and row counts determine the
     # widths of indexes in the compressed metadata tables.
     require(len(tables) >= 24, problem)
@@ -810,27 +807,41 @@ def check_steam_binding(path, platform):
     idx = [width(0, i) for i in range(64)]
     type_ref = width(2, 2, 1, 27)
     has_attr = width(5, 6, 4, 1, 2, 8, 9, 10, 0, 14, 23, 20, 17, 26, 27, 32, 35, 38, 39, 40, 42, 44, 43)
-    # ECMA-335 II.22, physical table order 0x00..0x19. Skip to ModuleRef
-    # (0x1a), then past TypeSpec (0x1b) to ImplMap (0x1c).
+    # ECMA-335 II.22, physical table order 0x00..0x1c through ImplMap.
     sizes = (
         2+s+3*guid, width(2, 0, 26, 35, 1)+2*s, 4+2*s+type_ref+idx[4]+idx[6],
         idx[4], 2+s+blob, idx[6], 8+s+blob+idx[8], idx[8], 4+s, idx[2]+type_ref,
         width(3, 2, 1, 26, 6, 27)+s+blob, 2+width(2, 4, 8, 23)+blob, has_attr+width(3, 6, 10)+blob,
         width(1, 4, 8)+blob, 2+width(2, 2, 6, 32)+blob, 6+idx[2], 4+idx[4], blob,
         idx[2]+idx[20], idx[20], 2+s+type_ref, idx[2]+idx[23], idx[23], 2+s+blob,
-        2+idx[6]+width(1, 20, 23), idx[2]+2*width(1, 6, 10))
-    modules = cursor + sum(n * size for n, size in zip(rows, sizes))
-    mapping = modules + rows[26] * s + rows[27] * blob
-    member = width(1, 4, 6)
-    stride = 2 + member + s + idx[26]
-    require(rows[26] and rows[28] and mapping + rows[28] * stride <= len(tables), problem)
+        2+idx[6]+width(1, 20, 23), idx[2]+2*width(1, 6, 10),
+        s, blob, 2+width(1, 4, 6)+s+idx[26])
+    offsets = []
+    for count, size in zip(rows, sizes):
+        offsets.append(cursor)
+        cursor += count * size
+    require(cursor <= len(tables), problem)
+    return rows, offsets, sizes, s, blob, idx
+
+
+def check_steam_binding(path, platform):
+    """Resolve Steamworks.NET's startup and shared ride imports to the native module."""
+    expected = b"steam_api64" if platform == WIN else b"steam_api"
+    problem = f"Invalid {platform} Steamworks.NET binding in {path}. Expected {expected.decode()} for Steam startup and rides."
+    raw, _, _, streams = managed_image(path)
+    tables = raw[slice(*streams[b"#~"])]
+    strings = raw[slice(*streams[b"#Strings"])]
+    rows, offsets, sizes, s, _, idx = metadata_layout(tables, problem)
+    modules, mapping, stride = offsets[26], offsets[28], sizes[28]
+    member = stride - 2 - s - idx[26]
+    require(rows[26] and rows[28], problem)
 
     def read(pos, size):
         return int.from_bytes(tables[pos:pos+size], "little")
 
     # Searching the file for the expected DLL name can match a constant or
     # unrelated module. Check each required ImplMap row, not just initialization.
-    required = {b"SteamInternal_SteamAPI_Init", *STEAM_RIDE_IMPORTS}
+    required = set(STEAM_EXPORTS)
     seen = set()
     for i in range(rows[28]):
         at = mapping + i * stride + 2
@@ -848,6 +859,34 @@ def check_steam_binding(path, platform):
         require(strings.startswith(expected + b"\0", name), f"{problem} Check {symbol.decode()}.")
         seen.add(symbol)
     require(seen == required, f"{problem} Missing {', '.join(s.decode() for s in sorted(required - seen))}")
+
+
+def check_playtest_entitlement(code, streams, platform, playtest):
+    """Verify the compiled game references SteamApps.BIsSubscribed only for Playtest."""
+    problem = f"{platform} Shiosai.dll SteamApps.BIsSubscribed reference must match NSJ_STEAM_PLAYTEST"
+    tables = code[slice(*streams[b"#~"])]
+    strings = code[slice(*streams[b"#Strings"])]
+    rows, offsets, sizes, s, blob, _ = metadata_layout(tables, problem)
+
+    def named(at, value):
+        return strings.startswith(value + b"\0", int.from_bytes(tables[at:at+s], "little"))
+
+    # Follow MemberRef (10) to its TypeRef (1). An SDK wrapper, unrelated
+    # method, debug string or unused name in the heap does not qualify.
+    owner_size = sizes[10] - s - blob
+    found = False
+    for i in range(rows[10]):
+        at = offsets[10] + i * sizes[10]
+        if not named(at + owner_size, b"BIsSubscribed"):
+            continue
+        owner = int.from_bytes(tables[at:at + owner_size], "little")
+        if owner & 7 != 1 or not 1 <= owner >> 3 <= rows[1]:
+            continue
+        name = offsets[1] + (owner >> 3) * sizes[1] - 2*s
+        if named(name, b"SteamApps") and named(name+s, b"Steamworks"):
+            found = True
+            break
+    require(found == playtest, problem)
 
 
 def managed_modules(data):
@@ -1106,6 +1145,7 @@ def check_edition(data, platform, app_id, demo, playtest, version):
             f"{platform} edition marker outside managed gameplay payload")
     if can_import:
         check_save_keys(code[slice(*streams[b"#US"])], platform, demo, playtest)
+    check_playtest_entitlement(code, streams, platform, playtest)
     return modules
 
 

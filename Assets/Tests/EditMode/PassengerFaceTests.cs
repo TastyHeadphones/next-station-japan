@@ -15,6 +15,38 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EarCartilageHasAReturnAndOrbitFollowsBothPortraitSheets()
+        {
+            var type=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true);
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            {
+                var head=new Head();
+                type.GetMethod("Build").Invoke(null,new object[]{head,style,true,local,false});
+                var orbit=(Vector4)type.GetMethod("Orbit").Invoke(null,new object[]{style,local});
+                var p=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+                var c=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(head);
+                int first=c.FindIndex(q=>q.a==Geometry.Cabin);
+                Assert.Greater(first,0);
+                foreach(int side in new[]{-1,1})
+                {
+                    int ear=first+(side>0?81:0);
+                    Assert.That(p[ear+80].x*side,Is.InRange(.066f,.087f));
+                    Assert.Greater(p[ear+3*16+12].y-p[ear+3*16+4].y,.053f);
+                    for(int j=0;j<16;j++)
+                    {
+                        int rim=ear+48+j;
+                        Assert.Greater(side*(p[rim].x-p[rim+16].x),.011f);
+                        Assert.Less(side*(p[rim].x-p[rim-16].x),.012f);
+                    }
+                    Assert.IsTrue(p.Exists(v=>v.z>.075f && Mathf.Abs(v.x-side*orbit.x)<.0006f &&
+                        Mathf.Abs(v.y-.018f)<.0003f));
+                }
+            }
+        }
+
+        [Test]
         public void SculptedLidsLeaveTheCorneaInPlaceAtBothDetailLevels()
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");

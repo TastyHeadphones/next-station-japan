@@ -155,7 +155,7 @@ def verify_meetings(steps):
         result = re.fullmatch(r"M y=4\.00 gap=(\d+\.\d\d)", value(event))
         if not result or not .60 <= float(result[1]) <= 1.10:
             raise RuntimeError(f"Invalid upper landing position in {event}")
-    for role in ("late", "guest"):
+    for role in ("late", "second", "guest"):
         event = role + ".vestibule"
         pattern = r"gap=(\d+\.\d\d) screen=(\d+\.\d\d),(\d+\.\d\d)"
         if role == "guest":
@@ -167,9 +167,25 @@ def verify_meetings(steps):
         if role == "guest" and float(result[4]) < .58:
             raise RuntimeError("Overlapping visitors in moving train")
 
+    # Each arrival independently observes the other via the network. Distinct
+    # client-side choices alone would miss a stale or duplicated remote pose.
+    positions = {}
+    for role in ("late", "second"):
+        row = re.fullmatch(r"x=(-?\d+\.\d\d) z=(-?\d+\.\d\d) otherX=(-?\d+\.\d\d) "
+                           r"otherZ=(-?\d+\.\d\d) guest=(\d+\.\d\d)", value(role + ".spacing"))
+        if not row:
+            raise RuntimeError("Invalid welcome spacing for " + role)
+        x, z, other_x, other_z, guest = map(float, row.groups())
+        if (not all(math.isfinite(n) for n in (x, z, other_x, other_z, guest)) or guest < .58
+                or math.hypot(x - other_x, z - other_z) < .58):
+            raise RuntimeError("Overlapping welcome positions for " + role)
+        positions[role] = ((x, z), (other_x, other_z))
+    if any(math.dist(a, b) > .02 for a, b in zip(positions["late"], reversed(positions["second"]))):
+        raise RuntimeError("Visitors disagree about welcome positions")
+
 
 def verify_reader(steps):
-    """Require the guest's remote renderer observations from the three-player lab."""
+    """Require the guest's remote renderer observations from the four-player lab."""
     expected = {
         "guest.reader.aboard": "body 28 guide 28",
         "guest.reader.blocked": "hidden",
@@ -1193,8 +1209,10 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 launch("overflow")
             if "moving" in steps and "late" not in processes:
                 launch("late")
+                if case == "journey":
+                    launch("second")
             if original:
-                riders = ("host", "guest", "late") if case == "journey" else ("host", "guest")
+                riders = ("host", "guest", "late", "second") if case == "journey" else ("host", "guest")
                 done = all(f"{role}.passed" in steps for role in riders)
                 if done and case == "journey":
                     verify_reader(steps)

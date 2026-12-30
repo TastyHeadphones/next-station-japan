@@ -31,6 +31,7 @@ namespace Shiosai.Tests
             var focus=settings.backgroundBehavior;
             var input=settings.editorInputBehaviorInPlayMode;
             Gamepad pad=null;
+            Keyboard keyboard=null;
             try
             {
                 prefix.SetValue(game,temp);
@@ -102,13 +103,32 @@ namespace Shiosai.Tests
                 Assert.That((float)typeof(Journey).GetField("receiptUntil",flags).GetValue(game),
                     Is.GreaterThan(Time.unscaledTime));
                 Assert.That(game.NextRideAvailable);
-                typeof(Journey).GetField("receiptUntil",flags).SetValue(game,0f);
-                yield return null;
-                Assert.That(game.NextRideAvailable,"Ticket access outlasts the receipt");
                 settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
                 settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 pad=InputSystem.AddDevice<Gamepad>();
                 pad.MakeCurrent();
+                keyboard=InputSystem.AddDevice<Keyboard>();
+                keyboard.MakeCurrent();
+                Assert.That(t.Prompt,Is.EqualTo(Action.Board));
+                var platform=t.Feet;
+                var south=new GamepadState().WithButton(GamepadButton.South);
+                InputSystem.QueueStateEvent(pad,south);
+                yield return null;
+                Assert.That(t.Riding,Is.False,"The alight button must not board during the receipt");
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                typeof(Journey).GetField("receiptUntil",flags).SetValue(game,0f);
+                yield return null;
+                Assert.That(game.NextRideAvailable,"Ticket access outlasts the receipt");
+                InputSystem.QueueStateEvent(pad,south);
+                yield return null;
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
+                Assert.That(t.Riding,Is.False,"Neither A nor E accepts an unguided ride");
+                Assert.That(t.Feet,Is.EqualTo(platform));
+                Assert.That(game.Page,Is.EqualTo(Page.Ride));
                 InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadUp));
                 yield return null;
                 yield return null;
@@ -130,6 +150,26 @@ namespace Shiosai.Tests
                 Assert.That(selection.GetValue(game),Is.EqualTo(3));
                 Assert.That(game.CurrentTicket,Is.SameAs(run));
                 Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                game.Show(Page.Ride);
+                InputSystem.QueueStateEvent(pad,new GamepadState{rightTrigger=1});
+                yield return null;
+                yield return null;
+                Assert.That(t.Riding,Is.True,"RT intentionally boards the standing train");
+                Assert.That(game.NextRideAvailable,Is.False);
+                Assert.That(t.Use(),Is.EqualTo(Action.Leave));
+                yield return null;
+                Assert.That(game.NextRideAvailable,"Held trigger must not re-board on stepping back");
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+                yield return null;
+                yield return null;
+                Assert.That(t.Riding,Is.True,"Space intentionally boards even with a connected controller");
+                Assert.That(game.CurrentTicket,Is.SameAs(run));
+                Assert.That(selection.GetValue(game),Is.EqualTo(3));
+                Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
                 game.StartTicket(2);
                 Assert.That(game.NextRideAvailable,Is.False);
                 game.Visit("T","木場");
@@ -139,6 +179,7 @@ namespace Shiosai.Tests
             finally
             {
                 if(pad!=null)InputSystem.RemoveDevice(pad);
+                if(keyboard!=null)InputSystem.RemoveDevice(keyboard);
                 settings.editorInputBehaviorInPlayMode=input;
                 settings.backgroundBehavior=focus;
                 prefix.SetValue(game,previous);

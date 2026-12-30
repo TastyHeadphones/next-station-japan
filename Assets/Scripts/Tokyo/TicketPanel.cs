@@ -20,7 +20,7 @@ namespace Shiosai
         }
         int chosenTicket;
         Page ticketBack;
-        bool confirmTrip,browsedCompletion;
+        bool confirmTrip,browsedCompletion,leftArrival,arrivalKeyboard;
         float receiptUntil;
 
         // The group shares a route number only. No stamps or profile data go
@@ -41,7 +41,7 @@ namespace Shiosai
         {
             arrival=default;
             CurrentTicket=null;
-            browsedCompletion=false;
+            browsedCompletion=leftArrival=arrivalKeyboard=false;
             Fare=null;
             if(city!=null)city.WindowTime=-1;
             receiptUntil=0;
@@ -63,8 +63,15 @@ namespace Shiosai
             if(arrival.rider!=null && (!WithArrivingPeer(Partner) ||
                (!Trip.Riding && !TokyoPresence.OnPlatform(Network1980,TokyoPresence.Describe(Trip)))))
                 arrival=default;
+            // Stepping on and off the standing train is reversible. Once
+            // actually underway, returning here is an ordinary free ride.
+            if(CurrentTicket?.Phase==Complete && (Trip.Riding && Trip.Moving ||
+               Trip.Line!=CurrentTicket.Ticket.Second || Trip.Index!=CurrentTicket.Ticket.Destination))
+                leftArrival=true;
+            if(notice=="ticketPass" && !NextRideAvailable)noticeUntil=0;
             if(!TicketActive || !CurrentTicket.Observe(Trip))return;
             if(journal.Stamp(CurrentTicket))StoreJournal();
+            arrivalKeyboard=Press(Key.E);
             receiptUntil=Time.unscaledTime+9;
         }
 
@@ -85,16 +92,42 @@ namespace Shiosai
 
         // The arrival train and the next ticket are independent. Preserve
         // the rider’s choice after browsing, without moving them or their peer.
-        public bool NextRideAvailable=>InTokyo && CurrentTicket?.Phase==Complete &&
+        public bool NextRideAvailable=>InTokyo && !leftArrival && CurrentTicket?.Phase==Complete &&
             Trip is {Riding:false,InPassage:false} && Trip.Line==CurrentTicket.Ticket.Second &&
             Trip.Index==CurrentTicket.Ticket.Destination && !CarryingFare && Fare?.Phase!=CounterJourney.Step.Stamped;
         bool ShowingReceipt=>NextRideAvailable && receiptUntil>Time.unscaledTime;
         int SuggestedOrdinal=>browsedCompletion?chosenTicket+1:
             FollowingTicket(journal,CurrentTicket.Ticket.Ordinal,SharedClock);
 
+        bool ArrivalPad=>Gamepad.current!=null && !arrivalKeyboard;
+
+        // Do not reuse the alight/confirm button at an arrival door. A
+        // distinct press boards without a hold, double tap or timed choice.
+        // Nothing is queued while the door is closed, or in another menu.
+        bool ArrivalDoorInput(Gamepad pad,bool use)
+        {
+            if(!NextRideAvailable)return false;
+            bool trigger=pad?.rightTrigger.wasPressedThisFrame==true;
+            if(Keys?.anyKey.wasPressedThisFrame==true)arrivalKeyboard=true;
+            if(pad!=null && (trigger || pad.buttonSouth.wasPressedThisFrame ||
+               pad.leftStick.ReadValue().sqrMagnitude>.2f || pad.rightStick.ReadValue().sqrMagnitude>.2f))
+                arrivalKeyboard=false;
+            if(Trip.AtStairs || Trip.Prompt!=Action.Board)return false;
+            if(use)
+            {
+                if(!ShowingReceipt && noticeUntil<=Time.unscaledTime)Say("ticketPass",2);
+                return true;
+            }
+            if(!trigger && !Press(Key.Space))return false;
+            if(!overlayActive && !ViewingPlan && (Application.isFocused || Application.isBatchMode))
+                UseTokyoAction();
+            return true;
+        }
+
         bool OpenNextTicket(Gamepad pad)
         {
             if(pad?.dpad.up.wasPressedThisFrame!=true || !NextRideAvailable)return false;
+            arrivalKeyboard=false;
             Show(Page.Tickets);
             Journey11Pad=true;
             Cursor.visible=false;
@@ -121,6 +154,7 @@ namespace Shiosai
             confirmTrip=false;
             if(CurrentTicket?.Phase==Complete)
             {
+                if(Press(Key.K))arrivalKeyboard=true;
                 // Suggest only when the player opens the book. Keep their
                 // subsequent selection, including a deliberately viewed host
                 // ticket, until the next trip. Starting still requires input.

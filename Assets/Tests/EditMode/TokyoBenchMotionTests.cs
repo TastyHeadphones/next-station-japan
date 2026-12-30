@@ -139,6 +139,40 @@ namespace Shiosai.Tests
             Assert.Less(Vector3.Distance(t.Feet,motion.Position),.0001f);
         }
 
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void CushionTakesWeightOnContactAndRisingLeadsWithTheChest(int side)
+        {
+            var t=Board(side);
+            var motion=new TokyoBenchMotion();
+            Change(ref motion,t,true,Vector3.zero,Quaternion.identity);
+            Assert.AreEqual(Vector2.zero,motion.Load);
+            motion.Advance(.70f*motion.Duration);
+            var down=motion.Load;
+            Assert.Less(down.x,0);
+            Assert.AreEqual(0,down.y);
+            motion.Advance(.24f*motion.Duration);
+            var touch=motion.Load;
+            Assert.That(touch.y,Is.InRange(.0089f,.0091f));
+            var interrupted=motion;
+            Change(ref interrupted,t,true,Vector3.zero,Quaternion.identity);
+            Assert.Less(Vector2.Distance(touch,interrupted.Load),.0001f);
+            interrupted.Advance(.13f);
+            Assert.AreEqual(0,interrupted.Load.y);
+            // Restart from a clean aisle location. Standing can leave
+            // the player outside the original seat's interaction region.
+            t=Board(side);
+            Assert.AreEqual(Action.Sit,t.Use());
+            motion.Advance(motion.Duration);
+            Assert.AreEqual(Vector2.zero,motion.Load);
+            Change(ref motion,t,true,Vector3.zero,Quaternion.identity);
+            motion.Advance(.30f*motion.Duration);
+            Assert.Greater(motion.Load.x-down.x,3);
+            Assert.AreEqual(0,motion.Load.y);
+            motion.Advance(motion.Duration);
+            Assert.AreEqual(Vector2.zero,motion.Load);
+        }
+
         [Test]
         public void ViewCutTripReplacementHostCorrectionOrMovementDiscardsBlend()
         {

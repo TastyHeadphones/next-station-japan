@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.3, look for the full and demo kits under `Builds/TransferTest/WindowsQA/` and `Builds/TransferDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.4, look for the full and demo kits under `Builds/DaylightTest/WindowsQA/` and `Builds/DaylightDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ For 0.10.3, look for the full and demo kits under `Builds/TransferTest/WindowsQA
 | Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
-Check `passed: true` and `stage: complete` for each file. Both 0.10.3 kits passed local checks in isolation after export from `Builds/TransferTest` and `Builds/TransferDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
+Check `passed: true` and `stage: complete` for each file. Both 0.10.4 kits passed local checks in isolation after export from `Builds/DaylightTest` and `Builds/DaylightDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -19,11 +19,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/TransferTest/Packages --kit Builds/WindowsQA-0103 --report Builds/WindowsPackage-0103.json
-python3 -B Tools/check_windows.py --packages Builds/TransferDemo/Packages --kit Builds/WindowsDemoQA-0103 --report Builds/WindowsDemoPackage-0103.json
+python3 -B Tools/check_windows.py --packages Builds/DaylightTest/Packages --kit Builds/WindowsQA-0104 --report Builds/WindowsPackage-0104.json
+python3 -B Tools/check_windows.py --packages Builds/DaylightDemo/Packages --kit Builds/WindowsDemoQA-0104 --report Builds/WindowsDemoPackage-0104.json
 ```
 
-The first command prepares the 0.10.3 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.4 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -48,7 +48,7 @@ For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides 
 
 Wait until **WindowsQA.json** records a successful run. The two timed rides require exact stamp counts. For this separate check, extract the entire verified ZIP to a fresh folder and run `Windows\Start-silent.cmd`. This opens the same edition with audio and Steam disabled. Use the same disposable Windows profile. The extra journey changes its saves.
 
-1. After earning stamp 01 at Tokyo, let the stamp fade and verify that the prompt still says **View tickets** for **02 Hibiya**. Do not board the train for Ogikubo. Press **K** or **D-pad ↑**, check that the book opens without changing platforms, choose **02** and select **Start journey**. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
+1. After earning stamp 01 at Tokyo, let the stamp fade and verify that the prompt still says **View tickets** for **02 Hibiya**. Verify **No time limit**. At the open doors, try **E** or **A**. You should remain on the platform. Verify that **Space** or **RT** is labeled for free roam. Keep that separate ride for the end of this test. Press **K** or **D-pad ↑**, check that the book opens without changing platforms, choose **02** and select **Start journey**. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
 2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and reopen the map. Check the position and direction against the signs. From the B1 junction face the Ōtemachi Building passage. Check that the arrow leads straight ahead and the small triangle stays on the position marker. The timetable should keep running.
 3. At the green Chiyoda island, walk toward track **6** without boarding. Look for **Wrong direction**. The map should still point to **5**. Cross the island to track 5 and confirm the warning clears. Wait there long enough to see a train leave. Check for **Train leaving**, **Wait for next train** and **Next train arriving**, in that order. Look for dark side lamps on the moving train, then red lamps alongside the open doors. Check that **Board train** disappears at the closing warning and stays hidden while the next train approaches. Move beside an open doorway on track 5. Confirm that both the ticket and the action key now allow boarding toward Yoyogi-uehara.
 4. Stand near a door at Nijūbashimae. With doors open, check **Stay on the train**, one stop remaining and a decreasing departure countdown. There should be no instruction to get off. Stay aboard without pressing **E** or skipping time. After departure the timer should change to arrival at Hibiya. Get off there and check the ticket 02 stamp.
@@ -116,8 +116,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/TransferTest/Packages --review Builds/TransferTest/Verification/WindowsQA.json --report Builds/TransferTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/TransferDemo/Packages --review Builds/TransferDemo/Verification/WindowsQA.json --report Builds/TransferDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/DaylightTest/Packages --review Builds/DaylightTest/Verification/WindowsQA.json --report Builds/DaylightTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/DaylightDemo/Packages --review Builds/DaylightDemo/Verification/WindowsQA.json --report Builds/DaylightDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

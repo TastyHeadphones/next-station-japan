@@ -91,10 +91,10 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
 
     @staticmethod
-    def shared_image(name, label="", build=1, steam=None, wrong_module=None, save_keys=()):
+    def shared_image(name, label="", build=1, steam=None, wrong_module=None, save_keys=(), entitlement=None):
         # Synthetic PE/CLI metadata only. The two platforms have independent
         # module IDs, timestamps and debug records, but share the same payload.
-        raw = bytearray(2048 if steam or save_keys else 1536)
+        raw = bytearray(3072 if steam else 2048 if save_keys else 1536)
         raw[:2] = b"MZ"
         struct.pack_into("<I", raw, 60, 128)
         struct.pack_into("<4sHHI8xH", raw, 128, b"PE\0\0", 0x14c, 1, build, 224)
@@ -102,7 +102,7 @@ class ReleaseChecks(unittest.TestCase):
         struct.pack_into("<I", raw, 152+92, 16)
         struct.pack_into("<II", raw, 152+96+14*8, 8200, 72)
         struct.pack_into("<8sIIII", raw, 376, b".text", len(raw)-512, 8192, len(raw)-512, 512)
-        size = 1280 if steam else 1024 if save_keys else 512
+        size = 2048 if steam else 1024 if save_keys else 512
         struct.pack_into("<IIIII", raw, 520, 72, 0, 8192+128, size, 1)
         meta = 640
         struct.pack_into("<4sHHII12sHH", raw, meta, b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, 5)
@@ -111,7 +111,7 @@ class ReleaseChecks(unittest.TestCase):
         if steam:
             # Include BOTH spellings and hold the assembly size fixed. Only the
             # ImplMap rows tell us which ModuleRef each method calls.
-            imports = (b"SteamInternal_SteamAPI_Init", *release.STEAM_RIDE_IMPORTS)
+            imports = release.STEAM_EXPORTS
             strings += b"steam_api\0steam_api64\0"
             mask = (1 << 6) | (1 << 26) | (1 << 28)
             tables = struct.pack("<IBBBBQQIII", 0, 2, 0, 1, 1, mask, 0, len(imports), 2, len(imports))
@@ -121,6 +121,16 @@ class ReleaseChecks(unittest.TestCase):
                 target = 3-steam if symbol == wrong_module else steam
                 tables += struct.pack("<HHIH", 0x200, 2*i+1, len(strings), target)
                 strings += symbol + b"\0"
+        elif name == "Shiosai.dll":
+            if entitlement is None:
+                entitlement = "SteamPlaytest." in label
+            # Keep the type and method names present even in a build with
+            # no MemberRef, just as a stale string heap could.
+            strings += b"SteamApps\0Steamworks\0BIsSubscribed\0"
+            tables = struct.pack("<IBBBBQQII", 0, 2, 0, 0, 1, (1 << 1) | (1 << 10), 0, 1, int(entitlement))
+            tables += struct.pack("<HHH", 0, strings.index(b"SteamApps"), strings.index(b"Steamworks"))
+            if entitlement:
+                tables += struct.pack("<HHH", 9, strings.index(b"BIsSubscribed"), 0)
         literals = label.encode("utf-16-le")
         for key in save_keys:
             literals += bytes([2*len(key)+1]) + key.encode("utf-16-le") + b"\0"
@@ -159,7 +169,8 @@ class ReleaseChecks(unittest.TestCase):
             raw = path.read_bytes()
             # A changed method, metadata table, route string or constant can
             # slip past version checks even when the size stays the same.
-            for offset in (608, raw.index(b"table"), raw.index("ticket".encode("utf-16-le")),
+            table_start = release.managed_image(path)[3][b"#~"][0]
+            for offset in (608, table_start, raw.index("ticket".encode("utf-16-le")),
                            raw.index(b"protocol")):
                 changed = bytearray(raw)
                 changed[offset] ^= 1
@@ -916,7 +927,7 @@ class ReleaseChecks(unittest.TestCase):
             valid = self.shared_image(path.name, steam=target)
             path.write_bytes(valid)
             release.check_steam_binding(path, platform)
-            for symbol in release.STEAM_RIDE_IMPORTS:
+            for symbol in release.STEAM_EXPORTS:
                 # One mismatched import amid the correct SDK names, init and other methods.
                 crossed = self.shared_image(path.name, steam=target, wrong_module=symbol)
                 self.assertEqual(len(valid), len(crossed))
@@ -936,10 +947,11 @@ class ReleaseChecks(unittest.TestCase):
         for path, inspect in ((windows, lambda p: release.win64(p, "6000.7.0f1")), (mac, release.check_mac_image)):
             image = path.read_bytes()
             inspect(path)
-            for name in (b"JoinLobby", b"SetConfigValue", b"CreateListenSocketP2P", b"SendMessageToConnection"):
+            for name in (b"JoinLobby", b"SetConfigValue", b"CreateListenSocketP2P", b"SendMessageToConnection",
+                         b"GetCurrentGameLanguage", b"GetLaunchCommandLine", b"BIsSubscribed", b"GetSteamID"):
                 # Leave initialization and callback exports intact. A matching
                 # symbol in unrelated bytes is not a usable export.
-                symbol = next(s for s in release.STEAM_RIDE_IMPORTS if s.endswith(b"_"+name))
+                symbol = next(s for s in release.STEAM_EXPORTS if s.endswith(b"_"+name))
                 path.write_bytes(image.replace(name+b"\0", name[:-1]+b"X\0") + symbol+b"\0")
                 with self.subTest(binary=path.name, function=name), self.assertRaisesRegex(
                         release.Invalid, "Steam export "+symbol.decode()):
@@ -950,8 +962,9 @@ class ReleaseChecks(unittest.TestCase):
             original = data / "Managed/com.rlabrecque.steamworks.net.dll"
             valid = original.read_bytes()
             crossed = self.shared_image(original.name, steam=1)
-            partial = self.shared_image(original.name, steam=2, wrong_module=b"SteamAPI_ISteamMatchmaking_CreateLobby")
-            for broken in (crossed, partial):
+            partial = self.shared_image(original.name, steam=2, wrong_module=b"SteamAPI_ISteamApps_BIsSubscribed")
+            lobby = self.shared_image(original.name, steam=2, wrong_module=b"SteamAPI_ISteamMatchmaking_CreateLobby")
+            for broken in (crossed, partial, lobby):
                 original.write_bytes(broken)
                 with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
                     release.stage(args)
@@ -971,6 +984,35 @@ class ReleaseChecks(unittest.TestCase):
             (out / "SHA256SUMS").write_text(f"{digest}  {name}\n")
             with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
                 release.review_preview(out)
+
+    def test_only_playtest_gameplay_references_entitlement_even_with_matching_receipts(self):
+        for demo, playtest, label in (
+            (False, True, "nsj-steam.txt -nsj-offline SteamPlaytest. -nsj-otemachi-solo -nsj-otemachi-pair"),
+            (False, False, "nsj-steam.txt -nsj-offline"),
+            (True, False, "OtemachiDemo"),
+        ):
+            root = self.root / ("playtest" if playtest else "demo" if demo else "retail")
+            root.mkdir()
+            with self.subTest(demo=demo, playtest=playtest), patch.object(self, "root", root), \
+                    self.commercial_fixture(demo, playtest) as (args, data):
+                path = data / "Managed/Shiosai.dll"
+                receipt = args.builds / "Verification" / release.receipt_name(release.WIN, playtest)
+                identity = json.loads(receipt.read_text())
+                broken = self.shared_image(path.name, label, entitlement=not playtest)
+                path.write_bytes(broken)
+                receipt.write_text(json.dumps(dict(identity, assemblySha256=release.checksum(path))))
+                with self.assertRaisesRegex(release.Invalid, "SteamApps.BIsSubscribed"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+
+    def test_playtest_requires_a_reference_to_the_correct_steam_type(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            game = data / "Managed/Shiosai.dll"
+            valid = game.read_bytes()
+            for token in (b"SteamApps", b"Steamworks", b"BIsSubscribed"):
+                game.write_bytes(valid.replace(token, b"X"+token[1:]) + token + b"\0")
+                with self.subTest(token=token), self.assertRaisesRegex(release.Invalid, "SteamApps.BIsSubscribed"):
+                    release.check_edition(data, release.WIN, args.app_id, False, True, "0.4.1")
 
     def test_sample_switches_are_exclusive_to_playtest_players(self):
         with self.commercial_fixture() as (args, data):

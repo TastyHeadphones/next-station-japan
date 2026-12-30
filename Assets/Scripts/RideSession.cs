@@ -7,7 +7,11 @@ namespace Shiosai
 {
     // Compact messages keep the train deterministic. Only the host publishes the
     // timetable, assigns peer IDs and resolves conflicting seat requests.
-    public struct Welcome : NetworkMessage { public int id; public ulong user,host; public string exclusions; public Schedule sync; public Pose anchor; }
+    public struct Welcome : NetworkMessage
+    {
+        public int id; public ulong user,host; public string exclusions; public Schedule sync; public Pose anchor;
+        public byte standingSpot;
+    }
     public struct FullNotice : NetworkMessage { }
     public struct RemovedNotice : NetworkMessage { }
     public struct ExclusionNotice : NetworkMessage { public string token; }
@@ -61,12 +65,61 @@ namespace Shiosai
         }
     }
 
+    // Only the host keeps this short admission history. It never enters
+    // the pose stream, seat arbitration, privacy filters or voice radius.
+    public sealed class WelcomeSpots
+    {
+        readonly Dictionary<int,(Pose pose,double until)> pending=new();
+        readonly List<Pose> occupied=new(16);
+
+        public void Clear(){pending.Clear();occupied.Clear();}
+        public void Release(int id){if(pending.Count!=0)pending.Remove(id);}
+
+        public byte Assign(int id,TokyoNetwork network,Pose anchor,double railTime,double now,
+            IReadOnlyDictionary<int,Pose> positions,IReadOnlyDictionary<int,float> seen)
+        {
+            Release(id);
+            if(id==0 || !anchor.riding || network==null || !double.IsFinite(now) ||
+                !TokyoPresence.Valid(network,anchor,railTime))return 0;
+            occupied.Clear();
+            foreach(var item in pending.Values)
+            {
+                if(now>=item.until)continue;
+                var held=item.pose;
+                // The dial can outlast the old leg's three-second display
+                // grace, but not a whole additional segment. Check continuity
+                // at the station boundary without extending pose visibility.
+                if(held.arrival<anchor.arrival &&
+                    TokyoPresence.AcrossArrival(network,held,anchor,anchor.arrival))
+                {
+                    held.stop=anchor.stop;
+                    held.direction=anchor.direction;
+                    held.arrival=anchor.arrival;
+                }
+                occupied.Add(held);
+            }
+            foreach(var pair in positions)
+                if(pair.Key!=0 && pair.Key!=id && pair.Value.riding &&
+                    seen.TryGetValue(pair.Key,out float at) && at<=now && now-at<4)
+                    occupied.Add(pair.Value);
+            byte result=TokyoPresence.ChooseSpot(network,anchor,railTime,occupied,out var point);
+            occupied.Clear();
+            if(result!=0)
+            {
+                anchor.feet=point;
+                pending[id]=(anchor,now+SteamLobbyFlow.ConnectionSeconds);
+            }
+            return result;
+        }
+    }
+
     public sealed class RideSession : NetworkManager
     {
         public Journey Game;
         public int LocalId {get; private set;} = -1;
         internal ulong LocalUser {get;private set;}
         readonly RideLabels hostLabels=new();
+        readonly WelcomeSpots arrivalsAboard=new();
         readonly Dictionary<int, Pose> positions=new();
         readonly Dictionary<int, Introduction> members=new();
         readonly RidePrivacyPolicy privacy=new();
@@ -94,6 +147,7 @@ namespace Shiosai
         public override void OnStartServer()
         {
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear();
+            arrivalsAboard.Clear();
             Arrivals.Clear();
             privacy.Clear();
             companions=new CompanionPairs(privacy,SendCompanion);
@@ -134,6 +188,7 @@ namespace Shiosai
             companions=null;
             roster=null;
             hostLabels.Reset();
+            arrivalsAboard.Clear();
             Arrivals.Clear();
             privacy.Clear();
             base.OnStopServer();
@@ -207,7 +262,7 @@ namespace Shiosai
                     // Initial Steam sample admission opens the invitation and
                     // ticket panel. Meeting the host normally opens the ride.
                     bool together=SampleTrip.Pair && Game.Page==Page.Together;
-                    Game.MeetPassenger(m.anchor);
+                    Game.MeetPassenger(m.anchor,m.standingSpot);
                     if(together && Game.Page!=Page.Together)Game.Show(Page.Together);
                 }
             });
@@ -288,6 +343,10 @@ namespace Shiosai
                 StartCoroutine(DisconnectAfterNotice(connection));
                 return;
             }
+            var anchor=JoinAnchor(Game.LocalPose());
+            byte spot=arrivalsAboard.Assign(id,Game.Network1980,anchor,Game.RailTime,Time.unscaledTime,
+                positions,lastSeen);
+            if(id!=0 && anchor.riding && spot==0){connection.Disconnect();return;}
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             // The reliable Introduction goes to every passenger, including
             // the new client itself. Allocate only after admission checks.
@@ -296,7 +355,7 @@ namespace Shiosai
             connection.isAuthenticated=true;
             if(id==0)host=info.user;
             connection.Send(new Welcome{id=id,user=info.user,host=host,exclusions=Game.Excluded.Snapshot(),
-                sync=Game.ScheduleNow(),anchor=JoinAnchor(Game.LocalPose())});
+                sync=Game.ScheduleNow(),anchor=anchor,standingSpot=spot});
             foreach(var other in members.Values) connection.Send(other);
             members[id]=info;
             privacy.Join(id,info.user);
@@ -341,6 +400,7 @@ namespace Shiosai
             // The returning passenger may request a fresh pairing. The
             // other passenger still observes the post-pair cooldown.
             companions?.Tick(Time.unscaledTimeAsDouble,id);
+            arrivalsAboard.Release(id);
             positions.Remove(id);
             lastSeen.Remove(id);
             blockedUntil.Remove(id);
@@ -463,6 +523,7 @@ namespace Shiosai
 
         void Publish(Pose p)
         {
+            arrivalsAboard.Release(p.id);
             lastSeen[p.id]=Time.unscaledTime;
             // Keep server seat arbitration authoritative even when passengers
             // cannot see each other. Never fan out coordinates to the room.

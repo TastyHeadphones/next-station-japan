@@ -38,6 +38,8 @@ namespace Shiosai.NetworkLab
             bool views=Has("-nsj-platform-views"),companions=Has("-nsj-companion-views");
             if(companions!=NativeCompanion)return;
             bool sample=Has("-nsj-sample");
+            if(role=="second" && (sample || Has("-nsj-tickets") || Has("-nsj-river") || Has("-nsj-akasaka") ||
+                Has("-nsj-west") || Has("-nsj-platform") || Has("-nsj-central") || Has("-nsj-companion")))return;
             if(sample && (views || companions || Has("-nsj-otemachi-solo") ||
                 Has("-nsj-otemachi-pair")!=(role!="standard") ||
                 role is not ("host" or "guest" or "standard" or "overflow")))return;
@@ -64,7 +66,7 @@ namespace Shiosai.NetworkLab
             }
             else if(!Has("-nographics"))return;
             if(role=="host"?Array.IndexOf(args,"-nsj-host")<0:
-               (!sample && role!="late" && role!="guest") || Arg("-nsj-client")!="127.0.0.1")return;
+               (!sample && role is not ("late" or "second" or "guest")) || Arg("-nsj-client")!="127.0.0.1")return;
             var lab=new GameObject("Local journey rehearsal").AddComponent<NetworkJourney>();
             lab.root=root;
             lab.role=role;
@@ -151,7 +153,7 @@ namespace Shiosai.NetworkLab
                 try {yield return West();}
                 finally {game.Style=originalStyle;game.Coat=originalCoat;}
             }
-            else if(role=="late")yield return Late();
+            else if(role is "late" or "second")yield return Late();
             else
             {
                 yield return Until(()=>game.PeerCount==1,"pair");
@@ -586,10 +588,13 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>Trip.Moving && Trip.Travel>15,"departure",52);
             Mark("moving",Trip.RunStart.ToString("R",Invariant));
             yield return Await("caught");
+            yield return Await("second.caught");
             yield return Await("guest.vestibule");
-            Check(game.PeerCount==2 && Trip.Seated,"late guest joined");
+            Check(game.PeerCount==3 && Trip.Seated,"both late guests joined");
             session.Remove(int.Parse(Value("late.ready"),Invariant));
+            session.Remove(int.Parse(Value("second.ready"),Invariant));
             yield return Await("removed");
+            yield return Await("second.removed");
             yield return Until(()=>game.PeerCount==1,"roster cleanup");
             Mark("pair");
         }
@@ -637,13 +642,15 @@ namespace Shiosai.NetworkLab
             Mark("guest.reading","M 0 3 4 8");
             yield return Until(()=>ReaderState(true,false),"host folded the map");
             Mark("guest.folded","seated");
-            yield return Until(()=>Marked("caught"),"late passenger arrived",70);
+            yield return Until(()=>Marked("caught") && Marked("second.caught"),"late passengers arrived",70);
             int late=int.Parse(Value("late.ready"),Invariant);
-            Pose visitor=default;
+            int second=int.Parse(Value("second.ready"),Invariant);
+            Pose visitor=default,other=default;
             yield return Until(()=>OnThisTrain(late,out visitor) && visitor.seat<0 &&
-                OnThisTrain(0,out var host) && host.seat==1,"all three in the same car");
+                OnThisTrain(second,out other) && other.seat<0 &&
+                OnThisTrain(0,out var host) && host.seat==1,"all four in the same car");
             Check(game.MeetPeer(0),"roster meeting on moving train");
-            yield return CheckVestibule("guest",visitor);
+            yield return CheckVestibule("guest",visitor,other);
             yield return Until(()=>Marked("pair") && game.PeerCount==1,"still paired",70);
         }
 
@@ -704,7 +711,7 @@ namespace Shiosai.NetworkLab
                 model.Body.gameObject.activeInHierarchy && Vector3.Distance(model.Body.position,pose.feet)<.02f;
         }
 
-        IEnumerator CheckVestibule(string who,Pose? visitor=null)
+        IEnumerator CheckVestibule(string who,Pose? visitor=null,Pose? second=null)
         {
             Check(Trip.TrainZ==0,who+" riding with platform offset "+Trip.TrainZ+" m");
             Vector3 screen=default;
@@ -722,6 +729,7 @@ namespace Shiosai.NetworkLab
             if(visitor.HasValue)
             {
                 float apart=Vector3.Distance(Trip.Feet,visitor.Value.feet);
+                if(second.HasValue)apart=Mathf.Min(apart,Vector3.Distance(Trip.Feet,second.Value.feet));
                 Check(apart>.58f,"same friend without overlapping the late rider");
                 evidence+=" visitor="+apart.ToString("F2",Invariant);
             }
@@ -730,16 +738,30 @@ namespace Shiosai.NetworkLab
 
         IEnumerator Late()
         {
-            yield return Until(()=>game.PeerCount==2 && Trip.Riding && Trip.Moving,"join in motion");
+            Vector3 initial=Trip.Feet;
+            yield return Until(()=>game.PeerCount==3 && Trip.Riding && Trip.Moving,"join in motion");
             double offset=Trip.RunStart-double.Parse(Value("moving"),Invariant);
             Check(Math.Abs(offset)<.05 && Trip.Travel>0 && !Trip.Seated && Trip.Next.Name=="東京","same service");
-            yield return CheckVestibule("late");
-            Mark("caught",Trip.Travel.ToString("F1",Invariant)+" m");
+            yield return CheckVestibule(role);
+            bool second=role=="second";
+            string other=second?"late":"second";
+            yield return Await(other+".ready");
+            int joiner=int.Parse(Value(other+".ready"),Invariant);
+            int first=int.Parse(Value("guest.ready"),Invariant);
+            Pose visitor=default,original=default;
+            yield return Until(()=>OnThisTrain(joiner,out visitor) && OnThisTrain(first,out original) &&
+                visitor.seat<0 && original.seat<0,"two standing peers after Welcome");
+            float gap=Vector3.Distance(Trip.Feet,original.feet);
+            Check(Trip.Feet==initial && gap>.58f && Vector3.Distance(initial,visitor.feet)>.58f,
+                "distinct stable Welcome positions");
+            Mark(role+".spacing",string.Format(Invariant,"x={0:F2} z={1:F2} otherX={2:F2} otherZ={3:F2} guest={4:F2}",
+                initial.x,initial.z,visitor.feet.x,visitor.feet.z,gap));
+            Mark(second?"second.caught":"caught",Trip.Travel.ToString("F1",Invariant)+" m");
             yield return Until(()=>!game.Online && game.PeerCount==0 && !Trip.Shared,"removed");
             float t=Trip.Time;
             yield return new WaitForSecondsRealtime(.3f);
             Check(game.Playing && Trip.Riding && Trip.Time>t,"continue offline");
-            Mark("removed");
+            Mark(second?"second.removed":"removed");
         }
 
         IEnumerator Arrival()

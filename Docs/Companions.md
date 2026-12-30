@@ -4,9 +4,19 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Two friends joining at once
+
+**0.10.4 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+
+A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
+
+The [four-player Mac rehearsal](../Assets/Tests/NetworkLab/NetworkJourney.cs) sent two guests to a seated host on the same moving train at once. Each reported the other in the expected place, 0.88 m away. They stood 1.94 m and 1.62 m from the host. The original guest used **Meet** again and stood 0.62 m from the nearest visitor. Each saw the host centred. Both new guests continued offline after removal. The original two continued to Tokyo.
+
+See [the admission tests](../Assets/Tests/EditMode/WelcomeSpotTests.cs), the [position check](../Tools/check_journey.py) and `Builds/DaylightTest/Verification/Journey.json`. A local loopback test still needs confirmation on separate Steam accounts under real network conditions.
+
 ## Meeting on a moving train
 
-In **0.10.3**, join a friend who has already boarded, or choose **Meet** from the roster. You arrive standing in a doorway area in their car, looking towards them even if they are seated. Their seat stays theirs. The game prefers a view from about 1.7 metres away. A roster meeting also checks recent positions of other passengers. When many people arrive together the first welcome only knows about the host. Two guests can still choose the same spot.
+In **0.10.3**, join a friend who has already boarded, or choose **Meet** from the roster. You arrive standing in a doorway area in their car, looking towards them even if they are seated. Their seat stays theirs. The game prefers a view from about 1.7 metres away. A roster meeting also checks recent positions of other passengers. In that version simultaneous arrivals could select the same spot. The following build changed the welcome.
 
 The [three-player test](../Assets/Tests/NetworkLab/NetworkJourney.cs) caught a real error. The arriving train’s old offset placed the host’s body about 61 metres from their seat on the guest’s screen. Synchronizing a ride now clears that offset. The repeat trip on one Mac placed the late visitor 1.62 metres from the seated host and the other guest 1.94 metres away, with 0.88 metres between visitors. Both saw the host in the centre of the screen. The host then removed the late visitor and the pair continued to Tokyo.
 

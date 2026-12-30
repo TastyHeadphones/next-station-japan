@@ -99,13 +99,16 @@ namespace Shiosai
             localTest=!SampleTrip.Solo && (Array.IndexOf(arguments,"-nsj-host")>=0 || Arg("-nsj-client")!=null);
 #endif
             if(localTest||Array.IndexOf(arguments,"-nsj-offline")>=0)return;
+            ulong owner;
+            uint app;
             try
             {
                 steam=SteamAPI.IsSteamRunning() && SteamAPI.Init();
                 if(!steam)return;
+                app=SteamUtils.GetAppID().m_AppId;
 #if NSJ_STEAM_RELEASE
                 string path=Path.Combine(Application.streamingAssetsPath,"nsj-steam.txt");
-                bool valid=SteamLobbyPolicy.ReleaseAppMatches(File.ReadAllBytes(path),SteamUtils.GetAppID().m_AppId);
+                bool valid=SteamLobbyPolicy.ReleaseAppMatches(File.ReadAllBytes(path),app);
 #if NSJ_STEAM_PLAYTEST
                 valid=valid && SteamApps.BIsSubscribed();
 #endif
@@ -117,6 +120,16 @@ namespace Shiosai
                     return;
                 }
 #endif
+                // Check native account and locale bindings before choosing a
+                // save slot, starting Cloud or publishing any Steam callbacks.
+                owner=SteamUser.GetSteamID().m_SteamID;
+                if(owner==0)
+                {
+                    SteamAPI.Shutdown();
+                    steam=false;
+                    return;
+                }
+                steamLanguage=SteamApps.GetCurrentGameLanguage();
             }
             catch(Exception e) when (e is DllNotFoundException || e is BadImageFormatException ||
                 e is EntryPointNotFoundException || e is TypeInitializationException ||
@@ -127,14 +140,6 @@ namespace Shiosai
                 Debug.LogWarning("Steam unavailable. Network features disabled.");
                 return;
             }
-            ulong owner=SteamUser.GetSteamID().m_SteamID;
-            if(owner==0)
-            {
-                SteamAPI.Shutdown();
-                steam=false;
-                return;
-            }
-            uint app=SteamUtils.GetAppID().m_AppId;
             steamAccount=new SteamAccountGate(owner,app,()=>
                 (SteamUser.GetSteamID().m_SteamID,SteamUtils.GetAppID().m_AppId));
             runSteamCallbacks=SteamAPI.RunCallbacks;
@@ -151,7 +156,6 @@ namespace Shiosai
                 overlayActive=m.m_bActive!=0;
                 if(overlayActive)InterruptVoice();
             }));
-            steamLanguage=SteamApps.GetCurrentGameLanguage();
             // Solo still needs the Playtest entitlement and account profile.
             // It never installs matchmaking callbacks or a network transport.
             if(SampleTrip.Solo)return;

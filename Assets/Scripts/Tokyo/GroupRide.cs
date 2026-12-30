@@ -114,51 +114,83 @@ namespace Shiosai
         public static bool SameDestination(Pose a,Pose b)=>a.riding==b.riding &&
             (a.riding?SameTrain(a,b):a.route==b.route && a.stop==b.stop && a.direction==b.direction);
 
-        // Run this on a newly rendezvoused trip, before committing a move.
-        // Welcome carries only the host's navigation anchor. A roster meeting
-        // may also use fresh positions already shared with this passenger.
-        public static bool TryMeetAboard(TokyoTrip guest,Pose target,IReadOnlyList<Pose> nearby=null)
+        // A Welcome transmits one numbered standing position, never the
+        // occupants used to choose it. Nine places fit inside each door bay.
+        // In a packed carriage a standing passenger between grid points can
+        // cover four of them. Even the two-door stock has 72 in four cars.
+        static int SpotCount(TokyoLine line)=>Mathf.Min(4,line.Cars)*line.Doors*9;
+
+        static Vector3 Spot(TokyoLine line,int home,int index)
         {
-            if(guest is not {Shared:true,Riding:true,Seated:false} || !target.riding)return false;
-            var line=guest.Line;
-            var me=Describe(guest);
-            bool Here(Pose p)=>p.riding && (SameTrain(me,p) ||
-                AcrossArrival(line.Network,me,p,guest.SyncSeconds));
-            if(!Here(target) || !Valid(line.Network,target,guest.SyncSeconds))return false;
+            int door=index/9,rank=door/line.Doors;
+            int first=Mathf.Clamp(home-1,0,Mathf.Max(0,line.Cars-4));
+            int car=first+rank-1;
+            if(rank==0)car=home;
+            else if(car>=home)car++;
+            return new Vector3((index/3%3-1)*.62f,0,
+                line.Centre(car)+line.Door(door%line.Doors)+(index%3-1)*.62f);
+        }
+
+        public static bool ValidStandingSpot(TokyoNetwork network,Pose anchor,int id,byte spot)
+        {
+            if(id==0 || !anchor.riding)return spot==0;
+            var line=Line(network,anchor);
+            if(line==null || spot==0 || spot>SpotCount(line))return false;
+            var point=Spot(line,line.Car(anchor.feet.z),spot-1);
+            return Vector3.Distance(point,anchor.feet)>=.59f;
+        }
+
+        internal static byte ChooseSpot(TokyoNetwork network,Pose target,double now,
+            IReadOnlyList<Pose> nearby,out Vector3 place)
+        {
+            var line=Line(network,target);
             int car=line.Car(target.feet.z);
-            float centre=line.Centre(car);
             float best=float.PositiveInfinity;
-            Vector3 place=default;
-            // Stay inside the door bay, away from the seats and standing
-            // commuters. Either platform edge remains within reach on arrival.
-            for(int door=0;door<line.Doors;door++)
-            for(int x=-1;x<=1;x++)
-            for(int z=-1;z<=1;z++)
+            place=default;
+            byte chosen=0;
+            for(int i=0;i<SpotCount(line);i++)
             {
-                var spot=new Vector3(x*.62f,0,centre+line.Door(door)+z*.62f);
+                // Never move away from the host's car if it has any space.
+                if(i==line.Doors*9 && chosen!=0)break;
+                var spot=Spot(line,car,i);
                 var delta=target.feet-spot;
                 float gap=delta.magnitude;
                 if(gap<.59f)continue;
                 float cost=Mathf.Abs(gap-1.7f)+Mathf.Abs(spot.x)*.12f;
-                // Only use shoulder spacing when a full gathering in a
-                // two-door car leaves no roomier spot anywhere in this car.
                 if(gap<.8f)cost+=line.CarLength+2;
                 if(cost>=best)continue;
                 bool obscured=false;
-                for(int i=0;i<(nearby?.Count??0);i++)
+                for(int j=0;j<(nearby?.Count??0);j++)
                 {
-                    var p=nearby[i];
-                    if(!Here(p))continue;
+                    var p=nearby[j];
+                    if(!p.riding || !SameTrain(target,p) && !AcrossArrival(network,target,p,now))continue;
                     var offset=p.feet-spot;
                     if(offset.sqrMagnitude<.59f*.59f){cost=float.PositiveInfinity;break;}
-                    // Prefer a clear view of the person we came to meet.
                     float along=Vector3.Dot(offset,delta)/delta.sqrMagnitude;
                     if(along>0 && along<.95f && (offset-delta*along).sqrMagnitude<.32f*.32f)obscured=true;
                 }
                 if(obscured)cost+=2;
-                if(cost<best){place=spot;best=cost;}
+                if(cost<best){place=spot;best=cost;chosen=(byte)(i+1);}
             }
-            if(!float.IsFinite(best))return false;
+            return chosen;
+        }
+
+        // A roster meeting can use recently shared positions. Initial arrivals
+        // instead consume the host allocation once, before publishing a pose.
+        public static bool TryMeetAboard(TokyoTrip guest,Pose target,IReadOnlyList<Pose> nearby=null,byte assigned=0)
+        {
+            if(guest is not {Shared:true,Riding:true,Seated:false} || !target.riding)return false;
+            var line=guest.Line;
+            var me=Describe(guest);
+            if(!Valid(line.Network,target,guest.SyncSeconds) ||
+                !SameTrain(me,target) && !AcrossArrival(line.Network,me,target,guest.SyncSeconds))return false;
+            Vector3 place;
+            if(assigned!=0)
+            {
+                if(!ValidStandingSpot(line.Network,target,1,assigned))return false;
+                place=Spot(line,line.Car(target.feet.z),assigned-1);
+            }
+            else if(ChooseSpot(line.Network,target,guest.SyncSeconds,nearby,out place)==0)return false;
             var look=target.feet-place;
             guest.Feet=place;
             guest.Yaw=Mathf.Atan2(look.x,look.z)*Mathf.Rad2Deg;
@@ -460,7 +492,7 @@ namespace Shiosai
             }
         }
 
-        internal bool MeetPassenger(Pose anchor)
+        internal bool MeetPassenger(Pose anchor,byte standingSpot=0)
         {
             double now=RailTime;
             if(!InTokyo || !TokyoPresence.Valid(Network1980,anchor,now))return false;
@@ -477,7 +509,7 @@ namespace Shiosai
                     if(peer.Seen && !peer.Blocked && peer.Pose.riding &&
                         CompanionLink.Fresh(peer.SeenAt,Time.unscaledTime,true))
                         (nearby??=new List<Pose>(peers.Count)).Add(peer.Pose);
-                if(!TokyoPresence.TryMeetAboard(t,anchor,nearby))return false;
+                if(!TokyoPresence.TryMeetAboard(t,anchor,nearby,standingSpot))return false;
             }
             else if(t.Transfer==null && !t.TryMeetPlatform(anchor) ||
                 t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||

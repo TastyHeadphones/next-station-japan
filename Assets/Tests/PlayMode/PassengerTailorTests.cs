@@ -169,11 +169,15 @@ namespace Shiosai.Tests
                     int frames=(local?style is 1 or 5:style is 0 or 3)?168:0;
                     outfit.Invoke(resident,new object[]{0x232824,style,local,false});
                     var dims=Lens(renderer);
+                    var orbit=optics.GetVector("_Orbit");
+                    Assert.That(orbit.x,Is.InRange(.029f,.035f));
+                    Assert.That(orbit.z,Is.InRange(.004f,.005f));
+                    Assert.That(orbit.w,Is.InRange(.005f,.006f));
                     if(frames==0)Assert.AreEqual(Vector4.zero,dims);
                     else
                     {
                         bool round=local?style==5:style==3;
-                        Assert.That(dims.x,Is.InRange(.029f,.035f));
+                        Assert.AreEqual(orbit.x,dims.x,.00001f);
                         Assert.AreEqual(round?.023f:.026f,dims.y,.00001f);
                         Assert.AreEqual(round?.020f:.017f,dims.z,.00001f);
                         Assert.AreEqual(round?2f:2f/.57f,dims.w,.00001f);
@@ -181,7 +185,7 @@ namespace Shiosai.Tests
                     var near=head.sharedMesh;
                     Assert.AreEqual(name,near.name);
                     const int outerLocks=52*6*3;
-                    Assert.AreEqual(4760+outerLocks+16*8+frames,near.vertexCount);
+                    Assert.AreEqual(4754+outerLocks+16*8+frames,near.vertexCount);
                     Assert.Less(near.vertexCount,6000);
                     var fabric=renderer.sharedMaterial;
                     Assert.AreEqual(local?"Straphangers":"Commuters",fabric.GetTexture("_Faces").name);

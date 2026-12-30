@@ -13,10 +13,13 @@ class MeetingChecks(unittest.TestCase):
             "guest.landing.welcome": {"value": "M y=4.00 gap=1.00"},
             "guest.landing.roster": {"value": "M y=4.00 gap=0.65"},
             "late.vestibule": {"value": "gap=1.62 screen=0.50,0.50"},
+            "second.vestibule": {"value": "gap=1.94 screen=0.50,0.49"},
+            "late.spacing": {"value": "x=0.62 z=-5.52 otherX=0.00 otherZ=-4.90 guest=1.24"},
+            "second.spacing": {"value": "x=0.00 z=-4.90 otherX=0.62 otherZ=-5.52 guest=0.88"},
             "guest.vestibule": {"value": "gap=1.73 screen=0.49,0.51 visitor=0.88"},
         }
 
-    def test_report_requires_both_meetings_and_both_visitors(self):
+    def test_report_requires_both_meetings_and_three_visitors(self):
         verify_meetings(self.fixture)
         for key in self.fixture:
             with self.subTest(missing=key), self.assertRaisesRegex(RuntimeError, "Missing meeting"):
@@ -32,3 +35,11 @@ class MeetingChecks(unittest.TestCase):
                 ("guest.vestibule", "gap=1.73 screen=0.49,0.51")]:
             with self.subTest(event=key, value=value), self.assertRaises(RuntimeError):
                 verify_meetings({**self.fixture, key: {"value": value}})
+
+    def test_welcomes_cannot_overlap_or_disagree_across_clients(self):
+        for row in ["x=0.00 z=-4.90 otherX=0.00 otherZ=-4.90 guest=1.24",
+                    "x=0.62 z=-5.52 otherX=0.00 otherZ=-4.90 guest=0.15",
+                    "x=0.62 z=-5.52 otherX=0.62 otherZ=-4.90 guest=1.24",
+                    "x=0.62 z=-5.52 otherX=0.00 otherZ=-4.90 guest=nan"]:
+            with self.subTest(row=row), self.assertRaises(RuntimeError):
+                verify_meetings({**self.fixture, "late.spacing": {"value": row}})

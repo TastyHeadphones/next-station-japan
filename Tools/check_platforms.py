@@ -81,19 +81,21 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
-def publish_onward(folder, log, output):
+def publish_onward(folder, log, output, *, demo=False):
     """Check receipt, platform and controller-selected ticket for each language."""
     rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
     locales = ("en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
     keys = [f"{code}-{phase}" for code in locales for phase in ("stamp", "platform", "book")]
     keys += [f"Case{i}-{j}" for i in range(4) for j in range(3)]
-    if (rows[:-1] != ["Carriage " + k for k in keys] or not re.fullmatch(r"PASS-Onward [\w.-]+", rows[-1])
+    edition = "DemoOnward" if demo else "Onward"
+    if (rows[:-1] != ["Carriage " + k for k in keys] or not re.fullmatch(rf"PASS-{edition} [\w.-]+", rows[-1])
             or set(folder.iterdir()) != {folder / (k + ".png") for k in keys}):
         raise RuntimeError("Incomplete next-ticket or briefcase sequence")
     hashes = {k: verify_png(folder / (k + ".png"), companion=True, dimensions=(1920, 1080)) for k in keys}
     if len(set(hashes.values())) != len(keys):
         raise RuntimeError("Repeated next-ticket or briefcase image")
     report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  edition="demo" if demo else "full",
                   method="Ticket 01 completed at Tokyo. Original receipt, simulated expiry, D-pad Up opens "
                          "ticket 02 on the same platform. Four staged walkers at Tōzai Ōtemachi, two "
                          "stride positions and a close view of each handle.", sha256=hashes)
@@ -134,7 +136,7 @@ def publish_rail(folder, log, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False):
+def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False, profiles=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
     keys = [line + str(sample) for line in LINES for sample in (0, 1)]
@@ -142,6 +144,9 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     if greetings:
         mode = "Greetings"
         keys = [f"T{profile}-{stage}" for profile in range(6) for stage in ("idle", "wave")]
+    if profiles:
+        mode = "Profiles"
+        keys = [f"Face{profile}-{angle}" for profile in range(12) for angle in (0, 43, 82)]
     if (len(views) != len(keys) + 1 or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} [\w.-]+", views[-1]) or
             set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
         raise RuntimeError("Incomplete " + mode + " views")
@@ -150,6 +155,8 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
         label = "doors=" + ("3" if key[0] == "M" else "4") + " eye=" if saloon else "commuter="
         if greetings:
             label = f"seed={71 + int(key[1])} feet="
+        if profiles:
+            label = f"seed={71 + int(key[4:].split('-')[0])} feet="
         if edge or livery:
             label = ("livery=" if livery else "edge=") + ("-1" if key[0] == "M" else "1") + " eye="
         if not row.startswith(f"[WindowTest] {key} {label}"):
@@ -157,6 +164,8 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
         hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
     if len(set(hashes.values())) != len(keys):
         raise RuntimeError("Duplicate " + mode + " view")
+    if profiles and len({row.split(" feet=")[-1] for row in views[:-1]}) != 1:
+        raise RuntimeError("Passenger moved between profile views")
     report = {"version": views[-1].split()[-1], "resolution": "1920 × 1080", "renderer": "Metal",
               "method": "Ultra with Busy crowds, first person at 50 degrees, stopped simulation, no HUD.",
               "views": views[:-1], "sha256": hashes}
@@ -172,6 +181,9 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
                 raise RuntimeError("Passenger moved between greeting views")
         report["method"] = ("Ultra, 50 degrees, still timetable at Ōtemachi on Tōzai. "
                             "Six staged player profiles, idle and full wave at the same animation time.")
+    if profiles:
+        report["method"] = ("Ultra, Tōzai platform at Ōtemachi. Twelve passengers at a fixed idle instant. "
+                            "Body turns by 0, 43 and 82 degrees. Pitch follows eye height.")
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -259,8 +271,10 @@ def main():
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
+    scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
+    scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
     scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
@@ -277,7 +291,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nsj-platforms-") as temp:
         work = Path(temp)
         configure(work)
-        app = window.build(work, editor)
+        app = window.build(work, editor, demo=args.demo_onward)
         folder = work / "Presets"
         folder.mkdir()
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
@@ -289,9 +303,10 @@ def main():
                          courtesy=bool(args.courtesy), boarding=bool(args.boarding))
             print(args.captures / ("Boarding.mp4" if args.boarding else "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
-        elif args.onward:
-            window.check(app, log, [*options, "-nsj-onward"], "PASS-Onward")
-            publish_onward(folder, log, args.captures)
+        elif args.onward or args.demo_onward:
+            marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"
+            window.check(app, log, [*options, "-nsj-onward"], marker)
+            publish_onward(folder, log, args.captures, demo=args.demo_onward)
             print(args.captures / "report.json")
         elif args.rail:
             window.check(app, log, [*options, "-nsj-rail"], "PASS-Rail")
@@ -300,13 +315,15 @@ def main():
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")
-        elif args.walkers or args.saloon or args.edge or args.livery or args.greetings:
+        elif args.walkers or args.saloon or args.edge or args.livery or args.greetings or args.profiles:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             if args.greetings:
                 mode = "Greetings"
+            if args.profiles:
+                mode = "Profiles"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
             publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery,
-                          greetings=args.greetings)
+                          greetings=args.greetings, profiles=args.profiles)
             print(args.captures / "report.json")
         else:
             window.check(app, log, options, "PASS-Platforms")

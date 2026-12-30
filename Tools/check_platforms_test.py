@@ -83,3 +83,51 @@ class OnwardReport(unittest.TestCase):
             report = json.loads((output / "report.json").read_text())
             self.assertEqual(len(report["sha256"]), 42)
             self.assertEqual(report["version"], "0.10.3")
+            self.assertEqual(report["edition"], "full")
+            other = root / "demo"
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                platforms.publish_onward(images, log, other, demo=True)
+            log.write_text(log.read_text().replace("PASS-Onward", "PASS-DemoOnward"))
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                platforms.publish_onward(images, log, other)
+            with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name):
+                platforms.publish_onward(images, log, other, demo=True)
+            self.assertEqual(json.loads((other / "report.json").read_text())["edition"], "demo")
+
+
+class ProfilesReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        self.frames, self.log, self.out = root / "views", root / "run.log", root / "out"
+        self.frames.mkdir()
+        rows = []
+        for face in range(12):
+            for angle in (0, 43, 82):
+                k = f"Face{face}-{angle}"
+                (self.frames / (k + ".png")).touch()
+                rows.append(f"[WindowTest] {k} seed={71+face} feet=(3.980, 0.000, -8.102)")
+        self.text = "\n".join([*rows, "[WindowTest] PASS-Profiles 0.10.4"])
+
+    def publish(self, text, *, repeat=False):
+        self.log.write_text(text)
+        def digest(p, **kwargs):
+            self.assertEqual(kwargs["dimensions"], (1920, 1080))
+            return "same" if repeat else p.name
+        with patch.object(platforms, "verify_png", side_effect=digest):
+            platforms.publish_views(self.frames, self.log, self.out, profiles=True)
+
+    def test_angles_from_both_sheets(self):
+        self.publish(self.text)
+        report = json.loads((self.out / "report.json").read_text())
+        self.assertEqual(len(report["views"]), 36)
+        self.assertIn("Face11-82", report["sha256"])
+
+    def test_valid_end_marker_cannot_hide_wrong_seed_placement_or_angle(self):
+        for field, replacement in [("seed=82", "seed=81"), ("-8.102", "-8.201"), ("Face6-82", "Face6-0")]:
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.publish(self.text.replace(field, replacement, 1))
+            self.assertFalse(self.out.exists())
+        with self.assertRaisesRegex(RuntimeError, "Duplicate"):
+            self.publish(self.text, repeat=True)

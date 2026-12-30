@@ -9,6 +9,7 @@ namespace Shiosai
         TokyoTrip owner;
         Vector3 seat,aisle,correction,oldEye,oldTarget;
         float standingYaw,turnCorrection,initial,orbit;
+        Vector2 loadCorrection;
         Quaternion oldLook;
         bool sitting,shoulder,orbitKnown;
         public float Duration {get;private set;}
@@ -22,6 +23,21 @@ namespace Shiosai
         float Side=>Mathf.Sign(seat.x);
         public float Fold=>Mathf.SmoothStep(0,1,(Phase-.43f)/.53f);
         public float Lean=>4*Fold*(1-Fold);
+        // Chest pitch in degrees and cushion compression in metres. A rider
+        // getting up loads the feet before lifting the hips. On the way down
+        // the shoulders follow contact, then the cushion returns a little.
+        public Vector2 Load
+        {
+            get
+            {
+                float contact=sitting?Mathf.SmoothStep(0,1,(Phase-.80f)/.14f)*
+                    Mathf.SmoothStep(1,0,(Phase-.94f)/.06f):0;
+                float brace=sitting?-2.1f*Lean*Fold:6.8f*Lean*Fold;
+                float blend=Mathf.SmoothStep(1,0,Elapsed/.12f)*Release;
+                if(!sitting)blend*=Mathf.SmoothStep(0,1,(Phase-.43f)/Mathf.Max(.0001f,initial-.43f));
+                return new Vector2(brace+1.9f*contact,.009f*contact)+loadCorrection*blend;
+            }
+        }
         public float Step=>Approach;
         public float Facing=>Mathf.LerpAngle(sitting||owner==null?standingYaw:owner.Yaw,-90*Side,Ready)+turnCorrection*Release;
         public Vector3 Position
@@ -58,6 +74,7 @@ namespace Shiosai
                 (nextSeat-seat).sqrMagnitude<.000001f;
             float start=reverse?Phase:sit?0:1;
             var prior=reverse?Position:before;
+            var load=reverse?Load:Vector2.zero;
             float priorYaw=reverse?Facing:sit?yaw:-90*Mathf.Sign(before.x);
             var target=reverse?Target:before+Vector3.up*(sit?1.609f:1.198f);
             this=default;
@@ -73,6 +90,7 @@ namespace Shiosai
             oldLook=view;
             oldTarget=target;
             correction=prior-Position;
+            loadCorrection=load-Load;
             turnCorrection=Mathf.DeltaAngle(Facing,priorYaw);
         }
 
@@ -146,8 +164,9 @@ namespace Shiosai
             float up=hips.localPosition.y;
             Ground(position,yaw,true,now,seed,0,0,0,waving,0,0);
             float lean=motion.Lean;
-            torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*Quaternion.Euler(20*lean,0,0);
-            head.localRotation=Quaternion.Slerp(gaze,head.localRotation,fold)*Quaternion.Euler(-13*lean,0,0);
+            var load=motion.Load;
+            torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*Quaternion.Euler(20*lean+load.x,0,0);
+            head.localRotation=Quaternion.Slerp(gaze,head.localRotation,fold)*Quaternion.Euler(-13*lean-.69f*load.x,0,0);
 
             float seat=.535f/scale;
             var ankles=SeatedAnkles(seed,seat-Floor-Sole-Shin);
@@ -173,7 +192,7 @@ namespace Shiosai
             float glance=4*fold*(1-fold)*(1-fold);
             Eyes(now,seed,false,false,(first?-.24f:.24f)*glance,.05f+.94f*glance,
                 waving,.42f*lean*(first?-1:1),.86f*lean);
-            float height=Mathf.Min(Mathf.Lerp(up,seat,fold),Mathf.Min(l.Limit(sway),r.Limit(sway)));
+            float height=Mathf.Min(Mathf.Lerp(up,seat,fold)-load.y/scale,Mathf.Min(l.Limit(sway),r.Limit(sway)));
             hips.localPosition=new(sway,height,0);
             for(int i=0;i<2;i++)
             {

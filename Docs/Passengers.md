@@ -1,4 +1,26 @@
-# Passengers at Ōtemachi · 0.10.3
+# Passengers at Ōtemachi · 0.10.4
+
+## Twelve passengers in profile
+
+In [Looking down the platform](Daylight/index.html#rider3-43), choose a face and then **Profile**. Use **Closer look** and **Slide to compare**. The same body turns through 0°, 43° and 82° while the camera follows eye height. Each pair uses the same position and animation time in two builds. The shots are from an isolated Unity player on the Tōzai platform at Ōtemachi. No retouching is applied.
+
+| 0.10.3 | 0.10.4 |
+| --- | --- |
+| ![Original side of the face](Daylight/Earlier-Face2-82.webp) | ![Recess at the eye and raised rim of the ear](Daylight/Profiles-Face2-82.webp) |
+| ![Earlier rim and bridge](Daylight/Earlier-Face3-43.webp) | ![Eye, cheek and nose behind wire frames](Daylight/Profiles-Face3-43.webp) |
+| ![Earlier portrait with moustache](Daylight/Earlier-Face6-0.webp) | ![Reflections on the eyes and detail below the temples](Daylight/Profiles-Face6-0.webp) |
+
+The [Ogikubo shopping street collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates six photographs to 1980. Compare the [wire frames, hairline and cheek](https://www.kyokai-dori.com/photograph/02.jpg) and [coat collars and bags on the street](https://www.kyokai-dori.com/photograph/08.jpg). The people in the game are fictional. The photographs informed their styling. Facial proportions and movements are artistic estimates. Hair still forms visible clumps at a side angle, and the collar and skin remain simplified.
+
+The [head builder](../Assets/Scripts/PassengerHead.cs) moves vertices from the back of the skull under the hair to the folds of the ear. Even the closest head with glasses stays below 6,000 vertices. It also rounds the nose and carries the eye socket into the side of the face. Each eyelid and the moving highlight on the cornea now use the eye spacing of that passenger. The [shader](../Assets/Resources/Showa/Passenger.shader) carries pigment into the temple and jaw. The neck and tie knot meet the collar more closely.
+
+In `Builds/DaylightTest/Review.html`, choose **Walking** or **Boarding**. Step through a turn to see the shoulders bank while the head stays steadier. In **Sitting**, watch the last tenth of the descent. The [bench movement](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) lets the pelvis sink up to 9 mm as the cushion takes weight. On rising, the shoulders lead the hips. The movement can reverse mid-action. Seat reservations and the camera path are unchanged.
+
+```sh
+python3 -B Tools/check_platforms.py --profiles --captures Builds/FaceStudy
+```
+
+The [capture checks](../Tools/check_platforms.py) require all 36 distinct views, the intended seed and the same standing mark. The [geometry tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) cover the twelve near meshes, and [the seat tests](../Assets/Tests/EditMode/TokyoBenchMotionTests.cs) cover both sides of the aisle and switching direction at cushion contact.
 
 ## Carrying a briefcase
 

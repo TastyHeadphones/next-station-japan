@@ -1,6 +1,6 @@
 # Do riders choose another journey?
 
-Run this exploratory pilot before the [240-person price study](Wayfinding.md#solo-price-study). Use separate people and records. Recruit 40 independent first-time solo players in one US market, one per household or friend group. Use one English offline demo build and fresh journals. Expect **1/8** after ticket 01. Review images showing 1/16 came from the full build.
+Run this exploratory pilot before the [240-person price study](Wayfinding.md#solo-price-study). Use separate people and records. Recruit 40 independent first-time solo players in one US market, one per household or friend group. Use one English offline demo build and fresh journals. Expect **1/8** after ticket 01. The [paired screens](Daylight/index.html#book) show 1/8 in the demo and 1/16 in the full game. Choose **Compare demo** before the test. Keep these images off the participant’s display.
 
 ## Before play
 
@@ -23,7 +23,10 @@ Report 01 finishes out of 40. Divide each event below by all finishers. Mark yes
 - Opened Transfer tickets unaided. Note K, D-pad ↑, controller menu or other path. Record whether the stamp had disappeared.
 - Started 02 voluntarily. A highlighted card alone counts as neither starting nor boarding.
 - Boarded 02 toward Ikebukuro. Separate another ticket, repeating 01 and boarding the visible Ogikubo train.
-- Spontaneously confused the stamp with save transfer, treated the countdown as a deadline expected the shortcut to start 02, pressed A to dismiss the stamp and boarded instead, or struggled with B. Only record an interpretation if the participant says it. Do not prompt them.
+- Pressed A or E on the platform without starting a ride, tried RT or Space for free exploration, or opened the full-game preview with Y. Record each separately.
+- Said they expected the shortcut to start 02, felt rushed, or confused the preview with starting a free journey. Record only what they volunteered. Do not prompt them.
+
+Keep the count of people who looked at the preview separate from the count who started another free trip. Note which came first, whether they returned to the book and whether they started 02 afterwards. A preview is not a purchase. At the end of day seven, before showing any price, ask what they remember being able to do in the full game. Record spontaneous references to another interchange or a ride with a friend. Do not supply feature names or correct answers before recording the response.
 
 ## Stop checks
 
