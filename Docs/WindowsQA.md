@@ -2,18 +2,18 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.8.0, use the full and demo kits under `Builds/AutumnTest/WindowsQA/` and `Builds/AutumnDemo/WindowsQA/` once prepared. Check each edition’s `Verification/WindowsPackage.json` for the correct version, `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. The 0.7.9 Mac archive checks passed for both Windows packages. Those checks did not run either Windows player. Each candidate still needs its own two rides on Windows.
+For 0.8.1, use the full and demo kits under `Builds/GripTest/WindowsQA/` and `Builds/GripDemo/WindowsQA/`. Both Mac archive checks passed and exported kits. Each edition’s `Verification/WindowsPackage.json` records `passed: true`, `mode: package-only` and `windowsGameplayVerified: false`. Each candidate still needs its own two rides on Windows.
 
 ## Prepare the kit
 
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/AutumnTest/Packages --kit Builds/WindowsQA-080 --report Builds/WindowsPackage-080.json
-python3 -B Tools/check_windows.py --packages Builds/AutumnDemo/Packages --kit Builds/WindowsDemoQA-080 --report Builds/WindowsDemoPackage-080.json
+python3 -B Tools/check_windows.py --packages Builds/GripTest/Packages --kit Builds/WindowsQA-081 --report Builds/WindowsPackage-081.json
+python3 -B Tools/check_windows.py --packages Builds/GripDemo/Packages --kit Builds/WindowsDemoQA-081 --report Builds/WindowsDemoPackage-081.json
 ```
 
-The first command prepares the 0.8.0 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.8.1 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -55,7 +55,7 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 4. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). Compare the [details screen](TicketDetails.png). The offline demo offers four Tokyo services and eight tickets. The full game includes those eight plus eight more, with 12 subway and 17 other rail services. The local stops at Ōchanomizu, Suidōbashi, Iidabashi, Ichigaya and Yotsuya. The rapid serves only the two endpoints on that stretch. Check that both editions include Shiosai. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 5. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-Check legibility in each advertised language on Windows and record untested combinations. Compare the corresponding 0.8.0 Mac views under `Builds/AutumnTest/Cards/` once generated, including `en-Transfers.png` and `en-Alternates.png`. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
+Check legibility in each advertised language on Windows and record untested combinations. Compare the corresponding 0.8.1 Mac views under `Builds/GripTest/Cards/`, including `en-Transfers.png` and `en-Alternates.png`. The 0.7.6 reference in `Builds/DetailTest/Cards/` has the previous fourth photo. Neither the preview nor screenshots can verify the [two-person Steam trial](SteamPlaytest.md#try-sitting-together).
 
 ## Copy demo stamps by hand
 
@@ -69,6 +69,10 @@ Use the same disposable OS account throughout. Extract the two verified ZIPs int
 6. Earn an additional mark in the demo, such as **Ōtemachi on foot** or the [paper ticket](Otemachi.md#reproduce-the-trip). Close the demo, reopen the full game and confirm only the new mark is offered. Repeat with a separate clean OS login and check that no other user's stamps appear.
 
 Record the results separately from the timed runs. If the [review closes unexpectedly](DemoStamps.md#if-the-review-closes), check the recipient and remaining choices again. The [Steam account and Cloud checks](Cloud.md#copying-local-demo-stamps) need an authorized private branch.
+
+## Inspect the hand straps in both editions
+
+After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare the Mac references in `Builds/GripTest/Straps/Departure.jpg` and `Approach.jpg`. The scripted Mac check in `Straps/report.json` used Metal and Ultra quality. Windows rendering needs its own check.
 
 ## Inspect outdoor platforms in the full game
 

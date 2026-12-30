@@ -44,7 +44,8 @@ def read_capture(path, companion=False, *, dimensions=None):
             not (640 <= width <= 5120 and 360 <= height <= 2880) or
             (dimensions is not None and (width, height) != dimensions) or
             (not companion and (width, height, color) != (1280, 720, 2))):
-        raise RuntimeError(f"Unexpected PNG frame format in {path.name}")
+        raise RuntimeError(f"Unexpected PNG frame format in {path.name}, found {width}x{height} "
+                           f"depth {depth} colour {color} interlace {interlace}, expected {dimensions or 'supported size'}")
     pos = 8
     packed = bytearray()
     while pos + 12 <= len(data):

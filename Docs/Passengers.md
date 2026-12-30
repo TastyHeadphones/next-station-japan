@@ -14,6 +14,39 @@ The first strip is the line you boarded. On a Marunouchi train, the other three 
 
 The first-person reading view fits the sheet to the screen. The original view returns on release, even in third person. Opening a menu hides the guide. A wave takes priority. One seated commuter in a populated car is assigned the same diagrams. During a group ride a second player sees your hands and guide. The host validates your seated pose and each client selects the artwork locally. A stale update, a block or a departure clears the pose.
 
+## Holding a strap in 0.8.1
+
+At Ōtemachi, board a middle car and look along the aisle as the train pulls away. Watch the standing passenger’s right hand follow the swinging loop. Their feet stay planted while their shoulders shift and their gaze moves between the doors and the aisle.
+
+![A standing passenger faces the camera on the Mita Line](MitaAisle.png)
+
+On the Marunouchi, Tōzai, Chiyoda and Mita lines, **Settings → Graphics → Station crowds** also controls how many cars have a standing passenger. Busy allows one in each interior car. Light and Normal spread them farther apart. Off removes them and leaves the seated passengers in place. [Standing passengers](../Assets/Scripts/Tokyo/TokyoPassengers.cs) keep clear of the doors and disappear when a player moves into their space. They never claim a seat. Holding a strap is an animation for background passengers only.
+
+![A Chiyoda passenger holds a strap with a seated map reader across the aisle](ChiyodaAisle.png)
+
+The [hand mesh](../Assets/Scripts/PassengerTailor.cs) shares the coat sleeve and shirt cuff with the regular right arm. Four fingers curl around the 18 mm thick loop and the thumb rests across them. The [arm](../Assets/Scripts/Commuter.cs) follows the bottom of the loop using the same [train motion](../Assets/Scripts/Tokyo/TokyoTrip.cs) as the hanging straps. The arm bends at the elbow and the hand turns with the loop.
+
+Six more fictional adult faces appear on seated and standing passengers and in the Ōtemachi crowd. The [head models](../Assets/Scripts/PassengerHead.cs) vary in width, hair and eyewear. These six faces are for background characters only. The six player profiles, online appearances and existing saves are unchanged.
+
+### Motion check
+
+The 0.8.1 [camera study](../Tools/PlatformProbe.cs) passed all 480 frames. The local recording at `Builds/GripTest/Straps/Straps.mp4` runs for 16 silent seconds at 1920 × 1080 on Metal with Ultra graphics and Busy crowds. A scripted camera captured 240 frames per shot at a fixed 30 frames per second. The following measurements come from the adjacent `report.json`.
+
+| Shot | Speed at start and end | Peak strap pitch magnitude | Largest grip point error |
+| --- | --- | --- | --- |
+| Mita departure | 0.000 → 2.806 m/s | 0.0797 rad | 0.0004 mm |
+| Chiyoda approach | 5.352 → 0.094 m/s | 0.0976 rad | 0.0002 mm |
+
+The check requires the hand renderer to be active, the target to stay in frame and the palm’s reference point to stay within 1 mm of the calculated tube centre. Check fingertips and sleeve overlap by eye. The recording uses a fixed time step and cannot establish real-time performance.
+
+To repeat on macOS with Unity and FFmpeg installed, use a fresh output directory with [the capture tool](../Tools/check_platforms.py).
+
+```sh
+python3 Tools/check_platforms.py --captures Builds/GripRepeat --straps "$(command -v ffmpeg)"
+```
+
+The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door, bench and aisle clearance on all four lines. The [pose test](../Assets/Tests/PlayMode/PassengerTailorTests.cs) checks all six body profiles on both sides of the car, then restores the player head and hand.
+
 ## Through Tokyo Station
 
 ![Two streams of pedestrians passing the camera and book shops](TokyoCrowd.jpg)
@@ -34,3 +67,9 @@ Follow a briefcase from the shops past the gates to the long escalators. Riders 
 The built-in OpenAI ImageGen tool produced [Commuters.png](../Assets/Resources/Showa/Commuters.png), a 1536 × 1024 texture for six fictional adults. No reference portraits were supplied. The game loads a local texture. Review the artwork, the in-game result and the [draft disclosure](StorePage.md) before publication.
 
 Production character texture reference sheet for an original 3D Tokyo railway game. A landscape 3:2 sheet, EXACTLY 3 columns by 2 rows of equal square edge-to-edge tiles. Each tile is a very tightly cropped square full-face high resolution photographic albedo reference of a different fictional Japanese adult of October 1980. The six people must be distinct, nobody famous. Top row left to right: reserved 38 year old man with a long jaw and softly defined brow, 29 year old woman with kind eyes and subtle coral lipstick, stocky 43 year old man with tanned skin and square chin. Bottom row left to right: thin 64 year old man with grey brows and visible age lines, 39 year old woman with slight smile and warm understated lipstick, 25 year old clean shaven man with prominent dark eyebrows. Identical scale, absolutely straight-on symmetrical orthographic camera, straight at lens, no tilt. Natural relaxed faces, closed lips, brown eyes open. Very tight face crop from forehead to just under chin, both cheeks almost touch the sides. Hair swept completely back out of frame. No glasses on anyone, no accessories, no hats, no facial hair, no visible shirts, absolutely no lettering or graphics, no borders or frames. Soft flat omnidirectional white studio illumination as for a cross-polarised photogrammetry scan, authentic unretouched pores, delicate skin colour variation, real wrinkles, natural brows, detailed eyelids, no painted effects or hard shadows. Human everyday commuters. No beauty filter. Sharp focus throughout.
+
+## Background passenger texture prompt
+
+The built-in OpenAI ImageGen tool produced [Straphangers.png](../Assets/Resources/Showa/Straphangers.png), a second 1536 × 1024 sheet for six fictional adults. Only background passengers use this local texture. The original prompt follows verbatim.
+
+A production character texture sheet for an original realistic 3D Japanese railway game, six distinct completely fictional Japanese adults with natural lived-in faces. No celebrities. Landscape 3:2 image, EXACTLY three columns by two rows of square tiles edge-to-edge. Each square tile is a tightly cropped straight-on photographic diffuse skin texture of one face. Fill each tile completely. The faces all look directly forward, eyes open, lips together, expression relaxed. Top row left to right: a 56 year old man with broad brows, a few sunspots and a neat small dark salt-and-pepper moustache, a 54 year old woman with fine smile lines and natural brown-red lipstick, a 34 year old square-jawed outdoor worker with high cheekbones and faint stubble. Bottom row left to right: a thin 71 year old man with light grey eyebrows and wrinkled skin, a serious 28 year old woman with arched eyebrows and subtle coral lipstick, an earnest 22 year old man with freckles and straight black eyebrows. Japan, October 1980. Consistent scale. Absolutely straight-on symmetrical camera, no tilt. Very tight full face crop from the middle of the forehead to the bottom of the chin, cheeks nearly touch sides of each square. Hair brushed back completely out of sight. No glasses, no jewelry, no accessories, no visible clothing. Soft flat omnidirectional white studio light like cross-polarised skin photography. No cast shadows. Matte, even exposure with subtle colour and pore detail, not glamour portraits, no airbrushing or retouching. No dividers, no spacing, no borders, no lettering.

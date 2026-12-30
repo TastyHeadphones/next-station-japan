@@ -50,6 +50,14 @@ Use only reports with the **same cohort, product, currency basis and time window
 
 Enter zero only when verified. The worksheet models one paid copy per eligible person and full reversals. Bundles, gifts, partial credits or repeat purchases require a different reconciliation. Define the eligible population before seeing results. Avoid dropping unfavorable outcomes retrospectively.
 
+### Check the currency before comparing prices
+
+Enter USD in dollars. For example, if a report lists 46,800 cents for 40 orders, enter **468.00**. Entering 46800 would imply $1,170 per copy. A mistake of this size can reverse the suggested price.
+
+The worksheet checks kept and reversed orders separately. It compares checkout dollars less returns with the US list value of kept copies, and returned dollars with the US list value of reversed copies. If either amount is higher, it shows the excess for that group and pauses results and CSV export. Check the currency, conversion date, counts and product against the original report. Correct errors in the fields. Regional prices can legitimately exceed the US reference. In that case confirm the figures beside that group after checking the source. Editing any of its six fields clears that confirmation.
+
+The CSV records each confirmed exception and both excess amounts in USD. [Study review](../Tools/StudyReview.html) rechecks these amounts. For an older above-list export, verify the original values in Revenue and export again. Ordinary older exports need no new confirmation. This check cannot detect every error, including understated amounts or mistakes that cancel out within one group.
+
 ## Reading a result
 
 **Measured group.** Subtract returned dollars from checkout dollars. Apply the assumed tax removal and studio share once, then deduct support for kept copies. The result estimates contribution from settled transactions. Subtract it from the full budget and divide any remaining shortfall by modeled contribution per additional gross order at that price, rounding up. This is a remaining sales requirement. Do not add modeled first-year sales or converted wishlists on top of the same customers.

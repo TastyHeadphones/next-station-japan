@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Next Station Japan · Tokyo service guide</title>
+<style>
+:root{--ink:#172e35;--paper:#fffcf0;--rule:#c6c7b9;--green:#075b4c;--red:#a43d24;--blue:#194f72;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#e0e0d2;color:var(--ink);font:16px/1.5 system-ui,"Hiragino Kaku Gothic ProN",sans-serif}
+main{max-width:1120px;margin:22px auto;background:var(--paper);box-shadow:0 4px 26px #263d3b1f}
+header,.label,.tools,summary,.top{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header,footer,.band,.saves,.offer{padding:16px 4%}
+header{font-weight:750;border-top:6px solid var(--ink)}
+header b:before{content:'大';display:inline-grid;place-items:center;color:var(--red);font:bold 21px serif;border:4px double;border-radius:50%;width:30px;height:30px;vertical-align:middle;margin-right:10px}
+button,input{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--ink);border-radius:4px}
+button,summary{cursor:pointer}
+button{padding:8px 14px;font-weight:600}
+button:hover,summary:hover{background:#f1e9d1}
+:focus-visible{outline:3px solid #1180be;outline-offset:3px}
+figure,h1,h2,h3,p{margin:0}
+figure{position:relative;display:grid;grid-template-columns:39% 61%;color:var(--paper);background:var(--ink);align-items:center;border-bottom:6px solid #5d91aa}
+figcaption{padding:8% 10%}
+small,.tag,.count{font-size:13px;font-weight:680;letter-spacing:.02em}
+figcaption small{color:#f3cf80}
+h1,h2{font:500 clamp(38px,4.6vw,61px)/1.04 Georgia,"Hiragino Mincho ProN",serif;letter-spacing:-.035em;text-wrap:balance}
+h1{margin:10px 0 18px}
+h2{font-size:clamp(28px,3.2vw,38px)}
+:lang(ja) h1,:lang(ja) h2{line-height:1.35;letter-spacing:0}
+img{display:block;width:100%;height:100%;object-fit:cover;object-position:62% center;min-height:210px}
+.offer,.saves{display:grid;grid-template-columns:1fr 1fr;gap:24px 5%}
+.offer{padding-top:27px}
+h3{font-size:17px}
+.offer h3{color:var(--green)}
+.offer article+article h3{color:var(--blue)}
+.big{font-size:clamp(19px,2vw,23px);letter-spacing:-.02em;font-weight:730;margin:4px 0}
+a{color:var(--blue);text-underline-offset:3px}
+.band{padding-top:0}
+.saves{border-block:1px dashed #989b8e;background:#f2eedb;font-size:15px}
+.saves h3{margin-bottom:5px}
+.guide{padding:28px 4%}
+.top{flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
+.tools{margin:18px 0 10px;flex-wrap:wrap}
+input{width:100%;min-width:0;flex:1 1 310px;padding:11px 13px;background:white}
+#filters{display:flex;flex-wrap:wrap;gap:6px}
+button[aria-pressed=true]{color:white;background:var(--ink)}
+.count{display:block;margin:12px 0;color:#475853}
+details{border-top:1px solid var(--rule)}
+summary{list-style:none;min-height:70px;padding:10px 6px;display:grid;grid-template-columns:10px minmax(150px,1fr) minmax(190px,1.35fr) auto 20px;gap:14px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:'';background:var(--line);height:36px;width:10px;grid-row:1/2}
+summary:after{content:'+';font-size:22px;line-height:1;text-align:center}
+[open] summary:after{content:'−'}
+[open] summary{background:#eee9d6}
+strong{font-size:17px}
+.tag{color:var(--blue)}
+.both{color:var(--green)}
+.endpoint{color:#445654;font-size:15px}
+ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,222px),1fr));margin:10px 0 17px;padding:0;list-style:none;gap:0 16px}
+li{padding:7px 8px 7px 30px;position:relative;border-bottom:1px solid #e5e1d6;overflow-wrap:anywhere}
+li:before{content:'';position:absolute;top:14px;left:7px;border:3px solid var(--line);height:9px;width:9px;border-radius:50%}
+li small{font-weight:450;margin-left:7px;color:#535950}
+li a{display:block;font-size:14px;font-weight:600}
+.hit{background:#faeab6}
+#empty{padding:22px 0}
+footer{border-top:1px solid var(--rule);color:#45585b;font-size:14px}
+@media(max-width:790px){
+main{margin:0}figure{grid-template-columns:1fr}figcaption{padding:18px 4%}
+figure img{height:auto;max-height:340px;min-height:0;object-position:60% 12%}
+h1{margin:4px 0 10px}header b:before{display:none}
+summary{grid-template-columns:8px minmax(0,1fr) 21px;gap:4px 10px;padding:12px 3px}
+summary:before{grid-row:1/4;height:100%;width:7px}
+summary:after{grid-area:1/3/4/4}
+summary span{grid-column:2}
+button{padding:8px 10px;font-size:15px}
+}
+@media(max-width:580px){
+.offer,.saves{grid-template-columns:1fr;gap:16px}
+.offer{padding-top:19px}
+#filters{gap:5px}
+#filters button{padding:9px 8px;font-size:14px}
+}
+</style>
+<script defer src="ServiceData.js"></script>
+<script defer src="Services.js"></script>
+</head>
+<body>
+<main>
+<header><b>Next Station Japan</b><button type="button" id="language" lang="ja">日本語</button></header>
+<figure>
+<figcaption><small id="period"></small><h1 id="title"></h1><p id="intro"></p></figcaption>
+<img src="../Docs/MitaPlatform.png" id="photo" alt="Mita Line at Ōtemachi" width="1920" height="1080">
+</figure>
+<section class="offer">
+<article><h3 id="free"></h3><p class="big" id="sample"></p><p id="demo"></p></article>
+<article><h3 id="full"></h3><p class="big" id="complete"></p><p id="game"></p></article>
+</section>
+<p class="band" id="coast"></p>
+<section class="saves">
+<article><h3 id="guest"></h3><p id="local"></p></article>
+<article><h3 id="transfer"></h3><p id="copy"></p></article>
+</section>
+<section class="guide">
+<div class="top"><h2 id="choose"></h2><a id="walks" href="Transfers.html"></a></div>
+<p id="help"></p>
+<div class="tools">
+<input type="search" id="search" maxlength="80" autocomplete="off" spellcheck="false">
+<div id="filters" role="group"><button id="all" aria-pressed="true"></button><button id="included" aria-pressed="false"></button><button id="extra" aria-pressed="false"></button></div>
+</div>
+<output id="count" class="count" aria-live="polite"></output>
+<div id="lines"></div>
+<p id="empty" hidden></p>
+</section>
+<footer id="limits"></footer>
+<noscript>Enable JavaScript and keep the two local guide scripts next to this file.</noscript>
+</main>
+</body>
+</html>

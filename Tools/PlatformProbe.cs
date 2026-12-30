@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-straps")>=0)
+            {
+                game.StartCoroutine(game.StrapReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-reel")>=0)
             {
                 game.StartCoroutine(game.PlatformReel(args[at+1]));
@@ -35,6 +40,80 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Observe a closed hand against the rendered hoop during a real
+        // departure and approach. Reconstruct the shader transform here
+        // independently of the animation code and check all 480 frames.
+        IEnumerator StrapReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var video=VideoSettings.Preset(3);
+            video.crowd=1;
+            video.angleStep=-3;
+            ApplyVideo(video);
+            int number=0;
+            var end=new WaitForEndOfFrame();
+            foreach(string code in new[]{"I","C"})
+            {
+                Visit(code,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                if(Trip.Use()!=Action.Board)throw new InvalidOperationException("Missed train "+code);
+                int car=Trip.Line.Car(Trip.Feet.z);
+                if(!TokyoPassengers.Strap(Trip.Line,car,Video.CrowdLimit,out var pivot))
+                    throw new InvalidOperationException("No standing passenger on "+code);
+                bool depart=code=="I";
+                float advance=Trip.Dwell-Trip.Time+(depart?-1.65f:Trip.Run-9.6f);
+                Trip.Advance(advance);
+                Clock+=advance;
+                Trip.Feet=new Vector3(depart?.19f:-.18f,0,pivot.z-(depart?2.54f:1.98f));
+                MeshRenderer hand=null;
+                float worst=0,peak=0,initial=Trip.Speed;
+                for(int i=-12;i<240;i++)
+                {
+                    float t=Mathf.SmoothStep(0,1,Mathf.Clamp01(i/239f));
+                    Trip.Yaw=depart?-5-11*t:18-13*t;
+                    Trip.Pitch=depart?9-10*t:-4+13*t;
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Riding || Trip.Line.Code!=code || Screen.width!=1920 ||
+                        Screen.height!=1080 || Video.Quality!=3 || !Silent || online || ThirdPerson)
+                        throw new InvalidOperationException("Carriage view changed");
+                    var a=Trip.StrapAngles;
+                    float y=-.351f*Mathf.Cos(a.x);
+                    Vector3 expected=pivot+new Vector3(-y*Mathf.Sin(a.y),y*Mathf.Cos(a.y),-.351f*Mathf.Sin(a.x));
+                    var grip=new Vector3(0,-.34f,0);
+                    if(i==0)
+                        foreach(var m in UnityEngine.Object.FindObjectsByType<MeshFilter>())
+                            if(m.sharedMesh && m.sharedMesh.name.StartsWith("Grip • ") &&
+                                Vector3.Distance(m.transform.TransformPoint(grip),expected)<.01f)
+                                hand=m.GetComponent<MeshRenderer>();
+                    if(!hand || !hand.enabled || hand.forceRenderingOff || !hand.gameObject.activeInHierarchy)
+                        throw new InvalidOperationException("Missing passenger on "+code);
+                    float gap=Vector3.Distance(hand.transform.TransformPoint(grip),expected);
+                    var screen=View.WorldToViewportPoint(expected);
+                    if(!(gap<.001f && screen.x>.01f && screen.x<.99f && screen.y>.01f && screen.y<.99f && screen.z>0))
+                        throw new InvalidOperationException($"Grip {code} {i} gap={gap} viewport={screen}");
+                    worst=Mathf.Max(worst,gap);
+                    peak=Mathf.Max(peak,Mathf.Abs(a.x));
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    number++;
+                }
+                if(peak<.04f || (Trip.Speed-initial)*(depart?1:-1)<.5f)
+                    throw new InvalidOperationException("No acceleration or braking on "+code);
+                Debug.Log(FormattableString.Invariant($"[WindowTest] Grip {code} frames=240 start={initial:F3} end={Trip.Speed:F3} peak={peak:F4} gap_mm={worst*1000:F4}"));
+            }
+            Debug.Log($"[WindowTest] PASS-Straps {Application.version} {number}");
+            Application.Quit(0);
         }
 
         // A short motion study. Each shot starts at an authored eye position

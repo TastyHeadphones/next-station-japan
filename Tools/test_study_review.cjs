@@ -59,6 +59,15 @@ const inputs={eligible0:1000,unknown0:0,bought0:260,reversed0:20,gross0:2000,ret
     nextCash:4000,handling:.4,extra0:1000,extra1:1000,reach:25000,comparable:true};
 const report=paid(inputs),e=model.revenue(report);
 assert.equal(e.status,'challenger');
+// An above-list USD total must have an explicit review on its own cohort.
+// Legacy reports with ordinary dollar totals still work without new rows.
+const above=paid({...inputs,returned0:210,reviewUSD0:true});
+assert.equal(model.revenue(above).arms[0].kept,240);
+const legacy=above.split('\r\n').filter(r=>!/,(reviewedUSD|keptOverList|reversedOverList),/.test(r)).join('\r\n');
+assert.throws(()=>model.revenue(legacy),/above-list USD/);
+assert.throws(()=>model.revenue(above.replace('reviewedUSD,1','reviewedUSD,0')),/above-list USD/);
+assert.throws(()=>model.revenue(above.replace('reversedOverList,10.2','reversedOverList,10')));
+assert.throws(()=>model.revenue(report+'\r\n$9.99 calculation,reviewedUSD,1'));
 assert.equal(model.revenue(paid({...inputs,gross1:1100})).status,'baseline');
 assert.equal(model.revenue(paid({...inputs,gross1:1800})).status,'overlap');
 const unresolved=paid({...inputs,unknown0:100},{refundValue:11.76470588});

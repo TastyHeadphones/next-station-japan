@@ -60,8 +60,8 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 | Full game | Restores all additions and checks for a duplicate offer. |
 | Demo | Verifies the original journal, station stamps and journey count. |
 
-For 0.8.0, check the 19 captures against their hashes in `Builds/AutumnTest/Import/report.json` once generated. Inspect all ten translations of **Select stamps to copy**. Confirm that the guest warning identifies who shares the save and rules out syncing. Compare the remaining marks after each copy.
+For 0.8.1, check the 19 captures against their hashes in `Builds/GripTest/Import/report.json` once generated. Inspect all ten translations of **Select stamps to copy**. Confirm that the guest warning identifies who shares the save and rules out syncing. Compare the remaining marks after each copy.
 
-The 0.8.0 run in `Builds/AutumnTest/Import` passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`.
+The 0.8.1 run in `Builds/GripTest/Import` passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`.
 
 The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.

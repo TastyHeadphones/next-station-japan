@@ -66,6 +66,29 @@ namespace Shiosai
             }
             Check(!steam && !online && Silent && net==null && Page==Page.Title &&
                 !FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include),"initial state");
+            // A Retina launch can initially use the backing resolution
+            // instead of the requested window. Never count a scaled run.
+            string[] args=Environment.GetCommandLineArgs();
+            int Dimension(string key)
+            {
+                int i=Array.IndexOf(args,key);
+                return i>=0 && i+1<args.Length && int.TryParse(args[i+1],out int value)?value:0;
+            }
+            int width=Dimension("-screen-width"),height=Dimension("-screen-height");
+            Check(width>0 && height>0,"requested dimensions");
+            bool Ready()=>Screen.width==width && Screen.height==height && !Screen.fullScreen;
+            if(!Ready())
+            {
+                Debug.Log($"[Fit] Requested {width}x{height}, launch gave {Screen.width}x{Screen.height}");
+                Screen.SetResolution(width,height,FullScreenMode.Windowed);
+            }
+            float until=Time.realtimeSinceStartup+6;
+            for(int stable=0;stable<4;)
+            {
+                yield return new WaitForEndOfFrame();
+                Check(Time.realtimeSinceStartup<until,$"stable {width}x{height} window");
+                stable=Ready()?stable+1:0;
+            }
             Time.timeScale=0;
             int original=Text.Current;
             IEnumerator Compare(string screen)

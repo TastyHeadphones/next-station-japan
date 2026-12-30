@@ -116,6 +116,8 @@ namespace Shiosai
             Object.Destroy(coach); Object.Destroy(skin); Object.Destroy(windows); Object.Destroy(trees);
         }
 
+        public void KeepClear(Vector3 point,bool camera)=>passengers.KeepClear(point,camera);
+
         public float WindowTime=-1;
         public void Update(TokyoTrip trip,float hour,double clock,int crowdLimit)
         {
@@ -142,7 +144,7 @@ namespace Shiosai
                 if(central!=null)central.Body.gameObject.SetActive(false);
                 if(river!=null)river.Body.gameObject.SetActive(false);
                 crowd?.Place(trip,clock,0,null,false);
-                passengers.Place(trip,hour,crowdLimit);
+                passengers.Place(trip,hour,crowdLimit,clock);
                 BelowGround=true;WaterVisible=false;
                 Shader.SetGlobalFloat("_KandaTunnel",0);
                 Shader.SetGlobalVector("_StationDetail",new Vector4(0,-10,0,-10));
@@ -228,7 +230,7 @@ namespace Shiosai
             }
             if(opposite!=null)opposite.Body.gameObject.SetActive(showOpposite && atTracks);
             crowd?.Place(trip,clock,crowdLimit,visible?complex.Body:null,showOpposite && atTracks && visible);
-            passengers.Place(trip,hour,crowdLimit);
+            passengers.Place(trip,hour,crowdLimit,clock);
             // Beyond the platform, an adjacent line's concourse can cross
             // the infinite straight bore used between the active pair of stops.
             tunnels.gameObject.SetActive(!trip.InPassage);

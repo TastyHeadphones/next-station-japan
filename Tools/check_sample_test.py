@@ -1,5 +1,6 @@
 """Offline checks for the four launch profiles and pair ticket evidence."""
 from pathlib import Path
+import shutil
 import struct
 import tempfile
 import unittest
@@ -58,6 +59,23 @@ class PlanHoldTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             trial.install_plan_hold(self.work)
         self.assertEqual(self.source.read_text(), installed)
+
+    def test_trip_restores_wrong_size_before_capturing_only_in_private_lab(self):
+        root = trial.check_mac_window.ROOT
+        relative = Path("Assets/Tests/NetworkLab")
+        lab = self.work / relative
+        lab.mkdir(parents=True)
+        for name in ("CompanionLab.cs", "NetworkJourney.cs", "SampleJourney.cs"):
+            shutil.copyfile(root / relative / name, lab / name)
+        trial.install_sample_trip(self.work)
+        frame = (lab / "CompanionLab.cs").read_text().split(
+            "IEnumerator CompanionFrame(string phase,Page page)", 1)[1]
+        self.assertTrue(frame.lstrip().startswith(
+            "{\n            if(Screen.width!=1280 || Screen.height!=720 || Screen.fullScreen)\n"
+            "                yield return RestoreSampleWindow(phase);"))
+        self.assertEqual((lab / "SampleTripProbe.cs").read_bytes(),
+                         (root / "Tools/SampleTripProbe.cs").read_bytes())
+        self.assertNotIn("RestoreSampleWindow", (root / relative / "CompanionLab.cs").read_text())
 
     def test_unknown_guard_or_source_tree_never_patched(self):
         with patch.object(trial.check_mac_window, "ROOT", self.work), self.assertRaises(RuntimeError):

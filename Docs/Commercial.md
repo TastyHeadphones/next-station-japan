@@ -1,6 +1,6 @@
 # Next Station Japan · Commercial plan
 
-**0.8.0 decision — keep the offline demo intact, test demand and hold the paid launch. No launch subscription or day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi, find another line by reading the signs, and eventually share that trip with a friend. Test whether people will pay for that experience before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.1 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -17,6 +17,23 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.1
+
+agy and Claude each inspected the same 24 screenshots independently. The brief withheld the version order in four carriage pairs. The original images, brief and replies are in `Builds/GripTest/Reviews/` on the development Mac. These are two AI assessments of stills. Neither reviewer played the game, observed customers or measured sales or retention.
+
+| Question | agy | Claude |
+| --- | --- | --- |
+| Which cars look more occupied? | Chose 12, 13, 16 and 17 for the standing passengers. | Same four, with 17 nearly tied. |
+| What still looks wrong? | Rigid hands, weak shadows under shoes and rails that appear to cross seats. | Hands seem to reach for distant straps, some riders look alike and the figure in 22 looks transparent. |
+| What might prevent a purchase? | The counts reveal little about the variety of the 29 services. Save and online options remain unclear. | Families could mix up stamps on a shared login. The guest screen made all paid progress look local. |
+| Would they launch? | Hold for visual fixes, clearer routes and a fixed demo test with real players. Favors $9.99. | Would consider a solo launch at $9.99 after resolving the apparent transparency and save confusion. |
+
+**What the comparisons establish.** All four choices were 0.8.1 interiors, compared with 0.8.0. Both reviewers chose 23, the Mita platform sign, open door and visible passengers, as the clearest introduction to the game. Test that framing in motion. The [grip test](../Assets/Tests/PlayMode/PassengerTailorTests.cs) checked the hand anchor against the ring position within 1 mm across 216 poses. The [seat check](../Tools/SeatClearance.cs) found clearance from the posts in its seated samples. Check finger contact, rail silhouettes and the window reflection in 22 from moving viewpoints. A stopped train in a paused scene cannot demonstrate boarding behavior.
+
+**What to clarify.** Both read the eight demo tickets, sixteen total and five walkable interchanges correctly. The [English and Japanese service guide](../Tools/Services.html) now names each service and lists every stop. Use it after the unaided check. Follow it with a complete additional trip such as ticket 11. Images 09 and 10 show the shared offline guest. The second shows a [manual selection](DemoStamps.md), with no way to identify who earned each stamp. Copying leaves the originals in the demo. Journey totals and postcards stay separate. A signed-in Steam profile has a separate save path. Hold Cloud and multiplayer claims until [real-account checks](SteamReadiness.md) pass.
+
+**Next decision.** Try Claude’s [ten-person comprehension check](Wayfinding.md#reading-the-offer-in-081) separately from the unassisted ride. Follow agy’s proposal to keep the demo fixed for the [price study](Wayfinding.md#solo-price-study). Give each of 240 new riders one assigned price, $9.99 or $12.99, after the opportunity for a voluntary second trip. Leave subscription and expansion questions out of that comparison. Both reviewers opposed a monthly archive. Consider a permanent expansion only after the base game demonstrates repeat use and covers its own costs. Stated interest cannot replace [paid outcomes after refunds](PriceDecision.md).
 
 ### Independent reviews of 0.8.0
 

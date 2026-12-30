@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.8.0 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.8.1 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -70,6 +70,8 @@ Hold any **Sit together** claim until [two people try it through Steam](SteamPla
 
 ## Private preview of the solo game
 
+Open the [service guide](../Tools/Services.html) to check any service and its stops against the two editions. The opening [Mita platform image](MitaPlatform.png) is a 1920 × 1080 capture from the Mac player. Both independent reviewers chose it over the other three exteriors. The guide is a local prototype in English and Japanese. Its journal section describes the demo and the offline guest on one computer. Keep Steam account behaviour separate until two-account tests pass.
+
 Open the [five-interchange guide](../Tools/Transfers.html) locally. Switch between English and Japanese or choose a station to preview the walk. The four additional transfers are Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already reaches some of those stations by train. Only the full build offers the corresponding on-foot transfers. Shiosai is separate from the Tokyo count.
 
 Keep `Tools/Transfers.html`, `Tools/Transfers.js` and the referenced development images under `Docs/` in the same relative locations. The optional [price examples](Commercial.md#the-platform-comparison-in-076) are private research materials. Keep them out of the public listing. Recapture any final store screenshots from the approved release build.
@@ -90,7 +92,7 @@ The demo uses a [separate local profile](DemoStamps.md) shared by everyone under
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a two-sided guide. **Turn to side B** changes the examples for the same five stations. Across both sides the guide shows tickets 01 and 02 from the demo and all eight full-game additions, 09–16. Ōtemachi is playable on foot in both editions. The full game adds walking transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, check the 0.8.0 guide and details in `Builds/AutumnTest/Cards/` and **Select stamps to copy** in `Builds/AutumnTest/Import/` when available. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, check the 0.8.1 guide and details in `Builds/GripTest/Cards/` and **Select stamps to copy** in `Builds/GripTest/Import/` when available. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 
@@ -126,7 +128,7 @@ Complete the general, mature content and AI sections against the actual uploaded
 
 **Proposed AI disclosure** · Pre-generated content is present. No live generation was identified. Check the [asset inventory](../ASSETS.md), [interface translations](../Assets/Resources/Passenger.txt) and final marketing content for additional uses before filing.
 
-> We used generative AI during development to create fictional advertising posters, building façade details, tree cutouts and skin textures for six fictional adult passengers, and to help write and translate interface text. These assets are included with the game. The game does not generate AI content while you play.
+> We used generative AI during development to create fictional advertising posters, building façade details, tree cutouts and facial textures for twelve fictional adults. Six are playable passenger profiles. The other six appear only as background characters. We also used AI to help write and translate interface text. These assets are included with the game. The game does not generate AI content while you play.
 
 **Proposed online interaction notice** · Use if Steam sessions ship. Confirm the exact scope of player data, logging, deletion, support and abuse reporting with the operator. Provide a reviewed privacy notice through the appropriate Steamworks fields.
 

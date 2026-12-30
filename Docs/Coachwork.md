@@ -6,7 +6,7 @@ Stand beside an open door on the Marunouchi platform and look along the windows.
 
 ![Tōzai window bay and pressed lower panel next to an open door](Alloy.png)
 
-The trains and finishes are original interpretations for the game. These images are from the 0.8.0 Mac player. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
+The trains and finishes are original interpretations for the game. These images are from the 0.8.1 Mac player. They do not establish the precise materials, colours or weathering of a particular car in October 1980. See [the station references and uncertainties](Otemachi.md).
 
 ## What the historical records support
 
@@ -42,32 +42,56 @@ python3 -B Tools/platform_pixels.py --aisles Builds/AutumnTest/Interior Builds/A
 
 The two boxes cover separate parts of each 1920 × 1080 image. A change of two levels in any RGB channel counts. The [checker](../Tools/platform_pixels.py) verifies camera records and frame hashes before the comparison. The percentages establish a visible change in both regions. Inspect hands, shoes, posture, repeated faces and available seats separately in motion.
 
+## Holding a strap in 0.8.1
+
+Set **Settings → Graphics → Station crowds** to **Busy** and board a middle car. On Mita, watch the man facing you as the train starts. On Chiyoda, look past the map reader to the raised right hand across the aisle. The passenger keeps both feet on the floor while the elbow bends and the fingers follow the loop. Moving close to the passenger clears space for you to walk or sit. **Off** removes standing passengers and leaves the seats as they were.
+
+The [arm](../Assets/Scripts/Commuter.cs) follows the same pitch and roll as the [straps](../Assets/Scripts/Tokyo/ShowaTrain.cs) on the moving train. The [curled hand](../Assets/Scripts/PassengerTailor.cs) grips the tube at the bottom of the hoop. Only background passengers use this pose and the [six additional faces](Passengers.md#background-passenger-texture-prompt). The six playable profiles and existing saves are unchanged.
+
+The four aisle views use the same camera positions and angles as 0.8.0, with the doors open at Ōtemachi and the clock stopped. The first-person captures use Metal, Ultra, 1920 × 1080 and a 66° field of view. In `Builds/GripTest/Verification/Aisles.json`, each percentage counts pixels that changed by at least two levels in any RGB channel between 0.8.0 and 0.8.1.
+
+| Aisle | Lower edge of strap row | Passenger area |
+| --- | ---: | ---: |
+| Marunouchi | 9.7% | 47.5% |
+| Tōzai | 9.7% | 17.0% |
+| Chiyoda | 11.7% | 45.0% |
+| Mita | 14.1% | 40.2% |
+
+The stills show where the view changed. To repeat that comparison with the saved frames, run the first command. To check the grip during acceleration and braking, use the second command on a Mac with Unity, FFmpeg with libx264 and a fresh capture directory.
+
+```sh
+python3 -B Tools/platform_pixels.py --straps Builds/GripTest/Interior Builds/GripTest/Saloon
+python3 -B Tools/check_platforms.py --straps /path/to/ffmpeg --captures Builds/StrapStudy
+```
+
+The [motion check](Passengers.md#motion-check) passed all 480 frames of `Builds/GripTest/Straps/Straps.mp4`. The largest distance from the palm reference point to the calculated tube centre was 0.0004 mm during the Mita departure and 0.0002 mm during the Chiyoda approach. Both were below the 1 mm limit. Inspect the fingertips and cuff separately in the 16-second silent recording.
+
 ### Do passengers touch the rails?
 
-[Both reviewers](Commercial.md#independent-reviews-of-080) saw possible overlaps in the aisle pictures. The seats are close together in perspective. The [editor check](../Tools/SeatClearance.cs) measured the visible passenger meshes and handheld papers along the length of the train. It excluded the floor shadow. Each of 90 occupied seats was sampled at eight times, 1.75 seconds apart. The ranges include all eight poses and allow for the thickness of the partition rail.
+[Both reviewers of 0.8.0](Commercial.md#independent-reviews-of-080) saw possible overlaps in the aisle pictures. The seats are close together in perspective. The 0.8.1 [editor check](../Tools/SeatClearance.cs) measured seated passengers and their handheld papers along the length of the train. It excluded standing passengers and floor shadows. Each of 90 occupied seats was sampled at eight times, 1.75 seconds apart. The ranges include all eight poses and allow for the thickness of the partition rail.
 
 | Line | Seats | Smallest gap to partition rail | Smallest gap between riders on the same side |
 | --- | ---: | ---: | ---: |
-| Marunouchi | 18 | 143.9 cm | 29.4 cm |
+| Marunouchi | 18 | 142.6 cm | 23.3 cm |
 | Tōzai | 24 | 17.4 cm | 20.4 cm |
 | Chiyoda | 30 | 18.2 cm | 21.5 cm |
 | Mita | 18 | 17.2 cm | 238.8 cm |
 
 No measured meshes crossed. The Mita riders in this layout sit on separate benches. These are gaps along one axis before shader effects. The check cannot tell whether the composition looks convincing or what happens between poses. Try moving sideways beside the reader in the Tōzai shot to check the apparent overlap with the foreground post.
 
-To repeat, put a copy of `Tools/SeatClearance.cs` in `Assets/Scripts/Tokyo/` in an isolated project copy. Run Unity with `-batchmode -nographics -noaudio -nsj-offline -quit -projectPath /path/to/copy -executeMethod Shiosai.SeatClearance.Measure -logFile /path/to/check.log`. Compare the lines beginning with `[Clearance]` with `Builds/AutumnTest/Verification/SeatClearance.log`. Review the rail dimensions again if the carriage construction changes.
+To repeat, put a copy of `Tools/SeatClearance.cs` in `Assets/Scripts/Tokyo/` in an isolated project copy. Run Unity with `-batchmode -nographics -noaudio -nsj-offline -quit -projectPath /path/to/copy -executeMethod Shiosai.SeatClearance.Measure -logFile /path/to/check.log`. Compare the lines beginning with `[Clearance]` with `Builds/GripTest/Verification/SeatClearance.log`. Review the rail dimensions again if the carriage construction changes.
 
 ## Four ways to recognise your train
 
 On Chiyoda, look through the open gangways at the wood-grain panels on the far wall. Both the uninterrupted view and the use of wood-grain laminates are recorded in the [Metro Archive’s 1971 description of the 6000 series](https://metroarchive.jp/pic_year/year1970/6000%E7%B3%BB%E8%BB%8A%E4%B8%A1%E3%81%AE%E5%86%85%E9%83%A8.html). The game generates its own vertical grain in the material. The shade of the wood, the wine-red fabric and the raised end grips are interpretations.
 
-![Chiyoda carriage with wood-grain door pockets, red cloth and a clear aisle](ChiyodaAisle.png)
+![A standing passenger holds a strap across from the map reader in the Chiyoda car](ChiyodaAisle.png)
 
 Marunouchi has ceiling fans above red benches and three doorways on a side. Tōzai keeps blue seats, grey-brown vinyl and a low partition. Mita uses green upholstery, pale panels and two narrow rails above the seat ends. These combinations help identify a line during a transfer. They do not establish the 1980 upholstery colours. Each train carries its own wall and seat colours even when two services share a platform.
 
-![Mita carriage with green benches and twin rails](MitaAisle.png)
+![A passenger facing the camera holds a strap beside the green Mita benches](MitaAisle.png)
 
-The [passenger pool](../Assets/Scripts/Tokyo/TokyoPassengers.cs) reuses sixteen people over four visible cars. Clothing follows the line, coach number and seat. At Akasaka-mitsuke the train across the platform uses the same rule. Returning to a car restores its occupants. A guide and an evening paper can now appear in different seats from one coach to the next. Faces, poses and the four overhead advertisements still repeat.
+The [passenger pool](../Assets/Scripts/Tokyo/TokyoPassengers.cs) reuses up to sixteen seated passengers and four standing passengers over four visible cars. Clothing follows the line, coach number and seat. At Akasaka-mitsuke the train across the platform uses the same seating rule. Returning to a car restores its occupants. A guide and an evening paper can appear in different seats from one coach to the next. Faces, poses and the four overhead advertisements still repeat.
 
 ## Compare the settings
 
@@ -87,7 +111,7 @@ The camera approximates the whole side with one plane. The sliding doors are ins
 
 ## Watch in motion
 
-Open `Builds/AutumnTest/Motion/Otemachi.mp4` on the development Mac. The 26-second silent study has four shots in the offline Mac player. Descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
+Open `Builds/GripTest/Motion/Otemachi.mp4` on the development Mac. The 26-second silent study has four shots in the offline 0.8.1 Mac player. Descend the Tōzai stairs, look along the Chiyoda and Mita trains, then board the Marunouchi train. The cuts change lines. To walk the actual connections, follow the [continuous route](Otemachi.md#walk-the-interchange).
 
 To record a new study on Mac with Unity and an FFmpeg binary that includes libx264, run the command below from the project root. Supply the executable path and choose a new output folder. Capture advances the simulation in fixed 1/30 second steps. Use the [separate frame samples](Otemachi.md#compare-the-four-platforms) to evaluate performance.
 
@@ -97,18 +121,18 @@ python3 -B Tools/check_platforms.py --reel /path/to/ffmpeg --captures Builds/Win
 
 ## Repeat the comparison
 
-On the development Mac, open `Builds/AutumnTest/Review.html#platforms`. Use the divider to compare the two versions. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
+On the development Mac, open `Builds/GripTest/Review.html#platforms`. Use the divider to compare the two versions. **M**, **T**, **C** and **I** identify Marunouchi, Tōzai, Chiyoda and Mita. **0** faces the window and **1** looks along the train. Marunouchi has the train on the right in the lengthwise view.
 
-The [camera probe](../Tools/PlatformProbe.cs) ran against 0.7.8 and 0.8.0 at 1920 × 1080 on Metal with Ultra selected, a 58° field of view, platform crowds off, open doors and a stopped simulation. It checks that the camera stands clear of obstacles. All eight pairs have matching camera records.
+The [camera probe](../Tools/PlatformProbe.cs) ran against 0.7.8 and 0.8.1 at 1920 × 1080 on Metal with Ultra selected, a 58° field of view, platform crowds off, open doors and a stopped simulation. It checks that the camera stands clear of obstacles. All eight pairs have matching camera records.
 
-For a fresh comparison, start at the project root on a Mac with the matching Unity editor. The earlier source snapshot receives the current capture tools so the cameras match. Each test player runs offline with audio disabled. The temporary folder keeps the images for inspection.
+For a fresh comparison, start at the project root on a Mac with the matching Unity editor. The second archive supplies capture tools compatible with the 0.7.8 code and the same exterior camera positions as 0.8.1. Each test player runs offline with audio disabled. The temporary folder keeps the images for inspection.
 
 ```sh
 set -eu
 work=$(mktemp -d)
 mkdir "$work/previous"
 git archive 458c34a3e49eeddd2799043684d0e0b77d5815d0 | tar -xf - -C "$work/previous"
-cp Tools/PlatformProbe.cs Tools/check_platforms.py "$work/previous/Tools/"
+git archive e72789657c21a1020fa0d1555322988b8438331f -- Tools/PlatformProbe.cs Tools/check_platforms.py | tar -xf - -C "$work/previous"
 python3 -B "$work/previous/Tools/check_platforms.py" --livery --captures "$work/before"
 python3 -B Tools/check_platforms.py --livery --captures "$work/after"
 python3 -B Tools/platform_pixels.py --livery "$work/before" "$work/after"
@@ -118,13 +142,13 @@ printf 'Screenshots saved in %s\n' "$work"
 To check the saved images without launching either player, run this command in the original development checkout.
 
 ```sh
-python3 -B Tools/platform_pixels.py --livery Builds/AutumnTest/Before Builds/AutumnTest/Body
+python3 -B Tools/platform_pixels.py --livery Builds/GripTest/Before Builds/GripTest/Body
 ```
 
-The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. Between 80.7% and 97.5% of the sampled pixels changed across the eight views. This measures whether the finish is visible. It cannot measure realism, frame rate or player preference.
+The [comparison tool](../Tools/platform_pixels.py) verifies the image hashes, view names, camera records and render settings. It checks a fixed region on each car. A pixel counts as changed when at least one of its RGB channels differs by two or more levels. In `Builds/GripTest/Verification/Livery.json`, the share of changed pixels ranged from 86.0% in C1 to 98.9% in M0. This measures visible differences across versions. It cannot measure realism, frame rate or player preference.
 
-The same report samples four small patches of metal near the tops of the windows. It counts adjacent horizontal pixel pairs that differ by at least five brightness levels on a 0–255 scale, using 20% red, 70% green and 10% blue. In 0.7.7 the counts were 1,070 on Marunouchi, 663 on Tōzai, 1,044 on Chiyoda and 980 on Mita. All four fell to zero in 0.7.8. The corresponding counts in 0.8.0 are 0, 0, 2 and 2. This checks the particular areas where the broken highlight had appeared. Inspect the rest of the frame for lost texture.
+The same report samples four small patches of metal near the tops of the windows. It counts adjacent horizontal pixel pairs that differ by at least five brightness levels on a 0–255 scale, using 20% red, 70% green and 10% blue. In 0.7.7 the counts were 1,070 on Marunouchi, 663 on Tōzai, 1,044 on Chiyoda and 980 on Mita. All four fell to zero in 0.7.8. The corresponding counts in 0.8.1 are 0, 1, 3 and 3. This checks the particular areas where the broken highlight had appeared. Inspect the rest of the frame for lost texture.
 
-In **T0**, look at the traveller reflected over the blue seats. The material now preserves more of the coat and limits glare from the cuffs. The report compares the mean RGB values of two 30 × 75 pixel rectangles, one over the reflected sleeve and one over the adjacent bench. The distance between those colours increased from 8.10 to 14.58 on the stored RGB scale. Other changes in the scene can affect that difference. Watch the figure in motion before choosing store images.
+In **T0**, look at the traveller reflected over the blue seats. The material now preserves more of the coat and limits glare from the cuffs. The report compares the mean RGB values of two 30 × 75 pixel rectangles, one over the reflected sleeve and one over the adjacent bench. The distance between those colours increased from 8.10 to 14.76 on the stored RGB scale. Other changes in the scene can affect that difference. Watch the figure in motion before choosing store images.
 
 Use the separate [interior comparison](Bench.md) for seats and flooring. The earlier [platform comparison](PlatformEdge.md) covers the track edge and overhead fittings.

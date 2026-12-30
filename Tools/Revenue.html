@@ -77,6 +77,9 @@ a{color:var(--jade)}
 .evidence .match{align-items:flex-start;justify-content:flex-start;line-height:1.5;font-size:13px}
 .evidence .match input{flex:none;margin-top:3px}
 .evidence fieldset p{clear:both;margin:5px 0 10px}
+.receiptCheck{margin-top:9px;padding:9px 12px;background:#fff0d5;border-left:3px solid #bb6426;overflow-wrap:anywhere}
+.receiptCheck p{color:var(--ink)}
+.receiptCheck .match{padding:0}
 .decision th,.decision td{white-space:normal}
 .decision td:not(:first-child){overflow-wrap:anywhere}
 .decision th:first-child{width:39%}
@@ -230,6 +233,17 @@ function paidArm(p,x,i){
     const kept=bought-reversed;
     if((bought>0)!==(gross>0) || (reversed>0)!==(returned>0) || returned>gross ||
         (kept>0)!==(gross>returned))return error('Reconcile dollars with orders and full reversals.');
+    // A blended checkout average can hide a currency error in just one
+    // subset. Compare aggregate cents separately, before tax or store share.
+    // Regional pricing and FX can put a real cohort above US face value.
+    const list=Math.round(price*100), back=Math.round(returned*100);
+    const keptOver=Math.round(gross*100)-back-kept*list, reversedOver=back-reversed*list;
+    if(keptOver>0||reversedOver>0){
+        arm.keptOverList=Math.max(0,keptOver)/100;
+        arm.reversedOverList=Math.max(0,reversedOver)/100;
+        if(x['reviewUSD'+i]!==true)return error('Check USD totals against the original report in this group.');
+        arm.reviewedUSD=1;
+    }
     const net=(gross-returned)*(1-p.tax/100)*p.share/100-kept*p.support;
     const perKept=kept?net/kept:null;
     const low=score(kept,n)[0],high=score(kept+unknown,n)[1];
@@ -430,9 +444,12 @@ function paidControls(){
         field('extra0','Extra orders at $9.99',0)+field('extra1','Extra orders at $12.99',0)+
         '<p>Optional gross sales above what you would expect without this spend. Use a separate estimate at each price.</p></fieldset>'+
         [9.99,12.99].map((price,i)=>
-        '<fieldset><legend>$'+price+(i?' · Challenger':' · Baseline')+'</legend>'+
+        '<fieldset data-cohort="'+i+'"><legend>$'+price+(i?' · Challenger':' · Baseline')+'</legend>'+
         '<p>One 30-day group. Enter zeros explicitly.</p>'+
-        paidFields.map(([key,label,min,step])=>field(key+i,label,min,step)).join('')+'</fieldset>').join('')+
+        paidFields.map(([key,label,min,step])=>field(key+i,label,min,step)).join('')+
+        '<div class="receiptCheck" id="receiptCheck'+i+'" hidden><p id="receiptDetail'+i+'"></p>'+
+        '<label class="match"><input type="checkbox" id="reviewUSD'+i+'" aria-describedby="receiptDetail'+i+'"'+
+        (paidInputs['reviewUSD'+i]?' checked':'')+'><span>I verified the order counts, USD amounts and regional prices against the source report.</span></label></div></fieldset>').join('')+
         '<fieldset><legend>Comparison</legend><label class="match"><input id="comparable" type="checkbox"'+
         (paidInputs.comparable?' checked':'')+'><span>Independent groups with comparable markets, exposure, timing and refund follow-up. The comparison was planned in advance.</span></label>'+
         '<p>Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
@@ -639,14 +656,29 @@ function recurring(a){
             row.highlight=churn===p.churn;return row;
         }))+'<p class="small">This scenario excludes any impact on base-game reviews, sales and other DLC. A positive result alone does not justify recurring billing.</p>');
 }
-function draw(){
+function draw(event){
     if(page==='paid'){
         const inputs=el('controls');
         const invalid=inputs.querySelector('input:invalid');
+        // A review applies only to the specific figures that were checked.
+        const edited=event?.target;
+        const group=edited?.type==='number' && edited.closest('[data-cohort]');
+        if(group)el('reviewUSD'+group.dataset.cohort).checked=false;
         inputs.querySelectorAll('input[type=number]').forEach(node=>
             paidInputs[node.id]=node.value===''?null:node.valueAsNumber);
+        for(const i of [0,1])paidInputs['reviewUSD'+i]=el('reviewUSD'+i).checked;
         paidInputs.comparable=el('comparable').checked;
         const study=paidStudy(p,paidInputs);
+        study.arms.forEach((arm,i)=>{
+            const box=el('receiptCheck'+i);
+            box.hidden=arm.keptOverList==null;
+            if(box.hidden)return;
+            const excess=[];
+            if(arm.keptOverList)excess.push('kept orders by '+money(arm.keptOverList,2));
+            if(arm.reversedOverList)excess.push('reversed orders by '+money(arm.reversedOverList,2));
+            el('receiptDetail'+i).textContent='Totals exceed the US list value for '+excess.join(' and ')+
+                '. Check for cents entered as dollars, mixed currencies or other products. Regional prices may differ.';
+        });
         const bad=study.stage?.error||study.arms.find(a=>a.state==='invalid');
         el('problem').hidden=!invalid&&!bad;
         el('csv').disabled=!!invalid||!!bad;

@@ -190,6 +190,10 @@ namespace Shiosai
                 }
                 rig.transform.SetPositionAndRotation(eye,q);
             }
+            city.KeepClear(rig.transform.position,true);
+            if(online)foreach(var peer in peers.Values)
+                if(peer.Visible && peer.Pose.riding && peer.Model!=null)
+                    city.KeepClear(peer.Model.Body.position,false);
             sky.Set(rig.transform.position,Trip.TrainZ,TimeOfDay,city.BelowGround?0:Weather,Season,Clock,Trip);
             if(sky.Weather!=0)city.Shelter(Trip);
             if(!Silent)

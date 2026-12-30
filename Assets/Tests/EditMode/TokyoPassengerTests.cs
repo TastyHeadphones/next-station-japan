@@ -45,6 +45,60 @@ namespace Shiosai.Tests
         static Vector3 Place(TokyoLine line,int car,int rider)=>
             (Vector3)seat.Invoke(null,new object[]{line,car,rider});
 
+        [TestCase("M")]
+        [TestCase("T")]
+        [TestCase("C")]
+        [TestCase("I")]
+        public void StandingPassengersUseExistingHoopsClearOfSeatsAndDoors(string code)
+        {
+            var line=network.Line(code);
+            var strap=passengers.GetMethod("Strap",Static);
+            var stance=passengers.GetMethod("Stance",Static);
+            var near=passengers.GetMethod("NearRider",Static);
+            int previous=-1;
+            foreach(int limit in new[]{0,12,24,36})
+            {
+                int present=0;
+                for(int car=0;car<line.Cars;car++)
+                {
+                    object[] args={line,car,limit,null};
+                    if(!(bool)strap.Invoke(null,args))continue;
+                    present++;
+                    Assert.That(car,Is.InRange(1,line.Cars-2));
+                    var pivot=(Vector3)args[3];
+                    Assert.AreEqual(.65f,Mathf.Abs(pivot.x));
+                    Assert.AreEqual(2,pivot.y);
+                    bool found=false;
+                    for(int i=1;i<line.Doors;i++)
+                    {
+                        float mid=line.Centre(car)+(line.Door(i-1)+line.Door(i))*.5f;
+                        float span=line.Door(i)-line.Door(i-1)-1.4f;
+                        int hooks=Mathf.RoundToInt(span/.476f);
+                        for(int k=0;k<hooks;k++)
+                            if(Mathf.Abs(pivot.z-(mid+(k-(hooks-1)*.5f)*(span-.15f)/hooks))<.0001f)found=true;
+                    }
+                    Assert.IsTrue(found,$"{code} {car} missed the handrail");
+                    var feet=(Vector3)stance.Invoke(null,new object[]{pivot});
+                    Assert.Greater(Mathf.Abs(line.DoorNear(feet.z)-feet.z),1.48f);
+                    Assert.IsTrue((bool)near.Invoke(null,new object[]{feet,feet}));
+                    Assert.IsFalse((bool)near.Invoke(null,new object[]{feet,new Vector3(0,0,feet.z)}));
+                    Assert.IsTrue((bool)near.Invoke(null,new object[]{feet,new Vector3(.986f*Mathf.Sign(feet.x),0,feet.z)}));
+                    Assert.IsFalse((bool)near.Invoke(null,new object[]{feet,feet+Vector3.forward*1.9f}));
+                    int riders=(int)count.Invoke(null,new object[]{line,car});
+                    for(int i=0;i<riders;i++)
+                    {
+                        var seated=Place(line,car,i);
+                        Assert.IsFalse((bool)near.Invoke(null,new object[]{feet,seated}),$"{code} {car} {i}");
+                        if(seated.x*feet.x>0)Assert.GreaterOrEqual(Mathf.Abs(seated.z-feet.z),.86f);
+                    }
+                }
+                Assert.GreaterOrEqual(present,previous);
+                if(limit==0)Assert.Zero(present);
+                if(limit==36)Assert.AreEqual(line.Cars-2,present);
+                previous=present;
+            }
+        }
+
         [Test]
         public void FourInterchangeFleetsKeepTheirPhysicalSeatsAndClearances()
         {

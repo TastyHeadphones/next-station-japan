@@ -398,6 +398,10 @@ namespace Shiosai
             }
         }
 
+        internal static int Straps(float span)=>Mathf.RoundToInt(span/.476f);
+        internal static float StrapZ(float z,float span,int straps,int k)=>
+            z+(k-(straps-1)*.5f)*(span-.15f)/straps;
+
         void Bay(int s,float z,float span,bool end,int a)
         {
             float x=1.436f*s;
@@ -463,7 +467,7 @@ namespace Shiosai
             g.CoachPanel(line,x,1.407f,start+clear-.04f,.122f,1.046f,.091f,paint);
             g.Box(s*1.312f,.927f,z,.19f,.039f,span,Nickel,Bright);
             g.Box(s*.997f,.208f,z,.591f,.369f,span-.085f,0x8b8072,Steel);
-            int straps=Mathf.RoundToInt(span/.476f);
+            int straps=Straps(span);
             g.Box(s*1.208f,.422f,z,.203f,.091f,span-.256f,0x413b35,Steel);
             Upholstery(s,z,span,straps,Cushion,8,new(890,431));
             Upholstery(s,z,span,straps,Backrest,6,new(1221,694));
@@ -523,7 +527,7 @@ namespace Shiosai
             for(int n=0;n<6;n++)g.Tube(s*(.79f+n*.085f),1.982f,z,span,.013f,Aluminium,Bright,8);
             for(int k=0;k<straps;k++)
             {
-                float b=z+(k-(straps-1)*.5f)*(span-.15f)/straps;
+                float b=StrapZ(z,span,straps,k);
                 g.Handhold(s*.65f,b,playerTrain);
             }
             if(!end)

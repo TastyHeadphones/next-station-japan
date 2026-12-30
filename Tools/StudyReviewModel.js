@@ -93,6 +93,16 @@ function revenue(text){
         check(raw.slice(0,4).every(v=>whole(v,1e8))&&n>0&&bought+unknown<=n&&kept>=0&&
             gross>=returned&&returned>=0&&(reversed>0)===(returned>0)&&(kept>0)===(gross>returned)&&
             get(calc+'kept')===kept&&net===(gross-returned)*(1-tax/100)*share/100-kept*support,bad);
+        // Older exports could treat a total in cents as dollars and reverse
+        // the price comparison. Verify the same independent checks as Revenue.
+        const list=Math.round(Number(price)*100),back=Math.round(returned*100);
+        const keptOver=Math.max(0,Math.round(gross*100)-back-kept*list)/100;
+        const reversedOver=Math.max(0,back-reversed*list)/100;
+        if(keptOver||reversedOver){
+            check(rows.get(calc+'reviewedUSD')==='1',
+                'Check the $'+price+' group in Revenue. Verify above-list USD totals and export Paid evidence again.');
+            check(get(calc+'keptOverList')===keptOver&&get(calc+'reversedOverList')===reversedOver,bad);
+        }else check(!['reviewedUSD','keptOverList','reversedOverList'].some(key=>rows.has(calc+key)),bad);
         return {...arm,n,unknown,kept,net};
     });
     const status=rows.get('Comparison/status');

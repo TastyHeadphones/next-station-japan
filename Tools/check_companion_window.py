@@ -81,6 +81,10 @@ def install_sample_trip(work):
     # Only the two real passengers render. Both refusal clients stay headless.
     for name, before, after in (
             ("CompanionLab", "Time.realtimeSinceStartupAsDouble>225", "Time.realtimeSinceStartupAsDouble>900"),
+            ("CompanionLab", "IEnumerator CompanionFrame(string phase,Page page)\n        {",
+             "IEnumerator CompanionFrame(string phase,Page page)\n        {\n"
+             "            if(Screen.width!=1280 || Screen.height!=720 || Screen.fullScreen)\n"
+             "                yield return RestoreSampleWindow(phase);"),
             ("NetworkJourney", "sample && (views || companions ||", "sample && (views ||"),
             ("SampleJourney", '                Mark(role+".sample."+phase,',
              '                yield return CompanionFrame(phase,Page.Ride);\n'

@@ -40,7 +40,8 @@ namespace Shiosai
         readonly List<NetworkConnectionToClient> arrivals=new(SteamArrivalQueue.Slots);
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
-        bool pendingRemoval,invitedJoin,fullNotice;
+        bool pendingRemoval,fullNotice;
+        ulong? invitedBy; // null for public/local admission, zero for senderless Steam launches
         bool? offeredWorld,invitedWorld;
         readonly RideRetry retryRide=new();
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
@@ -431,8 +432,9 @@ namespace Shiosai
                 SteamMatchmaking.GetLobbyMemberLimit(target),SteamMatchmaking.GetNumLobbyMembers(target));
             if(problem!=null){KeepCurrentRide(problem);return;}
             bool? accepted=offeredWorld;
+            ulong sender=inviter.m_SteamID;
             DismissInvitation();
-            Join(target,accepted);
+            Join(target,accepted,sender);
         }
 
         void ObserveSteamRoute(SteamNetConnectionStatusChangedCallback_t update)
@@ -559,10 +561,10 @@ namespace Shiosai
             status=matches.Count>0?null:"empty";
         }
 
-        void Join(CSteamID id,bool? accepted=null)
+        void Join(CSteamID id,bool? accepted=null,ulong sender=0)
         {
             if(!CanStart() || !id.IsValid() || !id.IsLobby() || lobby==id || (!accepted.HasValue && !matches.Contains(id)))return;
-            if(accepted.HasValue)BeginJoin(id,accepted);
+            if(accepted.HasValue)BeginJoin(id,accepted,sender);
             else RefreshListing(id);
         }
 
@@ -601,14 +603,14 @@ namespace Shiosai
             BeginJoin(target,null);
         }
 
-        void BeginJoin(CSteamID id,bool? accepted)
+        void BeginJoin(CSteamID id,bool? accepted,ulong sender=0)
         {
             // Only an explicitly accepted Tokyo invitation can enter a pair
             // lobby, including when retrying after a full-room notice.
             if(!RideScope.Current.CanJoin(accepted))return;
             StopNetwork();
             joining=id;
-            invitedJoin=accepted.HasValue;
+            invitedBy=accepted.HasValue?sender:null;
             invitedWorld=accepted;
             Request<LobbyEnter_t>(Stage.Joining,SteamMatchmaking.JoinLobby(id),Joined);
         }
@@ -628,6 +630,7 @@ namespace Shiosai
             lobby=id;
             directory=new SteamRideDirectory(id);
             joining=CSteamID.Nil;
+            if(IsIgnored(invitedBy??0)){Fail("unavailable");return;}
             if(!Compatible(id,out bool tokyo) || tokyo!=(invitedWorld??TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
@@ -647,10 +650,10 @@ namespace Shiosai
             bool solo=joinedOnce;
             bool full=!solo && reason=="roomFull";
             ulong target=InLobby?RoomId:joining.m_SteamID;
-            bool invitedAttempt=invitedJoin;
+            ulong? sender=invitedBy;
             // An invite can target a different world from the current solo trip.
             // Use the accepted lobby when possible, or its verified invite data.
-            bool? world=full && invitedAttempt && !InLobby?invitedWorld:TokyoLobby;
+            bool? world=full && sender.HasValue && !InLobby?invitedWorld:TokyoLobby;
             StopNetwork();
             if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
             if(full)
@@ -658,7 +661,7 @@ namespace Shiosai
                 if(Page!=Page.Together)Show(Page.Together);
                 if(world.HasValue)TokyoLobby=world.Value;
                 invitedWorld=world;
-                retryRide.Offer(target,invitedAttempt,localTest,Time.unscaledTimeAsDouble);
+                retryRide.Offer(target,sender.HasValue,localTest,Time.unscaledTimeAsDouble,sender??0);
             }
             status=solo?"soloAfterLoss":reason;
             if(!full)Say(status,6);
@@ -685,6 +688,9 @@ namespace Shiosai
             var target=new CSteamID(retryRide.Target);
             if(!CanStart() || !target.IsValid() || !target.IsLobby())return;
             if(!retryRide.Invited){RefreshListing(target);return;}
+            if(!retryRide.TryRestoreInvitation(Time.unscaledTimeAsDouble,IsIgnored,out ulong sender))
+            {KeepCurrentRide("unavailable");return;}
+            inviter=new CSteamID(sender);
             invited=target;
             offeredWorld=invitedWorld;
             invitationUntil=Time.unscaledTimeAsDouble+12;
@@ -726,6 +732,7 @@ namespace Shiosai
                 directory?.SetReady(true);
             }
             bool recovered=joinedOnce;
+            invitedBy=null;
             online=joinedOnce=true;
             room.Enter(Stage.Online,Time.unscaledTimeAsDouble);
             status=null;
@@ -851,10 +858,10 @@ namespace Shiosai
             progress?.Tick(Rider,journal,now);
             if(fullNotice){Fail("roomFull");return;}
             if(pendingRemoval){Fail("lost");return;}
-            if(status=="roomFull" && !retryRide.Available(now))
+            if((status=="roomFull" || retryRide.Target!=0) && !retryRide.Available(now))
             {
                 retryRide.Clear();
-                status="unavailable";
+                if(status=="roomFull")status="unavailable";
             }
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest && retryFile!=null && retryRide.Local && !HasInvitation && now>=retryCheck)
@@ -929,7 +936,8 @@ namespace Shiosai
             }
             room.Enter(Stage.Idle,Time.unscaledTimeAsDouble);
             status=null;
-            joinedOnce=pendingRemoval=fullNotice=invitedJoin=false;
+            joinedOnce=pendingRemoval=fullNotice=false;
+            invitedBy=null;
             invitedWorld=null;
             retryRide.Clear();
             matches.Clear();

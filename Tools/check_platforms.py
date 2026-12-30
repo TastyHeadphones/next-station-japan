@@ -112,22 +112,28 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
-def publish_reel(app, folder, log, options, encoder, output):
+def publish_reel(app, folder, log, options, encoder, output, *, straps=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
-    records = window.check(app, log, [*options, "-nsj-reel"], "PASS-Reel")
-    match = re.fullmatch(r"\[WindowTest\] PASS-Reel ([\w.-]+) 780", records[-1])
-    if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(780)}:
-        raise RuntimeError("Incomplete platform reel")
-    if not any("Reel 645 M " in entry and entry.endswith("aboard=True") for entry in records):
+    frames, mode = (480, "Straps") if straps else (780, "Reel")
+    records = window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
+    match = re.fullmatch(r"\[WindowTest\] PASS-" + mode + r" ([\w.-]+) " + str(frames), records[-1])
+    if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(frames)}:
+        raise RuntimeError("Incomplete " + mode + " footage")
+    if straps:
+        if len(records) != 3 or any(not record.startswith("[WindowTest] Grip " + code + " frames=240 ")
+                                     for record, code in zip(records, ("I", "C"))):
+            raise RuntimeError("Missing moving grip observations")
+    elif not any("Reel 645 M " in entry and entry.endswith("aboard=True") for entry in records):
         raise RuntimeError("Missing boarding action")
     # Explicit video input only. The output has no audio stream.
-    movie = folder.parent / "Otemachi.mp4"
+    movie = folder.parent / ("Straps.mp4" if straps else "Otemachi.mp4")
     subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-framerate", "30",
                     "-i", folder / "%04d.jpg", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-crf", "16", "-preset", "fast", "-movflags", "+faststart", movie], check=True)
-    report = {"version": match[1], "resolution": "1920 × 1080", "frames": 780,
+    report = {"version": match[1], "resolution": "1920 × 1080", "frames": frames,
               "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
-              "method": "Fixed-step offline player, scripted walk, cuts between platforms.",
+              "method": ("Fixed-step Mita departure and Chiyoda approach. Scripted camera, measured palm centre."
+                         if straps else "Fixed-step offline player, scripted walk, cuts between platforms."),
               "records": records, "sha256": hashlib.sha256(movie.read_bytes()).hexdigest()}
     output.mkdir(parents=True)
     shutil.copyfile(movie, output / movie.name)
@@ -140,6 +146,7 @@ def main():
     parser.add_argument("--unity", type=Path)
     scenes = parser.add_mutually_exclusive_group()
     scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
+    scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
     scenes.add_argument("--livery", action="store_true", help="Compare the paintwork and window line of each train")
@@ -160,9 +167,9 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        if args.reel:
-            publish_reel(app, folder, log, options, args.reel, args.captures)
-            print(args.captures / "Otemachi.mp4")
+        if args.reel or args.straps:
+            publish_reel(app, folder, log, options, args.reel or args.straps, args.captures, straps=bool(args.straps))
+            print(args.captures / ("Straps.mp4" if args.straps else "Otemachi.mp4"))
         elif args.walkers or args.saloon or args.edge or args.livery:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)

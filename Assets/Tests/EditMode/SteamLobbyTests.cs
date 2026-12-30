@@ -346,6 +346,44 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void BlockingTheInviterAfterRefusalStopsARetryEvenWhenTheyAreNotTheHost()
+        {
+            var retry=new RideRetry();
+            retry.Offer(41,true,false,10,73);
+            Assert.IsTrue(retry.TryRestoreInvitation(11,user=>user==88,out ulong inviter));
+            Assert.AreEqual(73UL,inviter);
+            // A second full response must retain the original sender.
+            retry.Offer(41,true,false,12,inviter);
+            Assert.IsFalse(retry.TryRestoreInvitation(13,user=>user==73,out var refused));
+            Assert.AreEqual(0UL,refused);
+            Assert.AreEqual(0UL,retry.Target);
+            Assert.IsFalse(retry.Available(13));
+            Assert.IsFalse(retry.TryRestoreInvitation(14,_=>false,out _),"Unblocking cannot revive an old offer.");
+        }
+
+        [Test]
+        public void CancelledExpiredAndReplacedOffersCannotSupplyAnOldSender()
+        {
+            var retry=new RideRetry();
+            bool Unexpected(ulong user)=>throw new AssertionException("Unexpected sender lookup");
+            retry.Offer(41,true,false,1,73);
+            Assert.IsFalse(retry.TryRestoreInvitation(91,Unexpected,out _));
+            retry.Offer(41,true,false,92,73);
+            retry.Clear();
+            Assert.IsFalse(retry.TryRestoreInvitation(93,Unexpected,out _));
+            retry.Offer(41,true,false,94,73);
+            retry.Offer(42,true,false,95); // Launch invitation without an identified friend.
+            Assert.IsTrue(retry.TryRestoreInvitation(96,Unexpected,out var sender));
+            Assert.AreEqual(0UL,sender);
+            retry.Offer(43,false,false,97);
+            Assert.IsFalse(retry.TryRestoreInvitation(98,Unexpected,out _));
+            Assert.IsTrue(retry.Available(98));
+            retry.Offer(0,false,true,99);
+            Assert.IsFalse(retry.TryRestoreInvitation(100,Unexpected,out _));
+            Assert.IsTrue(retry.Available(100));
+        }
+
+        [Test]
         public void AFullPublicRoomRetryNeedsASeparateSuccessfulRefresh()
         {
             var check=new SteamInviteCheck();

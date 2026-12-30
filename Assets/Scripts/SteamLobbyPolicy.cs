@@ -305,29 +305,39 @@ namespace Shiosai
             CheckDestination(listing.world==selected,listing.limit,listing.count);
     }
 
-    // A refusal retains only the attempted destination. A retry always goes
-    // through fresh lobby admission and rechecks the build and membership.
+    // Keep a known inviter with the refused destination in memory so a retry
+    // cannot turn a blocked friend's invitation into a senderless launch.
     public sealed class RideRetry
     {
         public ulong Target {get;private set;}
         public bool Invited {get;private set;}
         public bool Local {get;private set;}
+        ulong sender;
         double expires;
 
-        public void Offer(ulong target,bool invited,bool local,double now)
+        public void Offer(ulong target,bool invited,bool local,double now,ulong inviter=0)
         {
             Clear();
             if((target==0)!=local || !double.IsFinite(now) || now<0)return;
             Target=target;
             Invited=invited && !local;
+            if(Invited)sender=inviter;
             Local=local;
             expires=now+90;
         }
 
         public bool Available(double now)=>now>=0 && now<expires && (Local || Target!=0);
+        public bool TryRestoreInvitation(double now,Func<ulong,bool> ignored,out ulong inviter)
+        {
+            inviter=0;
+            if(!Invited || !Available(now))return false;
+            if(sender!=0 && ignored(sender)){Clear();return false;}
+            inviter=sender;
+            return true;
+        }
         public void Clear()
         {
-            Target=0;
+            Target=sender=0;
             Invited=Local=false;
             expires=0;
         }

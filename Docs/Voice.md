@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.0 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.1 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -51,6 +51,15 @@ If **Ride unavailable or full** appears, check for **Could not disable and verif
 Each visible row remembers the rider and available actions that were on screen. If someone disconnects during a click, the replacement does not inherit it. A change in line, stop, direction or boarding status cancels the pending meeting action. Moving along the same platform or changing position in the carriage leaves it valid. The [roster guard](../Assets/Scripts/GroupManagement.cs) uses the current visit, including when the same account returns.
 
 In a consenting private test, host with two guests and hold the mouse down on the first guest’s **Block** button. Have that guest leave. Release the mouse over the remaining rider in that row. Their moderation state should stay unchanged. Redraw the roster and repeat a deliberate click. Check controller navigation, page changes, a returning guest and an expired meeting location. [Automated cases](../Assets/Tests/EditMode/GroupActionTests.cs) cover the row decisions. The actual mouse and controller sequence still needs a live check.
+
+## Check a blocked invitation after a full-room refusal
+
+During the [17-account capacity trial](SteamReadiness.md#launch-invites-and-full-rooms), use a standard private room and launch through Steam with `-noaudio`. Have a guest other than the host invite a solo passenger through the overlay. Fill the last place before the passenger accepts in the game.
+
+1. After the full-room notice, block the inviter in Steam. Keep the host unchanged. Free one place and choose **Try again** within 90 seconds. Once Steam reports the block, expect **Ride unavailable or full**. The passenger should keep their solo ticket and never appear in the room.
+2. Unblock the inviter. The old offer should stay closed. Repeat with a fresh invitation and no block. After a vacancy, the same passenger should be able to retry and join.
+
+The game holds a known sender in memory during admission and the retry window. It rechecks blocks before requesting a retry and before joining. A launch link without an identified sender cannot support a sender check. Host and membership checks still apply. The [offline tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate a changed block list. They cannot verify when Steam reports that change.
 
 ## Check public ride selection in 0.7.9
 

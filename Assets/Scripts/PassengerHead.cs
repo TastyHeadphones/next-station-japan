@@ -38,12 +38,13 @@ namespace Shiosai
         }
     }
 
-    // Six original adult profiles. No textures, objects or materials are created
+    // Six player profiles with a second set of local commuter faces. No textures, objects or materials are created
     // per feature. Commuter bakes the entire head as a single articulated part.
     internal sealed class PassengerHead
     {
         readonly Geometry g;
         readonly int style,skin,hair,first;
+        readonly bool local;
         readonly float width,eyeX;
         const float Tau=2*Mathf.PI;
         const int Half=14,Stride=Half*2+10;
@@ -55,25 +56,30 @@ namespace Shiosai
             0=>0xdba17c,1=>0xeab696,2=>0xb77c5b,3=>0xd3a080,4=>0xc48b6f,_=>0xe1ad88
         };
 
-        public static void Build(Geometry g,int style,bool period)
+        public static void Build(Geometry g,int style,bool period,bool local=false)
         {
-            var head=new PassengerHead(g,style%6);
+            var head=new PassengerHead(g,style%6,local);
             head.Sculpt();
             for(int s=-1;s<=1;s+=2)
             {
                 head.Ear(s);
             }
             head.Hair();
-            if(head.style is 0 or 3)head.Frames(period);
+            if(local?head.style is 1 or 5:head.style is 0 or 3)head.Frames(period);
             g.PassengerFinish(head.first);
         }
 
-        PassengerHead(Geometry mesh,int profile)
+        PassengerHead(Geometry mesh,int profile,bool local)
         {
-            g=mesh;style=profile;first=g.PassengerStart;
+            g=mesh;style=profile;first=g.PassengerStart;this.local=local;
             skin=Skin(style);
             hair=style switch {0=>0x332622,1=>0x493024,2=>0x231f20,3=>0x76736d,4=>0x2b2020,_=>0x392920};
             width=style switch {0=>1.02f,1=>.96f,2=>1.05f,3=>.98f,4=>.985f,_=>1};
+            if(local)
+            {
+                hair=style switch {0=>0x51443c,1=>0x352c29,2=>0x211e1c,3=>0xa09a91,4=>0x372526,_=>0x251e1b};
+                width*=style switch {0=>1.042f,1=>1.055f,2=>.977f,3=>.964f,4=>.972f,_=>1.022f};
+            }
             eyeX=32*width;
         }
 
@@ -191,9 +197,15 @@ namespace Shiosai
             (159,364,153,266,305,266,390), (163,370,151,270,302,269,399)
         };
 
+        static readonly (float l,float r,float eye,float noseX,float noseY,float lipX,float lipY)[] Other={
+            (147,380,132,266,288,264,395), (140,375,136,261,295,259,402),
+            (143,379,127,264,291,265,396), (149,385,132,268,304,265,416),
+            (142,381,138,262,306,264,412), (147,384,134,267,303,269,410)
+        };
+
         int FacePoint(float x,float y,float z,int colour)
         {
-            var pin=Map[style];
+            var pin=(local?Other:Map)[style];
             float nose=Mathf.InverseLerp(18,-21,y);
             float lip=Mathf.InverseLerp(-21,-49,y);
             float centre=Mathf.Lerp(Mathf.Lerp((pin.l+pin.r)*.5f,pin.noseX,nose),pin.lipX,lip);
@@ -235,9 +247,14 @@ namespace Shiosai
         void Hair()
         {
             const int count=104,rows=11;
-            bool bob=style==1,waves=style==4;
+            bool bob=local?style==4:style==1,waves=local?style==1:style==4;
             float crest=style switch {0=>146,1=>144,2=>134,3=>141,4=>149,_=>151};
             float sweep=style switch {0=>.91f,1=>-.14f,2=>.06f,3=>-.68f,4=>.26f,_=>.17f};
+            if(local)
+            {
+                crest=style switch {0=>136,1=>151,2=>145,3=>134,4=>141,_=>143};
+                sweep=style switch {0=>-.49f,1=>.32f,2=>-.71f,3=>.56f,4=>-.08f,_=>-.62f};
+            }
             int start=g.PassengerStart;
             for(int row=0;row<=rows;row++)
             {
@@ -254,6 +271,11 @@ namespace Shiosai
                         4=>73+13*Mathf.Sin(5*a)-9*s,_=>88-10*Falloff(s/.34f)
                     };
                     float nape=style switch {1=>-98,2=>-36,4=>-95,5=>-63,_=>-54};
+                    if(local)
+                    {
+                        front+=style switch {0=>17,1=>12,2=>-12,3=>6,4=>-14,_=>-23+8*s};
+                        nape+=style switch {0=>13,1=>18,2=>-29,3=>12,4=>-10,_=>9};
+                    }
                     nape+=11*s*s+(waves?7:3)*Mathf.Sin(8*a);
                     float side=bob?-88:waves?-77+13*Mathf.Sin(9*a):29;
                     float burn=bob?-43:waves?-35:style==2?10:-7;
@@ -266,6 +288,7 @@ namespace Shiosai
                     float locks=(waves?4:.74f)*Mathf.Cos(11*a+t*4)+(waves?3:.65f)*Mathf.Cos(7*a-t*6);
                     locks+=Mathf.Cos(23*a+.65f*Mathf.Sin(4*t+a))*.85f+.5f*Mathf.Cos(39*a-3*t);
                     float thickness=style switch {1=>10,2=>2,4=>12,5=>6,_=>5};
+                    if(local)thickness+=style switch {0=>-1,1=>4,2=>5,3=>-2,4=>-4,_=>1};
                     float rim=row==0?-10:row==1?-2:row==2?1.4f:3;
                     float q=a+sweep*t+.018f*Mathf.Sin(7*a+4*t);
                     if(waves)q+=.115f*Mathf.Sin(11*t+3*a);
@@ -344,7 +367,7 @@ namespace Shiosai
 
         void Frames(bool period)
         {
-            bool round=style==3;
+            bool round=local?style==5:style==3;
             int frame=round?(period?0x967954:0x73797d):0x2c201d;
             int finish=round?Metal:0;
             float size=round?1.55f:2.7f;

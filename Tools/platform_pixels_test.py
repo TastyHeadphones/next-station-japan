@@ -7,9 +7,9 @@ import unittest
 import zlib
 
 if __package__:
-    from .platform_pixels import _unfilter, compare_aisles, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from .platform_pixels import _unfilter, compare_aisles, compare_straps, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 else:
-    from platform_pixels import _unfilter, compare_aisles, compare_carriages, compare_liveries, compare_platforms, inspect_floor
+    from platform_pixels import _unfilter, compare_aisles, compare_straps, compare_carriages, compare_liveries, compare_platforms, inspect_floor
 
 
 def frame(rgb, *, alpha=None, ceiling=0, ceiling_rows=800, speck=False, coat=None):
@@ -114,6 +114,29 @@ class PlatformPixelsTests(unittest.TestCase):
                 for patches in result["aisles"].values():
                     self.assertEqual(set(patches), {"hanging", "benches"})
                     self.assertEqual(patches["benches"]["changed_fraction"], 1)
+
+    def test_straps_require_evidence_above_and_below_the_rings(self):
+        before, after = self.carriage_pair()
+        with self.assertRaisesRegex(RuntimeError, "unchanged for rings"):
+            compare_straps(before, after)
+        report = after / "report.json"
+        meta = json.loads(report.read_text())
+        for y in (360, 760):
+            updated = frame((20, 30, 35), ceiling=70, ceiling_rows=y)
+            for key in meta["sha256"]:
+                (after / (key + ".png")).write_bytes(updated)
+                meta["sha256"][key] = hashlib.sha256(updated).hexdigest()
+            report.write_text(json.dumps(meta))
+            if y == 360:
+                with self.assertRaisesRegex(RuntimeError, "unchanged for riders"):
+                    compare_straps(before, after)
+            else:
+                pairs = compare_straps(before, after)["aisles"]
+                self.assertEqual(set(pairs), {"M0", "T0", "C0", "I0"})
+                for regions in pairs.values():
+                    self.assertEqual(set(regions), {"rings", "riders"})
+                    for patch in regions.values():
+                        self.assertEqual(patch["changed_fraction"], 1)
 
     def test_both_door_orientations_and_all_aisles(self):
         result = compare_carriages(*self.carriage_pair())

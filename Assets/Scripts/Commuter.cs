@@ -150,20 +150,29 @@ namespace Shiosai
             guide.GetComponent<MeshRenderer>().SetPropertyBlock(paper);
         }
 
-        public void Dress(int jacket,int profile)
+        bool localFace,grip;
+        public void Dress(int jacket,int profile)=>Outfit(jacket,profile,false,false);
+
+        internal void Outfit(int jacket,int profile,bool alternate,bool holding=false)
         {
-            if(profile==style && jacket==colour)return;
+            if(profile==style && jacket==colour && localFace==alternate && grip==holding)return;
             var props=Tailor.Dye;
             props.SetColor("_Jacket",Paint(jacket));
             props.SetFloat("_Studio",portrait?1:0);
             props.SetFloat("_Pattern",profile);
             for(int i=0;i<count;i++)
             {
-                if(profile!=style)meshes[i].sharedMesh=Tailor.Get(profile,parts[i]);
+                var part=parts[i];
+                if(part==Part.Head && alternate)part=Part.LocalHead;
+                if(part==Part.RightHand && holding)part=Part.Grip;
+                if(profile!=style || part!=parts[i] || part==Part.Head && localFace || part==Part.RightHand && grip)
+                    meshes[i].sharedMesh=Tailor.Get(profile,part);
+                if(parts[i]==Part.Head && localFace!=alternate)
+                    cloth[i].sharedMaterial=alternate?Tailor.LocalCloth:Tailor.Cloth;
                 cloth[i].SetPropertyBlock(props);
             }
             cloth[0].GetPropertyBlock(this.jacket);
-            style=profile;colour=jacket;
+            style=profile;colour=jacket;localFace=alternate;grip=holding;
             scale=style switch {1=>.953f,2=>1.036f,3=>.984f,4=>.967f,5=>1.021f,_=>1};
             Body.localScale=Vector3.one*scale;
             // Leave room for the toe to pivot outside the rest-pose mesh.
@@ -273,6 +282,7 @@ namespace Shiosai
             float clock=Offset(seed)*Tau;
             float shift=Mathf.Sin(clock+(float)(seconds*.76%Tau));
             float rest=portrait?0:(.117f*Fraction(seed*.73205)-.0585f);
+            if(grip)rest=seed%2==0?.053f:-.052f;
             float rock=Mathf.Sin(Tau*(cycle-.04f));
             float sway=Mathf.Lerp(portrait?0:.032f*shift+.32f*rest,.023f*rock,amount);
             float swing=Mathf.Cos(Tau*cycle)*amount;
@@ -303,7 +313,7 @@ namespace Shiosai
             height+=seated?0:Floor;
             if(contact)
             {
-                ShadowOffset(seated?(left.z-right.z)*.5f:0);
+                ShadowOffset(seated || grip?(left.z-right.z)*.5f:0);
                 contact.localScale=Vector3.one;
                 contact.localPosition=new(0,Floor+.012f,.069f+(left.z+right.z)*.5f);
             }
@@ -444,6 +454,30 @@ namespace Shiosai
                 guide.rotation=torso.rotation*Quaternion.Euler(17+breath,0,0);
                 guide.position=(leftGrip+RightGrip)*.5f+(guide.up*.054f-guide.forward*.019f)*scale;
             }
+        }
+
+        // Solve in the shoulder frame. The tangent of the hoop passes
+        // through the closed fingers. Constrain the forearm to the plane
+        // normal to it, then intersect the two fixed bone lengths there.
+        internal void HoldStrap(Vector3 feet,int side,Vector3 ring,Vector3 tangent,double seconds,int key)
+        {
+            PoseAt(feet,side>0?0:180,false,false,seconds,key,0);
+            float look=Mathf.Sin((float)(seconds*.47%Tau)+Offset(key)*Tau);
+            // A small shift at the shoulders, with both feet planted.
+            // Some commuters watch the doors and others look down the aisle.
+            torso.localRotation*=Quaternion.Euler(1+6*(ring.z-feet.z),key%2==0?9:-7,tangent.y*65);
+            head.localRotation*=Quaternion.Euler(key%3==0?9:1,key%2==0?13+look*7:-16+look*9,0);
+            var shoulder=arms[1];
+            var diff=torso.InverseTransformPoint(ring)-shoulder.localPosition;
+            var across=torso.InverseTransformDirection(tangent)*side;
+            var plane=Vector3.ProjectOnPlane(diff,across);
+            const float upper=.265f,fore=.34f;
+            float along=(diff.sqrMagnitude+fore*fore-upper*upper)/(2*plane.magnitude);
+            var outward=Vector3.Cross(across,plane.normalized);
+            var lower=plane.normalized*along-outward*Mathf.Sqrt(Mathf.Max(0,fore*fore-along*along));
+            var arm=Quaternion.FromToRotation(Vector3.down,diff-lower);
+            shoulder.localRotation=arm;
+            wrists[1].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
         }
 
         // From a bench the elbow travels forward over the knee. An

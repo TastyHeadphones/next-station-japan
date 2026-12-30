@@ -113,6 +113,22 @@ For a 0.7.6 repeat, keep the questions unchanged and record the tested version. 
 
 Show anonymous counts over all consenting debrief participants. Mark unobserved steps as unknown. Someone who skips this debrief stays in the original pilot. Keep these players out of the separate price study.
 
+### Reading the offer in 0.8.1
+
+The [two screenshot reviews](Commercial.md#independent-reviews-of-081) raised a specific risk. Riders may assume every full-game save works like the shared offline guest shown in the pictures. Keep the [unassisted guide check](#guide-and-guest-journal-in-080) unchanged. For a separate wording check, recruit ten consenting newcomers who will take no part in the navigation, discovery or price studies. Seeing these pictures gives away the controls.
+
+Show everyone the same frames 01–10 and 19–20 from `Builds/GripTest/Reviews/` in order. The set includes English and Japanese previews and an English guest copy screen. Use readers comfortable with the English screens and record the language limitation. Ask all three questions without correcting answers between them.
+
+| Ask | Count as understood when the rider explains |
+| --- | --- |
+| What would buying add? | Sixteen tickets include the eight in the demo. The full game adds four places to change on foot beyond Ōtemachi. |
+| What happens to stamps, journey totals and postcards? | Buying alone copies nothing. Selected stamps can be copied while originals remain in the demo. Totals and postcards stay separate. |
+| Who could see the copied stamps on this computer? What about a different computer? | Everyone under the same computer login shares this guest save. It never syncs. |
+
+Use Claude’s proposed **8 of 10 correct on all three** as a wording check. With permission, tally each question and the number of people who understood all three. Separately count any assumption that every Steam save behaves like the guest save. These screens cannot establish how a signed-in account works. Keep no names or quotes. Count skips as unresolved, never as successes. Erase withdrawn observations and hold the decision if the sample is incomplete. Below eight, revise the unclear screen and repeat with fresh readers. Passing says nothing about independent discovery, sales or launch readiness.
+
+After scoring all three answers, offer the [bilingual service guide](../Tools/Services.html). Ask the reader to find a stop served by two trains and explain where a walking transfer is possible. Try Tokyo Station on Yamanote and on Marunouchi. Only the latter has a link to the Yokosuka / Sōbu Rapid walk. Check whether the reader can find which journal receives a copied stamp and who shares it. Keep these aided observations separate. Both reviewers saw the original 24 screens before this lookup existed.
+
 ### Guide and guest journal in 0.8.0
 
 The [0.7.9 reviewers](Commercial.md#independent-reviews-of-079) questioned whether the button suggested extra tickets and whether copying stamps implied a personal save. Repeat the [30-finisher procedure](#five-interchange-guide-in-078) with fresh participants and the same thresholds. Keep the five-rider pilot and price study separate. Use an anonymous tally with permission and erase withdrawn observations. The worksheet cannot see the game.

@@ -102,6 +102,33 @@ async function exercise(){
     const report=await blob.text();
     ok(report.includes('Comparison,status,challenger') && report.includes('$9.99 input,unknown,0') &&
         !report.includes('Archive Club') && !report.includes('conversion,'),'Separate paid evidence export');
+    input('bought1',40);input('reversed1',0);input('returned1',0);input('gross1',468);
+    ok(shows('$9.99 merits a retest') && by('receiptCheck1').hidden,'Ordinary USD totals');
+    input('gross1',46800);
+    ok(by('csv').disabled && !by('result').innerText && !by('receiptCheck1').hidden &&
+        by('receiptDetail1').textContent.includes('kept orders by $46,280.40'),'No retest for a cents error');
+    input('gross1',468);
+    ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Corrected amounts need no override');
+    input('gross1',540);input('returned0',208);
+    ok(!by('receiptCheck0').hidden && by('receiptDetail0').textContent.includes('reversed orders by $8.20') &&
+        by('receiptDetail1').textContent.includes('kept orders by $20.40'),'Check both cohorts separately');
+    tab('paid');
+    by('reviewUSD0').click();
+    ok(by('csv').disabled && !by('reviewUSD1').checked,'One group cannot approve another');
+    by('reviewUSD1').click();
+    ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Verified regional prices accepted');
+    by('csv').click();
+    const checked=await blob.text();
+    ok(checked.includes('$9.99 calculation,reversedOverList,8.2') &&
+        checked.includes('$12.99 calculation,keptOverList,20.4') &&
+        checked.split(',reviewedUSD,1').length===3,'Both unit reviews recorded');
+    input('reach',6000);tab('base');tab('paid');
+    ok(by('reviewUSD1').checked && by('reviewUSD0').checked,'Scenario edits preserve source checks');
+    input('unknown1',1);
+    ok(!by('reviewUSD1').checked && by('reviewUSD0').checked && by('csv').disabled,
+        'Source edit invalidates just that review');
+    for(const [key,value] of Object.entries(values))input(key,value);
+    ok(by('receiptCheck0').hidden && by('receiptCheck1').hidden && !by('csv').disabled,'Reconciled data');
     input('unknown0',420);
     ok(shows('No clear difference'),'Unresolved outcomes widen range');
     input('unknown0',781);

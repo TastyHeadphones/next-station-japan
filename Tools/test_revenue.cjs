@@ -31,6 +31,38 @@ assert.equal(paidStudy(p,{...cohort,eligible0:null}).decision,'incomplete');
 assert.equal(paidStudy(p,group).decision,'descriptive');
 assert.equal(study.decision,'challenger');
 assert.equal(study.stage,null);
+// Entering 46,800 cents as $46,800 used to reverse the recommended retest.
+const forty={...cohort,bought1:40,reversed1:0,gross1:468,returned1:0};
+assert.equal(paidStudy(p,forty).decision,'baseline');
+const cents={...forty,gross1:46800};
+assert.equal(paidStudy(p,cents).decision,'invalid');
+assert.equal(paidStudy(p,cents).arms[1].keptOverList,46280.40);
+assert.equal(paidStudy(p,{...cents,reviewUSD0:true}).decision,'invalid');
+assert.equal(paidStudy(p,{...cents,reviewUSD1:1}).decision,'invalid');
+assert.throws(()=>paidRows(p,cents),/Reconcile/);
+// A $9.99 average across all orders can conceal an error in either subset.
+const atList={...forty,bought0:3,reversed0:1,gross0:29.97,returned0:9.99};
+assert.equal(paidStudy(p,atList).arms[0].state,'complete');
+for(const [returned0,key] of [[9.98,'keptOverList'],[10,'reversedOverList']]){
+    const over={...atList,returned0};
+    const flagged=paidStudy(p,over).arms[0];
+    assert.equal(flagged.state,'invalid');
+    assert.equal(flagged[key],.01);
+    assert.equal(paidStudy(p,{...over,reviewUSD0:true}).arms[0].state,'complete');
+}
+// Real regional prices can exceed the US reference. Acknowledgment should
+// keep actual dollars intact and never bypass other reconciliation rules.
+const regional={...forty,gross1:540,reviewUSD1:true};
+const confirmed=paidStudy(p,regional);
+assert.equal(confirmed.decision,'baseline');
+close(confirmed.arms[1].net,540*.92*.7-40*.4);
+assert.equal(confirmed.arms[1].reviewedUSD,1);
+assert.equal(paidStudy(p,{...regional,unknown1:961}).decision,'invalid');
+assert.equal(paidStudy(p,{...regional,returned1:1}).decision,'invalid');
+assert.equal(paidStudy(p,{...regional,comparable:false}).decision,'descriptive');
+assert.equal(paidStudy(p,{...regional,reversed1:40,returned1:540}).decision,'insufficient');
+assert.ok(!paidRows(p,forty).some(r=>r[1]==='reviewedUSD'));
+assert.equal(paidRows(p,regional).find(r=>r[1]==='keptOverList')[2],20.4);
 // Reviewer checks. Start from the same base assumptions, stress the mix
 // and the discount independently. Keep full precision through ceiling.
 for(const [regional,discount,values] of [

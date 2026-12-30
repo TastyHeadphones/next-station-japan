@@ -9,27 +9,30 @@ namespace Shiosai
         const int VisibleCars=4,PerCar=4,Regulars=VisibleCars*PerCar;
         readonly Commuter[] people=new Commuter[Regulars+18];
 
+        readonly Commuter[] standing=new Commuter[VisibleCars];
+        readonly Transform parent;
         static readonly int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
         // The pool recycles four cars. Key clothes and reading material to the
         // actual coach, including when viewed from the other Akasaka platform.
         internal static int Wardrobe(TokyoLine line,int car,int rider)
         {
-            int office=line.Code switch {"M"=>0,"T"=>5,"C"=>13,"I"=>19,_=>line.Diagram*7};
+            int office=line.Code switch {"M"=>1,"T"=>5,"C"=>13,"I"=>19,_=>line.Diagram*7};
             return (office+car*5+rider)%24;
         }
 
         internal static void Prepare(Commuter person,TokyoLine line,int car,int rider,int count)
         {
             int profile=Wardrobe(line,car,rider);
-            person.Dress(colours[profile%colours.Length],profile%PassengerTailor.Styles);
+            person.Outfit(colours[profile%colours.Length],profile%PassengerTailor.Styles,(profile/6&1)!=0);
             int guide=(car+(line.Code=="I"?2:line.Code=="C"?1:0))%count;
             int newspaper=(guide+count-1)%count;
             person.ReadMap(rider==guide?line:null);
             person.ReadPaper(count>2 && rider==newspaper);
-            person.SeatManner(profile+car);
+            person.SeatManner(profile+car+rider/2);
         }
         public TokyoPassengers(Transform root)
         {
+            parent=root;
             for(int i=0;i<people.Length;i++)
             {
                 int profile=i<Regulars?i+i/PerCar:i-Regulars+4;
@@ -139,7 +142,98 @@ namespace Shiosai
             }
         }
 
-        public void Place(TokyoTrip t,float hour,int crowdLimit)
+        // No bookings or network seats. Each visitor stands beside a
+        // vacant stretch of bench. Keep the 1.9 m boarding walk clear.
+        internal static bool Strap(TokyoLine line,int car,int limit,out Vector3 pivot)
+        {
+            pivot=default;
+            if(limit<=0 || car<=0 || car>=line.Cars-1 || line.Code is not ("M" or "T" or "C" or "I"))return false;
+            int distance=Mathf.Abs(car*2+1-line.Cars)/2;
+            if(distance%(limit>=36?1:limit>=24?2:3)!=0)return false;
+            int riders=Count(line,car);
+            // Try both sides, changing ends on adjacent cars. Use the
+            // very same pitch and centre as ShowaTrain.Bay.
+            for(int n=0;n<line.Doors-1;n++)
+            {
+                int first=line.Code=="T"?1:car%2==0 || distance==0?0:line.Doors-2;
+                int bay=(first+n)%(line.Doors-1);
+                float start=line.Door(bay)+.7f,end=line.Door(bay+1)-.7f;
+                int hooks=ShowaTrain.Straps(end-start);
+                for(int j=0;j<2;j++)
+                {
+                    int side=(car+j+(line.Code=="I"?0:1))%2==0?-1:1;
+                    for(int k=0;k<3;k++)
+                    {
+                        int hook=hooks/2+(k==1?-1:k==2?1:0);
+                        float z=line.Centre(car)+ShowaTrain.StrapZ((start+end)*.5f,end-start,hooks,hook);
+                        var place=new Vector3(side*.65f,2,z);
+                        float feet=Stance(place).z;
+                        bool clear=true;
+                        for(int i=0;i<riders;i++)
+                        {
+                            Vector3 seated=Seat(line,car,i);
+                            if(seated.x*side>0 && Mathf.Abs(seated.z-feet)<.86f){clear=false;break;}
+                        }
+                        if(clear && Mathf.Abs(line.DoorNear(feet)-feet)>1.48f){pivot=place;return true;}
+                    }
+                }
+            }
+            return false;
+        }
+
+        internal static Vector3 Stance(Vector3 pivot)
+        {
+            float side=Mathf.Sign(pivot.x);
+            return new(side*.45f,0,pivot.z-side*.133f);
+        }
+
+        // The materials shader rotates the hanging loop in YZ, then XY.
+        // Follow its lowest point and the X tangent of the 68 mm hoop.
+        internal static Quaternion Tilt(Vector2 angles)=>
+            Quaternion.AngleAxis(angles.y*Mathf.Rad2Deg,Vector3.forward)*
+            Quaternion.AngleAxis(angles.x*Mathf.Rad2Deg,Vector3.right);
+
+        // Pass down the centre without losing the people beside you.
+        // A seated player needs the extra space in front of their knees.
+        internal static bool NearRider(Vector3 position,Vector3 rider)=>
+            Mathf.Abs(rider.z-position.z)<.74f && Mathf.Abs(rider.x-position.x)<(Mathf.Abs(rider.x)>.8f?.67f:.42f);
+
+        void Stand(TokyoTrip trip,int car,int slot,int limit,double clock)
+        {
+            var person=standing[slot];
+            if(Strap(trip.Line,car,limit,out var pivot))
+            {
+                pivot.z+=trip.TrainZ;
+                var feet=Stance(pivot);
+                if(!trip.Riding || !NearRider(feet,trip.Feet))
+                {
+                    if(person==null)
+                    {
+                        standing[slot]=person=new Commuter(parent,colours[0],slot);
+                        person.InSaloon(true);
+                    }
+                    if(!person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(true);
+                    int look=Wardrobe(trip.Line,car,4);
+                    person.Outfit(colours[(look+2)%colours.Length],look%PassengerTailor.Styles,(look/6&1)==0,true);
+                    var q=Tilt(trip.StrapAngles);
+                    person.HoldStrap(feet,pivot.x>0?1:-1,pivot+q*Vector3.down*.351f,q*Vector3.right,clock,car*7+look);
+                    return;
+                }
+            }
+            if(person!=null && person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(false);
+        }
+
+        internal void KeepClear(Vector3 point,bool camera)
+        {
+            foreach(var person in standing)
+            {
+                if(person==null || !person.Body.gameObject.activeSelf)continue;
+                if(camera)person.ClearLens(point);
+                else if(NearRider(person.Body.position,point))person.Body.gameObject.SetActive(false);
+            }
+        }
+
+        public void Place(TokyoTrip t,float hour,int crowdLimit,double clock)
         {
             var line=t.Line;
             bool atTracks=t.West?.Hall!=true && t.Central?.Hall!=true && (!t.InPassage || Mathf.Abs(t.Feet.z)<t.Half+24);
@@ -152,6 +246,7 @@ namespace Shiosai
             {
                 int count=atTracks && car>=0 && car<line.Cars?Count(line,car):0;
                 int slot=(car&(VisibleCars-1))*PerCar;
+                Stand(t,car,slot/PerCar,atTracks?crowdLimit:0,clock);
                 for(int i=0;i<PerCar;i++)
                 {
                     var person=people[slot+i];

@@ -6,6 +6,23 @@ namespace Shiosai.NetworkLab
     // Optional extension installed solely in a disposable audio-disabled lab.
     public sealed partial class NetworkJourney
     {
+        // The hidden macOS player can inherit a different backing size
+        // after a display switch. Request a real redraw at the test size.
+        // Capture still requires a new IMGUI repaint and a native backbuffer.
+        IEnumerator RestoreSampleWindow(string phase)
+        {
+            Debug.Log($"Restoring sample window {phase} from {Screen.width}x{Screen.height}");
+            Screen.SetResolution(1280,720,FullScreenMode.Windowed);
+            double deadline=Time.realtimeSinceStartupAsDouble+5;
+            for(int stable=0;stable<3;)
+            {
+                yield return new WaitForEndOfFrame();
+                Check(Time.realtimeSinceStartupAsDouble<deadline,
+                    $"Window {phase} expected 1280x720, got {Screen.width}x{Screen.height}");
+                stable=Screen.width==1280 && Screen.height==720 && !Screen.fullScreen?stable+1:0;
+            }
+        }
+
         IEnumerator WholeStudy(int id,TransferRun ticket,TravelJournal journal,System.Func<Pose> partner)
         {
             bool host=role=="host";

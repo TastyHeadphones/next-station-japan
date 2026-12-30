@@ -148,7 +148,7 @@ namespace Shiosai
                 int key=137*id+71*(id/5);
                 int shade=Coats[key%Coats.Length],profile=(key/7)%PassengerTailor.Styles;
                 var body=pool[free]??=new Commuter(frame,shade,profile);
-                body.Dress(shade,profile);
+                body.Outfit(shade,profile,(key/42&1)!=0);
                 body.Body.gameObject.SetActive(true);
                 bool bag=key%4==1 || key%5==2;
                 body.Carrying=bag;

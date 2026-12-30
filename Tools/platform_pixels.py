@@ -127,8 +127,20 @@ def compare_aisles(before, after):
     A changed ad cannot make an otherwise identical bench pass. These are
     regression observations, not a score for the quality of the models.
     """
+    return _aisle_regions(before, after, {"hanging": (820, 132, 1100, 258), "benches": (600, 362, 1320, 716)})
+
+
+def compare_straps(before, after):
+    """Separate the lower edge of the strap row from the standing passengers.
+
+    Pixel differences only establish a visible change. The moving grip reel
+    measures contact directly on the active passenger mesh.
+    """
+    return _aisle_regions(before, after, {"rings": (636, 288, 1284, 360), "riders": (690, 360, 1230, 760)})
+
+
+def _aisle_regions(before, after, regions):
     previous, current, _, keys = _view_reports(before, after)
-    regions = {"hanging": (820, 132, 1100, 258), "benches": (600, 362, 1320, 716)}
     changes = {}
     for key in keys:
         if not key.endswith("0"):
@@ -226,6 +238,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare two --saloon, --livery or --edge capture folders")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--aisles", action="store_true", help="Compare hanging ads and bench areas in --saloon captures")
+    mode.add_argument("--straps", action="store_true", help="Check both the strap row and passenger area in --saloon captures")
     mode.add_argument("--livery", action="store_true", help="Compare car sides and window sills")
     mode.add_argument("--edge", action="store_true", help="Compare platform thresholds and overhead fittings")
     parser.add_argument("before", type=Path)
@@ -234,4 +247,6 @@ if __name__ == "__main__":
     compare = compare_liveries if args.livery else compare_platforms if args.edge else compare_carriages
     if args.aisles:
         compare = compare_aisles
+    elif args.straps:
+        compare = compare_straps
     print(json.dumps(compare(args.before, args.after), indent=2))
