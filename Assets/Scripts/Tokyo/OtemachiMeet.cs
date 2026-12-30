@@ -187,10 +187,27 @@ namespace Shiosai
                 landing.feet.y=floor.Height(landing.feet);
                 if(!floor.ClearAt(landing.feet,Margin))return 0;
             }
-            if(!Locate(network,landing,out var found) || found.Flight!=null || found.Hall!=floor.Hall)return 0;
-            byte slot=Choose(network,landing,floor,nearby,0,out site,f);
-            if(slot!=0)meeting=landing;
-            return slot;
+            // Looking only along the lane can exhaust all 96 offsets while
+            // most of the landing to one side is still empty. Try the lane
+            // first, then step across the clear floor towards the centre
+            // and outwards. Trace each path from the original landing so
+            // an intervening wall or gate cannot be skipped.
+            for(int i=0;i<=4;i++)
+            {
+                Pose reference=landing;
+                if(i!=0)
+                {
+                    int step=(i+1)/2*(i%2==0?1:-1);
+                    var delta=f.Right*(step*1.8f*Mathf.Sign(across));
+                    if(!floor.Beside(landing.feet,delta,anchor.direction,out reference.feet))continue;
+                }
+                if(!Locate(network,reference,out var found) || found.Flight!=null || found.Hall!=floor.Hall)continue;
+                byte slot=Choose(network,reference,floor,nearby,0,out site,f);
+                if(slot==0)continue;
+                meeting=reference;
+                return slot;
+            }
+            return 0;
         }
 
         public static bool TryMeet(TokyoTrip target,Pose anchor,IReadOnlyList<Pose> nearby=null,byte assigned=0)

@@ -131,18 +131,23 @@ namespace Shiosai
         // The tucked return of the ear intersects the side of the face.
         // Match the temple's lighting along that attachment only. The
         // exposed rim at the back keeps its own normal and casts a shadow.
-        internal void AttachPinna(int first,int side)
+        internal void AttachPinna(int first,int side,int count)
         {
-            for(int i=0;i<16;i++)
+            for(int i=0;i<count;i++)
             {
-                int rim=first+48+i;
+                int rim=first+4*count+i;
                 Vector3 p=positions[rim];
                 float forward=Mathf.SmoothStep(0,1,(p.z+12)/27);
                 float lobe=Mathf.SmoothStep(0,1,(-p.y-14)/13);
                 float weight=Mathf.Max(forward,.75f*lobe);
                 var skin=new Vector3(side,.005f*(p.y+8),.007f*(p.z+4)).normalized;
                 normals[rim]=Vector3.Lerp(normals[rim].normalized,skin,.49f*weight);
-                normals[rim+16]=Vector3.Lerp(normals[rim+16].normalized,skin,.21f+.71f*weight);
+                // The front turn sits almost flush with the cheek. Carry
+                // the local skin normal along it as well as the tucked edge.
+                int roll=rim+count;
+                normals[roll]=Vector3.Lerp(normals[roll].normalized,skin,.83f*weight);
+                int back=rim+2*count;
+                normals[back]=Vector3.Lerp(normals[back].normalized,skin,.21f+.71f*weight);
             }
         }
     }
@@ -435,21 +440,21 @@ namespace Shiosai
         }
 
         // Concha, antihelix, scapha, rolled rim and the return behind it.
-        // The inside rings sit lower and further forward. Reclaim the extra
-        // vertices by sharing the distant mesh's eight arcs under the hair.
+        // Carry the helix around a rounded section. In front view the edge
+        // used to run straight from the furrow to a single angular ridge.
         void Pinna(int side)
         {
             int start=g.PassengerStart;
-            const int count=16;
+            const int count=24;
             float size=style switch {3=>1.065f,1 or 4=>.91f,_=>1};
             // u runs towards the back of the head on both sides. Lean the
             // upper half back, leaving a rounded lobe beneath the notch.
             float lean=(local?5.2f:4.6f)+(style is 2 or 5?1.2f:-.3f);
             float swing=style switch {3=>.38f,0=>.29f,5=>.33f,_=>.26f};
-            for(int r=0;r<5;r++)
+            for(int r=0;r<7;r++)
             {
-                float radius=r switch {0=>.285f,1=>.50f,2=>.726f,3=>1,_=>.91f};
-                float outwards=r switch {0=>2.95f,1=>9,2=>4.2f,3=>8.55f,_=>-8.5f};
+                float radius=r switch {0=>.285f,1=>.50f,2=>.726f,3=>.864f,4=>.971f,5=>1,_=>.91f};
+                float outwards=r switch {0=>2.95f,1=>9,2=>4.2f,3=>8.17f,4=>8.55f,5=>5.31f,_=>-8.5f};
                 for(int i=0;i<count;i++)
                 {
                     float a=-Tau*i/count;
@@ -470,11 +475,19 @@ namespace Shiosai
                     // above it. Recess the groove beneath the outer rim.
                     float depth=outwards+(r<=1?7.1f*tragus+4.7f*root-4.1f*fork-2.4f*notch:0);
                     if(r==2)depth+=3.8f*lobe-1.65f*curl;
-                    if(r==3)depth+=1.35f*curl-2.4f*lobe;
+                    if(r>=3 && r<=5)
+                    {
+                        // Narrow the cartilage below the notch. Keep the
+                        // fleshy lobe a smooth continuation of the rim.
+                        float tuck=Falloff((v+.37f)/.35f);
+                        depth+=1.35f*curl-(r==3?.64f:1.42f)*lobe-.64f*tuck;
+                        depth-=r==5?.75f*curl:0;
+                    }
                     float attachment=Falloff((u+.97f)/.36f);
-                    float x=79*width+size*(depth+swing*back-(r==4?5f:.35f)*attachment-2.8f*lobe*lobe);
+                    if(r==5)depth+=2.45f*attachment;
+                    float x=79*width+size*(depth+swing*back-(r==6?5f:r==5?1.6f:.35f)*attachment-2.8f*lobe*lobe);
                     float z=1+size*(depth*.26f-back-1.8f*tragus+2*root);
-                    float tint=r switch {0=>.34f,1=>.027f,2=>.34f,3=>.043f,_=>.54f-.29f*attachment};
+                    float tint=r switch {0=>.34f,1=>.027f,2=>.34f,3=>.112f,4=>.035f,5=>.097f,_=>.49f-.36f*attachment};
                     int colour=Mix(skin,0x84382c,tint*(1-.72f*attachment)+.16f*fork);
                     colour=Mix(colour,0xf5a683,.24f*lobe+.13f*root+.24f*tragus);
                     int id=Point(side*x,-4+size*30*v,z,colour);
@@ -486,7 +499,7 @@ namespace Shiosai
             int centre=Point(side*(79*width+.55f*size),-4-5*size,1+4.8f*size,Mix(skin,0x602a21,.66f));
             g.PassengerUV(centre,new(.403f,.4175f));
             for(int j=0;j<count;j++)g.PassengerTriangle(centre,start+(j+1)%count,start+j);
-            g.AttachPinna(start,side);
+            g.AttachPinna(start,side,count);
         }
 
         void Ear(int side)
@@ -770,6 +783,15 @@ namespace Shiosai
                     // Turn the underside into the scalp. At a high part,
                     // lifting the hidden edge by six millimetres can expose
                     // the dark closing fan through a slit above the brow.
+                    // Hold the middle of the part where it meets the
+                    // distant cut. Move its neighbours progressively.
+                    float spread=Mathf.SmoothStep(0,1,Mathf.Abs(s)*5.6f);
+                    if(!far && row<=1 && c>.24f && y>28)
+                    {
+                        float edge=Mathf.SmoothStep(0,1,(c-.24f)/.4f)*Mathf.SmoothStep(0,1,(y-28)/23);
+                        float wisps=.65f*Mathf.Cos(39*a-1.76f*phase)+.35f*Mathf.Sin(17*a+phase);
+                        y+=spread*edge*wisps*(cropped?2.6f:4.7f);
+                    }
                     float tuck=row==0?front*Falloff((y-85)/47):0;
                     x=(x-14*shape.comb*t)*(1-.095f*tuck);
                     z*=1-.124f*tuck;
@@ -784,6 +806,16 @@ namespace Shiosai
                             float pull=Mathf.Lerp(1,inset,contact);
                             x*=pull;z*=pull;
                         }
+                    }
+                    else if(!far && row==1 && longCut && z>38 && y>29)
+                    {
+                        // Roll the fringe towards the brow. Leave enough
+                        // separation for the wisps to cross the lower edge.
+                        float r=Mathf.Sqrt(x*x+z*z);
+                        float gap=Scalp(x,y,z)+4.1f+1.77f*wave;
+                        float pull=Mathf.SmoothStep(0,1,(z-38)/35)*Mathf.SmoothStep(0,1,(y-29)/21);
+                        float taper=1-Mathf.Clamp(r-gap,0,13)*pull*spread/r;
+                        x*=taper;z*=taper;
                     }
                     else if(row==1 && !longCut && y>17 && z>8)
                     {
@@ -1059,8 +1091,8 @@ namespace Shiosai
                 bool silver=style==3;
                 int baseTone=Mix(hair,0x100e10,(silver?.29f:.33f)*(1-tint));
                 int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.27f:.13f));
-                // Six cross-sections per lock leave room for spectacle
-                // frames within the close head's 6,000 vertex budget.
+                // Each outer lock starts and ends at one tapered point.
+                // Reinvest the 208 saved vertices in the two rolled ears.
                 for(int section=0;section<6;section++)
                 {
                     float t=section/5f;
@@ -1080,15 +1112,28 @@ namespace Shiosai
                     var normal=Vector3.Cross(right,up).normalized;
                     // Pull the broad sections under the neighbouring hair
                     // at the sides. The fine ones trace the silhouette.
-                    float half=radius*(.035f+.965f*bend)*(1-.42f*t);
+                    float half=radius*bend*(1-.42f*t);
                     float arch=height*bend;
+                    if(section is 0 or 5)
+                    {
+                        int tip=g.PassengerPoint(p-normal*1.14f,baseTone,Strand);
+                        g.PassengerUV(tip,new(Mathf.Repeat(a+Mathf.PI,Tau),(r-1)/(float)rows));
+                        if(section==5)
+                        {
+                            g.PassengerTriangle(tip-3,tip-2,tip);
+                            g.PassengerTriangle(tip-2,tip-1,tip);
+                        }
+                        continue;
+                    }
                     for(int k=-1;k<=1;k++)
                     {
                         float depth=k==0?arch:arch*(fine?.82f:.04f);
                         int tone=k==0?highlight:baseTone;
                         int id=g.PassengerPoint(p+normal*(depth-1.14f)+right*(k*half),tone,Strand);
                         g.PassengerUV(id,new(Mathf.Repeat(a+Mathf.PI,Tau)+k*half*.011f,(r-1)/(float)rows));
-                        if(r>low && k>-1)Quad(id-4,id-3,id,id-1);
+                        if(k==-1)continue;
+                        if(section==1)g.PassengerTriangle(id-2-k,id,id-1);
+                        else Quad(id-4,id-3,id,id-1);
                     }
                 }
             }

@@ -107,5 +107,52 @@ class UncutTest(unittest.TestCase):
             uncut.inspect_walk(sample().readlines()[:-1])
 
 
+def central_sample():
+    # Piecewise path through the same gates. Model the stair elevations
+    # separately from the route in UncutProbe, including both train frames.
+    marks = [(0, .59, 28.5), (279, .59, 52.59), (981, -60, 52.59),
+             (1200, -60, 33.71), (1439, -60.933, 14.018), (1458, -62.1, 13), (1538, -69, 13),
+             (1650, -69, 3.88), (1712, -69, -1.5), (1760, -72.8, -1.5), (1800, -72.8, -1.5)]
+    stops = [(0, "M,2,0,0"), (6, "M,2,0,1"), (53, "M,1,0,1"), (99, "M,1,0,0"),
+             (340, "M,1,1,0"), (1058, "M,1,1,1"), (1112, "M,2,1,1"), (1220, "M,3,1,1"),
+             (1232, "JO,3,1,1"), (1328, "JO,4,1,1"), (1383, "JO,4,1,0"),
+             (1607, "JO,4,0,1"), (1649, "JO,5,0,1"), (1696, "JO,5,0,0")]
+    out = ["frame,clock,eyeX,eyeY,eyeZ,yaw,pitch,line,level,hall,stair,track"]
+    for (start, a, b), (end, c, d) in zip(marks, marks[1:]):
+        for i in range(start, end):
+            t = (i-start)/(end-start)
+            x, z = a+t*(c-a), b+t*(d-b)
+            if i < 279:
+                y = max(-4, min(0, (z-37)*.5))
+            else:
+                y = min(0, max(-14, (z-46)*.5)) + min(0, max(-4, (z-8)*.5))
+            state = next(key for n, key in reversed(stops) if n <= i)
+            out.append(f"{i},{i/30},{x},{y+1.609},{z},{-102*i/1799},3,{state},1")
+    return out
+
+
+class TokyoTests(unittest.TestCase):
+    def test_real_route_in_both_frames(self):
+        result = uncut.inspect_central(central_sample())
+        self.assertEqual(result["platformFrame"], 1696)
+        self.assertEqual(result["arcadeFrame"], 495)
+
+    def test_invalid_sample(self):
+        for frame, col, value in [(400, 0, "401"), (400, 1, "0"), (400, 2, "nan"), (899, 3, "-18"),
+                                  (735, 5, "65"), (1200, 7, "JO"), (1675, 8, "4"),
+                                  (1324, 9, "0"), (1100, 10, "0"), (1571, 11, "-1")]:
+            with self.subTest(frame=frame, col=col):
+                data = central_sample()
+                row = data[frame+1].split(",")
+                row[col] = value
+                data[frame+1] = ",".join(row)
+                with self.assertRaises(RuntimeError):
+                    uncut.inspect_central(data)
+
+    def test_short_take(self):
+        with self.assertRaises(RuntimeError):
+            uncut.inspect_central(central_sample()[:-1])
+
+
 if __name__ == "__main__":
     unittest.main()

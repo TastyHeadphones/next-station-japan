@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.27 · Publisher checklist
+# Next Station Japan 0.10.28 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,16 +6,18 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#through-the-train-doors). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#a-glance-across-the-platform). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01027) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01028) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
 
-Open [Through the train doors](Drape/index.html) locally. Select **Scarf → Lean** for the movement at the bench and **Leaving → Sill** for the passenger stepping onto the platform. Use **Tickets** to check the first and returning journeys in ten languages. On the development Mac open `Builds/DrapeTest/Review.html` for the [79-second Tōzai ride](TozaiWalk.md) and original frames. Launch silently with `Start-silent.command` in `Builds/DrapeTest` or `Builds/DrapeDemo`. See the [0.10.27 checks](#local-build-01027).
+Open [A glance across the platform](Glance/index.html) locally. Select **Gaze** to see the new brow and jaw movement. Choose **Scarf → Lean** or **Leaving → Sill** for the passenger in motion. On the development Mac, `Builds/GlanceTest/Review.html` also has [continuous walks](TozaiWalk.md) at Ōtemachi and Tokyo. Start silently with `Start-silent.command` in `Builds/GlanceTest` or `Builds/GlanceDemo`. See the [0.10.28 checks](#local-build-01028).
 
 <details>
 <summary>Earlier silent viewers and development builds</summary>
+
+Open [Through the train doors](Drape/index.html) locally. Select **Scarf → Lean** for the movement at the bench and **Leaving → Sill** for the passenger stepping onto the platform. Use **Tickets** to check the first and returning journeys in ten languages. On the development Mac open `Builds/DrapeTest/Review.html` for the [79-second Tōzai ride](TozaiWalk.md) and original frames. Launch silently with `Start-silent.command` in `Builds/DrapeTest` or `Builds/DrapeDemo`. See the [0.10.27 checks](#local-build-01027).
 
 For 0.10.26, compare [hand contact and passenger profiles](Contour/index.html) locally. Watch **Blue jacket → Push** and **Yellow jacket → Contact**. Verify the [returning rider task](Wayfinding.md#coming-back-after-ticket-01) separately from the first visit. Use `Builds/ContourTest/Review.html` on the development Mac. For silent offline play run `Start-silent.command` in `Builds/ContourTest` or `Builds/ContourDemo`. See the [test results](#local-build-01026).
 
@@ -103,14 +105,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/DrapeTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/DrapeDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/GlanceTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/GlanceDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.10.27 [passenger comparison](Drape/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01027) | `Builds/DrapeTest/Review.html`, `Builds/DrapeTest/FirstTrip/`, `Builds/DrapeDemo/FirstTrip/` and `Builds/DrapeTest/Reviews/` |
-| 0.10.27 local checks, artwork and rehearsal | `Builds/DrapeTest/Verification/`, `Builds/DrapeDemo/Verification/`, `Builds/DrapeTest/StoreKit/` and `Builds/DrapeRehearsal/Preview.json` |
+| 0.10.28 [passenger comparison](Glance/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01028) | `Builds/GlanceTest/Review.html`, `Builds/GlanceTest/FirstTrip/`, `Builds/GlanceDemo/FirstTrip/` and `Builds/GlanceTest/Reviews/` |
+| 0.10.28 local checks, artwork and rehearsal | `Builds/GlanceTest/Verification/`, `Builds/GlanceDemo/Verification/`, `Builds/GlanceTest/StoreKit/` and `Builds/GlanceRehearsal/Preview.json` |
+| [Tokyo preview study](../Tools/TokyoStudy.html) | [40-viewer plan](Wayfinding.md#tokyo-station-clip), `Builds/GlanceTest/Study/index.html` and `Builds/GlanceTest/Tokyo/` |
 | [Beyond the demo](../Tools/DemoStudy.html) | [How to record 12 new riders’ answers](Commercial.md#check-whether-the-extra-interchanges-matter) |
 
 <details>
@@ -118,6 +121,8 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Item | Location relative to the repository |
 | --- | --- |
+| 0.10.27 [passenger comparison](Drape/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01027) | `Builds/DrapeTest/Review.html`, `Builds/DrapeTest/FirstTrip/`, `Builds/DrapeDemo/FirstTrip/` and `Builds/DrapeTest/Reviews/` |
+| 0.10.27 local checks, artwork and rehearsal | `Builds/DrapeTest/Verification/`, `Builds/DrapeDemo/Verification/`, `Builds/DrapeTest/StoreKit/` and `Builds/DrapeRehearsal/Preview.json` |
 | 0.10.26 [passenger comparison](Contour/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01026) | `Builds/ContourTest/Review.html`, `Builds/ContourTest/FirstTrip/`, `Builds/ContourDemo/FirstTrip/` and `Builds/ContourTest/Reviews/` |
 | 0.10.26 local checks, artwork and rehearsal | `Builds/ContourTest/Verification/`, `Builds/ContourDemo/Verification/`, `Builds/ContourTest/StoreKit/` and `Builds/ContourRehearsal/Preview.json` |
 | 0.10.25 [silent comparisons](Tress/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01025) | `Builds/TressTest/Study/`, `Builds/TressTest/DoorWalk/`, `Builds/TressTest/StoreKit/` and `Builds/TressTest/Reviews/` |
@@ -233,7 +238,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/DrapeTest/WindowsQA/` or `Builds/DrapeDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/GlanceTest/WindowsQA/` or `Builds/GlanceDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -291,6 +296,19 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
+### Local build 0.10.28
+
+* Unity 6000.7.0f1 passed 1,473 Edit Mode and 101 Play Mode tests. All 378 Python tests and 13 Node test scripts passed. Fifteen offline browser suites passed at four widths each.
+* [A glance across the platform](Passengers.md#a-glance-across-the-platform) compares 36 matched portraits, two six-second glances and four 75-frame movements. The two viewers passed at 1,366, 860, 375 and 320 pixels. All 720 original gaze frames passed hash checks. The five silent 1080p films decoded through 2,130 frames. The [79-second Ōtemachi ride and 60-second Tokyo walk](TozaiWalk.md) passed separate 720p checks. These scripted samples use fixed timing. Measure performance independently.
+* The scripted walk covered 768.59 m in 5,244 steps across all four lines. Both editions captured [40 title and ticket views](Wayfinding.md#the-title-invitation) in ten languages. The demo captured 112 arrival and 75 album views. The [Tokyo preview study](Wayfinding.md#tokyo-station-clip) has no participant results.
+* A host and 15 guests filled Tokyo and Shiosai separately over loopback. Each room refused a seventeenth rider, then admitted that rider after a vacancy. Neither run logged an invalid KCP send. The shared journey, private pair and two host-loss exercises passed. A guest can now [stay on their own journey](Voice.md#arriving-on-foot-at-otemachi) if a crowded landing has no safe space.
+* Both extracted Mac players passed ad hoc signature checks and started silently with Metal. [Update, rollback and recovery](InstallRehearsal.md) passed against 0.10.27 for both editions and operating systems. The [Windows kits](WindowsQA.md) passed package inspection and rejected those reports as proof of native gameplay.
+* Six Steam rehearsal players and three Windows depot previews passed offline. The rehearsal and local builds share a source fingerprint. The production check rejected rehearsal IDs. No real payments, invitations, Steam relays or uploads were tested.
+* An early Play Mode run caught a 5.87 mm shift in the hairline between detail levels. Holding the part in place restored the existing 5 mm limit. Packaging then caught stale versions on three guides. Both builds ran again from clean copies with the corrected guides. Future runs [check all three editions](../Tools/steam_release.py) before import. See `Builds/GlanceTest/Verification/BeforeHairline/` and `GuideMismatch/` for the earlier failures.
+
+<details>
+<summary>Earlier test results and limitations</summary>
+
 ### Local build 0.10.27
 
 * Unity 6000.7.0f1 passed 1,466 Edit Mode and 97 Play Mode tests. The tools passed 367 Python and 67 Node tests. Fourteen offline tools passed browser exercises at four widths.
@@ -300,9 +318,6 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 * Both extracted Mac players passed ad hoc signature verification and launched silently with Metal. [Update, rollback and recovery](InstallRehearsal.md) passed with 0.10.26 on both file sets. Both Windows archives passed inspection. The [Windows reviewer](WindowsQA.md) rejected package checks as evidence of native play.
 * Six Steam rehearsal players and three Windows previews passed offline. The local and rehearsal reports share the same game source hash. The production check refused the synthetic IDs. No live Steam accounts, payments, invitations, relays or uploads were tested.
 * The first clean import emptied Unity’s generated URP runtime list. The [input check](../Tools/steam_release.py) now accepts the exact empty-list variant and rejects other changes to that file. Two earlier Play Mode failures caught restricted tie swing and finger curl. Both passed after correcting the tie and relaxed hand. Unity’s performance reader reported malformed XML while two test jobs ran together. All 1,466 Edit Mode tests passed again in isolation without that error. See `Builds/DrapeTest/Verification/Serial.xml`, `Serial.log`, `Import.diff` and `PreviousAnimation/`.
-
-<details>
-<summary>Earlier test results and limitations</summary>
 
 ### Local build 0.10.26
 
@@ -747,10 +762,12 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 
 ## Independent commercial reviews
 
-[Read the separate 0.10.27 assessments](Commercial.md#independent-reviews-for-01027). Both reviewers advise keeping the demo intact and subscriptions off. Test whether players can describe a reason to buy using [Beyond the demo](../Tools/DemoStudy.html). Use a separate study for $9.99 versus $12.99. Neither price has been validated.
+[Read the independent 0.10.28 assessments](Commercial.md#independent-reviews-for-01028). Both recommend testing solo play and keeping subscriptions off. The [Tokyo Station comparison](Wayfinding.md#tokyo-station-clip) checks whether viewers can explain what the full game adds. Use a separate study for $9.99 and $12.99. Neither price has been validated.
 
 <details>
 <summary>Previous commercial reviews</summary>
+
+[Read the separate 0.10.27 assessments](Commercial.md#independent-reviews-for-01027). Both reviewers advise keeping the demo intact and subscriptions off. Test whether players can describe a reason to buy using [Beyond the demo](../Tools/DemoStudy.html). Use a separate study for $9.99 versus $12.99. Neither price has been validated.
 
 [Read the 0.10.26 findings](Commercial.md#independent-reviews-for-01026). Both reviewers favor testing a $12.99 one-time purchase and keeping subscriptions off. They questioned whether the extra interchanges justify upgrading. Verify the ticket labels and the [choice after the first stamp](Wayfinding.md#coming-back-after-ticket-01) with actual players before drawing conclusions about demand.
 

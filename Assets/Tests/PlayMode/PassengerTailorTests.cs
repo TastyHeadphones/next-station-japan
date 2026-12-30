@@ -229,8 +229,9 @@ namespace Shiosai.Tests
                         Assert.GreaterOrEqual(lens.renderQueue,3000);
                         Assert.AreEqual(108,near.GetIndexCount(1));
                     }
-                    const int outerLocks=52*6*3;
-                    Assert.AreEqual(4754+outerLocks+16*8+frames,near.vertexCount);
+                    const int outerLocks=52*(2+4*3);
+                    const int earDetail=2*(7*24-5*16);
+                    Assert.AreEqual(4754+earDetail+outerLocks+16*8+frames,near.vertexCount);
                     Assert.Less(near.vertexCount,6000);
                     var fabric=renderer.sharedMaterial;
                     Assert.AreEqual(local?"Straphangers":"Commuters",fabric.GetTexture("_Faces").name);

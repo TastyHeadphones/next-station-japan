@@ -468,9 +468,10 @@ class ReleaseChecks(unittest.TestCase):
             (self.root / name).mkdir()
         source = self.root / "Assets/Journey.cs"
         source.write_text("v1")
-        (self.root / "Docs/First-journey.txt").write_text("guide")
-        (self.root / "Docs/Demo-journey.txt").write_text("solo guide")
-        (self.root / "Docs/Playtest-journey.txt").write_text("test guide")
+        (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.4.1")
+        (self.root / "Docs/First-journey.txt").write_bytes(guide_fixture())
+        (self.root / "Docs/Demo-journey.txt").write_bytes(guide_fixture(demo=True))
+        (self.root / "Docs/Playtest-journey.txt").write_bytes(guide_fixture(playtest=True))
         output = self.root / "Builds"
         records = output / "Verification"
         with patch.object(release, "ROOT", self.root), patch("builtins.print"):
@@ -874,10 +875,21 @@ class ReleaseChecks(unittest.TestCase):
                                       mac_depot=None, upload_script=False)
             yield args, data
 
+    def test_commercial_begin_rejects_stale_guides_without_a_run_record(self):
+        with self.assertRaisesRegex(release.Invalid, "guide version.*0.4.1"):
+            with self.commercial_fixture(guide_version="0.4.0"):
+                self.fail("Stale guides accepted before commercial tests")
+        self.assertFalse((self.root / "Steam/Verification/SteamRun.json").exists())
+
     def test_stale_guide_shared_by_checkout_and_player_cannot_be_staged(self):
         # Everything including the beginning-of-run fingerprint agrees on the
         # old text, but the actual build is 0.4.1.
-        with self.commercial_fixture(guide_version="0.4.0") as (args, data):
+        with self.commercial_fixture() as (args, data):
+            # Simulate a run started by an older builder without preflight.
+            for base in (self.root / "Docs", data.parent):
+                (base / "First-journey.txt").write_bytes(guide_fixture("0.4.0"))
+            marker = args.builds / "Verification/SteamRun.json"
+            marker.write_text(json.dumps(dict(json.loads(marker.read_text()), sourceSha256=release.source_fingerprint())))
             with self.assertRaisesRegex(release.Invalid, "guide version.*0.4.1"):
                 release.stage(args)
             self.assertFalse(args.out.exists())
@@ -1296,6 +1308,67 @@ class ReleaseChecks(unittest.TestCase):
             (args.out / "manifest.json").write_text(json.dumps(report))
             with self.assertRaisesRegex(release.Invalid, "test counts"):
                 release.verify(args.out, builds=args.builds)
+
+    def test_repacked_playtest_with_stale_textures_fails_against_retained_player(self):
+        with self.commercial_fixture(playtest=True) as (args, data):
+            release.stage(args)
+            # Simulate a handoff with another stream of the same length.
+            # The gameplay receipt, XML, version, app ID and archive all agree.
+            out = args.out
+            path = out / "content/Windows" / data.name / "resources.assets.resS"
+            path.write_bytes(b"z" * path.stat().st_size)
+            release.archive(out, release.WIN, playtest=True)
+            manifest = out / "manifest.json"
+            meta = json.loads(manifest.read_text())
+            meta["files"] = release.hashes(out)
+            archive = release.archive_name(release.WIN, False, True)
+            digest = release.checksum(out / archive)
+            meta["archives"][archive] = digest
+            manifest.write_text(json.dumps(meta))
+            (out / "SHA256SUMS").write_text(f"{digest}  {archive}\n")
+            release.verify(out)
+            with self.assertRaisesRegex(release.Invalid, "retained Windows.*resources.assets.resS"):
+                release.verify(out, builds=args.builds)
+
+    def test_candidate_verification_checks_the_retained_demo_file_set(self):
+        with self.commercial_fixture(demo=True) as (args, data):
+            base = data.parent
+            backup = base / (release.GAME + "_BackUpThisFolder_ButDontShipItWithYourGame")
+            backup.mkdir()
+            (backup / "notes.txt").write_text("editor data")
+            (data / ".DS_Store").write_bytes(b"finder")
+            release.stage(args)
+            preview = args.out
+            args.out, args.upload_script = args.builds / "Candidate", True
+            release.stage(args)
+            (backup / "notes.txt").unlink()
+            os.utime(data / "level0", (1_700_000_000, 1_700_000_000))
+            release.verify(args.out, preview, builds=args.builds)
+            for path, replacement in ((data / "StreamingAssets/nsj-steam.txt", b"90020"),
+                                      (base / "Demo-journey.txt", None),
+                                      (data / "Managed/Previous.dll", b"extra")):
+                original = path.read_bytes() if path.exists() else None
+                if replacement is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(replacement)
+                with self.subTest(file=path.name), self.assertRaisesRegex(release.Invalid, "retained Windows.*" + path.name):
+                    release.verify(args.out, preview, builds=args.builds)
+                if original is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(original)
+
+    def test_staging_catches_player_change_while_archiving(self):
+        with self.commercial_fixture() as (args, data):
+            archive = release.archive
+            def replace(*a, **kwargs):
+                archive(*a, **kwargs)
+                (data / "level0").write_bytes(b"another build")
+            with patch.object(release, "archive", side_effect=replace):
+                with self.assertRaisesRegex(release.Invalid, "retained Windows.*level0"):
+                    release.stage(args)
+            self.assertFalse(args.out.exists())
 
     def test_builder_verification_requires_the_playtests_own_gameplay_receipt(self):
         with self.commercial_fixture(playtest=True) as (args, _):
@@ -1947,6 +2020,15 @@ class ReleaseChecks(unittest.TestCase):
             self.mac_metadata(app)
             repack()
             release.review_preview(out)
+            retained = args.builds / release.MAC
+            shutil.copytree(base, retained)
+            records = args.builds / "Verification"
+            win = json.loads((records / "SteamWindows.json").read_text())
+            (records / "SteammacOS.json").write_text(json.dumps(dict(win, platform="macOS")))
+            release.verify(out, builds=args.builds)
+            (retained / app.name / "Contents/Info.plist").unlink()
+            with self.assertRaisesRegex(release.Invalid, "retained macOS.*Info.plist"):
+                release.verify(out, builds=args.builds)
             launcher = app / "Contents/MacOS/Next Station: Japan"
             original = launcher.read_bytes()
             launcher.write_bytes(original.replace(b"../Frameworks/UnityPlayer", b"../OldRuntime/UnityPlayer"))

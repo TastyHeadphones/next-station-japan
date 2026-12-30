@@ -1,4 +1,20 @@
-# Passengers at Ōtemachi · 0.10.27
+# Passengers at Ōtemachi · 0.10.28
+
+## A glance across the platform
+
+Open [the silent comparison](Glance/index.html) locally. In **Gaze**, step forward from frame 26 of the first shot. The eyes shift first. One brow rises a little higher than the other and the forehead settles. Switch to **07 · Turned** for the movement of the cheek and jaw between breaths. [Watch both takes side by side](Glance/Gaze.mp4) with 0.10.27 on the left and 0.10.28 on the right. Each passenger has six seconds on screen at normal speed.
+
+The [1980 Ogikubo street photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) inform the hairstyles, eyewear and way people wore coats and collars. Compare the [side view](https://www.kyokai-dori.com/photograph/02.jpg) with the fringe and exposed ear in **Portraits**. The photographs come from another Tokyo neighbourhood. These are fictional faces. The movements are an interpretation of how the passengers might wait, walk and sit.
+
+| Watch | What changes in 0.10.28 |
+| --- | --- |
+| 02, front | The fine locks bend towards the forehead. A darker underside softens the pale band at their roots. The centre of the part holds its place as the camera moves away. |
+| 07, three-quarter | Seven rings of 24 points each carry the ear rim back towards the cheek. The old mesh had five rings of 16. Light now falls off across the fold while a faint shadow marks the join. The close head stays below 6,000 vertices. |
+| [Glance and blink](Glance/Gaze.mp4) | The [animation](../Assets/Scripts/Commuter.cs) waits 64 ms before lifting the brow and lets it relax over 490 ms. Readers keep scanning the page without the extra lift. The [face shader](../Assets/Resources/Showa/Passenger.shader) moves the lower lip and jaw together by up to 1.68 mm as the passenger breathes. |
+
+Try [sitting](Glance/Sit.mp4), [standing](Glance/Stand.mp4), [boarding](Glance/Enter.mp4) and [stepping out](Glance/Exit.mp4). The body timing, foot placement and recorded poses match 0.10.27. The new facial motion plays over the existing body animation. At this distance the effect is subtle. The hair still breaks into angular sections in profile and the hands can look stiff. These captures do not establish photorealism.
+
+On the development Mac, open `Builds/GlanceTest/Review.html` for the longer walking and carriage sequences. To repeat the two staged close-ups with a fixed camera, run `python3 -B Tools/check_platforms.py --glance --captures Builds/GlanceTrial` on a Mac. The capture samples a stationary passenger at 30 Hz with the world clock held still. The two versions use the same seeds, times and lens angles. The [checks](../Tools/check_platforms.py) require all 360 original frames in each run. The displayed film crops the originals and puts them side by side.
 
 ## Through the train doors
 

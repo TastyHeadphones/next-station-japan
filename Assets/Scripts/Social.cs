@@ -369,6 +369,23 @@ namespace Shiosai
             p.Voice.Play(frame.bytes);
         }
 
+        internal void MeetOnArrival(Welcome message)
+        {
+            if(WelcomeSpots.NeedsRoster(Network1980,message))
+            {
+                // Keep the prepared journey until the guest chooses a fresh,
+                // visible passenger. Never retry automatically on a later pose.
+                Show(Page.Together);
+                status="meetChanged";
+                return;
+            }
+            // Initial Steam sample admission opens the invitation and
+            // ticket panel. Meeting the host normally opens the ride.
+            bool together=SampleTrip.Pair && Page==Page.Together;
+            MeetPassenger(message.anchor,message.standingSpot);
+            if(together && Page!=Page.Together)Show(Page.Together);
+        }
+
         partial void LobbyHud(float x,float y)
         {
             var e=Event.current;
@@ -457,6 +474,13 @@ namespace Shiosai
                         if(Button(LobbyDescription(id),x,y+177+i*50,492,45)){Join(id);break;}
                     }
                 }
+            }
+            else if(status=="meetChanged")
+            {
+                Explanation(L("meetChanged"),x+8,y+35,476,126,Brass);
+                Explanation(L("meet"),x+8,y+171,476,75,Paper);
+                if(Button(L("social"),x,y+274,492,56,true))status=null;
+                if(Button(L("pairReturn"),x,y+339,492,53)){status=null;Show(Page.Ride);}
             }
             else
             {

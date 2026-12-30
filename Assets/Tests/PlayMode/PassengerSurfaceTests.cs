@@ -31,6 +31,10 @@ namespace Shiosai.Tests
         [TestCase(47,.49f,"_Hem",0f)]
         [TestCase(46,.25f,"_Hem",0f)]
         [TestCase(43,-.075f,"_Locks",0f)]
+        [TestCase(43,.036f,"brow",3f)]
+        [TestCase(43,.036f,"opposite",.8f)]
+        [TestCase(43,-.075f,"jaw",-1.68f)]
+        [TestCase(43,-.108f,"jaw",0f)]
         public void MeasuredMovementMatchesThePoseInColourAndDepthNormals(int finish,float height,string driver,float millimetres)
         {
             const int size=160;
@@ -40,9 +44,20 @@ namespace Shiosai.Tests
             // fibres compress, shifting a broad patch's centroid.
             bool elbow=driver=="_Elbow";
             float width=elbow?.005f:.01f,half=elbow?.0025f:.004f;
-            float range=elbow?.02f:.04f;
+            // Rotate a face patch into the measuring axis. It must be
+            // in front of the ear plane for the face controls to apply.
+            bool face=driver is "brow" or "opposite" or "jaw";
+            float x=driver=="opposite"?-.031f:.031f;
+            if(face){width=.003f;half=.0012f;}
+            float range=face?.012f:elbow?.02f:.04f;
             swatch.vertices=new[]{new Vector3(-width,height-half,0),new Vector3(-width,height+half,0),
                 new Vector3(width,height+half,0),new Vector3(width,height-half,0)};
+            if(face)
+            {
+                var patch=swatch.vertices;
+                for(int j=0;j<patch.Length;j++)patch[j]+=new Vector3(x,0,.085f);
+                swatch.vertices=patch;
+            }
             swatch.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
             swatch.colors32=new[]{colour,colour,colour,colour};
             var root=height>.09f?Vector2.up:Vector2.down*.08f;
@@ -72,6 +87,8 @@ namespace Shiosai.Tests
                     var turn=Quaternion.AngleAxis(amount*30,Vector3.forward);
                     material.SetVector(driver,new Vector4(turn.x,turn.y,turn.z,turn.w));
                 }
+                else if(face)material.SetVector("_Locks",driver=="jaw"?
+                    new Vector4(0,0,0,amount):new Vector4(0,0,amount,0));
                 else if(driver=="_OpenHand")material.SetFloat(driver,amount);
                 else material.SetVector(driver,new Vector4(amount,0,0,amount));
                 cmd.Clear();
@@ -79,7 +96,9 @@ namespace Shiosai.Tests
                 cmd.ClearRenderTarget(true,true,Color.magenta);
                 var projection=Matrix4x4.Ortho(-range,range,-range,range,.01f,2);
                 cmd.SetViewProjectionMatrices(Matrix4x4.identity,GL.GetGPUProjectionMatrix(projection,true));
-                cmd.DrawMesh(swatch,Matrix4x4.Translate(new(-dx,-height-dy,-1)),material,0,pass);
+                var transform=face?Matrix4x4.TRS(new(-height,x,-1),Quaternion.Euler(0,0,-90),Vector3.one)
+                    :Matrix4x4.Translate(new(-dx,-height-dy,-1));
+                cmd.DrawMesh(swatch,transform,material,0,pass);
                 Graphics.ExecuteCommandBuffer(cmd);
                 RenderTexture.active=target;
                 texture.ReadPixels(new Rect(0,0,size,size),0,0,false);
@@ -101,7 +120,7 @@ namespace Shiosai.Tests
                     Assert.That(pass,Is.GreaterThanOrEqualTo(0));
                     float idle=Centre(0,pass);
                     Assert.That(Centre(1,pass)-idle,Is.EqualTo(millimetres).Within(.4f),$"pass {pass}");
-                    if(driver!="_OpenHand")Assert.That(Centre(-1,pass)-idle,Is.EqualTo(-millimetres).Within(.4f),$"pass {pass}");
+                    if(driver!="_OpenHand" && !face)Assert.That(Centre(-1,pass)-idle,Is.EqualTo(-millimetres).Within(.4f),$"pass {pass}");
                 }
             }
             finally

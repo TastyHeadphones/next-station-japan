@@ -15,6 +15,41 @@ namespace Shiosai.Tests
             public float CombAngle(int vertex) => uv[vertex].x;
         }
 
+        [Test]
+        public void EyebrowSettlesBetweenGlancesAndTheJawDoesNotJumpWhenRecycled()
+        {
+            var fn=typeof(Commuter).GetMethod("Settle",BindingFlags.Static|BindingFlags.NonPublic);
+            var sample=(System.Func<double,int,bool,bool,Vector2>)fn.CreateDelegate(
+                typeof(System.Func<double,int,bool,bool,Vector2>));
+            foreach(int seed in new[]{0,5,19,27,81,127})
+            {
+                var last=sample(0,seed,false,false);
+                int left=0,right=0,idle=0;
+                for(int i=1;i<=480;i++)
+                {
+                    double time=i/30.0;
+                    var rest=sample(time,seed,false,false);
+                    var nap=sample(time,seed,false,true);
+                    var read=sample(time,seed,true,false);
+                    Assert.That(rest.y,Is.InRange(0,1));
+                    Assert.AreEqual(0,nap.x);
+                    Assert.AreEqual(0,read.x);
+                    Assert.GreaterOrEqual(nap.y,.68f);
+                    Assert.LessOrEqual(read.y,.58f);
+                    Assert.Less(Mathf.Abs(rest.x-last.x),.22f);
+                    Assert.Less(Mathf.Abs(rest.y-last.y),.032f);
+                    Assert.AreEqual(rest,sample(time,seed,false,false));
+                    if(rest.x<-.2f)left++;
+                    if(rest.x>.2f)right++;
+                    if(rest.x==0)idle++;
+                    last=rest;
+                }
+                Assert.Greater(left,15);
+                Assert.Greater(right,15);
+                Assert.Greater(idle,120);
+            }
+        }
+
         [TestCase(0)] [TestCase(1)] [TestCase(2)]
         [TestCase(3)] [TestCase(4)] [TestCase(5)]
         public void ProfileRoundsTheNoseAndStepsBackFromLowerLipToChin(int style)
@@ -175,22 +210,25 @@ namespace Shiosai.Tests
                 Assert.Greater(first,0);
                 foreach(int side in new[]{-1,1})
                 {
-                    int ear=first+(side>0?81:0);
+                    const int n=24;
+                    int ear=first+(side>0?7*n+1:0);
                     // The bowl clears the temple. At the front the rim meets
                     // the skin without disappearing halfway down its edge.
                     float temple=79*orbit.x/32;
-                    int back=side>0?0:8,front=8-back;
-                    Assert.That(p[ear+80].x*side-temple,Is.InRange(.00044f,.00062f));
-                    Assert.That(p[ear+48+front].x*side-temple,Is.InRange(.0014f,.0043f));
-                    float groove=p[ear+32+back].x*side;
-                    Assert.Greater(p[ear+16+back].x*side-groove,.0016f);
-                    Assert.Greater(p[ear+48+back].x*side-groove,.0045f);
-                    Assert.Greater(p[ear+3*16+12].y-p[ear+3*16+4].y,.053f);
-                    for(int j=0;j<16;j++)
+                    int back=side>0?0:n/2,front=n/2-back;
+                    Assert.That(p[ear+7*n].x*side-temple,Is.InRange(.00044f,.00062f));
+                    Assert.That(p[ear+4*n+front].x*side-temple,Is.InRange(.0014f,.0043f));
+                    float groove=p[ear+2*n+back].x*side;
+                    Assert.Greater(p[ear+n+back].x*side-groove,.0016f);
+                    Assert.Greater(p[ear+4*n+back].x*side-groove,.0045f);
+                    Assert.Greater(p[ear+4*n+3*n/4].y-p[ear+4*n+n/4].y,.053f);
+                    for(int j=0;j<n;j++)
                     {
-                        int rim=ear+48+j;
-                        Assert.Greater(side*(p[rim].x-p[rim+16].x),.011f);
-                        Assert.Less(side*(p[rim].x-p[rim-16].x),.012f);
+                        int rim=ear+4*n+j;
+                        Assert.Greater(side*(p[rim].x-p[rim+n].x),.001f);
+                        Assert.That(Vector3.Distance(p[rim],p[rim+n]),Is.InRange(.001f,.009f));
+                        Assert.Greater(side*(p[rim].x-p[rim+2*n].x),.011f);
+                        Assert.Less(side*(p[rim].x-p[rim-2*n].x),.012f);
                     }
                     Assert.IsTrue(p.Exists(v=>v.z>.075f && Mathf.Abs(v.x-side*orbit.x)<.0006f &&
                         Mathf.Abs(v.y-.018f)<.0003f));
@@ -552,10 +590,14 @@ namespace Shiosai.Tests
                 int first=cap+sections*rows+rows+2+sections*(4*4+1);
                 int last=c.FindLastIndex(q=>q.a==40)-16*8-30*10;
                 string id=$"profile {style}, local={local}";
-                Assert.AreEqual(sections/2*6*3,last-first+1,id);
+                const int perLock=14;
+                Assert.AreEqual(sections/2*perLock,last-first+1,id);
                 int bends=0,ends=0;
-                for(int i=first+1;i<last;i+=3)
+                for(int lockStart=first;lockStart<=last;lockStart+=perLock)
+                for(int course=0;course<6;course++)
                 {
+                    int i=lockStart+(course==0?0:course==5?13:course*3-1);
+                    if(course>0)Assert.Greater(head.CombHeight(i),head.CombHeight(i-(course is 1 or 5?2:3)),id);
                     int row=1+Mathf.RoundToInt(head.CombHeight(i)*11);
                     float nearest=float.PositiveInfinity;
                     for(int j=0;j<sections;j++)
@@ -568,7 +610,7 @@ namespace Shiosai.Tests
                     }
                     Assert.Less(nearest,.009f,id);
                     if(nearest>.0016f)bends++;
-                    if(i+3>last || head.CombHeight(i+3)<head.CombHeight(i))
+                    if(course==5)
                     {
                         Assert.Less(nearest,.0012f,id);
                         ends++;
@@ -595,12 +637,13 @@ namespace Shiosai.Tests
                 int ear=c.FindIndex(q=>q.a==Geometry.Cabin);
                 foreach(int side in new[]{-1,1})
                 {
-                    int rim=ear+(side==1?81+8:0)+48;
+                    const int samples=24;
+                    int rim=ear+(side==1?7*samples+1+samples/2:0)+4*samples;
                     Assert.Greater(n[rim].x*side,.32f);
-                    Assert.Greater(n[rim+16].x*side,.92f);
-                    int rear=rim-side*8;
-                    Assert.Less(n[rear+16].x*side,.65f);
-                    Assert.Greater(Vector3.Angle(n[rim+16],n[rear+16]),45f);
+                    Assert.Greater(n[rim+2*samples].x*side,.92f);
+                    int rear=rim-side*samples/2;
+                    Assert.Less(n[rear+2*samples].x*side,.65f);
+                    Assert.Greater(Vector3.Angle(n[rim+2*samples],n[rear+2*samples]),45f);
                 }
             }
         }

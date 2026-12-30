@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.10.27 Drape project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). Hold publication and any paid offer pending demand evidence and release checks. No price, Steam listing, demo release or online service is confirmed here.
+Full-game draft for 0.10.28 Glance, with a localized [Tokyo Station clip](#tokyo-station-clip). The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). Hold publication and any paid offer pending demand evidence and release checks. No price, Steam listing, demo release or online service is confirmed here.
 
 ## Short description
 
@@ -58,9 +58,9 @@ English copy for the full game, based on the 0.10.27 Drape project. The quoted p
 >
 > Leave a red train at Shinjuku and head for the West Exit. Daylight falls through a circular opening above the taxi rank. Follow the shop windows to the green signs and descend to the Shinjuku Line. On the return trip, step onto the up escalator for the long climb.
 >
-> **Change trains five levels below Tokyo**
+> **Ticket 13 · Change at Tokyo Station**
 >
-> Take the south stairs at Tokyo. Look for the cameras and boxed sweets behind the glass. The eight shop windows are scenery. Walk through the gates and ride the escalator down. Follow the signs for Shimbashi to the blue train below. Try ticket 14 from Shin-nihombashi to Ginza via Tokyo to earn a stamp showing the clock tower above a curved street corner.
+> Step off the red Marunouchi train on B2. Take the south stairs up to the shop windows, pass through the gates and follow the signs for Shimbashi. Your next train leaves from track 1 on B5. Try ticket 14 from Shin-nihombashi to Ginza via Tokyo to earn a stamp showing the clock tower above a curved street corner.
 >
 > **Head for the coast**
 >
@@ -72,13 +72,13 @@ English copy for the full game, based on the 0.10.27 Drape project. The quoted p
 
 ### Optional multiplayer paragraph
 
-The [full title](Drape/en-full-return.webp) shows **Travel together**. In the offline Drape player, opening it displays “Steam unavailable. Offline play is ready.” The [demo title](Drape/en-demo-return.webp) offers **Ōtemachi on foot** in that slot. Keep the public pitch focused on solo play. A menu, local group rehearsal or private sample cannot substantiate a live multiplayer claim. Withhold the paragraph below, multiplayer tags and group footage until verified on Steam.
+In the previous 0.10.27 Drape captures, the [full title](Drape/en-full-return.webp) shows **Travel together**. In the offline Drape player, opening it displays “Steam unavailable. Offline play is ready.” The [demo title](Drape/en-demo-return.webp) offers **Ōtemachi on foot** in that slot. Keep the public pitch focused on solo play. A menu, local group rehearsal or private sample cannot substantiate a live multiplayer claim. Withhold the paragraph below, multiplayer tags and group footage until verified on Steam.
 
 Insert before the reconstruction paragraph only after both journeys pass the Steam checks below. If online features remain accessible in the submitted build, describe their actual scope and interactions even if the launch plan changes.
 
 Hold any **Sit together** claim until [two people try it through Steam](SteamPlaytest.md#try-sitting-together). Check whether the second passenger can find and take an adjacent seat without coaching and whether both screens agree. The suggestion cannot reserve a seat. Keep local lab footage out of live Steam claims.
 
-Before advertising online play, repeat the [group compatibility check](InstallRehearsal.md#check-group-compatibility) on each target. Standard 0.10.27 groups use protocol 19. The private two-person sample uses 32787. Verify that guests can join a host on foot at Ōtemachi and that invites from another version or mode cannot mix the groups. The demo stays offline.
+Before advertising online play, repeat the [group compatibility check](InstallRehearsal.md#check-group-compatibility) on each target. Standard 0.10.28 groups use protocol 19. The private two-person sample uses 32787. Verify that guests can join a host on foot at Ōtemachi and that invites from another version or mode cannot mix the groups. The demo stays offline.
 
 > **Meet on the platform**
 >
@@ -114,15 +114,36 @@ After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#ch
 
 On the demo arrival platform, **P** or **RB** opens a [four-row leaflet](WindowsQA.md#try-all-four-rows-on-the-arrival-platform). **1–4 View ticket** opens the Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke prints in order. On a controller, check **↑ ↓ Station** before selecting anything. A first **A** highlights Shinjuku and adds **View ticket** with **No. 09**. A second **A** opens the print. **B** goes **Back to preview**, then **Return to game**. **P** or **Y** on the leaflet still opens ticket 11 directly. These are printed previews. Only tickets 01–08 are playable in the demo.
 
-When reviewing the 112 expected demo views under `Builds/DrapeDemo/Onward`, compare `en-guide.png` immediately after **RB** with `en-preview.png` after **A**. Repeat in all ten languages. The 0.10.24 set in `Builds/PaceDemo/Onward` begins its controller comparison with a row already highlighted. Keep these checks separate from the gameplay images chosen for the store.
+When reviewing the 112 expected demo views under `Builds/GlanceDemo/Onward`, compare `en-guide.png` immediately after **RB** with `en-preview.png` after **A**. Repeat in all ten languages. The 0.10.24 set in `Builds/PaceDemo/Onward` begins its controller comparison with a row already highlighted. Keep these checks separate from the gameplay images chosen for the store.
 
 In the ticket book, each of the five rows opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). A gold shortcut marks each row for keyboard users. In the [controller view](PadTransfers.png), use a stick to point and **A** to enlarge. **LB** and **RB** browse the [other tickets on the same side](PadEnlarged.png). The number on the right identifies the ticket.
 
 During an [unaided session](Wayfinding.md#controller-discovery-in-087), observe whether a player opens a row before mentioning any controls. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
 
-Pair the [bridge footage](Crossing/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. The numbered bridge signs at Ochanomizu show next stops in Japanese and roman letters. Check legibility in motion before making any broader claim about bilingual signs. The offline demo has no online invitations. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.27 in `Builds/DrapeDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
+Pair the [bridge footage](Crossing/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. The numbered bridge signs at Ochanomizu show next stops in Japanese and roman letters. Check legibility in motion before making any broader claim about bilingual signs. The offline demo has no online invitations. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.28 in `Builds/GlanceDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
 
 For the 0.8.6 guide before the new prompts, use `Builds/MitaTest/Cards/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+
+## Tokyo Station clip
+
+**Local draft only.** The [0.10.28 recording](TozaiWalk.md#changing-at-tokyo-station) passed the route checks and a silent decode of all 1,800 frames. Compare `Builds/GlanceTest/Tokyo/Tokyo.mp4` with the [walk](TokyoCentral.md) before the [viewer test](Wayfinding.md#tokyo-station-clip). The silent minute covers the change at Tokyo on ticket 13. Shimbashi is the next stop. Avoid implying the film shows both rides or a typical completion time. Keep it out of demo footage.
+
+The [offline study](../Tools/TokyoStudy.html) pairs the same two ticket descriptions with the still or film. For example, the English caption for 13 reads “Look for the shop windows on the way to your next train.” It leaves the track and floor for viewers to discover. Keep these more explicit publication drafts out of the test.
+
+Use **13 · 東京 Tokyo · M (B2) → JO (B5)** above the selected row. Place the copy beside the film so the signs stay visible. These drafts reuse [in-game text](../Assets/Resources/Passenger.txt) from `journeyFull`, `journeyArcadeWalk`, `journeyThrough` and `ticketDestination`. Have native readers check them before any publication.
+
+| Language | Edition | Caption | Destination |
+| --- | --- | --- | --- |
+| en | Full game only | Pass the shop windows, then go down to track 1. You can ride through Tokyo Station in the demo. Changing there on foot takes the full game. | Your stop · 新橋 Shimbashi |
+| zh-Hans | 仅完整版 | 经过商店，再下到1号站台。试玩版可乘车经过东京站。在东京站步行换乘需要完整版。 | 目的地 · 新橋 Shimbashi |
+| ru | Только полная игра | Пройдите мимо витрин и спуститесь к пути 1. В демо можно проехать через станцию Tokyo. Пеший переход там доступен в полной игре. | Ваша станция · 新橋 Shimbashi |
+| es-ES | Solo juego completo | Pasa junto a los escaparates y baja a la vía 1. En la demo puedes pasar por la estación de Tokio. Cambiar allí a pie requiere el juego completo. | Tu parada · 新橋 Shimbashi |
+| pt-BR | Só no jogo completo | Passe pelas vitrines e desça até a via 1. Na demo dá para passar pela estação de Tóquio. A troca a pé nessa estação exige o jogo completo. | Sua parada · 新橋 Shimbashi |
+| de | Nur Vollversion | Geh an den Schaufenstern vorbei und hinunter zu Gleis 1. Die Demo führt durch den Bahnhof Tokyo. Zu Fuß umsteigen kannst du dort nur in der Vollversion. | Dein Ziel · 新橋 Shimbashi |
+| fr | Jeu complet uniquement | Longez les vitrines et descendez vers la voie 1. La démo passe par la gare de Tokyo. Pour y changer de train à pied, il faut le jeu complet. | Votre arrêt · 新橋 Shimbashi |
+| ja | 完全版のみ | 店のショーウィンドウを横目に1番線へ下りる。デモ版でも東京駅を通る電車に乗れます。東京駅で歩いて乗り換えられるのは完全版のみです。 | 降車駅 · 新橋 Shimbashi |
+| pl | Tylko pełna gra | Miń witryny sklepów i zejdź na tor 1. W demie przejedziesz przez stację Tokyo. Piesza przesiadka na niej wymaga pełnej gry. | Twój przystanek · 新橋 Shimbashi |
+| ko | 본편 전용 | 상점 진열창을 지나 1번 승강장으로 내려가세요. 체험판에서도 도쿄역을 지나는 열차를 탈 수 있습니다. 도쿄역 도보 환승은 본편에서만 가능합니다. | 내릴 역 · 新橋 Shimbashi |
 
 ## Publisher worksheet
 
@@ -168,7 +189,7 @@ Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through 
 
 ## Boarding artwork for 0.10.16
 
-For 0.10.27 open `Builds/DrapeTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together once exported. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
+For 0.10.28 open `Builds/GlanceTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
 
 For a fresh shot, frame an [Ōtemachi doorway](WindowsQA.md#watch-a-doorway-at-ōtemachi) from the platform at an angle. Hold the shot as one passenger steps out and another moves in from the queue. Keep the sill and shoes visible. This shows the background crowd in either edition. Reserve claims about playing together for verified multiplayer footage.
 
@@ -220,7 +241,7 @@ The original images linked below are framing references. Their resolution falls 
 
 ### Local draft materials
 
-Open the [Ōtemachi walking guide](StationWalk/index.html) locally. For 0.10.27, use `Builds/DrapeTest/Walk/` to plan camera positions. Follow views 01, 08, 12 and 16 to compare the four platforms on one 768.59 m walk in the game. The guide visits Tōzai track 3. For boarding on the opposite side, review the [79-second take](TozaiWalk.md) at track 4 from `Builds/DrapeTest/Uncut/Uncut.mp4`. Check the start of boarding at 32 seconds. Capture a fresh uninterrupted take in the approved player for the store. Keep the illustrated browser controls out of screenshots.
+Open the [Ōtemachi walking guide](StationWalk/index.html) locally. For a 0.10.27 reference, use `Builds/DrapeTest/Walk/` to plan camera positions. Follow views 01, 08, 12 and 16 to compare the four platforms on one 768.59 m walk in the game. The guide visits Tōzai track 3. For boarding on the opposite side, review the [79-second take](TozaiWalk.md) at track 4 from `Builds/DrapeTest/Uncut/Uncut.mp4`. Check the start of boarding at 32 seconds. Capture a fresh uninterrupted take in the approved player for the store. Keep the illustrated browser controls out of screenshots.
 
 Earlier references in `Builds/MitaTest/Walk/` and `Builds/MitaTest/Uncut/` show 0.8.6. The boarding shot in that film changes instantly and predates the continuous crossing.
 

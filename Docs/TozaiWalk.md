@@ -1,8 +1,8 @@
 # From the Tōzai gates to a departing train
 
-**Follow a passenger for 79 seconds at Ōtemachi.** On the development Mac, open `Builds/DrapeTest/Review.html` and select **Clips → Gates to train · 79 s**. The 0.10.27 recording is `Builds/DrapeTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
+**Follow a passenger for 79 seconds at Ōtemachi.** On the development Mac, open `Builds/GlanceTest/Review.html` and select **Clips → Gates to train · 79 s**. The 0.10.28 recording is `Builds/GlanceTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
 
-The 0.10.27 export passed a full decode of 2,370 frames at 30 fps with no audio track. The scripted rider crossed the sill at frame 979, walked 9.547 m along the aisle and was aboard for departure at frame 2,072. Watch the guide and newspaper readers at 40 and 45 seconds. The older stills and measurements below are retained for comparison.
+The 0.10.28 export passed a full decode of 2,370 frames at 30 fps with no audio track. The scripted rider crossed the sill at frame 979, walked 9.548 m along the aisle and was aboard for departure at frame 2,072. Watch the guide and newspaper readers at 40 and 45 seconds. The older stills and measurements below are retained for comparison.
 
 ![Tōzai train drawing up to the player on track 4](TozaiWalk.png)
 
@@ -22,6 +22,18 @@ The 0.10.27 export passed a full decode of 2,370 frames at 30 fps with no audio 
 | 74–79 s | The passenger display returns for the first moving stretch towards Takebashi. |
 
 ![The boarding prompt and departure countdown at the open door](TozaiPrompt.png)
+
+## Changing at Tokyo Station
+
+Choose **Clips → Tokyo Station · 60 s** in the same viewer. This second recording shows the walk between the two train rides on [ticket 13](TokyoCentral.md). The demo train calls at Tokyo. The walk from the Marunouchi platform to the Yokosuka and Sōbu Rapid platform is in the full game only.
+
+The camera follows the south stairs from B2, crosses the shopping arcade and passes the gates. It descends to B5 for track 1 and stops at the open door. The trip covers 150.624 m in 1,800 consecutive frames at 30 fps. The camera moves briskly at a scripted pace. Allow more time to find your own way. The film ends before boarding.
+
+The [offline viewer study](Wayfinding.md#tokyo-station-clip) uses the same take and the original still at frame 495 (16.5 seconds). Keep `Tokyo.jpg`, `Tokyo.mp4`, `walk.csv` and `report.json` in `Builds/GlanceTest/Tokyo/` on the development Mac. The files passed checksum and decode checks with no audio stream. To record another take use a fresh folder.
+
+```sh
+python3 -B Tools/check_uncut.py --central --captures Builds/TokyoTrial --ffmpeg /path/to/ffmpeg
+```
 
 ## What the capture shows
 

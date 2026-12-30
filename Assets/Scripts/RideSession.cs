@@ -72,6 +72,13 @@ namespace Shiosai
         readonly Dictionary<int,(Pose pose,double until)> pending=new();
         readonly List<Pose> occupied=new(16);
 
+        // A zero spot is normal elsewhere. For a guest on foot at Ōtemachi
+        // it means the host could not reserve a valid place. The roster
+        // arrives after Welcome, so a local search now would see empty stairs.
+        public static bool NeedsRoster(TokyoNetwork network,Welcome message)=>
+            message.id!=0 && message.standingSpot==0 && !message.anchor.riding &&
+            TokyoPresence.Hub(network,message.anchor);
+
         public void Clear(){pending.Clear();occupied.Clear();}
         public void Release(int id){if(pending.Count!=0)pending.Remove(id);}
 
@@ -271,14 +278,7 @@ namespace Shiosai
                 Game.Sync(m.sync);
                 bool recovering=Game.RecoveringSession;
                 Game.Connected();
-                if(!recovering && !NetworkServer.active && Game.InTokyo)
-                {
-                    // Initial Steam sample admission opens the invitation and
-                    // ticket panel. Meeting the host normally opens the ride.
-                    bool together=SampleTrip.Pair && Game.Page==Page.Together;
-                    Game.MeetPassenger(m.anchor,m.standingSpot);
-                    if(together && Game.Page!=Page.Together)Game.Show(Page.Together);
-                }
+                if(!recovering && !NetworkServer.active && Game.InTokyo)Game.MeetOnArrival(m);
             });
             NetworkClient.RegisterHandler<ExclusionNotice>(m=>
             {

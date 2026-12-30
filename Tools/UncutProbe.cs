@@ -25,7 +25,9 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
-            game.StartCoroutine(GuardUncut(game.UncutTrial(args[at+1])));
+            var folder=args[at+1];
+            game.StartCoroutine(GuardUncut(Array.IndexOf(args,"-nsj-central")>=0
+                ?game.CentralTrial(folder):game.UncutTrial(folder)));
         }
 
         static IEnumerator GuardUncut(IEnumerator take)
@@ -42,6 +44,86 @@ namespace Shiosai
                 yield return take.Current;
             }
             Application.Quit(0);
+        }
+
+        // Film the walking portion of ticket 13. Position in station metres
+        // remains continuous across the change of train coordinate systems.
+        IEnumerator CentralTrial(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            const int fps=30, frames=60*fps, warm=24;
+            Time.captureFramerate=fps;
+            Hour=1;Season=2;Weather=0;
+            Text.Choose(0);
+            var video=VideoSettings.Preset(3);
+            video.motionReduction=0;
+            video.crowd=1;
+            ApplyVideo(video);
+            var ticket=TransferTickets.All(Network1980)[12];
+            Visit(ticket.First.Code,"東京",ticket.FirstDirection);
+            if(ticket.Id!="otemachi-shimbashi" || ticket.SecondDirection!=1 || Trip.Central==null)
+                throw new InvalidOperationException("Expected the transfer on ticket 13");
+            var station=Trip.Central;
+            hidden=true;
+            Trip.Feet=station.Track(new Vector3(.59f,-4,28.50f));
+            var end=new WaitForEndOfFrame();
+            using var trace=new StreamWriter(Path.Combine(folder,"walk.csv"));
+            trace.WriteLine("frame,clock,eyeX,eyeY,eyeZ,yaw,pitch,line,level,hall,stair,track");
+            long bytes=0;
+            for(int i=-warm;i<frames;i++)
+            {
+                float t=Mathf.Max(0,i)/(float)fps;
+                float Ease(float a,float b)=>Mathf.SmoothStep(0,1,(t-a)/(b-a));
+                // Ease each right angle over a short arc. Stay inside the
+                // platform throat, gate lane and stair partitions.
+                float travel=2.589f*t;
+                float Bend(float corner,float width)
+                {
+                    float d=travel-corner;
+                    return d>width?d:d< -width?0:(d+width)*(d+width)/(4*width);
+                }
+                float a=Bend(24.09f,3.4f),b=Bend(84.68f,3.6f),c=Bend(124.27f,3.9f);
+                float e=Bend(133.27f,3.6f),f=Bend(147.77f,1.77f);
+                float x=.59f-a+b-c+e-f+Bend(151.57f,1.5f);
+                float z=28.5f+travel-a-b+c-e+f;
+                Trip.Yaw=-3-87*Ease(7.1f,10.9f)+23*Ease(13,16)-44*Ease(16,21)+20*Ease(21,25)
+                          -89*Ease(30.6f,34)+90*Ease(46,49.4f)-90*Ease(50,53.3f)
+                          +78*Ease(55.5f,59.98f);
+                Trip.Pitch=-12+14*Ease(1.4f,5.2f)-5*Ease(7.4f,11)+8*Ease(14,17)-4*Ease(21,25)
+                           +21*Ease(32,36)-16*Ease(41,47)+13*Ease(51,54)-16*Ease(55,59.99f);
+                if(i>0)
+                {
+                    var delta=new Vector3(x-station.Position.x,0,z-station.Position.z);
+                    if(delta.magnitude>2.631f/fps)
+                        throw new InvalidOperationException($"Blocked before frame {i} at {station.Position:F3}, target {x} {z}");
+                    var input=Quaternion.Euler(0,-Trip.Yaw,0)*delta;
+                    Trip.Walk(new Vector2(input.x,input.z).normalized,delta.magnitude);
+                }
+                yield return null;
+                yield return end;
+                if(i<0)continue;
+                var cam=View.transform;
+                var p=station.Position;
+                Vector3 eye=cam.position-Trip.Feet+p;
+                if(!Silent || online || !hidden || Screen.width!=1280 || Screen.height!=720 || ThirdPerson ||
+                   Trip.Riding || Trip.Seated || Trip.Central!=station || Trip.Stop.Name!="東京" ||
+                   Page!=Page.Ride || Video.Quality!=3 || Time.timeScale!=1 || Mathf.Abs(Time.deltaTime-1f/fps)>.00001f ||
+                   Mathf.Abs(p.x-x)>.001f || Mathf.Abs(p.z-z)>.001f ||
+                   Vector3.Distance(eye,p+Vector3.up*1.609f)>.02f ||
+                   Quaternion.Angle(cam.rotation,Quaternion.Euler(Trip.Pitch,Trip.Yaw,0))>.25f)
+                    throw new InvalidOperationException($"Frame {i} at {p:F3}, target {x} {z}, eye {eye:F3}, view {cam.eulerAngles:F2}");
+                trace.WriteLine(FormattableString.Invariant($"{Time.frameCount},{Clock:F7},{eye.x:F5},{eye.y:F5},{eye.z:F5},{Mathf.DeltaAngle(0,cam.eulerAngles.y):F4},{Mathf.DeltaAngle(0,cam.eulerAngles.x):F4},{Trip.Line.Code},{station.Level},{(station.Hall?1:0)},{(station.OnStairs?1:0)},{Trip.Direction}"));
+                var image=ScreenCapture.CaptureScreenshotAsTexture();
+                var data=image.EncodeToJPG(95);
+                Destroy(image);
+                bytes+=data.Length;
+                if(bytes>1200000000)throw new InvalidOperationException("Frame budget exceeded");
+                File.WriteAllBytes(Path.Combine(folder,i.ToString("D4")+".jpg"),data);
+            }
+            Debug.Log($"[WindowTest] PASS-Tokyo {Application.version} {frames}");
         }
 
         IEnumerator UncutTrial(string folder)

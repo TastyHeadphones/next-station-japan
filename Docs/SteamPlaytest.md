@@ -14,11 +14,11 @@ python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
-For the 0.10.27 candidate, substitute `Builds/DrapeRehearsal` for `Builds/SteamTrial` in both commands. The first command [checks the temporary Unity project](SteamDeployment.md#check-the-temporary-unity-project) as it builds. The second verifies retained evidence after the temporary copy is removed. Compare `sourceSha256` in `Preview.json` with the local builder’s `LocalBuild.json`.
+For the 0.10.28 candidate, substitute `Builds/GlanceRehearsal` for `Builds/SteamTrial` in both commands. The first command [checks the temporary Unity project](SteamDeployment.md#check-the-temporary-unity-project) as it builds. The second verifies retained evidence after the temporary copy is removed. Compare `sourceSha256` in `Preview.json` with the local builder’s `LocalBuild.json`.
 
 On separate networks with entitled accounts, repeat [Back during an invitation](Voice.md#back-during-an-invitation) and the [name filter test](Voice.md#names-on-joining-and-returning). After access and connectivity checks, the [seven-day return study](Wayfinding.md#seven-day-return) needs twenty separate friend pairs.
 
-To recheck the rollback baseline, use `--out Builds/ContourRehearsal --verify-only` from a clean 0.10.26 checkout. For 0.10.25 use `Builds/TressRehearsal` with that earlier revision. See [Launch](Launch.md) for recorded results.
+To recheck the rollback baseline, use `--out Builds/DrapeRehearsal --verify-only` from a clean 0.10.27 checkout. Earlier runs use `Builds/ContourRehearsal` for 0.10.26 and `Builds/TressRehearsal` for 0.10.25. Use the corresponding checkout for each. See [Launch](Launch.md) for recorded results.
 
 The 0.10.10 rehearsal is in `Builds/GazeRehearsal`. Use `--out Builds/GazeRehearsal --verify-only` from a clean checkout of that revision on the development Mac. The rehearsal uses placeholder IDs. The local and rehearsal projects each passed 1,207 Edit Mode and 91 Play Mode tests. Repeat the [name filter test](Voice.md#names-on-joining-and-returning) with real accounts, including a reconnection.
 
@@ -56,7 +56,7 @@ Give both people access to the same Playtest before the scheduled session. A Ste
 
 **Two invitations in quick succession.** With a third account, send a second offer as the first lobby closes, the first invitation expires or its sender is blocked. A second, valid offer should appear with its own world and require a fresh acceptance. A valid first card should stay put if another offer arrives. Repeat while the first card is waiting on lobby details. Keep the blocked sender blocked when testing a second offer from that sender. Automated tests vary callback order before the next network update. Record actual results with Steam separately.
 
-Use **the same 0.10.27 build and launch mode** on every machine. Standard rides use protocol **19** and the private two-person sample uses **32787**. The 0.10.26 rollback uses the same protocol numbers. Verify [Steam rejects mixed versions](InstallRehearsal.md#check-group-compatibility) even when the protocol matches. If versions differ, update and restart both clients before sending a fresh invitation. The local `Builds/DrapeTest` and `Builds/DrapeDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use **the same 0.10.28 build and launch mode** on every machine. Standard rides use protocol **19** and the private two-person sample uses **32787**. The 0.10.27 rollback uses the same protocol numbers. Verify [mixed versions cannot join the same Steam lobby](InstallRehearsal.md#check-group-compatibility) even when the protocol matches. If versions differ, update and restart both clients before sending a fresh invitation. The local `Builds/GlanceTest` and `Builds/GlanceDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
 
 Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 
@@ -177,7 +177,7 @@ done
   -logFile "$NSJ_BUILD_ROOT/macOS.log"
 ```
 
-Keep `Verification/SteamRun.json`, both XML reports and the original `SteamPlaytestWindows.json` and `SteamPlaytestmacOS.json` receipts. The [builder](../Assets/Editor/DesktopBuild.cs) applies both `NSJ_STEAM_RELEASE` and `NSJ_STEAM_PLAYTEST`. Each receipt binds the platform, versions, App ID and assembly hash with `playtest` set to true.
+Keep the original player folders under `$NSJ_BUILD_ROOT`, `Verification/SteamRun.json`, both XML reports and the original `SteamPlaytestWindows.json` and `SteamPlaytestmacOS.json` receipts. The [builder](../Assets/Editor/DesktopBuild.cs) applies both `NSJ_STEAM_RELEASE` and `NSJ_STEAM_PLAYTEST`. Each receipt binds the platform, versions, App ID and assembly hash with `playtest` set to true.
 
 ## Stage a local preview
 
@@ -188,16 +188,16 @@ python3 -B Tools/steam_release.py steam-playtest --builds "$NSJ_BUILD_ROOT" \
   --windows-depot "$NSJ_STEAM_PLAYTEST_WINDOWS_DEPOT_ID" \
   --mac-depot "$NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID" \
   --out "$NSJ_BUILD_ROOT/Preview"
-python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
+python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview" --builds "$NSJ_BUILD_ROOT"
 ```
 
-For Windows alone, omit the Mac variable check and build, then replace `--mac-depot` and its value with `--windows-only`. This leaves Mac distribution checks outstanding.
+The [builder check](SteamDeployment.md#recheck-the-builders-evidence) compares the depot with the retained player files as well as the Playtest receipt. For Windows alone, omit the Mac variable check and build, then replace `--mac-depot` and its value with `--windows-only`. This leaves Mac distribution checks outstanding.
 
-Check `Preview/manifest.json` for `steam-playtest`, the Playtest `appId`, the base `fullAppId` and the intended depots. Inspect `scripts/app_preview.vdf` and the staged contents. Only an authorized publisher should proceed through [SteamPipe preview and private distribution](SteamDeployment.md#stage-steampipe) on the **Playtest app**. Generating an upload script requires `--upload-script`, a fresh output directory and the [matching preview](SteamDeployment.md#match-a-candidate-to-its-reviewed-preview) in `$NSJ_BUILD_ROOT/Preview` or at `--reviewed-preview PATH`. Recheck with `python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Candidate" --reviewed-preview "$NSJ_BUILD_ROOT/Preview"` when using those folder names.
+Check `Preview/manifest.json` for `steam-playtest`, the Playtest `appId`, the base `fullAppId` and the intended depots. Inspect `scripts/app_preview.vdf` and the staged contents. Only an authorized publisher should proceed through [SteamPipe preview and private distribution](SteamDeployment.md#stage-steampipe) on the **Playtest app**. Generating an upload script requires `--upload-script`, a fresh output directory and the [matching preview](SteamDeployment.md#match-a-candidate-to-its-reviewed-preview) in `$NSJ_BUILD_ROOT/Preview` or at `--reviewed-preview PATH`. Recheck with `python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Candidate" --builds "$NSJ_BUILD_ROOT" --reviewed-preview "$NSJ_BUILD_ROOT/Preview"` when using those folder names.
 
 ## Check arrivals on a crowded staircase
 
-In a standard private Playtest on 0.10.27, station the host on the shared Tōzai and Mita stairs at Ōtemachi. Have guests join close together while others remain on the flight. When the flight fills, check that later guests have separate places on the connected landing, B2 from the lower half or B1 from the upper half. Repeat on the Chiyoda up escalator. Extra arrivals should use B1, clear of the moving belt. Check that nobody stacks, crosses a divider or displaces the host. Free space on the flight and try a new join.
+In a standard private Playtest on 0.10.28, station the host on the shared Tōzai and Mita stairs at Ōtemachi. Have guests join close together while others remain on the flight. When the flight fills, check that later guests have separate places on the connected landing, B2 from the lower half or B1 from the upper half. Repeat on the Chiyoda up escalator. Extra arrivals should use B1, clear of the moving belt. Check that nobody stacks, crosses a divider or displaces the host. Free space on the flight and try a new join.
 
 Record the host’s location, number of actual joins and which landing each guest sees. If there are too few people to fill the stairs, leave the overflow case open. The two-person sample and offline [position tests](../Assets/Tests/EditMode/OtemachiMeetTests.cs) cannot establish live group behaviour.
 

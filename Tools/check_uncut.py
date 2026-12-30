@@ -1,4 +1,7 @@
-"""Record 79 continuous seconds from the Tōzai gates through boarding and departure.
+"""Record a continuous silent walk at Ōtemachi or Tokyo Station.
+
+Use --central for the 60 second walking transfer on ticket 13.
+The default is 79 seconds from the Tōzai gates through boarding and departure.
 
 macOS, isolated mixer-disabled player, caller-supplied FFmpeg with libx264.
 python3 -B Tools/check_uncut.py --ffmpeg /path/to/ffmpeg --captures Builds/UncutTrial
@@ -22,6 +25,7 @@ else:
     import check_mac_window as window
 
 FPS, FRAMES, BOARD = 30, 2370, 960
+CENTRAL_FRAMES, ARCADE = 1800, 495
 
 
 def configure(work):
@@ -32,7 +36,7 @@ def configure(work):
     shutil.copyfile(Path(__file__).with_name("UncutProbe.cs"), scripts / "UncutProbe.cs")
 
 
-def capture(app, folder, log):
+def capture(app, folder, log, *, central=False):
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     if info.get("CFBundleIdentifier") != window.IDENTITY or log.exists():
         raise RuntimeError("Expected isolated player and fresh log")
@@ -40,7 +44,7 @@ def capture(app, folder, log):
     subprocess.run(["/usr/bin/open", "-g", "-j", "-n", "-W", app, "--args",
                     "-noaudio", "-nsj-offline", "-nsj-window-test", "-logFile", log,
                     "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720",
-                    "-nsj-uncut", folder.resolve()], timeout=540, check=True)
+                    "-nsj-uncut", folder.resolve(), *(["-nsj-central"] if central else [])], timeout=540, check=True)
 
 
 def inspect_walk(stream):
@@ -170,15 +174,74 @@ def inspect_walk(stream):
             "elapsedGameSecondsFirstToLast": round(sec-first[1], 6)}
 
 
-def publish(folder, log, encoder, output):
-    records = window.check_records(log, "PASS-Uncut")
-    match = re.fullmatch(rf"\[WindowTest\] PASS-Uncut ([\w.-]+) {FRAMES}", records[-1])
-    files = [folder / f"{i:04d}.jpg" for i in range(FRAMES)]
+def inspect_central(stream):
+    """Verify world-space motion across the change of train coordinate systems."""
+    rows = csv.DictReader(stream)
+    if rows.fieldnames != "frame clock eyeX eyeY eyeZ yaw pitch line level hall stair track".split():
+        raise RuntimeError("Unexpected Tokyo trace columns")
+    switches = []
+    distance = longest = max_turn = 0.
+    previous = first = None
+    n = 0
+    # First eye position on the platform, gate lane, shop windows, rapid
+    # gates, descending central stair, track 1 throat and open platform.
+    points = {0: (.59, -2.391, 28.5), 180: (.59, 1.609, 44.034),
+              ARCADE: (-18.039, 1.609, 52.59), 793: (-43.757, 1.609, 52.59),
+              1200: (-60, -4.536, 33.71), 1439: (-60.933, -12.391, 14.018),
+              1650: (-69, -14.46, 3.88), CENTRAL_FRAMES-1: (-72.8, -16.391, -1.5)}
+    footprint = []
+    for i, row in enumerate(rows):
+        try:
+            frame = int(row["frame"])
+            time, x, y, z, yaw, pitch = values = tuple(
+                float(row[k]) for k in ("clock", "eyeX", "eyeY", "eyeZ", "yaw", "pitch"))
+        except (TypeError, ValueError) as error:
+            raise RuntimeError(f"Malformed Tokyo sample at {i}") from error
+        if not all(map(math.isfinite, values)) or None in row or row["track"] != "1":
+            raise RuntimeError(f"Invalid Tokyo sample at {i}")
+        state = tuple(row[k] for k in ("line", "level", "hall", "stair"))
+        if not footprint or state != footprint[-1]:
+            footprint.append(state)
+            switches.append(i)
+        if i == 0:
+            first = (frame, time)
+        if frame != first[0]+i or abs(time-first[1]-i/FPS) > .001:
+            raise RuntimeError(f"Missing frame or altered Tokyo game time at {i}")
+        if i in points and math.dist((x, y, z), points[i]) > .09:
+            raise RuntimeError(f"Missed Tokyo waypoint {i}")
+        if previous:
+            X, Y, Z, heading, tilt = previous
+            step = math.dist((x, y, z), (X, Y, Z))
+            turn = math.hypot(math.remainder(yaw-heading, 360), pitch-tilt)
+            if step > .099 or math.hypot(x-X, z-Z) > 2.631/FPS or turn > 1.65:
+                raise RuntimeError(f"Discontinuous Tokyo camera at {i}")
+            distance += step
+            longest, max_turn = max(longest, step), max(max_turn, turn)
+        previous = (x, y, z, yaw, pitch)
+        n += 1
+    expected = ("M200 M201 M101 M100 M110 M111 M211 M311 JO311 JO411 "
+                "JO410 JO401 JO501 JO500").split()
+    if (n != CENTRAL_FRAMES or ["".join(item) for item in footprint] != expected
+            or abs(yaw+102) > .05 or abs(pitch-3) > .05 or not 150 < distance < 160):
+        raise RuntimeError("Incomplete Tokyo Station transfer")
+    return {"route": "ticket 13, Tokyo Station, M to JO",
+            "arcadeFrame": ARCADE, "stairsDownFrame": switches[5], "trainFrameChange": switches[8],
+            "lastStairFrame": switches[11], "platformFrame": switches[-1],
+            "distance3DMetres": round(distance, 3), "maxStepMetres": round(longest, 5),
+            "maxTurnDegrees": round(max_turn, 4), "elapsedGameSecondsFirstToLast": round(time-first[1], 6)}
+
+
+def publish(folder, log, encoder, output, *, central=False):
+    name = "Tokyo" if central else "Uncut"
+    count = CENTRAL_FRAMES if central else FRAMES
+    records = window.check_records(log, "PASS-"+name)
+    match = re.fullmatch(rf"\[WindowTest\] PASS-{name} ([\w.-]+) {count}", records[-1])
+    files = [folder / f"{i:04d}.jpg" for i in range(count)]
     trace = folder / "walk.csv"
     if not match or set(folder.iterdir()) != set(files+[trace]):
         raise RuntimeError("Missing or extra captures")
     with trace.open(encoding="utf-8-sig", newline="") as stream:
-        walk = inspect_walk(stream)
+        walk = inspect_central(stream) if central else inspect_walk(stream)
     hashes = set()
     total = 0
     sequence = hashlib.sha256()
@@ -191,7 +254,7 @@ def publish(folder, log, encoder, output):
             raise RuntimeError("Repeated, oversized or invalid frame " + path.name)
         hashes.add(digest)
         sequence.update(digest)
-    movie = folder.parent / "Uncut.mp4"
+    movie = folder.parent / (name+".mp4")
     subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-n", "-framerate", str(FPS),
                     "-i", folder / "%04d.jpg", "-map", "0:v:0", "-an", "-c:v", "libx264",
                     "-pix_fmt", "yuv420p", "-crf", "16", "-preset", "fast", "-movflags", "+faststart",
@@ -201,12 +264,12 @@ def publish(folder, log, encoder, output):
     manifest = subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-i", movie,
                                "-map", "0", "-f", "framehash", "-"], check=True,
                               capture_output=True, text=True).stdout.splitlines()
-    if (sum(bool(line) and line[0] != "#" for line in manifest) != FRAMES or
+    if (sum(bool(line) and line[0] != "#" for line in manifest) != count or
             [line.split(":")[-1].strip() for line in manifest if line.startswith("#media_type")] != ["video"]
             or not any(line.startswith("#dimensions") and line.endswith("1280x720") for line in manifest)
             or not any(line.startswith("#tb ") and line.endswith(" 1/30") for line in manifest)):
         raise RuntimeError("Encoded movie failed stream, size, frame count or timebase check")
-    report = {"version": match[1], "frames": FRAMES, "fps": FPS, "seconds": FRAMES/FPS,
+    report = {"version": match[1], "frames": count, "fps": FPS, "seconds": count/FPS,
               "resolution": "1280 × 720", "audio": False, "renderer": "Metal", "quality": "Ultra",
               "method": "Ōtemachi gates, Tōzai boarding and departure. Staged before recording, scripted "
                         "walk and a single native boarding action. Camera position and turn are checked "
@@ -216,6 +279,12 @@ def publish(folder, log, encoder, output):
               "traceSha256": hashlib.sha256(trace.read_bytes()).hexdigest(),
               "sha256": hashlib.sha256(movie.read_bytes()).hexdigest()}
     output.mkdir(parents=True)
+    if central:
+        report["method"] = ("Tokyo Station, ticket 13 interchange. Scripted walk from B2 via the "
+                            "shopping arcade to B5, without boarding or changing the game clock. "
+                            "Fixed time step. The still is the original frame at 16.5 seconds.")
+        report["stillSha256"] = hashlib.sha256(files[ARCADE].read_bytes()).hexdigest()
+        shutil.copyfile(files[ARCADE], output / "Tokyo.jpg")
     for item in (movie, trace):
         shutil.copyfile(item, output / item.name)
     (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
@@ -224,6 +293,7 @@ def publish(folder, log, encoder, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--central", action="store_true", help="Tokyo Station, Marunouchi to Sōbu Rapid")
     parser.add_argument("--captures", type=Path, required=True, help="New output directory")
     parser.add_argument("--ffmpeg", type=Path, required=True, help="Path to FFmpeg with libx264")
     parser.add_argument("--unity", type=Path)
@@ -244,9 +314,9 @@ def main():
             subprocess.run(["/bin/cp", "-cR", args.library.resolve(), work / "Library"], check=True)
         app = window.build(work, editor)
         folder, log = work / "Frames", work / "uncut.log"
-        capture(app, folder, log)
-        publish(folder, log, args.ffmpeg.resolve(), args.captures)
-        print(args.captures / "Uncut.mp4")
+        capture(app, folder, log, central=args.central)
+        publish(folder, log, args.ffmpeg.resolve(), args.captures, central=args.central)
+        print(args.captures / ("Tokyo.mp4" if args.central else "Uncut.mp4"))
 
 
 if __name__ == "__main__":

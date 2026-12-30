@@ -40,7 +40,9 @@ The [builder](../Tools/local_build.py) copies the saved project files into a tem
 
 ### Check the temporary Unity project
 
-For 0.10.27, compare the local builder’s `LocalBuild.json` with `Builds/DrapeRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/DrapeTest` and `Builds/DrapeDemo` for [Windows checks](WindowsQA.md) and [rollback to Contour](InstallRehearsal.md).
+For 0.10.28, compare the local builder’s `LocalBuild.json` with `Builds/GlanceRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/GlanceTest` and `Builds/GlanceDemo` for [Windows checks](WindowsQA.md) and [rollback to Drape](InstallRehearsal.md).
+
+Before Unity import, both builders check all three journey guides against the product names and version in the project. The commercial `begin` command checks them too. Correct every reported guide and start again from a fresh folder.
 
 Both builders compare the complete temporary copy with the recorded source digest **before the first import**. After each test suite and each player build they recheck the files in the project passed to Unity. In this copy only, the editor can rewrite `.meta` files and `ProjectSettings/UnityConnectSettings.asset` and generate files under `ProjectSettings/Packages/`. The separate top-level `Packages/` source remains covered.
 
@@ -231,13 +233,13 @@ The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, 
 
 ### Check products together
 
-When staging more than one edition from the same revision, keep each product’s `Verification` and `Preview` directories in its own build root. Check those roots together before upload. Omit the demo or Playtest flag if that product is outside this release.
+When staging more than one edition from the same revision, keep each product’s original `Windows` and, when staged, `macOS` players with its `Verification` and `Preview` directories in its own build root. Check those roots together before upload. Omit the demo or Playtest flag if that product is outside this release.
 
 ```sh
 python3 -B Tools/check_steam_set.py --full "$NSJ_BUILD_ROOT" --demo "$NSJ_DEMO_ROOT" --playtest "$NSJ_PLAYTEST_ROOT"
 ```
 
-This repeats individual checks and compares the source hashes, version, referenced base and demo apps and assigned IDs across products. Repeat with `--candidates` after staging the matching `Candidate` directories. For an offline rehearsal only, pass `--rehearsal` with the rehearsal’s `Steam`, `SteamDemo` and `SteamPlaytest` roots. The ordinary check rejects the project’s rehearsal IDs. Confirm ownership and assignment separately in Steamworks.
+This repeats the [builder checks](#recheck-the-builders-evidence) for each preview and compares the source hashes, version, referenced base and demo apps and assigned IDs across products. Repeat with `--candidates` after staging the matching `Candidate` directories. For an offline rehearsal only, pass `--rehearsal` with the rehearsal’s `Steam`, `SteamDemo` and `SteamPlaytest` roots. The ordinary check rejects the project’s rehearsal IDs. Confirm ownership and assignment separately in Steamworks.
 
 ### Recheck the builder’s evidence
 
@@ -249,7 +251,11 @@ On the original builder checkout, add `--builds` to compare the preview with the
 python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview" --builds "$NSJ_BUILD_ROOT"
 ```
 
-This also recalculates the source fingerprint, reopens both XML reports, rechecks their time window, compares counts and digests, and matches every packaged platform’s engine, version, App ID and gameplay assembly against the appropriate receipt. To repeat it on a candidate, use `--out "$NSJ_BUILD_ROOT/Candidate"` with both `--builds "$NSJ_BUILD_ROOT"` and `--reviewed-preview "$NSJ_BUILD_ROOT/Preview"`. These records are unsigned. Verify the publisher signature, Steam installation and real account access separately. Local QA and rollback packages continue to use plain `verify`.
+Commercial staging and `verify --builds` recalculate the source fingerprint, reopen both XML reports and match their time window, counts and digests. The platform receipts cover the engine, version, App ID and gameplay assembly. Since 0.10.28 the verifier also compares file paths and SHA-256 digests for the entire staged depot against the original player for each included platform. This catches, for example, a stale texture stream in a repacked ZIP even when the gameplay assembly still matches.
+
+Keep the original signed and stapled Mac player unchanged after staging. The comparison ignores timestamps, Finder `.DS_Store` files and Unity’s top-level `Next Station Japan_BackUpThisFolder_ButDontShipItWithYourGame` directory. If files differ, inspect the named paths and stage a fresh preview from the intended build. Keep a trusted copy of the evidence. These local records are unsigned and cannot establish the authenticity of the originals.
+
+For a candidate, use `--out "$NSJ_BUILD_ROOT/Candidate"` with both `--builds "$NSJ_BUILD_ROOT"` and `--reviewed-preview "$NSJ_BUILD_ROOT/Preview"`. Verify the publisher signature, Steam installation and real account access separately. Local QA and rollback packages continue to use plain `verify` without the original build folders.
 
 ### Match a candidate to its reviewed preview
 
@@ -258,7 +264,7 @@ Keep the preview folder intact. For the game, demo and Playtest, `--upload-scrip
 The candidate's `reviewedPreview` record pins the preview manifest SHA-256 and a digest of the shared release inputs. Plain `verify` checks those inputs against the stored digest. Add `--reviewed-preview` to also verify the original folder and exact manifest. These local checks detect mixups. They cannot establish that a human approved a preview or that SteamCMD ran. Keep a trusted copy of the approved manifest. Restage any older upload candidate that lacks this record.
 
 1. Have the authorized builder install the Steamworks SDK ContentBuilder tools separately. Sign in to SteamCMD interactively outside the checkout. Run `run_app_build` with the absolute path to `scripts/app_preview.vdf`. Preview mode writes its file manifest and logs to `output/`. Verify the install paths and depot assignments against both the local manifests and Steamworks. [Valve SteamPipe documentation](https://partner.steamgames.com/doc/sdk/uploading)
-2. After approval, rerun the same staging command with `--upload-script` and a fresh output path such as `$NSJ_BUILD_ROOT/Candidate`. Run `python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Candidate" --reviewed-preview "$NSJ_BUILD_ROOT/Preview"`. Only the explicit candidate mode generates `scripts/app_upload.vdf`. Neither VDF selects a live branch. The builder can then run `run_app_build` on the upload VDF to transfer the reviewed content.
+2. After approval, rerun the same staging command with `--upload-script` and a fresh output path such as `$NSJ_BUILD_ROOT/Candidate`. Run `python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Candidate" --builds "$NSJ_BUILD_ROOT" --reviewed-preview "$NSJ_BUILD_ROOT/Preview"`. Only the explicit candidate mode generates `scripts/app_upload.vdf`. Neither VDF selects a live branch. The builder can then run `run_app_build` on the upload VDF to transfer the reviewed content.
 3. Assign the resulting build to a password-protected Steam beta branch. Test clean installs and an update from the previous build using separately entitled Steam accounts on different networks. Archive the Steam build ID, depot manifest IDs, local SHA-256 report, test revision, operating systems, hardware and results. Test a rollback to the previous known-good build on this branch.
 4. Exercise public discovery, private invitations while playing and from a cold launch, synchronized trains and transfers, late join, disconnect, migration, a full 16-player session, [capacity checks before joining and full-room retries](Voice.md#check-capacity-before-joining-an-invited-ride), moderation, Steam relay, cloud save restoration and opt-in voice with consenting testers. Verify actual supporter entitlements only if approved products exist. Confirm a returning player can use offline mode with Steam closed. Never use the local network harness as proof of Steam behavior.
 5. On the private branch, [test blocked invitations](Voice.md#late-invitation-details-in-085) with three entitled accounts and `-noaudio`. Have a guest invite a third person, who blocks the guest while the offer is open. Once the game sees the block, the card should close without a click. Check that the recipient keeps their ticket and any existing group, that unblocking leaves the old offer closed and that a fresh invitation from the host works. Repeat on cold launch and during play. Record the notification order without account or room identifiers. Leave any unobserved order unverified.

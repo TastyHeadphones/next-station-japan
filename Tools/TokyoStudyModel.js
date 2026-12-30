@@ -1,0 +1,100 @@
+// A fixed local comparison. A slot stays assigned after a missed session or withdrawal.
+(function(root, factory) {
+    if(typeof module === 'object' && module.exports) module.exports=factory();
+    else root.TokyoStudy=factory();
+})(globalThis, function(){
+    'use strict';
+    const languages=['en','zh-Hans','ru','es-ES','pt-BR','de','fr','ja','pl','ko'];
+    const choices=['13','01','other','none','unclear','skip','unknown'];
+    const scope=['correct','demoWalk','wrong','unclear','skip','unknown'];
+    const route=['correct','b2','wrong','unclear','skip','unknown'];
+    function check(ok){if(!ok) throw Error('Invalid or out-of-order Tokyo study record.');}
+    function keys(obj,fields){
+        const names=fields.split(' ');
+        check(obj && typeof obj==='object' && !Array.isArray(obj) &&
+            Object.keys(obj).length===names.length && names.every(k=>Object.hasOwn(obj,k)));
+    }
+    function blank(language='en'){
+        check(languages.includes(language));
+        return {study:'Tokyo13-Glance',version:1,language,rows:[]};
+    }
+    const open=s=>s.rows.at(-1)?.status==='assigned';
+    function validate(s){
+        keys(s,'language rows study version');
+        check(s.study==='Tokyo13-Glance' && s.version===1 && languages.includes(s.language) &&
+            Array.isArray(s.rows) && s.rows.length<=40);
+        let still=0,film=0;
+        for(let i=0;i<s.rows.length;i++){
+            const r=s.rows[i];
+            if(r?.status==='done'){
+                keys(r,'arm choice exposure route scope status');
+                check(['ended','early'].includes(r.exposure) && choices.includes(r.choice) &&
+                    scope.includes(r.scope) && route.includes(r.route));
+            }else{
+                keys(r,'arm status');
+                check(['lost','withdrawn','failed'].includes(r.status) ||
+                    (r.status==='assigned' && i===s.rows.length-1));
+            }
+            check(r.arm==='film'?++film<=20:r.arm==='still' && ++still<=20);
+        }
+        return s;
+    }
+    function assign(s,rand=Math.random){
+        validate(s);
+        check(!open(s) && s.rows.length<40);
+        const left=20-s.rows.filter(r=>r.arm==='still').length;
+        const draw=rand();
+        check(Number.isFinite(draw) && draw>=0 && draw<1);
+        const arm=draw<left/(40-s.rows.length)?'still':'film';
+        return {...s,rows:[...s.rows,{arm,status:'assigned'}]};
+    }
+    function close(s,result){
+        validate(s);
+        check(open(s) && ['done','failed','lost'].includes(result?.status) && !Object.hasOwn(result,'arm'));
+        return validate({...s,rows:[...s.rows.slice(0,-1),{...result,arm:s.rows.at(-1).arm}]});
+    }
+    function withdraw(s,i){
+        validate(s);
+        check(Number.isInteger(i) && i>=0 && i<s.rows.length);
+        return {...s,rows:s.rows.map((r,j)=>i===j?{arm:r.arm,status:'withdrawn'}:r)};
+    }
+    // Never repeat an interrupted exposure. The saved allocation counts but
+    // its answers are unknown. Restore only in an empty worksheet.
+    function restore(data){
+        const s=validate(JSON.parse(data));
+        return open(s)?close(s,{status:'lost'}):s;
+    }
+    function summary(s){
+        validate(s);
+        function count(arm){
+            const slots=s.rows.filter(r=>r.arm===arm);
+            const tally=fn=>slots.filter(fn).length;
+            const n=(k,v)=>tally(r=>r[k]===v);
+            const answered=v=>v && !['skip','unknown'].includes(v);
+            const critical=r=>r.scope==='demoWalk' || r.route==='b2';
+            const unanswered=r=>!answered(r.route)||!answered(r.scope);
+            const couldBeRight=v=>v==='correct'||!answered(v);
+            return {
+                total:slots.length,chosen:n('choice','13'),first:n('choice','01'),other:n('choice','other'),
+                none:n('choice','none'),unclear:n('choice','unclear'),choiceMissing:tally(r=>!answered(r.choice)),
+                correct:tally(r=>r.scope==='correct' && r.route==='correct'),missing:tally(unanswered),
+                maxCorrect:tally(r=>couldBeRight(r.route)&&couldBeRight(r.scope)),
+                demoWalk:n('scope','demoWalk'),b2:n('route','b2'),critical:tally(critical),
+                possible:tally(r=>critical(r)||unanswered(r)),
+                early:n('exposure','early'),ended:n('exposure','ended'),
+                withdrawn:n('status','withdrawn'),lost:n('status','lost'),failed:n('status','failed')
+            };
+        }
+        const still=count('still'),film=count('film');
+        let decision='pending';
+        if(s.rows.length===40 && !open(s)){
+            const uncertain=still.possible>=2 || film.possible>=2;
+            if(still.critical>=2 || film.critical>=2) decision='revise';
+            else if(!uncertain && film.chosen>still.chosen+still.choiceMissing &&
+                film.correct>=still.maxCorrect) decision='testFilm';
+            else decision='inconclusive';
+        }
+        return {still,film,decision};
+    }
+    return {languages,blank,validate,open,assign,close,withdraw,restore,summary};
+});

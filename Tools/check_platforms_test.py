@@ -11,6 +11,24 @@ else:
     import check_platforms as platforms
 
 
+class FixationReport(unittest.TestCase):
+    def samples(self):
+        return [f"[WindowTest] Close {profile} {frame} {start+frame/30:.5f} seed={71+profile} pitch=-2.3400"
+                for profile, start in ((1, 1.5), (6, 1.82)) for frame in (0, 30, 60, 90, 120, 150, 179)
+                ] + ["[WindowTest] PASS-Glance 0.10.28"]
+
+    def test_both_clock_origins(self):
+        self.assertEqual(platforms.check_fixations(self.samples()), "0.10.28")
+
+    def test_missing_shifted_or_wrong_person(self):
+        for before, after in (("90 ", "89 "), ("4.82000", "5.82000"),
+                              ("seed=77", "seed=72"), ("-2.3400", "0.0000")):
+            records = self.samples()
+            records[10] = records[10].replace(before, after)
+            with self.assertRaises(RuntimeError):
+                platforms.check_fixations(records)
+
+
 class CarriageReport(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()

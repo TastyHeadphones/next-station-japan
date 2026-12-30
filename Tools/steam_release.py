@@ -22,6 +22,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = "Next Station Japan"
+PLAYER_BACKUP = GAME + "_BackUpThisFolder_ButDontShipItWithYourGame"
 PREFS_PRODUCT = ("Shiosai Works", "Next Station: Japan")
 ARCHIVED_058_GUIDE = "cd867d6ab496b46b29b27663dd80d7ff7fa88fd7c64651f9b4ffbbf61636c0e3"
 # Words.Names lives in the managed assembly, outside both translation tables.
@@ -182,6 +183,7 @@ def stable_inputs(files):
 
 def copy_build_inputs(project, source):
     """Bind the disposable -projectPath to the recorded checkout before first import."""
+    check_source_guides()
     for directory in PROJECT_TREES:
         shutil.copytree(ROOT / directory, project / directory, ignore=shutil.ignore_patterns(".DS_Store"))
     (project / "Docs").mkdir()
@@ -225,6 +227,7 @@ def begin(builds):
     require(not any((builds / platform).exists() for platform in (WIN, MAC)) and
             not records.is_symlink() and (not records.exists() or not any(records.iterdir())),
             "Choose a fresh commercial build root without previous players or verification records")
+    check_source_guides()
     records.mkdir(parents=True, exist_ok=True)
     run_info = {"sourceSha256": source_fingerprint(), "started": int(time.time())}
     with (records / "SteamRun.json").open("x", encoding="utf-8") as f:
@@ -352,6 +355,20 @@ def check_guide(path, version, demo, playtest, *, archived_local=False):
             f"Missing or wrong instructions in {path.name}. Expected {' and '.join(actions)}.")
 
 
+def check_source_guides():
+    """Report all stale editions together before editor import or a commercial run."""
+    version = project_field("ProjectSettings.asset", "bundleVersion")
+    issues = []
+    for demo, playtest in ((False, False), (True, False), (False, True)):
+        path = ROOT / "Docs" / guide_name(demo, playtest)
+        try:
+            check_guide(path, version, demo, playtest)
+        except (OSError, ValueError) as error:
+            issues.append(f"{path.name} — {error}")
+    if issues:
+        raise Invalid(f"Check journey guides for bundleVersion {version}\n" + "\n".join(issues))
+
+
 def check_packaged_guides(content, platforms, edition, version):
     demo, playtest = edition in ("demo", "steam-demo"), edition == "steam-playtest"
     name = guide_name(demo, playtest)
@@ -372,7 +389,7 @@ def copy_player(source, destination, platform, demo=False, playtest=False):
     common = {guide_name(demo, playtest), "Licenses"}
     allowed = common | ({GAME + ".app"} if platform == MAC else {p.split("/")[0] for p in WINDOWS_NATIVE})
     for item in sorted(source.iterdir()):
-        if item.name in {".DS_Store", GAME + "_BackUpThisFolder_ButDontShipItWithYourGame"}:
+        if item.name in {".DS_Store", PLAYER_BACKUP}:
             continue
         require(item.name in allowed and not item.is_symlink(), f"Unrecognized build item {item}")
         target = destination / item.name
@@ -1374,6 +1391,39 @@ def hashes(folder):
             for name in ("content", "scripts") for p in sorted((folder / name).rglob("*")) if p.is_file()}
 
 
+def player_hashes(base):
+    """Hash the retained player, excluding Unity's backup tree and Finder metadata."""
+    require(base.is_dir() and not base.is_symlink(), f"Missing or linked player {base}")
+    files = {}
+    for item in base.iterdir():
+        if item.name in {PLAYER_BACKUP, ".DS_Store"}:
+            continue
+        require(not item.is_symlink(), f"Unexpected player link {item}")
+        for path in item.rglob("*") if item.is_dir() else [item]:
+            if path.name == ".DS_Store":
+                continue
+            require(not path.is_symlink() and (path.is_dir() or path.is_file()), f"Invalid player file {path}")
+            if path.is_file():
+                files[path.relative_to(base).as_posix()] = checksum(path)
+    require(files, f"Empty player {base}")
+    return files
+
+
+def depot_hashes(files, platform):
+    prefix = f"content/{platform}/"
+    return {k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix) and not k.endswith("/.DS_Store")}
+
+
+def check_retained_player(builds, platform, files):
+    # The Unity receipt binds Shiosai.dll only. An internally consistent ZIP
+    # and manifest can still have stale textures, native files or assemblies.
+    built = player_hashes(builds / platform)
+    staged = depot_hashes(files, platform)
+    if staged != built:
+        changed = sorted(k for k in built.keys() | staged.keys() if built.get(k) != staged.get(k))
+        raise Invalid(f"Depot differs from retained {platform} player: " + ", ".join(changed[:5]))
+
+
 def check_demo_ids(full_app, demo_app, depots):
     require(number(full_app) != number(demo_app), "Use a distinct App ID for the Steam demo")
     require(full_app not in depots.values(), "Do not use the full game App ID as a demo Depot ID")
@@ -1497,6 +1547,7 @@ def verify(out, reviewed_preview=None, builds=None):
             require(engine == project_field("ProjectVersion.txt", "m_EditorVersion"),
                     f"Packaged {platform} engine differs from the builder checkout")
             check_receipt(data, platform, app, records, metadata["version"], engine, playtest)
+            check_retained_player(builds, platform, metadata["files"])
         if platform == WIN:
             check_windows(base, engine)
         else:
@@ -1590,7 +1641,7 @@ def stage(args):
                 metadata["demoAppId"] = demo_app
         (package / "manifest.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         (package / "SHA256SUMS").write_text("".join(f"{v}  {k}\n" for k, v in archives.items()), encoding="utf-8")
-        verify(package)
+        verify(package, builds=builds if commercial else None)
         package.rename(out)
     print("Validated", ", ".join(platforms), "in", out)
     print(" ".join(f"{name}={s['passed']}" for name, s in tests.items()))
@@ -1614,7 +1665,7 @@ def main():
                              help="Match an upload candidate to this preview package. Staging defaults to BUILDS/Preview.")
         if name == "verify":
             cmd.add_argument("--builds", type=Path,
-                             help="Recheck Steam run, test XML and receipts on the original builder checkout")
+                             help="Recheck Steam run, test XML, receipts and player files on the original builder checkout")
             continue
         cmd.add_argument("--builds", type=Path, required=True)
         cmd.add_argument("--windows-only", action="store_true")
@@ -1635,7 +1686,7 @@ def main():
             verify(args.out, args.reviewed_preview, args.builds)
             print("Content, scripts, archive checksums and ZIP contents match.")
             if args.builds is not None:
-                print("Original commercial run, test reports and player receipts match.")
+                print("Original commercial run, test reports, player receipts and depot files match.")
         else:
             stage(args)
     except (ValueError, OSError, ET.ParseError, KeyError, struct.error, zipfile.BadZipFile, plistlib.InvalidFileException) as e:

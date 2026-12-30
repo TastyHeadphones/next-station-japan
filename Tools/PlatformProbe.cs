@@ -69,10 +69,11 @@ namespace Shiosai
             bool reverse=Array.IndexOf(args,"-nsj-hair")>=0;
             bool glass=Array.IndexOf(args,"-nsj-glass")>=0;
             bool tailoring=Array.IndexOf(args,"-nsj-tailoring")>=0;
-            bool profiles=tailoring || glass || reverse || Array.IndexOf(args,"-nsj-profiles")>=0;
+            bool glance=Array.IndexOf(args,"-nsj-glance")>=0;
+            bool profiles=glance || tailoring || glass || reverse || Array.IndexOf(args,"-nsj-profiles")>=0;
             if(profiles || Array.IndexOf(args,"-nsj-greetings")>=0)
             {
-                game.StartCoroutine(game.GreetingViews(args[at+1],profiles,reverse,glass,tailoring));
+                game.StartCoroutine(game.GreetingViews(args[at+1],profiles,reverse,glass,tailoring,glance));
                 return;
             }
             if(Array.IndexOf(args,"-nsj-bench")>=0)
@@ -1492,7 +1493,7 @@ namespace Shiosai
             Application.Quit(0);
         }
 
-        IEnumerator GreetingViews(string folder,bool profiles,bool reverse,bool glass,bool tailoring)
+        IEnumerator GreetingViews(string folder,bool profiles,bool reverse,bool glass,bool tailoring,bool glance)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -1516,6 +1517,7 @@ namespace Shiosai
             for(int profile=0;profile<(profiles?12:6);profile++)
             {
                 actor.Outfit(Palette[(profile+(tailoring && profile>=6?3:0))%6],profile%6,profile>=6);
+                if(glance && profile is not (1 or 6))continue;
                 if(glass && profile is not (0 or 3 or 7 or 11))continue;
                 int seed=71+profile;
                 double time=1.5;
@@ -1529,6 +1531,7 @@ namespace Shiosai
                     // opening. Keep that silhouette in the profile set.
                     // For the transmission measurement expose a full rim.
                     if(glass && view==2)angle=60;
+                    if(glance)angle=profile==1?0:36;
                     if(tailoring)angle=view switch {1=>32,2=>156,_=>0};
                     actor.PoseAt(feet,180+angle,false,false,time,seed,0,!profiles && view==1);
                     if(profiles)
@@ -1543,6 +1546,28 @@ namespace Shiosai
                         // same frame as the shoulders turn away from the lamp.
                         if(tailoring)eye=actor.Body.Find("Hips/Jacket").TransformPoint(new Vector3(0,.32f,0));
                         Trip.Pitch=-Mathf.Atan2(eye.y-Trip.Feet.y-1.609f,eye.z-Trip.Feet.z)*Mathf.Rad2Deg;
+                    }
+                    if(glance)
+                    {
+                        // Lock the lens and both feet for the entire take.
+                        // Only the passenger's idle clock advances.
+                        for(int j=0;j<180;j++)
+                        {
+                            double t=time+j/30.0;
+                            actor.PoseAt(feet,180+angle,false,false,t,seed,0,false);
+                            yield return null;
+                            yield return end;
+                            if(!Silent || online || !hidden || !Trip.Hub.OnPlatform || Trip.Riding ||
+                               Trip.Line.Code!="T" || Video.Quality!=3 || Clock!=0 || Time.timeScale!=0 ||
+                               Screen.width!=1920 || Screen.height!=1080)
+                                throw new InvalidOperationException("Changed close-up view");
+                            var near=ScreenCapture.CaptureScreenshotAsTexture();
+                            File.WriteAllBytes(Path.Combine(folder,$"{profile}-{j:D3}.jpg"),near.EncodeToJPG(97));
+                            Destroy(near);
+                            if(j%30==0 || j==179)
+                                Debug.Log(FormattableString.Invariant($"[WindowTest] Close {profile} {j} {t:F5} seed={seed} pitch={Trip.Pitch:F4}"));
+                        }
+                        break;
                     }
                     if(glass)
                     {
@@ -1562,7 +1587,7 @@ namespace Shiosai
                     Debug.Log($"[WindowTest] {key} seed={seed} feet={feet:F3}");
                 }
             }
-            Debug.Log("[WindowTest] PASS-"+(tailoring?"Tailoring ":glass?"Glass ":reverse?"Hair ":profiles?"Profiles ":"Greetings ")+Application.version);
+            Debug.Log("[WindowTest] PASS-"+(glance?"Glance ":tailoring?"Tailoring ":glass?"Glass ":reverse?"Hair ":profiles?"Profiles ":"Greetings ")+Application.version);
             Application.Quit(0);
         }
 

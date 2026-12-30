@@ -201,7 +201,23 @@ Only separated ranges with positive observed contribution per kept copy in both 
 
 **Choose the denominator.** Leave **Eligible paid owners** blank for the Base game estimate of gross orders less reversed units. If you have a reconciled count of distinct eligible premium owners at the start of the offer, enter it directly. Exclude reversed purchases, free access and duplicate owners. Zero means nobody is eligible. This entry replaces the estimate for the club alone. It never adds study participants or refunds the same orders twice. Club billing losses reduce the modeled receipts after churn while service costs continue in full. Try 0% for lossless collection or enter a separate stress for refunds and uncollected charges. Avoid charging the same failure to churn and losses.
 
-The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
+The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead, active member costs and bill handling from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service and handling costs per start. Round up. A nonpositive margin makes the target unreachable.
+
+### Check the cost of renewals
+
+**Extra cost per bill** defaults to zero. Enter incremental support or reconciliation costs divided by all bills issued, including those needing no work. For example, if 2% require ten minutes each at $30 an hour, the average is **$0.10 per bill**. This hypothetical workload assumes no new platform fee. Exclude store share, reversed receipts and any labor already in another budget. The model does not count failed attempts or retries separately.
+
+Each new or renewed term incurs that cost when billed, even if later refunded. Twelve monthly payments create twelve bills. A prepaid year creates one, even if renewal is cancelled. Billing losses still reduce receipts. Both early closure options pay for the same bills through the cutoff.
+
+Try **337050** eligible owners and leave the remaining defaults. A 2% join rate produces 6,741 starts and about 45,485 bills, including renewals. This deliberately tests a very small margin.
+
+| Extra per bill | Handling with reserve | Final result with reserve | Starts needed | Owners needed at 2% |
+| --- | ---: | ---: | ---: | ---: |
+| $0 | $0 | +$8.87 | 6,741 | 337,050 |
+| $0.01 | $568.56 | −$559.69 | 6,787 | 339,350 |
+| $0.10 | $5,685.63 | −$5,676.76 | 7,228 | 361,400 |
+
+At ten cents the opening cash requirement rises to $23,058 for the entered audience or $23,098 at the larger target. Check whether the studio can fund that work before the first payout. In the CSV, sum the ledger’s `handlingCost` and multiply by 1.25 to reconcile `Club funding selected` → `handlingWithReserve`. It is already included in costs. The following examples keep extra handling at zero.
 
 ### Monthly upkeep
 
@@ -212,13 +228,13 @@ The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for 
 | Monthly | $1.4634 | 1,169 | 1,515 |
 | Annual | $1.2232 | 1,438 | 1,879 |
 
-Divide $1,500 by the unrounded earnings per active member less $0.18 in service. With contingency, use $1,875 and $0.225 respectively. Round the resulting headcount up. Dividing overhead by monthly receipts alone gives 1,025 but leaves service costs unpaid. A cancelled annual membership earns one twelfth of the prepaid amount each month until expiry.
+Divide $1,500 by the unrounded earnings per active member less $0.18 in service. With contingency, use $1,875 and $0.225 respectively. Round the resulting headcount up. Dividing overhead by monthly receipts alone gives 1,025 but leaves service costs unpaid. A cancelled annual membership earns one twelfth of the prepaid amount each month until expiry. For the steady headcount estimate, spread annual bill handling over twelve months. The monthly coverage count and cash ledger use the full expense in each actual billing month.
 
 The actual mix covers operating costs with reserve in **0 of 35 months** under these assumptions. With 337,050 eligible owners, it covers 21 of 35 despite the small overall surplus. The CSV’s **Club operating coverage** uses earned revenue. Subtract setup plus its reserve from `operatingResult` to recover the selected full-term result. Check opening cash separately.
 
 ### Check each plan
 
-Before relying on a combined surplus, check **Does each plan pay for its own service?** Apply the regional, billing loss, tax and studio share assumptions to a single payment. Deduct one month of variable service for monthly access or twelve for annual access, including the 25% reserve. A zero or negative contribution means that plan puts nothing toward setup or fixed costs. This check applies even when the selected mix has no buyers for that plan.
+Before relying on a combined surplus, check **Does each plan pay for its own service?** Apply the regional, billing loss, tax and studio share assumptions to a single payment. Deduct one bill’s handling and one month of variable service for monthly access or twelve months for annual access, including the 25% reserve. A zero or negative contribution means that plan puts nothing toward setup or fixed costs. This check applies even when the selected mix has no buyers for that plan.
 
 **First positive list** is the lowest whole-cent USD price in the calculator that leaves anything for fixed costs. At exact parity it takes another cent. “Out of range” means no available input price works. This threshold does not establish a viable selling price or willingness to pay.
 

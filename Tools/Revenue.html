@@ -184,7 +184,8 @@ const groups={
         ["lag","Payout lag (months)",1,0,12,1],
         ["setup","One-time setup ($)",15000,0,10000000,1],
         ["fixed","Monthly fixed costs ($)",1500,0,1000000,1],
-        ["service","Per member-month ($)",.18,0,1000,.01]
+        ["service","Per member-month ($)",.18,0,1000,.01],
+        ["billCost","Extra cost per bill ($)",0,0,1000,.01]
     ]],
     closure:["Early closure stress",[
         ["stopMonth","Final service month (1–35)",24,1,35,1],
@@ -514,6 +515,13 @@ function pack(p){
 // Equal new cohorts in months 1–12. Annual access runs twelve months per paid term.
 // Loss is a revenue haircut. Service is still costed in full for active months.
 function clubNet(p){return p.regional/100*(1-p.loss/100)*(1-p.tax/100)*p.share/100}
+// A term creates one billing event, regardless of the number of service
+// months. Allocate only incremental work beyond existing costs and losses.
+function handlingPerBill(p){
+    const value=p.billCost??0;
+    if(!Number.isFinite(value)||value<0)throw new RangeError('Invalid cost per bill.');
+    return value;
+}
 function ownerPool(p){
     if(p.clubOwners==null)return base(p).owners;
     if(!Number.isSafeInteger(p.clubOwners)||p.clubOwners<0||p.clubOwners>1e8)
@@ -521,7 +529,7 @@ function ownerPool(p){
     return p.clubOwners;
 }
 function club(p,starts=ownerPool(p)*p.join/100){
-    const net=clubNet(p);
+    const net=clubNet(p),perBill=handlingPerBill(p);
     const monthly=starts*(1-p.annual/100)/12, annual=starts*p.annual/1200;
     const ledger=[];
     let current=0,deferred=0;
@@ -535,15 +543,17 @@ function club(p,starts=ownerPool(p)*p.join/100){
         const billed=(current*p.month+newYear*p.year)*net;
         const earned=(current*p.month+activeYear*p.year/12)*net;
         const variable=active*p.service;
-        const costs=p.fixed+variable+(m===1?p.setup:0);
+        const handlingCost=(current+newYear)*perBill;
+        const costs=p.fixed+variable+handlingCost+(m===1?p.setup:0);
         deferred+=billed-earned;
         ledger.push({m,active,billed,earned,variable,costs,deferred,surplus:earned-costs,
-            monthlyBilled:current,annualBilled:newYear});
+            monthlyBilled:current,annualBilled:newYear,handlingCost});
     }
     const sum=(from,to,key)=>ledger.slice(from,to).reduce((a,b)=>a+b[key],0);
     return {starts,ledger,y1:sum(0,12,'surplus'),y2:sum(12,24,'surplus'),earned:sum(0,24,'earned'),
         cost:sum(0,24,'costs'),surplus:sum(0,24,'surplus'),billed:sum(0,24,'billed'),
-        contribution:sum(0,24,'earned')-sum(0,24,'variable')};
+        termsBilled:sum(0,24,'monthlyBilled')+sum(0,24,'annualBilled'),handlingCost:sum(0,24,'handlingCost'),
+        contribution:sum(0,24,'earned')-sum(0,24,'variable')-sum(0,24,'handlingCost')};
 }
 function wholeStarts(cost,earned,margin){
     // Up to 35 months of summed receipts and costs can leave a tiny
@@ -572,7 +582,7 @@ function windDown(p,c=club(p)){
         // Future active months form a shrinking triangle of 10, 9, …, 1.
         const deferred=cohort*left*(left-1)/2*unit;
         ledger.push({m:36-left,active,billed:0,earned,variable,costs,deferred,surplus:earned-costs,
-            monthlyBilled:0,annualBilled:0});
+            monthlyBilled:0,annualBilled:0,handlingCost:0});
         memberMonths+=active;
         remainingEarned+=earned;
         variableCost+=variable;
@@ -598,24 +608,28 @@ const archiveContingency=25;
 // Count each term once at billing, including renewals. Charge its full
 // service promise here, even when delivery runs past the last billing month.
 function archiveTerms(p,c=club(p)){
-    const net=clubNet(p);
+    const net=clubNet(p),perBill=handlingPerBill(p),factor=1+archiveContingency/100;
     function term(key,months,billed){
         const payments=c.ledger.reduce((sum,row)=>sum+row[billed],0);
-        const service=months*p.service*(1+archiveContingency/100);
-        const margin=price=>orderResult(price*net-service,price*net+service);
+        const service=months*p.service*factor;
+        const handlingWithReserve=perBill*factor;
+        const cost=service+handlingWithReserve;
+        const margin=price=>orderResult(price*net-cost,price*net+cost);
         const contribution=margin(p[key]);
         // The nearest cent may cover exactly the variable cost. The first
         // positive price must leave something for setup and overhead.
         const limit=groups.club[1].find(field=>field[0]===key)[4];
         let positiveList=null;
         if(margin(limit)>0){
-            let cents=Math.round(100*service/net);
+            let cents=Math.round(100*cost/net);
             if(margin(cents/100)<=0)cents++;
             positiveList=cents/100;
         }
         const earnedPerMonth=p[key]*net/months;
-        const activeNeeded=factor=>wholeStarts(p.fixed*factor,earnedPerMonth,earnedPerMonth-p.service*factor);
-        return {months,payments,netPerTerm:p[key]*net,serviceWithReserve:service,
+        // Steady membership assumes anniversaries spread evenly. The actual
+        // coverage and cash ledgers pay the whole cost in the billing month.
+        const activeNeeded=f=>wholeStarts(p.fixed*f,earnedPerMonth,earnedPerMonth-(p.service+perBill/months)*f);
+        return {months,payments,netPerTerm:p[key]*net,serviceWithReserve:service,handlingWithReserve,
             earnedPerMonth,activeAtCost:activeNeeded(1),activeWithReserve:activeNeeded(1+archiveContingency/100),
             contribution,totalContribution:payments*contribution,positiveList};
     }
@@ -626,7 +640,7 @@ function archiveTerms(p,c=club(p)){
 function archiveUpkeep(p,c=club(p),w=windDown(p,c)){
     const rows=[...c.ledger,...w.ledger];
     const result=r=>{
-        const cost=(p.fixed+r.variable)*(1+archiveContingency/100);
+        const cost=(p.fixed+r.variable+r.handlingCost)*(1+archiveContingency/100);
         return orderResult(r.earned-cost,r.earned+cost);
     };
     const peak=rows.reduce((a,b)=>b.active>a.active?b:a);
@@ -662,7 +676,8 @@ function archiveFunding(p){
     const owners=ownerPool(p),starts=owners*p.join/100;
     function scenario(s){
         const c=club(s,starts), w=windDown(s,c),factor=1+archiveContingency/100;
-        const buffered={...s,setup:s.setup*factor,fixed:s.fixed*factor,service:s.service*factor};
+        const buffered={...s,setup:s.setup*factor,fixed:s.fixed*factor,service:s.service*factor,
+            billCost:handlingPerBill(s)*factor};
         const requiredStarts=windDownBreakEven(buffered);
         const reserve=w.totalCost*archiveContingency/100;
         const actual=archiveCash(s,c,w);
@@ -694,7 +709,8 @@ function archiveFunding(p){
         const joinPercentNeeded=requiredStarts===0?0:
             requiredStarts===null||owners===0?null:requiredStarts*100/owners;
         return {owners,starts,churn:s.churn,renew:s.renew,lastMonth:w.lastMonth,
-            netBillings:c.billed,totalCost:w.totalCost,contingencyPercent:archiveContingency,
+            netBillings:c.billed,termsBilled:c.termsBilled,handlingWithReserve:c.handlingCost*factor,
+            totalCost:w.totalCost,contingencyPercent:archiveContingency,
             reserve,afterReserve,requiredStarts,
             requiredOwners:ownersNeeded(requiredStarts,s.join),joinPercentNeeded,
             earned24:c.earned,costWithReserve24:factor*c.cost,afterReserve24:c.earned-factor*c.cost,
@@ -724,6 +740,7 @@ function archiveClosure(p,c=club(p)){
         if(!Number.isInteger(n)||n<0||n>max)throw new RangeError('Invalid closure assumption.');
     const bills=c.ledger.slice(0,stopMonth);
     const netBillings=bills.reduce((sum,row)=>sum+row.billed,0);
+    const handlingCost=bills.reduce((sum,row)=>sum+row.handlingCost,0);
     const tail=[];
     // A year sold in month k covers k through k+11, including renewals.
     for(let m=bills.length+1;m<bills.length+12;m++){
@@ -750,7 +767,7 @@ function archiveClosure(p,c=club(p)){
         const fixedCost=lastMonth*p.fixed;
         const variableCost=[...bills,...remaining].reduce((sum,row)=>sum+row.variable,0);
         const exitCost=closeout+extra;
-        const totalCost=p.setup+fixedCost+variableCost+noticeCost+exitCost;
+        const totalCost=p.setup+fixedCost+variableCost+handlingCost+noticeCost+exitCost;
         const reserve=totalCost*archiveContingency/100;
         const refund=monthlyRefund+annualRefund;
         const studioReversal=refund*(1-p.tax/100)*p.share/100;
@@ -762,7 +779,7 @@ function archiveClosure(p,c=club(p)){
         const dueByPeak=flow.slice(0,peakMonth).reduce((sum,r)=>sum+r.cashDue,0);
         const paidBeforePeak=flow.slice(0,Math.max(0,peakMonth-1)).reduce((sum,r)=>sum+r.received,0);
         const afterReserve=netBillings-studioReversal-totalCost-reserve;
-        return {lastMonth,lastCostMonth,netBillings,setup:p.setup,fixedCost,variableCost,noticeCost,exitCost,totalCost,reserve,
+        return {lastMonth,lastCostMonth,netBillings,setup:p.setup,fixedCost,variableCost,handlingCost,noticeCost,exitCost,totalCost,reserve,
             monthlyRefund,annualRefund,refund,credit,studioReversal,afterReserve,
             withoutCredit:afterReserve-credit,openingCash,peakMonth,dueByPeak,paidBeforePeak,uncollected};
     }
@@ -879,7 +896,7 @@ function controls(){
         friends:'Each needs their own paid copy. Match each failure with at most one friend who joined on the first try. Never reuse a friend. If both fail, count both above and neither here. Estimate extra returns because they could not ride together, even if the first buyer keeps their copy. <a href="#joinStress">See impact</a>.',
         extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
         club:'Leave owners blank to use the Base game estimate. Or enter an exact eligible owner count after refunds. Do not subtract refunds again. Starts are spread across year 1. Billing losses apply to club receipts after churn.',
-        clubCost:'Include content, curation, rights, support and billing. The payout delay is an editable stress assumption. Zero means cash arrives at the end of the billing month.',
+        clubCost:'Include content, rights and support. Extra cost per bill is the average additional work per new or renewed term, including bills needing no help. Exclude store share, lost receipts and costs already budgeted. Zero lag pays at month-end. <a href="#termExposure">Check each plan</a>.',
         closure:'Only the closure comparison changes. Enter 50% for a mid-month stop. Notice commits full fixed costs for this many additional months, even if access ends. Enter common exit work once, then only extra costs and future gross base orders lost from ending prepaid terms early. <a href="#closureStress">Compare outcomes</a>.'
     };
     el('controls').classList.toggle('evidence',page==='paid');
@@ -1222,6 +1239,8 @@ function commonPanel({selected,halfRenewals,noRenewals}){
         '<div class="decision">'+table(['Case','Chosen','Half','None'],[
             row('Monthly',v=>probability(100-v.churn)),
             row('Annual',v=>probability(v.renew)),
+            row('Bills issued',v=>format(v.termsBilled,1)),
+            ...(p.billCost?[row('Handling incl. reserve',v=>money(v.handlingWithReserve))]:[]),
             row('Earned by M24',v=>money(v.earned24)),
             row('Costs to M24',v=>money(v.costWithReserve24)),
             row('M24 result',v=>amount(v.afterReserve24)),
@@ -1238,7 +1257,7 @@ function commonPanel({selected,halfRenewals,noRenewals}){
             row('End costs then',v=>v.termResult==null?'—':amount(v.termResult)),
             row('Starts then',v=>target(v.termStarts))
         ])+'</div>'+
-        '<p class="small">Start with the M24 result. Add deferred revenue as service is delivered. Subtract remaining service costs and any extra fixed costs through M35. No second payment arrives when a prepaid month is earned.</p>'+
+        '<p class="small">Costs to M24 already include handling on each initial or renewed term. Add deferred revenue to the M24 result as service is delivered. Subtract remaining service costs and any extra fixed costs through M35. A prepaid month creates no new bill.</p>'+
         '<p class="small">The last three rows assume fixed costs end with the last paid service month, even before M24. They assume some buyers and no exit costs or notice. With zero starts only the month and target apply. The budget below keeps at least 24 months. All earlier funding targets above assume 35 months. Opening cash uses the entered audience. Cash at target assumes enough owners. A dash means unreachable. <a href="../Docs/PriceDecision.md#equal-operating-periods">Compare budgets</a>.</p></div>';
 }
 function fundingPanel({selected,noRenewals}){
@@ -1308,6 +1327,7 @@ function closurePanel({lastBilling,monthlyUnused,annualUnused,fulfill,immediate,
             dollars('Net billings','netBillings'),
             pair('Setup and fixed during service',v=>money(v.setup+v.fixedCost,2)),
             dollars('Member costs','variableCost'),
+            ...(p.billCost?[dollars('Bill handling','handlingCost')]:[]),
             dollars('Fixed after service','noticeCost'),
             dollars('Wind-down incl. extras','exitCost'),
             dollars('25% contingency','reserve'),
@@ -1329,6 +1349,10 @@ function recurring(){
     const plans=archiveTerms(p,c);
     const upkeep=archiveUpkeep(p,c,w);
     const monthly=plans.monthly.contribution<=0,annual=plans.annual.contribution<=0;
+    const {termsBilled,handlingWithReserve,afterReserve}=funding.selected;
+    const handling=p.billCost?' Handling '+format(termsBilled,1)+' bills costs the studio '+money(handlingWithReserve,2)+
+        ' including reserve.'+(afterReserve<-.005&&afterReserve+handlingWithReserve>=.005?
+        ' Before handling, the same plan had '+money(afterReserve+handlingWithReserve,2)+' left.':''):'';
     const warning=monthly||annual?' <strong>'+(monthly&&annual?'Both':annual?'Annual':'Monthly')+
         ' terms would leave nothing for fixed costs or lose money.</strong> <a style="color:var(--gold)" href="#termExposure">Check each plan</a>.':'';
     const termRow=(label,fn)=>[label,fn(plans.monthly),fn(plans.annual)];
@@ -1342,7 +1366,7 @@ function recurring(){
         'Separate feasibility test with '+format(c.starts,1)+' expected paid starts from '+format(funding.selected.owners)+
         (p.clubOwners==null?' modeled owners.':' entered owners.')+' No checkout is enabled. '+
         (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2):money(funding.selected.afterReserve,2)+' left')+
-        ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.'+warning,
+        ' after all paid terms and contingency.'+handling+' Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.'+warning,
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
         panel('Can active members pay for monthly upkeep?',
         '<p>'+(upkeep.peakMonth?'Membership peaks at <strong>'+format(upkeep.peakActive,1)+' active in M'+upkeep.peakMonth+
@@ -1354,7 +1378,7 @@ function recurring(){
             termRow('Earned per active month',v=>money(v.earnedPerMonth,4)),
             termRow('Active needed at cost',v=>qty(v.activeAtCost)),
             termRow('With 25% reserve',v=>qty(v.activeWithReserve))
-        ])+'</div><p class="small">Each column assumes everyone uses that plan. Divide monthly overhead by earnings per active member less service cost. Reserve adds 25% to both costs. Annual payments earn one twelfth each month until paid access ends, even after cancellation. These thresholds exclude setup and payout timing. <a href="../Docs/PriceDecision.md#monthly-upkeep">Check the example</a>.</p>')+
+        ])+'</div><p class="small">Each column assumes a single plan with evenly spread bills. Deduct service and average handling per active month. Reserve adds 25% to costs. Annual payments earn one twelfth each month until access ends, even after cancellation. Actual monthly coverage above counts handling when billed. Thresholds exclude setup and payout timing. <a href="../Docs/PriceDecision.md#monthly-upkeep">Check the example</a>.</p>')+
         commonPanel(funding)+fundingPanel(funding)+
         closurePanel(archiveClosure(p,c))+
         obligations(c,w)+
@@ -1363,12 +1387,13 @@ function recurring(){
         '<div class="decision">'+table(['Per term','Monthly','Annual'],[
             termRow('Net receipt',v=>money(v.netPerTerm,4)),
             termRow('Service + reserve',v=>money(v.serviceWithReserve,4)),
+            termRow('Handling + reserve',v=>money(v.handlingWithReserve,4)),
             termRow('Contribution',v=>amount(v.contribution,4)),
             termRow('First positive list',v=>v.positiveList===null?'Out of range':money(v.positiveList,2)),
             termRow('Terms billed',v=>format(v.payments,1)),
             termRow('Total contribution',v=>amount(v.totalContribution,2))
         ])+'</div>'+
-        '<p class="small">One payment funds 1 or 12 months of service with 25% contingency. The first positive list is the lowest cent price in this calculator leaving anything for setup and overhead. Total contribution includes renewals, before fixed costs. These terms are already in the forecast. <a href="../Docs/PriceDecision.md#check-each-plan">Check the mix</a>.</p></div>'+
+        '<p class="small">One bill covers 1 or 12 months of access. A cancellation prevents a new bill. Billing losses reduce receipts only. Handling still applies once to the original bill, even if refunded. The first positive list is the lowest cent price leaving anything for setup and overhead. Total contribution already includes renewals and 25% contingency on variable costs. <a href="../Docs/PriceDecision.md#check-each-plan">Check the mix</a>.</p></div>'+
         panel('Monthly checkpoints','<p>Over two years, '+money(c.billed)+' in net billings funds '+money(c.earned)+
         ' of delivered access against '+money(c.cost)+' of costs before reserve. Annual revenue is earned over twelve months.</p>'+
         table(['Month','Active','Billings','Earned','Surplus'],[...c.ledger,...w.ledger].filter(r=>[1,3,6,12,13,18,24,25,30,35].includes(r.m)).map(r=>

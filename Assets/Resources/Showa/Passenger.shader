@@ -18,7 +18,7 @@ Shader "Showa/Passenger"
         [HideInInspector] _PalmShade("Hand on thigh",Vector)=(0,0,0,0)
         [HideInInspector] _OpenHand("Hand extension",Float)=0
         [HideInInspector] _Neck("Head rotation",Vector)=(0,0,0,1)
-        [HideInInspector] _Locks("Hair movement",Vector)=(0,0,0,0)
+        [HideInInspector] _Locks("Hair movement, brow and jaw",Vector)=(0,0,0,0)
         [HideInInspector] _Orbit("Eye geometry",Vector)=(.032,0,.0044,.0054)
         [HideInInspector] _Gaze("Fixation, lid closure and greeting",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
@@ -247,6 +247,19 @@ Shader "Showa/Passenger"
                     -.0015*corner*lip*float2(76,63));
                 n=normalize(n+float3(slope*float2(side,1)*n.z,0));
             }
+            if(finish==43 && _Studio<.5 && p.z>.044)
+            {
+                // A small asymmetric brow response follows a new glance.
+                // The mouth, chin and front of the jaw relax together so
+                // the lips remain in contact. Keep the neck seam fixed.
+                float front=smoothstep(.044,.078,p.z);
+                float2 brow=(float2(abs(p.x),p.y)-float2(.031,.036))*float2(45,94);
+                float lift=.0019*abs(_Locks.z)+.0011*sign(p.x)*_Locks.z;
+                float jaw=smoothstep(.026,.071,-p.y)*(1-smoothstep(.092,.108,-p.y));
+                float relax=front*jaw*_Locks.w;
+                p.y+=front*lift*exp2(-dot(brow,brow))-.00168*relax;
+                p.z-=.00056*relax;
+            }
             // Contract the dense rows around each eye and draw the brow
             // side of the lid down over the cornea. All passes use the
             // same deformation. The fitting-room atlas stays open-eyed.
@@ -259,7 +272,10 @@ Shader "Showa/Passenger"
                 // The upper lid tracks the iris on a downward glance.
                 // Anchor the lower lid and corners. Leave a full blink
                 // independent of where the rider was looking.
-                p.y-=.00175*saturate(-_Gaze.y)*smoothstep(-.003,.005,globe.y)*lid*(1-_Gaze.z);
+                float follow=.00105*saturate(_Gaze.y)-.00175*saturate(-_Gaze.y);
+                float raise=sign(p.x)*_Locks.z;
+                follow+=.00068*max(0,raise);
+                p.y+=follow*smoothstep(-.003,.005,globe.y)*lid*(1-_Gaze.z);
                 // Ease the corneal apex backwards under the closing lid.
                 float2 arc=globe*float2(93,177);
                 p.z+=w*(.0007-.00265*exp2(-dot(arc,arc)));
@@ -803,7 +819,11 @@ Shader "Showa/Passenger"
                     contrast=lerp(contrast,wall,temple);
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
-                    c=lerp(c,bounce,saturate(breaks+.45*rootBounce*(1-breaks)));
+                    // The rolled underside sees less light than the
+                    // exposed scalp. Suppress the pale band under dark
+                    // fringes without removing the scattered silver hairs.
+                    float shadow=fringe*(1-.86*silver)*smoothstep(.018,.053,i.local.z);
+                    c=lerp(c,bounce,saturate(breaks+.45*rootBounce*(1-breaks))*(1-.46*shadow));
                     spread=(.081*bank+.059*tuft+.043*filament)*visible*textureFade*(1-.73*temple);
                 }
                 float catchlight=0,faceGloss=.01,tearFilm=0;
@@ -976,7 +996,7 @@ Shader "Showa/Passenger"
                         float2 reach=pinna*float2(49,29);
                         float contactEar=(1-smoothstep(.65,1.56,dot(reach,reach)))*
                             smoothstep(-.015,.004,pinna.x)*smoothstep(.044,.068,abs(p.x));
-                        c*=1-textureFade*contactEar*float3(.47,.55,.59);
+                        c*=1-textureFade*contactEar*float3(.35,.42,.46);
                     }
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
                     // Let the coloured return from the neck reach up
@@ -1060,7 +1080,12 @@ Shader "Showa/Passenger"
                         float2 flap=(ear+float2(.49,.16))*float2(6.9,8.1);
                         float2 notch=(ear+float2(.32,.41))*float2(8.3,10);
                         float detail=1.77*root+.43*exp2(-dot(flap,flap))-.48*exp2(-dot(notch,notch));
-                        float warm=smoothstep(.76,.99,radius);
+                        // Let the rear roll merge into the temple. A
+                        // second painted groove on this return used to
+                        // read as a dark seam beside the cheek.
+                        float frontFade=smoothstep(-.98,-.58,ear.x);
+                        relief*=frontFade;
+                        float warm=smoothstep(.76,.99,radius)*frontFade;
                         float detailFade=1-smoothstep(.075,.27,fwidth(ear.x)+fwidth(ear.y));
                         float arch=smoothstep(-.45,.14,ear.y)*(1-smoothstep(.57,.84,radius));
                         float reliefLight=relief*sidewall+detail-.65*hollow;

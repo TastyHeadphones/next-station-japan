@@ -1039,6 +1039,88 @@ close(metric(planExport,'Club monthly terms','contribution'),.2134256);
 assert.equal(metric(planExport,'Club annual terms','positiveList'),30.65);
 assert.equal(metric(csvRows({...p,loss:100}),'Club annual terms','positiveList'),'Unreachable');
 console.log('Passed monthly and annual service margins, break-even pricing, mix reversal and export reconciliation.');
+// A paid year creates one bill. Contrast monthly and annual terms with the
+// same total service, then cancel further billing or close while prepaid.
+assert.equal(pilot.billCost,0);
+const fixedBill={...direct,clubOwners:12,join:100,billCost:.20};
+const noRepeat=club(fixedBill);
+assert.equal(noRepeat.termsBilled,12);
+close(noRepeat.handlingCost,2.4);
+close(noRepeat.ledger[11].handlingCost,.20);
+assert.equal(noRepeat.ledger[12].active,11);
+assert.equal(noRepeat.ledger[12].handlingCost,0);
+const repeated={...fixedBill,renew:100};
+assert.equal(club(repeated).termsBilled,24);
+close(club(repeated).handlingCost,4.8);
+assert.ok(windDown(repeated).ledger.every(r=>r.handlingCost===0));
+assert.equal(club({...fixedBill,annual:0,churn:0}).termsBilled,222);
+// The first twelve cohorts each use 1–12 months of service in year one.
+// Both earn $78, but one incurs 78 handling events and the other only 12.
+const monthToMonth=club({...fixedBill,annual:0,churn:0});
+close(monthToMonth.y1,78-78*.20);
+close(noRepeat.y1,78-12*.20);
+assert.equal(club({...fixedBill,annual:0,churn:100}).termsBilled,12);
+assert.equal(club({...fixedBill,clubOwners:0}).handlingCost,0);
+close(club({...fixedBill,loss:100}).handlingCost,2.4);
+for(const billCost of [Infinity,-1,NaN,'2'])assert.throws(()=>club({...p,billCost}),/cost per bill/);
+const billParity=archiveTerms({...fixedBill,billCost:.80});
+assert.equal(billParity.monthly.contribution,0);
+assert.equal(billParity.monthly.positiveList,1.01);
+assert.equal(billParity.monthly.activeWithReserve,null);
+close(billParity.annual.contribution,11);
+assert.equal(billParity.annual.positiveList,1.01);
+const fixedCut=archiveClosure({...fixedBill,stopMonth:2,delivered:0});
+const noCostCut=archiveClosure({...fixedBill,stopMonth:2,delivered:0,billCost:0});
+for(const key of ['immediate','fulfill']){
+    const side=fixedCut[key],baseline=noCostCut[key];
+    close(side.handlingCost,.40);
+    close(side.afterReserve,baseline.afterReserve-.50);
+    close(side.openingCash,baseline.openingCash+.50);
+    close(side.refund,baseline.refund);
+}
+close(fixedCut.saving,noCostCut.saving);
+const charged={...enough,billCost:.10};
+const chargedCases=archiveFunding(charged),chargedPlan=chargedCases.selected;
+const chargedPlans=archiveTerms(charged);
+close(chargedPlans.monthly.payments,42872.89549142);
+close(chargedPlans.annual.payments,2612.1375);
+close(chargedPlan.handlingWithReserve,5685.62912393);
+close(chargedPlan.afterReserve,-5676.75655701);
+close(archiveFunding({...charged,billCost:.01}).selected.afterReserve,-559.69034548);
+assert.equal(chargedPlan.requiredStarts,7228);
+assert.equal(chargedPlan.requiredOwners,361400);
+close(chargedPlan.openingCash,23057.536875);
+close(chargedPlan.targetOpeningCash,23097.81583333);
+assert.equal(chargedPlans.monthly.activeWithReserve,1684);
+assert.equal(chargedPlans.annual.activeWithReserve,1899);
+assert.equal(chargedCases.noRenewals.termsBilled,chargedPlan.starts);
+assert.deepEqual(base(charged),base(enough));
+assert.deepEqual(pack(charged),pack(enough));
+assert.deepEqual(paidRows(charged,group),paidRows(enough,group));
+for(const [name,scenario] of Object.entries(chargedCases)){
+    const free=archiveFunding(enough)[name];
+    const actual={...charged,churn:scenario.churn,renew:scenario.renew};
+    const unit=archiveTerms(actual);
+    close(free.commonAfterReserve-scenario.commonAfterReserve,scenario.handlingWithReserve);
+    close(unit.monthly.totalContribution+unit.annual.totalContribution-
+        (actual.setup+35*actual.fixed)*1.25,scenario.commonAfterReserve);
+    close(scenario.ledger.at(-1).balance+scenario.uncollected,scenario.afterReserve);
+    close(archiveUpkeep(actual).operatingResult-1.25*actual.setup,scenario.afterReserve);
+    for(const [n,until] of [[scenario.commonStarts,35],[scenario.requiredStarts,scenario.lastMonth],
+        [scenario.termStarts,scenario.termEnd]]){
+        const margin=(unit.monthly.totalContribution+unit.annual.totalContribution)/scenario.starts;
+        const fixed=(actual.setup+until*actual.fixed)*1.25;
+        assert.ok(margin*n>=fixed && margin*(n-1)<fixed);
+    }
+}
+const billCsv=csvRows(charged);
+assert.equal(metric(billCsv,'Assumptions USD and percent','billCost'),.10);
+assert.equal(metric(billCsv,'Club funding selected','handlingWithReserve'),5685.629124);
+assert.equal(metric(billCsv,'Club close and refund','handlingCost'),4548.503299);
+const handlingCol=billCsv.find(row=>row[0]==='m').indexOf('handlingCost');
+close(billCsv.find(row=>row[0]===1)[handlingCol],6741/12*.10);
+assert.equal(billCsv.at(-1)[handlingCol],0);
+console.log('Passed incremental bill costs, cancellation, prepaid service, threshold reversal, closure and CSV.');
 const friendExport=csvRows(withFriends);
 for(const key of ['exposedFriends','friendKept','directReturns','extraFriendReturns','bothMin','bothMax'])
     assert.equal(metric(friendExport,'Failed joins scenario',key),pairs[key]);

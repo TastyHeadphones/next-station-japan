@@ -132,6 +132,137 @@ namespace Shiosai.Tests
             Assert.AreEqual(anchor,released,"A free spot on the flight takes priority");
         }
 
+        [TestCase(.2f,15)]
+        [TestCase(.2f,60)]
+        [TestCase(5.8f,285)]
+        [TestCase(5.8f,345)]
+        public void FinalGuestCanUseTheSideOfTheLandingWhenTheBeltAndStraightExitAreFull(
+            float distance,float yaw)
+        {
+            // These bearings exhaust five spots on the belt and nine at
+            // the first landing reference. A zero offer would put the last
+            // guest on top of the first one before any poses arrive.
+            var host=At("C",new(-1.8f,distance*5.28f/11.2f,21-distance),yaw);
+            var anchor=RideSession.JoinAnchor(host);
+            var slots=new WelcomeSpots();
+            var live=new Dictionary<int,Pose>();
+            var seen=new Dictionary<int,float>();
+            int ridingBelt=0;
+            for(int id=1;id<=14;id++)
+            {
+                byte spot=slots.Assign(id,network,anchor,780,1,Empty,Unseen,out var reference);
+                Assert.AreNotEqual(0,spot);
+                Assert.That(reference.feet.x,Is.EqualTo(anchor.feet.x).Within(.001f));
+                var guest=Start("C");
+                Assert.IsTrue(OtemachiWalk.TryMeet(guest,reference,assigned:spot));
+                if(guest.Hub.OnEscalator)ridingBelt++;
+                live[id]=TokyoPresence.Describe(guest);
+                seen[id]=1;
+            }
+            Assert.AreEqual(5,ridingBelt);
+            byte last=slots.Assign(15,network,anchor,780,1,Empty,Unseen,out var side);
+            Assert.That(last,Is.InRange((byte)145,(byte)240));
+            var offer=RoundTrip(new Welcome{id=15,anchor=side,standingSpot=last});
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+            Assert.IsTrue(TokyoPresence.Valid(network,offer.anchor,780));
+            Assert.IsTrue(TokyoPresence.ValidStandingSpot(network,offer.anchor,15,offer.standingSpot));
+            Assert.AreEqual(anchor.yaw,offer.anchor.yaw);
+            Assert.Greater(Mathf.Abs(offer.anchor.feet.x-anchor.feet.x),1);
+            Assert.That(offer.anchor.feet.z,Is.EqualTo(9).Within(.001f));
+            var final=Start("C");
+            Assert.IsTrue(OtemachiWalk.TryMeet(final,offer.anchor,assigned:offer.standingSpot));
+            var site=final.Hub.Position;
+            Assert.IsTrue(TokyoPresence.Valid(network,TokyoPresence.Describe(final),780));
+            Assert.IsFalse(final.Hub.OnStairs);
+            Assert.AreEqual(1,final.Hub.Level);
+            Assert.That(site.z,Is.InRange(7.849f,9.151f),"Before the gates and off the tread");
+            if(site.x<-.74f)Assert.LessOrEqual(site.z,8.501f);
+            foreach(var person in live.Values)
+            {
+                var delta=site-person.feet;
+                if(Mathf.Abs(delta.y)<1.9f)Assert.Greater(delta.x*delta.x+delta.z*delta.z,.599f*.599f);
+            }
+
+            // A roster meeting uses the same geometry when the first 14
+            // places are now real riders. A vacancy still takes priority.
+            slots.Clear();
+            Assert.AreEqual(last,slots.Assign(15,network,anchor,780,2,live,seen,out var occupied));
+            Assert.AreEqual(offer.anchor,occupied);
+            var manual=Start("I");
+            Assert.IsTrue(OtemachiWalk.TryMeet(manual,host,new List<Pose>(live.Values)));
+            Assert.Less(Vector3.Distance(manual.Hub.Position,site),.001f);
+            seen[1]=0;
+            Assert.AreNotEqual(0,slots.Assign(15,network,anchor,780,4,live,seen,out var reopened));
+            Assert.AreEqual(anchor,reopened);
+            Assert.AreEqual(anchor,RideSession.JoinAnchor(host));
+        }
+
+        [Test]
+        public void OccupiedStairAndLandingDoNotTurnAnEmptyWelcomeIntoAnUnreservedMove()
+        {
+            // Distances are along the Chiyoda belt from its lower entrance.
+            // Beyond 11.2 m these are stationary people in the B1 ticket hall.
+            Pose OnPath(float across,float distance)=>At("C",new(-across,
+                Mathf.Min(1,distance/11.2f)*5.28f,21-distance),15);
+            var anchor=RideSession.JoinAnchor(OnPath(1.8f,.2f));
+            var people=new[]{
+                OnPath(-.67f,12.35f),OnPath(.43f,12.48f),OnPath(-1.74f,12.81f),
+                OnPath(1.86f,12.81f),OnPath(3.25f,12.51f),OnPath(-2.90f,12.21f),
+                OnPath(1.8f,1.36f),OnPath(1.38f,2.82f),OnPath(-3.68f,12.81f),
+                OnPath(1.38f,3.44f),OnPath(-.70f,13.01f),OnPath(3.30f,13.13f)
+            };
+            var live=new Dictionary<int,Pose>();
+            var seen=new Dictionary<int,float>();
+            for(int i=0;i<people.Length;i++)
+            {
+                Assert.IsTrue(TokyoPresence.Valid(network,people[i],780),$"Walker {i+1}");
+                for(int j=0;j<i;j++)
+                    Assert.Greater(Vector3.Distance(people[i].feet,people[j].feet),.6f);
+                live[i+1]=people[i];
+                seen[i+1]=1;
+            }
+            var slots=new WelcomeSpots();
+            var spot=slots.Assign(15,network,anchor,780,2,live,seen,out var meeting);
+            Assert.Zero(spot);
+            Assert.AreEqual(anchor,meeting);
+            var offer=RoundTrip(new Welcome{id=15,anchor=meeting,standingSpot=spot});
+            Assert.IsTrue(TokyoPresence.ValidStandingSpot(network,meeting,15,spot));
+            Assert.IsTrue(WelcomeSpots.NeedsRoster(network,offer));
+            var manual=Start("M");
+            var prior=TokyoPresence.Describe(manual);
+            Assert.IsFalse(OtemachiWalk.TryMeet(manual,anchor,people));
+            Assert.AreEqual(prior,TokyoPresence.Describe(manual));
+
+            // The roster is empty on the first frame. A naive automatic
+            // meeting would put the guest inside the walker on the belt.
+            var unsafeGuest=Start("M");
+            Assert.IsTrue(OtemachiWalk.TryMeet(unsafeGuest,anchor));
+            Assert.Less(Vector3.Distance(unsafeGuest.Hub.Position,live[7].feet),.2f);
+            seen[7]=0;
+            offer.standingSpot=slots.Assign(15,network,anchor,780,4,live,seen,out offer.anchor);
+            Assert.AreNotEqual(0,offer.standingSpot);
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+            Assert.IsTrue(OtemachiWalk.TryMeet(manual,offer.anchor,assigned:offer.standingSpot));
+        }
+
+        [Test]
+        public void ZeroIsStillNormalForHostShiosaiAndOtherTokyoStations()
+        {
+            var offer=new Welcome{anchor=RideSession.JoinAnchor(TokyoPresence.Describe(Start("M")))};
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+            offer.id=1;
+            Assert.IsTrue(WelcomeSpots.NeedsRoster(network,offer));
+            offer.anchor.riding=true;
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+            var line=network.Line("M");
+            var tokyo=new TokyoTrip(line,line.Index("東京"),1);
+            tokyo.SyncTo(780);
+            offer.anchor=RideSession.JoinAnchor(TokyoPresence.Describe(tokyo));
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+            offer.anchor=RideSession.JoinAnchor(default);
+            Assert.IsFalse(WelcomeSpots.NeedsRoster(network,offer));
+        }
+
         [Test]
         public void ManualMeetCanUseTheLandingButCannotReinterpretAnInvalidReservation()
         {

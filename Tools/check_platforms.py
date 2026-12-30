@@ -500,6 +500,51 @@ def publish_glass(folder, log, output):
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
+def check_fixations(records):
+    """Validate both hold times, including the initial blink avoidance."""
+    if len(records) != 15:
+        raise RuntimeError("Expected two six-second close-ups")
+    match = re.fullmatch(r"\[WindowTest\] PASS-Glance ([\w.-]+)", records[-1])
+    if not match:
+        raise RuntimeError("Missing close-up receipt")
+    for index, profile in enumerate((1, 6)):
+        for offset, frame in enumerate((0, 30, 60, 90, 120, 150, 179)):
+            row = records[index*7+offset]
+            shot = re.fullmatch(rf"\[WindowTest\] Close {profile} {frame} (\d+\.\d+) seed={71+profile} pitch=(-?\d+\.\d+)", row)
+            if not shot:
+                raise RuntimeError("Missing or reordered close-up")
+            t, pitch = map(float, shot.groups())
+            if frame == 0:
+                start, angle = t, pitch
+                if start not in (1.5, 1.82) or not -30 < angle < 30:
+                    raise RuntimeError("Incorrect idle pose or view")
+            if abs(t-start-frame/30) > .00001 or angle != pitch:
+                raise RuntimeError("Changed clock or lens")
+    return match[1]
+
+
+def publish_glance(folder, log, output):
+    records = window.check_records(log, "PASS-Glance ")
+    version = check_fixations(records)
+    names = {f"{key}-{i:03}.jpg" for key in (1, 6) for i in range(180)}
+    if set(folder.iterdir()) != {folder / name for name in names}:
+        raise RuntimeError("Unexpected close-up exposures")
+    hashes = {}
+    for name in sorted(names):
+        data = (folder / name).read_bytes()
+        if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
+            raise RuntimeError("Incomplete close-up frame")
+        hashes[name] = hashlib.sha256(data).hexdigest()
+    if len(set(hashes.values())) != len(names):
+        raise RuntimeError("Duplicate close-up frames")
+    report = dict(version=version, audio=False, resolution="1920 × 1080", renderer="Metal",
+                  framesPerProfile=180, fps=30, records=records, sha256=hashes,
+                  method="Tōzai platform, Ultra. Staged, fixed idle clock samples at 30 Hz. Profiles 02 and 07.")
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2)+"\n")
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", required=True, type=Path)
@@ -515,6 +560,7 @@ def main():
     scenes.add_argument("--door-walk", type=Path, metavar="FFMPEG", help="Replay and check a remote rider's entrance and exit at the Tōzai doors")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
+    scenes.add_argument("--glance", action="store_true", help="Record two close-up passenger sequences at 30 Hz")
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
     scenes.add_argument("--tailoring", action="store_true", help="Inspect lapels, sleeves and back panels on twelve coats")
     scenes.add_argument("--hair", action="store_true", help="Inspect hair and necklines on all twelve profiles")
@@ -550,7 +596,11 @@ def main():
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
         encoder = args.sway or args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
-        if args.press:
+        if args.glance:
+            window.check(app, log, [*options, "-nsj-glance"], "PASS-Glance ")
+            publish_glance(folder, log, args.captures)
+            print(args.captures / "report.json")
+        elif args.press:
             window.check(app, log, [*options, "-nsj-press"], "PASS-Press")
             publish_press(folder, log, args.captures)
             print(args.captures / "report.json")

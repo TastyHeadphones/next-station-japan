@@ -278,6 +278,23 @@ async function exercise(){
         'Small full-term surplus does not fund early bills');
     ok(common('Half the renewal rates leave a $47,253.40 shortfall') && common('−$57,927'),
         'Display the downside even when the selected case just clears the reserve');
+    input('billCost',-.01);
+    ok(by('csv').disabled && !by('commonTerm'),'Reject negative incremental handling');
+    input('billCost',.01);
+    ok(shows('Short $559.69') && shows('Before handling, the same plan had $8.87 left'),
+        'One cent of incremental work per bill can reverse the result');
+    input('billCost',.10);
+    ok(shows('Short $5,676.76') && shows('$5,685.63 including reserve') && shows('7,228') &&
+        shows('361,400') && shows('$23,058 in opening cash') && common('45,485.0') && common('$23,098'),
+        'Billed terms, reserve and working capital use the same handling assumption');
+    ok(closure('Bill handling') && closure('$4,548.50') && by('termExposure').innerText.includes('$0.1250'),
+        'One fixed expense per term survives both exit options');
+    by('csv').click();
+    const chargedBills=await blob.text();
+    ok(chargedBills.includes('billCost,0.1') && chargedBills.includes('Club funding selected,handlingWithReserve,5685.629124') &&
+        chargedBills.includes('Club close and refund,handlingCost,4548.503299') &&
+        chargedBills.includes('annualBilled,handlingCost,cashDue'),'Handling CSV reconciles to cash');
+    input('billCost',0);
     input('returns',100);
     ok(shows('$8.87 left'),'Manual owner count already excludes reversals');
     input('returns',8);
@@ -467,6 +484,7 @@ async function exercise(){
     }
     by('reset').click();
     tab('club');
+    input('billCost',.10);
     const aligned=by('commonTerm');
     aligned.scrollIntoView({block:'start'});
     ok(aligned.scrollWidth<=aligned.clientWidth+1 && aligned.querySelector('.rows').scrollWidth<=

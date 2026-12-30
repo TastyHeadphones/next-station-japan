@@ -31,8 +31,11 @@ class LocalBuild(unittest.TestCase):
         self.root = Path(temp.name).resolve() / "Project with spaces"
         for directory in ("Assets", "Packages", "ProjectSettings", "Docs", "Licenses", "Tools"):
             (self.root / directory).mkdir(parents=True)
-        for guide in ("First", "Demo", "Playtest"):
-            (self.root / "Docs" / (guide + "-journey.txt")).write_text(guide)
+        for guide, subject, body in (("First", "Tokyo, October 1980", "Start journey or Travel together"),
+                                     ("Demo", "Ōtemachi offline demo / October 1980", "Start journey in the demo"),
+                                     ("Playtest", "Steam Playtest", "Travel together in the Steam Playtest")):
+            (self.root / "Docs" / (guide + "-journey.txt")).write_text(
+                f"Next Station Japan / {subject} / 0.8.8\n{body}", encoding="utf-8")
         (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.8.8")
         (self.root / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.7.0f1")
         self.out = self.root / "Builds" / "First run"
@@ -240,6 +243,15 @@ class LocalBuild(unittest.TestCase):
             build.build(self.out, self.editor, False)
         self.assertEqual(original.read_text(), "guid: original")
         self.child.assert_not_called()
+
+    def test_stale_guides_are_reported_together_before_any_editor_job(self):
+        (self.root / "ProjectSettings/ProjectSettings.asset").write_text("bundleVersion: 0.8.9")
+        with self.assertRaises(release.Invalid) as failure:
+            build.build(self.out, self.editor, True)
+        for value in ("0.8.9", "First-journey.txt", "Demo-journey.txt", "Playtest-journey.txt"):
+            self.assertIn(value, str(failure.exception))
+        self.child.assert_not_called()
+        self.assertFalse((self.out / "LocalBuild.json").exists())
 
     def test_existing_report_fingerprint_keeps_tree_and_guide_order(self):
         paths = ("Assets/Ride.cs", "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset",

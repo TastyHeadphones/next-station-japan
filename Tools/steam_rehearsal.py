@@ -59,22 +59,6 @@ def editor_job(editor, project, root, platform=None, suite=None):
                    env=environment(root), cwd=project, check=True)
 
 
-def file_hashes(base):
-    # Match copy_player's excluded Unity backup tree. A receipt by itself
-    # covers only Shiosai.dll, not the rest of the player or its data.
-    release.require(base.is_dir() and not base.is_symlink(), f"Missing player {base}")
-    result = {}
-    for path in sorted(base.rglob("*")):
-        key = path.relative_to(base)
-        if key.parts[0] == release.GAME + "_BackUpThisFolder_ButDontShipItWithYourGame" or path.name == ".DS_Store":
-            continue
-        release.require(not path.is_symlink(), f"Unexpected link {path}")
-        if path.is_file():
-            result[key.as_posix()] = release.checksum(path)
-    release.require(result, f"Empty player {base}")
-    return result
-
-
 def digest(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -89,7 +73,10 @@ def player_record(root, platform, version, engine, preview_files=None):
     base = root / platform
     data = release.player_data(base, platform)
     release.check_receipt(data, platform, app, records, version, engine, trial)
-    files = file_hashes(base)
+    # inspect() already compared the complete Windows depot with the retained
+    # player via verify(..., builds=root). The Mac has no staged preview.
+    files = (release.depot_hashes(preview_files, platform) if preview_files is not None and platform == release.WIN
+             else release.player_hashes(base))
     if platform == release.MAC:
         bundle = base / (release.GAME + ".app")
         release.check_tree(bundle)
@@ -98,10 +85,6 @@ def player_record(root, platform, version, engine, preview_files=None):
         release.check_mac_payload(bundle, version, engine)
         # Inspect the editor-generated ad hoc seal. This does not certify distribution.
         release.check_mac(bundle, False, version, demo=demo)
-    elif preview_files is not None:
-        prefix = "content/Windows/"
-        staged = {k[len(prefix):]: v for k, v in preview_files.items() if k.startswith(prefix)}
-        release.require(staged == files, "Staged Windows files differ from the built player")
     return {"version": version, "unity": engine, "private sample options": trial,
             "assemblySha256": release.checksum(data / "Managed/Shiosai.dll"),
             "receiptSha256": release.checksum(receipt), "playerSha256": digest(files)}

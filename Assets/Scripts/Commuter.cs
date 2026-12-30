@@ -398,6 +398,25 @@ namespace Shiosai
             return new(Mathf.Clamp(x+side,-1,1),Mathf.Clamp(.44f*dy-.3f-down,-1,1),blink,0);
         }
 
+        // The eyes lead each new fixation. The brow catches up and
+        // relaxes well before the next one. Evaluate from the same clock
+        // as Focus so looping crowd slots never inherit someone else's pose.
+        internal static Vector2 Settle(double seconds,int seed,bool reading,bool nap)
+        {
+            double phase=seconds+6.7*Offset(seed+3);
+            double span=FixationSpan(seed);
+            double index=System.Math.Floor(phase/span);
+            float elapsed=(float)(phase-index*span);
+            float lift=Mathf.SmoothStep(0,1,(elapsed-.064f)/.19f)
+                      *Mathf.SmoothStep(1,0,(elapsed-.32f)/.49f);
+            float travel=Target(index,seed)-Target(index-1,seed);
+            float brow=reading || nap?0:travel*lift;
+            // Slow pressure and release at the mouth while breathing.
+            float cycle=Fraction(phase/(3.74+.94*Offset(seed+27)));
+            float jaw=.5f-.5f*Mathf.Cos(2*Mathf.PI*cycle);
+            return new(brow,(nap?.68f:0)+(nap?.32f:reading?.58f:1)*jaw);
+        }
+
         void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0,float lag=0,float drop=0,
                   float aisle=0)
         {
@@ -413,8 +432,9 @@ namespace Shiosai
             // The short cuts settle tightly. Longer ends react to the
             // delayed shoulder swing and to the dip of the head.
             float give=style is 1 or 4?1:style is 2 or 3?.36f:.66f;
+            var rest=Settle(seconds,seed,reading,nap)*(1-greeting);
             face.SetVector(Locks,new Vector4(Mathf.Clamp(lag,-1,1)*give,
-                Mathf.Clamp(drop,-1,1)*give,0,0));
+                Mathf.Clamp(drop,-1,1)*give,rest.x,rest.y));
             face.SetVector(Gaze,aim);
             cloth[1].SetPropertyBlock(face);
         }

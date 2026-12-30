@@ -187,6 +187,13 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual(self.jobs, ["EditMode", "PlayMode"])
         self.assertFalse((self.out / "Preview.json").exists())
 
+    def test_wrong_edition_guide_stops_before_import_or_build_records(self):
+        (self.root / "Docs/Playtest-journey.txt").write_bytes(fixtures.guide_fixture())
+        with self.assertRaisesRegex(release.Invalid, "guide product.*Playtest-journey.txt"):
+            rehearsal.build(self.out, self.editor)
+        self.assertEqual(self.jobs, [])
+        self.assertFalse((self.out / "Steam/Verification/SteamRun.json").exists())
+
     def test_untracked_probes_in_the_editor_copy_stop_before_first_player(self):
         def inject(job):
             if job == "PlayMode":
