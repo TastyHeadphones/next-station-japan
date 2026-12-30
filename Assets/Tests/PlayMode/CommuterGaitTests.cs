@@ -135,6 +135,77 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator ForearmTrailsTheShoulderAcrossBothPassingSteps()
+        {
+            var sleeve=hips.Find("Jacket").GetChild(2);
+            // Measure the right hand in the upper arm's frame, so a
+            // rotation of the whole torso cannot impersonate elbow motion.
+            Vector3 Sample(double seconds)
+            {
+                person.PoseAt(Vector3.forward*(float)(seconds*1.2),0,false,true,seconds,0,1.2f);
+                return sleeve.InverseTransformPoint(person.RightGrip);
+            }
+            var forward=Sample(.255);
+            Assert.Greater(hips.localPosition.x,.02f);
+            var back=Sample(.71);
+            Assert.Less(hips.localPosition.x,-.02f);
+            Assert.That(back.z-forward.z,Is.InRange(.045f,.093f));
+            Assert.Less(Vector3.Distance(Sample(.255),forward),.0001f,"Deterministic after reusing the actor");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator VestibuleTurnLeavesTheFreeHandBehindThenReleasesIt()
+        {
+            var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);
+            Vector3 At(float pivot)
+            {
+                float yaw=180*Mathf.Sign(pivot)*Mathf.SmoothStep(0,1,Mathf.Abs(pivot));
+                turn.Invoke(person,new object[]{Vector3.zero,yaw,8.2,2,pivot,0f});
+                return person.Body.InverseTransformPoint(person.RightGrip);
+            }
+            var start=At(0);
+            // At mid-turn the feet have completed two short steps. The
+            // right shoulder moves back in a right turn, ahead in a left turn.
+            Assert.That(At(.5f).z-At(-.5f).z,Is.InRange(.045f,.12f));
+            Assert.Less(Vector3.Distance(start,At(1)),.0001f);
+            Assert.Less(Vector3.Distance(start,At(-1)),.0001f);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedOnlookerAdjustsOnePalmAtATimeAndKeepsBothShoesStill()
+        {
+            var manner=typeof(Commuter).GetMethod("SeatManner",BindingFlags.NonPublic|BindingFlags.Instance);
+            var wrist=hips.Find("Jacket").GetChild(1).Find("LeftHand");
+            Vector3 Left()=>wrist.TransformPoint(new Vector3(0,-.34f,0));
+            foreach(int look in new[]{1,2})
+            {
+                manner.Invoke(person,new object[]{look});
+                person.PoseAt(Vector3.zero,0,true,false,0,0,0);
+                var left=Left();
+                var right=person.RightGrip;
+                var a=Sole(0);
+                var b=Sole(1);
+                float rangeL=0,rangeR=0;
+                for(int i=1;i<=240;i++)
+                {
+                    person.PoseAt(Vector3.zero,0,true,false,i/20d,0,0);
+                    float l=Vector3.Distance(left,Left()),r=Vector3.Distance(right,person.RightGrip);
+                    Assert.Less(Mathf.Min(l,r),.001f,"The resting hand stays supported.");
+                    rangeL=Mathf.Max(rangeL,l);
+                    rangeR=Mathf.Max(rangeR,r);
+                    Assert.Less(Vector3.Distance(Sole(0),a),.0002f);
+                    Assert.Less(Vector3.Distance(Sole(1),b),.0002f);
+                    Assert.That(hips.position.y,Is.EqualTo(.535f).Within(.001f));
+                }
+                Assert.That(rangeL,Is.InRange(.024f,.032f));
+                Assert.That(rangeR,Is.InRange(.024f,.032f));
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator ShoeAndContactShadowLandOnBothFlightsAtEveryHeight()
         {
             foreach(float rise in new[]{.165f,-.165f,.16f,-.16f})

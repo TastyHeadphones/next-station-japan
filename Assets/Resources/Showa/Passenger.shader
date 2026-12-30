@@ -251,11 +251,14 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
-                    float comb=a+.008*sin(19*a+t*8)+.013*sin(7*a-t*11);
-                    float fibres=.28*Thread(112*comb)+.23*Thread(227*comb+3*t)+.14*Thread(391*comb-6*t);
+                    float comb=a+.004*sin(19*a+t*8)+.007*sin(7*a-t*11);
+                    float fibres=.18*Thread(112*comb)+.23*Thread(227*comb+3*t)+.21*Thread(391*comb-6*t);
+                    // Resolve the finer, closely spaced filaments only
+                    // where the screen footprint can support the contrast.
+                    fibres+=.16*Thread(659*comb+t*4)+.14*Thread(971*comb-t*3);
                     // Leave darker, irregular channels between sections.
                     // The broadest highlights survive a few metres away.
-                    float clumps=.23*Thread(23*comb-t*2)+.14*Thread(57*comb+3*t);
+                    float clumps=.11*Thread(23*comb-t*2)+.09*Thread(57*comb+3*t);
                     // Finer strands continue below the root and catch light
                     // over the temple. Avoid a black line across the fringe.
                     float tip=1-smoothstep(-.074,0,t);
@@ -269,7 +272,9 @@ Shader "Showa/Passenger"
                     float jaw=smoothstep(.018,.097,-p.y);
                     float cheek=1-smoothstep(.048-.022*jaw,.066-.019*jaw,abs(p.x));
                     float chin=smoothstep(-.099,-.076,p.y);
-                    float brow=1-smoothstep(.051,.065,p.y);
+                    // Fade along the curve of the temples, well above the
+                    // brows. Preserve forehead texture under the part.
+                    float brow=1-smoothstep(.046,.078,p.y+.18*abs(p.x));
                     float opacity=smoothstep(.024,.056,p.z)*cheek*chin*brow;
                     float2 uv=i.comb;
                     float2 eye=float2(p.x-sign(p.x)*.032,p.y-.018);
@@ -291,7 +296,9 @@ Shader "Showa/Passenger"
                     }
                     // Keep the small pigment variations of the original
                     // atlas up close. Return to normal mips with distance.
-                    float bias=close?-.46*textureFade:0;
+                    // The upper forehead has a lower texel density. Blend
+                    // the fine colour detail out before it stretches.
+                    float bias=close?(-.46+1.62*smoothstep(.044,.065,p.y))*textureFade:0;
                     float3 map=SAMPLE_TEXTURE2D_BIAS(_Faces,sampler_Faces,uv,bias).rgb;
                     c=lerp(c,map*float3(1.072,1.042,1.004),opacity);
                     // The nose and the lip catch narrow highlights. Let
@@ -300,7 +307,7 @@ Shader "Showa/Passenger"
                     float2 lip=float2(p.x,p.y+.053)*float2(54,320);
                     faceGloss+=opacity*(.013*nose+.018*exp2(-dot(lip,lip)));
                     // Soft contact beneath the fringe, cheek and eye socket.
-                    float fringe=smoothstep(.033,.068,p.y+.26*abs(p.x));
+                    float fringe=smoothstep(.036,.089,p.y+.29*abs(p.x));
                     float temple=smoothstep(.045,.084,abs(p.x))*smoothstep(-.054,.028,p.y);
                     float2 socket=eye*float2(41,74);
                     // The actual hairline casts a baked contact shadow on
@@ -464,7 +471,7 @@ Shader "Showa/Passenger"
                     // Strand direction follows the swept locks, including
                     // around the temples. Differentiate across the part to
                     // find a line of constant comb angle in the surface.
-                    float sheen=pow(saturate(dot(n,h)),5);
+                    float sheen=pow(saturate(dot(n,h)),7);
                     if(close)
                     {
                         float a=i.comb.x;
@@ -475,9 +482,10 @@ Shader "Showa/Passenger"
                         // Soft, warm secondary reflection along the bend
                         // of the lock, behind the narrow white highlight.
                         float band=pow(alignment,28)*smoothstep(.02,.57,dot(n,h));
-                        float wave=.76+.34*Thread(39*a-3*i.comb.y)+.27*Thread(112*a);
+                        float wave=.72+.15*Thread(39*a-3*i.comb.y)+.17*Thread(112*a)
+                            +.24*Thread(347*a-5*i.comb.y)+.19*Thread(711*a+6*i.comb.y);
                         float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
-                        sheen=lerp(sheen,band*wave,valid*textureFade);
+                        sheen=lerp(sheen,(.56*band+.44*sheen)*wave,valid*textureFade);
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }

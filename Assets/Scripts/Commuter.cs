@@ -579,6 +579,18 @@ namespace Shiosai
                 head.localRotation=Quaternion.Slerp(head.localRotation,lifted,greeting*.78f);
             }
             var joint=new Vector3(.09f,pelvis.y,pelvis.z);
+            // The hip rises roughly a quarter cycle after heel strike.
+            // Reuse that phase to let the forearm trail the shoulder.
+            // A tight running swing has much less passive motion.
+            float followThrough=pelvis.y/HipLift*(1-run);
+            // Normalized angular speed of the vestibule turn. The shoulders
+            // lead the hands into the turn and relax as both feet settle.
+            float turning=4*pivot*(1-Mathf.Abs(pivot));
+            // Ease one palm along the knee, then settle before the other
+            // hand moves. Use the rider's own clock, never a pool slot timer.
+            float shiftHand=0;
+            if(seated && !nap && !portrait && !newspaper && mapLine==null)
+                shiftHand=Mathf.Sin(phase+(float)(seconds*(.51+.13*settle)%Tau));
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
@@ -587,15 +599,18 @@ namespace Shiosai
                 // on the return. Each shoulder also lifts with a greeting.
                 float phaseArm=s*swing;
                 float relax=rest*(.5f+.5f*s*glance);
-                float lift=.026f*raise+.004f*breath-.007f*relax;
+                float lift=.026f*raise+.004f*breath-.007f*relax-.0035f*phaseArm;
                 arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
                     .007f-.021f*phaseArm+.017f*relax+.019f*raise);
-                float upper=2+phaseArm*(17+5*settle+13*run)+9*relax+run*19;
+                float upper=2+phaseArm*(17+5*settle+13*run)+9*relax+run*19+s*(1.8f*followThrough-4*turning);
                 float elbow=-17-6*amount+8*phaseArm-24*relax-54*run-4*s*pelvis.y/HipLift;
+                elbow+=s*(9+2*settle)*followThrough-4*Mathf.Abs(turning);
+                float roll=s*(3*phaseArm+4*turning);
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
-                wrists[i].localRotation=Quaternion.Euler(elbow,0,-s*(7+relax*5));
+                wrists[i].localRotation=Quaternion.Euler(elbow,roll,-s*(7+relax*5));
                 if(seated && mapLine==null && !newspaper)
-                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?glance:sideLook);
+                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,
+                        Mathf.SmoothStep(0,1,(s*shiftHand-.78f)*6));
                 if(raise>0 && seated)
                     SeatedWave(i,seconds,raise);
                 else if(raise>0)
@@ -713,14 +728,17 @@ namespace Shiosai
 
         // Solve from the palm back to the shoulder. Aim the elbow
         // down and slightly out so the sleeve stays clear of the ribs.
-        void RestArm(int i,float settle,float height,float glance)
+        void RestArm(int i,float settle,float height,float glance,float adjust)
         {
             float side=2*i-1;
-            float distance=.268f+.079f*settle+.032f*side*glance;
+            float slide=side*glance>.5f || Mathf.Abs(glance)<.5f && settle>.5f?-.026f:.026f;
+            float distance=.268f+.079f*settle+.032f*side*glance+slide*adjust;
             float high=height-Floor-Shin-Sole;
-            float top=.119f-high*distance/Thigh;
-            var palm=new Vector3(side*(.087f+.017f*glance),top,distance);
-            Reach(i,Quaternion.Inverse(torso.localRotation)*palm-arms[i].localPosition,side*73);
+            // Unload the heel of the hand by five millimetres during
+            // the slide. Both resting points follow the sloping thigh.
+            float top=.119f-high*distance/Thigh+.02f*adjust*(1-adjust);
+            var palm=new Vector3(side*(.087f+.017f*glance-.005f*adjust),top,distance);
+            Reach(i,Quaternion.Inverse(torso.localRotation)*palm-arms[i].localPosition,side*(73-6*adjust));
         }
 
         void Reach(int i,Vector3 toPalm,float roll)

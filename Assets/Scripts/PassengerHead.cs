@@ -36,6 +36,20 @@ namespace Shiosai
             normals[a]+=n;normals[b]+=n;normals[c]+=n;
         }
 
+        // Blend only the lighting normal, keeping the section edges and
+        // individual flyaway silhouettes. A whole lock catches one broad
+        // highlight as its fibres turn around the head.
+        internal void CombNormals(int first)
+        {
+            for(int i=first;i<positions.Count;i++)
+            {
+                var p=positions[i];
+                var surface=new Vector3(p.x*1.38f,Mathf.Max(-15,p.y-34),p.z+8).normalized;
+                var n=normals[i].normalized;
+                if(Vector3.Dot(n,surface)>-.28f)normals[i]=Vector3.Lerp(n,surface,.61f);
+            }
+        }
+
         internal void PassengerFinish(int first)
         {
             for(int i=first;i<positions.Count;i++)
@@ -269,7 +283,11 @@ namespace Shiosai
             // stretch the remaining skin below the crease over the chin.
             // Both levels of detail keep the -49 and -62 mm landmark rings.
             float creaseY=pin.lipY+13*(local?3.94f:3.56f);
-            float v=y>18?pin.eye-(y-18)*3.16f:
+            // Above the brow, ease into the remaining strip of forehead.
+            // Clamping a constant scale here used to spread one row of
+            // the portrait across the entire upper forehead.
+            float v=y>47?Mathf.Lerp(pin.eye-29*3.16f,12,(y-47)/47):
+                y>18?pin.eye-(y-18)*3.16f:
                 y>=-21?Mathf.Lerp(pin.eye,pin.noseY,nose):
                 y>=-49?Mathf.Lerp(pin.noseY,pin.lipY,lip):
                 y>=-62?Mathf.Lerp(pin.lipY,creaseY,(-y-49)/13):
@@ -477,7 +495,7 @@ namespace Shiosai
                 // past it, with uneven spacing so the edge is never a comb.
                 float length=(fine?17:9)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
                 if(cropped)length*=.53f;
-                float breadth=(fine?1.32f:4.8f)+.58f*Mathf.Cos(seed*2.3f);
+                float breadth=(fine?1.01f:4.35f)+.47f*Mathf.Cos(seed*2.3f);
                 float depth=(fine?1.4f:2.9f)+.54f*Mathf.Sin(seed*1.7f);
                 float curl=(cropped?1.8f:longCut?7:5)*(.61f*group-.78f*shape.comb);
                 float strand=Mathf.Repeat(a+Mathf.PI,Tau);
@@ -494,14 +512,17 @@ namespace Shiosai
                     var along=(At(row+1)-At(Mathf.Max(1,row-1))).normalized;
                     var tangent=new Vector3(centre.z+8,0,-centre.x).normalized;
                     var normal=Vector3.Cross(tangent,along).normalized;
-                    float end=n==0?1:n==1?.21f:0;
+                    float end=n==0?(fine?1:.7f):n==1?(fine?.32f:.09f):0;
                     // Tips curl back into the temple. Bend a group of
                     // neighbouring locks together instead of a row of spikes.
                     float sweep=n switch {0=>-.46f,1=>.22f,2=>1,3=>.68f,_=>0};
-                    float drift=rake*.51f-.83f*shape.comb+.19f*Mathf.Sin(seed);
+                    float drift=rake*.39f-.95f*shape.comb+.12f*Mathf.Sin(seed);
+                    // Carry the tip across the brow with the rest of its
+                    // section. The wider locks turn in under the fringe.
+                    if(n==0)centre+=tangent*(drift*1.6f);
                     centre+=normal*(n==4?-1.8f:n==0?(fine?1.1f:-1.4f):n==1?1.55f:.28f)
                         +tangent*(end*length*drift+curl*sweep)-Vector3.up*(end*length);
-                    float spread=breadth*(n switch {0=>.065f,1=>.51f,2=>1,3=>.88f,_=>.3f});
+                    float spread=breadth*(n switch {0=>.032f,1=>.39f,2=>1,3=>.88f,_=>.3f});
                     float value=.5f+.28f*group+.22f*Mathf.Sin(seed);
                     for(int k=0;k<4;k++)
                     {
@@ -517,7 +538,56 @@ namespace Shiosai
                     }
                 }
             }
-            if(!far)OuterLocks(start,count,rows,cut,cropped,longCut);
+            if(!far)
+            {
+                OuterLocks(start,count,rows,cut,cropped,longCut);
+                Feather(start,count,cut,cropped);
+            }
+            g.CombNormals(start);
+        }
+
+        // A few thin ribbons lift off the surface, then curve back over
+        // the brow. Each pair parts at slightly different heights. Use
+        // the same opaque material and comb coordinates as the cut.
+        void Feather(int start,int count,int cut,bool cropped)
+        {
+            var shape=Cuts[cut];
+            for(int f=0;f<16;f++)
+            {
+                float seed=2.39996f*f+cut*1.69f;
+                float slot=(f/2-3.5f)*3.8f+1.08f*(f%2)+.83f*Mathf.Sin(seed);
+                int index=Mathf.FloorToInt(slot);
+                int a=(index+count)%count,b=(a+1)%count;
+                Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+a),
+                    g.PassengerLocal(start+r*count+b),slot-index);
+                var root=At(1);
+                var across=new Vector3(root.z+8,0,-root.x).normalized;
+                var outwards=Vector3.Cross(across,Vector3.up);
+                float angle=slot*Tau/count;
+                float direction=Mathf.Clamp(2.6f*Mathf.Sin(angle-shape.part),-1,1);
+                float rake=.45f*direction-.84f*shape.comb;
+                float curl=1.85f*Mathf.Sin(seed*.72f);
+                float drop=(cropped?6:10)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
+                drop=Mathf.Min(drop,Mathf.Max(.7f,root.y-42));
+                float width=.40f+.14f*Mathf.Sin(3*seed);
+                int shade=Mix(hair,style==3?0xddd8cf:0x977660,.13f+.09f*Mathf.Sin(seed));
+                for(int j=0;j<4;j++)
+                {
+                    var centre=j switch {
+                        0=>root+across*(drop*rake+curl)-Vector3.up*drop-outwards*.6f,
+                        1=>root+across*(drop*rake*.38f+curl)-Vector3.up*(drop*.42f)+outwards*1.5f,
+                        2=>Vector3.Lerp(root,At(2),.33f)+outwards*3.2f+across*curl,
+                        _=>At(2)-outwards*1.4f
+                    };
+                    float radius=width*(j==0?.18f:j==1?.67f:j==2?1:.5f);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        int id=g.PassengerPoint(centre+across*(side*radius),shade,Strand);
+                        g.PassengerUV(id,new(angle+Mathf.PI+side*radius*.011f,j*.042f));
+                        if(j>0 && side==1)Quad(id-3,id-2,id,id-1);
+                    }
+                }
+            }
         }
 
         // The short fringe follows the hairline. These longer, overlapping

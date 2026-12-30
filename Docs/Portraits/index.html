@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faces of Ōtemachi · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#122f38;--blue:#066580;--edge:#99a6a5}
+body{margin:0;background:#f8f6ee;color:var(--ink);font:16px/1.52 system-ui,sans-serif}
+main{width:min(94%,1500px);margin:18px auto 40px}
+header,footer,nav,.row,.links,figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer,.row,figcaption{justify-content:space-between}
+header,footer,figcaption{font-weight:630;font-size:.9rem}
+header{padding-bottom:14px;border-bottom:2px solid var(--ink)}
+header b{background:var(--ink);color:white;padding:4px 10px;border-left:7px solid #13aacd;margin-right:10px}
+h1{font:600 clamp(2.2rem,4.5vw,4rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:20px 0 9px}
+p{margin:7px 0 12px}
+.row{margin:18px 0 12px}
+nav{gap:5px}
+button{cursor:pointer;font:620 .92rem/1.35 system-ui,sans-serif;padding:10px 14px;background:transparent;color:inherit;border-radius:4px;border:1px solid var(--edge)}
+button:hover{background:#e6edf0}
+button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink);box-shadow:inset 0 -4px #56c8df}
+:focus-visible{outline:3px solid #b9451b;outline-offset:2px}
+#frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+figure{margin:0}
+figcaption{background:var(--ink);border-left:7px solid #dab46a;color:white;padding:7px 12px}
+figure+figure figcaption{border-color:#56c8df}
+figure a{overflow:hidden;display:block;background:#c6cfcb;cursor:zoom-in}
+img,video{width:100%;aspect-ratio:16/9;display:block}
+.detail img{transform:scale(var(--scale,1.9));transform-origin:var(--origin,50% 60%)}
+a{color:var(--blue);text-underline-offset:3px}
+small{font-size:.86rem}
+aside{max-width:85ch;margin:20px 0}
+.links{gap:6px 20px;padding:7px 0}
+#note{font-weight:510}
+footer,section{border-top:1px solid var(--edge);margin-top:20px;padding-top:12px}
+h2{font:600 1.65rem Georgia,serif;margin:6px 0}
+video{background:var(--ink);max-height:74vh}
+[hidden]{display:none}
+@media(max-width:780px){#frames{grid-template-columns:1fr}button{font-size:.84rem;padding:8px 11px}nav{gap:4px}.row{margin-top:10px}main{margin-top:12px}figcaption{font-size:.83rem}}
+</style>
+<main>
+<header><span><b lang="ja">大手町</b> Ōtemachi　/　October 1980</span><span>Next Station Japan　·　0.9.5</span></header>
+<h1>Faces of Ōtemachi</h1>
+<p>Follow a passenger from the platform to a seat, or study the six portraits on the Tōzai Line. Use the arrow keys to change views.</p>
+<div class="row">
+<nav aria-label="Passenger or journey"></nav>
+<nav aria-label="Framing"><button id="detail" aria-pressed="true">Closer look</button><button id="full" aria-pressed="false">Full frame</button></nav>
+</div>
+<p id="note" aria-live="polite"></p>
+<div id="frames" class="detail">
+<figure><figcaption>Earlier build <span>0.9.3</span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption>New build <span>0.9.5</span></figcaption><a><img alt=""></a></figure>
+</div>
+<aside>
+<small>Open an image for the full 1920 × 1080 frame. All views come from Unity on Ultra. The portraits use the same camera and gesture timing. The four journey views use matching points in two scripted rides. The <a href="https://www.kyokai-dori.com/photoalbum/20051018-107.html">1980 Ogikubo photographs</a> informed these fictional passengers.</small>
+</aside>
+<section id="film" hidden>
+<h2>A ride in 34 seconds</h2>
+<p>Compare the two rides, then watch the player take a seat on Chiyoda. The last ten seconds show the new build from two angles.</p>
+<video muted controls playsinline preload="none" aria-label="Silent comparison of walking, boarding and sitting at Ōtemachi"></video>
+<div class="links"><a href="People/Otemachi.mp4">Open film</a><a href="People/People.mp4">Current ride</a><a href="Bench/Bench.mp4">Seat action</a><a href="Grip/Straps.mp4">Hand straps</a><a href="Seats/bench-seated-host.png">Two players</a><a href="Seats/moved-ja-host.png">Keep ticket 02</a></div>
+<h2>Local test builds</h2>
+<p>Open <b>Start-silent.command</b> in SweepTest or SweepDemo on this Mac. The offline demo is solo. Steam is disabled in both editions.</p>
+<div class="links"><b>Full game</b><a href="Packages/Next-Station-Japan-macOS.zip">Apple silicon</a><a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows x64</a><a href="Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Free demo</b><a href="../SweepDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a><a href="../SweepDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a><a href="../SweepDemo/Packages/SHA256SUMS">Checksums</a></div>
+</section>
+<footer><span lang="ja">東西線　丸ノ内線　千代田線　三田線</span><a id="journey" href="../Passengers.md">Passenger notes</a></footer>
+</main>
+<script>
+const local=location.pathname.endsWith('/Review.html');
+if(local){
+    const film=document.querySelector('video');
+    film.poster='People/0126.jpg';
+    film.src='People/Otemachi.mp4';
+    document.getElementById('film').hidden=false;
+    const link=document.getElementById('journey');
+    link.href='../../Docs/Launch.md';
+    link.textContent='Publisher checklist';
+}
+const views=[
+    ['01','T0','46% 56%',1.84,'Follow the diagonal part to the strands just above the black frames.'],
+    ['02','T1','50% 77%',1.79,'Look at the fringe above the eyebrow and the gathered scarf.'],
+    ['03','T2','49% 47%',1.79,'Compare the texture above the brow and the wider tie knot.'],
+    ['04','T3','54% 65%',1.8,'Watch how the silver hair catches the ceiling lights above the temple.'],
+    ['05','T4','52% 72%',1.82,'Look at the fine ends below the short bob and the scarf tucked inside the jacket.'],
+    ['06','T5','48% 48%',1.78,'Compare the forelock and the narrower tie knot between the collar points.'],
+    ['Walk','0126','39% 58%',1.62,'On Tōzai, the right arm swings past the waist as the passenger steps forward.'],
+    ['Turn','0347','32% 64%',1.55,'Inside the Marunouchi train, the passenger finishes the turn to face the doors.'],
+    ['Sit','0450','39% 71%',1.52,'The reader keeps both hands on the paper. The next passenger rests a hand on each thigh.'],
+    ['Read','0605','58% 57%',1.42,'On Mita, look at the collar and tie just above the folded guide.']
+];
+const frame=document.getElementById('frames');
+const nav=document.querySelector('nav');
+let current;
+const buttons=views.map(([name],i)=>{
+    const b=document.createElement('button');
+    b.textContent=name;
+    b.onclick=()=>show(i);
+    nav.append(b);
+    return b;
+});
+function show(index){
+    current=index;
+    const [name,key,origin,scale,note]=views[index];
+    frame.style.setProperty('--origin',origin);
+    frame.style.setProperty('--scale',scale);
+    document.getElementById('note').textContent=note;
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    const portrait=key.startsWith('T');
+    frame.querySelector('span').textContent=portrait?'0.9.3':'0.9.4';
+    frame.querySelectorAll('img').forEach((img,i)=>{
+        let src;
+        if(portrait){
+            if(local)src=(i?'':'../GreetingTest/')+'Greetings/'+key+'-idle.png';
+            else src=i?key+'.jpg':'../Greetings/'+key+'-idle.jpg';
+        }else src=(local?(i?'People/':'Before/People/'):(i?'':'Old'))+key+'.jpg';
+        img.parentElement.href=img.src=src;
+        img.alt=(portrait?'Portrait ':'')+name+' at Ōtemachi, '+(i?'new':'earlier')+' build';
+    });
+    history.replaceState(null,'','#'+key);
+}
+for(const id of ['detail','full'])document.getElementById(id).onclick=()=>{
+    frame.classList.toggle('detail',id==='detail');
+    for(const mode of ['detail','full'])document.getElementById(mode).setAttribute('aria-pressed',String(mode===id));
+};
+document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='VIDEO'||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    show((current+(e.key==='ArrowLeft'?-1:1)+views.length)%views.length);
+    buttons[current].focus();
+});
+const first=views.findIndex(v=>'#'+v[1]===location.hash);
+show(first<0?3:first);
+</script>
+</html>

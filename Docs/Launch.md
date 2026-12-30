@@ -1,10 +1,10 @@
-# Next Station Japan 0.9.4 · Publisher checklist
+# Next Station Japan 0.9.5 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Open `Builds/RendezvousTest/Review.html` to [keep ticket 02](Companions.md#keep-ticket-02), compare the messages in ten languages and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the six profiles](Greetings/index.html) or [the 0.9.2 bench views](Seatmates/index.html).
+Open `Builds/SweepTest/Review.html` on this Mac to compare [passengers at Ōtemachi](Passengers.md#faces-of-ōtemachi), watch the silent film and open the local packages. Use **← / →** to change views. In a fresh checkout, open [the portrait gallery](Portraits/index.html) in a browser. The previous `Builds/RendezvousTest/Review.html` shows how to [keep ticket 02](Companions.md#keep-ticket-02) in ten languages.
 
 Open the 0.9.1 gallery in `Builds/CombTest/Review.html` to [sit and stand on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) or compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
 
@@ -26,12 +26,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/RendezvousTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/RendezvousDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/SweepTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/SweepDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.5 [portraits and four journey views](Portraits/index.html) | `Builds/SweepTest/Review.html` and `Builds/SweepTest/Greetings/` |
+| 0.9.5 [walking, boarding and taking a seat](Passengers.md#walking-boarding-and-sitting-in-095) | `Builds/SweepTest/People/Otemachi.mp4` |
+| 0.9.5 original captures from two local players | `Builds/SweepTest/Seats/` |
+| 0.9.5 installation checks, test reports and network evidence | `Builds/SweepTest/Verification/` |
 | 0.9.4 [meeting screen](Companions.md#keep-ticket-02) and downloads | `Builds/RendezvousTest/Review.html` |
 | 0.9.4 [price pilot](PriceDecision.md#paired-reminder-pilot) and [independent reviews](Commercial.md#paired-price-reviews-for-094) | [Private prompts](../Tools/PairPrice.html) and `Builds/RendezvousTest/Reviews/` |
 | 0.9.4 build, installation, network, startup and language checks | `Builds/RendezvousTest/Verification/` and `Builds/RendezvousTest/Bench/` |
@@ -78,7 +82,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/RendezvousTest/WindowsQA/` or `Builds/RendezvousDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/SweepTest/WindowsQA/` or `Builds/SweepDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -133,6 +137,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.5
+
+The [passenger gallery](Portraits/index.html) compares six players at rest with their 0.9.3 portraits and four matched journey views from 0.9.4 and 0.9.5. The forehead, hair, collars, ties and scarves changed. Walking arms follow the stride, the free hand trails the turn into the train, and seated passengers can shift a palm along the thigh. Hair, ears, fingers and shoulder seams still look artificial in close views.
+
+* The scripted [film](Passengers.md#walking-boarding-and-sitting-in-095) combines two 720-frame rides and the 300-frame seat test. Its 1,020 output frames contain no audio stream. Both galleries passed framing, keyboard and layout checks at 320, 375, 860 and 1366 pixels.
+* Unity 6000.7.0f1 passed 1,041 Edit Mode and 66 Play Mode tests. All 239 Python tests passed. See `Verification/Film.json` for the movie checksums and `Grip/report.json` for the two moving hand-strap tests.
+* Two local players passed the shared seat test and saved 52 images. A second pair finished despite a configured delay of 50–90 ms in each direction and 275 dropped packets. On Tokyo and Shiosai the 17th player was refused, then joined after another passenger left. Each group restored all 240 peer relationships. These checks took place on one Mac without voice or Steam.
+* Both editions passed archive checks, 20 combined file installation scenarios and silent startup from the extracted Apple silicon ZIPs. The Mac builds have local ad hoc signatures. The [Windows kits](WindowsQA.md) verify package contents. Both still need playthroughs on Windows. Neither product has publisher credentials or a Steam release date.
 
 ### Local build 0.9.4
 

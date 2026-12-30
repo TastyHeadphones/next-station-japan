@@ -78,7 +78,7 @@ namespace Shiosai.Tests
                     var near=head.sharedMesh;
                     Assert.AreEqual(name,near.name);
                     const int outerLocks=52*6*3;
-                    Assert.AreEqual(4760+outerLocks+frames,near.vertexCount);
+                    Assert.AreEqual(4760+outerLocks+16*8+frames,near.vertexCount);
                     Assert.Less(near.vertexCount,6000);
                     var fabric=renderer.sharedMaterial;
                     Assert.AreEqual(local?"Straphangers":"Commuters",fabric.GetTexture("_Faces").name);

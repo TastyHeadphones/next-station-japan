@@ -1,4 +1,33 @@
-# Passengers at Ōtemachi · 0.9.3
+# Passengers at Ōtemachi · 0.9.5
+
+## Faces of Ōtemachi
+
+[Compare six portraits and four moments on the journey](Portraits/index.html) from a local checkout. Select **04** for grey hair above wire frames or **05** for a short bob. Use the arrow keys to switch views and **Full frame** to see the shoulders. Open either image to inspect the original framing.
+
+| Tōzai, 0.9.3 | Tōzai, 0.9.5 |
+| --- | --- |
+| ![Passenger in a blue jacket with round glasses](Greetings/T3-idle.jpg) | ![Finer grey strands over the brow and a burgundy tie set into the collar](Portraits/T3.jpg) |
+| ![Passenger in green with short dark hair](Greetings/T4-idle.jpg) | ![Swept fringe, cheek and scarf in the new build](Portraits/T4.jpg) |
+
+The [1980 Ogikubo photo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) shows [hair sweeping across an uneven hairline](https://www.kyokai-dori.com/photograph/08.jpg) and [waves over the temple beside a pair of glasses](https://www.kyokai-dori.com/photograph/02.jpg). The [Shinjuku platform on 27 October 1980](https://www.regasu-shinjuku.or.jp/photodb/det.html?data_id=9062) and [the station on 10 November](https://www.regasu-shinjuku.or.jp/photodb/det.html?data_id=9121) informed the pale collars and tie openings. In [a 1980 platform photograph at Tokyo Station](https://www.jihyo.co.jp/webservice/photoarchive.html), passengers face different directions and some lower their heads. These are references from elsewhere in Tokyo. The original fictional faces remain in use. Exact dyes, facial proportions, gait and timing are interpretations.
+
+The [head mesh](../Assets/Scripts/PassengerHead.cs) places sixteen fine sections across the front of each close hairstyle. They arc back into the cut and leave clearance above the glasses. Smoother lighting normals help a highlight run across several locks. A gradual [texture transition](../Assets/Resources/Showa/Passenger.shader) retains detail above the eyebrows. The [tailoring](../Assets/Scripts/PassengerTailor.cs) tucks the knot into the collar, varies the width and lean of the tie and gathers the scarf. The hair can still look rigid, especially at the crown. Skin tone changes near the ears and the join between shoulder and sleeve remain visible.
+
+### Walking, boarding and sitting in 0.9.5
+
+On the development Mac, open `Builds/SweepTest/Review.html` or play `Builds/SweepTest/People/Otemachi.mp4`. The first 24 seconds compare 0.9.4 and 0.9.5. The last ten seconds show the new seat action from two cameras. The movie is silent.
+
+| Seconds | Where to look |
+| --- | --- |
+| 0–6 | [Tōzai](Portraits/0126.jpg). The shoulder changes height as weight transfers. The forearm lags slightly behind it. |
+| 6–12 | [Marunouchi](Portraits/0347.jpg). Watch the free hand catch up as the passenger finishes turning inside the doors. |
+| 12–18 | [Chiyoda](Portraits/0450.jpg). The passenger looking across the train eases a palm along the thigh, keeping the other hand supported. The reader holds the paper. |
+| 18–24 | [Mita](Portraits/0605.jpg). Watch the collar and knot above the passenger’s folded guide. |
+| 24–34 | Chiyoda. Watch the same seat action from behind the player, then from the player’s viewpoint. |
+
+The [animation tests](../Assets/Tests/PlayMode/CommuterGaitTests.cs) follow the wrist relative to its sleeve, check both turning directions, and sample both seated hands and both shoes for twelve seconds per pose. The [face tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) check the texture coordinates and tapered ends across twelve heads. Close heads stay under 6,000 vertices. Distant heads keep the lighter shape.
+
+All recordings used the isolated Metal player at 1920 × 1080 on Ultra. The start and end camera positions and times match for each of the four six-second segments. **Closer look** enlarges the same area of each still. In the film the crops move together to follow the passenger. The underlying clips run for 720 frames each. The seat test adds 300 frames. A separate 480-frame hand-strap check is in `Builds/SweepTest/Grip/Straps.mp4`. Scripted captures cannot measure real-time performance.
 
 ## A wave at Ōtemachi
 

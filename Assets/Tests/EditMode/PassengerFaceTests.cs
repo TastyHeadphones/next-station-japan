@@ -75,6 +75,44 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ForeheadRetainsTextureAboveTheBrowAndFineEndsClearTheFrames()
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            var points=typeof(Geometry).GetField("positions",flags);
+            var colours=typeof(Geometry).GetField("colours",flags);
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            foreach(bool far in new[]{false,true})
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,style,true,local,far});
+                var p=(List<Vector3>)points.GetValue(head);
+                var c=(List<Color32>)colours.GetValue(head);
+                float Row(float y)
+                {
+                    int i=p.FindIndex(q=>Mathf.Abs(q.x)<.00001f && Mathf.Abs(q.y-y)<.0001f && q.z>.064f);
+                    Assert.GreaterOrEqual(i,0);
+                    return head.AtlasRow(i)-512*(style/3);
+                }
+                float middle=Row(.063f);
+                Assert.That(middle,Is.GreaterThan(Row(.080f)+5));
+                Assert.That(middle,Is.LessThan(Row(far?.018f:.047f)-5));
+                if(far)continue;
+                int start=c.FindLastIndex(q=>q.a==40)+1-16*8;
+                for(int i=start;i<start+16*8;i+=8)
+                {
+                    float tip=Vector3.Distance(p[i],p[i+1]);
+                    float root=Vector3.Distance(p[i+4],p[i+5]);
+                    Assert.That(tip,Is.InRange(.00008f,.00024f));
+                    Assert.Greater(root,tip*4);
+                    Assert.That(p[i+6].y,Is.GreaterThan(p[i].y));
+                    if(Mathf.Abs(p[i].x)<.051f)Assert.GreaterOrEqual(p[i].y,.040f);
+                }
+            }
+        }
+
+        [Test]
         public void OnlyCloseHairUsesTaperedTipsAndEveryTipMeetsItsLock()
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
@@ -124,7 +162,7 @@ namespace Shiosai.Tests
                 const int sections=104,rows=12;
                 int cap=c.FindIndex(q=>q.a==40);
                 int first=cap+sections*rows+2+sections*4*5;
-                int last=c.FindLastIndex(q=>q.a==40);
+                int last=c.FindLastIndex(q=>q.a==40)-16*8;
                 string id=$"profile {style}, local={local}";
                 Assert.AreEqual(sections/2*6*3,last-first+1,id);
                 int bends=0,ends=0;

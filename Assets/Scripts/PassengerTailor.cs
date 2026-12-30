@@ -146,7 +146,7 @@ namespace Shiosai
             return 1-.17f*edge*crown;
         }
 
-        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, Forearm }
+        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, Forearm, TieKnot, ScarfKnot }
         static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
         {
             int first=g.PassengerStart;
@@ -199,12 +199,35 @@ namespace Shiosai
                         if(form==Form.Scarf)
                         {
                             y+=x*(5+9*forward);
-                            z+=.034f*Mathf.Sin(3*a+.9f*i);
-                            dye*=.93f+.07f*Mathf.Cos(2*a+1.66f*i);
+                            // Gather the silk towards the knot. The folds
+                            // are shallow at the nape and fuller in front.
+                            float pleat=Mathf.Sin(4*a+.87f*i);
+                            float pull=pleat*(.025f+.046f*forward);
+                            z+=pull*z;
+                            x+=pull*x;
+                            dye*=.95f+.17f*pleat;
                         }
                         // Undercut the folded lower edge. Leave a thin
                         // highlight along the fold, not a rounded torus.
                         dye*=i==0?.76f:i==1?1.04f:i==rings.Length-1?.63f:1;
+                    }
+                    if(form is Form.TieKnot or Form.ScarfKnot)
+                    {
+                        // The outer wrap passes on a bias over the tucked
+                        // end. Its edge catches light above the small hollow.
+                        bool tie=form==Form.TieKnot;
+                        float weight=Mathf.Max(0,z)*(i==0 || i==rings.Length-1?.22f:1);
+                        float tuck=Pucker(i-2.3f+x*(tie?.7f:1.3f),.72f)*weight;
+                        z+=tuck*(tie?.11f:.19f);
+                        dye+=tuck*.28f;
+                        if(tie)
+                        {
+                            // Flatten the face of the knot between the two
+                            // rolled edges. Taper towards the tie blade.
+                            z+=z*x*x*.33f;
+                            dye*=i==1?1.12f:i==3?.91f:i==4?.63f:1;
+                        }
+                        else dye*=.96f+.13f*Mathf.Cos(a*4+i*1.04f);
                     }
                     if(form==Form.Sleeve)
                     {
@@ -512,8 +535,23 @@ namespace Shiosai
                     {
                         float tuck=Mathf.Clamp01(1-Mathf.Abs(y-320)/155);
                         z+=tuck*(1.4f*Mathf.Sin(.22f*x+y*.033f)+1.1f*Mathf.Sin(.11f*x-y*.04f));
+                        // The folded collar leaves a penumbra on the shirt,
+                        // especially along the sides of the knot.
+                        float fall=Mathf.SmoothStep(0,1,(y-408)/64);
+                        shade-=fall*(scarf?.12f:.19f);
                     }
-                    int c=Shade(colour,shade*(k==0||k==across?(finish==Poplin?.94f:.83f):k==across-1?1.04f:1));
+                    else if(finish==Poplin)
+                    {
+                        // A pressed point with a rounded roll near the neck
+                        // and a slightly raised stitched edge near the tip.
+                        float bend=Mathf.SmoothStep(0,1,(y-430)/74);
+                        float curl=Pucker(u-.21f+.09f*bend,.21f)*fullness;
+                        z+=bend*curl*2.7f+(1-bend)*(1.4f-3.6f*fullness);
+                        shade+=bend*curl*.12f-.14f*u*u;
+                    }
+                    if(k==0 || k==across)shade*=finish==Poplin?.94f:.83f;
+                    else if(k==(side<0?1:across-1))shade*=1.04f;
+                    int c=Shade(colour,shade);
                     int p=g.PassengerPoint(new(x,y,z),c,finish);
                     if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
@@ -534,8 +572,8 @@ namespace Shiosai
             }
 
             Panel(1,shirt,Poplin,16,1,new(513,-48,48,-22),new(507,-58,58,-7),
-                new(501,-64,64,4),new(493,-70,70,5),new(481,-81,81,5),
-                new(451,-86,86,5),new(419,-88,88,5),new(378,-81,81,5),new(349,-74,74,5),
+                new(501,-64,64,4),new(493,-66,66,5),new(481,-73,73,5),
+                new(451,-75,75,5),new(419,-75,75,5),new(378,-73,73,5),new(349,-70,70,5),
                 new(313,-61,61,5),new(269,-45,45,5),new(210,-22,22,5),new(165,-4,4,5));
 
             for(int s=-1;s<=1;s+=2)
@@ -543,12 +581,13 @@ namespace Shiosai
                 int point=style switch {2=>159,3=>149,4=>129,5=>123,_=>141};
                 // Separate top collar and notched revers.
                 int peak=style==3?18:0;
-                Panel(s,0xe9e6e1,Wool,10,7,new(439,85,111,10,1),new(428+peak*.25f,80,point,10,6+peak),
-                    new(409,76,point-6,11),new(388,70,point-12,11),new(373,65,point-18,11),new(349,57,point-27,11),
+                int spread=style is 2 or 4?5:style==5?-3:0;
+                Panel(s,0xe9e6e1,Wool,10,7,new(439,68+spread,111,10,1),new(428+peak*.25f,66+spread,point,10,6+peak),
+                    new(409,63+spread,point-6,11),new(388,60+spread,point-12,11),new(373,58+spread,point-18,11),new(349,54+spread,point-27,11),
                     new(315,46,point-39,10),new(269,31,79,9),new(216,11,47,8),
                     new(174,0,19,7),new(157,0,6,6));
-                Panel(s,White,Wool,8,6,new(512,65,78,2),new(494,72,101,5),
-                    new(461,76,129,9),new(445,77,134,12,-7),new(434,79,108,12,9),new(415,79,81,12));
+                Panel(s,White,Wool,8,6,new(512,57,78,2),new(494,61,101,6),
+                    new(461,64+spread,129,10),new(445,65+spread,134,12,-7),new(434,66+spread,108,12,9),new(415,66+spread,70+spread,12));
                 if(!scarf && s==-1)
                 {
                     // Bound lapel buttonhole, following the angle of the notch.
@@ -562,9 +601,11 @@ namespace Shiosai
                 if(!scarf)
                 {
                     int tip=style switch {0=>432,2=>419,3=>425,_=>447};
+                    int edge=style==3?1:-1;
+                    int pointX=49+spread+edge*s;
                     Panel(s,Shade(shirt,1.045f),Poplin,8,5,
-                        new(522,40,58,-18,11),new(514,25,62,-8,10),new(505,16,68,5,8),new(497,15,74,10,7),
-                        new(481,23,74,12),new(tip+21,42,68,10,-6),new(tip,59,62,9,-2));
+                        new(524,31,53,-12,10),new(517,16,55,-2,9),new(509,12,56,6,8),new(497,16,58,11,7),
+                        new(481,23,60+spread,13),new(tip+20,pointX-10,pointX+10,12,-6),new(tip+s*edge*2,pointX-1,pointX+2,10,-2));
                 }
                 // Angled lower flaps and welt. The underside is darkened.
                 Panel(s,0xbab8b6,Wool,10,1,new(89,57,156,4,12),new(50,58,155,4,12));
@@ -594,9 +635,9 @@ namespace Shiosai
                 // A narrow oblique fold runs under the knot and over the blouse.
                 Panel(fall,Shade(accent,.87f),Silk,8,6,new(509,-56,-42,2,1),
                     new(493,-58,5,17,-10),new(481,-26,17,24,-7),new(468,0,9,16));
-                Cut(g,accent,Silk,16,Form.Plain,new(509,13,10,114,17*fall,3),
-                    new(498,27,16,128,14*fall,8),new(480,26,20,135,11*fall,6),
-                    new(466,21,17,134,3*fall,3),new(461,11,9,134,0));
+                Cut(g,accent,Silk,16,Form.ScarfKnot,new(509,13,10,114,17*fall,3),
+                    new(497,29,17,128,15*fall,9*fall),new(483,26,21,135,10*fall,6*fall),
+                    new(469,20,16,135,3*fall,3*fall),new(461,11,9,134,0));
             }
             else
             {
@@ -618,10 +659,14 @@ namespace Shiosai
                         if(style==0)Panel(1,0x9d4f40,Silk,10,5,new(y-8,-a,a,10.6f,slope),new(y-12,-a,a,10.6f,slope));
                     }
                 }
-                // Windsor knot sits between the two collar points.
-                Cut(g,Shade(accent,1.06f),Silk,16,Form.Plain,
-                    new(507,18,9,111),new(501,24,14,117),new(490,21,14,121),
-                    new(477,15,12,126),new(472,12,9,128));
+                // Tuck the wide edge into the collar stand. Vary the width
+                // and tilt of the wrap while keeping the blade centred.
+                int width=style==2?25:style==5?18:22;
+                int bias=style==3?-2:style==5?3:1;
+                Cut(g,Shade(accent,1.06f),Silk,16,Form.TieKnot,
+                    new(517,width-5,8,86,bias,bias),new(511,width,12,96,bias,bias),
+                    new(499,width-2,14,111,bias,bias),new(483,15,12,124,0,bias),
+                    new(476,11,8,127));
                 if(style is 2 or 5)g.Box(.004f,.324f,.164f,.056f,.005f,.004f,0xbca078,Metal,roll:2);
                 // Folded handkerchief behind a slanted breast welt.
                 Panel(-1,shirt,Fabric,7,3,new(361,105,131,9,5),new(333,101,139,7));
