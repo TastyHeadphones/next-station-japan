@@ -4,7 +4,11 @@
 
 ## From the local to the rapid
 
-[Follow one crossing in the full game](Bridge/Transfer.mp4) or open the [chapter viewer](Bridge/index.html) locally and choose **Footbridge**. Start on track 3 beside the yellow train. Go up the east stairs, follow the sign for tracks 1 and 2 and come down to the orange rapid at track 1. For a shorter change, ticket 11 stays on one island.
+[Follow one crossing in the full game](Crossing/Transfer.mp4) or open the [chapter viewer](Crossing/index.html) locally and choose **Footbridge**. Start on track 3 beside the yellow train. Go up the east stairs, follow the sign for tracks 1 and 2 and come down to the orange rapid at track 1. For a shorter change, ticket 11 stays on one island.
+
+On ticket 11, arrive from Suidōbashi on track 3 and cross the island to track 4 for Kanda. For the free-roam walk from the same train, take the stairs towards the orange 1. **四ツ谷 Yotsuya** is the next stop of the rapid bound for **高尾 Takao**. Both bridges now show track numbers, next stops in Japanese and roman letters, and arrows pointing towards the opposite island. These signs follow the in-game timetable and station palette. Their exact placement and lettering in October 1980 remain unverified.
+
+Choose **Signs & guide** in the viewer for the changes to both landings and the demo leaflet. The [separate wording study](Wayfinding.md#ochanomizu-wording-study) keeps the older bridge shots fixed in both groups. The new guide appears in the ten interface languages.
 
 The silent film follows a scripted walk through the normal movement and boarding checks. It stops at the open door before boarding. The [capture tool](../Tools/check_river.py) checks 1,500 frames at 30 fps, including continuous positions, both changes in height and the boarding prompt. The camera is guided, so this cannot say whether a new player finds the way.
 

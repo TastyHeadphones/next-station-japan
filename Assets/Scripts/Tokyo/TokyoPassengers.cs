@@ -159,7 +159,7 @@ namespace Shiosai
                     bool up=Mathf.Cos(yaw*Mathf.Deg2Rad)*site.z>0;
                     float along=Mathf.Abs(site.z)-KandaWalk.Stairs;
                     person.PoseOnSteps(point,yaw+bearing,Time.timeAsDouble,i,up?along:span-along,
-                        span/26,(up?4f:-4f)/26);
+                        span/26,(up?4f:-4f)/26,span);
                 }
                 else person.Pose(point,yaw+bearing,false,walking);
             }

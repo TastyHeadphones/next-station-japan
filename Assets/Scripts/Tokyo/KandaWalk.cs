@@ -16,6 +16,21 @@ namespace Shiosai
         public static int Number(string code,int sign)=>code=="JC"?(sign>0?1:4):(sign>0?3:2);
         public static int Axis(string code)=>code=="JC"?-1:1;
         public static int PlatformSide(string code,int sign)=>code=="JC"?sign:-sign;
+        // Looking up the east stairs reverses left and right relative to
+        // the west end. Keep the track pair in numerical order at both ends.
+        public static (int first,int second,int arrow) BridgeSign(int island,int end)
+        {
+            int rapid=Number("JC",island);
+            int local=Number("JB",-island);
+            return (Mathf.Min(rapid,local),Mathf.Max(rapid,local),island*end);
+        }
+
+        public static (string name,string roman) TrackDestination(int track)=>track switch
+        {
+            1=>("四ツ谷","Yotsuya"), 2=>("水道橋","Suidōbashi"),
+            3=>("秋葉原","Akihabara"), 4=>("神田","Kanda"),
+            _=>throw new System.ArgumentOutOfRangeException(nameof(track))
+        };
         public Vector3 Position=>Site(trip.Line.Code,trip.Direction,trip.Feet);
         public bool OnPlatform=>trip.Feet.y<.001f;
         public int Level=>OnPlatform?1:2;

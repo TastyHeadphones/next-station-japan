@@ -403,6 +403,26 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void OverviewExplainsTheBridgeWithoutReplacingTheTicketElevenWalk()
+        {
+            for(int row=1;row<=4;row++)
+            {
+                var route=Journey.TransferExample(row);
+                var key=Journey.TransferOverviewTip(row);
+                if(route.number!=11)
+                {
+                    Assert.AreEqual(route.tip+"Walk",key);
+                    continue;
+                }
+                Assert.AreEqual("journeyIslandChoice",key);
+                Claims(key,route.number);
+                var overview=Translations(key);
+                var detail=Translations(route.tip+"Walk");
+                for(int i=0;i<overview.Length;i++)Assert.AreNotEqual(detail[i],overview[i],Words.Codes[i]);
+            }
+        }
+
+        [Test]
         public void AlbumItineraryFollowsTicketElevenAcrossTheSamePlatformToKanda()
         {
             var route=Journey.TransferExample(Journey.Journey11ExampleRow);
@@ -689,6 +709,7 @@ namespace Shiosai.Tests
             Fits("board",regular,17,205);
             Fits("local",bold,19,150);
             Fits("rapid",bold,19,150);
+            Fits("journeyIslandChoice",regular,17,582);
             Fits("journeyIsland",bold,18,205);
             Fits("journeyLevelChange",regular,17,205);
             Fits("ticketFinish",regular,15,205);

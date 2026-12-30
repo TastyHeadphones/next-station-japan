@@ -189,11 +189,26 @@ def check_log(log, engine):
             raise PlayerFault(category)
     if re.findall(r"Initialize engine version:\s*(\S+)", log) != [engine]:
         raise PlayerFault("engine-version")
-    api = re.search(r"^\s*Version:\s*Direct3D\s+(11|12)\b", log, re.M | re.I)
-    renderer = re.search(r"^\s*Renderer:[ \t]*(\S[^\r\n]*)", log, re.M | re.I)
-    if not api or not renderer or re.search(r"Null|Basic Render|Software|WARP", renderer[1], re.I):
+    # Device recreation can append another graphics block in the same
+    # process. A first hardware adapter must not mask a later fallback.
+    # Only the Direct3D version and renderer fields are evidence. Ignore
+    # version strings from packages and adapters listed in diagnostics.
+    api = pending = None
+    for field in re.finditer(r"^[ \t]*(?:(Version:[ \t]*Direct3D\b)|Renderer:)([^\r\n]*)", log, re.M | re.I):
+        value = field[2].strip()
+        if field[1]:
+            version = re.match(r"(11|12)\b", value)
+            if pending or not version or (api and api != version[1]):
+                raise PlayerFault("hardware-renderer")
+            pending = version[1]
+        else:
+            if (not pending or not value or re.search(
+                    r"Null|Basic[ \t]+(?:Render|Display[ \t]+Adapter)|Software|WARP", value, re.I)):
+                raise PlayerFault("hardware-renderer")
+            api, pending = pending, None
+    if not api or pending:
         raise PlayerFault("hardware-renderer")
-    return "Direct3D " + api[1]
+    return "Direct3D " + api
 
 
 def launch(exe, log, engine, stage):

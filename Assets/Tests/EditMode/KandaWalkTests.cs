@@ -12,6 +12,25 @@ namespace Shiosai.Tests
         [SetUp]
         public void SetUp()=>network=new TokyoNetwork(false);
 
+        [TestCase(1,1)] [TestCase(1,-1)] [TestCase(-1,1)] [TestCase(-1,-1)]
+        public void BridgeArrowsPointAcrossTheTracksAndNamesMatchBothTimetables(int island,int end)
+        {
+            var board=KandaWalk.BridgeSign(island,end);
+            Assert.AreEqual(island>0?1:3,board.first);
+            Assert.AreEqual(board.first+1,board.second);
+            var across=Quaternion.Euler(0,end>0?0:180,0)*(Vector3.right*board.arrow);
+            Assert.That(across.x*island,Is.GreaterThan(.99f));
+            foreach(string code in new[]{"JC","JB"})
+            {
+                var trip=Start(code,code=="JC"?island:-island);
+                int number=KandaWalk.Number(code,trip.Direction);
+                Assert.That(number==board.first||number==board.second);
+                var stop=KandaWalk.TrackDestination(number);
+                Assert.AreEqual(trip.Next.Name,stop.name);
+                Assert.AreEqual(trip.Next.Roman,stop.roman);
+            }
+        }
+
         TokyoTrip Start(string code,int sign)
         {
             var line=network.Line(code);

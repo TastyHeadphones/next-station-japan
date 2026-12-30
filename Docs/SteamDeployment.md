@@ -219,6 +219,16 @@ python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
 
 The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, `scripts/app_preview.vdf`, ZIP archives, `manifest.json` and `SHA256SUMS`. The ZIPs and verification files sit outside the depot mappings. The `verify` command checks the expected platform and ZIP sets, checksums and SteamPipe instructions against the manifest, including preview mode and any explicitly requested upload script. The optional `--windows-only` flag omits the Mac depot. Omit `--mac-depot` in that case. This option can validate a Windows candidate independently and gives no evidence of macOS readiness.
 
+### Check products together
+
+When staging more than one edition from the same revision, keep each product’s `Verification` and `Preview` directories in its own build root. Check those roots together before upload. Omit the demo or Playtest flag if that product is outside this release.
+
+```sh
+python3 -B Tools/check_steam_set.py --full "$NSJ_BUILD_ROOT" --demo "$NSJ_DEMO_ROOT" --playtest "$NSJ_PLAYTEST_ROOT"
+```
+
+This repeats individual checks and compares the source hashes, version, referenced base and demo apps and assigned IDs across products. Repeat with `--candidates` after staging the matching `Candidate` directories. For an offline rehearsal only, pass `--rehearsal` with the rehearsal’s `Steam`, `SteamDemo` and `SteamPlaytest` roots. The ordinary check rejects the project’s rehearsal IDs. Confirm ownership and assignment separately in Steamworks.
+
 ### Recheck the builder’s evidence
 
 For the game, demo and Playtest, portable `verify` requires an explicit preview or upload mode, a run start and source digest, and separate Edit Mode and Play Mode summaries with positive pass counts and distinct XML digests. A copied package alone can establish only that the summaries are present and well formed. Keep private notes and account details out of `SteamRun.json`. Staging accepts only the two fields written by `begin`.

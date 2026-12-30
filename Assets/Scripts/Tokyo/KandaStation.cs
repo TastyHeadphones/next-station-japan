@@ -186,8 +186,8 @@ namespace Shiosai
         {
             bool rapid=track is 1 or 4;
             string route=rapid?"中央線  快速":"中央・総武線";
-            string end=track switch {1=>"四ツ谷   Yotsuya",2=>"水道橋   Suidōbashi",
-                3=>"秋葉原   Akihabara",_=>"神田   Kanda"};
+            var stop=KandaWalk.TrackDestination(track);
+            string end=stop.name+"   "+stop.roman;
             // Folded sheet frame with an overhanging rain lip, seam,
             // enamel inset and a fastener through each corner.
             g.Box(x,2.692f,z,2.32f,.851f,.184f,Frame,Steel);
@@ -309,6 +309,52 @@ namespace Shiosai
             g.Box(x+.34f,1.022f,Z(8.561f),.041f,.19f,.064f,Nickel,Bright);
         }
 
+        // Two enamel panels sit in a folded frame. Their coloured track
+        // numbers repeat the platform boards. Only the landing directing
+        // people across the tracks has an arrow. The return panel above
+        // the stair identifies the two tracks immediately below it.
+        static void BridgeSign(ShowaMesh g,Transform parent,int island,int t,float x,float z,bool across)
+        {
+            int face=across?t:-t;
+            int yaw=face>0?0:180;
+            float y=across?5.658f:6.249f;
+            float w=across?4.56f:2.88f,h=across?.704f:.44f;
+            float arrow=across?1.01f:0,span=(w-.09f-arrow)*.5f;
+            var tracks=KandaWalk.BridgeSign(across?-island:island,t);
+            float X(float dx)=>x+face*dx;
+            float Z(float depth)=>z-face*depth;
+            g.Box(x,y,z,w,h,.134f,DarkPaint,Steel);
+            g.Box(x,y,Z(.071f),w-.055f,h-.052f,.032f,0xede1c1,Enamel);
+            for(int side=-1;side<=1;side+=2)
+            {
+                g.Box(x,y+side*(h-.025f)/2,z,w+.02f,.029f,.201f,Frame,Steel);
+                for(int j=-1;j<=1;j+=2)
+                    g.Tube(X(side*(w/2-.064f)),y+j*(h/2-.063f),z,.2f,.014f,Nickel,Steel,8);
+            }
+            if(across)
+            {
+                float a=X(tracks.arrow*(w-arrow-.09f)*.5f);
+                g.Box(a,y,Z(.091f),arrow-.02f,h-.074f,.012f,Blue,Enamel);
+                Label(parent,tracks.arrow>0?"→":"←",a,y+.128f,Z(.108f),.33f,White,yaw,.83f);
+                Label(parent,"のりかえ",a,y-.116f,Z(.108f),.152f,White,yaw,.88f);
+                Label(parent,"TRANSFER",a,y-.234f,Z(.108f),.086f,White,yaw,.86f);
+            }
+            for(int i=0;i<2;i++)
+            {
+                int track=i==0?tracks.first:tracks.second;
+                var stop=KandaWalk.TrackDestination(track);
+                bool rapid=track is 1 or 4;
+                float left=span*(i-1)-tracks.arrow*arrow*.5f;
+                float swatch=across?.486f:.362f;
+                float number=X(left+swatch*.5f+.028f);
+                float name=X(left+(span+swatch)*.5f);
+                g.Box(number,y,Z(.091f),swatch,h-.115f,.013f,rapid?Rapid:Local,Enamel);
+                Label(parent,track.ToString(),number,y,Z(.108f),across?.368f:.252f,rapid?White:Black,yaw,swatch);
+                Label(parent,stop.name,name,y+h*.121f,Z(.107f),across?.229f:.167f,Black,yaw,span-swatch);
+                Label(parent,stop.roman,name,y-h*.201f,Z(.107f),across?.156f:.113f,Blue,yaw,span-swatch);
+            }
+        }
+
         static void Passage(ShowaMesh g,Transform root,int t)
         {
             float z=76*t;
@@ -364,15 +410,8 @@ namespace Shiosai
                 // Direction panels face the crossing and repeat over the
                 // correct staircase. The low walls between stairs stay solid.
                 float u=s*Island;
-                g.Box(u,6.249f,z-3.515f*t,2.878f,.441f,.124f,DarkPaint,Steel);
-                g.Box(u,6.249f,z-3.444f*t,2.807f,.392f,.043f,0xede1c1,Enamel);
-                Label(root,s>0?"1  四ツ谷      2  水道橋":"3  秋葉原      4  神田",
-                    u,6.253f,z-3.408f*t,.191f,Black,t>0?180:0,2.76f);
-                g.Box(u,5.658f,z+3.809f*t,4.562f,.706f,.134f,DarkPaint,Steel);
-                g.Box(u,5.658f,z+3.721f*t,4.486f,.628f,.042f,IvoryPaint,Enamel);
-                string names=s>0?"3   4   秋葉原 ・ 神田":"1   2   四ツ谷 ・ 水道橋";
-                string point=s*t>0?"←   のりかえ    "+names:names+"    のりかえ   →";
-                Label(root,point,u,5.662f,z+3.689f*t,.187f,Black,t>0?0:180,4.4f);
+                BridgeSign(g,root,s,t,u,z-3.515f*t,false);
+                BridgeSign(g,root,s,t,u,z+3.809f*t,true);
                 for(int k=-1;k<=1;k+=2)
                 {
                     float p=u+3*k;
@@ -381,7 +420,13 @@ namespace Shiosai
                 }
             }
             g.Box(0,7.357f,z,26.461f,.171f,.241f,RoofCap,Steel);
-            for(int j=-4;j<=4;j++)g.Box(3.15f*j,6.498f,z,.15f,.323f,7.894f,Frame,Timber);
+            // Centre each stair opening in its own bay. A uniform spacing
+            // ran the third tie straight through the first track number.
+            for(int j=-4;j<=4;j++)
+            {
+                float x=Mathf.Abs(j)==3?Mathf.Sign(j)*(2*Island-6.30f):3.15f*j;
+                g.Box(x,6.498f,z,.15f,.323f,7.894f,Frame,Timber);
+            }
         }
         const int RoofCap=0x525856;
     }

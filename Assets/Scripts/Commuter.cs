@@ -614,11 +614,12 @@ namespace Shiosai
         // Position.y follows the continuous walking ramp. Each stone tread
         // instead has a flat top, one riser above the starting edge going up,
         // or level with the starting edge going down.
-        public void PoseOnSteps(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise)=>
-            StairPose(position,yaw,seconds,seed,distance,tread,rise,0,0);
+        public void PoseOnSteps(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise,
+                                float span=float.PositiveInfinity)=>
+            StairPose(position,yaw,seconds,seed,distance,tread,rise,0,0,span);
 
         internal void StairPose(Vector3 position,float yaw,double seconds,int seed,float distance,float tread,float rise,
-                                float wave,float facingOffset)
+                                float wave,float facingOffset,float span)
         {
             Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
             float index=distance/tread;
@@ -649,13 +650,21 @@ namespace Shiosai
                 contact.localPosition=new(.09f*s,y+.011f,z);
             }
             float sway=s*.036f*lift;
+            // Read the next few treads on descent, then look up to find
+            // the landing. The eyes lead the change of head orientation.
+            // Use distance so a paused or late-joining rider holds the pose.
+            float remaining=(span-distance)/tread;
+            float gaze=Mathf.SmoothStep(0,1,index/.85f)*Mathf.SmoothStep(0,1,(remaining-.7f)/2.2f);
+            float brace=Mathf.SmoothStep(0,1,index/1.55f)*Mathf.SmoothStep(0,1,remaining/2.3f);
             Animate(false,seconds,seed,sway,.839f+.011f*lift,right?free:planted,right?planted:free,
-                1,s*.64f*Mathf.Cos(Mathf.PI*t),wave,true,0,facingOffset);
+                1,s*.64f*Mathf.Cos(Mathf.PI*t),wave,true,0,facingOffset,
+                stairLoad:brace*Mathf.Sign(rise),stepGaze:gaze);
         }
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
                      float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null,
-                     float sillLook=0,float sillLoad=0,float sillChin=0,Vector2 seatLoad=default)
+                     float sillLook=0,float sillLoad=0,float sillChin=0,Vector2 seatLoad=default,
+                     float stairLoad=0,float stepGaze=0)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
@@ -736,7 +745,7 @@ namespace Shiosai
             if(seated)drop+=.084f*breath+.08f*glance;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
                 idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f-tracking*.52f)*(1-bow),
-                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting,drag,drop,aisle);
+                stairs?.19f+stepGaze*(stairLoad<0?.63f:.26f):.05f+.54f*checkFloor+glanceDown,greeting,drag,drop,aisle);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;
@@ -775,9 +784,17 @@ namespace Shiosai
             float steady=amount*(1-run)*(1-sillLook)*(1-sillLoad);
             float dip=steady*(.66f+.31f*settle)*(1-2*swing*swing);
             lean+=3.4f*sillLoad;
+            // On the way up, bring the chest over the leading foot. On
+            // the way down, hold the trunk back and lower the chin instead.
+            float chin=0;
+            if(stairs)
+            {
+                lean+=stairLoad*(2.1f+.84f*settle);
+                chin=stairLoad<0?-stairLoad*(7.4f+2*settle):-stairLoad*3.6f;
+            }
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
-            head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
+            head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6+chin:-1-run*8)+
                 1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod+7.4f*sillChin-2.6f*sillLoad-dip,
                 look*(portrait?2:seated?10:9-amount*5)+tracking*(seated?12:10-amount*4)-turn*.86f+lookAcross*.94f,
                 1.2f*breath-tilt*.62f+.27f*stepRoll-.56f*bank);

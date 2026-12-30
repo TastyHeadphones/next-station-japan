@@ -410,6 +410,29 @@ namespace Shiosai.Tests
             Assert.That(Vector3.Distance(parked,Sole(0)),Is.LessThan(.0001f));
         }
 
+        [TestCase(16,.32f,.16f)]
+        [TestCase(26,8f/26,4f/26)]
+        public void DescendingRidersCheckTheTreadsThenLiftTheirEyesAtTheLanding(int steps,float tread,float rise)
+        {
+            var chest=hips.Find("Jacket");
+            var head=chest.Find("Head");
+            (float chin,float trunk) At(float index,int direction)
+            {
+                person.PoseOnSteps(Vector3.zero,0,1.5,3,index*tread,tread,direction*rise,steps*tread);
+                return (-head.forward.y,-chest.forward.y);
+            }
+            var up=At(4,1);
+            var down=At(4,-1);
+            Assert.Greater(up.trunk-down.trunk,.061f);
+            Assert.Greater(down.chin-up.chin,.085f);
+            var last=At(steps-.25f,-1);
+            Assert.Greater(down.chin-last.chin,.06f);
+            var endUp=At(steps,1);
+            var endDown=At(steps,-1);
+            Assert.AreEqual(endUp.chin,endDown.chin,.001f);
+            Assert.AreEqual(endUp.trunk,endDown.trunk,.001f);
+        }
+
         [TestCase(-1)] [TestCase(1)]
         public void BenchRidersBraceInTheCarFrameAndSettleAtRest(int side)
         {

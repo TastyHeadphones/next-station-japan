@@ -220,7 +220,7 @@ namespace Shiosai
                 person.Detail((point-trip.Feet).sqrMagnitude);
                 float yaw=state.Yaw-bearing;
                 if(state.Ground==OtemachiTraffic.Surface.Steps)
-                    person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser);
+                    person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser,state.Span);
                 else if(state.Pivot!=0)
                     person.PoseTurn(point,yaw,clock,id,state.Pivot,state.Look);
                 else if(door!=null && state.CadenceSpeed>0)

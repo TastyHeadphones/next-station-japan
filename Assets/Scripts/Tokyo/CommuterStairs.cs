@@ -65,7 +65,7 @@ namespace Shiosai
                 lookOffset=offset;
                 waving=Mathf.MoveTowards(waving,wave?1:0,Time.deltaTime*4.4f);
                 StairPose(position,travel,Time.timeAsDouble,identity,direction>0?along:span-along,
-                    tread,direction*rise,waving,offset);
+                    tread,direction*rise,waving,offset,span);
                 return;
             }
             direction=0;

@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.20 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.21 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.20 packages in `Builds/BridgeDemo/Packages/` and `Builds/BridgeTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.21 packages in `Builds/CrossingDemo/Packages/` and `Builds/CrossingTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.21
+
+agy and Claude each read the revised demo guide, eight frames from the [crossing](Crossing/Transfer.mp4), the store draft and the proposed offer. Both identified the local, the rapid, the stairs to Track 1 and the need for the full game. See their separate responses and inputs in `Builds/CrossingTest/Reviews/`. Neither played through the transfer.
+
+* agy flagged the jump from **Yotsuya** on the stairs to **Takao** on the train. It also questioned how many people would pay when the free version already has eight tickets and the four-line walk. Measure demo completion and repeat play separately from store interest.
+* Claude wanted the starting and ending tracks made explicit. It missed the roman lettering on a distant board and took the solo label and withheld multiplayer paragraph to mean that shared rides were absent. The solo label describes the demo. The local 16-player test covers both worlds. We still need live Steam evidence before advertising multiplayer.
+* Both preferred testing $9.99 first and advised against recurring charges. At equal traffic, the $12.99 case needs about 75.2% of the $9.99 order rate to match contribution under the assumptions above. A price preference is weak evidence. Neither review demonstrates sales, retention or viable margins.
+
+Keep the single-purchase plan and test whether readers can separate the two changes in the [wording study](Wayfinding.md#ochanomizu-wording-study). Its two groups see identical earlier in-game bridge captures. This isolates the text change. Observe actual navigation separately with the new boards. No participants have been recruited and no preorders are open.
 
 ### Independent reviews for 0.10.20
 

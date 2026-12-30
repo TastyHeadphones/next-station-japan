@@ -719,6 +719,11 @@ namespace Shiosai
             Center(L("journeyFull"),x+990,y+620,254,42,20,Rust);
         }
 
+        // Only the overview compares the two ways across Ōchanomizu.
+        // Keep the detailed ticket card specific to its own platform.
+        public static string TransferOverviewTip(int row)=>
+            row==Journey11ExampleRow?"journeyIslandChoice":TransferExample(row).tip+"Walk";
+
         void Journey11Guide(float x,float y)
         {
             const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
@@ -763,7 +768,7 @@ namespace Shiosai
                 Box(x+24,top,928,h,0xebe2cb,1,3);
                 Write(Name(t.hub),x+37,top,181,h,20,ink,true);
                 WalkDiagram(x+218,top+h*.5f,t.number,t.firstInk,t.secondInk,.95f);
-                Write(L(t.tip+"Walk"),x+360,top,582,h,19,ink);
+                Write(L(TransferOverviewTip(i)),x+360,top,582,h,19,ink);
             }
             Write(L("journeyThrough"),x+37,y+(leaflet?626:482),905,30,19,muted);
 

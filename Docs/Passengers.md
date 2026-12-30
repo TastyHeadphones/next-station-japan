@@ -1,4 +1,14 @@
-# Passengers at Ōtemachi · 0.10.20
+# Passengers at Ōtemachi · 0.10.21
+
+## Four steps to the landing
+
+[Step through the comparison](Crossing/index.html) or watch the [silent film](Crossing/Stairs.mp4). On the left, the commuter has the same posture whether climbing or descending. On the right, he brings his chest forward on the way up and watches the next few steps on the way down. He starts looking ahead before the last step. The degree of lean varies by rider.
+
+The camera follows the last four treads twice. In the first frame of each direction the earlier torso inclined about 6.6° forward. The new poses measured 9.4° climbing and 3.7° descending. On descent the head angled down 17.7° compared with 11.4° earlier. These are rig measurements on one staged character. Each route supplies the length of its flight so the gaze can lift as a rider approaches the landing, including on the longer Ōchanomizu stairs. The same code drives visible remote passengers.
+
+[Tokyo street photographs from 1980](https://www.kyokai-dori.com/photoalbum/20051018-107.html) informed the existing hair outlines, glasses and clothing. The faces are fictional, and the poses are hand-authored. The shirt collar, edge of the hair and jacket shoulder still look stiff in profile. The album cannot establish a particular commuter’s gait.
+
+On the development Mac open `Builds/CrossingTest/Review.html` and choose **Clips** to inspect walking, boarding, sitting and turning. The extra captures check the existing motions. This revision changes stair movement. The frame measurements are in `Builds/CrossingTest/Verification/Stairs.log`.
 
 ## Riding the Chiyoda Line
 

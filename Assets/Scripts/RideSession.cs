@@ -129,6 +129,9 @@ namespace Shiosai
         readonly Dictionary<int, float> moveAfter=new();
         ulong host;
         readonly Dictionary<int,float> lastSeen=new();
+        // A position can expire without ending the connection. Keep its
+        // sequence so a delayed packet cannot bring back the old occupant.
+        readonly Dictionary<int,uint> lastSequence=new();
         readonly Dictionary<int,float> blockedUntil=new();
         float nextClock;
 
@@ -147,6 +150,7 @@ namespace Shiosai
         public override void OnStartServer()
         {
             positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear();
+            lastSequence.Clear();
             arrivalsAboard.Clear();
             Arrivals.Clear();
             privacy.Clear();
@@ -188,6 +192,7 @@ namespace Shiosai
             companions=null;
             roster=null;
             hostLabels.Reset();
+            lastSequence.Clear();
             arrivalsAboard.Clear();
             Arrivals.Clear();
             privacy.Clear();
@@ -403,6 +408,7 @@ namespace Shiosai
             arrivalsAboard.Release(id);
             positions.Remove(id);
             lastSeen.Remove(id);
+            lastSequence.Remove(id);
             blockedUntil.Remove(id);
             moveAfter.Remove(id);
             if(NetworkServer.active)SendMembers(new Goodbye{id=id});
@@ -452,8 +458,25 @@ namespace Shiosai
             nextClock=Time.unscaledTime+.45f;
             companions.Tick(Time.unscaledTimeAsDouble);
             NetworkServer.SendToAll(Game.ScheduleNow(),sendToReadyOnly:true);
+            ExpirePositions(Time.unscaledTime);
+        }
+
+        void ExpirePositions(float now)
+        {
             foreach(var pair in lastSeen)
-                if(Time.unscaledTime-pair.Value>4)positions.Remove(pair.Key);
+                if(!CompanionLink.Fresh(pair.Value,now,false))positions.Remove(pair.Key);
+        }
+
+        bool SeatOccupied(Pose claim,float now)
+        {
+            // Mirror can deliver a claim before this frame's clock broadcast,
+            // including the first frame after a stall. Use the same four-second
+            // cutoff as the prompt even when the old pose is still in memory.
+            foreach(var other in positions.Values)
+                if(other.id!=claim.id && other.seat==claim.seat &&
+                    lastSeen.TryGetValue(other.id,out float at) && CompanionLink.Fresh(at,now,false) &&
+                    SameClaim(claim,other,Game.Network1980,Game.RailTime))return true;
+            return false;
         }
 
         bool Accept(int id, Dictionary<int,float> deadlines,float spacing)
@@ -469,16 +492,11 @@ namespace Shiosai
             p.id=c.connectionId;
             if(!Accept(p.id,moveAfter,.032f) || !float.IsFinite(p.yaw) || !float.IsFinite(p.feet.sqrMagnitude)
                 || p.coat>=6 || p.style>=PassengerTailor.Styles) return;
-            if(positions.TryGetValue(p.id,out var previous) && !Newer(p.sequence,previous.sequence))return;
+            if(lastSequence.TryGetValue(p.id,out uint previous) && !Newer(p.sequence,previous))return;
             if(Game.InTokyo)
             {
                 if(!TokyoPresence.Valid(Game.Network1980,p,Game.RailTime))return;
-                if(p.seat>=0)
-                {
-                    foreach(var other in positions.Values)
-                        if(other.id!=p.id && TokyoPresence.Conflict(Game.Network1980,p,other,Game.RailTime))
-                        {Reject(c,p);return;}
-                }
+                if(p.seat>=0 && SeatOccupied(p,Time.unscaledTime)){Reject(c,p);return;}
                 Publish(p);
                 return;
             }
@@ -491,10 +509,7 @@ namespace Shiosai
                 Mathf.Min(Mathf.Abs(p.feet.z),Mathf.Min(Mathf.Abs(p.feet.z-Line.Stops[1]),Mathf.Abs(p.feet.z-Line.Stops[2])))>24.2f) return;
             if(p.seat>=0)
             {
-                bool conflict=Line.Reserved(p.seat);
-                foreach(var other in positions.Values)
-                    if(other.id!=p.id && other.seat==p.seat) conflict=true;
-                if(conflict){Reject(c,p);return;}
+                if(Line.Reserved(p.seat) || SeatOccupied(p,Time.unscaledTime)){Reject(c,p);return;}
                 p.feet=Line.Seat(p.seat);
             }
             Publish(p);
@@ -518,6 +533,9 @@ namespace Shiosai
 
         void Reject(NetworkConnectionToClient c,Pose p)
         {
+            // A resolved denial must not become an accepted claim if a
+            // duplicate arrives after the rightful occupant has stood up.
+            lastSequence[p.id]=p.sequence;
             if(Accept(p.id,blockedUntil,.5f))c.Send(new SeatTaken{rejected=p});
         }
 
@@ -525,6 +543,7 @@ namespace Shiosai
         {
             arrivalsAboard.Release(p.id);
             lastSeen[p.id]=Time.unscaledTime;
+            lastSequence[p.id]=p.sequence;
             // Keep server seat arbitration authoritative even when passengers
             // cannot see each other. Never fan out coordinates to the room.
             positions[p.id]=p;

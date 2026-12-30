@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.10.20 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.10.21 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -50,7 +50,7 @@ English copy for the full game, based on the 0.10.20 project. The quoted passage
 >
 > **See the river from three lines**
 >
-> In the full game, try two changes at Ochanomizu. On ticket 11, step off the yellow local and walk across the same platform to the orange rapid for Kanda. In free roam, arrive from the other direction on track 3. Climb the footbridge and follow the Japanese signs to track 1 for Takao. For another view, ride the red subway toward Awajicho and look for the arch of Hijiribashi in the few seconds of daylight between tunnels.
+> In the full game, try two changes at Ochanomizu. On ticket 11, step off the yellow local and walk across the same platform to the orange rapid for Kanda. In free roam, arrive from the other direction on track 3. Climb the footbridge and follow the orange 1 marked Yotsuya, the first stop on the way to Takao. For another view, ride the red subway toward Awajicho and look for the arch of Hijiribashi in the few seconds of daylight between tunnels.
 >
 > **Cross Shinjuku on foot**
 >
@@ -106,7 +106,7 @@ Each row opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). A
 
 During an [unaided session](Wayfinding.md#controller-discovery-in-087), observe whether a player opens a row before mentioning any controls. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
 
-The demo lets players preview ticket 11 and play tickets 01–08. Pair the [bridge footage](Bridge/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. Keep the Japanese and English sign claim specific to Ōtemachi. Some footbridge boards at Ochanomizu are Japanese only. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.20 in `Builds/BridgeDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
+The demo lets players preview ticket 11 and play tickets 01–08. Pair the [bridge footage](Crossing/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. The numbered bridge signs at Ochanomizu show next stops in Japanese and roman letters. Check legibility in motion before making any broader claim about bilingual signs. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.21 in `Builds/CrossingDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
 
 For the 0.8.6 guide before the new prompts, use `Builds/MitaTest/Cards/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
@@ -154,7 +154,7 @@ Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through 
 
 ## Boarding artwork for 0.10.16
 
-For 0.10.20 open `Builds/BridgeTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
+For 0.10.21 open `Builds/CrossingTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
 
 The kit contains four store capsules, library artwork, two icons and seven unadorned gameplay images. Keep `Proof` and `report.json` internal. Use fresh captures on the development Mac and set `FFMPEG` to the absolute executable path. Run the capture steps one at a time with Unity closed. Use a new destination for each run.
 

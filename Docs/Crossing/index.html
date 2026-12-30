@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ōtemachi • On the stairs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d21;color:#faf4e5;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1176px;margin:auto;padding:24px clamp(12px,3vw,40px) 38px}
+header,nav,.group,.labels,.control,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.labels{justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid #476063}
+.brand{font-weight:700;font-size:14px;letter-spacing:.02em}
+.rings{display:inline-flex;gap:3px;margin-right:9px;vertical-align:-2px}
+i{width:15px;height:15px;border-radius:50%;border:4px solid #e86956}
+i:nth-child(2){border-color:#51c3dd}i:nth-child(3){border-color:#59bb8c}i:nth-child(4){border-color:#7596e8}
+small,.labels,output{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;color:#b7d0ce}
+h1{font-size:clamp(30px,4.5vw,58px);line-height:1.1;margin:.44em 0;letter-spacing:-.04em}
+h1 span{color:#e4bb6c;font-size:.55em;vertical-align:middle;letter-spacing:.06em}
+nav{border-bottom:1px solid #496264;margin-bottom:18px;gap:18px}
+button,select{background:#213338;color:#fdf9ec;cursor:pointer;border:1px solid #50666a;border-radius:5px;padding:8px 13px;font:600 14px system-ui;min-height:40px}
+nav button{background:none;padding:8px 0 12px;color:#b0c8c9;border:0;border-bottom:3px solid transparent;border-radius:0}
+button:hover,select:hover{background:#375056}button[aria-pressed=true]{background:#f4c879;border-color:#f4c879;color:#182427}
+nav button[aria-pressed=true]{background:none;border-bottom-color:#f4c879;color:#f4c879}
+:focus-visible{outline:3px solid #72dfd8;outline-offset:3px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:26px}
+.labels{margin:0 0 9px}.labels span:last-child{color:#ffdb92}
+video,.stage{display:block;width:100%;background:#081214;border-radius:5px;overflow:hidden}
+video{aspect-ratio:1.76;object-fit:contain}
+.stage{position:relative;touch-action:pan-y;cursor:ew-resize;--split:38%}
+.stage img{display:block;width:100%}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#ffcf72;box-shadow:0 0 4px #000a}
+#rule:after{content:"‹ ›";position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);color:#152727;background:#ffcf72;border-radius:14px;width:32px;text-align:center;font:700 18px/28px system-ui}
+.control{margin-top:12px;gap:6px}
+.control button,.control select{padding:6px 11px}
+input{accent-color:#efbc5f;min-width:58px;flex:1;height:30px;cursor:pointer}
+aside{padding-top:23px}
+h2{font:500 28px/1.14 Georgia,serif;letter-spacing:-.02em;margin:0 0 14px}
+p{font-size:15px;margin:0 0 18px;color:#c5d4d3}
+.group{margin:14px 0}.group button{flex:1 0 auto}
+footer{border-top:1px solid #476063;margin-top:24px;padding-top:14px}
+[hidden]{display:none!important}
+@media(max-width:870px){.panel{grid-template-columns:1fr;gap:14px}aside{padding:0}h2{font-size:23px;margin-bottom:6px}.group{margin:8px 0}p{margin-bottom:10px}}
+@media(max-width:500px){main{padding-top:15px}.brand{font-size:13px}nav{justify-content:space-between;gap:0}nav button{font-size:13px}.labels{font-size:11px}.control input{order:-1;flex:1 0 100%;margin:0}button,select{padding:7px 10px;font-size:13px}h1{margin:16px 0}small{font-size:11px}}
+#trip{aspect-ratio:16/9}
+</style>
+<main>
+<header><div class="brand"><span class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Next Station Japan</div><small>UNITY &nbsp; / &nbsp; 0.10.21</small></header>
+<h1><b id="station">Ōtemachi</b> &nbsp;<span id="kana" lang="ja">大手町</span></h1>
+<nav aria-label="Choose a study">
+<button data-tab="motion" aria-pressed="true">Stairs</button>
+<button data-tab="profiles" aria-pressed="false">Signs &amp; guide</button>
+<button data-tab="route" aria-pressed="false">Footbridge</button>
+</nav>
+<section id="motion" class="panel">
+<div>
+<div class="labels"><span>0.10.20 · Earlier</span><span>0.10.21 · Now</span></div>
+<video id="film" src="Stairs.mp4" muted playsinline preload="auto" aria-label="Compare how a rider balances on the stairs, climbing first and then descending"></video>
+<div class="control">
+<button id="play">Play</button>
+<button id="back" aria-label="Previous frame">−1</button>
+<button id="next" aria-label="Next frame">+1</button>
+<input type="range" id="time" min="0" max="119" value="0" aria-label="Frame">
+<output id="frame" for="time"></output>
+<select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+</div>
+</div>
+<aside>
+<h2>Four steps to the landing</h2>
+<p>Watch the right shoulder as the passenger climbs. He leans over the foot that carries his weight. On the way down he holds his chest back and looks towards the next tread.</p>
+<div class="group">
+<button data-at="5">Climb</button><button data-at="30">Near the top</button>
+<button data-at="90">Descend</button><button data-at="119">Last step</button>
+</div>
+<p>Both cameras follow the same rider through two short takes in Unity. The earlier build used one posture for both directions. Try ¼× to see the eyes lift before the head.</p>
+</aside>
+</section>
+<section class="panel" id="stills" hidden>
+<div id="pair">
+<div class="labels"><span>0.10.20 · Earlier</span><span>0.10.21 · Now</span></div>
+<div class="stage" id="stage"><img id="new" alt=""><img id="old" alt=""><span id="rule"></span></div>
+<div class="control"><button data-split="100">Earlier</button><input id="split" aria-label="Percent of earlier image" type="range" min="0" max="100" value="38"><button data-split="50">Split</button><button data-split="0">Now</button></div>
+</div>
+<aside>
+<div id="profiles">
+<h2>Which way to the rapid?</h2>
+<p>For Kanda on Ticket 11, walk across the island from Track 3 to Track 4. For the rapid towards Takao in free roam, cross the bridge from Track 3 to Track 1.</p>
+<div class="group"><button data-person="guide">Leaflet</button><button data-person="landing">Landing</button><button data-person="steps">Stairs</button></div>
+<p>Drag the divider to see the new signs. Track 1 names the next stop, Yotsuya. Takao is the destination on the train.</p>
+<p>The leaflet is from the solo demo. The crossing is in the full game.</p>
+</div>
+</aside>
+</section>
+<section class="panel" id="route" hidden>
+<div>
+<div class="labels"><span>Ōchanomizu · 御茶ノ水</span><span>Track 3 → 1</span></div>
+<video id="trip" src="Transfer.mp4" controls muted playsinline preload="metadata" aria-label="A continuous walk across the footbridge at Ōchanomizu"></video>
+</div>
+<aside>
+<h2>Across the tracks</h2>
+<p id="cue" aria-live="polite">Leave the train for Chiba behind on Track 3. Walk to the stairs.</p>
+<div class="group"><button data-step="0">Platform</button><button data-step="360">Stairs</button><button data-step="525">Landing</button><button data-step="705">Crossing</button><button data-step="855">Turn</button><button data-step="1035">Descend</button><button data-step="1263">Rapid</button><button data-step="1440">Door</button></div>
+<p>A 50-second walk in the full build using the game’s movement controls and a scripted camera. Ticket 11 stays on the same platform and skips the stairs.</p>
+</aside>
+</section>
+<footer><small>TOKYO &nbsp; / &nbsp; OCTOBER 1980</small><small>Silent game captures · Historical interpretation</small></footer>
+</main>
+<script>
+'use strict'
+const get=id=>document.getElementById(id)
+const each=(key,fn)=>document.querySelectorAll('[data-'+key+']').forEach(b=>fn(b,b.dataset[key]))
+const select=(key,value)=>each(key,(b,v)=>b.setAttribute('aria-pressed',v===value))
+const on=(key,fn)=>each(key,(b,v)=>b.onclick=()=>fn(v))
+const film=get('film'),time=get('time'),frame=get('frame'),play=get('play')
+function mark(n) {
+  time.value=n
+  frame.value=String(n+1).padStart(3,'0')+' / 120'
+  each('at',(b,v)=>b.setAttribute('aria-pressed',n===Number(v)))
+}
+function seek(n) {
+  film.pause()
+  const index=Math.max(0,Math.min(119,Number(n)))
+  film.currentTime=(index+.1)/30
+  mark(index)
+}
+function update() {
+  if(!film.paused) {
+    mark(Math.min(119,Math.floor(film.currentTime*30)))
+    requestAnimationFrame(update)
+  }
+}
+play.onclick=()=>{
+  if(!film.paused)return film.pause()
+  if(+time.value===119)seek(0)
+  film.playbackRate=Number(get('speed').value)
+  film.play()
+}
+film.onplay=()=>{play.textContent='Pause';update()}
+film.onpause=()=>{play.textContent='Play'}
+film.onended=()=>mark(119)
+get('speed').onchange=e=>film.playbackRate=Number(e.target.value)
+time.oninput=()=>seek(time.value)
+get('back').onclick=()=>seek(+time.value-1)
+get('next').onclick=()=>seek(+time.value+1)
+on('at',seek)
+if(film.readyState)seek(5)
+else film.addEventListener('loadedmetadata',()=>seek(5),{once:true})
+
+const trip=get('trip')
+on('step',step=>{
+  trip.pause()
+  trip.currentTime=(Number(step)+.1)/30
+  select('step',step)
+})
+select('step','0')
+const chapters=[
+ [0,'Leave the train for Chiba behind on Track 3. Walk to the stairs.'],
+ [360,'Climb to the transfer level.'],
+ [525,'Turn right at the landing, away from the signs for Tracks 3 and 4.'],
+ [705,'Continue across the footbridge to the opposite island.'],
+ [855,'Follow the orange 1 for Yotsuya, the first stop on the way to Takao.'],
+ [1035,'Take the stairs down to Tracks 1 and 2.'],
+ [1263,'Wait for the rapid on Track 1.'],
+ [1440,'When the doors open, press E in the game to board.']
+]
+trip.ontimeupdate=()=>{
+  const [step,cue]=chapters.filter(([n])=>n<=30*trip.currentTime).pop()||chapters[0]
+  if(get('cue').textContent===cue)return
+  select('step',String(step))
+  get('cue').textContent=cue
+}
+const sources={
+ guide:['../OchaTrial/A.png','../OchaTrial/B.png','demo guide to the transfer'],
+ landing:['../OchaTrial/0525.jpg','0525.jpg','landing above Tracks 3 and 4'],
+ steps:['../OchaTrial/0855.jpg','0855.jpg','stairs down to Tracks 1 and 2']
+}
+const state={tab:'motion',person:'guide'}
+const stage=get('stage'),split=get('split')
+function compare(value) {
+  split.value=Math.min(100,Math.max(0,value))
+  stage.style.setProperty('--split',split.value+'%')
+  get('rule').hidden=+split.value===0||+split.value===100
+  select('split',split.value)
+}
+function drag(event) {
+  if(event.type==='pointerdown')stage.setPointerCapture(event.pointerId)
+  if(!stage.hasPointerCapture(event.pointerId))return
+  const box=stage.getBoundingClientRect()
+  compare(100*(event.clientX-box.left)/box.width)
+}
+stage.onpointerdown=stage.onpointermove=drag
+stage.ondragstart=()=>false
+on('split',compare)
+split.oninput=()=>compare(split.value)
+function show() {
+  const {tab,person}=state
+  get('station').textContent=(tab==='route'||tab==='profiles')?'Ōchanomizu':'Ōtemachi'
+  get('kana').textContent=(tab==='route'||tab==='profiles')?'御茶ノ水':'大手町'
+  document.title=get('station').textContent+' • Next Station Japan'
+  for(const key of Object.keys(state))select(key,state[key])
+  for(const id of ['motion','profiles','route'])get(id).hidden=tab!==id
+  get('stills').hidden=tab!=='profiles'
+  if(tab!=='motion')film.pause()
+  if(tab!=='route')trip.pause()
+  if(tab!=='profiles')return
+  const source=sources[person]
+  for(const id of ['old','new']){
+    const img=get(id)
+    img.src=source[id==='old'?0:1]
+    img.alt=(id==='old'?'Earlier ':'Updated ')+source[2]
+  }
+  compare(split.value)
+}
+for(const key of Object.keys(state))on(key,v=>{state[key]=v;show()})
+show()
+</script>
+</html>

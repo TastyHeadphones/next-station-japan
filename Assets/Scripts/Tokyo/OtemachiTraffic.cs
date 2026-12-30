@@ -15,12 +15,12 @@ namespace Shiosai
         {
             public readonly Vector3 Site;
             public readonly Surface Ground;
-            public readonly float Yaw,Speed,Along,Riser;
+            public readonly float Yaw,Speed,Along,Riser,Span;
             public readonly float CadenceSpeed,Look,Pivot,BoardStep;
             internal Walker(Vector3 site,float yaw,float speed,float along,float riser,Surface ground,
-                            float cadenceSpeed=0,float look=0,float pivot=0,float boardStep=0)
+                            float cadenceSpeed=0,float look=0,float pivot=0,float boardStep=0,float span=0)
             {
-                Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;
+                Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;Span=span;
                 CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;BoardStep=boardStep;
             }
         }
@@ -121,7 +121,7 @@ namespace Shiosai
                     yaw+=Mathf.DeltaAngle(yaw,legs[lo==0?legs.Count-1:lo-1].Yaw)*(.5f-.5f*metres/turn);
                 if(leg.Length-metres<turn && (loop || lo!=legs.Count-1))
                     yaw+=Mathf.DeltaAngle(yaw,legs[(lo+1)%legs.Count].Yaw)*(.5f-.5f*(leg.Length-metres)/turn);
-                return new(site,yaw,leg.Speed,metres,leg.Riser,leg.Ground);
+                return new(site,yaw,leg.Speed,metres,leg.Riser,leg.Ground,span:leg.Length);
             }
         }
 

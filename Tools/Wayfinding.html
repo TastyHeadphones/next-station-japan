@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VbQQD8bJjMi3DZF06MZocRoJ8TUMY04SJ6Ht6riUY/A='; img-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Track 5 · First journey · Next Station Japan</title>
 <style>
 :root{--ink:#143136;--dim:#48605f;--green:#006451;--pale:#e0f0e7;--line:#cdd6ce;--rust:#963b1e;--paper:#fffdf7}
@@ -68,6 +68,17 @@ dl>div.key{color:var(--green);font-weight:680}
 #card h2,#card nav{margin-top:14px}
 #card p{font-size:16px}
 #card nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#ocha{margin:auto;border:0;padding:0;width:min(1140px,calc(100% - 16px));max-width:none;max-height:96dvh;background:var(--paper);color:var(--ink);border-radius:10px}
+#ocha::backdrop{background:#0e2326}
+#ocha article{padding:clamp(12px,2vw,26px);border:0}
+#ocha section{max-width:710px;margin:auto}
+#ocha .screen{display:block;width:100%;max-height:62dvh;margin:14px auto;overflow:auto;background:#16292c}
+#ocha img{display:block;width:100%;height:auto;max-height:61dvh;object-fit:contain}
+#ocha .zoom img{width:auto;max-height:none}
+#ocha h2:focus{outline:none}
+#ocha summary,#ocha h3{margin-top:10px}
+#ocha dt{overflow-wrap:anywhere}
+#ocha dd{white-space:nowrap}
 #card button{min-height:52px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding-inline:16px}}
 @media(max-width:540px){.wrap{padding:12px 10px}.tiles{grid-template-columns:1fr 1fr}article,aside{padding:13px}.rail{padding:12px;gap:7px}.rail b{font-size:14px}.rail em{margin-left:0}button{padding-inline:9px}.clock{display:grid;grid-template-columns:1fr 1fr 1fr}.clock label,.clock output{align-self:center}.clock input{width:100%}dd,dt{font-size:13px}}
@@ -92,6 +103,9 @@ dl>div.key{color:var(--green);font-weight:680}
 <p id="scope" class="callout"></p>
 <label class="check"><input type="checkbox" id="ready">I have authorization and fixed the build, recruitment, observation window and privacy rules. Private pairs require verified Steam access and safety checks.</label>
 <button id="plan" class="primary" disabled>Lock plan &amp; save</button>
+<div class="rule"><small>Separate study · English</small><h3>Ochanomizu · Two ways to change</h3>
+<p>Test a preview with 300 new readers. Independent consent, assignments and export. No price question.</p>
+<nav class="rule"><button id="openOcha">Open wording study</button></nav></div>
 </article>
 <aside><small>Field protocol</small><h2>One chance per assignment</h2>
 <p>Read only the task. Give everyone the same controls and 20 minutes from the task. Let them use the game’s signs, map and HUD. Never suggest another trip.</p>
@@ -133,5 +147,183 @@ dl>div.key{color:var(--green);font-weight:680}
 </div>
 <button id="handBack" hidden>Return to observer</button>
 </dialog>
+<dialog id="ocha" aria-labelledby="ochaTitle"></dialog>
 </main>
+<script id="ochaStudy">
+(()=>{
+'use strict';
+// Separate from the journey pilot. There is no connection to the price form.
+const version='nsj-ochanomizu/1',goal=150;
+const frames=['0000','0360','0525','0705','0855','1035','1263','1440'].map(n=>n+'.jpg');
+const choices={same:'Stay on this platform',bridge:'Cross by the footbridge',unsure:'Not sure',skip:'Prefer not to answer'};
+const blank=()=>({version,rows:[]});
+const need=ok=>{if(!ok)throw Error('Check the wording study file or assignment.');};
+function validate(d){
+  need(d&&Object.keys(d).length===2&&d.version===version&&Array.isArray(d.rows)&&d.rows.length<=2*goal);
+  let a=0;
+  for(const [i,r] of d.rows.entries()){
+    need(r&&['A','B'].includes(r.arm)&&['open','done','missed','withdrawn'].includes(r.state));
+    a+=Number(r.arm==='A');
+    need(r.state!=='open'||i===d.rows.length-1);
+    need(Object.keys(r).length===(r.state==='done'?4:2));
+    if(r.state==='done')for(const k of ['ticket','roam'])need(typeof r[k]==='string'&&Object.hasOwn(choices,r[k]));
+  }
+  need(a<=goal&&d.rows.length-a<=goal);
+  return d;
+}
+function assign(d,consent,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296){
+  const rows=validate(d).rows;
+  need(consent===true&&rows.length<2*goal&&rows.at(-1)?.state!=='open');
+  const u=random(),left=goal-rows.filter(r=>r.arm==='A').length;
+  need(Number.isFinite(u)&&u>=0&&u<1);
+  const arm=u<left/(2*goal-rows.length)?'A':'B';
+  return validate({version,rows:[...rows,{arm,state:'open'}]});
+}
+function record(d,i,state,ticket,roam){
+  const rows=validate(d).rows.slice();
+  need(Number.isInteger(i)&&rows[i]&&['done','missed','withdrawn'].includes(state));
+  need(rows[i].state==='open'||state==='withdrawn');
+  rows[i]={arm:rows[i].arm,state,...(state==='done'?{ticket,roam}:{})};
+  return validate({version,rows});
+}
+function totals(d){
+  const rows=validate(d).rows;
+  if(rows.length!==2*goal||rows.some(r=>r.state==='open'))return null;
+  function group(arm){
+    const g=rows.filter(r=>r.arm===arm),count=f=>g.filter(f).length;
+    const ticket=r=>r.ticket==='same',roam=r=>r.roam==='bridge';
+    return {assigned:g.length,done:count(r=>r.state==='done'),ticket:count(ticket),roam:count(roam),
+      both:count(r=>ticket(r)&&roam(r)),missed:count(r=>r.state==='missed'),withdrawn:count(r=>r.state==='withdrawn'),
+      unsure:count(r=>[r.ticket,r.roam].includes('unsure')),skip:count(r=>[r.ticket,r.roam].includes('skip')),
+      // Only missing answers with no known error could still get both right.
+      unresolved:count(r=>r.ticket!=='bridge'&&r.roam!=='same'&&!(ticket(r)&&roam(r)))};
+  }
+  const a=group('A'),b=group('B'),gain=b.both-a.both;
+  const clears=(n,best=0)=>100*(b.both+best)>=80*goal&&100*n>=15*goal;
+  return {a,b,gain,met:clears(gain),robust:clears(gain-a.unresolved),possible:clears(gain+b.unresolved,b.unresolved)};
+}
+if(typeof module==='object'&&module.exports){module.exports={blank,validate,assign,record,totals};return;}
+const el=id=>document.getElementById(id),dialog=el('ocha');
+let data=blank(),images=[],active=false,dirty=false;
+const last=()=>data.rows.length-1;
+function screen(title,body,photo=false){
+  dialog.innerHTML='<article>'+(photo?'':'<section>')+'<small>Next Station Japan · Ochanomizu</small>'+
+    '<h2 tabindex="-1" id="ochaTitle">'+title+'</h2>'+body+(photo?'':'</section>')+'</article>';
+  dialog.scrollTop=0;el('ochaTitle').focus({preventScroll:true});
+}
+function save(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='ochanomizu-'+data.rows.length+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  dirty=false;
+}
+function results(s){
+  if(!s)return '<p>Results appear only after 300 assignments close. Each preview has 150 slots, including withdrawals and missed responses.</p>';
+  const percent=n=>(100*n/goal).toFixed(1);
+  const card=(g,title)=>'<div><h3>'+title+'</h3><dl>'+
+    [['Both correct',g.both+' / 150'],['Rate',percent(g.both)+'%'],['Ticket correct',g.ticket],['Free roam correct',g.roam],
+     ['Submitted',g.done],['Not sure',g.unsure],['Skipped',g.skip],['Missed',g.missed],['Withdrawn',g.withdrawn],
+     ['Potential extra correct',g.unresolved]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></div>';
+  const verdict=s.robust?'Both criteria met. Repeat with fresh readers before adopting the wording.':
+    s.met?'Both raw criteria met, but missing responses could erase the gain. Retest.':
+    s.possible?'Criteria missed. Missing responses could change the result. Retest.':
+    s.b.both<105?'Below 70%. Rewrite and retest.':'Criteria missed. Revisit the wording.';
+  return '<h3>Both paths correct</h3><p class="callout" id="ochaVerdict">'+percent(s.gain)+' percentage points. '+verdict+'</p>'+
+    '<div class="walk">'+card(s.a,'Original')+card(s.b,'Revision')+'</div>'+
+    '<p>Not sure and skipped may overlap. Giving each side its best case for unresolved replies, the change could range from '+
+    percent(s.gain-s.a.unresolved)+' to '+percent(s.gain+s.b.unresolved)+' points. This sensitivity excludes sampling error. No purchase or retention outcome was measured.</p>';
+}
+function observer(note=''){
+  active=false;
+  const n=data.rows.length,open=data.rows.at(-1)?.state==='open';
+  screen('Wording study · Observer', '<strong id="ochaProgress">'+n+' / 300 assigned</strong>'+
+    '<p id="ochaNotice" role="status" class="note">'+(note||'Private offline worksheet. Keep the observer screen out of sight.')+'</p>'+
+    (open?'<p>A restored assignment may already have seen a preview. Never show it again. Close as missed or erase it below.</p><button id="ochaMiss">Close as missed</button>':
+    n<300?'<p>One random preview, then eight identical stills and two optional questions. Use one fresh consenting reader at a time. No personal details. No autosave.</p>'+
+    '<label class="check"><input type="checkbox" id="ochaConsent">This new reader agrees to the test, anonymous answers and retention of the assigned slot if they withdraw.</label>'+
+    '<button id="ochaAssign" class="primary" disabled>Assign &amp; save slot</button>':'')+
+    '<nav class="rule"><button id="ochaSave">Export JSON</button><button id="ochaBack">Back to setup</button></nav>'+
+    (n?'<details><summary>Withdraw an assignment</summary><label>Slot<select id="ochaSlot">'+
+      data.rows.map((r,i)=>'<option value="'+i+'" '+(i===last()?'selected':'')+'>Slot '+(i+1)+' · '+r.state+'</option>').join('')+
+      '</select></label><button class="danger" id="ochaErase">Withdraw &amp; erase answers</button></details>':
+      '<label>Restore latest wording study<input type="file" id="ochaLoad" accept=".json,application/json"></label>')+
+    '<div class="rule"><small>Criteria fixed before assignment</small><p>At least 120 of 150 correct on both paths for the revision and at least 23 more than the original (15 points).</p>'+results(totals(data))+'</div>');
+  el('ochaBack').onclick=()=>dialog.close();
+  el('ochaSave').onclick=()=>{save();el('ochaNotice').textContent='Check the downloaded file. Delete superseded copies.';};
+  if(open)el('ochaMiss').onclick=()=>{data=record(data,last(),'missed');dirty=true;observer('Missed slot retained. Export now.');};
+  if(el('ochaConsent')){
+    el('ochaConsent').onchange=()=>el('ochaAssign').disabled=!el('ochaConsent').checked;
+    el('ochaAssign').onclick=async()=>{
+      if(!el('ochaConsent').checked)return;
+      if(!images.length){
+        if(el('ochaErase'))el('ochaErase').disabled=true;
+        el('ochaAssign').disabled=el('ochaConsent').disabled=el('ochaBack').disabled=true;
+        if(el('ochaLoad'))el('ochaLoad').disabled=true;
+        try{
+          images=await Promise.all(['A.png','B.png',...frames].map(async file=>{
+            const image=new Image();image.src='../Docs/OchaTrial/'+file;await image.decode();return image;
+          }));
+        }catch{return observer('Missing or unreadable pictures in Docs/OchaTrial. No assignment made.');}
+      }
+      if(!dialog.open||!el('ochaConsent')?.checked)return;
+      data=assign(data,true);save();active=true;
+      screen('Slot '+data.rows.length+' ready','<p>You will see a preview and eight still pictures. You may skip questions or stop at any time.</p>'+
+        '<button id="ochaBegin" class="primary">Begin</button>'+exitButtons);
+      el('ochaBegin').onclick=()=>showFrame(0);bindExit();
+    };
+  }
+  if(n)el('ochaErase').onclick=()=>{
+    const i=Number(el('ochaSlot').value);
+    if(confirm('Erase answers for slot '+(i+1)+' permanently?')){
+      data=record(data,i,'withdrawn');dirty=true;observer('Answers erased. Export now and delete older backups.');
+    }
+  };
+  else el('ochaLoad').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      need(file.size<=65536);
+      const restored=validate(JSON.parse(await file.text()));
+      need(!data.rows.length&&dialog.open);
+      if(confirm('Restore this separate study? Verify this is the latest copy including withdrawals.')){data=restored;observer('Restored. Keep this file private.');}
+    }catch{if(dialog.open&&!data.rows.length)observer('Invalid wording study. Nothing imported.');}
+  };
+}
+const exitButtons='<nav class="rule"><button id="ochaStop">Stop without answers</button><button id="ochaWithdraw" class="danger">Withdraw</button></nav>';
+function bindExit(){
+  el('ochaStop').onclick=()=>closeSlot('missed');
+  el('ochaWithdraw').onclick=()=>closeSlot('withdrawn');
+}
+function closeSlot(state,ticket,roam){
+  data=record(data,last(),state,ticket,roam);dirty=true;active=false;
+  screen('Thank you','<p>'+ (state==='done'?'Your answers were recorded.':'No answers retained.')+
+    ' Please return the device to the observer.</p><button id="ochaHand">Observer · continue</button>');
+  el('ochaHand').onclick=()=>observer('Export the updated file now. Remove superseded backups.');
+}
+function showFrame(i){
+  screen(i?'Journey · '+i+' of 8':'Read the preview', '<div class="screen" id="ochaImage" tabindex="0"></div><nav>'+
+    '<button id="ochaNext" class="primary">'+(i===8?'Answer questions':'Next')+'</button><button id="ochaZoom">Enlarge</button></nav>'+exitButtons,true);
+  const image=images[i?i+1:data.rows[last()].arm==='A'?0:1];
+  image.alt=i?'Journey still '+i:'Game preview';
+  const box=el('ochaImage');box.append(image);
+  el('ochaZoom').onclick=()=>el('ochaZoom').textContent=box.classList.toggle('zoom')?'Fit':'Enlarge';
+  el('ochaNext').onclick=()=>i<8?showFrame(i+1):questions();
+  bindExit();
+}
+function questions(){
+  const ask=(id,title)=>'<label>'+title+'<select id="'+id+'"><option value="">Choose…</option>'+
+    Object.entries(choices).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>';
+  screen('Which route?', '<p>At Ochanomizu you step off the yellow local on track 3. Choose separately for each trip. You can skip either question.</p>'+
+    ask('ochaTicket','On ticket 11 to Kanda, how would you reach the rapid?')+
+    ask('ochaRoam','In the free-roam sequence you just saw, how did the passenger reach the rapid to Takao?')+
+    '<button id="ochaDone" class="primary" disabled>Submit answers</button>'+exitButtons);
+  const a=el('ochaTicket'),b=el('ochaRoam');
+  a.onchange=b.onchange=()=>el('ochaDone').disabled=!a.value||!b.value;
+  el('ochaDone').onclick=()=>closeSlot('done',a.value,b.value);bindExit();
+}
+dialog.oncancel=e=>{if(active){e.preventDefault();closeSlot('missed');}};
+el('openOcha').onclick=()=>{dialog.showModal();observer(dirty?'Export the updated file before leaving.':'');};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+if(location.hash==='#ocha')el('openOcha').click();
+})();
+</script>
 </body></html>

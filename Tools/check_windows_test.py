@@ -220,6 +220,31 @@ class Evidence(unittest.TestCase):
         self.assertEqual(qa.check_log(LOG, UNITY), "Direct3D 12")
         self.assertEqual(qa.check_log(LOG.replace("12 [", "11.0 ["), UNITY), "Direct3D 11")
 
+    def test_repeated_hardware_blocks_ignore_unselected_adapters_and_unrelated_versions(self):
+        for version, gpu in (("11.0 [level 11.1]", "Intel(R) Iris(R) Xe Graphics"),
+                             ("12 [level 12.1]", "NVIDIA GeForce RTX 3060 Laptop GPU"),
+                             ("12.0 [level 12.0]", "AMD Radeon(TM) Graphics")):
+            block = (f"Direct3D:\n  Version:\tDirect3D {version}\n"
+                     f"  Renderer:    {gpu} (ID=0x1234)\n  Vendor: Example\n")
+            log = (f"Initialize engine version: {UNITY} (example)\n  Version: 1.19.0+4cc3dda\n"
+                   "Adapter 1: Microsoft Basic Render Driver\n" + block +
+                   "Driver: AMD Software: Adrenalin Edition\n" + block).replace("\n", "\r\n")
+            with self.subTest(version=version):
+                self.assertEqual(qa.check_log(log, UNITY), "Direct3D " + version[:2])
+
+    def test_first_hardware_renderer_cannot_hide_later_software_device(self):
+        for renderer in ("Microsoft Basic Render Driver", "Microsoft Basic Display Adapter",
+                         "NULL Device", "WARP", "Software Rasterizer", "  "):
+            with self.subTest(renderer=renderer), self.assertRaisesRegex(qa.PlayerFault, "hardware-renderer"):
+                qa.check_log(LOG + f"Direct3D:\nVersion: Direct3D 12\nRenderer: {renderer}\n", UNITY)
+
+    def test_renderer_evidence_must_be_complete_and_unambiguous(self):
+        for block in ("Version: Direct3D 12\n", "Version: Direct3D 11.0\nRenderer: GPU\n",
+                      "Version: Direct3D 10\nRenderer: GPU\n", "Renderer: Null Device\n",
+                      "Version: Direct3D 12\nVersion: Direct3D 12\nRenderer: GPU\n"):
+            with self.subTest(block=block), self.assertRaisesRegex(qa.PlayerFault, "hardware-renderer"):
+                qa.check_log(LOG + block, UNITY)
+
     def test_faults(self):
         for log in ("", LOG + LOG, LOG.replace(UNITY, "latest"), LOG.replace("Direct3D", "Null"),
                     LOG.replace("Example GPU", "Microsoft Basic Render Driver"), LOG + "NullReferenceException: x",
@@ -503,6 +528,17 @@ class Simulation(unittest.TestCase):
         self.assertEqual(qa.main(self.play), 1)
         self.assertEqual(json.loads(self.output.read_text())["logFault"], "runtime")
         self.assertNotIn("private player log", self.output.read_text())
+
+    def test_late_software_fallback_fails_the_ride_without_reporting_device_names(self):
+        self.log += "Direct3D:\nVersion: Direct3D 12 [level 12.1]\nRenderer: Microsoft Basic Render Driver\n"
+        self.assertEqual(qa.main(self.play), 1)
+        self.assertEqual(self.proc.call_count, 1)
+        result = json.loads(self.output.read_bytes())
+        self.assertEqual(result["stage"], "ride-1-player")
+        self.assertEqual(result["logFault"], "hardware-renderer")
+        self.assertFalse(result["windowsGameplayVerified"])
+        self.assertNotIn("Example GPU", self.output.read_text())
+        self.assertNotIn("Basic Render", self.output.read_text())
 
     def test_launch_requires_opt_in_windows_and_pin(self):
         with self.assertRaises(SystemExit):

@@ -35,6 +35,21 @@ The [0.10.18 reviewers](Commercial.md#independent-reviews-for-01018) proposed di
 
 **Separate guide check.** After locking the observation, open **What’s included?** in the demo ticket album. Ask “Where do you start, what do you do at Ochanomizu and where do you get off? Can you change on foot at Tokyo in the demo?” The 0.10.18 inset follows ticket 11 from Suidōbashi on the yellow local, across the same island from track 3 to 4, then by orange rapid to Kanda. Tokyo allows a through ride in the demo. The walking transfer requires the full game. The [0.10.17 comparison](Lapel/index.html) and earlier private-ride prompts are historical.
 
+## Ochanomizu wording study
+
+Use **Open wording study** on setup or [open it directly](../Tools/Wayfinding.html#ocha). This separate English test for 0.10.21 follows the [two 0.10.20 reviews](Commercial.md#independent-reviews-for-01020). It has its own JSON file. It never enters the Hibiya, price or pair results.
+
+1. Before recruiting, fix the protocol, display, recruiting source and deletion date. Recruit 300 new English readers who use Steam and wishlist railway or exploration games. Do not inspect accounts or collect identifiers. Exclude prior viewers and anyone in the other trials. Use the same private device and zoom options throughout. Check that readers can see the lettering before assigning them.
+2. Say **“You’ll see a game preview and eight still pictures. There are two optional questions. You can stop or withdraw at any time. May we keep anonymous answers locally and keep only your assigned slot if you withdraw?”** Proceed only with permission. Keep the observer screen private. Choose **Assign & save slot** and verify the backup. The worksheet randomly draws from the remaining places, 150 per wording. Give the reader only the slot number for later withdrawal.
+3. Hand over the **Begin** screen. The reader sees one preview, eight stills in sequence, then the same two questions in both groups. Allow self-paced reading and enlargement. Avoid hints, explanations and answering on the reader’s behalf. **Not sure** and **Prefer not to answer** are available separately. Take the device back at the thank-you screen. **Export JSON** after each assignment and remove superseded copies. No automatic upload or storage occurs.
+4. Restore only the latest file in a fresh tab. An interrupted open slot closes as **missed** or **withdrawn**, without repeating the exposure. **Withdraw an assignment** removes its answers and retains only allocation and withdrawal status. Replace the backup immediately. No replacement readers. If retention of the anonymous slot itself is no longer permitted, stop the study and follow the agreed deletion policy.
+
+**Observer only.** Keep [the original](OchaTrial/A.png), [the revision](OchaTrial/B.png) and the eight numbered JPEGs together under `Docs/OchaTrial`. The original says “Cross to the orange rapid without taking the stairs.” The revision says “Ticket 11 stays on one platform. Free roam adds a bridge.” Both groups see the same 0.10.20 bridge frames so newer station signs cannot explain a difference. Use this fixed set throughout. The page checks image availability before allocating a slot.
+
+**Scoring.** Ask about each trip directly so “does the row match?” cannot change meaning between versions. Ticket 11 to Kanda stays on the same platform, track 3 to 4. The free-roam sequence crosses the footbridge from track 3 to 1 for the Takao rapid. Only both correct earns credit. Guesses can succeed. The worksheet reports no interim winner.
+
+At all 300 closed slots the revision needs **at least 120 of 150** correct on both and **at least 23 more** than the original. A 15 percentage point gain requires 22.5 extra people, so use 23. Keep every assigned reader in the denominator, including interruptions, skips and withdrawals. Inspect whether missing answers could change the decision. The thresholds are reviewer proposals for another wording test. They establish neither navigation skill nor paid demand.
+
 ## The title invitation
 
 Treat this as a separate usability exercise. Ticket **01** runs from Nihombashi to Tokyo via Ōtemachi. The assigned Hibiya study below uses ticket **02**. Keep different participants and records. Neither exercise measures purchases.
@@ -304,5 +319,7 @@ Run the synthetic checks locally. The browser harness uses a temporary profile a
 
 ```sh
 node --test Tools/test_wayfinding.cjs
+node --test Tools/test_wayfinding_ocha.cjs
 node Tools/test_wayfinding_browser.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+node Tools/test_wayfinding_ocha_browser.cjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ```
