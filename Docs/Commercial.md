@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.9.6 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.9.7 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.9.6 packages in `Builds/ArrivalDemo/Packages/` and `Builds/ArrivalTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.9.7 packages in `Builds/CourtesyDemo/Packages/` and `Builds/CourtesyTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,22 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent closure reviews for 0.9.7
+
+agy and Claude independently reviewed the same assumptions. Their brief, case and responses are in `Builds/CourtesyTest/Reviews/` on the development Mac. Both chose the one-time purchase with multiplayer included as the first product to test. Neither established demand. Give each member of a pair access to a closed test. Use separate computers on different networks, record who connects and finishes a trip together without disconnecting, then count how many pairs return. Keep unsuccessful attempts in the denominator. Track actual purchases by both players separately from stated willingness to pay $9.99 or $12.99.
+
+Both checked the [early closure example](PriceDecision.md#early-closure). With 184 illustrative starts, stopping after month 24 leaves 139.15 prepaid member-months. The studio would need to advance the $264.30 refund. A possible $94.09 credit would bring the cost down to $170.21.
+
+| Illustrative choice at month 24 | Loss including contingency | Opening cash required |
+| --- | ---: | ---: |
+| Finish paid terms through month 35 | $82,071.69 | $82,072 |
+| Close immediately and receive credits later | $61,585.59 | $61,814 |
+| Close immediately without credits | $61,679.68 | $61,814 |
+
+agy flagged the assumption that eleven months of fixed costs and contingency disappear immediately. Those months alone cost $20,625. Claude flagged the conflict with the commitment to finish every paid term. The apparent $20,486.10 saving with credits disappears if closure costs that much or if lost trust costs 5,598 base orders at $3.66 contribution each, or 4,207 at $4.87. These use rounded margins. Retain the commitment to finish paid terms in any future plan. The refund calculation is a stress test and assumes no authorization to terminate prepaid access.
+
+Keep recurring billing disabled. Even with renewals, the example requires 6,741 starts and $22,870 up front at that scale. A permanent $4.99 archive pack would need rights clearance and **737 gross orders** to cover $1,800 under the example deductions. The calculation already includes 5% returns, so counting 737 retained buyers would deduct returns twice. At 5% take-up among 9,200 owners only 460 would order.
 
 ### Independent funding reviews for 0.9.6
 

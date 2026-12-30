@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Greetings at Ōtemachi · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173739;--line:#9ca9a2;--jade:#007667;--paper:#fbf7ed;--pale:#e8e8da;--blue:#07789a;--gold:#f3c346}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.48 system-ui,sans-serif}
+main{width:min(94%,1500px);margin:16px auto}
+header,footer,nav,.bar,figcaption,.links,.line{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px}
+header,footer,figcaption,.bar{justify-content:space-between}
+header{border-bottom:3px solid;padding-bottom:12px;font-weight:730}
+header b{background:var(--ink);color:white;padding:5px 12px;border-left:8px solid #11b4cd;margin-right:14px}
+h1,h2{font:600 clamp(2rem,4.5vw,4.3rem)/1.07 Georgia,serif;letter-spacing:-.04em;margin:18px 0 9px}
+h2{font-size:clamp(1.5rem,2.8vw,2.2rem);margin:0 0 8px}
+p{margin:7px 0 16px}
+button,select{font:650 .95rem/1.45 system-ui,sans-serif;background:var(--paper);color:var(--ink);border:1px solid #7c918d;padding:8px 15px;border-radius:3px;cursor:pointer}
+button:hover,select:hover{background:var(--pale)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white;box-shadow:inset 0 -4px var(--gold)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ba482b;outline-offset:3px}
+nav{gap:4px}
+.label,small,footer,figcaption{font-size:.89rem;font-weight:650}
+.label{color:var(--jade);min-width:6.6rem}
+.line{margin:7px 0}
+#select{background:var(--pale);padding:10px 13px}
+figure{margin:0}
+figcaption{padding:8px 14px;color:white;background:var(--ink);border-left:7px solid var(--gold)}
+figure+figure figcaption{border-color:#27bfc6}
+figure a{display:block;background:#c4cac3;overflow:hidden;cursor:zoom-in}
+img,video{width:100%;aspect-ratio:16/9;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.grid.print img{aspect-ratio:3/2}
+.bar{gap:8px;margin:11px 0}
+#pairnote{max-width:84ch;font-weight:560;flex:1 1 420px}
+#pairnote p{margin:0}
+a{color:#055d78;text-underline-offset:3px}
+#prev,#next{min-width:90px}
+#part{min-width:4rem;text-align:center;font-variant-numeric:tabular-nums}
+#zoom{margin-left:auto}
+.detail img{transform:scale(var(--zoom));transform-origin:var(--origin)}
+article,section,footer{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+article{display:grid;grid-template-columns:minmax(320px,1.75fr) minmax(276px,1fr);gap:20px}
+video{background:var(--ink)}
+.links{gap:6px 16px;margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:850px){.grid,article{grid-template-columns:1fr}h1{margin-top:12px}.line{gap:5px}.label{flex:1 1 100%}button,select{font-size:.83rem;padding:8px 10px}.bar{margin:8px 0}figcaption,small,header,.label{font-size:.82rem}.grid{gap:8px}#prev,#next{min-width:72px}#select{padding:8px}header b{padding:3px 8px;margin-right:7px}main{margin:10px auto}figure{min-width:0}}
+</style>
+<main>
+<header><span><b lang="ja">大手町</b>October 1980</span><small>Next Station Japan　/　0.9.7</small></header>
+<h1>Greetings at Ōtemachi</h1>
+<p>Watch a hand lift, then follow the eyes and shoulders into a bow. Use the arrow keys to change views. Open either picture to inspect the frame.</p>
+<div id="select">
+<div class="line"><span class="label">Tōzai Line</span><nav aria-label="Passenger"></nav></div>
+<div class="line"><span class="label">Two players</span><nav aria-label="Shared ride"></nav></div>
+</div>
+<div class="bar">
+<div id="pairnote" aria-live="polite"><p></p></div>
+<label id="lang" hidden><small>Host language </small><select aria-label="Host language">
+<option value="en">English</option><option value="zh-Hans">简体中文</option><option value="ru">Русский</option><option value="es-ES">Español</option><option value="pt-BR">Português</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option><option value="pl">Polski</option><option value="ko">한국어</option>
+</select></label>
+<button id="zoom" aria-pressed="false">Closer look</button>
+</div>
+<div class="grid">
+<figure><figcaption><span></span><span></span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption><span></span><span></span></figcaption><a><img alt=""></a></figure>
+</div>
+<div class="bar">
+<div class="line"><button id="prev">← Back</button><small id="part"></small><button id="next">Next →</button></div>
+<small id="source"></small>
+</div>
+<article hidden id="play">
+<video controls muted playsinline preload="none" aria-label="Six waves and bows on the Tōzai platform"></video>
+<div>
+<h2>On the platform</h2>
+<p>The 24-second film shows the six passengers in order. Each four-second take starts with a wave and ends with a bow. All scenes use the in-game passenger models and lighting.</p>
+<div class="links"><button id="slow" aria-pressed="false">Half speed</button><a href="Courtesy/Courtesy.mp4">Open film</a></div>
+<div class="links"><a href="People/People.mp4">Walking, boarding and reading</a><a href="../ArrivalTest/Review.html">Previous trip to Kanda</a></div>
+</div>
+</article>
+<section>
+<h2>Try it with a friend</h2>
+<p>In a group ride, press <strong>Q</strong> or the right bumper. Send <strong>1</strong> to wave hello, <strong>7</strong> to bow in thanks or <strong>8</strong> to wave goodbye. Both passengers can use their own language. Try it again sitting side by side.</p>
+<p>The portraits use a staged encounter at Ōtemachi. The shared ride follows two local game clients, first at Tokyo and then aboard the local at Suidōbashi. Steam testing on separate machines is still required.</p>
+<div id="related" class="links"><a href="../Companions.md">Group ride guide</a><a href="../Passengers.md">Animation and references</a><a href="../Portraits/index.html">Earlier faces</a></div>
+</section>
+<section hidden id="builds">
+<h2>Local editions</h2>
+<p>On this Mac, open <b>Start-silent.command</b> inside CourtesyTest or CourtesyDemo. Both editions have Steam disabled. The demo is for one passenger.</p>
+<div class="links"><b>Full test</b><a href="Packages/Next-Station-Japan-macOS.zip">Apple silicon</a><a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows x64</a><a href="Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Demo</b><a href="../CourtesyDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a><a href="../CourtesyDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a><a href="../CourtesyDemo/Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Publisher</b><a href="Verification/Bench.json">Journey report</a><a href="../../Tools/Revenue.html#club">Early closure costs</a><a href="../../Docs/Launch.md">Release checklist</a></div>
+</section>
+<footer><span lang="ja">東京　大手町　水道橋</span><span>Unity · Apple silicon · Silent</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const q=s=>document.querySelector(s);
+const movie=q('video'), local=location.pathname.endsWith('/Review.html');
+if(local){
+    $('play').hidden=$('builds').hidden=false;
+    movie.poster='Courtesy/T3-wave.jpg';
+    movie.src='Courtesy/Courtesy.mp4';
+    for(const a of $('related').querySelectorAll('a'))a.href=a.getAttribute('href').replace('../','../../Docs/');
+    $('slow').onclick=()=>{
+        movie.playbackRate=movie.playbackRate===1?.5:1;
+        $('slow').setAttribute('aria-pressed',String(movie.playbackRate===.5));
+    };
+}
+const scenes=[
+['T0','01','The hands settle by the trouser seams as the upper body inclines.',1.57,'50% 58%'],
+['T1','02','Compare the tilt of the head and the light across the scarf.',1.52,'58% 71%'],
+['T2','03','Watch the gesture from the side. Both shoes stay on the same tiles.',1.43,'46% 54%'],
+['T3','04','The eyes lower behind wire frames before the shoulders dip.',1.41,'50% 62%'],
+['T4','05','Look at the ends of the bob and the woven pattern on the scarf.',1.59,'53% 58%'],
+['T5','06','The greeting and the bow seen from farther down the platform.',1.58,'49% 57%'],
+['quick','Quick chat','Each rider sees the message in their language. The smaller line previews the gesture.',1.42,'50% 50%'],
+['hello','Hello','The other rider raises a hand. Read the local version of the greeting at bottom left.',1.91,'50% 57%'],
+['thanks','Thank you','On the Marunouchi platform, both riders give a small bow. The camera stays level.',1.94,'50% 58%'],
+['bench-thanks','Seated bow','On the train the bow is shorter. Watch the hands over the knees.',1.35,'51% 54%'],
+['portrait','Postcards','Each rider saved a different photograph at Suidōbashi after the exchange.',1.31,'50% 48%']
+];
+const boxes=[...document.querySelectorAll('figure')],lang=q('select'),grid=q('.grid');
+let current=3;
+const buttons=scenes.map(([key,label],i)=>{
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.onclick=()=>show(i);
+    document.querySelectorAll('nav')[i<6?0:1].append(button);
+    return button;
+});
+function show(i){
+    current=i;
+    const [key,label,note,scale,point]=scenes[i];
+    const staged=i<6,print=key==='portrait',translated=key==='quick'&&local;
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    q('#pairnote p').textContent=note;
+    $('lang').hidden=!translated;
+    $('part').textContent=(i+1)+' / '+scenes.length;
+    $('source').textContent=staged?'Tōzai Line　/　Ōtemachi · Staged':(i<9?'Marunouchi Line　/　Tokyo':'Chūō–Sōbu Local　/　Suidōbashi')+' · Two players';
+    grid.style.setProperty('--origin',point);
+    grid.style.setProperty('--zoom',scale);
+    grid.classList.toggle('print',print);
+    boxes.forEach((box,j)=>{
+        const id=staged?key+(j?'-bow':'-wave'):key+(translated&&!j&&lang.value!=='en'?'-'+lang.value:'')+(j?'-guest':'-host');
+        const src=local?(staged?'Courtesy/'+id+'.jpg':'Bench/'+id+'.png'):id+'.jpg';
+        const [left,right]=box.querySelectorAll('figcaption span');
+        left.textContent=staged?(j?'Thank you':'Hello'):(j?'Ren　/　Guest':'Aki　/　Host');
+        right.textContent=staged?(j?'Bow':'Wave'):print?'Postcard':j?'日本語':translated?lang.selectedOptions[0].textContent:'English';
+        const img=box.querySelector('img');
+        img.alt=left.textContent+', '+right.textContent+', '+label;
+        box.querySelector('a').href=img.src=src;
+    });
+    history.replaceState(null,'','#'+key+(translated&&lang.value!=='en'?'/'+lang.value:''));
+}
+lang.onchange=()=>show(current);
+$('zoom').onclick=()=>{
+    const zoom=grid.classList.toggle('detail');
+    $('zoom').textContent=zoom?'Full frame':'Closer look';
+    $('zoom').setAttribute('aria-pressed',String(zoom));
+};
+const move=delta=>show((current+scenes.length+delta)%scenes.length);
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+document.addEventListener('keydown',e=>{
+    if(['SELECT','VIDEO'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    move(e.key==='ArrowLeft'?-1:1);
+    buttons[current].focus({preventScroll:true});
+});
+const [id,code]=location.hash.slice(1).split('/');
+const first=scenes.findIndex(s=>s[0]===id);
+if(code&&Array.from(lang.options).some(o=>o.value===code))lang.value=code;
+show(first<0?3:first);
+</script>
+</html>

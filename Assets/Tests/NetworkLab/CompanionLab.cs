@@ -60,7 +60,7 @@ namespace Shiosai.NetworkLab
         void CaptureCompanionFrame(string phase,Page page)
         {
             Check(companionViews && game.Silent && !NetworkVoice() && game.Online &&
-                game.Page==page && game.ThirdPerson==(phase=="bench-seated") && companionRepaint==Time.frameCount &&
+                game.Page==page && game.ThirdPerson==(phase is "bench-seated" or "bench-thanks") && companionRepaint==Time.frameCount &&
                 typeof(Journey).GetField("type",PrivateField).GetValue(game)!=null,
                 "companion IMGUI did not render "+phase);
             var frame=ScreenCapture.CaptureScreenshotAsTexture();
@@ -122,6 +122,61 @@ namespace Shiosai.NetworkLab
                 Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)>=4 &&
                 !(bool)type.GetField("Visible").GetValue(peer) && model!=null &&
                 model.Body && !model.Body.gameObject.activeInHierarchy;
+        }
+
+        IEnumerator QuickExchange(int id,string key,byte signal)
+        {
+            bool seated=key=="bench-thanks";
+            string other=role=="host"?"guest":"host";
+            var roster=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            var peer=roster[id];
+            var model=(Commuter)peer.GetType().GetField("Model").GetValue(peer);
+            var jacket=model.Body.Find("Hips/Jacket");
+            var hand=jacket.GetChild(2).Find("RightHand");
+            Check(game.Video.Motion>0 && game.CompanionVisible && Trip.Seated==seated,"available quick gesture");
+            float before=Mathf.DeltaAngle(0,jacket.localEulerAngles.x);
+            Mark(role+".quick.ready."+key,"ready");
+            yield return Until(()=>Marked(other+".quick.ready."+key),"partner ready for "+key,15);
+            Check(game.SendSignal(signal),"send "+key);
+            bool Active()=>signal==7?game.MyThankYou>.81f && game.ThankYouFor(id)>.81f &&
+                Mathf.DeltaAngle(before,jacket.localEulerAngles.x)>(seated?3:8):
+                game.MySignalWave && game.SignalWaveFor(id) && hand.position.y>jacket.position.y+.24f;
+            yield return Until(Active,"accepted message, echo and moving partner "+key,4);
+            // A wave from quick chat must never be published as a manual
+            // gesture to a passenger who filtered the underlying message.
+            var pose=(Pose)peer.GetType().GetField("Pose").GetValue(peer);
+            Check(!pose.wave && Trip.Seated==seated && Saw(game.Text[QuickChat.Key(signal)]),
+                "translated "+key+" without a network wave or seat change");
+            if(companionViews)yield return CompanionFrame(key,Page.Ride);
+            Mark(role+".quick."+key,"echo peer local-only");
+            yield return Until(()=>Marked(other+".quick."+key) && !game.MySignalWave && !game.SignalWaveFor(id) &&
+                game.MyThankYou==0 && game.ThankYouFor(id)==0,"gesture returns to rest "+key,6);
+            yield return new WaitForSecondsRealtime(.34f);
+        }
+
+        IEnumerator QuickGreetings(int id)
+        {
+            if(companionViews)
+            {
+                game.Show(Page.Signals);
+                var language=typeof(Words).GetProperty("Current");
+                int original=game.Text.Current;
+                try
+                {
+                    yield return CompanionView("quick",Page.Signals);
+                    if(role=="host")
+                        for(int i=1;i<Words.Codes.Length;i++)
+                        {
+                            language.SetValue(game.Text,i);
+                            yield return CompanionView("quick-"+Words.Codes[i],Page.Signals);
+                        }
+                }
+                finally{language.SetValue(game.Text,original);}
+                game.Show(Page.Ride);
+                yield return new WaitForSecondsRealtime(.4f);
+            }
+            yield return QuickExchange(id,"hello",1);
+            yield return QuickExchange(id,"thanks",7);
         }
 
         IEnumerator Companions()
@@ -210,9 +265,32 @@ namespace Shiosai.NetworkLab
                 yield return new WaitForSecondsRealtime(.04f);
             }
             yield return State("walking",Paired);
+            bool gestures=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nsj-bench")>=0;
+            if(gestures)yield return QuickGreetings(id);
 
             if(host)Check(game.SetMuted(id,true),"mute revokes pairing");
             yield return State("muted",None);
+            if(gestures)
+            {
+                if(!host)
+                {
+                    Check(game.SendSignal(8),"send farewell to muted room");
+                    yield return Until(()=>game.MySignalWave,"farewell echoed");
+                    Mark("guest.quick.goodbye","echo");
+                }
+                else
+                {
+                    yield return Until(()=>Marked("guest.quick.goodbye"),"farewell sent");
+                    double end=Time.unscaledTimeAsDouble+1.9;
+                    while(Time.unscaledTimeAsDouble<end)
+                    {
+                        Check(!game.SignalWaveFor(id) && !Saw(game.Text["goodbye"]),"muted gesture remains hidden");
+                        yield return null;
+                    }
+                    Mark("host.quick.goodbye","muted");
+                }
+                yield return Until(()=>Marked("host.quick.goodbye"),"no gesture through mute");
+            }
             if(host)Check(game.SetMuted(id,false),"unmute");
             yield return State("unmuted",None);
             // The revoker can initiate again after restoring consent. Leave
@@ -671,6 +749,8 @@ namespace Shiosai.NetworkLab
             var rider=partner();
             yield return Stage("seated",Together,string.Format(Invariant,"together {0:F3} {1:F3} {2:F3} {3:F3} {4:F3}",
                 run,Trip.Feet.x,Trip.Feet.z,rider.feet.x,rider.feet.z));
+            yield return QuickExchange(id,"bench-thanks",7);
+            Check(Together(),"both seated throughout the bow");
             if(companionViews)
             {
                 if(host)typeof(Journey).GetField("waveUntil",PrivateField).SetValue(game,Time.time+2.5f);

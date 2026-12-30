@@ -72,6 +72,27 @@ async function exercise(){
     ok(full.includes('Service through final term,breakEven,5187') && full.split('\r\n').at(-1).startsWith('35,'),'Export through final term');
     ok(full.includes('Club funding selected,requiredStarts,6741') &&
         full.includes('Club funding no renewals,requiredOwners,812450'),'Funding export');
+    const closure=text=>by('closureStress').innerText.includes(text);
+    ok(closure('$264.30') && closure('$170.21') && closure('−$61,585.59') &&
+        closure('$61,814 · M24') && closure('$82,072 · M35'),'Paid tail and unused annual refunds');
+    input('stopMonth',2.5);
+    ok(by('csv').disabled && !by('problem').hidden,'Reject fractional billing months');
+    input('stopMonth',6);input('delivered',101);
+    ok(by('csv').disabled && !by('problem').hidden,'No more than a full closing month');
+    input('delivered',50);
+    ok(closure('$454.39') && closure('$61.22') && closure('$393.17') && closure('$30,142 · M6') &&
+        closure('−$50,095.57') && closure('−$29,719.21') && closure('−$29,880.98'),
+        'Mid-month refunds, fees and comparable paid terms');
+    ok(shows('$82,071.69') && shows('6,741'),'Stress preserves original plan');
+    by('csv').click();
+    const early=await blob.text();
+    ok(early.includes('Club closure exposure,lastBilling,6') && early.includes('Club close and refund,refund,454.392225') &&
+        early.includes('Club finish paid terms,lastMonth,17') && early.includes('delivered,50'),'Closure CSV');
+    input('loss',100);
+    ok(closure('Allow $0.00') && closure('$30,065 · M6'),'No refund on an uncollected payment');
+    input('loss',5);input('stopMonth',35);input('delivered',100);
+    ok(closure('Allow $0.00') && closure('−$82,071.69'),'All 35 months delivered');
+    by('reset').click();
     ok(by('clubOwners').value==='' && shows('73.3%') && shows('Over 100%') &&
         shows('$22,870 · M2') && shows('$23,186 · M2'),'Retained base and peak cash at each target');
     input('clubOwners',0);
@@ -207,6 +228,16 @@ async function exercise(){
     window.confirm=()=>true;
     by('reset').click();
     ok(shows('No paid evidence') && !by('comparable').checked,'Reset clears evidence');
+    tab('club');
+    ok(by('stopMonth').value==='24' && by('delivered').value==='100','Reset restores historical funding case');
+    input('stopMonth',6);input('delivered',50);
+    const stress=by('closureStress');
+    stress.scrollIntoView({block:'start'});
+    ok(stress.scrollWidth<=stress.clientWidth+1 && stress.querySelector('.rows').scrollWidth<=
+        stress.querySelector('.rows').clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1,
+        'Closure comparison must fit the viewport');
+    for(const amount of stress.querySelectorAll('td span'))
+        ok(amount.getClientRects().length===1,'Keep the negative sign with the closure amount');
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');
     document.documentElement.dataset.result='passed';
     if(window!==parent)parent.postMessage('passed','*');

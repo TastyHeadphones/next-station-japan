@@ -63,6 +63,7 @@ move|Move|移动|Идти|Moverse|Mover|Gehen|Marcher|移動|Ruch|이동
 camera|Camera|视角|Камера|Cámara|Câmera|Kamera|Caméra|視点|Kamera|카메라
 menu|Menu|菜单|Меню|Menú|Menu|Menü|Menu|メニュー|Menu|메뉴
 wave|Wave|挥手|Помахать|Saludar|Acenar|Winken|Saluer|手を振る|Pomachaj|손 흔들기
+bow|Bow|鞠躬|Поклониться|Hacer una reverencia|Fazer uma reverência|Verbeugen|S’incliner|お辞儀|Ukłoń się|고개 숙여 인사
 public|Host public ride|创建公开房间|Открытая поездка|Crear viaje público|Criar viagem pública|Öffentliche Fahrt|Voyage public|公開ルームを作成|Utwórz publiczną grę|공개 방 만들기
 private|Host private ride|创建私人房间|Закрытая поездка|Crear viaje privado|Criar viagem privada|Private Fahrt|Voyage privé|招待制ルームを作成|Utwórz prywatną grę|비공개 방 만들기
 browse|Find public ride|寻找公开房间|Найти поездку|Buscar viaje público|Buscar viagem pública|Öffentliche Fahrt suchen|Trouver un voyage|公開ルームを検索|Znajdź publiczną grę|공개 방 찾기

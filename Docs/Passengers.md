@@ -1,4 +1,24 @@
-# Passengers at Ōtemachi · 0.9.6
+# Passengers at Ōtemachi · 0.9.7
+
+## Waving and bowing at Ōtemachi
+
+[Compare six riders](Courtesy/index.html) in a local browser. Use the arrow keys to move between faces and open either image to inspect the full frame. On the development Mac, `Builds/CourtesyTest/Review.html` adds a silent film, half speed and a second view of walking, boarding and riding across the four lines.
+
+| Hello on the Tōzai platform | Thank you, same camera |
+| --- | --- |
+| ![Grey-haired passenger raising his right hand](Courtesy/T3-wave.jpg) | ![His eyes lower and he bends forward at the waist](Courtesy/T3-bow.jpg) |
+| ![Short bob and green jacket in the station light](Courtesy/T4-wave.jpg) | ![Hair, scarf and shoulders moving with the bow](Courtesy/T4-bow.jpg) |
+
+The first film gives each passenger four seconds. Watch the eyes drop, then the shoulders. At full motion it takes 0.55 seconds to bend, a quarter of a second to pause and 0.85 seconds to straighten. Standing adds up to 15° at the waist. [Seated riders](Courtesy/bench-thanks-host.jpg) add 8° and keep their hands near their knees. Walking turns the bow into a nod so the stride can continue. Sitting down and crossing a train door take priority.
+
+The [1980 Ogikubo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html), including [the shop portrait](https://www.kyokai-dori.com/photograph/02.jpg), provided references for everyday dress, hair and the shadows around the eyes. The faces are fictional. Fine lines around the eyes, patterned ties, shadows under the collar and creases beside the buttons are drawn by the [passenger shader](../Assets/Resources/Showa/Passenger.shader). The movement and fabric are interpretations. The archive does not document the gestures of these particular travellers. Hair still separates into solid locks and close views reveal joins at the shoulders and thumbs.
+
+These are staged shots of the [gameplay model](../Assets/Scripts/Commuter.cs) at Ōtemachi. For the actual exchange between two local game clients, see [quick chat gestures](Companions.md#quick-chat-gestures). To reproduce the two 720-frame films on a Mac, choose empty output paths that do not already exist.
+
+```sh
+python3 -B Tools/check_platforms.py --courtesy /absolute/path/to/ffmpeg --captures Builds/Courtesy-097
+python3 -B Tools/check_platforms.py --people /absolute/path/to/ffmpeg --captures Builds/People-097
+```
 
 ## Eye movement and the turn into the train
 

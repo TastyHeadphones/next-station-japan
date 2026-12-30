@@ -94,7 +94,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     if gap:
         phases += ("signal", "absent", "resumed")
     if bench:
-        phases += ("bench-walk", "bench-near", "bench-joined", "bench-seated", "portrait")
+        phases += ("quick", "hello", "thanks", "bench-walk", "bench-near", "bench-joined",
+                   "bench-seated", "bench-thanks", "portrait")
     if complete:
         phases = phases + FINISH_VIEWS + ("arrival",)
     if missed:
@@ -109,6 +110,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     if bench:
         expected.update(("meet-host.png", "moved-host.png"))
         expected.update(f"moved-{code}-host.png" for code in TICKET_LANGUAGES)
+        expected.update(f"quick-{code}-host.png" for code in TICKET_LANGUAGES)
     if missed:
         for role, codes in WAIT_LANGUAGES.items():
             expected.update(f"wait-{code}-{role}.png" for code in codes[1:])
@@ -503,7 +505,14 @@ def verify_bench(steps, portraits=False):
 
     # The observer signals receipt of two new stationary poses before the
     # partner acts. Both players must see the bend before the paired view.
-    preview = barrier("pair.meeting", 0, "ticket=2 partner=2 page=Together", "ticket=2 partner=2 page=Ride")
+    def gesture(key, after):
+        ready = barrier("quick.ready." + key, after, "ready", "ready")
+        return barrier("quick." + key, ready, "echo peer local-only", "echo peer local-only")
+
+    exchanged = gesture("thanks", gesture("hello", 0))
+    echo = at("guest.quick.goodbye", exchanged, "echo")
+    silence = at("host.quick.goodbye", echo, "muted")
+    preview = barrier("pair.meeting", silence, "ticket=2 partner=2 page=Together", "ticket=2 partner=2 page=Ride")
     stayed = at("host.meeting.held", preview, "ticket=2 partner=13 stayed=Tokyo")
     opened = barrier("pair.opening", stayed)
     aboard = barrier("pair.aboard", opened)
@@ -515,6 +524,7 @@ def verify_bench(steps, portraits=False):
     if portraits:
         settled = barrier("bench.joined", settled, "first person", "first person")
     seated = barrier("bench.seated", settled)
+    seated = gesture("bench-thanks", seated)
     if portraits:
         seated = barrier("bench.print", seated, "two seals", "two seals")
     leave = at("guest.bench.ready.leave", seated, "ready")

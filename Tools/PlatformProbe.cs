@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-courtesy")>=0)
+            {
+                game.StartCoroutine(game.CourtesyReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-greetings")>=0)
             {
                 game.StartCoroutine(game.GreetingViews(args[at+1]));
@@ -60,6 +65,67 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Sample the same gesture envelope and rig as a received quick
+        // message. The network exchange is tested separately in CompanionLab.
+        IEnumerator CourtesyReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+                FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.crowd=0;
+            settings.angleStep=-3;
+            ApplyVideo(settings);
+            Visit("T","大手町");
+            hidden=true;
+            ThirdPerson=false;
+            Trip.Yaw=0;
+            var actor=new Commuter(transform,Palette[0],0);
+            var end=new WaitForEndOfFrame();
+            int number=0;
+            for(int profile=0;profile<6;profile++)
+            {
+                actor.Dress(Palette[profile],profile);
+                float distance=profile switch {0 or 4=>1.38f,1 or 3=>.93f,_=>2.74f};
+                Trip.Pitch=distance>2?16:10;
+                float yaw=profile switch {1=>155,2=>225,4=>164,5=>136,_=>180};
+                var feet=Trip.Feet+Vector3.forward*distance;
+                var gesture=new SignalGesture();
+                for(int i=-10;i<120;i++)
+                {
+                    double t=i/30d;
+                    if(i is 3 or 62)gesture.Begin(i==3?(byte)1:(byte)7,new Pose{seat=-1},t);
+                    var cue=gesture.Sample(t);
+                    actor.Thank(cue.thanks);
+                    actor.Pose(feet,yaw,false,false,cue.wave);
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Hub.OnPlatform || Trip.Riding || Trip.Line.Code!="T" ||
+                        Screen.width!=1920 || Screen.height!=1080 || !Silent || online ||
+                        Video.Quality!=3 || !actor.Body.gameObject.activeInHierarchy)
+                        throw new InvalidOperationException("Changed gesture view");
+                    if(i==24 || i==82)
+                    {
+                        bool wave=i==24;
+                        if(wave!=cue.wave || (wave?cue.thanks!=0:cue.thanks<.99f))
+                            throw new InvalidOperationException("Missing gesture");
+                        Debug.Log(FormattableString.Invariant(
+                            $"[WindowTest] Courtesy {number} T{profile} {(wave?"wave":"bow")} yaw={yaw:F1} distance={distance:F2}"));
+                    }
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    number++;
+                }
+            }
+            Debug.Log($"[WindowTest] PASS-Courtesy {Application.version} {number}");
+            Application.Quit(0);
         }
 
         // Four six-second windows in the normal timetable. Only the observer

@@ -217,6 +217,31 @@ Shader "Showa/Passenger"
                         // A Windsor dimple sits just below the knot.
                         float2 d=(i.local.xy-float2(.001,.467))*float2(284,61);
                         if(_Pattern!=1 && _Pattern!=4)c*=1-.27*exp2(-dot(d,d));
+                        // Small repeating woven motifs on the wrap and blade.
+                        // Fade the whole repeat before individual dots alias.
+                        float2 weavePos=float2(i.local.x+i.local.y*.42,
+                            i.local.y-i.local.x*.42)*float2(81,92);
+                        float repeatFade=textureFade*(1-smoothstep(.16,.43,
+                            max(fwidth(weavePos.x),fwidth(weavePos.y))));
+                        float2 tile=abs(frac(weavePos)-.5);
+                        float diamond=tile.x+tile.y;
+                        float piping=1-smoothstep(.013,.065,abs(diamond-.27));
+                        float dotting=1-smoothstep(.048,.132,length(tile));
+                        if(_Pattern==1 || _Pattern==4)
+                            c+=float3(.112,.083,.034)*repeatFade*(piping*.50+dotting);
+                        if(_Pattern==3 || _Pattern==5)
+                            c+=float3(.18,.135,.087)*repeatFade*dotting;
+                    }
+                    if(shirt && i.local.y>.18)
+                    {
+                        // Points roll out over the shirt front. Darken the
+                        // neighbouring placket and the crease below the knot.
+                        float y=i.local.y;
+                        float u=abs(i.local.x);
+                        float throat=1-smoothstep(.008,.029,abs(u-.019-.092*(.465-y)));
+                        float roll=smoothstep(.398,.48,y)*(1-smoothstep(.47,.53,y));
+                        float pull=Thread((u+.32*y)*202)*exp2(-abs(y-.417)*14);
+                        c*=1+textureFade*(.054*pull-.22*throat*roll);
                     }
                 }
                 if(fabric && close)
@@ -238,6 +263,16 @@ Shader "Showa/Passenger"
                         float stitch=exp2(-seam*seam*420000);
                         float lip=exp2(-(seam+.003)*(seam+.003)*251000);
                         c*=1+cap*textureFade*(.102*lip-.24*stitch);
+                        // Shallow drag lines fan down from the sleeve head.
+                        // Keep a broad dark return under the turned lapel.
+                        float u=abs(p.x);
+                        float slack=smoothstep(.107,.185,u)*(1-smoothstep(.19,.226,u));
+                        float tension=p.y-.37+.68*(u-.17)+.095*p.x;
+                        float fold=Thread(169*tension)*exp2(-abs(tension)*17);
+                        float lapelEdge=u-(.035+.50*(p.y-.24));
+                        float returnShade=exp2(-lapelEdge*lapelEdge*6900)*smoothstep(.206,.338,p.y)*
+                            (1-smoothstep(.39,.482,p.y));
+                        c*=1+textureFade*(slack*.147*fold-(lapel?0:.34)*returnShade);
                         // Thin chalk stripes follow the panels around the chest.
                         float across=(abs(p.x)+.13*i.local.z-.068*p.y);
                         float stripe=pow(saturate(.5+.5*Thread(451*across)),7);
@@ -334,6 +369,15 @@ Shader "Showa/Passenger"
                         float2 lash=(eye-float2(0,.004))*float2(91,367);
                         shade+=textureFade*(.32*exp2(-dot(wing,wing))+.18*exp2(-dot(fold,fold))
                             +.2*exp2(-dot(lash,lash))*(1-_Gaze.z));
+                        // A narrow lid fold and the shallow shadow under
+                        // the eye follow the drop of the upper eyelid.
+                        float open=1-_Gaze.z;
+                        float drop=.0015*saturate(-_Gaze.y);
+                        float arc=eye.y-.007+drop+.003*pow(min(1,abs(eye.x)*75),2);
+                        float crease=1-smoothstep(.0003,.0015+fwidth(arc),abs(arc));
+                        float2 under=float2(eye.x,eye.y+.009)*float2(76,209);
+                        shade+=textureFade*open*(.152*crease*(1-smoothstep(.006,.014,abs(eye.x)))
+                            +.072*exp2(-dot(under,under)));
                     }
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
                     c*=1-.28*jaw;

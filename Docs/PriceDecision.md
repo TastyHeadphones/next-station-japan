@@ -106,3 +106,26 @@ Set **Eligible paid owners** to **337050** and keep the other examples. The sele
 The one-month delay is an editable planning assumption. Pay setup in month 1. At the start of each month pay operating costs and set aside that month's contingency. Receive each month's net billings once, at the end of the month plus the selected delay. With zero delay the first receipt still follows the first expenses. Annual cash arrives once per term. The largest cumulative deficit before a receipt is the opening cash requirement, rounded up to whole dollars. It already covers any permanent shortfall. **Do not add the final loss again.**
 
 Export the scenario CSV to audit the selected rates month by month. Starting at zero, subtract `cashDue` to get `beforeReceipt`, then add `received` to get `balance`. The closing balance plus `uncollected` payouts after service ends equals the result after contingency within rounding. No base-game cash is automatically available to finance the club. Check real payout timing, uncommitted funds, taxes, chargeback timing, delivery capacity, repeat use, rights and platform approval separately. Neither the target nor this cash stress establishes demand.
+
+### Early closure
+
+In [Archive Club](../Tools/Revenue.html#club), change **Final service month** and **Final month delivered**, then choose **Compare outcomes**. Only this comparison changes. The ordinary plan already covers costs through the last paid term. This separate test asks what happens if the studio cannot finish delivering it. These are hypothetical refunds. They establish no customer terms, right to close early or entitlement to reimbursement.
+
+Both cases use the same selected renewal, collection and payout assumptions. Model all charges at the start of each month, ending with the earlier of the selected month or month 24. Exclude every later signup and renewal. **Finish terms** continues service through the last prepaid month. **Stop now** ends access at the chosen point and returns the unused portion of each term. Both pay setup once, full fixed and active member costs for every operating month including a partial final month, and a 25% reserve on those costs.
+
+| Selected rates, default audience | Finish terms | Stop now |
+| --- | ---: | ---: |
+| After all of month 24 | Serve through month 35 | $264.30 customer refund |
+| Loss after reserve, assuming credits | $82,071.69 | $61,585.59 |
+| Loss without credits | $82,071.69 | $61,679.68 |
+| Opening cash, one-month payout lag | $82,072 | $61,814 |
+| Halfway through month 6 | Serve through month 17 | $454.39 customer refund |
+| Loss after reserve, assuming credits | $50,095.57 | $29,719.21 |
+| Loss without credits | $50,095.57 | $29,880.98 |
+| Opening cash, one-month payout lag | $50,096 | $30,142 |
+
+At month 24 the monthly terms are complete. The 139.15 remaining annual member-months at $29.99 ÷ 12, times 80% regional pricing and 95% collection, give $264.30. Halfway through month 6 the outstanding time instead costs $61.22 for monthly plans and $393.17 for annual plans. Each annual sale or renewal covers its billing month and the next eleven.
+
+**Check cash and cost separately.** Assume the studio fronts the whole refund before that month’s payout, even for receipts still in transit. If tax and store charges are fully credited later, the month 24 studio loss on the refund is $170.21 and the credit is $94.09. With no credit the studio absorbs $264.30. Subtract the applicable amount once from net billings. Keep scheduled payouts in the cash calculation and never treat deferred income as new cash. Opening cash already covers the gross refund.
+
+The CSV separates **Club closure exposure**, **Club finish paid terms** and **Club close and refund** from the original monthly ledger. Before using any result, price ongoing contractual commitments, rights clearance, support and closure costs separately. The stress assumes operating costs end with service. Confirm actual customer remedies and settlement terms with Valve before committing to any plan.

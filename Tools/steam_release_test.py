@@ -80,42 +80,47 @@ class ReleaseChecks(unittest.TestCase):
                 image.extend(bytes(1024))
                 struct.pack_into("<III", image, 328+8, 1536, 4096, 1536)
                 count = len(release.STEAM_EXPORTS)
-                struct.pack_into("<5I", image, 512+20, count, count, 4352, 4416, 4480)
+                struct.pack_into("<5I", image, 512+20, count, count, 4352, 4448, 4544)
                 cursor = 1024
                 for i, symbol in enumerate(sorted(release.STEAM_EXPORTS)):
                     struct.pack_into("<I", image, 768+4*i, 4300+i)
-                    struct.pack_into("<I", image, 832+4*i, 4096+cursor-512)
-                    struct.pack_into("<H", image, 896+2*i, i)
+                    struct.pack_into("<I", image, 864+4*i, 4096+cursor-512)
+                    struct.pack_into("<H", image, 960+2*i, i)
                     image[cursor:cursor+len(symbol)] = symbol
                     cursor += len(symbol)+1
             path.write_bytes(image)
 
     @staticmethod
-    def shared_image(name, label="", build=1, steam=None):
+    def shared_image(name, label="", build=1, steam=None, wrong_module=None):
         # Synthetic PE/CLI metadata only. The two platforms have independent
         # module IDs, timestamps and debug records, but share the same payload.
-        raw = bytearray(1536)
+        raw = bytearray(2048 if steam else 1536)
         raw[:2] = b"MZ"
         struct.pack_into("<I", raw, 60, 128)
         struct.pack_into("<4sHHI8xH", raw, 128, b"PE\0\0", 0x14c, 1, build, 224)
         struct.pack_into("<H", raw, 152, 0x10b)
         struct.pack_into("<I", raw, 152+92, 16)
         struct.pack_into("<II", raw, 152+96+14*8, 8200, 72)
-        struct.pack_into("<8sIIII", raw, 376, b".text", 1024, 8192, 1024, 512)
-        struct.pack_into("<IIIII", raw, 520, 72, 0, 8192+128, 512, 1)
+        struct.pack_into("<8sIIII", raw, 376, b".text", len(raw)-512, 8192, len(raw)-512, 512)
+        size = 1280 if steam else 512
+        struct.pack_into("<IIIII", raw, 520, 72, 0, 8192+128, size, 1)
         meta = 640
         struct.pack_into("<4sHHII12sHH", raw, meta, b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, 5)
         cursor, payload = meta+32, meta+128
         tables, strings = b"table", b"\0"+name.encode()+b"\0"
         if steam:
             # Include BOTH spellings and hold the assembly size fixed. Only the
-            # ImplMap row tells us which ModuleRef Steam initialization calls.
-            strings += b"steam_api\0steam_api64\0SteamInternal_SteamAPI_Init\0"
+            # ImplMap rows tell us which ModuleRef each method calls.
+            imports = (b"SteamInternal_SteamAPI_Init", *release.STEAM_RIDE_IMPORTS)
+            strings += b"steam_api\0steam_api64\0"
             mask = (1 << 6) | (1 << 26) | (1 << 28)
-            tables = struct.pack("<IBBBBQQIII", 0, 2, 0, 1, 1, mask, 0, 1, 2, 1)
-            tables += bytes(16)  # MethodDef, four-byte string indexes
+            tables = struct.pack("<IBBBBQQIII", 0, 2, 0, 1, 1, mask, 0, len(imports), 2, len(imports))
+            tables += bytes(16*len(imports))  # MethodDef, four-byte string indexes
             tables += struct.pack("<II", strings.index(b"steam_api\0"), strings.index(b"steam_api64\0"))
-            tables += struct.pack("<HHIH", 0x200, 3, strings.index(b"SteamInternal_"), steam)
+            for i, symbol in enumerate(imports, 1):
+                target = 3-steam if symbol == wrong_module else steam
+                tables += struct.pack("<HHIH", 0x200, 2*i+1, len(strings), target)
+                strings += symbol + b"\0"
         for field, data in ((b"#~", tables), (b"#Strings", strings),
                             (b"#US", label.encode("utf-16-le")), (b"#GUID", bytes([build])*16),
                             (b"#Blob", b"protocol")):
@@ -124,7 +129,8 @@ class ReleaseChecks(unittest.TestCase):
             cursor += 8 + (len(field)+4)//4*4
             raw[payload:payload+len(data)] = data
             payload += (len(data)+3)//4*4
-        raw[meta+512] = build
+        assert payload <= meta + size
+        raw[meta+size] = build
         return raw
 
     def test_compiled_game_and_transport_match_across_different_build_ids(self):
@@ -398,7 +404,7 @@ class ReleaseChecks(unittest.TestCase):
         with self.commercial_fixture(playtest=True) as (args, data):
             path = data / "Plugins/x86_64/steam_api64.dll"
             image = path.read_bytes()
-            for field in (768, 832, 896):
+            for field in (768, 864, 960):
                 # Keep the symbol strings intact but break the address,
                 # name pointer or ordinal of the first named export.
                 broken = bytearray(image)
@@ -410,7 +416,8 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
             release.stage(args)
             staged = args.out / "content/Windows" / path.relative_to(data.parent)
-            for symbol in (b"SteamInternal_SteamAPI_Init", b"SteamAPI_ManualDispatch_RunFrame"):
+            for symbol in (b"SteamInternal_SteamAPI_Init", b"SteamAPI_ManualDispatch_RunFrame",
+                           b"SteamAPI_ISteamNetworkingSockets_ConnectP2P"):
                 # An unrelated copy in a trailer cannot satisfy the export.
                 staged.write_bytes(image.replace(symbol, b"x"+symbol[1:]) + symbol + b"\0")
                 manifest = args.out / "manifest.json"
@@ -871,20 +878,57 @@ class ReleaseChecks(unittest.TestCase):
                         release.Invalid, "Steamworks.NET"):
                     release.check_assemblies(self.root, platform)
 
+    def test_multiplayer_imports_follow_the_correct_sdk_even_if_initialization_matches(self):
+        path = self.root / release.STEAM_BINDING
+        for platform, target in ((release.WIN, 2), (release.MAC, 1)):
+            valid = self.shared_image(path.name, steam=target)
+            path.write_bytes(valid)
+            release.check_steam_binding(path, platform)
+            for symbol in release.STEAM_RIDE_IMPORTS:
+                # One mismatched import amid the correct SDK names, init and other methods.
+                crossed = self.shared_image(path.name, steam=target, wrong_module=symbol)
+                self.assertEqual(len(valid), len(crossed))
+                path.write_bytes(crossed)
+                with self.subTest(platform=platform, symbol=symbol), self.assertRaisesRegex(
+                        release.Invalid, symbol.decode()):
+                    release.check_steam_binding(path, platform)
+            path.write_bytes(valid.replace(b"SteamAPI_ISteamMatchmaking_JoinLobby", b"SteamAPI_ISteamMatchmaking_JoinLobbX"))
+            with self.assertRaisesRegex(release.Invalid, "Missing SteamAPI_ISteamMatchmaking_JoinLobby"):
+                release.check_steam_binding(path, platform)
+
+    def test_multiplayer_exports_must_be_loadable_on_both_desktops(self):
+        self.native_metadata(self.root)
+        self.mac_metadata(self.root)
+        windows = self.root / (release.GAME + "_Data/Plugins/x86_64/steam_api64.dll")
+        mac = self.root / "Contents/PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib"
+        for path, inspect in ((windows, lambda p: release.win64(p, "6000.7.0f1")), (mac, release.check_mac_image)):
+            image = path.read_bytes()
+            inspect(path)
+            for name in (b"JoinLobby", b"SetConfigValue", b"CreateListenSocketP2P", b"SendMessageToConnection"):
+                # Leave initialization and callback exports intact. A matching
+                # symbol in unrelated bytes is not a usable export.
+                symbol = next(s for s in release.STEAM_RIDE_IMPORTS if s.endswith(b"_"+name))
+                path.write_bytes(image.replace(name+b"\0", name[:-1]+b"X\0") + symbol+b"\0")
+                with self.subTest(binary=path.name, function=name), self.assertRaisesRegex(
+                        release.Invalid, "Steam export "+symbol.decode()):
+                    inspect(path)
+
     def test_mixed_steamworks_binding_stops_staging_and_rehashed_preview(self):
         with self.commercial_fixture(playtest=True) as (args, data):
             original = data / "Managed/com.rlabrecque.steamworks.net.dll"
             valid = original.read_bytes()
             crossed = self.shared_image(original.name, steam=1)
-            original.write_bytes(crossed)
-            with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
-                release.stage(args)
-            self.assertFalse(args.out.exists())
+            partial = self.shared_image(original.name, steam=2, wrong_module=b"SteamAPI_ISteamMatchmaking_CreateLobby")
+            for broken in (crossed, partial):
+                original.write_bytes(broken)
+                with self.assertRaisesRegex(release.Invalid, "Windows.*steam_api64"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
             original.write_bytes(valid)
             release.stage(args)
             out = args.out
             release.review_preview(out)
-            (out / "content/Windows" / data.name / "Managed" / original.name).write_bytes(crossed)
+            (out / "content/Windows" / data.name / "Managed" / original.name).write_bytes(partial)
             release.archive(out, release.WIN, playtest=True)
             manifest = out / "manifest.json"
             metadata = json.loads(manifest.read_text())

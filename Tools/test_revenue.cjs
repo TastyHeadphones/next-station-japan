@@ -8,7 +8,7 @@ const {base, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, o
     require('node:vm').runInNewContext(js + '\n({base,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
-const {paidStudy,paidRows,score,archiveFunding}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding})',{});
+const {paidStudy,paidRows,score,archiveFunding,archiveClosure}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure})',{});
 // Synthetic fixtures stay in tests. No example enters the evidence form.
 const group={
     eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
@@ -450,6 +450,68 @@ close(bridge.openingCash,2.75);
 assert.equal(archiveFunding(thin).selected.targetOpeningCash,null);
 assert.equal(archiveFunding({...direct,join:0}).selected.openingCash,0);
 
+// Month 24 is also the ordinary cutoff for new charges. The full-service
+// column must match the existing delivery budget and its delayed payouts.
+const stop=archiveClosure(p);
+for(const key of ['lastMonth','netBillings','totalCost','reserve','afterReserve','openingCash','peakMonth'])
+    close(stop.fulfill[key],funding.selected[key]);
+close(stop.annualUnused,139.15);
+close(stop.immediate.monthlyRefund,0);
+close(stop.immediate.annualRefund,264.2968716666667);
+close(stop.immediate.studioReversal,c.ledger[23].deferred);
+close(stop.immediate.credit,94.08968631333337);
+close(stop.immediate.afterReserve,-61585.58549182684);
+close(stop.immediate.withoutCredit,-61679.67517814017);
+close(stop.immediate.openingCash,61813.5723061482);
+// Two months, one new monthly and one annual customer each. Close mid-M2.
+// Unserved annual time = 10.5 + 11.5 months. Neither M3 starts nor hypothetical
+// renewal revenue can enter either side of the comparison.
+const halfway={...direct,clubOwners:24,join:100,annual:50,churn:100,setup:4,
+    fixed:1,service:.5,stopMonth:2,delivered:50};
+const {fulfill,immediate}=archiveClosure(halfway);
+assert.equal(fulfill.netBillings,26);
+assert.equal(immediate.netBillings,26);
+assert.equal(fulfill.lastMonth,13);
+assert.equal(fulfill.totalCost,30);
+assert.equal(fulfill.afterReserve,-11.5);
+assert.equal(immediate.variableCost,2.5);
+assert.equal(immediate.totalCost,8.5);
+assert.equal(immediate.reserve,2.125);
+assert.equal(immediate.monthlyRefund,.5);
+assert.equal(immediate.annualRefund,22);
+assert.equal(immediate.afterReserve,-7.125);
+assert.equal(immediate.uncollected,13);
+assert.equal(immediate.openingCash,33.125);
+assert.equal(archiveClosure({...halfway,lag:0}).immediate.openingCash,20.125);
+assert.deepEqual(archiveClosure({...halfway,delivered:0}).fulfill,fulfill);
+const partial=archiveClosure({...halfway,tax:10,share:50,regional:80,loss:25}).immediate;
+close(partial.refund,22.5*.8*.75);
+close(partial.studioReversal,13.5*.9*.5);
+close(partial.credit,7.425);
+close(partial.afterReserve,-9.68);
+close(partial.withoutCredit,-17.105);
+close(partial.openingCash,24.125);
+for(const stopMonth of [0,36,1.5,NaN,'6'])assert.throws(()=>archiveClosure({...p,stopMonth}),/closure/);
+for(const delivered of [-1,101,'',NaN])assert.throws(()=>archiveClosure({...p,delivered}),/delivery/);
+// The studio's net exposure must equal the earned value lost after the
+// cutoff. This cross-check uses the original accrual ledger, not refunds.
+for(const opts of [p,{...p,lag:12},{...p,churn:100,renew:0},{...p,loss:100},
+    {...p,clubOwners:0},{...direct,renew:100},{...p,annual:0},{...p,share:0}]){
+    const paid=club(opts),rows=[...paid.ledger,...windDown(opts,paid).ledger];
+    for(const stopMonth of [1,6,12,13,23,24,25,34,35])for(const delivered of [0,50,100]){
+        const {immediate:v,fulfill:f}=archiveClosure({...opts,stopMonth,delivered});
+        const earned=rows.slice(0,stopMonth-1).reduce((a,r)=>a+r.earned,0)+
+            (rows[stopMonth-1]?.earned??0)*delivered/100;
+        close(v.netBillings-v.studioReversal,earned);
+        close(v.withoutCredit+v.credit,v.afterReserve);
+        close(v.refund,v.credit+v.studioReversal);
+        close(v.netBillings,f.netBillings);
+        assert.ok(v.refund>=0 && v.openingCash>=-v.withoutCredit-1e-7);
+        if(stopMonth>rows.length || stopMonth===rows.length && delivered===100)assert.deepEqual(v,f);
+    }
+}
+console.log('Passed early closure, paid-term reconciliation, partial refunds and payout timing.');
+
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
 for(const field of ['per','fundingEquivalent','breakEvenEquivalent','breakEvenOwners','fundingGap','reserve',
@@ -487,6 +549,11 @@ assert.equal(metric(csvRows(enough),assumptions,'clubOwnersManual'),1);
 assert.equal(metric(report,'Club funding selected','targetOpeningCash'),22869.701719);
 assert.equal(metric(report,'Club funding selected','joinPercentNeeded'),73.271739);
 assert.equal(metric(report,'Club funding no renewals','peakMonth'),24);
+assert.equal(metric(report,'Club closure exposure','annualUnused'),139.15);
+assert.equal(metric(report,'Club finish paid terms','afterReserve'),-82071.687056);
+assert.equal(metric(report,'Club close and refund','openingCash'),61813.572306);
+assert.equal(metric(csvRows(halfway),'Club close and refund','monthlyRefund'),.5);
+assert.deepEqual(paidRows({...p,stopMonth:6,delivered:50},group),paidRows(p,group));
 assert.equal(metric(csvRows(thin),'Club funding selected','targetOpeningCash'),'Unreachable');
 assert.equal(report.find(r=>r[0]===1).at(-2),0);
 assert.equal(report.find(r=>r[0]===2).at(-2),+c.ledger[0].billed.toFixed(6));

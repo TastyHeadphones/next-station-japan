@@ -155,6 +155,75 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator AcknowledgementKeepsShoesPlantedAndSeatedHandsOnTheThighs()
+        {
+            var thank=typeof(Commuter).GetMethod("Thank",BindingFlags.NonPublic|BindingFlags.Instance);
+            var jacket=hips.Find("Jacket");
+            var head=jacket.Find("Head");
+            var left=jacket.GetChild(1).Find("LeftHand");
+            foreach(bool seated in new[]{true,false})
+            for(int profile=0;profile<6;profile++)
+            {
+                person.Dress(0x463f39,profile);
+                void Apply(float strength)
+                {
+                    thank.Invoke(person,new object[]{strength});
+                    person.PoseAt(Vector3.zero,0,seated,false,4.75,profile,0);
+                }
+                Apply(0);
+                var shoeA=Sole(0);
+                var shoeB=Sole(1);
+                var seat=hips.position;
+                var first=head.position;
+                var right=person.RightGrip;
+                var palm=left.TransformPoint(Vector3.down*.34f);
+                float eyes=Gaze(person).y;
+                for(int i=1;i<=10;i++)
+                {
+                    Apply(i*.1f);
+                    Assert.Less(Vector3.Distance(hips.position,seat),.0001f);
+                    Assert.Less(Vector3.Distance(shoeA,Sole(0)),.0001f);
+                    Assert.Less(Vector3.Distance(shoeB,Sole(1)),.0001f);
+                    if(!seated)continue;
+                    Assert.Less(Vector3.Distance(right,person.RightGrip),.001f);
+                    Assert.Less(Vector3.Distance(palm,left.TransformPoint(Vector3.down*.34f)),.001f);
+                }
+                Assert.That(head.position.z-first.z,Is.InRange(seated?.07f:.148f,seated?.11f:.19f));
+                Assert.Less(Gaze(person).y,eyes-.44f);
+                Apply(0);
+                Assert.Less(Vector3.Distance(first,head.position),.0001f);
+                Assert.AreEqual(eyes,Gaze(person).y);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AcknowledgementRespectsTheStrideAndDoesNotDisplaceAPage()
+        {
+            var thank=typeof(Commuter).GetMethod("Thank",BindingFlags.NonPublic|BindingFlags.Instance);
+            var head=hips.Find("Jacket/Head");
+            void Sample(float strength,bool reading)
+            {
+                thank.Invoke(person,new object[]{strength});
+                person.PoseAt(Vector3.zero,0,reading,!reading,3,13,reading?0:1.12f);
+            }
+            Sample(0,false);
+            var basePose=head.rotation;
+            var hand=person.RightGrip;
+            Sample(1,false);
+            Assert.Greater(Quaternion.Angle(basePose,head.rotation),7);
+            Assert.Less(Vector3.Distance(hand,person.RightGrip),.0001f);
+            person.ReadMap(new TokyoNetwork(false).Line("T"));
+            Sample(0,true);
+            var page=person.GuideCentre;
+            var gaze=Gaze(person);
+            Sample(1,true);
+            Assert.Less(Vector3.Distance(page,person.GuideCentre),.0001f);
+            Assert.AreEqual(gaze,Gaze(person));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator VestibuleGlanceLeadsTheChinAndClearsInBothDirections()
         {
             var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);

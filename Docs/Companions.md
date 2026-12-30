@@ -4,6 +4,20 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Quick chat gestures
+
+Face a friend on a group ride. With text chat enabled, press **Q** or the right bumper to open [Quick chat](Courtesy/quick-host.jpg). Select **1** for Hello, **7** for Thank you or **8** for Goodbye. The smaller label shows which gesture is available. Press **Tab** for a view of your own rider. You can still wave separately with **G**.
+
+| Standing at Tokyo | Sitting at Suidōbashi |
+| --- | --- |
+| ![The guest sees a bow at Tokyo](Courtesy/thanks-guest.jpg) | ![Two passengers bow on the same bench](Courtesy/bench-thanks-host.jpg) |
+
+Each game animates the [accepted message](../Assets/Scripts/Signals.cs), including the sender’s copy. This uses the existing quick chat numbers and sends no extra pose or location. A wave accompanies Hello and Goodbye. Thank you adds a short bow or a nod while walking. Reducing motion reduces the bow. Turning motion off keeps the words. Reading the map or waving manually takes precedence. A seat or destination change ends the gesture.
+
+The receiver needs a visible passenger with a pose less than 0.35 seconds old. Blocking, muting or losing sight of the passenger clears the gesture. It cannot replay when that passenger reappears. [Tests](../Assets/Tests/EditMode/SignalGestureTests.cs) cover gesture timing and pose changes.
+
+In 0.9.7, the [two-player bench checks](#sitting-together-in-073) also exchange Hello and Thank you on ticket 02. The host mutes the guest before Goodbye and checks for both unwanted text and movement. The riders then rejoin on ticket 11, sit, thank each other, take a photo and stand. On the development Mac, see `Builds/CourtesyTest/Bench/` for 69 views, including the ten quick chat translations. [Compare both screens](Courtesy/index.html) in a local browser. These runs used two processes on one computer. Repeat with separate Steam accounts and networks before promising online play.
+
 ## Wait at the destination in 0.9.6
 
 Try **ticket 02** together. Start at Tokyo, change at Ōtemachi and ride the same Chiyoda train to **日比谷 Hibiya**. [Pair up](#find-each-other) before the final stop. Each person needs their own active ticket. The train leaves on schedule.

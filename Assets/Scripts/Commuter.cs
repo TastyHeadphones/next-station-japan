@@ -33,6 +33,12 @@ namespace Shiosai
         float Floor=>saloon?CarFloor/scale:0;
         bool initialized;
         int seed;
+        float thanks;
+
+        // Sample the currently accepted message on each visual frame. No
+        // timer in the actor, so a reused model can't finish an old bow.
+        internal void Thank(float amount)=>thanks=float.IsFinite(amount)?Mathf.Clamp01(amount):0;
+        internal void ResetWave()=>waving=0;
 
         public Commuter(Transform parent,int colour,int style,bool portrait=false)
         {
@@ -553,8 +559,16 @@ namespace Shiosai
             float step=Mathf.Abs(pivot);
             float checkFloor=Mathf.SmoothStep(0,1,step*6)*Mathf.SmoothStep(1,0,(step-.23f)*2.1f);
             float nod=Mathf.SmoothStep(0,1,step*3)*Mathf.SmoothStep(1,0,(step-.35f)*1.6f);
+            // Acknowledgement starts in the eyes. Let the upper body catch
+            // up, then come upright before looking ahead. Walking riders
+            // just nod, keeping the stride and supporting foot unchanged.
+            float bow=portrait || stairs || idle || newspaper || mapLine!=null || Carrying || grip
+                ?0:thanks*(1-wave)*(1-run);
+            float bend=bow*(.55f+.45f*bow)*(1-amount);
+            float glanceDown=.68f*bow*(2-bow);
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
-                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f+.54f*checkFloor,greeting);
+                idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f)*(1-bow),
+                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;
@@ -567,6 +581,9 @@ namespace Shiosai
                 turn=sideLook*(3+6*follow);
                 tilt=-sideLook*(.6f+2.2f*follow)+.74f*glance;
             }
+            lean+=(seated?8:15)*bend;
+            turn*=1-.86f*bend;
+            tilt*=1-.8f*bend;
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
@@ -582,6 +599,12 @@ namespace Shiosai
             else if(idle)
                 head.localRotation=Quaternion.Euler(9-7*attention+breath,
                     sideLook*(11+16*attention)+look*5,-tilt);
+            if(bow>0)
+            {
+                var lowered=Quaternion.Euler((seated?13:6)+7*amount+breath,
+                    lookAcross*.94f-turn*.86f,breath-tilt*.62f);
+                head.localRotation=Quaternion.Slerp(head.localRotation,lowered,bow);
+            }
             if(greeting>0 && !stairs)
             {
                 // Raise the chin toward the direction of the wave. Keep
@@ -623,6 +646,15 @@ namespace Shiosai
                 if(seated && mapLine==null && !newspaper)
                     RestArm(i,settle,height,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,
                         Mathf.SmoothStep(0,1,(s*shiftHand-.78f)*6));
+                if(!seated && bend>0)
+                {
+                    // The shoulder follows the coat, the hand hangs near
+                    // the trouser seam. Counter the forward pitch gently.
+                    arms[i].localRotation=Quaternion.Slerp(arms[i].localRotation,
+                        Quaternion.Euler(2,-s*4,s*8),bend);
+                    wrists[i].localRotation=Quaternion.Slerp(wrists[i].localRotation,
+                        Quaternion.Euler(-12,0,-s*7),bend);
+                }
                 if(raise>0 && seated)
                     SeatedWave(i,seconds,raise);
                 else if(raise>0)
@@ -813,7 +845,12 @@ namespace Shiosai
             myself.Dress(Palette[Coat],Style);
             bool visible=Playing && Shoulder && (rig.transform.position-Position-Rider.Eye).sqrMagnitude>.25f;
             myself.Body.gameObject.SetActive(visible);
-            if(visible) myself.Pose(Position,Rider.Seat>=0?(Rider.Feet.x<0?90:-90):Rider.Yaw,Rider.Seat>=0,moving,waveUntil>Time.time);
+            if(visible)
+            {
+                myself.Thank(MyThankYou);
+                myself.Pose(Position,Rider.Seat>=0?(Rider.Feet.x<0?90:-90):Rider.Yaw,
+                    Rider.Seat>=0,moving,waveUntil>Time.time || MySignalWave);
+            }
             for(int i=0;i<Regulars.Length;i++)
             {
                 var p=Line.Seat(Regulars[i]);

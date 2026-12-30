@@ -135,6 +135,11 @@ class BenchTests(unittest.TestCase):
         for role, samples in (
                 ("host", ("seated", "seated", "together 966.838 .988 -5.567 .988 -4.927")),
                 ("guest", ("approaching", "sit beside", "together 966.838 .988 -4.927 .988 -5.567"))):
+            for key, start in (("hello", 5), ("thanks", 8), ("bench-thanks", 103.1)):
+                data[role+".quick.ready."+key] = {"seconds": start, "value": "ready"}
+                data[role+".quick."+key] = {"seconds": start+.2, "value": "echo peer local-only"}
+            data[role+".quick.goodbye"] = {"seconds": 13 if role=="host" else 11,
+                                          "value": "muted" if role=="host" else "echo"}
             repaint = 2641 if portraits else -1
             data[role+".pair.opening"] = {"seconds": 99.8,
                 "value": f"11 4 Board 966.838149 966.838149 .24 987 2641 {repaint} 0"}
@@ -148,6 +153,24 @@ class BenchTests(unittest.TestCase):
             data[role+".bench.lower"] = {"seconds": 102.2 if role=="host" else 100.6, "value": ".66 .18"}
             data[role+".bench.rise"] = {"seconds": 103.9 if role=="host" else 103.8, "value": ".66 .76"}
         return data
+
+    def test_both_riders_receive_only_their_permitted_gestures(self):
+        for views in (True, False):
+            for key in list(self.record(views)):
+                if ".quick." not in key:
+                    continue
+                data = self.record(views)
+                del data[key]
+                with self.assertRaises(RuntimeError, msg=key):
+                    journey.verify_bench(data, portraits=views)
+        data = self.record()
+        data["host.quick.goodbye"]["value"] = "echo"
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(data)
+        data = self.record()
+        data["guest.quick.bench-thanks"]["seconds"] = 100.6
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(data)
 
     def test_changed_destination_must_preserve_ticket_before_departure(self):
         for when, value in ((17, "ticket=2 partner=13 stayed=Tokyo"),

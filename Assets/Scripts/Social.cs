@@ -34,6 +34,14 @@ namespace Shiosai
             public Voice Voice;
             public Vector3 Display;
             public void StopVoice(){Voice?.Dispose();Voice=null;}
+            public SignalGesture Signal;
+            public void ClearSignal()
+            {
+                if(!Signal.Active)return;
+                if(Signal.Wave)Model?.ResetWave();
+                Model?.Thank(0);
+                Signal.Clear();
+            }
         }
         readonly Dictionary<int,Peer> peers=new();
         internal readonly RideLabels localLabels=new();
@@ -138,6 +146,7 @@ namespace Shiosai
 
         void ClearPeers()
         {
+            ClearSignals();
             seatAttempt.Release();
             ResetCompanion();
             introductions.Clear();
@@ -162,6 +171,8 @@ namespace Shiosai
 #endif
         void SendPose()
         {
+            // Advance even when our own actor is outside third-person view.
+            OwnGesture();
             // A stand and retry can both happen between two network ticks.
             if(InTokyo ? !Trip.Seated : Rider.Seat<0)seatAttempt.Release();
             if(Time.unscaledTime>=nextPose)
@@ -182,6 +193,7 @@ namespace Shiosai
                 p.Model.Body.gameObject.SetActive(show);
                 if(!show)
                 {
+                    p.ClearSignal();
                     p.Motion.CancelDoor();
                     p.Motion.CancelBench();
                     p.StopVoice();
@@ -191,13 +203,18 @@ namespace Shiosai
                     p.Visible=false;
                     continue;
                 }
-                if(p.Motion.StepThroughDoor(InTokyo && Video.Motion>0?Trip:null,Time.unscaledTimeAsDouble,
-                    ref position,ref yaw))pose.walking=true;
+                bool stepping=p.Motion.StepThroughDoor(InTokyo && Video.Motion>0?Trip:null,Time.unscaledTimeAsDouble,
+                    ref position,ref yaw);
+                if(stepping)pose.walking=true;
                 bool atBench=p.Motion.StepAtBench(InTokyo && Video.Motion>0?Trip:null,pose,
                     Time.unscaledTimeAsDouble,ref position,ref yaw,out var seatMove);
                 p.Display=position;
                 p.Visible=true;
                 p.Model.InSaloon(InTokyo && pose.riding);
+                if(stepping || atBench)p.ClearSignal();
+                var gesture=GestureFor(p);
+                p.Model.Thank(gesture.thanks*Video.Motion);
+                pose.wave|=gesture.wave;
                 if(atBench)p.Model.PoseBench(position,yaw,seatMove,pose.wave);
                 else
                 {
@@ -263,6 +280,9 @@ namespace Shiosai
             // A fresh packet can arrive after a long frame before SendPose
             // has had its chance to close the previous playback stream.
             if(p.Voice!=null && !RidePrivacyPolicy.FreshVoicePosition(p.SeenAt,Time.unscaledTime))p.StopVoice();
+            // A burst can hide a stale interval, a seat change or a boarding
+            // and exit between renders. Never revive the earlier gesture.
+            if(p.Signal.Active && (!CanSignalFor(p) || !p.Signal.Matches(pose)))p.ClearSignal();
             SeeArrival(p,pose);
             p.SeenAt=Time.unscaledTime;
             p.Pose=pose; p.Seen=true;
@@ -282,6 +302,7 @@ namespace Shiosai
             if(lines.Count>=5)lines.Dequeue();
             lines.Enqueue(name+"   "+message);
             lastChat=Time.unscaledTime+8;
+            AnimateSignal(m);
         }
 
         void InterruptVoice()

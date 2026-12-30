@@ -36,15 +36,24 @@ MAC_EXECUTABLE = "Next Station: Japan"
 MAC_NATIVE = ("MacOS/" + MAC_EXECUTABLE, "PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
               "Frameworks/UnityPlayer.dylib", "Frameworks/libmonobdwgc-2.0.dylib",
               "PlugIns/lib_burst_generated.bundle")
-# Required by SteamRides.InitNetwork and the Steamworks.NET callback pump.
-# A different SDK can have exactly the same library name and machine type.
+# SteamRides and FizzySteamworks NextClient/NextServer/NextCommon use these
+# after initialization. An SDK mix-up can pass startup and fail at the lobby
+# or first packet. Check both the managed imports and their native targets.
+STEAM_RIDE_IMPORTS = (
+    b"SteamAPI_ISteamMatchmaking_CreateLobby", b"SteamAPI_ISteamMatchmaking_JoinLobby",
+    b"SteamAPI_ISteamNetworkingUtils_SetConfigValue", b"SteamAPI_ISteamNetworkingUtils_GetConfigValue",
+    b"SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2P", b"SteamAPI_ISteamNetworkingSockets_ConnectP2P",
+    b"SteamAPI_ISteamNetworkingSockets_AcceptConnection", b"SteamAPI_ISteamNetworkingSockets_SendMessageToConnection",
+    b"SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection",
+)
+# Also required by SteamRides.InitNetwork and the Steamworks.NET callback pump.
 STEAM_EXPORTS = (
     b"SteamAPI_IsSteamRunning", b"SteamInternal_SteamAPI_Init", b"SteamAPI_Shutdown",
     b"SteamAPI_ISteamUtils_GetAppID", b"SteamAPI_ISteamUser_GetSteamID", b"SteamAPI_ISteamApps_BIsSubscribed",
     b"SteamAPI_GetHSteamPipe", b"SteamAPI_ManualDispatch_Init", b"SteamAPI_ManualDispatch_RunFrame",
     b"SteamAPI_ManualDispatch_GetNextCallback", b"SteamAPI_ManualDispatch_GetAPICallResult",
     b"SteamAPI_ManualDispatch_FreeLastCallback",
-)
+) + STEAM_RIDE_IMPORTS
 DEPOT_VARIABLE = {
     "steam": {WIN: "NSJ_WINDOWS_DEPOT", MAC: "NSJ_MAC_DEPOT"},
     "steam-demo": {WIN: "NSJ_DEMO_WINDOWS_DEPOT", MAC: "NSJ_DEMO_MAC_DEPOT"},
@@ -756,9 +765,9 @@ def managed_payload(path):
 
 
 def check_steam_binding(path, platform):
-    """Follow Steamworks.NET's P/Invoke for Steam initialization to its native module."""
+    """Resolve Steamworks.NET's startup and shared ride imports to the native module."""
     expected = b"steam_api64" if platform == WIN else b"steam_api"
-    problem = f"Invalid {platform} Steamworks.NET binding in {path}. Expected {expected.decode()} for Steam initialization."
+    problem = f"Invalid {platform} Steamworks.NET binding in {path}. Expected {expected.decode()} for Steam startup and rides."
     raw, _, _, streams = managed_image(path)
     tables = raw[slice(*streams[b"#~"])]
     strings = raw[slice(*streams[b"#Strings"])]
@@ -801,18 +810,25 @@ def check_steam_binding(path, platform):
         return int.from_bytes(tables[pos:pos+size], "little")
 
     # Searching the file for the expected DLL name can match a constant or
-    # unrelated module. Require exactly one real import with the right target.
-    hits = 0
+    # unrelated module. Check each required ImplMap row, not just initialization.
+    required = {b"SteamInternal_SteamAPI_Init", *STEAM_RIDE_IMPORTS}
+    seen = set()
     for i in range(rows[28]):
         at = mapping + i * stride + 2
-        if strings.startswith(b"SteamInternal_SteamAPI_Init\0", read(at + member, s)):
-            method = read(at, member)
-            module = read(at + member + s, idx[26])
-            require(method & 1 and 1 <= method >> 1 <= rows[6] and 1 <= module <= rows[26], problem)
-            name = read(modules + (module - 1) * s, s)
-            require(strings.startswith(expected + b"\0", name), problem)
-            hits += 1
-    require(hits == 1, problem)
+        start = read(at + member, s)
+        stop = strings.find(b"\0", start)
+        require(stop > start, problem)
+        symbol = strings[start:stop]
+        if symbol not in required:
+            continue
+        method = read(at, member)
+        module = read(at + member + s, idx[26])
+        require(symbol not in seen and method & 1 and 1 <= method >> 1 <= rows[6] and 1 <= module <= rows[26],
+                problem)
+        name = read(modules + (module - 1) * s, s)
+        require(strings.startswith(expected + b"\0", name), f"{problem} Check {symbol.decode()}.")
+        seen.add(symbol)
+    require(seen == required, f"{problem} Missing {', '.join(s.decode() for s in sorted(required - seen))}")
 
 
 def managed_modules(data):

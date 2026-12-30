@@ -221,8 +221,10 @@ namespace Shiosai
                     visitor.Dress(Palette[Coat],Style);
                     if(Trip.Riding)facing+=KandaScene.CarPoint(Trip,ref feet,feet.z).eulerAngles.y;
                     visitor.ReadMap(reading?Trip.Line:null,reading);
-                    if(benchMotion.Active)visitor.PoseBench(feet,facing,benchMotion,Time.time<waveUntil);
-                    else visitor.PoseTraveller(Trip,feet,facing,moving,Time.time<waveUntil);
+                    visitor.Thank(MyThankYou);
+                    bool wave=Time.time<waveUntil || MySignalWave;
+                    if(benchMotion.Active)visitor.PoseBench(feet,facing,benchMotion,wave);
+                    else visitor.PoseTraveller(Trip,feet,facing,moving,wave);
                 }
                 if(benchMotion.Active)benchMotion.Advance(Time.deltaTime);
                 if(visitor!=null)
