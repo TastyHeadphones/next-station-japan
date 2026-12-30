@@ -15,11 +15,33 @@ namespace Shiosai
     public sealed class RidePrivacyPolicy
     {
         const int Burst=64, PerSecond=12;
+
+        // Mirror can deliver several messages to the host in one frame.
+        // Keep a small, capped credit per admission, never a queue of
+        // messages. A backward clock must not refill it a second time.
+        struct RelayBudget
+        {
+            double updated,used;
+
+            public bool Take(double now,double spacing,int capacity)
+            {
+                if(!double.IsFinite(now) || now<updated)return false;
+                used=Math.Max(0,used-(now-updated)/spacing);
+                updated=now;
+                // Allow for rounding when the exact refill instant falls
+                // between two representable clock values.
+                if(used>capacity-1+1e-8)return false;
+                used++;
+                return true;
+            }
+        }
+
         sealed class Passenger
         {
             public ulong User;
             public bool Voice,Text=true,TextConfirmed;
             public double Updated,Allowance=Burst;
+            public RelayBudget Speech,Chat;
             public readonly Dictionary<int,PeerFilter> Filters=new();
         }
         readonly Dictionary<int,Passenger> passengers=new();
@@ -37,6 +59,15 @@ namespace Shiosai
             if(!passengers.Remove(id))return;
             foreach(var other in passengers.Values)other.Filters.Remove(id);
         }
+
+        // Charge once per incoming message. Every recipient still needs
+        // independent permission at the instant the message is forwarded.
+        public bool TryVoiceFrame(int id,double now)=>passengers.TryGetValue(id,out var sender) &&
+            sender.Voice && sender.Speech.Take(now,.019,3);
+
+        // Typed text and translated quick signals share the same budget.
+        public bool TryChatLine(int id,double now)=>passengers.TryGetValue(id,out var sender) &&
+            sender.Text && sender.Chat.Take(now,.65,2);
 
         // A full roster can arrive as one reliable batch. Never silently drop
         // a revocation. On a sustained flood close routing before disconnecting.

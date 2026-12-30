@@ -67,6 +67,76 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator MeetingCannotSilentlyFollowAnotherTripOrResumeAfterASignalGap()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            Setup();
+            try
+            {
+                var ticket=game.CurrentTicket;
+                var here=game.Trip;
+                var feet=here.Feet;
+                game.Show(Page.Together);
+                void Choose()=>typeof(Journey).GetMethod("ChooseMeeting",Private).Invoke(game,new[]{rider});
+                bool Confirm()=>(bool)typeof(Journey).GetMethod("ConfirmMeeting",Private).Invoke(game,null);
+                Publish(13);
+                Choose();
+                // Two packets can arrive during one frame, before a repaint.
+                Publish(11);
+                Publish(13);
+                Assert.IsFalse(Confirm());
+                Choose();
+                rider.GetType().GetField("SeenAt").SetValue(rider,Time.unscaledTime-2);
+                Publish(13);
+                Assert.IsFalse(Confirm());
+                Assert.AreSame(ticket,game.CurrentTicket);
+                Assert.AreSame(here,game.Trip);
+                Assert.AreEqual(feet,here.Feet);
+                Assert.AreEqual(Page.Together,game.Page);
+                Choose();
+                Publish(13);
+                Assert.IsTrue(Confirm());
+                Assert.IsNull(game.CurrentTicket);
+                Assert.AreEqual(Page.Ride,game.Page);
+                Assert.AreEqual("大手町",game.Trip.Stop.Name);
+                Assert.IsFalse(Confirm(),"no double submission");
+            }
+            finally {Finish();}
+        }
+
+        [UnityTest]
+        public IEnumerator VisibleTrainOutsideJoinWindowDoesNotDropTicketOrLeaveRiderOnPlatform()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            Setup();
+            try
+            {
+                var ticket=game.CurrentTicket;
+                var here=game.Trip;
+                var target=routes[10];
+                double arrival=target.First.Timetable.Offset(target.Origin,target.FirstDirection);
+                Field("railEpoch").SetValue(game,arrival-2-game.Clock);
+                var pose=TokyoPresence.Describe(new TokyoTrip(target.First,target.Origin,target.FirstDirection));
+                pose.arrival=arrival;pose.id=17;pose.ticket=11;pose.riding=true;pose.feet=Vector3.zero;
+                pose.sequence=++sequence;
+                Assert.IsTrue(TokyoPresence.Valid(game.Network1980,pose,game.RailTime));
+                game.See(pose);
+                Assert.AreEqual(11,game.CompanionTicket);
+                Assert.IsFalse(game.MeetPeer(17));
+                Assert.AreSame(ticket,game.CurrentTicket);
+                Assert.AreSame(here,game.Trip);
+                Field("railEpoch").SetValue(game,arrival+2-game.Clock);
+                Assert.IsTrue(game.MeetPeer(17));
+                Assert.IsTrue(game.Trip.Riding);
+                Assert.AreEqual(arrival,game.Trip.RunStart,.01);
+                Assert.IsNull(game.CurrentTicket);
+            }
+            finally {Finish();}
+        }
+
+        [UnityTest]
         public IEnumerator RapidUnblockCannotRecoverOldLocationTicketOrPair()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

@@ -1,10 +1,10 @@
-# Next Station Japan 0.9.3 · Publisher checklist
+# Next Station Japan 0.9.4 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Open `Builds/GreetingTest/Review.html` to compare the host and guest, see the Ōtemachi greetings and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the six profiles](Greetings/index.html) or [the 0.9.2 bench views](Seatmates/index.html).
+Open `Builds/RendezvousTest/Review.html` to [keep ticket 02](Companions.md#keep-ticket-02), compare the messages in ten languages and access the local packages. Use **← / →** to change stages. In a fresh checkout, open [the six profiles](Greetings/index.html) or [the 0.9.2 bench views](Seatmates/index.html).
 
 Open the 0.9.1 gallery in `Builds/CombTest/Review.html` to [sit and stand on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) or compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
 
@@ -26,12 +26,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/GreetingTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/GreetingDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/RendezvousTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/RendezvousDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.4 [meeting screen](Companions.md#keep-ticket-02) and downloads | `Builds/RendezvousTest/Review.html` |
+| 0.9.4 [price pilot](PriceDecision.md#paired-reminder-pilot) and [independent reviews](Commercial.md#paired-price-reviews-for-094) | [Private prompts](../Tools/PairPrice.html) and `Builds/RendezvousTest/Reviews/` |
+| 0.9.4 build, installation, network, startup and language checks | `Builds/RendezvousTest/Verification/` and `Builds/RendezvousTest/Bench/` |
 | 0.9.3 [six passengers at Ōtemachi](Passengers.md#a-wave-at-ōtemachi) | `Builds/GreetingTest/Greetings/index.html` |
 | 0.9.3 local downloads and companion prints | `Builds/GreetingTest/Review.html` |
 | 0.9.3 Unity, installation, network and startup evidence | `Builds/GreetingTest/Verification/` |
@@ -75,7 +78,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/GreetingTest/WindowsQA/` or `Builds/GreetingDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/RendezvousTest/WindowsQA/` or `Builds/RendezvousDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -130,6 +133,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.4
+
+The [meeting screen](Companions.md#keep-ticket-02) protects the current journey if the other rider changes destination or a train cannot be joined. The host chose Ren in Tokyo, Ren switched to ticket 13 at Ōtemachi and the host retained ticket 02. The passenger models are the same as in 0.9.3.
+
+* Unity 6000.7.0f1 passed 1,040 Edit Mode and 63 Play Mode tests. The build tools passed 239 Python tests. The local comparison page opened all ten translations and all nine stages at 320, 375, 860 and 1366 pixels.
+* Two local players finished the bench trip under normal conditions and again through a relay set to 50–90 ms of delay each way with 276 packets dropped. A separate 5.4-second interruption during boarding ended with both riders aboard. Check `Bench.json`, `DelayedBench.json` and `Interrupted.json`. The 52 PNGs come from the first run.
+* Tokyo and Shiosai each filled 16 places, refused a seventeenth rider, then admitted that rider on retry after a departure. All 240 peer relationships returned in each room. The lab also exercised host loss. These processes ran on one Mac. Live Steam lobbies, voice, remote hardware and internet play remain unverified.
+* Both editions passed archive checks and 20 combined installation, upgrade, rollback, restore and reinstall scenarios across the two platforms. Extracted Apple silicon builds started silently with Metal and passed ad hoc signature checks. Each [Windows kit](WindowsQA.md) rejected a package-only report as gameplay evidence. Both editions still need real Windows playthroughs.
+* The [commercial preview check](SteamDeployment.md) now compares the preview with its original build evidence. Local packages contain no live Steam configuration. [Archive Club](../Tools/ArchiveClub.html) remains an offline simulation. It preserves an already paid term during a dispute over an older purchase, even when the renewal receipt arrives after cancellation.
 
 ### Local build 0.9.3
 
@@ -298,6 +311,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 
 ## Independent commercial reviews
 
+[agy and Claude independently reviewed the 0.9.4 paired study](Commercial.md#paired-price-reviews-for-094). Both favour testing a one-time purchase. The [pilot](PriceDecision.md#paired-reminder-pilot) requires consent and a real private Steam session first. The two-copy totals are $19.98 and $25.98 before tax. Keep survey interest separate from actual orders and refunds.
+
 [agy and Claude separately reviewed the 0.9.2 price scenarios](Commercial.md#separate-price-reviews-for-092). Both advise testing the base purchase before funding extras. Having two people test a free invitation does not establish two sales. At the example costs, the higher price must retain about 75.2% of the lower price's order volume. There are no order measurements yet.
 
 In [0.8.7](Commercial.md#independent-reviews-of-087) agy and Claude each inspected 44 stills. Both preferred $9.99 once and deferred paid extras. Both identified the controller sequence for ticket 12 and noticed the cursor over the caption. Check the [continuous boarding clip](Boarding.mp4) with players. The stills left doubts about the doorway and the ×10 clock. Neither review measures demand.
@@ -404,7 +419,7 @@ The shared concern was repetition. Both builds contain eight guided Ōtemachi tr
 2. **Register the product.** Complete [Steam Direct](https://partner.steamgames.com/steamdirect) with the legal account holder, including agreements, payment, bank, tax and identity checks. Reserve the main App ID and platform depots, then the associated [demo](https://partner.steamgames.com/doc/store/application/demos) and [Steam Playtest](https://partner.steamgames.com/doc/features/playtest) if used. Only the numeric IDs are needed to prepare the builds. Keep credentials, codes, signing keys and tax paperwork out of the repository and chat.
 3. **Authorize skilled review.** Arrange native-language QA, a period reference review, platform tests and consenting multiplayer testers. Review a privacy and moderation notice for voice, text, Steam identities, local blocks and saves. Assign someone to receive reports and handle abuse and refunds. Set an incident response time and retention policy before opening public lobbies. Do not request private chat or voice recordings by default.
 4. **Prepare distribution.** Supply the publisher’s signing identities through the secure build environment. Sign and notarize the Mac build, verify Windows publisher identity, configure Cloud quotas, launch paths and package access. Review the [store copy and content survey draft](StorePage.md), disclose applicable pre-generated AI content, check artwork and approve only tested platforms, languages and features.
-5. **Test demand before setting a paid date.** Run [a private trial](SteamPlaytest.md) with pairs of friends using the same Playtest. Record early exits, failed joins and returns after a week. Approve the demo and Coming Soon page, recruit testers, observe real starts, completed walks, session length and repeat visits, and test the proposed prices. Start with the five-rider pilot. Only fund the [240-rider solo study](Wayfinding.md#solo-price-study) if there are enough participants and observer hours. Preserve missing answers and distinguish a stated intention from a purchase. Include people who stop early. No analytics service is installed. Use voluntary testing and authorized Steamworks reports. Hold the release if expected orders cannot cover the agreed budget.
+5. **Test demand before setting a paid date.** Run [a private trial](SteamPlaytest.md) with pairs of friends using the same Playtest. Record early exits, failed joins and returns after a week. Approve the demo and Coming Soon page, recruit testers, observe real starts, completed walks, session length and repeat visits, and test the proposed prices. Start with the five-rider pilot. Only fund the [240-rider solo study](Wayfinding.md#solo-price-study) if there are enough participants and observer hours. Run the separate [paired reminder pilot](PriceDecision.md#paired-reminder-pilot) only after live invitations work. Preserve missing answers and distinguish a stated intention from a purchase. Include people who stop early. No analytics service is installed. Use voluntary testing and authorized Steamworks reports. Hold the release if expected orders cannot cover the agreed budget.
 6. **Control publication.** Review a private Steam beta, clean installs, updates and rollback first. Approve regional prices, reports, support coverage, and final release copy. Submit store presence and game build for [Valve review](https://partner.steamgames.com/doc/store/review_process). Observe the earliest date on your Steamworks dashboard, then authorize the [release](https://partner.steamgames.com/doc/store/releasing) yourself. Keep funds available for refunds and support.
 
 ## Required acceptance checks before advertising multiplayer

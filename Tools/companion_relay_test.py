@@ -125,6 +125,9 @@ class BenchTests(unittest.TestCase):
     def record(self, portraits=False):
         # Both roles measure the car from the same origin, in opposite order.
         data = {
+            "host.pair.meeting": {"seconds": 18, "value": "ticket=2 partner=2 page=Together"},
+            "guest.pair.meeting": {"seconds": 18, "value": "ticket=2 partner=2 page=Ride"},
+            "host.meeting.held": {"seconds": 19, "value": "ticket=2 partner=13 stayed=Tokyo"},
             "guest.bench.ready.first": {"seconds": 100.2, "value": "ready"},
             "host.bench.ready.second": {"seconds": 102.1, "value": "ready"},
             "guest.bench.ready.leave": {"seconds": 103.6, "value": "ready"},
@@ -145,6 +148,15 @@ class BenchTests(unittest.TestCase):
             data[role+".bench.lower"] = {"seconds": 102.2 if role=="host" else 100.6, "value": ".66 .18"}
             data[role+".bench.rise"] = {"seconds": 103.9 if role=="host" else 103.8, "value": ".66 .76"}
         return data
+
+    def test_changed_destination_must_preserve_ticket_before_departure(self):
+        for when, value in ((17, "ticket=2 partner=13 stayed=Tokyo"),
+                            (19, "ticket=13 partner=13 stayed=Tokyo"),
+                            (101, "ticket=2 partner=13 stayed=Tokyo")):
+            data = self.record()
+            data["host.meeting.held"] = {"seconds": when, "value": value}
+            with self.assertRaises(RuntimeError):
+                journey.verify_bench(data)
 
     def test_three_fresh_pose_signals_are_required_before_each_observation(self):
         for key, early, late in (("guest.bench.ready.first", 99.9, 100.7),

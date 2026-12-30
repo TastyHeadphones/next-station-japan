@@ -224,7 +224,7 @@ namespace Shiosai.Tests
             foreach(var table in words.Tables)
                 foreach(string key in new[]{"companion","companionInfo","companionInvite","companionAsked","companionSent",
                     "companionOn","companionEnd","companionEmpty","companionChat","companionTogether","companionBusy",
-                    "companionUp","companionDown","meetWarning","meetMove"})
+                    "companionUp","companionDown","meetWarning","meetMove","meetChanged"})
                     Assert.That(string.IsNullOrWhiteSpace(table.GetEntry(key)?.LocalizedValue),Is.False,key);
         }
     }

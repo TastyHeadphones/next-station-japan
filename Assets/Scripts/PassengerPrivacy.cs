@@ -85,8 +85,7 @@ namespace Shiosai
         {
             if(!online || !InTokyo || !peers.TryGetValue(id,out var p) || p.Blocked ||
                 !CompanionFresh(p) || !TokyoPresence.Valid(Network1980,p.Pose,RailTime))return false;
-            MeetPassenger(p.Pose);
-            return true;
+            return MeetPassenger(p.Pose);
         }
 
         void SafetyPanel(float x,float y)

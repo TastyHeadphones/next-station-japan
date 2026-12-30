@@ -10,6 +10,7 @@ namespace Shiosai
         int companionPage;
         double companionUntil,companionErrorUntil;
         Peer companionChoice,confirmMeet;
+        Pose? meetingTarget;
         public CompanionState CompanionStatus=>companion.State;
         public int CompanionId=>companion.Peer;
         Peer Partner=>peers.TryGetValue(companion.Peer,out var p) && companion.Matches(p.Info.id,p.Info.user)?p:null;
@@ -168,17 +169,59 @@ namespace Shiosai
         // A ticket holder must explicitly agree to abandon their walk first.
         void ChooseMeeting(Peer p)
         {
-            if(TicketActive || CarryingFare)confirmMeet=p;
-            else MeetPeer(p.Info.id);
+            if(!TicketActive && !CarryingFare && MeetPeer(p.Info.id))return;
+            confirmMeet=p;
+            meetingTarget=TicketActive || CarryingFare?p.Pose:null;
+        }
+
+        // Once this destination expires, only a fresh roster choice can
+        // enable the move, even if the rider returns to the original stop.
+        bool CheckMeeting(Peer p)
+        {
+            if(p==null || p!=confirmMeet)return false;
+            if(meetingTarget is Pose original && peers.TryGetValue(p.Info.id,out var live) &&
+               live==p && online && InTokyo && !p.Blocked && CompanionFresh(p) &&
+               TokyoPresence.SameDestination(original,p.Pose))return true;
+            meetingTarget=null;
+            return false;
+        }
+
+        bool ConfirmMeeting()
+        {
+            if(!CheckMeeting(confirmMeet))return false;
+            if(MeetPeer(confirmMeet.Info.id))return true;
+            meetingTarget=null;
+            return false;
         }
 
         void MeetingWarning(float x,float y)
         {
             var p=confirmMeet;
-            if(!peers.TryGetValue(p.Info.id,out var live) || live!=p || !CompanionFresh(p) || p.Blocked)
+            if(!peers.TryGetValue(p.Info.id,out var live) || live!=p || p.Blocked)
             {confirmMeet=null;return;}
             Center(p.Info.name,x,y+8,492,55,27,Mint);
             Center(CompanionLocation(p),x,y+63,492,38,18,Linen);
+            if(!CheckMeeting(p))
+            {
+                Explanation(L("meetChanged"),x+8,y+108,476,126,Brass);
+                string keep=L("pairReturn");
+                if(TicketActive)
+                {
+                    var t=CurrentTicket.Ticket;
+                    // This ticket belongs to the local rider. Never show a
+                    // changed destination as a replacement they accepted.
+                    Box(x,y+252,492,124,Linen,1,7);
+                    Box(x,y+252,246,7,t.First.Colour);
+                    Box(x+246,y+252,246,7,t.Second.Colour);
+                    Center(L("tickets")+"   /   "+Serial(t.Ordinal),x+12,y+266,468,39,18,Navy);
+                    Center(Call(t.First.Stops[t.Origin])+"    →    "+Call(t.Second.Stops[t.Destination]),
+                        x+12,y+305,468,55,24,Navy);
+                    keep=L("pairKeep")+"   "+Serial(t.Ordinal);
+                }
+                // The shared lobby footer already provides Back to the roster.
+                if(Button(keep,x,y+408,492,58,true))Show(Page.Ride);
+                return;
+            }
             Explanation(L("meetWarning"),x+8,y+111,476,107,Brass);
             if(CompanionAllowed(p) && Button(L("companion"),x,y+248,492,58,true))
             {
@@ -187,8 +230,7 @@ namespace Shiosai
             }
             if(Button(L("meetMove"),x,y+328,492,58))
             {
-                confirmMeet=null;
-                MeetPeer(p.Info.id);
+                ConfirmMeeting();
                 return;
             }
             if(Button(L("cancel"),x,y+408,492,58,false,""))confirmMeet=null;

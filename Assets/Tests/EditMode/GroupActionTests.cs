@@ -58,6 +58,30 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void SecondTrainOnSameTrackCannotInheritAMeetingPress()
+        {
+            var row=new RideRosterRow<object>();
+            var rider=new object();
+            var pose=new Pose{route=2,stop=7,direction=1,riding=true,arrival=90};
+            row.Observe(rider,default,pose,1,true,false,out _);
+            pose.feet.z+=2;
+            pose.sequence++;
+            row.Observe(rider,default,pose,2,true,true,out bool meet);
+            Assert.IsTrue(meet);
+            pose.arrival+=120;
+            row.Observe(rider,default,pose,3,true,true,out meet);
+            Assert.IsFalse(meet);
+            pose.arrival-=120;
+            row.Observe(rider,default,pose,4,false,false,out meet);
+            Assert.IsFalse(meet);
+            pose.riding=false;
+            row.Observe(rider,default,pose,4,true,false,out _);
+            pose.arrival+=120;
+            row.Observe(rider,default,pose,5,false,false,out meet);
+            Assert.IsTrue(meet,"a new departure does not change a waiting passenger's platform");
+        }
+
+        [Test]
         public void MeetingUsesTheDisplayedStationAndBoardingStateButAllowsWalking()
         {
             var row=new RideRosterRow<object>();

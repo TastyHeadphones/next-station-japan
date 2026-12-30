@@ -11,15 +11,14 @@ namespace Shiosai
         T passenger;
         int painted;
         (bool muted,bool blocked,bool ignored,bool manage) actions;
-        (byte route,ushort stop,sbyte direction,bool riding)? place;
+        Pose? place;
 
         public bool Observe(T current,(bool muted,bool blocked,bool ignored,bool manage) controls,
             Pose? meeting,int frame,bool repaint,bool held,out bool samePlace)
         {
             bool same=current!=null && ReferenceEquals(passenger,current) &&
                 (frame==painted || frame==unchecked(painted+1)) && controls==actions;
-            (byte,ushort,sbyte,bool)? location=meeting is Pose p?(p.route,p.stop,p.direction,p.riding):null;
-            samePlace=same && location.HasValue && location==place;
+            samePlace=same && meeting is Pose p && place is Pose seen && TokyoPresence.SameDestination(seen,p);
             if(repaint)
             {
                 // Once a held click loses its target it stays cancelled, even
@@ -30,7 +29,7 @@ namespace Shiosai
                     passenger=current;
                     actions=controls;
                     painted=frame;
-                    place=held && !samePlace?null:location;
+                    place=held && !samePlace?null:meeting;
                 }
             }
             return same;

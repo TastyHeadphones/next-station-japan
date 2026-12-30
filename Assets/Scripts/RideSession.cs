@@ -73,9 +73,7 @@ namespace Shiosai
         internal readonly SteamArrivalQueue Arrivals=new();
         CompanionPairs companions;
         RideRosterRefresh roster;
-        readonly Dictionary<int, float> chatAfter=new();
         readonly Dictionary<int, float> moveAfter=new();
-        readonly Dictionary<int, float> voiceAfter=new();
         ulong host;
         readonly Dictionary<int,float> lastSeen=new();
         readonly Dictionary<int,float> blockedUntil=new();
@@ -95,7 +93,7 @@ namespace Shiosai
 
         public override void OnStartServer()
         {
-            positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear(); voiceAfter.Clear(); chatAfter.Clear();
+            positions.Clear(); members.Clear(); lastSeen.Clear(); blockedUntil.Clear(); moveAfter.Clear();
             Arrivals.Clear();
             privacy.Clear();
             companions=new CompanionPairs(privacy,SendCompanion);
@@ -346,8 +344,6 @@ namespace Shiosai
             positions.Remove(id);
             lastSeen.Remove(id);
             blockedUntil.Remove(id);
-            chatAfter.Remove(id);
-            voiceAfter.Remove(id);
             moveAfter.Remove(id);
             if(NetworkServer.active)SendMembers(new Goodbye{id=id});
         }
@@ -478,7 +474,7 @@ namespace Shiosai
 
         void ReceiveChat(NetworkConnectionToClient c,ChatLine m)
         {
-            if(!Accept(c.connectionId,chatAfter,.65f) || !QuickChat.Normalize(ref m))return;
+            if(!privacy.TryChatLine(c.connectionId,Time.unscaledTimeAsDouble) || !QuickChat.Normalize(ref m))return;
             m.id=c.connectionId;
             foreach(var id in members.Keys)
                 if(privacy.Allows(m.id,id,false) && NetworkServer.connections.TryGetValue(id,out var recipient))
@@ -505,7 +501,8 @@ namespace Shiosai
         void ReceiveVoice(NetworkConnectionToClient c,VoiceFrame m)
         {
             m.id=c.connectionId;
-            if(!c.isReady || !Accept(m.id,voiceAfter,.019f)||m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
+            if(!c.isReady || !privacy.TryVoiceFrame(m.id,Time.unscaledTimeAsDouble) ||
+                m.bytes==null||m.bytes.Length==0||m.bytes.Length>4096
                 || !positions.TryGetValue(m.id,out var sender)) return;
 
             float now=Time.unscaledTime;

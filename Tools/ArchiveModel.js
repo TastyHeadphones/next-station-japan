@@ -48,19 +48,29 @@ function replay(account, events, serverAsOf, online) {
         requireValue(!orders.has(order) && !reserved.has(order),'Order already used');
         reserved.add(order);
     }
-    // A renewal cancellation cannot establish the result of an approved
-    // payment or a renewal that was already due. Keep that charge in flight.
+    // Neither cancellation nor reversing the previous order resolves a
+    // separate renewal that was already due. Keep its original boundary.
+    function holdDue(at){
+        if(!pending && current && !current.failed && at>=current.end &&
+            (current.renewal===true || (!current.revoked && current.renewal===null))){
+            pending={agreement:current.agreement,plan:current.plan,approved:true,
+                cancelled:false,dueRenewal:true,eligibleFrom:current.until};
+        }
+    }
     function stopPending(){
+        if(pending?.dueRenewal)current.renewal=false;
         if(pending?.approved)pending.cancelled=true;
         else pending=null;
     }
     function stopRenewing(at){
         if(!current)return;
-        if(!pending && current.renewal && !current.revoked && !current.failed && at>=current.end){
-            pending={agreement:current.agreement,plan:current.plan,approved:true,
-                cancelled:true,dueRenewal:true,eligibleFrom:current.until};
-        }
+        holdDue(at);
+        if(pending?.dueRenewal)pending.cancelled=true;
         current.renewal=false;
+    }
+    function noPayment(){
+        if(pending.dueRenewal)current.failed=true;
+        pending=null;
     }
     for (const e of events) {
         requireValue(e && e.account===account && e.app==='nsj-fixture', 'Account or app mismatch');
@@ -106,7 +116,7 @@ function replay(account, events, serverAsOf, online) {
                 requireValue(!pending.cancelled && !closed,'Agreement already cancelled');
                 if(!pending.approved)pending.eligibleFrom=e.at;
                 pending.approved=true;
-            }else pending=null; // Final no-payment report, never just a timeout.
+            }else noPayment(); // Final no-payment report, never just a timeout.
             continue;
         }
         if (e.kind==='settled') {
@@ -146,9 +156,10 @@ function replay(account, events, serverAsOf, online) {
             const term=(end-paid)/86400000;
             requireValue(term>=plans[plan].minDays && term<=plans[plan].maxDays,'Invalid paid term');
             orders.set(order,{agreement,plan,until:e.until,paidAt});
+            // A late receipt proves paid time, not future billing status.
+            const renewal=closed||pending?.cancelled?false:pending?.dueRenewal?current.renewal:true;
             current={agreement,plan,order,end,until:e.until,
-                paidAt,reportedAt:e.at,
-                renewal:!closed && !pending?.cancelled,revoked:false,failed:false};
+                paidAt,reportedAt:e.at,renewal,revoked:false,failed:false};
             pending=null;
             continue;
         }
@@ -156,6 +167,7 @@ function replay(account, events, serverAsOf, online) {
             const order=id(e.order);
             requireValue(orders.get(order)?.agreement===agreement,'Unknown reversal');
             if (current?.order===order && !current.revoked) {
+                holdDue(at);
                 current.revoked=true;
                 // Reversing this purchase says nothing about the agreement.
                 // Preserve an earlier confirmed cancellation, otherwise wait.
@@ -170,13 +182,14 @@ function replay(account, events, serverAsOf, online) {
             continue;
         }
         if(agreement===pending?.agreement && pending.dueRenewal && e.kind==='failed'){
-            pending=null;
+            noPayment();
             continue;
         }
         if (agreement!==current?.agreement) continue; // Superseded agreement.
         if (e.kind==='cancel') stopRenewing(at);
         if (e.kind==='billingActive') {
-            requireValue(!closed && !pending && current.revoked && current.renewal!==false,
+            requireValue(!closed && (!pending||pending.dueRenewal) &&
+                (current.renewal===null || (current.revoked && current.renewal===true)),
                 'Unexpected renewal confirmation');
             current.renewal=true;
         }
@@ -190,11 +203,14 @@ function replay(account, events, serverAsOf, online) {
         }
     }
     if (pending) return {...inactive(pending.approved?'awaiting settlement':'awaiting approval'),
-        plan:pending.plan,closed,cancelled:pending.cancelled,renewal:pending.cancelled?false:null,
+        plan:pending.plan,closed,cancelled:pending.cancelled,
+        renewal:pending.cancelled?false:pending.dueRenewal?current.renewal:null,
+        priorReversal:!!pending.dueRenewal && current.revoked,
         eligibleFrom:pending.eligibleFrom??null,settledOrder:current?.order??null,
         dueRenewal:!!pending.dueRenewal,pendingOrder:pending.order??null};
     const active=live(now);
-    const status=active?(current.renewal?'active':'ending'):
+    const status=current && !current.revoked && current.renewal===null?'verify renewal':
+        active?(current.renewal?'active':'ending'):
         closed?'closed':!current?'no agreement':current.revoked?'reversed':
         current.failed&&current.renewal?'payment failed':'expired';
     const renewal=closed||!current?false:current.renewal;
@@ -249,7 +265,14 @@ class ArchiveScenario {
         if(v.status==='awaiting approval')out.push('approve','deny');
         if(v.status==='awaiting settlement'){
             out.push('settle','late','deny');
+            if(v.priorReversal && v.renewal===null)out.push('billingActive');
             if(!v.cancelled)out.push('cancel');
+            return out;
+        }
+        if(v.status==='verify renewal'){
+            out.push('billingActive','cancel');
+            if(v.archive)out.push('end','refund','chargeback');
+            return out;
         }
         if(v.status==='reversed'){
             if(v.renewal===null)out.push('billingActive');
@@ -264,7 +287,7 @@ class ArchiveScenario {
             if(v.status==='payment failed')out.push('recover','cancel');
             else {out.push('renew','fail');if(!v.archive)out.push('cancel');}
             if(v.status==='expired'){
-                out.push('late');
+                out.push('late','refund','chargeback');
                 if(this.at===v.paidThrough)out.push('wait');
             }
         }

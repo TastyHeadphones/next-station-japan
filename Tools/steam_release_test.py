@@ -1081,6 +1081,88 @@ class ReleaseChecks(unittest.TestCase):
                 release.stage(args)
             self.assertFalse(args.out.exists())
 
+    def test_portable_preview_requires_complete_unambiguous_build_and_test_evidence(self):
+        with self.commercial_fixture() as (args, _):
+            release.stage(args)
+            path = args.out / "manifest.json"
+            good = json.loads(path.read_text())
+            for field in ("verification", "tests", "uploadScript"):
+                incomplete = good.copy()
+                del incomplete[field]
+                path.write_text(json.dumps(incomplete))
+                with self.subTest(missing=field), self.assertRaises(release.Invalid):
+                    release.verify(args.out)
+            tests, info = good["tests"], good["verification"]
+            for field, value in (("uploadScript", 0), ("uploadScript", "false"),
+                                 ("verification", dict(info, started=True)),
+                                 ("verification", dict(info, started=int(time.time())+3600)),
+                                 ("verification", dict(info, sourceSha256="truncated")),
+                                 ("tests", {"EditMode": tests["EditMode"]}),
+                                 ("tests", dict(tests, PlayMode=tests["EditMode"])),
+                                 ("tests", dict(tests, PlayMode=dict(tests["PlayMode"], passed=0))),
+                                 ("tests", dict(tests, EditMode=dict(tests["EditMode"], passed=True))),
+                                 ("tests", dict(tests, EditMode=dict(tests["EditMode"], sha256="")))):
+                path.write_text(json.dumps(dict(good, **{field: value})))
+                with self.subTest(field=field, value=value), self.assertRaises(release.Invalid):
+                    release.verify(args.out)
+
+    def test_local_fields_in_builder_run_are_not_forwarded_into_steam_manifest(self):
+        with self.commercial_fixture() as (args, _):
+            run = args.builds / "Verification/SteamRun.json"
+            run.write_text(json.dumps(dict(json.loads(run.read_text()), account="private fixture")))
+            with self.assertRaisesRegex(release.Invalid, "run record"):
+                release.stage(args)
+            self.assertFalse(args.out.exists())
+
+    def test_builder_verification_reopens_xml_and_checks_same_source_and_run(self):
+        with self.commercial_fixture() as (args, _):
+            release.stage(args)
+            preview = args.out
+            args.out, args.upload_script = args.builds / "Candidate", True
+            release.stage(args)
+            command = ["steam_release.py", "verify", "--out", str(args.out),
+                       "--reviewed-preview", str(preview), "--builds", str(args.builds)]
+            with patch("sys.argv", command):
+                release.main()
+            for field, text, error in (("Verification/PlayMode.xml", "\n", "XML digests"),
+                                       ("Verification/EditMode.xml", "  ", "XML digests"),
+                                       ("../Docs/First-journey.txt", " ", "inputs changed")):
+                path = args.builds / field
+                original = path.read_bytes()
+                path.write_bytes(original + text.encode())
+                # Portable verification cannot see evidence outside the package.
+                release.verify(args.out, preview)
+                with self.subTest(field=field), self.assertRaisesRegex(release.Invalid, error):
+                    release.verify(args.out, preview, builds=args.builds)
+                path.write_bytes(original)
+            marker = args.builds / "Verification/SteamRun.json"
+            info = json.loads(marker.read_text())
+            marker.write_text(json.dumps(dict(info, started=info["started"]-1)))
+            with self.assertRaisesRegex(release.Invalid, "retained commercial run"):
+                release.verify(preview, builds=args.builds)
+
+    def test_builder_verification_rejects_relabelled_preview_pass_counts(self):
+        with self.commercial_fixture(demo=True) as (args, _):
+            release.stage(args)
+            report = release.verify(args.out, builds=args.builds)
+            report["tests"]["EditMode"]["passed"] += 1
+            (args.out / "manifest.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(release.Invalid, "test counts"):
+                release.verify(args.out, builds=args.builds)
+
+    def test_builder_verification_requires_the_playtests_own_gameplay_receipt(self):
+        with self.commercial_fixture(playtest=True) as (args, _):
+            release.stage(args)
+            release.verify(args.out, builds=args.builds)
+            receipt = args.builds / "Verification/SteamPlaytestWindows.json"
+            receipt.rename(receipt.with_name("SteamWindows.json"))
+            with self.assertRaisesRegex(release.Invalid, "Missing commercial build receipt"):
+                release.verify(args.out, builds=args.builds)
+            wrong = json.loads(receipt.with_name("SteamWindows.json").read_text())
+            receipt.write_text(json.dumps(dict(wrong, assemblySha256="f"*64)))
+            with self.assertRaisesRegex(release.Invalid, "receipt mismatch"):
+                release.verify(args.out, builds=args.builds)
+
     def test_full_release_cannot_use_an_exported_sibling_app_or_override_the_publisher_id(self):
         with self.commercial_fixture() as (args, _):
             for variable, value in (("NSJ_STEAM_DEMO_APP_ID", args.app_id),
@@ -1924,6 +2006,8 @@ class ReleaseChecks(unittest.TestCase):
         digest = release.checksum(self.root / name)
         (self.root / "SHA256SUMS").write_text(f"{digest}  {name}\n")
         report = {"appId": "90000", "depots": {"Windows": "90001"}, "version": "1.0", "edition": "steam",
+                  "uploadScript": False, "verification": {"started": 1, "sourceSha256": "0"*64},
+                  "tests": {key: {"passed": 1, "sha256": str(i)*64} for i, key in enumerate(release.TESTS, 1)},
                   "files": release.hashes(self.root), "archives": {name: digest}}
         (self.root / "manifest.json").write_text(json.dumps(report))
         release.verify(self.root)

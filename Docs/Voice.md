@@ -1,6 +1,12 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.7 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.9.4 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Messages arriving together in 0.9.4
+
+When several updates arrive in one frame, each sender has room for up to three voice packets and two chat lines. A voice slot returns every 19 ms. A chat slot returns every 650 ms and is shared between typed text and quick chat. Excess messages are dropped. Permission, proximity where applicable, mute and block checks still apply to each recipient. There is no replay after unmuting.
+
+The [policy tests](../Assets/Tests/EditMode/RidePrivacyTests.cs) use synthetic timestamps. They exercise irregular delivery without using a microphone or playing sound. Audible quality, device handling and cross-network delivery remain unverified. Keep voice out of advertised features pending separate tests.
 
 ## Verify the Steam route with sound off
 

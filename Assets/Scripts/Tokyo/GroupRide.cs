@@ -108,6 +108,11 @@ namespace Shiosai
             a.route==b.route && a.stop==b.stop && a.direction==b.direction &&
             Math.Abs(a.arrival-b.arrival)<.2;
 
+        // A roster action is for a particular platform or train. Walking
+        // down the aisle is fine. A different departure at that stop is not.
+        public static bool SameDestination(Pose a,Pose b)=>a.riding==b.riding &&
+            (a.riding?SameTrain(a,b):a.route==b.route && a.stop==b.stop && a.direction==b.direction);
+
         // Arrival changes the run stamp and sometimes the direction, but never
         // the carriage coordinates. Two packets can straddle that instant only
         // while both legs of this exact service pass the live clock checks.
@@ -289,27 +294,32 @@ namespace Shiosai
             }
         }
 
-        internal void MeetPassenger(Pose anchor)
+        internal bool MeetPassenger(Pose anchor)
         {
-            if(!InTokyo || !TokyoPresence.Valid(Network1980,anchor,RailTime))return;
+            double now=RailTime;
+            if(!InTokyo || !TokyoPresence.Valid(Network1980,anchor,now))return false;
             var line=TokyoPresence.Line(Network1980,anchor);
             var t=new TokyoTrip(line,anchor.stop,anchor.direction);
-            t.SyncTo(RailTime);
-            if(anchor.riding && t.Rendezvous(RailTime,anchor.arrival))
+            t.SyncTo(now);
+            if(anchor.riding)
             {
+                // A pose may still be valid for display in the timetable's
+                // grace interval when that train can no longer be joined.
+                if(!t.Rendezvous(now,anchor.arrival) || !t.Riding)return false;
                 // Join standing near a door. A late join never inherits an occupied seat.
                 t.Feet.z=line.DoorNear(anchor.feet.z);
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
-            else if(!anchor.riding && t.Hub!=null)OtemachiWalk.TryMeet(t,anchor);
-            else if(!anchor.riding && t.Akasaka!=null && !t.Akasaka.Meet(anchor))return;
-            else if(!anchor.riding && t.Central!=null && !t.Central.Meet(anchor))return;
-            else if(!anchor.riding && t.Kanda!=null && !t.Kanda.Meet(anchor))return;
-            else if(!anchor.riding && t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return;
+            else if(t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||
+                t.Akasaka!=null && !t.Akasaka.Meet(anchor) ||
+                t.Central!=null && !t.Central.Meet(anchor) ||
+                t.Kanda!=null && !t.Kanda.Meet(anchor) ||
+                t.West!=null && !ShinjukuWalk.TryMeet(t,anchor))return false;
             ClearTicket();
             Trip=t;walkingTour=false;
             OpenWindow();
             Show(Page.Ride);
+            return true;
         }
 
         internal bool Project(Pose p,out Vector3 position,out float yaw)

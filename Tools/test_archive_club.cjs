@@ -144,6 +144,52 @@ console.log('Passed simulated offers, renewals, switches, expiry, offline, rever
 const stoppedAt='2028-03-03T00:00:00Z';
 const received='2028-03-07T00:00:00Z';
 const delayed={...renew,seq:5,at:received,paidAt:end};
+// An old-order reversal between the payment date and its receipt cannot
+// settle the newer order, turn off its access, or authorize future billing.
+for(const kind of ['refund','chargeback']){
+    const reversal=event(4,kind,'2028-03-02T00:00:00Z',{order:'first'});
+    const held=[...series,reversal];
+    const pending=view(held,received);
+    assert.equal(pending.priorReversal,true);
+    assert.equal(pending.archive,false);
+    assert.equal(pending.renewal,null);
+    assert.equal(pending.canEnroll,false);
+    assert.throws(()=>view([...held,{...delayed,paidAt:start}],received),/verified interval/);
+    const confirmed=[...held,delayed];
+    const paidTerm=view(confirmed,received);
+    assert.equal(paidTerm.status,'verify renewal');
+    assert.equal(paidTerm.archive,true);
+    assert.equal(paidTerm.renewal,null);
+    assert.equal(paidTerm.paidThrough,secondEnd);
+    assert.equal(view(confirmed,secondEnd).canEnroll,false);
+    assert.equal(view([...confirmed,event(6,'billingActive',received)],received).status,'active');
+    assert.equal(view([...confirmed,event(6,'cancel',received)],received).status,'ending');
+    const verified=[...held,event(5,'billingActive',stoppedAt)];
+    assert.equal(view(verified,received).archive,false);
+    assert.equal(view([...verified,{...delayed,seq:6}],received).status,'active');
+    for(const stop of ['cancel','close']){
+        const heldThenStopped=[...held,event(5,stop,stoppedAt)];
+        const stoppedThenHeld=[...series,event(4,stop,end),{...reversal,seq:5}];
+        for(const rows of [heldThenStopped,stoppedThenHeld]){
+            assert.equal(view(rows,received).canEnroll,false);
+            assert.throws(()=>view([...rows,event(6,'offer',received,year)],received),/Conflicting/);
+            for(const kind of ['deny','failed'])
+                assert.equal(view([...rows,event(6,kind,received)],received).canEnroll,stop==='cancel');
+            const settled=[...rows,{...delayed,seq:6}];
+            const term=view(settled,received);
+            assert.equal(term.archive,true);
+            assert.equal(term.renewal,false);
+            assert.equal(term.paidAt,end);
+            assert.equal(term.paidThrough,secondEnd);
+            assert.equal(view(settled,secondEnd).canEnroll,stop==='cancel');
+            for(const retry of [reversal,delayed])
+                assert.deepEqual(view([...settled,{...retry,seq:7,at:received}],received),term);
+        }
+    }
+    const failed=[...verified,event(6,'failed',received),event(7,'cancel',received)];
+    assert.equal(view(failed,received).canEnroll,true);
+}
+console.log('Passed old-order refunds and chargebacks before and after cancellation or closure while a newer receipt is missing.');
 for(const kind of ['cancel','close']){
     const pending=[...series,event(4,kind,stoppedAt)];
     const confirmed=[...pending,delayed];
@@ -304,6 +350,13 @@ const recovery=new ArchiveScenario();
 for(const act of ['monthly','approve','settle','end','wait'])recovery.act(act);
 assert.equal(recovery.act('renew').paidThrough,'2028-04-02T12:00:00Z');
 assert.equal(recovery.act('renew').paidThrough,'2028-05-02T12:00:00Z');
+const annualReview=new ArchiveScenario();
+for(const act of ['annual','approve','settle','end','wait','chargeback','late'])annualReview.act(act);
+assert.equal(annualReview.snapshot().paidThrough,'2030-01-31T12:00:00Z');
+assert.equal(annualReview.snapshot().renewal,null);
+for(const act of ['renew','resume','monthly','annual'])assert.throws(()=>annualReview.act(act),/Unavailable/);
+assert.equal(annualReview.act('cancel').archive,true);
+assert.equal(annualReview.act('end').canEnroll,true);
 console.log('Passed leap-day payment through the March cancellation and the separate late-payment calendar.');
 
 // A deterministic walk through the offered controls catches stale actions

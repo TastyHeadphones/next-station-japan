@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Two fares · Next Station Japan</title>
+<style>
+:root{--ink:#123633;--accent:#006555;--amber:#f4c870;--fog:#536562;--border:#bfd0c9}
+*{box-sizing:border-box}
+body{margin:0;background:#eff3ed;color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1050px;margin:auto;padding:0 4%}
+header{background:#102f30;color:white;border-top:5px solid var(--amber)}
+header .wrap,.line,.actions,nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header .wrap,.line,footer{justify-content:space-between}
+header .wrap{padding-block:18px}
+small,.cap{font:650 12px/1.5 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+header small{color:#d8ecd9}
+h1,h2,p{margin:0 0 12px}
+h1{letter-spacing:-.04em;font-size:clamp(34px,5vw,52px);line-height:1.1}
+h2{font-size:1.35rem;letter-spacing:-.02em}
+.intro{margin:28px 0 21px;max-width:72ch}
+p{max-width:72ch}
+.card,details{background:#fffef9;border:1px solid var(--border);padding:clamp(14px,3vw,28px);border-radius:10px;margin-bottom:16px}
+.card{border-top:5px solid var(--accent)}
+.rail{height:5px;background:var(--border);margin:12px 0 21px}
+.rail span{height:100%;display:block;background:var(--accent)}
+.progress{color:var(--fog);font-size:.92rem}
+button,input,select{font:inherit;max-width:100%}
+button,input[type=number],select{border-radius:6px;padding:10px 13px;min-height:44px;border:1px solid #718c82;background:white;color:var(--ink)}
+button,summary{font-weight:650;cursor:pointer}
+button:hover{background:#e3f2e8}
+button:disabled{opacity:.55;cursor:default}
+button.hot{background:var(--accent);color:white;border-color:var(--accent)}
+button.hot:hover{background:#10423c}
+button.danger{color:#953a16;border-color:#b45a34}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:3px solid #b5420e;outline-offset:3px}
+input[type=number]{width:6rem}
+input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--accent)}
+.consent{display:flex;gap:9px;align-items:start;margin:20px 0}
+.actions{margin-top:17px}
+.quiet{color:var(--fog);font-size:.93rem}
+#offer{background:#fff3d4;padding:16px;border-radius:7px;margin:14px 0 18px}
+#fare{font-size:1.72rem;font-weight:700}
+#notice{font-weight:600;color:#8c3817;overflow-wrap:anywhere}
+details p{margin-block:12px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0 18px}
+th,td{text-align:right;border-bottom:1px solid #d0dcd4;padding:10px 4px;overflow-wrap:anywhere}
+th:first-child{text-align:left;width:40%}
+tbody th{font-weight:500}
+tr.primary{background:#dff2e9;color:#164738;font-weight:bold}
+footer{margin:22px 0 42px;border-top:1px solid var(--border);padding-top:17px;font-size:.91rem}
+[hidden]{display:none!important}
+@media(max-width:560px){body{font-size:15px}th,td{font-size:.85rem}.actions{gap:8px}.line{gap:6px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>Next Station Japan　/　Two fares</strong><small id="mode">Offline research · Observer</small></div></header>
+<main class="wrap">
+<section class="intro"><h1>Would both riders say yes?</h1>
+<p>Test interest in a launch reminder for a one-time purchase. This worksheet records hypothetical answers. It never sends reminders, sells copies or collects contact details.</p></section>
+<section class="card" aria-label="Pair assignment">
+<div class="line"><strong id="stage" class="cap"></strong><span id="count" class="progress"></span></div>
+<div class="rail"><span id="fill"></span></div>
+<div id="setup">
+<h2>Plan the pilot</h2>
+<p>Before inviting anyone, define eligibility, the response deadline and what the results can change. Record the protocol separately. The first assignment locks the target.</p>
+<label>Planned pairs (1–120)　<input type="number" id="target" min="1" max="120" step="1" required></label>
+</div>
+<div id="assign">
+<p class="quiet">Assign each eligible pair once, before disclosing the price. Both riders get the same randomly drawn offer. Keep this screen with the observer.</p>
+<label class="consent"><input id="consent" type="checkbox">Both riders tried the closed Steam session on separate machines, consented to this study and have not been assigned a price before.</label>
+<button id="draw" class="hot">Assign one price</button>
+</div>
+<div id="handoff" hidden>
+<h2 id="ready" tabindex="-1"></h2>
+<p>Open the private prompt for this rider alone. Step away until the rider returns the device. Only the study team should have access to saved answers. The team can see individual responses in the file.</p>
+<div class="actions"><button id="ask" class="hot">Open private prompt</button><button data-value="missing">No reply by deadline</button></div>
+</div>
+<div id="question" hidden>
+<h2 id="rider" tabindex="-1"></h2>
+<p>Please respond on your own. The study team can review your answer later.</p>
+<div id="offer">
+<div id="fare"></div><strong id="both"></strong>
+<p>Next Station Japan is a Japanese rail passenger game. You can ride alone offline. For an online ride together, each person needs access to the full game. The planned free demo is solo. There is no required recurring payment.</p>
+<strong>Think about what else you could buy with this money. Would you definitely request a launch reminder for this game at this price?</strong>
+<p>This is a research question only. No reminder will be sent.</p>
+</div>
+<div class="actions" id="choices"><button data-value="yes">Yes</button><button data-value="no">No</button><button data-value="missing">Skip</button></div>
+</div>
+<div id="finished" hidden><h2 id="thanks" tabindex="-1">Thank you</h2><p>Please return the device to the observer.</p><button id="return">Observer controls</button></div>
+<div id="saveAnswer" hidden><h2 id="review" tabindex="-1"></h2><p>Recorded answers are final. You can withdraw the pair later.</p>
+<div class="actions"><button id="record" class="hot">Record response</button><button id="correct">Go back</button></div></div>
+<div id="close" hidden><h2>Target reached</h2><p>The assigned sample is complete. Check withdrawals before viewing the summary.</p></div>
+<div id="results" hidden><h2>Joint interest by assigned price</h2><p id="ending"></p>
+<table><thead><tr><th scope="col">Pairs</th><th scope="col">$9.99</th><th scope="col">$12.99</th></tr></thead><tbody id="outcomes"></tbody></table>
+<p>Joint interest divides two confirmed yes responses by all assigned pairs in the price group. A pair with any missing answer stays in the count. The interval describes uncertainty in this sample.</p>
+<p class="quiet">Reminder interest cannot establish purchases, refunds or profit. Separate 95% Wilson intervals do not test the difference between groups. Never apply the paid order threshold to these responses.</p></div>
+<div id="decision" hidden><h2 id="confirmTitle" tabindex="-1"></h2><p id="confirmInfo"></p>
+<div class="actions"><button id="proceed" class="danger">Confirm</button><button id="cancel">Cancel</button></div></div>
+</section>
+<p id="notice" role="status"></p>
+<details id="options"><summary>Save, resume or withdraw</summary>
+<p>Records stay in this tab until you download a copy. Closing the tab loses unsaved work. The file contains price assignments and private answers. Keep only the latest authorized copy.</p>
+<div class="actions"><button id="export">Download worksheet</button><button id="resume">Resume a file</button><input hidden type="file" accept="application/json,.json" id="file"></div>
+<p>Withdrawal replaces both responses with Missing and keeps the original assignment. Replace previous copies under your retention policy. The worksheet cannot recall exported files.</p>
+<div class="actions"><label>Pair　<select id="pick"></select></label><button id="withdraw">Withdraw pair</button></div>
+<p>End collection only at the planned target or after a documented stop. Closing is final. You may still withdraw responses.</p>
+<div class="actions"><button id="stop">Close and view results</button><button id="erase" class="danger">Clear this tab</button></div>
+</details>
+<footer><a href="../Docs/PriceDecision.md">Study instructions</a><a href="PairTrial.html">Separate ride trial</a><a href="Revenue.html">Financial assumptions</a></footer>
+</main>
+<script src="PairPriceModel.js"></script>
+<script src="PairPrice.js"></script>
+</body>
+</html>

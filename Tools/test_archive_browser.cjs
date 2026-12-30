@@ -55,6 +55,26 @@ async function exercise(){
         click('end',stop==='close'?'Archive service closed':'Paid term ended');
         click('reset');
     }
+    for(const stop of ['cancel','close','billingActive',null]){
+        click('monthly');click('approve');click('settle');click('end');click('wait');
+        click(stop==='cancel'||!stop?'chargeback':'refund','Previous term reversed');
+        ok(text().includes('Unconfirmed')&&!find('compare')&&!find('renew'),'Old reversal resolved the wrong order');
+        if(stop)click(stop,stop==='billingActive'?'Still active':'Renewal stopped');
+        ok(!find('compare')&&!find('monthly')&&!find('resume'),'Plan switch before the final report');
+        click('late','31 Mar 2028');
+        ok(text().includes('Available online')&&text().includes('29 Feb 2028'),'New paid term lost');
+        if(!stop){
+            ok(text().includes('Unconfirmed')&&!find('resume')&&!find('renew'),'Receipt decided future billing');
+            click('guest','Family member');
+            ok(!find('billingActive')&&!document.body.textContent.includes('31 Mar 2028'),'Borrower can check renewal');
+            click('owner','Payment confirmed · check renewal');click('billingActive','Archive access active');
+        }else if(stop==='billingActive')ok(find('renew'),'Agreement confirmation was lost');
+        else{
+            ok(!find('renew')&&!find('billingActive')&&!find('compare'),'New charge after cancellation');
+            click('end',stop==='close'?'Archive service closed':'Paid term ended');
+        }
+        click('reset');
+    }
     click('annual');click('approve');click('late','31 Jan 2029');
     ok(text().includes('5 Feb 2028'),'Missing initial report date');
     click('refund','Refund confirmed');

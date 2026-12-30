@@ -4,6 +4,18 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Keep ticket 02
+
+Suppose you’re on the Marunouchi platform at Ōtemachi with ticket 02 to Hibiya. You select Ren at Tokyo in **Travel together**. Ren switches to another journey before you confirm the move.
+
+| When you select Ren | After Ren changes stations |
+| --- | --- |
+| ![Ren is at Tokyo. Moving would end the ticket.](MeetingBefore.jpg) | ![Ren is now at Ōtemachi. Aki can keep ticket 02 to Hibiya.](MeetingKept.jpg) |
+
+Choose **Keep ticket 02** to continue your own trip. To see the new offer, select Ren again. [Japanese version](MeetingKeptJA.jpg) · On the development Mac, open `Builds/RendezvousTest/Review.html#moved` and switch the second screen between ten languages.
+
+Ordinary footsteps on the same platform leave the offer open. A change of station, service, direction, train or boarding state, or a break in the position updates, can invalidate the offer. Even a visible train might be too early to join. The game checks whether it can put you there before giving up your ticket. A passenger who leaves and rejoins needs a new selection.
+
 ## Sit beside a friend in 0.9.2
 
 Join the same Tokyo ride and pair up. Board the same carriage. One of you should take a seat with an open place to one side. The other can walk over, face the empty cushion and use **E** or controller **A** when the prompt appears. On the bench, use **Tab** or **Y** to switch from your own view to the camera facing both passengers. Press **C** to save a print. Each player can stand up independently.
@@ -170,7 +182,7 @@ The [guide](../Assets/Scripts/CompanionDeparture.cs) checks the two poses agains
 
 ### Keeping the ticket
 
-Inviting someone as a companion never moves either player. The older shortcut on the **Travel together** roster still lets a Tokyo passenger join another person’s location. If you have an active transfer ticket, the shortcut asks for confirmation before moving. Choose **Travel companion** to keep walking on your own, or **Cancel** to go back. **Move and end ticket** abandons the attempt.
+Inviting someone as a companion never moves either player. The older shortcut on the **Travel together** roster still lets a Tokyo passenger join another person’s location. If you have an active transfer ticket, the shortcut asks for confirmation before moving. Choose **Travel companion** to keep walking on your own, or **Cancel** to go back. **Move and end ticket** abandons the attempt once you reach the other passenger.
 
 ### Consent and privacy
 

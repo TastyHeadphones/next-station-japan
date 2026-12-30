@@ -215,6 +215,18 @@ python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview"
 
 The output includes `content/Windows`, `content/macOS`, OS-specific depot VDFs, `scripts/app_preview.vdf`, ZIP archives, `manifest.json` and `SHA256SUMS`. The ZIPs and verification files sit outside the depot mappings. The `verify` command checks the expected platform and ZIP sets, checksums and SteamPipe instructions against the manifest, including preview mode and any explicitly requested upload script. The optional `--windows-only` flag omits the Mac depot. Omit `--mac-depot` in that case. This option can validate a Windows candidate independently and gives no evidence of macOS readiness.
 
+### Recheck the builder’s evidence
+
+For the game, demo and Playtest, portable `verify` requires an explicit preview or upload mode, a run start and source digest, and separate Edit Mode and Play Mode summaries with positive pass counts and distinct XML digests. A copied package alone can establish only that the summaries are present and well formed. Keep private notes and account details out of `SteamRun.json`. Staging accepts only the two fields written by `begin`.
+
+On the original builder checkout, add `--builds` to compare the preview with the retained evidence before handoff. Use the same build root and source tree as the commercial run.
+
+```sh
+python3 -B Tools/steam_release.py verify --out "$NSJ_BUILD_ROOT/Preview" --builds "$NSJ_BUILD_ROOT"
+```
+
+This also recalculates the source fingerprint, reopens both XML reports, rechecks their time window, compares counts and digests, and matches every packaged platform’s engine, version, App ID and gameplay assembly against the appropriate receipt. To repeat it on a candidate, use `--out "$NSJ_BUILD_ROOT/Candidate"` with both `--builds "$NSJ_BUILD_ROOT"` and `--reviewed-preview "$NSJ_BUILD_ROOT/Preview"`. These records are unsigned. Verify the publisher signature, Steam installation and real account access separately. Local QA and rollback packages continue to use plain `verify`.
+
 ### Match a candidate to its reviewed preview
 
 Keep the preview folder intact. For the game, demo and Playtest, `--upload-script` requires a verified preview-only package at `$NSJ_BUILD_ROOT/Preview` by default. If you staged elsewhere, pass `--reviewed-preview PATH` to the candidate command. Use the same product, app, depots, version, test reports, source run, player files and preview scripts. A change requires a fresh preview and review. ZIP container timestamps can differ between runs.

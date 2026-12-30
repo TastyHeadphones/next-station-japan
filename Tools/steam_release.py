@@ -145,12 +145,24 @@ def receipt_name(platform, playtest):
     return ("SteamPlaytest" if playtest else "Steam") + platform + ".json"
 
 
+def digest_field(value):
+    return isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value) is not None
+
+
+def check_run_info(info):
+    # The entire record travels in the package manifest. Reject a different
+    # input file or extra local fields before copying it across that boundary.
+    require(isinstance(info, dict) and info.keys() == {"started", "sourceSha256"}
+            and type(info["started"]) is int and 0 < info["started"] <= time.time()
+            and digest_field(info["sourceSha256"]), "Missing or invalid commercial build run record")
+
+
 def commercial_run(records, platforms, playtest=False):
     marker = records / "SteamRun.json"
     require(marker.is_file() and not marker.is_symlink(), "Run begin before commercial tests and builds")
     info = json.loads(marker.read_text(encoding="utf-8"))
-    require(type(info.get("started")) is int and 0 < info["started"] <= time.time()
-            and info.get("sourceSha256") == source_fingerprint(),
+    check_run_info(info)
+    require(info["sourceSha256"] == source_fingerprint(),
             "Commercial inputs changed since begin. Start a fresh run.")
     receipts = [records / receipt_name(platform, playtest) for platform in platforms]
     require(all(p.is_file() and not p.is_symlink() for p in receipts), "Missing commercial build receipt")
@@ -954,6 +966,17 @@ def player_data(base, platform):
     return base / (GAME + ("_Data" if platform == WIN else ".app/Contents/Resources/Data"))
 
 
+def check_receipt(data, platform, app_id, records, version, engine, playtest):
+    path = records / receipt_name(platform, playtest)
+    receipt = json.loads(path.read_text(encoding="utf-8-sig"))
+    expected = {"appId": app_id, "platform": platform, "version": version, "unity": engine,
+                "assemblySha256": checksum(data / "Managed/Shiosai.dll")}
+    if playtest:
+        expected["playtest"] = True
+    require(receipt == expected and (not playtest or receipt["playtest"] is True),
+            f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
+
+
 def validate_player(base, platform, app_id, records, version, demo=False, playtest=False):
     expected = {p.name for p in (ROOT / "Licenses").iterdir() if p.is_file() and not p.name.startswith(".")}
     licenses = base / "Licenses"
@@ -971,15 +994,7 @@ def validate_player(base, platform, app_id, records, version, demo=False, playte
             "Unexpected player debugger or development connection")
     check_edition(data, platform, app_id, demo, playtest, version)
     if app_id:
-        path = records / receipt_name(platform, playtest)
-        receipt = json.loads(path.read_text(encoding="utf-8-sig"))
-        expected = {"appId": app_id, "platform": platform, "version": version,
-                    "unity": project_field("ProjectVersion.txt", "m_EditorVersion"),
-                    "assemblySha256": checksum(data / "Managed/Shiosai.dll")}
-        if playtest:
-            expected["playtest"] = True
-        require(receipt == expected and (not playtest or receipt["playtest"] is True),
-                f"Commercial {platform} build receipt mismatch. Rebuild from this checkout.")
+        check_receipt(data, platform, app_id, records, version, engine, playtest)
     require(checksum(guide) == checksum(ROOT / "Docs" / guide.name), "Outdated player guide")
     check_guide(guide, version, demo, playtest)
     if platform == MAC:
@@ -1238,7 +1253,29 @@ def review_preview(path):
     return {"manifestSha256": digest, "payloadSha256": payload_digest(preview)}
 
 
-def verify(out, reviewed_preview=None):
+def check_commercial_evidence(metadata, platforms, records):
+    """A portable summary can be checked for completeness, but only the
+    retained builder records can establish that its counts and hashes match."""
+    require(type(metadata.get("uploadScript")) is bool, "Missing or invalid Steam upload mode")
+    check_run_info(metadata.get("verification"))
+    tests = metadata.get("tests")
+    require(isinstance(tests, dict) and tests.keys() == TESTS.keys(),
+            "Expected both EditMode and PlayMode commercial test summaries")
+    for suite, result in tests.items():
+        require(isinstance(result, dict) and result.keys() == {"passed", "sha256"}
+                and type(result["passed"]) is int and result["passed"] > 0 and digest_field(result["sha256"]),
+                f"Missing or invalid commercial test summary for {suite}")
+    require(len({r["sha256"] for r in tests.values()}) == len(TESTS), "Repeated commercial test report")
+    if records is not None:
+        info, last = commercial_run(records, platforms, metadata["edition"] == "steam-playtest")
+        require(info == metadata["verification"] and
+                metadata["version"] == project_field("ProjectSettings.asset", "bundleVersion"),
+                "Package does not match the retained commercial run")
+        require(test_records(records, (info["started"], last)) == tests,
+                "Commercial test counts or XML digests differ from the retained reports")
+
+
+def verify(out, reviewed_preview=None, builds=None):
     metadata = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     edition, app, depots = metadata["edition"], metadata["appId"], metadata["depots"]
     content, scripts = out / "content", out / "scripts"
@@ -1248,7 +1285,9 @@ def verify(out, reviewed_preview=None):
             "Unexpected platform directories")
     demo = edition in ("demo", "steam-demo")
     playtest = edition == "steam-playtest"
+    records = builds / "Verification" if builds is not None else None
     if edition in APP_VARIABLE:
+        check_commercial_evidence(metadata, platforms, records)
         if demo:
             check_demo_ids(metadata["fullAppId"], app, depots)
         if playtest:
@@ -1264,6 +1303,7 @@ def verify(out, reviewed_preview=None):
             require({p.name: p.read_text() for p in expected.iterdir()} == {p.name: p.read_text() for p in scripts.iterdir()},
                     "SteamPipe instructions do not match the intended IDs, build or preview mode")
     else:
+        require(records is None, "verify --builds requires a commercial Steam package")
         require(edition in ("demo", "local") and app is None and not depots and not scripts.exists()
                 and not scripts.is_symlink(), "Unexpected Steam configuration in a QA package")
     require(metadata["files"] == hashes(out), "Staged content or SteamPipe scripts changed")
@@ -1275,6 +1315,10 @@ def verify(out, reviewed_preview=None):
         base = content / platform
         data = player_data(base, platform)
         engine = player_identity(data, platform, metadata["version"], packaged=True)
+        if records is not None:
+            require(engine == project_field("ProjectVersion.txt", "m_EditorVersion"),
+                    f"Packaged {platform} engine differs from the builder checkout")
+            check_receipt(data, platform, app, records, metadata["version"], engine, playtest)
         if platform == WIN:
             check_windows(base, engine)
         else:
@@ -1294,7 +1338,7 @@ def verify(out, reviewed_preview=None):
                       edition in ("demo", "local"))
     if edition in APP_VARIABLE and metadata.get("uploadScript") is True:
         review = metadata.get("reviewedPreview")
-        require(isinstance(review, dict) and re.fullmatch("[0-9a-f]{64}", str(review.get("manifestSha256")))
+        require(isinstance(review, dict) and digest_field(review.get("manifestSha256"))
                 and review.get("payloadSha256") == payload_digest(metadata),
                 "Candidate differs from reviewed preview. Check IDs, version, test run and depot files.")
         if reviewed_preview is not None:
@@ -1391,6 +1435,8 @@ def main():
             cmd.add_argument("--reviewed-preview", type=Path,
                              help="Match an upload candidate to this preview package. Staging defaults to BUILDS/Preview.")
         if name == "verify":
+            cmd.add_argument("--builds", type=Path,
+                             help="Recheck Steam run, test XML and receipts on the original builder checkout")
             continue
         cmd.add_argument("--builds", type=Path, required=True)
         cmd.add_argument("--windows-only", action="store_true")
@@ -1408,8 +1454,10 @@ def main():
         if args.command == "begin":
             begin(args.builds.resolve())
         elif args.command == "verify":
-            verify(args.out, args.reviewed_preview)
+            verify(args.out, args.reviewed_preview, args.builds)
             print("Content, scripts, archive checksums and ZIP contents match.")
+            if args.builds is not None:
+                print("Original commercial run, test reports and player receipts match.")
         else:
             stage(args)
     except (ValueError, OSError, ET.ParseError, KeyError, struct.error, zipfile.BadZipFile, plistlib.InvalidFileException) as e:

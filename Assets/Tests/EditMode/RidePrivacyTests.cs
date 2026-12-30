@@ -32,6 +32,108 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void VoicePacketsEveryTwentyMillisecondsSurviveThirtyHertzHostBatches()
+        {
+            Pair();
+            int packets=0;
+            for(int frame=1;frame<=300;frame++)
+            {
+                double arrival=frame/30d;
+                // All messages drained during this frame have the same
+                // receipt time, even if recorded on different client ticks.
+                while((packets+1)*30<=frame*50)
+                {
+                    Assert.IsTrue(policy.TryVoiceFrame(1,arrival),$"Frame {frame}, packet {packets}");
+                    packets++;
+                }
+            }
+            Assert.AreEqual(500,packets);
+        }
+
+        [Test]
+        public void ReliableChatAndSignalCanArriveTogetherAfterADelay()
+        {
+            ChatLine text=new(){text="platform"},signal=new(){signal=2};
+            Assert.IsTrue(policy.TryChatLine(1,5) && QuickChat.Normalize(ref text));
+            Assert.IsTrue(policy.TryChatLine(1,5) && QuickChat.Normalize(ref signal));
+            Assert.IsFalse(policy.TryChatLine(1,5));
+            Assert.IsTrue(policy.TryChatLine(0,5),"One rider cannot spend another's allowance.");
+            Assert.IsTrue(policy.TryChatLine(1,5.8),"Next ordinary send at the client's 800 ms cadence.");
+            Assert.IsFalse(policy.TryChatLine(1,5.8));
+        }
+
+        [Test]
+        public void FloodIsBoundedPerChannelAndIdleTimeCannotBankAnUnlimitedBurst()
+        {
+            Pair();
+            int voice=0,chat=0;
+            for(int ms=0;ms<=1300;ms++)
+            {
+                double now=ms*.001;
+                for(int i=0;i<5;i++)
+                {
+                    if(policy.TryVoiceFrame(1,now))voice++;
+                    if(policy.TryChatLine(1,now))chat++;
+                }
+            }
+            Assert.AreEqual(3+1300/19,voice);
+            Assert.AreEqual(2+1300/650,chat);
+            for(int i=0;i<5;i++)
+            {
+                Assert.AreEqual(i<3,policy.TryVoiceFrame(1,900));
+                Assert.AreEqual(i<2,policy.TryChatLine(1,900));
+            }
+        }
+
+        [Test]
+        public void ClockRollbackInvalidTimesAndConsentTogglesCannotRefillOrPoisonABudget()
+        {
+            Pair();
+            for(int i=0;i<3;i++)Assert.IsTrue(policy.TryVoiceFrame(1,10));
+            for(int i=0;i<2;i++)Assert.IsTrue(policy.TryChatLine(1,10));
+            Voice(1,false);Voice(1);
+            policy.Update(1,10,new TextConsent{enabled=false});
+            policy.Update(1,10,new TextConsent{enabled=true});
+            foreach(double t in new[]{9,double.NaN,double.PositiveInfinity,double.NegativeInfinity,10,10.018})
+            {
+                Assert.IsFalse(policy.TryVoiceFrame(1,t));
+                Assert.IsFalse(policy.TryChatLine(1,t));
+            }
+            Assert.IsTrue(policy.TryVoiceFrame(1,10.019));
+            Assert.IsFalse(policy.TryChatLine(1,10.649));
+            Assert.IsTrue(policy.TryChatLine(1,10.65));
+        }
+
+        [Test]
+        public void EachPacketStillChecksCurrentPermissionsAndRejoinStartsWithoutVoice()
+        {
+            Pair();
+            var stamps=new System.Collections.Generic.Dictionary<int,float>{{0,10},{1,10}};
+            bool Speak()=>policy.TryVoiceFrame(1,10) && policy.AllowsVoice(1,0,stamps,10);
+            bool Chat()=>policy.TryChatLine(1,10) && policy.Allows(1,0,false);
+            Assert.IsTrue(Speak());
+            Assert.IsTrue(Chat());
+            Filter(0,1,mute:true);
+            Assert.IsFalse(Speak());
+            Assert.IsFalse(Chat());
+            Filter(0,1);
+            Assert.IsTrue(Speak());
+            Assert.IsFalse(Speak());
+            policy.Leave(1);
+            Assert.IsFalse(policy.TryVoiceFrame(1,10));
+            Assert.IsFalse(policy.TryChatLine(1,10));
+            policy.Join(1,103);
+            Assert.IsFalse(policy.TryVoiceFrame(1,10));
+            Assert.IsFalse(policy.Allows(1,0,false));
+            Filter(1,0);Filter(0,1,user:103);Voice(1);
+            Assert.IsTrue(Speak());
+            Assert.IsTrue(Chat());
+            policy.Clear();
+            Assert.IsFalse(policy.TryVoiceFrame(1,10));
+            Assert.IsFalse(policy.TryChatLine(1,10));
+        }
+
+        [Test]
         public void WaitsForBothIntroductionsAndOptInBeforeVoice()
         {
             Expect(0,0,true,false);

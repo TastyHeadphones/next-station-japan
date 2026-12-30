@@ -104,6 +104,9 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
         expected.update(f"second-hall-{code}-host.png" for code in TICKET_LANGUAGES)
     if companion:
         expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
+    if bench:
+        expected.update(("meet-host.png", "moved-host.png"))
+        expected.update(f"moved-{code}-host.png" for code in TICKET_LANGUAGES)
     if missed:
         for role, codes in WAIT_LANGUAGES.items():
             expected.update(f"wait-{code}-{role}.png" for code in codes[1:])
@@ -498,7 +501,9 @@ def verify_bench(steps, portraits=False):
 
     # The observer signals receipt of two new stationary poses before the
     # partner acts. Both players must see the bend before the paired view.
-    opened = barrier("pair.opening", 0)
+    preview = barrier("pair.meeting", 0, "ticket=2 partner=2 page=Together", "ticket=2 partner=2 page=Ride")
+    stayed = at("host.meeting.held", preview, "ticket=2 partner=13 stayed=Tokyo")
+    opened = barrier("pair.opening", stayed)
     aboard = barrier("pair.aboard", opened)
     first = at("guest.bench.ready.first", aboard, "ready")
     walk = barrier("bench.walk", bend("guest", "lower", first), "seated", "approaching")

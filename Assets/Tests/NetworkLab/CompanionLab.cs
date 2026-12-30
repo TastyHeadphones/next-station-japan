@@ -294,6 +294,12 @@ namespace Shiosai.NetworkLab
         {
             bool host=role=="host";
             string other=host?"guest":"host";
+            var args=System.Environment.GetCommandLineArgs();
+            bool gap=System.Array.IndexOf(args,"-nsj-signal-gap")>=0;
+            bool boardGap=System.Array.IndexOf(args,"-nsj-board-gap")>=0;
+            bool bench=System.Array.IndexOf(args,"-nsj-bench")>=0;
+            Check(!bench || !gap,"bench uses an uninterrupted boarding");
+            Check(!boardGap || gap,"independent boarding requires the relay interruption");
             var original=game.CurrentTicket;
             var place=Trip;
             var passengers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
@@ -327,10 +333,41 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>game.CompanionStatus==Paired && game.CompanionTicket==2,"pair ready");
             yield return Barrier("ready");
 
+            if(bench)
+            {
+                if(host)
+                {
+                    // Hold a real roster confirmation open while the guest
+                    // starts another trip. No test packet supplies a location.
+                    game.Show(Page.Together);
+                    typeof(Journey).GetMethod("ChooseMeeting",PrivateField).Invoke(game,new[]{passengers[id]});
+                    Check(typeof(Journey).GetField("meetingTarget",PrivateField).GetValue(game)!=null &&
+                        game.CurrentTicket==original && Trip==place,"preview ticket 2 without moving");
+                    if(companionViews)yield return CompanionView("meet",Page.Together);
+                }
+                yield return Barrier("meeting");
+            }
             if(!host)Check(game.StartTicket(13),"guest chooses Otemachi");
             if(host)
             {
                 yield return Until(()=>game.CompanionTicket==13,"see Otemachi ticket");
+                if(bench)
+                {
+                    Check(typeof(Journey).GetField("meetingTarget",PrivateField).GetValue(game)==null &&
+                        !(bool)typeof(Journey).GetMethod("ConfirmMeeting",PrivateField).Invoke(game,null) &&
+                        game.Page==Page.Together && game.CurrentTicket==original && Trip==place &&
+                        game.TicketActive && Trip.Stop.Name=="東京","changed meeting preserves ticket 2 in Tokyo");
+                    if(companionViews)
+                    {
+                        for(int i=0;i<Words.Codes.Length;i++)
+                        {
+                            typeof(Words).GetProperty("Current").SetValue(game.Text,i);
+                            yield return CompanionView(i==0?"moved":"moved-"+Words.Codes[i],Page.Together);
+                        }
+                        typeof(Words).GetProperty("Current").SetValue(game.Text,0);
+                    }
+                    Mark("host.meeting.held","ticket=2 partner=13 stayed=Tokyo");
+                }
                 Check(game.OpenCompanions() && game.ViewCompanionTicket(13) && game.CanStartTogether,
                     "inspect first offer at Otemachi");
             }
@@ -390,12 +427,6 @@ namespace Shiosai.NetworkLab
             if(companionViews){Trip.Yaw=Trip.Side>0?-51:51;Trip.Pitch=1;}
             // Wait for an actual scheduled opening, including the next
             // departure if too little time remains to board both people.
-            var args=System.Environment.GetCommandLineArgs();
-            bool gap=System.Array.IndexOf(args,"-nsj-signal-gap")>=0;
-            bool boardGap=System.Array.IndexOf(args,"-nsj-board-gap")>=0;
-            bool bench=System.Array.IndexOf(args,"-nsj-bench")>=0;
-            Check(!bench || !gap,"bench uses an uninterrupted boarding");
-            Check(!boardGap || gap,"independent boarding requires the relay interruption");
             if(host)
             {
                 yield return Until(()=>Trip.Boarding && Trip.Time<Trip.Dwell-(gap?16:11),"shared departure",146);

@@ -256,6 +256,10 @@ namespace Shiosai
             p.Motion.Push(pose,Time.unscaledTimeAsDouble,p.Visible && InTokyo && Video.Motion>0?Trip:null);
             if(!p.Seen || pose.riding!=p.Pose.riding)p.Visible=false;
             if(pairPreview?.Rider==p && !CompanionFresh(p))pairPreview.Expired=true;
+            // Inspect every accepted packet, including multiple stop changes
+            // arriving between the press and the next UI repaint.
+            if(confirmMeet==p && meetingTarget is Pose target &&
+                (!CompanionFresh(p) || !TokyoPresence.SameDestination(target,pose)))meetingTarget=null;
             // A fresh packet can arrive after a long frame before SendPose
             // has had its chance to close the previous playback stream.
             if(p.Voice!=null && !RidePrivacyPolicy.FreshVoicePosition(p.SeenAt,Time.unscaledTime))p.StopVoice();
