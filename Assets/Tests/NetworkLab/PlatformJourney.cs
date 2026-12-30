@@ -24,7 +24,7 @@ namespace Shiosai.NetworkLab
         {
             const int width=1280,height=720;
             var camera=game.View;
-            Check(platformViews && game.Silent && !NetworkVoice() && game.Online && Trip.Shared &&
+            Check((platformViews || riverViews) && game.Silent && !NetworkVoice() && game.Online && Trip.Shared &&
                 camera && camera.enabled && !game.ThirdPerson && game.Page==Page.Ride &&
                 Vector3.Distance(camera.transform.position,Trip.Feet+Vector3.up*1.609f)<.05f &&
                 Mathf.Abs(Mathf.DeltaAngle(camera.transform.eulerAngles.y,Trip.Yaw))<.5f,

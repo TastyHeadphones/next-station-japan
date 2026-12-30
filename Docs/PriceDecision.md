@@ -11,6 +11,31 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 
 **Check refund rates before changing tabs.** The model assumes every order was paid and every reversed order was refunded in full. For example, reversing all 20,000 orders leaves zero receipts. If either the unit rate or the dollar rate is 0% or 100%, both must match that endpoint. Between those endpoints they can differ when prices vary. Use unrounded rates from the same reporting window or relink them for an equal-price scenario.
 
+## Failed joins
+
+Use **Failed joins** on the [Base game](../Tools/Revenue.html) tab before deciding whether to promote multiplayer at launch. All four inputs start at zero. This optional scenario leaves the main forecast, paid cohorts, surveys and optional products unchanged. The original forecast should exclude the **additional** failures being tested. If it already includes comparable support and returns, model only a further deterioration.
+
+| Input | Denominator | Illustration |
+| --- | --- | ---: |
+| Orders trying online | All gross paid copies, including later returns | 25% |
+| First joins failing | Buyers trying online, counted once even after retries | 20% |
+| New returns | Failed buyers who would otherwise have kept the game | 30% |
+| Extra help | Incremental cost per failed buyer, including those who never contact support and those refunded | $3 |
+
+Count two separately purchased copies as two orders. A failed session can affect one buyer or both. Use a fixed observation window and define failure before testing, for example being unable to enter the intended friend's session on the first attempt. Include players who give up. Separate networks and ordinary devices matter. A pair's 15-minute ride completion, a second attempt, an invitation count or a price-survey answer cannot stand in for a buyer's first-join outcome.
+
+**Illustration only.** At 10,000 gross orders, 2,500 try online and 500 fail. With an 8% baseline return rate, 40 of those 500 are already counted as reversals. The additional 30% applies to the other 460, adding 138 returns for a total of 938. The model applies the same 1.5% loss to baseline retained dollars and baseline kept copies separately. This assumes the same price mix and baseline return risk among affected buyers. Routine support falls by $55.20 for those 138 copies. Extra help costs $1,500 across all 500 failed buyers.
+
+| List | Full break-even before | Full after | Year-one change at 10,000 orders | More gross orders to restore the original result |
+| --- | ---: | ---: | ---: | ---: |
+| $9.99 | 28,741 | 30,447 | −$2,048.53 | 594 |
+| $12.99 | 21,602 | 22,639 | −$2,229.82 | 481 |
+| $14.99 | 18,533 | 19,334 | −$2,350.69 | 433 |
+
+At $9.99 the $937.46 customer refund reduces studio receipts by $603.73 after tax and store share. Deduct that reduction once. Recovering the original loss-making result takes 594 more orders at the stressed margin. Breaking even still takes 30,447 total. The scenario CSV records affected counts under **Failed joins scenario** and each price under **Failed joins at**.
+
+**Launch decision.** Verify first attempts with unrelated pairs on separate networks. Estimate support from additional handling time and loaded cost per hour. A free trial can inform failure rates, but only comparable paid outcomes can inform extra refunds. If 8% would have returned the game and 35.6% of comparable failed buyers return it, the incremental assumption is (35.6% − 8%) ÷ (100% − 8%) = 30%. Differences in buyer mix can confound this comparison. Keep assumptions hypothetical without credible comparison data. If verified incremental demand cannot cover the downside, lead with solo play and improve joining before promoting multiplayer. No price or launch is validated here.
+
 ## Paired reminder pilot
 
 Use the [offline worksheet](../Tools/PairPrice.html) to learn how often **both** people in a pair say they would definitely request a launch reminder. No reminder is sent. The pilot is separate from the solo price study and the [ride trial](../Tools/PairTrial.html). No pairs have been recruited. The local Mac rehearsal does not qualify.

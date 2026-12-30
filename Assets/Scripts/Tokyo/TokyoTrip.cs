@@ -80,8 +80,8 @@ namespace Shiosai
         public int Journeys;
         public Vector3 Feet;
         public float Yaw,Pitch;
-        float PeakAt(float distance)=>Mathf.Min(Line.National?24.5f:17.5f,Mathf.Sqrt(distance*.675f));
-        public float Peak => PeakAt(Distance);
+        static float PeakAt(TokyoLine line,float distance)=>Mathf.Min(line.National?24.5f:17.5f,Mathf.Sqrt(distance*.675f));
+        public float Peak => PeakAt(Line,Distance);
         float Ramp => Peak/.68f;
         public float Run => Distance/Peak+Ramp;
         public float Remaining => Moving?(Riding?Run:Wait)-Time+Dwell:Dwell-Time;
@@ -148,7 +148,7 @@ namespace Shiosai
         internal float DoorsAt(float time) => DoorsAt(time,Dwell);
         internal float OffsetAt(float time,int direction)
         {
-            if(Shared && Hub!=null)return OtemachiOffset(Index,direction,time,out _);
+            if(Shared && (Hub!=null || Kanda!=null))return SharedOffset(Line,Index,direction,time,out _);
             float t=Mathf.Max(0,time-Dwell);
             float part=Mathf.Min(t,Wait-t);
             return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
@@ -165,14 +165,14 @@ namespace Shiosai
 
         // The braking curve is the time reverse of acceleration. Use the
         // incoming leg's length for braking and the outgoing one on departure.
-        float OtemachiOffset(int station,int direction,float phase,out bool incoming)
+        internal static float SharedOffset(TokyoLine line,int station,int direction,float phase,out bool incoming)
         {
-            float interval=(float)Line.Timetable.Interval;
-            incoming=phase>(interval+HubDwell)*.5f;
+            float interval=(float)line.Timetable.Interval,dwell=DwellAt(line.Stops[station]);
+            incoming=phase>(interval+dwell)*.5f;
             int step=incoming?-direction:direction;
-            float elapsed=incoming?interval-phase:phase-HubDwell;
-            float distance=Line.Metres(station,Line.Neighbour(station,step));
-            return step*DistanceAt(elapsed,distance);
+            float elapsed=incoming?interval-phase:phase-dwell;
+            float distance=line.Metres(station,line.Neighbour(station,step));
+            return step*DistanceAt(line,elapsed,distance);
         }
 
         internal Vector3 OtemachiTrain(int direction,out double arrival,out float phase)
@@ -180,7 +180,7 @@ namespace Shiosai
             int station=OtemachiIndex;
             arrival=Line.Timetable.Arrival(station,direction,lastSync);
             phase=(float)(lastSync-arrival);
-            float offset=OtemachiOffset(station,direction,phase,out bool incoming);
+            float offset=SharedOffset(Line,station,direction,phase,out bool incoming);
             if(incoming)arrival+=Line.Timetable.Interval;
             // The train carrying the viewer is the origin, even if its
             // floating-point position rounds across a timetable boundary.
@@ -280,13 +280,13 @@ namespace Shiosai
         }
 
         // Integrate a half-cosine velocity curve analytically, including braking.
-        public float Path(float t)=>DistanceAt(t,Distance);
-        float DistanceAt(float t,float distance)
+        public float Path(float t)=>DistanceAt(Line,t,Distance);
+        static float DistanceAt(TokyoLine line,float t,float distance)
         {
             if(t<=0)return 0;
-            float peak=PeakAt(distance),ramp=peak/.68f,run=distance/peak+ramp;
+            float peak=PeakAt(line,distance),ramp=peak/.68f,run=distance/peak+ramp;
             if(t>=run)return distance;
-            if(t>run-ramp)return distance-DistanceAt(run-t,distance);
+            if(t>run-ramp)return distance-DistanceAt(line,run-t,distance);
             if(t>=ramp)return peak*(t-ramp*.5f);
             return peak*.5f*(t-ramp/Mathf.PI*Mathf.Sin(Mathf.PI*t/ramp));
         }

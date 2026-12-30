@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.9.8, look for the full and demo kits under `Builds/PlatformStepTest/WindowsQA/` and `Builds/PlatformStepDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.9.9, look for the full and demo kits under `Builds/IslandWatchTest/WindowsQA/` and `Builds/IslandWatchDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ For 0.9.8, look for the full and demo kits under `Builds/PlatformStepTest/Window
 | Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
-Check `passed: true` and `stage: complete` for each file. The 0.9.8 Windows archives in `Builds/PlatformStepTest` and `Builds/PlatformStepDemo` passed local package checks. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
+Check `passed: true` and `stage: complete` for each file. Both 0.9.9 kits passed local checks in isolation after export from `Builds/IslandWatchTest` and `Builds/IslandWatchDemo`. Reviewing their package-only reports correctly failed for both editions. Windows gameplay remains unverified by those checks.
 
 Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` and `Builds/MitaDemo` for 0.8.6, `Builds/TailorTest` and `Builds/TailorDemo` for 0.8.5 and `Builds/GazeTest` and `Builds/GazeDemo` for 0.8.4. Both 0.8.3 Mac archive checks under `Builds/VistaTest` and `Builds/VistaDemo` passed and exported kits. The earlier 0.8.2 checks under `Builds/LumenTest` and `Builds/LumenDemo` also passed and exported both kits.
 
@@ -19,19 +19,19 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/PlatformStepTest/Packages --kit Builds/WindowsQA-098 --report Builds/WindowsPackage-098.json
-python3 -B Tools/check_windows.py --packages Builds/PlatformStepDemo/Packages --kit Builds/WindowsDemoQA-098 --report Builds/WindowsDemoPackage-098.json
+python3 -B Tools/check_windows.py --packages Builds/IslandWatchTest/Packages --kit Builds/WindowsQA-099 --report Builds/WindowsPackage-099.json
+python3 -B Tools/check_windows.py --packages Builds/IslandWatchDemo/Packages --kit Builds/WindowsDemoQA-099 --report Builds/WindowsDemoPackage-099.json
 ```
 
-The first command prepares the 0.9.8 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.9.9 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
-The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
+The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
 Copy the kit to the test PC through a trusted channel. Retain the builder’s JSON with the release records and give the tester the `zipSha256` value separately. The digest binds the test to one archive. It does not establish who supplied the scripts.
 
 ## Ride on Windows
 
-1. Use a disposable, standard Windows test user or a clean VM snapshot with GPU support. Close any running copies of the game. The checker reads the game’s registry branch without write access. **The game saves real offline progress.** Existing journeys, stamps in the Tokyo journal or newer journal slots stop the check before launch. Use a fresh profile for retries. The demo and full game have separate guest progress.
+1. Use a disposable, standard Windows test user or a clean VM snapshot with GPU support. Close any running copies of the game. The checker reads the game’s registry branch without write access. **The game saves real offline progress.** Existing journeys, Tokyo journal entries, newer journal slots or Shiosai stamps stop the check before launch. A passenger can collect an Asanagi stamp without ever boarding, so a zero journey count alone is insufficient. Use a fresh profile for retries. The demo and full game have separate guest progress.
 2. Open PowerShell in the copied folder. Check the digest in **Start here.txt** against the builder’s digest, then run the exact command in that file. The following shows its form. Replace the quoted placeholder before use.
 
    ```powershell
@@ -42,7 +42,7 @@ Copy the kit to the test PC through a trusted channel. Retain the builder’s JS
 
 Both runs launch the executable directly with `-noaudio -nsj-offline` and request a 1280 × 720 window. The tool never changes system sound controls, simulates input or uploads results. The silent batch launcher is checked as data. The temporary installation and player logs are removed at the end.
 
-For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides in both editions under one fresh Windows login. Leave **Copy demo stamps** alone during those runs. Then complete ticket 02 in the demo only and check its preview before copying.
+For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides in both editions under one fresh Windows login. Leave **Copy demo stamps** and the Shiosai stamp desks alone during those runs. Then complete ticket 02 in the demo only and check its preview before copying.
 
 ## Check ticket 02 by hand after the timed rides
 
@@ -116,11 +116,13 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/PlatformStepTest/Packages --review Builds/PlatformStepTest/Verification/WindowsQA.json --report Builds/PlatformStepTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/PlatformStepDemo/Packages --review Builds/PlatformStepDemo/Verification/WindowsQA.json --report Builds/PlatformStepDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/IslandWatchTest/Packages --review Builds/IslandWatchTest/Verification/WindowsQA.json --report Builds/IslandWatchTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/IslandWatchDemo/Packages --review Builds/IslandWatchDemo/Verification/WindowsQA.json --report Builds/IslandWatchDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.
+
+For players from 0.9.9 onward, the tester’s report must include `"shiosaiStamps": [0, 0, 0]`. The checker reads the tested edition’s guest stamp mask before launch and after each exit. A missing save key counts as zero. An older report without this field can still be reviewed against its original pre-0.9.9 package.
 
 A successful `windows-review` record includes `reviewedSha256`, the digest of the returned file, and leaves `windowsGameplayVerified` false. Keep all three records. On failure check `stage`, `failure` and any `reviewIssue`. A report is unsigned. The review checks consistency and cannot authenticate the tester, machine or reported observations.
 

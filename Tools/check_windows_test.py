@@ -128,6 +128,24 @@ class Package(unittest.TestCase):
             with self.assertRaisesRegex(Invalid, "offline demo"):
                 qa.install(self.root, self.root, None, {})
 
+    def test_correctly_named_stale_guide_cannot_pass_portable_install(self):
+        name = qa.release.archive_name("Windows", False)
+        guide = "Windows/First-journey.txt"
+        stale = b"Next Station Japan / Tokyo, October 1980 / 0.9.8\nStart journey. Travel together."
+        path = self.root / name
+        path.write_bytes(archive().getvalue())
+        with zipfile.ZipFile(path, "a") as z:
+            z.writestr(guide, stale)
+        files = manifest_files("Windows/a.exe")
+        files["content/" + guide] = hashlib.sha256(stale).hexdigest()
+        sha = qa.release.checksum(path)
+        meta = dict(edition="local", appId=None, depots={}, version="0.9.9", archives={name: sha}, files=files)
+        (self.root / "manifest.json").write_text(json.dumps(meta))
+        with patch.object(qa.release, "player_data"), patch.object(qa.release, "player_identity"), \
+             patch.object(qa.release, "check_windows"), patch.object(qa.release, "check_edition"):
+            with self.assertRaisesRegex(Invalid, "guide version"):
+                qa.install(self.root, self.root / "fresh", sha, {})
+
 
 class Evidence(unittest.TestCase):
     def test_native_registry_adapter_uses_read_only_guest_branch(self):
@@ -145,8 +163,8 @@ class Evidence(unittest.TestCase):
 
         registry.OpenKey = open_key
         with patch.dict(qa.sys.modules, winreg=registry):
-            self.assertEqual(qa.guest(False), (1, {"M"}))
-            self.assertEqual(qa.guest(True), (0, set()))
+            self.assertEqual(qa.guest(False), (1, {"M"}, 0))
+            self.assertEqual(qa.guest(True), (0, set(), 0))
         self.assertTrue(all(root == 10 and access == 48 and name.startswith("Software\\Shiosai Works\\")
                             for root, name, access in accesses))
 
@@ -154,10 +172,26 @@ class Evidence(unittest.TestCase):
         fields = [("TokyoJournal1_h100", b"M,T\0"), ("Journeys_h201", 2),
                   ("OtemachiDemoTokyoJournal1_h5", "M"), ("OtemachiDemoJourneys", 1),
                   ("Steam.777.Journeys_h32", 500), ("SteamPlaytest.Guest.TokyoJournal1", "JO")]
-        self.assertEqual(qa.guest_values(fields, False), (2, {"M", "T"}))
-        self.assertEqual(qa.guest_values(fields, True), (1, {"M"}))
-        self.assertEqual(qa.guest_values(fields[4:], False), (0, set()))
+        self.assertEqual(qa.guest_values(fields, False), (2, {"M", "T"}, 0))
+        self.assertEqual(qa.guest_values(fields, True), (1, {"M"}, 0))
+        self.assertEqual(qa.guest_values(fields[4:], False), (0, set(), 0))
         self.assertEqual(qa.guest_values([("TokyoJournal1", "M,T".encode("utf-16-le"))], False)[1], {"M", "T"})
+
+    def test_shiosai_stamps_are_separate_by_edition_and_profile(self):
+        fields = [("Steam.777.Stamps_h1", 7), ("SteamPlaytest.Guest.Stamps", 7),
+                  ("OtemachiPair.Stamps", 3), ("OtemachiSolo.Stamps", 6)]
+        for demo in (False, True):
+            self.assertEqual(qa.guest_values(fields, demo), (0, set(), 0))
+        fields.extend([("Stamps_h-123", 4), ("OtemachiDemoStamps_h123", b"\x03\0\0\0")])
+        self.assertEqual(qa.guest_values(fields, False), (0, set(), 4))
+        self.assertEqual(qa.guest_values(fields, True), (0, set(), 3))
+
+    def test_ambiguous_and_malformed_shiosai_masks_are_not_empty(self):
+        for value in (False, -1, 8, b"\0", "0", None):
+            with self.subTest(value=value), self.assertRaises(Invalid):
+                qa.guest_values([("Stamps", value)], False)
+        with self.assertRaises(Invalid):
+            qa.guest_values([("OtemachiDemoStamps", 0), ("OtemachiDemoStamps_h111", 1)], True)
 
     def test_unknown_registry_data(self):
         for fields in ([("TokyoJournal1.1_h111", "JO")], [("Journeys", -1)], [("TokyoJournal1", ",")],
@@ -198,7 +232,7 @@ class Simulation(unittest.TestCase):
         self.proc = stack.enter_context(patch.object(qa.subprocess, "Popen", side_effect=self.fake_player))
         self.install = stack.enter_context(patch.object(qa, "install", side_effect=self.fake_install))
         self.guest = stack.enter_context(patch.object(qa, "guest", side_effect=[
-            (0, set()), (1, {"M"}), (2, {"M", "T"})]))
+            (0, set(), 0), (1, {"M"}, 0), (2, {"M", "T"}, 0)]))
         stack.enter_context(patch.object(qa.sys, "platform", "win32"))
         stack.enter_context(patch.object(qa.sys, "getwindowsversion", create=True,
                                          return_value=SimpleNamespace(build=22222)))
@@ -206,7 +240,7 @@ class Simulation(unittest.TestCase):
         stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
         self.code = 0
         self.log = LOG
-        self.package = dict(version="0.5.8", edition="demo", archive=qa.release.archive_name("Windows", True),
+        self.package = dict(version="0.9.9", edition="demo", archive=qa.release.archive_name("Windows", True),
                             zipSha256="0"*64, manifestSha256="1"*64, gameplaySha256="2"*64,
                             packageVerified=True, engine=UNITY)
 
@@ -237,6 +271,7 @@ class Simulation(unittest.TestCase):
         self.assertEqual(self.proc.call_count, 2)
         result = json.loads(self.output.read_text())
         self.assertTrue(result["windowsGameplayVerified"])
+        self.assertEqual(result["shiosaiStamps"], [0, 0, 0])
         self.assertEqual(result["rides"][1]["journal"], ["M", "T"])
         self.assertTrue(all(call.args == (True,) for call in self.guest.call_args_list))
         self.assertFalse(Path(self.proc.call_args.args[0][-1]).parent.exists())
@@ -280,6 +315,17 @@ class Simulation(unittest.TestCase):
                              ("manifestSha256", "b"*64), ("gameplaySha256", "c"*64)):
             with self.subTest(key=key), self.assertRaisesRegex(Invalid, key):
                 qa.review(self.output, dict(self.package, **{key: changed}))
+
+    def test_review_requires_three_zero_stamp_observations_on_current_players(self):
+        source = self.returned()
+        del source["shiosaiStamps"]
+        for stamps in (None, [0, 0], [0, 0, 0, 0], [1, 0, 0], [0, 2, 0], [0, 0, 4], [0, False, 0]):
+            report = source if stamps is None else dict(source, shiosaiStamps=stamps)
+            self.output.write_text(json.dumps(report))
+            with self.subTest(stamps=stamps), self.assertRaisesRegex(Invalid, "Shiosai"):
+                qa.review(self.output, self.package)
+        self.output.write_text(json.dumps(dict(source, version="0.9.8")))
+        self.assertEqual(qa.review(self.output, dict(self.package, version="0.9.8")), qa.release.checksum(self.output))
 
     def test_review_requires_complete_silent_run_with_ordered_times(self):
         source = self.returned()
@@ -345,22 +391,47 @@ class Simulation(unittest.TestCase):
         self.guest.assert_not_called()
 
     def test_clean_quit_without_ride_is_failure(self):
-        self.guest.side_effect = [(0, set()), (0, set())]
+        self.guest.side_effect = [(0, set(), 0), (0, set(), 0)]
         self.assertEqual(qa.main(self.play), 1)
         self.assertEqual(self.proc.call_count, 1)
         self.assertEqual(json.loads(self.output.read_text())["stage"], "ride-1-save")
 
     def test_lost_progress_is_failure(self):
-        self.guest.side_effect = [(0, set()), (1, {"M"}), (2, {"T"})]
+        self.guest.side_effect = [(0, set(), 0), (1, {"M"}, 0), (2, {"T"}, 0)]
         self.assertEqual(qa.main(self.play), 1)
         result = json.loads(self.output.read_text())
         self.assertEqual(result["stage"], "ride-2-save")
         self.assertFalse(result["windowsGameplayVerified"])
 
     def test_existing_progress_not_touched(self):
-        self.guest.side_effect = [(42, {"M"})]
+        self.guest.side_effect = [(42, {"M"}, 0)]
         self.assertEqual(qa.main(self.play), 1)
         self.proc.assert_not_called()
+
+    def test_stamp_without_any_journey_stops_before_player_launch_in_both_editions(self):
+        fields = [("Stamps_h111", 1), ("OtemachiDemoStamps_h222", b"\x01\0\0\0")]
+        self.guest.side_effect = lambda demo: qa.guest_values(fields, demo)
+        for edition in ("local", "demo"):
+            self.package["edition"] = edition
+            with self.subTest(edition=edition):
+                self.assertEqual(qa.main(self.play), 1)
+                self.assertEqual(json.loads(self.output.read_text())["stage"], "empty-guest")
+                self.proc.assert_not_called()
+                self.output.unlink()
+
+    def test_extra_shiosai_stamp_after_either_ride_prevents_success(self):
+        for i in (1, 2):
+            states = [(0, set(), 0), (1, {"M"}, 0), (2, {"M", "T"}, 0)]
+            states[i] = (*states[i][:2], 4)
+            self.guest.side_effect = states
+            self.proc.reset_mock()
+            with self.subTest(ride=i):
+                self.assertEqual(qa.main(self.play), 1)
+                self.assertEqual(self.proc.call_count, i)
+                result = json.loads(self.output.read_text())
+                self.assertEqual(result["stage"], f"ride-{i}-save")
+                self.assertFalse(result["windowsGameplayVerified"])
+                self.output.unlink()
 
     def test_crash(self):
         self.code = 1

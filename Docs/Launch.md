@@ -1,8 +1,10 @@
-# Next Station Japan 0.9.8 · Publisher checklist
+# Next Station Japan 0.9.9 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.9.9, open `Builds/IslandWatchTest/Review.html`. Pick **Wire frames** and **Hand detail** to compare versions. Pick **Boarding** or **Sitting** to cue the motion at Ōtemachi, then **Departure** to look through both sides of the same door at Ōchanomizu. On another machine, open the [stills](IslandWatch/index.html) in a local checkout.
 
 For 0.9.8, open `Builds/PlatformStepTest/Review.html`. Choose each line to see a different passenger cross the gap. Choose **Sitting** or **Standing** for Chiyoda. The gallery has three silent films with a half-speed control. In a fresh checkout, use [Eight steps at Ōtemachi](Footwork/index.html) to inspect the stills. Start either edition offline with `Start-silent.command`.
 
@@ -32,12 +34,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PlatformStepTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PlatformStepDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/IslandWatchTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/IslandWatchDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.9 [passenger comparisons](Passengers.md#free-hands-at-ōtemachi) and four silent films | `Builds/IslandWatchTest/Review.html` |
+| 0.9.9 [two views of the same departure](Companions.md#across-the-island-at-ōchanomizu), install and room checks | `Builds/IslandWatchTest/River/` and `Verification/` |
+| 0.9.9 [failed joins](Commercial.md#independent-reviews-for-099) and two independent reviews | `Builds/IslandWatchTest/Reviews/` |
 | 0.9.8 [boarding, walking and taking a seat](Passengers.md#eight-steps-at-ōtemachi) | `Builds/PlatformStepTest/Boarding/`, `People/` and `Seat/` |
 | 0.9.8 [shared island](Companions.md#across-the-island-at-ōchanomizu), group ride and install reports | `Builds/PlatformStepTest/Verification/` |
 | 0.9.8 [commercial stress case](Commercial.md#independent-reviews-for-098) and separate agy and Claude reviews | `Builds/PlatformStepTest/Reviews/` |
@@ -99,7 +104,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PlatformStepTest/WindowsQA/` or `Builds/PlatformStepDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/IslandWatchTest/WindowsQA/` or `Builds/IslandWatchDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -154,6 +159,13 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.9
+
+* Unity 6000.7.0f1 passed 1,078 Edit Mode and 78 Play Mode tests. The eight [render tests](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) measure movement in both colour and depth normals. The 255 Python checks include tests for failed departure evidence and unexpected Shiosai progress.
+* Four silent films decoded to 2,460 frames in all. Twelve matched portraits, twelve movement stills and twelve paired island views appear in both galleries. Local browser checks cover navigation, image decoding, zoom and film cues from 320 to 1366 pixels.
+* Both 16-player local rooms refused a seventeenth arrival and accepted the same person after a departure. The two-player journey produced 69 paired-session captures. The separate delayed connection test and both host-loss cases passed. The [departure rehearsal](../Assets/Tests/NetworkLab/RiverJourney.cs) uses local processes on one Mac. No Steam account, internet or voice trial is implied.
+* Both local editions passed archive checks. The extracted Mac players started silently. Windows still needs [two rides per edition](WindowsQA.md) and an independent review of the resulting reports. These local builds have no Steam IDs.
 
 ### Local build 0.9.8
 
@@ -363,6 +375,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[agy and Claude separately checked the cost of failed joins in 0.9.9](Commercial.md#independent-reviews-for-099). Both suggest leading with the solo journey. Measure the percentage of pairs who connect on the first try separately from eventual success after retries. At the sample $12.99 price, the example needs 481 more gross orders per 10,000 to offset the loss. Keep membership billing disabled and the archive pack on hold.
 
 [The two independent 0.9.8 reviews](Commercial.md#independent-reviews-for-098) recommend testing demand for the base game and holding paid extras. Unavoidable notice costs and lost sales can reverse the apparent savings from ending prepaid access early. Keep billing disabled.
 

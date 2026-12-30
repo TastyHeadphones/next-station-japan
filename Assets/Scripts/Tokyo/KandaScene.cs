@@ -75,13 +75,12 @@ namespace Shiosai
             return car;
         }
 
-        // Shared with remote passengers. Decide which physical service is
-        // present on the unoccupied tracks before projecting any of its cars.
-        internal static float TrafficOffset(float phase,float interval,float dwell,int dir,out bool inbound)
+        // Scenic services without a matching live passenger run.
+        static float TrafficOffset(float phase,float interval,float dwell,int dir)
         {
             float elapsed=phase-dwell;
             float part=Mathf.Max(0,Mathf.Min(elapsed,interval-dwell-elapsed));
-            inbound=elapsed>(interval-dwell)*.5f;
+            bool inbound=elapsed>(interval-dwell)*.5f;
             return (inbound?-1:1)*dir*.475f*part*part;
         }
 
@@ -108,7 +107,8 @@ namespace Shiosai
                 if(t.Shared)phase=s.Line.Timetable.Phase(s.Index,dir,t.SyncSeconds);
                 else if(t.Kanda!=null && id!="M")phase=t.Kanda.TimeFor(id,dir);
                 else phase=Mathf.Repeat((float)(clock%interval)+i*23+4,interval);
-                float offset=TrafficOffset(phase,interval,s.Dwell,dir,out _);
+                float offset=t.Shared && id!="M"?TokyoTrip.SharedOffset(s.Line,s.Index,dir,phase,out _):
+                    TrafficOffset(phase,interval,s.Dwell,dir);
                 var p=Site(id,dir,offset);
                 bool visible=!occupied && TrafficVisible(id,offset,Body.TransformPoint(p));
                 if(traffic[i]!=null)traffic[i].Body.gameObject.SetActive(visible);

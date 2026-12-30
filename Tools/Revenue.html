@@ -83,6 +83,10 @@ a{color:var(--jade)}
 .decision th,.decision td{white-space:normal}
 .decision td:not(:first-child){overflow-wrap:anywhere}
 .decision th:first-child{width:39%}
+#joinStress .decision th:first-child{width:30%}
+#joinStress .decision :is(th,td){line-height:1.4}
+#joinStress h3{margin-top:14px}
+#joinStress .obligations span{white-space:nowrap}
 @media(max-width:805px){
  .wrap{padding-inline:16px}main{padding-top:22px}.grid{grid-template-columns:minmax(0,1fr);gap:14px}
  #result{display:contents}#result .summary{grid-row:1}.summary[hidden]{display:none}.grid section .box+.box{margin-top:0}
@@ -96,6 +100,9 @@ a{color:var(--jade)}
  #closureStress table{table-layout:fixed}
  #closureStress th:first-child{width:32%}
  #closureStress :is(th,td){padding:7px 1px;letter-spacing:-.015em;line-height:1.4}
+ #joinStress table{table-layout:fixed}
+ #joinStress :is(th,td){padding:7px 1px;letter-spacing:-.02em}
+ #joinStress .decision th:first-child{width:23%}
 }
 </style>
 </head>
@@ -138,6 +145,12 @@ const groups={
     demand:["Demand check",[
         ["wishlists","Wishlists at launch",8000,0,10000000,1],
         ["conversion","30-day conversion (%)",15,0,100,.1]
+    ]],
+    multiplayer:["Failed joins · optional",[
+        ["onlineShare","Orders trying online (%)",0,0,100,.1],
+        ["joinFailure","First joins failing (%)",0,0,100,.1],
+        ["joinReturns","New returns among buyers who would have kept it (%)",0,0,100,.1],
+        ["joinSupport","Extra help per failed join ($)",0,0,1000,.01]
     ]],
     extra:["Permanent DLC",[
         ["packPrice","Pack list price ($)",4.99,.01,100,.01],
@@ -191,6 +204,11 @@ function refundConflict(p){
         return 'For full reversals, zero orders reversed requires zero sales refunded and vice versa. Reconcile the rates or link them.';
     return '';
 }
+// Keep comparisons at exact cost recovery from changing sign or requiring
+// an additional order because of binary floating-point roundoff.
+function orderResult(value,scale){
+    return Math.abs(value)<=64*Number.EPSILON*scale?0:value;
+}
 function base(p){
     const issue=refundConflict(p);
     if(issue)throw new RangeError(issue);
@@ -200,15 +218,52 @@ function base(p){
     const collected=paid*(1-refunded);
     const afterTax=collected*(1-p.tax/100);
     const per=afterTax*p.share/100;
-    const contribution=per-p.support*retained;
+    const scale=per+p.support*retained;
+    const contribution=orderResult(per-p.support*retained,scale);
+    const threshold=cost=>cost===0?0:wholeStarts(cost,scale,contribution);
     const cost=p.cash+p.time;
     const wishes=Math.min(p.orders,p.wishlists*p.conversion/100);
     return {paid,per,contribution,cost,wishes,owners:p.orders*retained,
-        gross:p.orders*paid,receipts:p.orders*per,cashSurplus:p.orders*contribution-p.cash,
-        surplus:p.orders*contribution-cost,breakEven:needed(cost,contribution),
-        cashBreakEven:needed(p.cash,contribution),goal:needed(cost+p.target,contribution),
+        gross:p.orders*paid,receipts:p.orders*per,cashSurplus:orderResult(p.orders*contribution-p.cash,p.orders*scale),
+        surplus:orderResult(p.orders*contribution-cost,p.orders*scale),breakEven:threshold(cost),
+        cashBreakEven:threshold(p.cash),goal:threshold(cost+p.target),
         reversedOrders:p.orders*p.returns/100,refund:p.orders*paid*refunded,tax:p.orders*collected*p.tax/100,
         store:p.orders*afterTax*(1-p.share/100)};
+}
+// Separate downside case. Each paid copy counts once even if a pair retries.
+// Apply the failure risk to retained units and retained revenue independently
+// so an earlier full refund is never returned again, even under variable pricing.
+function failedJoins(p){
+    const {onlineShare=0,joinFailure=0,joinReturns=0,joinSupport=0}=p;
+    for(const [value,max] of [[onlineShare,100],[joinFailure,100],[joinReturns,100],[joinSupport,1000]])
+        if(!Number.isFinite(value)||value<0||value>max)throw new RangeError('Invalid failed join assumption.');
+    const onlineRate=onlineShare/100;
+    const affectedRate=onlineRate*(joinFailure/100);
+    const addedRate=affectedRate*(joinReturns/100);
+    const supportPerOrder=affectedRate*joinSupport;
+    const game=base(p);
+    const extraReturns=game.owners*addedRate;
+    const ordinarySupportSaved=extraReturns*p.support;
+    const extraSupport=p.orders*supportPerOrder;
+    const offers=[...new Set([9.99,12.99,p.price])].map(price=>{
+        const a=base({...p,price});
+        // Routine support follows only the remaining kept units. Failed-join
+        // assistance follows ALL affected orders, including eventual refunds.
+        const scale=(a.per+p.support*(1-p.returns/100))*(1-addedRate)+supportPerOrder;
+        const contribution=orderResult(a.contribution*(1-addedRate)-supportPerOrder,scale);
+        const breakEven=wholeStarts(a.cost,scale,contribution);
+        const extraOrders=breakEven===null||a.breakEven===null?null:breakEven-a.breakEven;
+        const surplus=orderResult(p.orders*contribution-a.cost,p.orders*scale);
+        return {price,baselineContribution:a.contribution,contribution,
+            extraRefund:(a.gross-a.refund)*addedRate,lostReceipts:a.receipts*addedRate,
+            baselineBreakEven:a.breakEven,cashBreakEven:wholeStarts(p.cash,scale,contribution),
+            breakEven,extraOrders,baselineSurplus:a.surplus,surplus,change:orderResult(surplus-a.surplus,p.orders*scale),
+            restoreOrders:wholeStarts(p.orders*(a.contribution*addedRate+supportPerOrder),scale,contribution)};
+    });
+    return {onlineOrders:p.orders*onlineRate,affected:p.orders*affectedRate,
+        affectedKept:game.owners*affectedRate,extraReturns,totalReturns:game.reversedOrders+extraReturns,
+        totalReturnPercent:p.returns+(100-p.returns)*addedRate,remainingOwners:game.owners-extraReturns,
+        ordinarySupportSaved,extraSupport,supportPerOrder,offers};
 }
 // Paid cohorts never inherit order, wishlist or conversion examples. Count
 // each eligible account once, including those with unknown outcomes.
@@ -573,6 +628,9 @@ function csvRows(p){
     record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null),
         clubOwners:ownerPool(p),clubOwnersManual:Number(p.clubOwners!=null)});
     record('Base year 1',base(p));
+    const risk=failedJoins(p);
+    record('Failed joins scenario',risk,true);
+    for(const offer of risk.offers)record('Failed joins at $'+offer.price.toFixed(2),offer,true);
     record('Supporter Pack',pack(p),true);
     const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
     record('Archive Club disabled',{...c,breakEven:clubBreakEven(p)});
@@ -601,7 +659,7 @@ const money=(n,d=0)=>(n<0?'−':'')+'$'+format(Math.abs(n),d);
 const pc=n=>format(n,1)+'%';
 const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
 const amount=(n,d=0)=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n,d)+'</span>';
-const sections={base:['game','shared','costs','demand'],pack:['extra','shared','game'],club:['club','clubCost','closure','shared','game']};
+const sections={base:['game','shared','costs','multiplayer','demand'],pack:['extra','shared','game'],club:['club','clubCost','closure','shared','game']};
 let p=defaults(),page=globalThis.location?.hash==='#paid'?'paid':globalThis.location?.hash==='#club'?'club':'base',paidInputs={};
 function paidControls(){
     const field=(id,label,min,step=1)=>'<label><span>'+label+'</span><input type="number" id="'+id+
@@ -630,6 +688,7 @@ function controls(){
         shared:'Regional list is the unit-weighted local price converted to USD, before discounts. Enter effective tax as a fraction of collections after reversals.',
         costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
         demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
+        multiplayer:'Count paid copies, once each. Of buyers trying online, what share cannot join on their first try? Of those who would have kept the game, what share now returns it? Average additional support over all affected buyers, including those needing no help. Exclude costs and refunds already in the baseline. <a href="#joinStress">See impact</a>.',
         extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
         club:'Leave owners blank to use the Base game estimate. Or enter an exact eligible owner count after refunds. Do not subtract refunds again. Starts are spread across year 1. Billing losses apply to club receipts after churn.',
         clubCost:'Include content, curation, rights, support and billing. The payout delay is an editable stress assumption. Zero means cash arrives at the end of the billing month.',
@@ -667,23 +726,68 @@ function picture(a){
     return '<div class="bar" aria-hidden="true">'+parts.map(([,v],i)=>'<div style="background:'+shades[i]+';width:'+(a.gross?100*v/a.gross:0)+'%"></div>').join('')+'</div><div class="key">'+
         parts.map(([k,v],i)=>'<span><i style="background:'+shades[i]+'"></i>'+k+' '+money(v)+'</span>').join('')+'</div>';
 }
+function joinPanel(a,active){
+    const open='<div class="box" id="joinStress" tabindex="-1"><h2>What if friends can’t join?</h2>';
+    if(!active)return open+'<p>Optional downside case. Set the share trying online and the chance their first join fails in '+
+        '<a href="#onlineShare">Failed joins</a>. The base results assume no extra refunds or support.</p></div>';
+    const risk=failedJoins(p),offers=risk.offers;
+    const chosen=offers.find(v=>v.price===p.price);
+    const count=n=>format(n,Number.isInteger(n)?0:2);
+    const threshold=n=>n===null?'None':format(n);
+    const row=(label,fn)=>[label,...offers.map(fn)];
+    const full=row('Full after',v=>threshold(v.breakEven));
+    full.highlight=true;
+    const guidance=chosen.contribution<=0?'There is no positive margin to cover launch costs.':
+        chosen.surplus<0 && a.surplus>=0?'The extra costs turn the baseline into a loss.':
+        a.surplus<0?'The baseline already falls short of the full budget.':
+        'This scenario still covers the budget. Demand and network reliability remain unproven.';
+    const scope=p.orders?'At '+format(p.orders)+' gross orders, '+count(risk.onlineOrders)+' buyers try online. '+
+        count(risk.affected)+' fail their first join. Of the '+count(risk.affectedKept)+' who would otherwise keep the game, '+
+        count(risk.extraReturns)+' more return it. Total returns go from '+count(a.reversedOrders)+' to '+
+        count(risk.totalReturns)+' ('+format(risk.totalReturnPercent,2)+'% of orders).':
+        'No orders entered. The projected return rate of '+format(risk.totalReturnPercent,2)+'% and thresholds apply to future orders.';
+    return open+'<p>'+scope+'</p>'+
+        '<p class="obligations">At '+money(p.price,2)+', the change is '+amount(chosen.change,2)+
+        ' after costs. '+guidance+'</p>'+
+        '<h3>Break-even in gross orders</h3>'+
+        '<div class="decision">'+table(row('List',v=>money(v.price,2)),[
+            row('Margin before',v=>money(v.baselineContribution,4)),
+            row('Margin after',v=>money(v.contribution,4)),
+            row('Cash after',v=>threshold(v.cashBreakEven)),
+            row('Full before',v=>threshold(v.baselineBreakEven)),full,
+            row('Extra orders',v=>v.extraOrders===null?'—':'+'+format(v.extraOrders)),
+            row('Year result',v=>amount(v.surplus))
+        ])+'</div>'+
+        '<p class="small">Margins are per gross order. Full includes owner time. None means the margin is zero or negative. Prices use the same volume and failure rates.</p>'+
+        '<h3>Where the change comes from at '+money(p.price,2)+'</h3>'+
+        '<p>Customers get '+money(chosen.extraRefund,2)+' in extra refunds. Studio receipts fall by '+money(chosen.lostReceipts,2)+
+        '. Routine support falls by '+money(risk.ordinarySupportSaved,2)+'. Extra help costs '+money(risk.extraSupport,2)+
+        ' across all affected orders, including refunds.</p>'+
+        (chosen.restoreOrders>0?'<p class="small">It takes '+format(chosen.restoreOrders)+
+            ' additional gross orders at the same failure rate just to recover the baseline result at this volume.</p>':'')+
+        '<p class="small">Test real pairs on separate networks before promoting multiplayer. This scenario changes no other totals or paid cohorts. '+
+        '<a href="#onlineShare">Adjust assumptions</a> · <a href="../Docs/PriceDecision.md#failed-joins">Check the calculation</a>.</p></div>';
+}
 function core(a){
     const covered=a.contribution<=0?'No positive contribution per order. Check prices and variable costs.':a.surplus<0?
         qty(a.breakEven-p.orders)+' more orders needed to cover the full budget.':'The scenario covers the full budget.';
     const lack=a.breakEven===null?'':format(Math.max(0,Math.ceil(a.breakEven-a.wishes)))+' orders outside that group are still needed for break-even.';
     const excess=p.wishlists*p.conversion/100>p.orders?' Wishlist purchases exceed total orders. Reconcile these inputs.':'';
-    return summary('Base game · Year 1 after budget and owner time',money(a.surplus),covered,
+    const active=p.onlineShare>0 && p.joinFailure>0;
+    return summary('Base game · Year 1 after budget and owner time',money(a.surplus),covered+
+        (active?' See the separate <a style="color:var(--gold)" href="#joinStress">failed join scenario</a> below.':''),
         [['Order contribution',money(a.contribution,2)],['Cash break-even',qty(a.cashBreakEven)],['Full break-even',qty(a.breakEven)]])+
         panel('Where the money goes','<p>'+format(p.orders)+' gross orders at an average '+money(a.paid,2)+' paid. Total before adjustments is '+money(a.gross)+'.</p>'+
             picture(a)+'<p class="small">'+format(a.reversedOrders)+' orders reversed'+
             (a.reversedOrders>0?' at an average refund of '+money(a.refund/a.reversedOrders,2):'')+'. '+
             format(a.owners)+' copies kept. Deduct '+money(a.owners*p.support)+' variable support and '+money(p.cash)+' cash costs to leave '+amount(a.cashSurplus)+' before owner time of '+money(p.time)+'.</p>')+
-        panel('Price sensitivity','<p>Order volume held constant. Higher prices may reduce demand.</p>'+
+        joinPanel(a,active)+
+        panel('Price sensitivity'+(active?' · baseline':''),'<p>Order volume held constant. Higher prices may reduce demand.</p>'+
             table(['List','Contribution','Break-even','Surplus'],scales().map(price=>{
                 const s=base({...p,price});const r=[money(price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
                 r.highlight=p.price===price;return r;
             }))+'<p class="small">At '+money(p.price,2)+', '+(a.goal===null?'no positive target is feasible.':qty(a.goal)+' orders would cover the budget and '+money(p.target)+' additional surplus.')+'</p>')+
-        panel('Demand gap','<p>At '+pc(p.conversion)+' conversion, '+format(p.wishlists)+' launch wishlists imply '+format(p.wishlists*p.conversion/100)+' purchases in the first 30 days. '+lack+excess+'</p>'+
+        panel('Demand gap'+(active?' · baseline':''),'<p>At '+pc(p.conversion)+' conversion, '+format(p.wishlists)+' launch wishlists imply '+format(p.wishlists*p.conversion/100)+' purchases in the first 30 days. '+lack+excess+'</p>'+
         table(['Orders','Studio receipts','Surplus'],[3000,10000,30000].map(orders=>{
             const s=base({...p,orders});return [format(orders),money(s.receipts),amount(s.surplus)];
         })));

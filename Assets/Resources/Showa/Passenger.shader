@@ -6,6 +6,8 @@ Shader "Showa/Passenger"
         _Studio("Portrait lighting",Float)=0
         [HideInInspector] _Pattern("Cloth cut",Float)=0
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
+        [HideInInspector] _SkinRed("Skin reference",Float)=0
+        [HideInInspector] _OpenHand("Hand extension",Float)=0
         [HideInInspector] _Locks("Hair movement",Vector)=(0,0,0,0)
         [HideInInspector] _Gaze("Fixation, lid closure and greeting",Vector)=(0,0,0,0)
         _Weave("Cloth",2D)="white"{}
@@ -26,7 +28,7 @@ Shader "Showa/Passenger"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks;
-        float _Studio, _Pattern;
+        float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
 
         // The shin mesh includes trousers (finish 7) and shoe (finish 0).
@@ -36,8 +38,41 @@ Shader "Showa/Passenger"
         {
             return v+2*cross(_Ankle.xyz,cross(_Ankle.xyz,v)+_Ankle.w*v);
         }
-        void PoseVertex(inout float3 p,inout float3 n,float finish,float2 uv)
+        void PoseVertex(inout float3 p,inout float3 n,float channel,float2 uv)
         {
+            // Vertex COLOR is normalized. Decode once for all three passes.
+            int finish=(int)round(channel*255);
+            if(finish==8 && _OpenHand>0 && abs(uv.x)>=1)
+            {
+                float digit=abs(uv.x);
+                float side=sign(uv.x);
+                if(digit<4.5)
+                {
+                    // Release the distal joints further than the knuckle.
+                    // The little finger stays slightly bent at full reach.
+                    float tip=digit<1.5?.393:digit<2.5?.399:digit<3.5?.392:.377;
+                    float flex=uv.y/(.015+.006*(digit-1));
+                    tip-=(flex-1)*.019;
+                    float t=saturate((-p.y-.329)/(tip-.329));
+                    float falloff=_OpenHand*t*t;
+                    p.x+=side*uv.y*falloff*.86;
+                    p.y-=.34*uv.y*uv.y/(tip-.329)*falloff;
+                    p.z+=.0054*(2.42-digit)*_OpenHand*t;
+                    float twist=side*.49*falloff;
+                    n.xy=mul(float2x2(1,-twist,twist,1),n.xy);
+                }
+                else
+                {
+                    // Open the thumb away from the index. Leave the base
+                    // in the palm and rotate the pad into the light.
+                    float w=smoothstep(.286,.349,-p.y)*_OpenHand;
+                    p.x+=side*.018*w;
+                    p.y+=.009*w;
+                    p.z+=.025*w;
+                    n.yz=mul(float2x2(1,-.5*w,.5*w,1),n.yz);
+                }
+                n=SafeNormalize(n);
+            }
             if(finish==40)
             {
                 // Keep the part anchored. Drag increases down each lock
@@ -62,7 +97,7 @@ Shader "Showa/Passenger"
             // corners up and back, lifting the cheeks and a little of the
             // lower lid with them. The UVs travel with the same vertices
             // in colour, depth and normal passes, including in reflections.
-            if(_Gaze.w>0 && abs(finish*255-43)<.4 && p.z>.045 && _Studio<.5)
+            if(_Gaze.w>0 && finish==43 && p.z>.045 && _Studio<.5)
             {
                 float side=sign(p.x);
                 float2 at=float2(abs(p.x),p.y);
@@ -87,7 +122,7 @@ Shader "Showa/Passenger"
             // Contract the dense rows around each eye and draw the brow
             // side of the lid down over the cornea. All passes use the
             // same deformation. The fitting-room atlas stays open-eyed.
-            if(abs(finish*255-43)<.4 && _Studio<.5 && p.z>.048 && p.y>.0 && p.y<.036)
+            if(finish==43 && _Studio<.5 && p.z>.048 && p.y>.0 && p.y<.036)
             {
                 float2 globe=float2(abs(p.x)-.032,p.y-.018);
                 float edge=1-smoothstep(.012,.021,abs(globe.x));
@@ -373,6 +408,12 @@ Shader "Showa/Passenger"
                     // the fine colour detail out before it stretches.
                     float bias=close?(-.46+1.62*smoothstep(.044,.065,p.y))*textureFade:0;
                     float3 map=SAMPLE_TEXTURE2D_BIAS(_Faces,sampler_Faces,uv,bias).rgb;
+                    // Carry the baked contact under this specific cut
+                    // through the portrait as well. The relative value
+                    // keeps the effect consistent across complexions.
+                    float contact=saturate(1-c.r/max(.001,_SkinRed));
+                    contact*=smoothstep(.036,.058,p.y)*smoothstep(.03,.067,p.z);
+                    map*=1-contact*float3(.65,.77,.84);
                     c=lerp(c,map*float3(1.072,1.042,1.004),opacity);
                     // The nose and the lip catch narrow highlights. Let
                     // the cheeks stay matte, including at grazing angles.
@@ -410,6 +451,22 @@ Shader "Showa/Passenger"
                 }
                 if(skin && close)
                 {
+                    if(finish==8 && i.local.y<-.264 && abs(i.comb.y)>.9)
+                    {
+                        // Palm creases and a shallow web at the base of
+                        // the thumb. Keep these off the back of the hand.
+                        float u=i.local.z;
+                        float h=-i.local.y;
+                        float pad=h-.284-.12*u-10*u*u;
+                        float head=h-.317-.09*u+4*u*u;
+                        float life=h-.300+.36*u+17*u*u;
+                        float wide=.0007+.56*fwidth(h);
+                        float lines=.14*exp2(-pow(abs(head)/wide,2))
+                            +.11*exp2(-pow(abs(life)/wide,2))+.09*exp2(-pow(abs(pad)/wide,2));
+                        float palm=smoothstep(.002,.016,-i.local.x*i.comb.y);
+                        float edge=smoothstep(.267,.28,h)*(1-smoothstep(.319,.331,h));
+                        c*=1-lines*edge*palm*textureFade;
+                    }
                     // Subtle local mottling and fine pores, fixed to the skin.
                     float2 p=(i.local.xy+i.local.z*float2(.76,-.38));
                     float2 cell=frac(p*float2(621,737)+.19);

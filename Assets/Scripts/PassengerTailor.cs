@@ -725,7 +725,12 @@ namespace Shiosai
             Cuff(g,s,style);
             skin=HandTone(skin);
             if(gripping){Grip(g,skin);return;}
-            Palm(g,s,skin,false);
+            int hand=g.PassengerStart;
+            int baseOfThumb=Palm(g,s,skin,false);
+            // A free hand has a second pose baked into the existing UV
+            // channel. Keep map, strap and paper grips in their own meshes.
+            for(int j=hand;j<baseOfThumb;j++)g.PassengerUV(j,new Vector2(0,s));
+            for(int j=baseOfThumb;j<g.PassengerStart;j++)g.PassengerUV(j,new Vector2(5*s,0));
             for(int i=0;i<4;i++)
             {
                 // The outside two fingers fold first, with the little finger
@@ -738,6 +743,7 @@ namespace Shiosai
                 float fan=(1.6f-i)*2;
                 Section Pad(float y,float x,float breadth,float thickness,float spread=0)
                     =>new(-y,breadth*size,thickness*size,z+fan*spread,x*s);
+                int start=g.PassengerStart;
                 Finger(g,skin,s,false,false,
                     Pad(311,4,12,11),Pad(324,6,12,10.6f),Pad(333,5,10.2f,9.4f),
                     Pad(tip-39,4-.05f*curl,8.8f,8.8f,.2f),
@@ -748,10 +754,14 @@ namespace Shiosai
                     Pad(tip-8,4-.68f*curl,8,7.6f,.87f),
                     Pad(tip-3,4-.87f*curl,6.5f,6.4f,.95f),
                     Pad(tip,4-curl,2.9f,3,1));
+                // Signed digit number, plus the displacement at full
+                // extension. Each ring moves as a unit, including the nail.
+                for(int j=start;j<g.PassengerStart;j++)
+                    g.PassengerUV(j,new Vector2(s*(i+1),curl*.001f));
             }
         }
 
-        static void Palm(Geometry g,int s,int skin,bool reading)
+        static int Palm(Geometry g,int s,int skin,bool reading)
         {
             float offset=reading?5:2;
             Cut(g,skin,Cabin,16,Form.Palm,new(-237,28,34),new(-257,24,34),
@@ -759,6 +769,7 @@ namespace Shiosai
                 new(-316,17,40,2,offset*s),new(-325,14,38,2,offset*s),new(-332,8,32,3,offset*s));
             // The thumb root blends into the fleshy pad below the wrist.
             // Its tip opposes the index finger when pinching a page.
+            int start=g.PassengerStart;
             float tuck=reading?0:8;
             Finger(g,skin,s,true,false,new(-268,6,12,16,-s*10),new(-280,13,18,22,-s*12),
                 new(-292,16,19,25,-s*16),new(-304,14,16,31,-s*20),
@@ -766,6 +777,7 @@ namespace Shiosai
                 new(-332,10,10,41,-s*32),new(-338,10,10,40,-s*35),
                 new(-343,9.7f,9,38+tuck*.5f,-s*37),new(reading?-349:-347,7,7.5f,36+tuck,-s*38),
                 new(reading?-351:-349,3,3,35+tuck,-s*38));
+            return start;
         }
 
         static void ReadingArm(Geometry g,int s,int skin,int style)

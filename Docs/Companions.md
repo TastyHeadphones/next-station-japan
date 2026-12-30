@@ -10,7 +10,18 @@ Use a shared session and go to **御茶ノ水 Ōchanomizu** together. Wait on th
 
 The cars and riders use [the same timetable and track placement](../Assets/Scripts/Tokyo/KandaScene.cs). The two services use opposite axes. The boarding motion stays in the rider’s coordinates as the observer changes tracks. A local passenger looking back toward the station sees a companion remain on the platform as the train climbs and turns. A rider on an absent train must never appear on a different departure. This is a rendering change. Voice eligibility, blocking and the network message format are unchanged.
 
-In 0.9.8 the [nine placement tests](../Assets/Tests/EditMode/KandaPresenceTests.cs) check boarding and alighting, track changes, matching departures, the distance limit and the bend. The separate two-process [river walk](../Assets/Tests/NetworkLab/NetworkJourney.cs) checks actual avatar positions and bearings across the island. The report is in `Builds/PlatformStepTest/Verification/River.json`. It covers the walk. Repeat the complete boarding and departure sequence on independent Steam connections.
+### From the platform and from the train
+
+The 0.9.9 [two-player rehearsal](../Assets/Tests/NetworkLab/RiverJourney.cs) continues the walk through both doorways. The host boards and leaves the yellow local. The guest boards the orange rapid and rides away. Compare the two views in [A wave across the platform](IslandWatch/index.html#JC-moving) from a local checkout.
+
+| From the platform | From inside the rapid |
+| --- | --- |
+| ![The guest in the open door](IslandWatch/JC-inside-host.jpg) | ![The host on the far side of the island](IslandWatch/JC-inside-guest.jpg) |
+| ![The rider visible through the door as the train moves](IslandWatch/JC-moving-host.jpg) | ![The waiting host through the glass](IslandWatch/JC-moving-guest.jpg) |
+
+Previously the platform used a different acceleration curve. Five seconds after the doors closed, the platform observer saw 11.88 m of movement and the rider saw about 1.92 m. Both views now use the same departure and braking calculations. The [13 placement tests](../Assets/Tests/EditMode/KandaPresenceTests.cs) include the local and rapid in both directions. The rehearsal checks the intermediate crossing as well as the endpoints. It also checks that a later train arriving at the same platform does not carry the departed avatar.
+
+The 0.9.9 Mac report at `Builds/IslandWatchTest/Verification/River.json` recorded **1.924 m** for the host and **1.922 m** for the guest at slightly different sample times. Each camera shows the other player through the glass. Repeat on independent Steam connections before claiming online reliability.
 
 ## Quick chat gestures
 

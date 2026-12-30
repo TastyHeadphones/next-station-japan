@@ -1,4 +1,31 @@
-# Passengers at Ōtemachi · 0.9.8
+# Passengers at Ōtemachi · 0.9.9
+
+## Free hands at Ōtemachi
+
+[Open the comparisons](IslandWatch/index.html) from a local checkout. Pick a face and choose **Hand detail**. Select **Closer look** to inspect the eyes and fringe. Each pair uses the same profile, camera, animation time and Tōzai platform. The left picture is from 0.9.8 and the right picture is from 0.9.9. On the development Mac, `Builds/IslandWatchTest/Review.html` also cues four silent films, with a half-speed option.
+
+| 0.9.8 | 0.9.9 |
+| --- | --- |
+| ![A narrow wave above a pinstriped cuff](IslandWatch/T3-before.jpg) | ![The thumb moves aside as the fingers extend](IslandWatch/T3-now.jpg) |
+| ![Teal coat and dark frames in the earlier build](IslandWatch/T0-before.jpg) | ![The swept fringe and open hand in the current build](IslandWatch/T0-now.jpg) |
+
+**What to watch.** As the arms swing, the fingers of the two hands loosen at different times. The outside hand opens a little when turning in the vestibule. On the bench a palm slides along a thigh. The fingers uncurl slightly when the palm lifts, then settle into a gentler curve. A wave spreads the fingers farther, leaving the little finger slightly bent. Map reading and the right-hand strap or bag grip keep their own hand shapes.
+
+| Walk on Tōzai | Turn on Mita | Sit on Chiyoda |
+| --- | --- | --- |
+| ![A passenger passing the camera](IslandWatch/walk1.jpg) | ![Turning back toward the platform](IslandWatch/turn1.jpg) | ![Resting on the bench](IslandWatch/rest1.jpg) |
+
+### The photographs
+
+The [Ogikubo Kyōkai-dōri shopping street archive](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates this series to 1980. The [counter view](https://www.kyokai-dori.com/photograph/04.jpg) shows the exposed ear and comb direction of a short side part, the shirt cuff and a relaxed hand near a bag. The [crowd from above](https://www.kyokai-dori.com/photograph/05.jpg) shows how the eyelids, brow shadows and hair edges vary among people looking up. Compare the [wire frames and open collars](https://www.kyokai-dori.com/photograph/02.jpg). The lighter fringe tips, narrower groups of hair at the temples and contact shadow on the face respond to those differences. The six player profiles retain their own fictional faces and autumn clothes.
+
+These are black-and-white street scenes from another part of Tokyo. They cannot establish the colours, the exact clothes worn by Ōtemachi passengers in October or the timing of a step. The station scenes are original game renders. The photos were used as references only. The silhouette of the hair, joined sleeves, fingers and fabric are still visibly modelled at close range.
+
+### What changed in the renderer
+
+**Correction to the 0.9.8 movement notes.** The animation calculated lag for the ends of the hair and silk tie. The shader compared normalized vertex colours to integer material numbers, so neither movement reached the image. Both moving samples measured zero displacement on the previous shader. The four stationary controls passed even with the bug.
+
+The [passenger shader](../Assets/Resources/Showa/Passenger.shader) now decodes the material once for every pass. The [render tests](../Assets/Tests/PlayMode/PassengerSurfaceTests.cs) measure an actual test surface in the colour and depth-normal passes. The target shifts at full input are about 6.7 mm at a hair tip, 7 mm at a tie end and 18 mm at the thumb. The roots, shirt and face controls stay still. These are shader checks at a known input. A normal step produces smaller changes. The [movement tests](../Assets/Tests/PlayMode/CommuterGaitTests.cs) also check alternate hand opening, both turn directions, seated and standing gestures and reuse after reading or sleeping.
 
 ## Eight steps at Ōtemachi
 
@@ -12,7 +39,7 @@
 
 **Boarding.** The four platforms appear in the order Tōzai, Marunouchi, Chiyoda and Mita, six seconds each. The [eight steps](../Assets/Scripts/Tokyo/BoardingStride.cs) include the turn out of the queue and the two short closing steps. Each landing has a position and bearing relative to the station. The body can turn while the supporting foot stays still. The leading foot clears the sill and comes down on the vinyl, 13.5 mm above the reference floor in the model. Once inside, the passenger turns in four small steps. These distances describe the game geometry.
 
-**Walking and sitting.** The second film follows the same cameras and rail times as 0.9.7. Watch the tie move inside the lapels, the hair follow the turn and the briefcase respond to the step. The third film shows the [seat action](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) from outside the character, then through their eyes. The passenger lowers their gaze, places each heel separately and shifts weight onto the cushion. Both shoes settle before the hands finish moving. All footage uses the game’s passenger models in a silent test player with a scripted camera.
+**Walking and sitting.** The second film follows the same cameras and rail times as 0.9.7. In the 0.9.8 film, watch the briefcase respond to the step. For the first rendered movement of the tie and hair, see the [0.9.9 correction](#what-changed-in-the-renderer). The third film shows the [seat action](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) from outside the character, then through their eyes. The passenger lowers their gaze, places each heel separately and shifts weight onto the cushion. Both shoes settle before the hands finish moving. All footage uses the game’s passenger models in a silent test player with a scripted camera.
 
 **Period cues.** The [1980 photographs in the Ogikubo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) show a [swept fringe and contrasting collars](https://www.kyokai-dori.com/photograph/02.jpg) and [short, uneven ends over the temples](https://www.kyokai-dori.com/photograph/08.jpg). These informed the hair parts, temple shape and fall of the fringe. Faces and outfits are fictional. The step timing and secondary movement of hair and cloth are interpretations. Individual locks, sleeve joins and the hands are still visibly sculpted up close. Different lines now draw different boarding passengers, while someone following a transfer circuit keeps the same appearance.
 

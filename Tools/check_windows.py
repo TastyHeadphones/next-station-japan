@@ -74,8 +74,7 @@ def install(packages, root, pinned, report):
     engine = release.player_identity(data, WIN, version, packaged=True)
     release.check_windows(base, engine)
     code = release.check_edition(data, WIN, None, demo, False, version)["Shiosai.dll"]
-    require({p.name for p in base.glob("*-journey.txt")} == {release.guide_name(demo, False)},
-            "Wrong player guide")
+    release.check_packaged_guides(root, (WIN,), edition, version)
     gameplay = data / "Managed/Shiosai.dll"
     require("-noaudio".encode("utf-16-le") in code and
             (demo or "-nsj-offline".encode("utf-16-le") in code), "Missing silent or offline player option")
@@ -103,6 +102,7 @@ def export_kit(packages, target, report):
             "--report WindowsQA.json\n\n"
             "This runs the extracted game twice, in a window with audio and Steam disabled.\n"
             "It uses the normal offline save for this Windows user. It does not reset progress.\n"
+            "Leave stamp copying and Shiosai stamps until both editions have completed their two rides.\n"
             "1. Enter starts Marunouchi at Otemachi. Ride one stop to Tokyo.\n"
             "2. After relaunch, choose Travel journal and the blue Tozai Line. Ride to Nihombashi.\n"
             "E boards or gets off at open doors. F advances time. Esc > Main menu > Quit ends each ride.\n"
@@ -113,21 +113,22 @@ def export_kit(packages, target, report):
 
 
 def guest_values(values, demo):
-    """Only the offline journey counter and first journal slot are in scope."""
+    """Shiosai stamps can exist before the first ride, independently of the Tokyo journal."""
     prefix = "OtemachiDemo" if demo else ""
-    pattern = re.compile(prefix + r"(Journeys|TokyoJournal1(?:\.[0-9]+)?)(?:_h-?[0-9]+)?")
+    pattern = re.compile(prefix + r"(Journeys|Stamps|TokyoJournal1(?:\.[0-9]+)?)(?:_h-?[0-9]+)?")
     saved = {}
     for name, value in values:
         key = pattern.fullmatch(name)
         if not key:
             continue
         field = key.group(1)
-        require(field in ("Journeys", "TokyoJournal1") and field not in saved,
+        require(field in ("Journeys", "Stamps", "TokyoJournal1") and field not in saved,
                 "Ambiguous or newer guest profile. Use a fresh Windows test user.")
-        if field == "Journeys":
+        if field in ("Journeys", "Stamps"):
             if isinstance(value, bytes) and len(value) == 4:
                 value = int.from_bytes(value, "little")
-            require(type(value) is int and 0 <= value <= 100000000, "Unrecognized guest journey counter")
+            limit = 7 if field == "Stamps" else 100000000
+            require(type(value) is int and 0 <= value <= limit, f"Unrecognized guest {field} value")
         else:
             if isinstance(value, bytes):
                 # Our line codes are ASCII. Accept null-terminated binary or wide strings.
@@ -138,7 +139,7 @@ def guest_values(values, demo):
     journal = saved.get("TokyoJournal1", "")
     keys = journal.split(",") if journal else []
     require(all(keys) and len(set(keys)) == len(keys), "Invalid entries in guest journal")
-    return saved.get("Journeys", 0), set(keys)
+    return saved.get("Journeys", 0), set(keys), saved.get("Stamps", 0)
 
 
 def guest(demo):
@@ -202,8 +203,16 @@ def launch(exe, log, engine, stage):
 
 def rides(exe, folder, report):
     demo = report["edition"] == "demo"
+    report["shiosaiStamps"] = []
+
+    def progress():
+        count, journal, stamps = guest(demo)
+        require(stamps == 0, "Shiosai stamps found. Use a fresh Windows test user and ride only M and T.")
+        report["shiosaiStamps"].append(stamps)
+        return count, journal
+
     report["stage"] = "empty-guest"
-    require(guest(demo) == (0, set()), "Use a fresh Windows test user with an empty offline journal")
+    require(progress() == (0, set()), "Use a fresh Windows test user with an empty offline journal")
     report.update(launchFlags=list(FLAGS), rides=[], windowsBuild=sys.getwindowsversion().build)
     for i, (line, start) in enumerate((
         ("M", "Press Enter for the red Marunouchi Line at Otemachi. Ride to Tokyo."),
@@ -216,7 +225,7 @@ def rides(exe, folder, report):
         report["stage"] = f"ride-{i}-player"
         launch(exe, folder / f"ride{i}.log", report["engine"], stage)
         report["stage"] = f"ride-{i}-save"
-        count, journal = guest(demo)
+        count, journal = progress()
         require(count == i and journal == set("MT"[:i]),
                 "Expected one new completed journey and its stamp, preserving previous progress")
         stage.update(journeys=count, journal=sorted(journal))
@@ -240,7 +249,15 @@ def review(path, package):
     require(isinstance(data, dict) and data.get("mode") == "windows-play",
             "Expected a Windows playthrough, not a package check or review")
     identity = {"version", "edition", "archive", "engine", "zipSha256", "manifestSha256", "gameplaySha256"}
-    require(data.keys() == identity | {"mode", "passed", "stage", "windowsGameplayVerified", "packageVerified",
+    # Older kits recorded only the journey counter and Tokyo journal.
+    checks = set()
+    if release.player_version(package["version"]) >= (0, 9, 9) or "shiosaiStamps" in data:
+        stamps = data.get("shiosaiStamps")
+        require(isinstance(stamps, list) and len(stamps) == 3
+                and all(type(value) is int and value == 0 for value in stamps),
+                "Expected zero Shiosai stamps before launch and after each ride")
+        checks.add("shiosaiStamps")
+    require(data.keys() == identity | checks | {"mode", "passed", "stage", "windowsGameplayVerified", "packageVerified",
                                        "startedUtc", "finishedUtc", "windowsBuild", "launchFlags", "rides"}
             and data["stage"] == "complete" and data["passed"] is True
             and data["packageVerified"] is True and data["windowsGameplayVerified"] is True,

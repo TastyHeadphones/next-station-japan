@@ -47,6 +47,13 @@ namespace Shiosai.Tests
             return expression.GetVector("_Gaze");
         }
 
+        float Opening(Commuter rider,int side=1)
+        {
+            var hand=rider.Body.Find("Hips/Jacket").GetChild(1+side).GetChild(0);
+            hand.GetComponent<MeshRenderer>().GetPropertyBlock(expression);
+            return expression.GetFloat("_OpenHand");
+        }
+
         [UnityTest]
         public IEnumerator GreetingUsesTheSameHeadAndResetsAfterStandingAndSeatedWaves()
         {
@@ -65,12 +72,17 @@ namespace Shiosai.Tests
                     // frame time or the normal input blend.
                     person.PoseAt(Vector3.zero,90,seated,false,1.2,style,0);
                     Assert.That(Gaze(person).w,Is.Zero,context);
+                    float rest=Opening(person);
+                    if(seated)Assert.That(rest,Is.InRange(.2f,.4f),context);
+                    else Assert.That(rest,Is.Zero,context);
                     person.PoseAt(Vector3.zero,90,seated,false,1.6,style,0,true);
                     Assert.That(Gaze(person).w,Is.InRange(.65f,1f),context);
+                    Assert.That(Opening(person),Is.InRange(.88f,1f),context);
                     Assert.That(filter.sharedMesh,Is.SameAs(mesh),context);
                     Assert.That(surface.sharedMaterial,Is.SameAs(material),context);
                     person.PoseAt(Vector3.zero,90,seated,false,2.2,style,0);
                     Assert.That(Gaze(person).w,Is.Zero,context);
+                    Assert.That(Opening(person),Is.EqualTo(rest).Within(.11f),context);
                     Assert.That(filter.sharedMesh,Is.SameAs(mesh),context);
                     Assert.That(surface.sharedMaterial,Is.SameAs(material),context);
                 }
@@ -89,12 +101,14 @@ namespace Shiosai.Tests
                 Wave(studio);
                 Assert.That(Gaze(person).w,Is.InRange(.65f,1f));
                 Assert.That(Gaze(studio).w,Is.Zero);
+                Assert.That(Opening(studio),Is.Zero);
 
                 // Switch activities while the gesture is still requested.
                 // Neither a previous wave nor a map should leave a stale face.
                 person.ReadMap(new TokyoNetwork(false).Line("M"));
                 Wave(person);
                 Assert.That(Gaze(person).w,Is.Zero);
+                Assert.That(Opening(person),Is.Zero);
                 person.ReadMap(null);
                 Wave(person);
                 Assert.That(Gaze(person).w,Is.InRange(.65f,1f));
@@ -104,9 +118,28 @@ namespace Shiosai.Tests
                 var sleeping=Gaze(person);
                 Assert.That(sleeping.z,Is.EqualTo(1f));
                 Assert.That(sleeping.w,Is.Zero);
+                Assert.That(Opening(person),Is.Zero);
             }
             finally {Object.Destroy(studio.Body.gameObject);}
             yield return null;
+        }
+
+        [Test]
+        public void LooseHandsAlternateOnFootAndOpenOnTheOutsideOfATurn()
+        {
+            float Difference()=>Opening(person)-Opening(person,0);
+            person.PoseAt(Vector3.zero,0,false,true,.09,0,1.2f);
+            float advance=Difference();
+            person.PoseAt(Vector3.zero,0,false,true,.54,0,1.2f);
+            Assert.Less(advance*Difference(),-.003f);
+            var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);
+            foreach(int sign in new[]{-1,1})
+            {
+                turn.Invoke(person,new object[]{Vector3.zero,0f,8.2,2,sign*.5f,0f});
+                Assert.Less(sign*Difference(),-.12f);
+            }
+            person.PoseAt(Vector3.zero,0,false,false,9,0,0);
+            Assert.That(Opening(person)+Opening(person,0),Is.Zero);
         }
 
         [UnityTest]

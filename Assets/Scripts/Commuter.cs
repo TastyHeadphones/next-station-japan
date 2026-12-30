@@ -24,6 +24,10 @@ namespace Shiosai
         float contactLead,contactInset;
         readonly MaterialPropertyBlock leather=new(),jacket=new(),face=new();
         static readonly int Gaze=Shader.PropertyToID("_Gaze");
+        static readonly int OpenHand=Shader.PropertyToID("_OpenHand");
+        readonly MaterialPropertyBlock hand=new();
+        readonly MeshRenderer[] sleeves=new MeshRenderer[2];
+        readonly float[] opening=new float[2];
         static readonly int Locks=Shader.PropertyToID("_Locks");
         static readonly int Hem=Shader.PropertyToID("_Hem");
         static readonly int Ankle=Shader.PropertyToID("_Ankle");
@@ -73,6 +77,7 @@ namespace Shiosai
                 int s=i*2-1;
                 arms[i]=Joint(Part.Sleeve,torso,new(s*.193f,.421f,.007f));
                 wrists[i]=Joint(i==0?Part.LeftHand:Part.RightHand,arms[i],new(0,-.265f,0));
+                sleeves[i]=cloth[count-1];
                 legs[i]=Joint(Part.Leg,hips,new(s*.09f,0,0));
                 calves[i]=Joint(Part.Shin,legs[i],new(0,-Thigh,0));
                 shoes[i]=cloth[count-1];
@@ -196,6 +201,7 @@ namespace Shiosai
             props.SetColor("_Jacket",Paint(jacket));
             props.SetFloat("_Studio",portrait?1:0);
             props.SetFloat("_Pattern",profile);
+            props.SetFloat("_SkinRed",Mathf.GammaToLinearSpace(Paint(PassengerHead.Skin(profile)).r/255f));
             for(int i=0;i<count;i++)
             {
                 var part=parts[i];
@@ -209,6 +215,8 @@ namespace Shiosai
             }
             cloth[0].GetPropertyBlock(this.jacket);
             cloth[1].GetPropertyBlock(face);
+            sleeves[0].GetPropertyBlock(hand);
+            opening[0]=opening[1]=0;
             style=profile;colour=jacket;localFace=alternate;grip=holding;
             scale=style switch {1=>.953f,2=>1.036f,3=>.984f,4=>.967f,5=>1.021f,_=>1};
             Body.localScale=Vector3.one*scale;
@@ -659,9 +667,30 @@ namespace Shiosai
                 float roll=s*(3*phaseArm+4*turning);
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
                 wrists[i].localRotation=Quaternion.Euler(elbow,roll,-s*(7+relax*5));
+                float slide=seated?Mathf.SmoothStep(0,1,(s*shiftHand-.78f)*6):0;
                 if(seated && mapLine==null && !newspaper)
-                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,
-                        Mathf.SmoothStep(0,1,(s*shiftHand-.78f)*6));
+                    RestArm(i,settle,height,nap?.15f*breath:sideLook==0?.32f*glance:sideLook,slide);
+
+                // As the forearm swings through, the loose fingers lag a
+                // fraction of a step. During a turn the outside hand opens
+                // for balance. On the bench unload the fingertips during
+                // a slide, then let them drape back over the thigh.
+                float open=0;
+                if(!portrait && !nap && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
+                {
+                    if(!distant)
+                        open=seated?.21f+.08f*settle+.39f*slide*(1-slide):
+                            (.16f*amount-.093f*phaseArm+.032f*s*followThrough)*(1-run)+
+                            Mathf.Abs(turning)*(.22f-.095f*s*Mathf.Sign(pivot));
+                    if(i==1 && greeting>0)
+                        open=Mathf.Lerp(open,.94f+.05f*Mathf.Sin((float)(seconds*10.5%Tau)-.65f),
+                            Mathf.SmoothStep(0,1,(wave-.18f)/.67f));
+                }
+                if(opening[i]!=open)
+                {
+                    hand.SetFloat(OpenHand,opening[i]=open);
+                    sleeves[i].SetPropertyBlock(hand);
+                }
                 if(!seated && bend>0)
                 {
                     // The shoulder follows the coat, the hand hangs near

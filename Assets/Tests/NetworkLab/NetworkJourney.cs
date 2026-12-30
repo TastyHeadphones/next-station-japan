@@ -15,7 +15,7 @@ namespace Shiosai.NetworkLab
     public sealed partial class NetworkJourney : MonoBehaviour
     {
         string root,role;
-        bool platformViews,companionViews;
+        bool platformViews,companionViews,riverViews;
         Journey game;
         RideSession session;
         TokyoTrip Trip=>game.Trip;
@@ -46,7 +46,13 @@ namespace Shiosai.NetworkLab
                 Has("-nsj-platform") || Has("-nsj-tickets") || Has("-nsj-west") || Has("-nsj-river")))return;
             if(Has("-nsj-companion") && (Has("-nsj-platform") || Has("-nsj-tickets") ||
                 Has("-nsj-west") || Has("-nsj-river") || role=="late"))return;
-            if(views || companions)
+            bool river=Has("-nsj-river-views");
+            if(river)
+            {
+                if(!Has("-nsj-river") || views || companions || sample || Has("-nographics") || role=="late" ||
+                    Has("-nsj-tickets") || Has("-nsj-platform") || Has("-nsj-west"))return;
+            }
+            else if(views || companions)
             {
                 if(views==companions || !Has(views?"-nsj-platform":"-nsj-companion") || Has("-nographics") || role=="late" ||
                     Has("-nsj-tickets") || Has("-nsj-river") || Has("-nsj-west"))return;
@@ -58,6 +64,7 @@ namespace Shiosai.NetworkLab
             lab.root=root;
             lab.role=role;
             lab.platformViews=views;
+            lab.riverViews=river;
             lab.companionViews=companions;
             if(companions)lab.Mark(role+".pid",System.Diagnostics.Process.GetCurrentProcess().Id.ToString(Invariant));
         }
@@ -104,14 +111,26 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>game.Online && game.InTokyo && game.Trip.Shared,"group");
             session=FindAnyObjectByType<RideSession>();
             Check(session!=null && game.Silent && !NetworkVoice(),"silent startup");
-            if(platformViews || companionViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
+            if(platformViews || companionViews || riverViews)Check(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
                 "lab views require a rendering device");
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(sample)yield return SamplePair();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
-            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)yield return River();
+            else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-river")>=0)
+            {
+                int originalStyle=game.Style,originalCoat=game.Coat;
+                try
+                {
+                    // Distinguish the two commuters in the reciprocal views.
+                    // Keep the test wardrobe in memory only.
+                    game.Style=role=="host"?3:4;
+                    game.Coat=role=="host"?3:1;
+                    yield return River();
+                }
+                finally {game.Style=originalStyle;game.Coat=originalCoat;}
+            }
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-central")>=0)yield return Central();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-akasaka")>=0)yield return Akasaka();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-platform")>=0)yield return Platform();
@@ -244,7 +263,7 @@ namespace Shiosai.NetworkLab
             game.Visit(host?"JC":"JB","御茶ノ水",host?-1:1);
             Check(Trip.Kanda!=null && Trip.Shared && Trip.Kanda.OnPlatform,"river starting platform");
             // Start at different edges and leave the row of pillars at Z=0
-            // clear. No timetable waiting, boarding, roster warps or teleports.
+            // clear. Both walk across before waiting for the first train.
             yield return RiverLeg(new(Trip.Kanda.Position.x,0,2),0);
             float[] rapidPath={-11.5f,-8.80f,-6.20f,-5f};
             float[] localPath={-5f,-7.72f,-10.32f,-11.5f};
@@ -267,6 +286,8 @@ namespace Shiosai.NetworkLab
                 Mark(role+suffix,observed);
                 yield return Await(other+suffix);
             }
+            yield return RiverDoors(id,"JB",true);
+            yield return RiverDoors(id,"JC",false);
         }
 
         // Read the actual pose accepted by the receiving client. Markers only

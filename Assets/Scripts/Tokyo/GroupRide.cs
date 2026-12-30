@@ -168,8 +168,7 @@ namespace Shiosai
             var clock=line.Timetable;
             int sign=peer.direction;
             double arrival=clock.Arrival(station,sign,now);
-            float offset=KandaScene.TrafficOffset((float)(now-arrival),(float)clock.Interval,
-                TokyoTrip.DwellAt(line.Stops[station]),sign,out bool inbound);
+            float offset=TokyoTrip.SharedOffset(line,station,sign,(float)(now-arrival),out bool inbound);
             if(inbound)arrival+=clock.Interval;
             double stamp=peer.arrival;
             if(peer.stop!=station)stamp+=clock.Duration(peer.stop,sign);

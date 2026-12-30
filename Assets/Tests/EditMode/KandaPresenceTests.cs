@@ -108,18 +108,48 @@ namespace Shiosai.Tests
                 var expected=KandaWalk.Site(code,sign,p.feet+Vector3.forward*z);
                 Assert.Less(Vector3.Distance(expected,Project(viewer,p)),.001f);
             }
-            At(approach,-sign*11.875f);
+            At(approach,-sign*rider.Path(5));
             viewer.SyncTo(arrival+.1);
             At(approach,0); // The last packet still identifies the previous stop.
             rider.SyncTo(arrival+.1);
             var inCar=TokyoPresence.Describe(rider);
             At(inCar,0);
             viewer.SyncTo(arrival+36);
-            At(inCar,sign*11.875f);
-            viewer.SyncTo(arrival+65);
+            At(inCar,sign*rider.Path(5));
+            viewer.SyncTo(arrival+74);
             Assert.IsFalse(TokyoPresence.TryProject(viewer,inCar,out _,out _),"The background train has been culled.");
             viewer.SyncTo(arrival+line.Timetable.Interval+5);
             Assert.IsFalse(TokyoPresence.TryProject(viewer,inCar,out _,out _),"A later departure is a different train.");
+        }
+
+        [TestCase("JC",1)]
+        [TestCase("JC",-1)]
+        [TestCase("JB",1)]
+        [TestCase("JB",-1)]
+        public void MovingTrainAgreesWithBothPlatformEdgesAndTheRider(string code,int sign)
+        {
+            var line=network.Line(code);
+            int stop=line.Index("御茶ノ水"),from=line.Neighbour(stop,-sign);
+            double start=line.Timetable.Offset(from,sign)+line.Timetable.Interval*5;
+            double arrival=start+line.Timetable.Duration(from,sign);
+            var rider=new TokyoTrip(line,from,sign);
+            rider.SyncTo(start+5);
+            Assert.AreEqual(Action.Board,rider.Use());
+            var edge=Visit(code,sign,arrival);
+            var across=Visit(code=="JC"?"JB":"JC",-sign,arrival);
+            foreach(double seconds in new[]{-34d,-15,-5,-.1,.1,10,31,31.1,36,46,65})
+            {
+                double now=arrival+seconds;
+                rider.SyncTo(now);
+                edge.SyncTo(now);
+                across.SyncTo(now);
+                Assert.IsTrue(rider.Riding);
+                Assert.That(edge.TrainZ,Is.EqualTo(-KandaRail.StationZ(rider)).Within(.005f),seconds.ToString());
+                var p=TokyoPresence.Describe(rider);
+                var expected=Project(rider,p);
+                Assert.Less(Vector3.Distance(expected,Project(edge,p)),.005f,"same edge "+seconds);
+                Assert.Less(Vector3.Distance(expected,Project(across,p)),.005f,"across island "+seconds);
+            }
         }
 
         [Test]

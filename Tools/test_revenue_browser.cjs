@@ -17,6 +17,46 @@ async function exercise(){
     HTMLAnchorElement.prototype.click=()=>{};
     tab('base');
     ok(by('refundValue').disabled && by('linkRefunds').checked,'Default linked rates');
+    const joinShows=text=>by('joinStress').innerText.includes(text);
+    const joinInputs={onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};
+    const applyJoins=()=>Object.entries(joinInputs).forEach(([field,value])=>input(field,value));
+    ok(joinShows('Optional downside case'),'Inactive by default');
+    for(const [key,value] of [['onlineShare',101],['joinFailure',-1],['joinReturns',101],['joinSupport','']]){
+        input(key,value);
+        ok(by('csv').disabled && !by('problem').hidden && !by('joinStress'),'Reject invalid '+key);
+        input(key,0);
+    }
+    applyJoins();
+    ok(joinShows('2,500 buyers') && joinShows('500 fail') && joinShows('460 who') && joinShows('138 more') &&
+        joinShows('800 to 938') && joinShows('9.38%') && joinShows('$55.20') && joinShows('$1,500.00'),
+        'Incremental failures, refunds and unrepeated support');
+    ok(joinShows('30,447') && joinShows('22,639') && joinShows('19,334') && joinShows('−$2,350.69') &&
+        joinShows('433 additional') && shows('9,200 copies kept'),'Downside does not overwrite baseline');
+    input('price',9.99);
+    ok(joinShows('−$2,048.53') && joinShows('$603.73') && joinShows('594 additional') &&
+        by('joinStress').querySelectorAll('th').length===3,'Same price appears once');
+    input('orders',29000);
+    ok(joinShows('turn the baseline into a loss'),'A nominal break-even launch can still lose money');
+    input('orders',0);
+    ok(joinShows('No orders entered') && joinShows('future orders') && joinShows('30,447'),'Rates at zero orders are hypothetical');
+    input('orders',10000);
+    by('csv').click();
+    const failureCase=await blob.text();
+    ok(['Failed joins scenario,extraReturns,138','Failed joins at $9.99,breakEven,30447',
+        'Failed joins at $12.99,extraOrders,1037','Base year 1,reversedOrders,800',
+        'joinFailure,20','joinSupport,3'].every(v=>failureCase.includes(v)),'Separate launch scenario records');
+    tab('paid');
+    by('csv').click();
+    const isolated=await blob.text();
+    ok(!isolated.includes('Failed joins') && !isolated.includes('joinFailure') && shows('No paid evidence'),
+        'No hypothetical failures in paid evidence');
+    tab('base');
+    ok(joinShows('30,447'),'Join assumptions survive tab changes');
+    input('onlineShare',100);input('joinFailure',100);input('joinReturns',100);
+    ok(joinShows('800 to 10,000') && joinShows('no positive margin') &&
+        joinShows('$30,000.00') && !joinShows('Infinity'),'No excess refunds or false targets');
+    by('reset').click();
+    ok(Object.keys(joinInputs).every(key=>by(key).value==='0'),'Clear the optional scenario');
     input('orders',19000);
     ok(shows('$2,654'),'Default order and refund mix');
     by('linkRefunds').click();
@@ -272,6 +312,21 @@ async function exercise(){
         'Closure comparison must fit the viewport');
     for(const amount of stress.querySelectorAll('td span'))
         ok(amount.getClientRects().length===1,'Keep the negative sign with the closure amount');
+    by('reset').click();
+    tab('base');
+    applyJoins();
+    const joins=by('joinStress');
+    joins.scrollIntoView({block:'start'});
+    ok(joins.querySelector('.obligations span').getClientRects().length===1,'Keep the sign with the change');
+    ok(joins.scrollWidth<=joins.clientWidth+1 && joins.querySelector('.rows').scrollWidth<=
+        joins.querySelector('.rows').clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1,
+        'Three launch prices fit the viewport');
+    for(const cell of joins.querySelectorAll('td:not(:first-child),th:not(:first-child)')){
+        const range=document.createRange();
+        range.selectNodeContents(cell);
+        ok(range.getBoundingClientRect().height<=parseFloat(getComputedStyle(cell).lineHeight)+1,
+            'Do not split launch result '+cell.innerText);
+    }
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Remote request');
     document.documentElement.dataset.result='passed';
     if(window!==parent)parent.postMessage('passed','*');

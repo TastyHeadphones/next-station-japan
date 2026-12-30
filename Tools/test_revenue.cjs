@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const html = require('node:fs').readFileSync(path.join(__dirname,'Revenue.html'),'utf8');
 const js = html.match(/<script id="model">([^]*?)<\/script>/)[1];
-const {base, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, ownersNeeded, csvRows} =
-    require('node:vm').runInNewContext(js + '\n({base,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
+const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, ownersNeeded, csvRows} =
+    require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
 const {paidStudy,paidRows,score,archiveFunding,archiveClosure}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure})',{});
@@ -15,6 +15,86 @@ const group={
     eligible1:1000,unknown1:0,bought1:360,reversed1:10,gross1:4180,returned1:115
 };
 const cohort={...group,comparable:true,reach:25000};
+// Count unique gross buyers with a failed first attempt. Baseline returns
+// can still consume extra help but cannot generate a second refund.
+const networkRisk={...p,onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};
+const affected=failedJoins(networkRisk);
+assert.equal(affected.onlineOrders,2500);
+assert.equal(affected.affected,500);
+assert.equal(affected.affectedKept,460);
+assert.equal(affected.extraReturns,138);
+assert.equal(affected.remainingOwners,9062);
+assert.equal(affected.totalReturns,938);
+close(affected.totalReturnPercent,9.38);
+close(affected.ordinarySupportSaved,55.2);
+close(affected.extraSupport,1500);
+for(const [price,margin,after,extra,cash,restore] of [[9.99,3.45198260896,30447,1706,21756,594],
+    [12.99,4.64251192096,22639,1037,16177,481],[14.99,5.43619812896,19334,801,13815,433]]){
+    const offer=affected.offers.find(v=>v.price===price);
+    close(offer.contribution,margin);
+    assert.equal(offer.breakEven,after);
+    assert.equal(offer.extraOrders,extra);
+    assert.equal(offer.cashBreakEven,cash);
+    assert.equal(offer.restoreOrders,restore);
+    close(offer.change,-offer.lostReceipts+affected.ordinarySupportSaved-affected.extraSupport);
+    assert.ok(offer.change+margin*restore>=0 && offer.change+margin*(restore-1)<0);
+    assert.ok(margin*after>=p.cash+p.time && margin*(after-1)<p.cash+p.time);
+}
+for(const price of [9.99,12.99])assert.equal(failedJoins({...networkRisk,price}).offers.length,2);
+assert.deepEqual(base(networkRisk),base(p));
+assert.deepEqual(pack(networkRisk),pack(p));
+assert.deepEqual(archiveFunding(networkRisk),archiveFunding(p));
+assert.deepEqual(paidRows(networkRisk,cohort),paidRows(p,cohort));
+for(const scenario of [p,{...networkRisk,onlineShare:0},{...networkRisk,joinFailure:0},
+    {...networkRisk,joinReturns:0,joinSupport:0}]){
+    for(const row of failedJoins(scenario).offers){
+        assert.equal(row.change,0);
+        assert.equal(row.breakEven,row.baselineBreakEven);
+        assert.equal(row.contribution,row.baselineContribution);
+    }
+}
+// Gross sales $1,000. Refunds previously $200 on ten reversed orders.
+// 20 failures include two baseline reversals. Nine of 18 others now
+// return $80. Support saves $9 and adds $40. This hits $599 exactly.
+const uneven={...p,price:10,orders:100,regional:100,discount:0,share:100,tax:0,
+    returns:10,refundValue:20,support:1,cash:599,time:0,onlineShare:50,joinFailure:40,joinReturns:50,joinSupport:2};
+const mixedRisk=failedJoins(uneven),mixedOrder=mixedRisk.offers.at(-1);
+assert.equal(mixedRisk.extraReturns,9);
+assert.equal(mixedRisk.totalReturns,19);
+assert.equal(mixedOrder.extraRefund,80);
+assert.equal(mixedOrder.change,-111);
+assert.equal(mixedOrder.breakEven,100);
+assert.equal(mixedOrder.surplus,0);
+// Exact parity in the ordinary budget must not appear to improve merely
+// by showing the failed-join panel with no extra costs.
+const exactOrder={...uneven,price:9.04,cash:904,support:0,returns:0,refundValue:0,joinReturns:0,joinSupport:0};
+assert.equal(base(exactOrder).breakEven,100);
+assert.equal(base(exactOrder).surplus,0);
+assert.equal(failedJoins(exactOrder).offers.at(-1).extraOrders,0);
+assert.equal(base({...exactOrder,cash:904.01}).breakEven,101);
+const allAffected={...uneven,onlineShare:100,joinFailure:100,joinReturns:100};
+for(const scenario of [allAffected,{...allAffected,returns:100,refundValue:100}]){
+    const risk=failedJoins(scenario);
+    assert.equal(risk.remainingOwners,0);
+    assert.equal(risk.totalReturns,100);
+    assert.equal(risk.extraSupport,200);
+    for(const row of risk.offers){
+        close(row.extraRefund+base({...scenario,price:row.price}).refund,row.price*100);
+        assert.equal(row.contribution,-2);
+        assert.equal(row.breakEven,null);
+        assert.equal(row.cashBreakEven,null);
+        assert.equal(row.restoreOrders,null);
+    }
+}
+assert.equal(failedJoins({...allAffected,joinSupport:0}).offers[0].breakEven,null);
+const noSales=failedJoins({...networkRisk,orders:0});
+assert.equal(noSales.extraReturns,0);
+assert.equal(noSales.extraSupport,0);
+assert.equal(noSales.offers[0].breakEven,30447);
+for(const field of ['onlineShare','joinFailure','joinReturns','joinSupport'])
+    for(const bad of ['10',NaN,-1,field==='joinSupport'?1001:101])
+        assert.throws(()=>failedJoins({...p,[field]:bad}),/failed join/);
+console.log('Passed first-join cost, incremental refunds, pricing and break-even thresholds.');
 const study=paidStudy(p,cohort);
 const [first,second]=study.arms;
 assert.equal(paidStudy(p).decision,'empty');
@@ -594,6 +674,13 @@ console.log('Passed fixed notice overlap, one-time exit costs, peak cash and los
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+const failedExport=csvRows(networkRisk);
+assert.equal(metric(failedExport,'Failed joins scenario','extraReturns'),138);
+assert.equal(metric(failedExport,'Base year 1','reversedOrders'),800);
+for(const offer of affected.offers)
+    for(const [key,value] of Object.entries(offer))
+        assert.equal(metric(failedExport,'Failed joins at $'+offer.price.toFixed(2),key),value);
+assert.equal(metric(csvRows(allAffected),'Failed joins at $10.00','breakEven'),'Unreachable');
 const stressExport=csvRows(exposure);
 for(const [key,value] of Object.entries(closureRisk))
     if(typeof value==='number')assert.equal(metric(stressExport,'Club closure exposure',key),+value.toFixed(6));

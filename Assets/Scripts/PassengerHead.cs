@@ -517,7 +517,9 @@ namespace Shiosai
                 // Break the outline with scattered fine ends, swept to
                 // one side with the cut, instead of a row of peaks.
                 float bang=Mathf.SmoothStep(0,1,(root.z-45)/36);
-                length*=1-bang*(fine?.11f:.56f);
+                // Keep the heavy locks close to the head. Let sparse
+                // wisps cross them diagonally, especially near a part.
+                length*=1-bang*(fine?.33f:.79f);
                 if(root.z>60 && Mathf.Abs(root.x)<65)
                     length=Mathf.Min(length,Mathf.Max(.5f,root.y-47));
                 for(int n=0;n<=4;n++)
@@ -534,7 +536,8 @@ namespace Shiosai
                     float drift=rake*.39f-.95f*shape.comb+.12f*Mathf.Sin(seed);
                     // Carry the tip across the brow with the rest of its
                     // section. The wider locks turn in under the fringe.
-                    if(n==0)centre+=tangent*(drift*(1.6f+3.4f*bang));
+                    if(n==0)centre+=tangent*(drift*(1.6f+5.3f*bang)+
+                        bang*(fine?2.2f:.65f)*Mathf.Sin(seed*2.7f));
                     centre+=normal*(n==4?-1.8f:n==0?(fine?1.1f:-1.4f):n==1?1.55f:.28f)
                         +tangent*(end*length*drift+curl*sweep)-Vector3.up*(end*length);
                     float spread=breadth*(n switch {0=>.032f,1=>.39f,2=>1,3=>.88f,_=>.3f});
