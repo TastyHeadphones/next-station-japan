@@ -81,6 +81,39 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
+def publish_rail(folder, log, output):
+    """Keep the four motion checks and the corresponding in-game frames together."""
+    records = [s[13:] for s in log.read_text(errors="replace").splitlines() if s.startswith("[WindowTest] ")]
+    keys = ["Receipt", "Pad", "Book"]
+    for code in LINES:
+        keys.extend(f"{code}-{key}" for key in ("low", "mid", "high", "left", "face"))
+    if ([s[9:] for s in records if s.startswith("Carriage ")] != keys or
+            len(records) != len(keys) + len(LINES)*4 + 1 or
+            not re.fullmatch(r"PASS-Rail [\w.-]+", records[-1]) or
+            set(folder.iterdir()) != {folder / (key + ".png") for key in keys}):
+        raise RuntimeError("Incomplete carriage run")
+    for code in LINES:
+        rows = [s for s in records if s.startswith(f"Anchors {code} ")]
+        if not rows:
+            raise RuntimeError("Missing anchor checks on " + code)
+        first = re.fullmatch(r"Anchors \w car=(\d+) limit=12 grips=1", rows[0])
+        if not first or rows != [f"Anchors {code} car={first[1]} limit={n*12} grips={n}" for n in (1, 2, 3)]:
+            raise RuntimeError("Unexpected crowd progression on " + code)
+        motion = [s for s in records if s.startswith(f"Moving {code} ")]
+        match = re.fullmatch(r"Moving \w hands=3 range=(-?[\d.]+)\.\.([\d.]+) gap=([\d.]+)", motion[0]) if motion else None
+        if not match or not (float(match[1]) < -.04 and float(match[2]) > .04 and float(match[3]) < .001):
+            raise RuntimeError("Missing or inaccurate moving grip on " + code)
+    hashes = {k: verify_png(folder / (k + ".png"), companion=True, dimensions=(1920, 1080)) for k in keys}
+    if len(set(hashes.values())) != len(keys):
+        raise RuntimeError("Duplicate carriage view")
+    report = dict(version=records[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  method="Ticket 01 at Tokyo. Same view at Light, Normal and Busy in each sampled car at Ōtemachi. "
+                         "Two views of the second rider. Three grips followed at 60 points in each run.",
+                  records=records[:-1], sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
@@ -206,6 +239,7 @@ def main():
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
+    scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
     scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
@@ -234,6 +268,10 @@ def main():
                          courtesy=bool(args.courtesy), boarding=bool(args.boarding))
             print(args.captures / ("Boarding.mp4" if args.boarding else "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
+        elif args.rail:
+            window.check(app, log, [*options, "-nsj-rail"], "PASS-Rail")
+            publish_rail(folder, log, args.captures)
+            print(args.captures / "report.json")
         elif args.wall:
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")

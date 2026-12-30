@@ -8,9 +8,9 @@ namespace Shiosai
     internal sealed class PassengerTailor
     {
         public const int Styles=6;
-        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight }
+        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight, LeftGrip }
         const int Wool=9, Poplin=46, Silk=47, Buttons=0x342820;
-        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.MapRight+1];
+        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.LeftGrip+1];
         public readonly Material Cloth;
         Material locals;
         // Keep the optional face sheet off player avatars, including the
@@ -89,7 +89,10 @@ namespace Shiosai
                     break;
                 case Part.Leg:Trousers(g,trousers,style);break;
                 case Part.Shin:Shin(g,trousers,style);break;
-                case Part.Grip:Arm(g,1,skin,style,true);break;
+                case Part.Grip:case Part.LeftGrip:
+                    Arm(g,1,skin,style,true);
+                    if(part==Part.LeftGrip)g.MirrorPalm();
+                    break;
                 case Part.MapLeft:case Part.MapRight:
                     ReadingArm(g,part==Part.MapLeft?-1:1,skin,style);
                     break;

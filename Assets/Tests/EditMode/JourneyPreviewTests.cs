@@ -458,6 +458,33 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ReceiptAndControllerMenuPathFitInAllLanguages()
+        {
+            var bold=Resources.Load<Font>("Shiosai800");
+            var style=new GUIStyle {font=bold,wordWrap=false};
+            void Fits(string label,int size,int width)
+            {
+                style.fontSize=size;
+                Assert.That(style.CalcSize(new GUIContent(label)).x,Is.LessThanOrEqualTo(width),label);
+            }
+            var tickets=Translations("tickets");
+            var menus=Translations("menu");
+            var complete=Translations("complete");
+            for(int i=0;i<tickets.Length;i++)
+            {
+                Fits(complete[i]+"   /   16   済",16,269);
+                Fits(tickets[i],17,330);
+                Fits(menus[i]+" → "+tickets[i],15,294);
+            }
+            Fits("16 / 16",16,80);
+            foreach(var ticket in TransferTickets.All(new TokyoNetwork(false)))
+            {
+                var stop=ticket.Second.Stops[ticket.Destination];
+                Fits(stop.Name+"   "+stop.Roman,21,364);
+            }
+        }
+
+        [Test]
         public void PreviewAndCopyLabelsFitWithoutTinyType()
         {
             // The UI can shrink individual labels to fit. Check a minimum

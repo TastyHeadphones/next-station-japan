@@ -20,7 +20,7 @@ namespace Shiosai
         }
         int chosenTicket;
         Page ticketBack;
-        bool confirmTrip;
+        bool confirmTrip,browsedCompletion;
         float receiptUntil;
 
         // The group shares a route number only. No stamps or profile data go
@@ -41,6 +41,7 @@ namespace Shiosai
         {
             arrival=default;
             CurrentTicket=null;
+            browsedCompletion=false;
             Fare=null;
             if(city!=null)city.WindowTime=-1;
             receiptUntil=0;
@@ -67,11 +68,37 @@ namespace Shiosai
             receiptUntil=Time.unscaledTime+9;
         }
 
+        // Ordinals follow the printed book. A shared ride always offers
+        // the same successor, regardless of either passenger's private stamps.
+        public static int FollowingTicket(TravelJournal book,int completed,bool shared)
+        {
+            if(book==null || completed<1 || completed>book.Tickets.Length)return 0;
+            int n=book.Tickets.Length;
+            if(!shared)
+                for(int i=0;i<n-1;i++)
+                {
+                    var ticket=book.Tickets[(completed+i)%n];
+                    if(!book.HasStamp(ticket))return ticket.Ordinal;
+                }
+            return completed%n+1;
+        }
+
         void PrepareTickets()
         {
             ticketBack=Page;
             confirmTrip=false;
-            if(CurrentTicket!=null)chosenTicket=CurrentTicket.Ticket.Ordinal-1;
+            if(CurrentTicket?.Phase==Complete)
+            {
+                // Suggest only when the player opens the book. Keep their
+                // subsequent selection, including a deliberately viewed host
+                // ticket, until the next trip. Starting still requires input.
+                if(!browsedCompletion)
+                {
+                    chosenTicket=FollowingTicket(journal,CurrentTicket.Ticket.Ordinal,SharedClock)-1;
+                    browsedCompletion=true;
+                }
+            }
+            else if(CurrentTicket!=null)chosenTicket=CurrentTicket.Ticket.Ordinal-1;
             else if(SampleTrip.Active && Page==Page.Title)chosenTicket=SampleTrip.Ticket-1;
             else
             {
@@ -301,11 +328,27 @@ namespace Shiosai
             var t=run.Ticket;
             if(receiptUntil>Time.unscaledTime)
             {
-                float a=width*.5f-209;
-                Box(a,121,418,104,Linen,.96f,5);
-                InkStamp(t.Ordinal-1,a+11,131,84,Rust);
-                Write(L("tickets")+"   "+Serial(t.Ordinal)+"   /   済",a+113,134,283,34,18,Rust,true);
-                Write(t.Second.Stops[t.Destination].Name+"   "+t.Second.Stops[t.Destination].Roman,a+113,167,283,42,24,Charcoal,true);
+                // Stay inside the nameplate exclusion and below the station
+                // banner. This is a hint only. The platform stays interactive.
+                float a=width*.5f-243;
+                Box(a,121,486,104,Linen,.97f,5);
+                InkStamp(t.Ordinal-1,a+9,129,88,Rust);
+                Box(a+101,131,1,84,Rust,.3f);
+                Write(L("complete")+"   /   "+Serial(t.Ordinal)+"   済",a+110,124,269,28,17,Rust,true);
+                Box(a+390,128,84,24,Charcoal,1,4);
+                Center(journal.TicketCount+" / "+journal.Tickets.Length,a+392,128,80,24,16,Linen);
+                Write(t.Second.Stops[t.Destination].Name+"   "+t.Second.Stops[t.Destination].Roman,
+                    a+110,152,364,34,23,Charcoal,true);
+                Box(a+110,187,364,1,Charcoal,.26f);
+                Box(a+110,194,25,24,Charcoal,1,4);
+                Center("K",a+110,194,25,24,16,Linen);
+                if(Gamepad.current!=null)
+                {
+                    Center("/",a+135,193,14,26,15,Charcoal);
+                    PreviewFace("B",a+149,193,26);
+                    Write(L("menu")+" → "+L("tickets"),a+180,189,294,33,16,Charcoal,true);
+                }
+                else Write(L("tickets"),a+144,189,330,33,17,Charcoal,true);
                 return;
             }
             if(!TicketActive || noticeUntil>Time.unscaledTime)return;

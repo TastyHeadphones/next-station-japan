@@ -21,6 +21,7 @@ namespace Shiosai
         public float VolumeLevel = .65f, Look = 1;
         public bool Silent { get; private set; }
         string[] arguments;
+        RidePreferences prefs;
         public static bool RequestsSilence(string[] args)=>args!=null &&
             Array.Exists(args,arg=>string.Equals(arg,"-noaudio",StringComparison.OrdinalIgnoreCase));
 
@@ -106,13 +107,14 @@ namespace Shiosai
             Silent=RequestsSilence(arguments);
             Application.runInBackground=true;
             InitNetwork();
-            Text=new Words(steamLanguage);
-            Weather=Mathf.Clamp(PlayerPrefs.GetInt("Weather"),0,3);
-            Season=Mathf.Clamp(PlayerPrefs.GetInt("Season"),0,3);
-            Hour=Mathf.Clamp(PlayerPrefs.GetInt("Hour"),0,3);
+            prefs=new RidePreferences(localTest);
+            Text=new Words(steamLanguage,prefs);
+            Weather=Mathf.Clamp(prefs.GetInt("Weather"),0,3);
+            Season=Mathf.Clamp(prefs.GetInt("Season"),0,3);
+            Hour=Mathf.Clamp(prefs.GetInt("Hour"),0,3);
             LoadPassenger();
-            Look=PlayerPrefs.GetFloat("Look",1f);
-            VolumeLevel=Silent?0:PlayerPrefs.GetFloat("Sound",.64f);
+            Look=prefs.GetFloat("Look",1f);
+            VolumeLevel=Silent?0:prefs.GetFloat("Sound",.64f);
             if(!Silent)AudioListener.volume=VolumeLevel;
             View=Camera.main;
             var brain=View.gameObject.AddComponent<CinemachineBrain>();
@@ -143,7 +145,7 @@ namespace Shiosai
         }
 
         Passenger NewRider() => new() {
-            Stamps=PlayerPrefs.GetInt(Profile("Stamps"),0)&7, Journeys=Mathf.Clamp(PlayerPrefs.GetInt(Profile("Journeys"),0),0,100000000)
+            Stamps=prefs.GetInt(Profile("Stamps"),0)&7, Journeys=Mathf.Clamp(prefs.GetInt(Profile("Journeys"),0),0,100000000)
         };
 
         public void Begin()
@@ -286,15 +288,15 @@ namespace Shiosai
         {
             if(!SharedClock)
             {
-                PlayerPrefs.SetInt("Weather",Weather);
-                PlayerPrefs.SetInt("Hour",Hour);
-                PlayerPrefs.SetInt("Season",Season);
+                prefs.SetInt("Weather",Weather);
+                prefs.SetInt("Hour",Hour);
+                prefs.SetInt("Season",Season);
             }
-            PlayerPrefs.SetFloat("Look",Look);
-            if(!Silent)PlayerPrefs.SetFloat("Sound",VolumeLevel);
-            PlayerPrefs.SetInt(Profile("Stamps"),Rider.Stamps);
-            PlayerPrefs.SetInt(Profile("Journeys"),Rider.Journeys);
-            PlayerPrefs.Save();
+            prefs.SetFloat("Look",Look);
+            if(!Silent)prefs.SetFloat("Sound",VolumeLevel);
+            prefs.SetInt(Profile("Stamps"),Rider.Stamps);
+            prefs.SetInt(Profile("Journeys"),Rider.Journeys);
+            prefs.Save();
             SaveCloud();
         }
 

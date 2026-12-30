@@ -49,6 +49,74 @@ namespace Shiosai.Tests
         [TestCase("T")]
         [TestCase("C")]
         [TestCase("I")]
+        public void RailPlansKeepRealHooksAndDistinctFacesThroughCrowdChanges(string code)
+        {
+            var line=network.Line(code);
+            var plan=passengers.GetMethod("RailPlan",Static);
+            var stance=passengers.GetMethod("RailFeet",Static);
+            var look=passengers.GetMethod("RailLook",Static);
+            var suit=passengers.GetMethod("Wardrobe",Static);
+            int busy=0,extra=0;
+            for(int car=0;car<line.Cars;car++)
+            {
+                var seats=(int)count.Invoke(null,new object[]{line,car});
+                var people=new System.Collections.Generic.HashSet<int>();
+                for(int i=0;i<seats;i++)
+                    Assert.IsTrue(people.Add((int)suit.Invoke(null,new object[]{line,car,i})%12));
+                var slots=new Vector3[12];
+                int Plan(int level,int index)=>(int)plan.Invoke(null,new object[]{line,car,level,slots,index});
+                Vector3 Feet(int i)=>(Vector3)stance.Invoke(null,new object[]{slots[i],i});
+                Assert.AreEqual(0,Plan(0,0));
+                int n=Plan(36,0);
+                if(car==0 || car==line.Cars-1)Assert.AreEqual(0,n);
+                else Assert.That(n,Is.InRange(1,4),code+" car "+car);
+                if(n>1)busy++;
+                extra+=Mathf.Max(0,n-1);
+                for(int level=12;level<=24;level+=12)
+                {
+                    int offset=level/3;
+                    int quieter=Plan(level,offset);
+                    Assert.That(quieter,Is.LessThanOrEqualTo(Mathf.Min(level/12,n)));
+                    for(int i=0;i<quieter;i++)Assert.AreEqual(slots[i],slots[i+offset]);
+                }
+                for(int i=0;i<n;i++)
+                {
+                    Assert.IsTrue(people.Add((int)look.Invoke(null,new object[]{line,car,i})));
+                    var p=slots[i];var feet=Feet(i);
+                    bool hook=false;
+                    Assert.AreEqual(.65f,Mathf.Abs(p.x));
+                    Assert.AreEqual(2,p.y);
+                    for(int d=0;d<line.Doors-1;d++)
+                    {
+                        float a=line.Centre(car)+line.Door(d);
+                        float b=line.Centre(car)+line.Door(d+1);
+                        if(p.z<=a || p.z>=b)continue;
+                        Assert.Greater(Mathf.Min(feet.z-a,b-feet.z),1.48f);
+                        float span=b-a-1.4f;
+                        int rings=Mathf.RoundToInt(span/.476f);
+                        for(int k=0;k<rings;k++)
+                        {
+                            float at=(a+b)*.5f+(span-.15f)*((k+.5f)/rings-.5f);
+                            if(Mathf.Abs(p.z-at)<.0001f)hook=true;
+                        }
+                    }
+                    Assert.IsTrue(hook,$"{code} {car} hook {i} at {p}");
+                    for(int j=0;j<i;j++)Assert.Greater((feet-Feet(j)).magnitude,1f);
+                    for(int j=0;j<seats;j++)
+                    {
+                        var seat=Place(line,car,j);
+                        if(seat.x*p.x>0)Assert.GreaterOrEqual(Mathf.Abs(seat.z-feet.z),1.0999f);
+                    }
+                }
+            }
+            TestContext.WriteLine($"{code} {busy} busier cars with {extra} additional riders");
+            Assert.That(busy,Is.GreaterThanOrEqualTo((line.Cars-2)/2));
+        }
+
+        [TestCase("M")]
+        [TestCase("T")]
+        [TestCase("C")]
+        [TestCase("I")]
         public void CentralStrapKeepsSeatedRidersVisibleWithoutChangingTheirPlaces(string code)
         {
             var line=network.Line(code);

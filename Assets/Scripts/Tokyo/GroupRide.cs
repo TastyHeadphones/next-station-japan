@@ -101,7 +101,7 @@ namespace Shiosai
             // stair enclosures, kiosk and columns as the standard platforms.
             var layout=TokyoLayout.At(line,stop);
             float across=Mathf.Abs(p.feet.x)-(1.62f+layout.Width*.5f);
-            return CentralWalk.PlatformClear(line,p.direction,layout,across,p.feet.z,0,.29f);
+            return CentralWalk.PlatformClear(line,false,layout,across,p.feet.z,0,.29f);
         }
 
         public static bool SameTrain(Pose a,Pose b) =>
@@ -419,7 +419,8 @@ namespace Shiosai
                 t.Feet.z=line.DoorNear(anchor.feet.z);
                 t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
             }
-            else if(t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||
+            else if(t.Transfer==null && !t.TryMeetPlatform(anchor) ||
+                t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||
                 t.Akasaka!=null && !t.Akasaka.Meet(anchor) ||
                 t.Central!=null && !t.Central.Meet(anchor) ||
                 t.Kanda!=null && !t.Kanda.Meet(anchor) ||

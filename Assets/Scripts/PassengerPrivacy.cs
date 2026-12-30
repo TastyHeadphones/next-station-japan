@@ -14,9 +14,9 @@ namespace Shiosai
 
         void LoadSafety()
         {
-            textEnabled=PlayerPrefs.GetInt(Profile("TextChat"),1)!=0;
+            textEnabled=prefs.GetInt(Profile("TextChat"),1)!=0;
             blockedUsers.Clear();
-            foreach(string s in PlayerPrefs.GetString(Profile("Blocks1")).Split(','))
+            foreach(string s in prefs.GetString(Profile("Blocks1")).Split(','))
                 if(ulong.TryParse(s,NumberStyles.None,CultureInfo.InvariantCulture,out ulong user)
                     && user!=0 && !blockedUsers.Contains(user))blockedUsers.Add(user);
         }
@@ -28,8 +28,8 @@ namespace Shiosai
                 if(!blockedUsers.Contains(user))blockedUsers.Add(user);
             }
             else blockedUsers.Remove(user);
-            PlayerPrefs.SetString(Profile("Blocks1"),string.Join(",",blockedUsers));
-            PlayerPrefs.Save();
+            prefs.SetString(Profile("Blocks1"),string.Join(",",blockedUsers));
+            prefs.Save();
         }
 
         void SendConsent()
@@ -107,8 +107,8 @@ namespace Shiosai
                 textEnabled=!textEnabled;
                 if(!textEnabled){ClearSignals();ResetCompanion();}
                 lines.Clear();draft="";
-                PlayerPrefs.SetInt(Profile("TextChat"),textEnabled?1:0);
-                PlayerPrefs.Save();
+                prefs.SetInt(Profile("TextChat"),textEnabled?1:0);
+                prefs.Save();
                 SendConsent();
             }
             Write(L("relayInfo"),x,y+126,492,36,16,Fog);

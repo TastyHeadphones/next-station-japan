@@ -4,6 +4,14 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Meeting on the landing
+
+At a regular platform, a new arrival or a player choosing **Meet** now tries to join their friend on the same floor and track side. A safe walkable route of about a metre must separate them. On a staircase the new rider stands on the same flight. The arrival side still matters after a terminal train turns around.
+
+In [the 0.10.2 local ride](../Assets/Tests/NetworkLab/NetworkJourney.cs), the host waited on the upper landing at 淡路町 Awajichō. Both the welcome and a second meeting from the roster put the guest one metre away, four metres above the platform. This was a three-player Mac test including a late join. See `Builds/MorningRideTest/Verification/Journey.json` and [the tests for obstructions and arrivals](../Assets/Tests/EditMode/PlatformMeetTests.cs).
+
+Local network tests using `-nsj-host` and `-nsj-client` now give each process a temporary profile. Reconnecting or returning to solo retains it until the player exits. Progress, preferences and up to 32 MiB of postcards stay in memory. Regular solo saves are unchanged. Anything already mixed into an earlier guest save stays there. The [profile checks](../Assets/Tests/EditMode/RidePreferencesTests.cs) cover the host, fifteen guests and a refused passenger.
+
 ## Return a greeting
 
 On the Chūō–Sōbu Local at Suidōbashi, sit together and use **Quick chat → Thank you**. Watch the bow finish before replying. The two pictures below show different moments in the same conversation.

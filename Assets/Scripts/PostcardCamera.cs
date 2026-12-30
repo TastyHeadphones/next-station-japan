@@ -9,8 +9,17 @@ namespace Shiosai
 {
     public sealed partial class Journey
     {
+        PostcardRoll sessionRoll;
         PostcardRoll CurrentRoll()
         {
+            // The native portrait probe supplies a separate disposable
+            // profile and verifies the PNG on disk. Ordinary KCP rolls stay
+            // in memory even when a disconnected passenger continues solo.
+            if(prefs.Temporary
+#if NSJ_NETWORK_LAB
+                && profilePrefix.Length==0
+#endif
+                )return sessionRoll??=PostcardRoll.Temporary();
             string pref=Profile("PostcardFolder");
             string key=PlayerPrefs.GetString(pref);
             if(!Guid.TryParseExact(key,"N",out _))

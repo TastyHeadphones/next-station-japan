@@ -78,7 +78,7 @@ namespace Shiosai
             Write(L("album"),left+20,y-79,380,60,32,Linen,true);
             Center(prints.Length==0?"":(plateIndex+1).ToString("D2")+"   /   "+prints.Length.ToString("D2"),
                 left+385,y-74,190,55,21,Brass);
-            if(roll!=null && prints.Length>0 &&
+            if(roll?.Folder!=null && prints.Length>0 &&
                TicketButton(L("albumFolder"),left+686,y-72,274,49,false,""))
             {
                 try{Application.OpenURL(new Uri(roll.Folder+Path.DirectorySeparatorChar).AbsoluteUri);}

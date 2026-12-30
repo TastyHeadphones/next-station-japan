@@ -7,6 +7,19 @@ namespace Shiosai
     // millimetres until the end so even a small eyelid has a stable cross product.
     public partial class Geometry
     {
+        // Bake an opposite grip once in wrist space. Reflect only the
+        // hand and its cuff, keeping the lettering, face and suit intact.
+        internal void MirrorPalm()
+        {
+            for(int i=0;i<positions.Count;i++)
+            {
+                var p=positions[i];p.x=-p.x;positions[i]=p;
+                var n=normals[i];n.x=-n.x;normals[i]=n;
+            }
+            for(int i=0;i<triangles.Count;i+=3)
+                (triangles[i],triangles[i+1])=(triangles[i+1],triangles[i]);
+        }
+
         internal int PassengerStart=>positions.Count;
         internal Vector3 PassengerLocal(int i)=>positions[i];
         internal void PassengerUV(int i,Vector2 coord){if(uv!=null)uv[i]=coord;}

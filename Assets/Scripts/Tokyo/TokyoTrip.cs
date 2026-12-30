@@ -131,6 +131,56 @@ namespace Shiosai
             Direction=-Direction; Arrive();
         }
 
+        // Ordinary stations use train-relative metres. The deck continues
+        // under the upper landing, so an X/Z match alone can miss by a storey.
+        public bool TryMeetPlatform(Pose walker)
+        {
+            if(Riding || Seated || Transfer!=null || walker.riding || walker.stop!=Index ||
+                walker.direction!=Direction || TokyoPresence.Line(Line.Network,walker)!=Line ||
+                !TokyoPresence.Valid(Line.Network,walker,lastSync) || Mathf.Abs(walker.yaw)>1000000)return false;
+            int side=walker.feet.x>0?1:-1;
+            // Passengers who alight after a turnback leave on the arrival
+            // side even though their next departure has already reversed.
+            int edge=Direction;
+            if(SideAt(Stop,edge)!=side)
+            {
+                if(Through(Line,Index))return false;
+                edge=-Direction;
+            }
+            var layout=Layout;
+            float mid=Mid;
+            bool Clear(Vector3 p)=>p.x*side>=1.939f && p.x*side<=1.62f+layout.Width-.329f &&
+                Mathf.Abs(p.z)<=Line.HalfLength-.729f &&
+                CentralWalk.PlatformClear(Line,false,layout,p.x*side-mid,p.z,p.y,.3f);
+            if(!Clear(walker.feet))return false;
+            bool raised=walker.feet.y>0,landing=walker.feet.y>=4;
+            float bearing=Mathf.DeltaAngle(0,walker.yaw);
+            // Follow one metre behind if possible. Trace the entire offset
+            // so a rail, column or ticket gate cannot separate the two riders.
+            for(int i=0;i<32;i++)
+            {
+                int spoke=(i%2==0?-1:1)*((i%16+1)/2);
+                var step=Quaternion.Euler(0,bearing+spoke*22.5f,0)*Vector3.back*(i<16?.1f:.065f);
+                for(int j=1;j<=10;j++)
+                {
+                    var p=walker.feet+step*j;
+                    if(raised)
+                    {
+                        p.y=Mathf.Clamp((Mathf.Abs(p.z)-layout.Flight(p.z))*.5f,0,4);
+                        if(p.y==0 || (p.y==4)!=landing)break;
+                    }
+                    if(!Clear(p))break;
+                    if(j<10)continue;
+                    PlatformDirection=edge;
+                    Feet=p;
+                    Yaw=bearing;
+                    Pitch=2;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         internal void JoinPlatform(string code,int direction,string station="大手町")
         {
             Line=Line.Network.Line(code);

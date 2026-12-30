@@ -21,6 +21,7 @@ namespace Shiosai.Tests
             const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
             var prefix=typeof(Journey).GetField("profilePrefix",flags);
             var load=typeof(Journey).GetMethod("LoadJournal",flags);
+            var selection=typeof(Journey).GetField("chosenTicket",flags);
             string temp="TicketTests."+System.Guid.NewGuid().ToString("N")+".";
             string key=temp+"TokyoJournal1";
             var previous=prefix.GetValue(game);
@@ -37,6 +38,7 @@ namespace Shiosai.Tests
                 Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(last));
                 game.Show(Page.Tickets);
                 yield return null;
+                Assert.That(selection.GetValue(game),Is.EqualTo(last-1),"Keep an active ticket selected");
                 Assert.That(game.StartTicket(last+1),Is.False);
                 Assert.That(game.CurrentTicket.Ticket.Ordinal,Is.EqualTo(last));
                 Assert.That(game.StartTicket(1));
@@ -90,8 +92,26 @@ namespace Shiosai.Tests
                 yield return null;
                 Assert.That(run.Phase,Is.EqualTo(TransferPhase.Complete));
                 Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
+                Assert.That(game.Page,Is.EqualTo(Page.Ride),"A stamp must never open the menu");
+                Assert.That((float)typeof(Journey).GetField("receiptUntil",flags).GetValue(game),
+                    Is.GreaterThan(Time.unscaledTime));
                 game.Show(Page.Tickets);
                 yield return null;
+                Assert.That(selection.GetValue(game),Is.EqualTo(1),"Ticket 02 starts here at Tokyo");
+                Assert.That(game.CurrentTicket,Is.SameAs(run));
+                Assert.That(game.TicketActive,Is.False);
+                Assert.That(game.Trip,Is.SameAs(t));
+                Assert.That(t.Stop.Name,Is.EqualTo("東京"));
+                // A manual selection or an explicit host ticket overrides the
+                // suggestion. Backing out and reopening must not change it.
+                selection.SetValue(game,3);
+                game.Show(Page.Ride);
+                game.Show(Page.Pause);
+                game.Show(Page.Tickets);
+                yield return null;
+                Assert.That(selection.GetValue(game),Is.EqualTo(3));
+                Assert.That(game.CurrentTicket,Is.SameAs(run));
+                Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
                 game.StartTicket(2);
                 game.Visit("T","木場");
                 Assert.That(game.TicketActive,Is.False);

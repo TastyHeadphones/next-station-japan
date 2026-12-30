@@ -13,8 +13,8 @@ namespace Shiosai
         {
             // The offline profile keeps the original bare Coat key. New
             // demo and Steam profiles must never inherit another user's look.
-            Coat=Mathf.Clamp(PlayerPrefs.GetInt(Profile("Coat"),0),0,Palette.Length-1);
-            Style=Mathf.Clamp(PlayerPrefs.GetInt(Profile("PassengerStyle")),0,PassengerTailor.Styles-1);
+            Coat=Mathf.Clamp(prefs.GetInt(Profile("Coat"),0),0,Palette.Length-1);
+            Style=Mathf.Clamp(prefs.GetInt(Profile("PassengerStyle")),0,PassengerTailor.Styles-1);
         }
         void OpenPortrait()
         {
@@ -33,9 +33,9 @@ namespace Shiosai
         {
             Style=draftStyle;
             Coat=draftCoat;
-            PlayerPrefs.SetInt(Profile("PassengerStyle"),Style);
-            PlayerPrefs.SetInt(Profile("Coat"),Coat);
-            PlayerPrefs.Save();
+            prefs.SetInt(Profile("PassengerStyle"),Style);
+            prefs.SetInt(Profile("Coat"),Coat);
+            prefs.Save();
             Show(Page.Options);
         }
         void PortraitKeys()

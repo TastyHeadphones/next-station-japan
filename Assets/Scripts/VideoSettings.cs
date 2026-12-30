@@ -241,7 +241,7 @@ namespace Shiosai
                 pipeline.hideFlags=HideFlags.DontSave;
                 QualitySettings.renderPipeline=pipeline;
             }
-            savedVideo=VideoSettings.Decode(PlayerPrefs.GetString(VideoKey));
+            savedVideo=VideoSettings.Decode(prefs.GetString(VideoKey));
             ApplyVideo(savedVideo);
         }
 

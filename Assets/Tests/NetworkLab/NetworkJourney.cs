@@ -15,7 +15,7 @@ namespace Shiosai.NetworkLab
     public sealed partial class NetworkJourney : MonoBehaviour
     {
         string root,role;
-        bool platformViews,companionViews,riverViews,akasakaViews;
+        bool platformViews,companionViews,riverViews,akasakaViews,leadLanding;
         Journey game;
         RideSession session;
         TokyoTrip Trip=>game.Trip;
@@ -72,6 +72,9 @@ namespace Shiosai.NetworkLab
             lab.riverViews=river;
             lab.akasakaViews=akasaka;
             lab.companionViews=companions;
+            lab.leadLanding=role=="host" && !sample && !Has("-nsj-tickets") && !Has("-nsj-river") &&
+                !Has("-nsj-akasaka") && !Has("-nsj-central") && !Has("-nsj-platform") &&
+                !Has("-nsj-companion") && !Has("-nsj-west");
             if(companions)lab.Mark(role+".pid",System.Diagnostics.Process.GetCurrentProcess().Id.ToString(Invariant));
         }
 
@@ -121,6 +124,7 @@ namespace Shiosai.NetworkLab
                 "lab views require a rendering device");
             // Change the language only in memory. Never write or reset the user's preferences.
             typeof(Words).GetProperty("Current").SetValue(game.Text,role=="guest"?7:0);
+            if(leadLanding)ReachLanding(); // The guest launches only after host.ready.
             Mark(role+".ready",session.LocalId.ToString(Invariant));
             if(sample)yield return SamplePair();
             else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-tickets")>=0)yield return Tickets();
@@ -506,9 +510,40 @@ namespace Shiosai.NetworkLab
             Check(Trip.Use()==Action.Sit,"seat request "+Trip.Feet);
         }
 
+        void ReachLanding()
+        {
+            game.Visit("M","淡路町",1);
+            void Leg(float x,float z)
+            {
+                var delta=new Vector3(x-Trip.Feet.x,0,z-Trip.Feet.z);
+                Trip.Yaw=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;
+                int count=Mathf.CeilToInt(delta.magnitude/.15f);
+                for(int i=0;i<count;i++)Trip.Walk(Vector2.up,delta.magnitude/count);
+                Check(Mathf.Abs(Trip.Feet.x-x)<.01f && Mathf.Abs(Trip.Feet.z-z)<.01f,"ordinary station walk");
+            }
+            float stair=Trip.Layout.South;
+            Leg(Trip.Feet.x,stair-2);
+            Leg(-Trip.Mid,stair-2);
+            Leg(-Trip.Mid,stair+10);
+            Check(Trip.AtStairs && Trip.Transfer==null && !Trip.Riding,"host at Awajicho upper landing");
+        }
+
+        void CheckLanding(string phase)
+        {
+            var host=new Vector3(-Trip.Mid,4,Trip.Layout.South+10);
+            float apart=Vector3.Distance(Trip.Feet,host);
+            Check(game.Online && Trip.Shared && Trip.Line.Code=="M" && Trip.Stop.Name=="淡路町" &&
+                Trip.Direction==1 && Trip.Side==-1 && Trip.AtStairs && !Trip.Riding && !Trip.Seated &&
+                Mathf.Abs(Mathf.DeltaAngle(Trip.Yaw,0))<.01f && apart>.6f && apart<1.1f,
+                "met on ordinary upper landing via "+phase+" at "+Trip.Feet);
+            Mark("guest.landing."+phase,string.Format(Invariant,"M y={0:F2} gap={1:F2}",Trip.Feet.y,apart));
+        }
+
         IEnumerator Lead()
         {
             yield return Await("guest.ready");
+            yield return Await("guest.landing.roster");
+            game.Visit("M","大手町",1);
             yield return new WaitForSecondsRealtime(.65f);
             Check(game.SendSignal(1) && !game.SendSignal(2),"send and rate limit");
             yield return Until(()=>Saw("Hello!"),"English echo");
@@ -560,6 +595,10 @@ namespace Shiosai.NetworkLab
 
         IEnumerator Follow()
         {
+            CheckLanding("welcome");
+            game.Visit("M","大手町",1);
+            yield return Until(()=>game.MeetPeer(0),"join friend at Awajicho via roster");
+            CheckLanding("roster");
             yield return Until(()=>Saw("こんにちは！"),"Japanese chat");
             Check(game.SetMuted(0,true),"mute");
             Mark("muted");

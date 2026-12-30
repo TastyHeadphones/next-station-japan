@@ -1,0 +1,42 @@
+# Do riders choose another journey?
+
+Run this exploratory pilot before the [240-person price study](Wayfinding.md#solo-price-study). Use separate people and records. Recruit 40 independent first-time solo players in one US market, one per household or friend group. Use one English offline demo build and fresh journals. Expect **1/8** after ticket 01. Review images showing 1/16 came from the full build.
+
+## Before play
+
+Budget $20 per participant regardless of completion, replay, withdrawal or follow-up. With consent, assign 20 keyboard and 20 controller users. Within each group shuffle ten $9.99 and ten $12.99 hypothetical offers. Conceal prices until day seven. Never replace slots.
+
+Keep a private paper row per slot. Obtain separate observation and follow-up permission. Keep scheduling and payment details elsewhere. Set a deletion date. On withdrawal erase results, retaining only the anonymous assignment with permission. Mark missing or interrupted observations unknown.
+
+## Read aloud
+
+> Use ticket 01 to travel from Nihombashi to Tokyo. You may stop at any time and keep your full payment.
+
+Allow 20 real minutes. Give no directions. At the Tokyo stamp read the next line.
+
+> Your task is complete. You can stop now or keep playing for up to ten minutes. Your payment stays the same.
+
+## Mark silently
+
+Report 01 finishes out of 40. Divide each event below by all finishers. Mark yes, no or unknown.
+
+- Opened Transfer tickets unaided. Note K, controller menu or other path.
+- Started 02 voluntarily. A highlighted card alone counts as neither starting nor boarding.
+- Boarded 02 toward Ikebukuro. Separate another ticket, repeating 01 and boarding the visible Ogikubo train.
+- Spontaneously confused the stamp with save transfer, treated the countdown as a deadline or struggled with B.
+
+## Stop checks
+
+Stop immediately for a safety or privacy issue, or after two crashes or unrecoverable stalls. Pause if three of the first ten finishers actively seek 02 but cannot find it. Rework the invitation if fewer than six of the first twenty finishers start 02. Never count opting out as failed discovery.
+
+## Day seven
+
+At 168–192 hours ask privately, without earlier reminders.
+
+> Did you return and board a train on a later day? May I ask a hypothetical price question?
+
+Record the return first. Only with permission, read one offer.
+
+> Would you buy the full offline game at launch for a one-time [assigned price]? It includes 16 tickets, eight from this demo.
+
+Report self-reported returns / 40 and yes / 20 per price. Split by voluntary 02 start, showing subgroup totals and unknowns. No charges, keys or presales. Revise before retesting if fewer than half of finishers start 02 or fewer than 10/40 report returning. Interest cannot establish sales.

@@ -23,7 +23,7 @@ namespace Shiosai
         string LocalTime => TimeSpan.FromHours(TimeOfDay).ToString(@"hh\:mm");
         void PrepareHud()
         {
-            CompactHud=PlayerPrefs.GetInt(RideHudKey,1)!=0;
+            CompactHud=prefs.GetInt(RideHudKey,1)!=0;
             body=Resources.Load<Font>("Shiosai550");
             display=Resources.Load<Font>("Shiosai800");
             shade=new Texture2D(128,1,TextureFormat.RGBA32,false,false);
@@ -174,8 +174,8 @@ namespace Shiosai
                 if(Row(L("rideHud"),L(CompactHud?"hudCompact":"hudFull"),x,y+4*step))
                 {
                     CompactHud=!CompactHud;
-                    PlayerPrefs.SetInt(RideHudKey,CompactHud?1:0);
-                    PlayerPrefs.Save();
+                    prefs.SetInt(RideHudKey,CompactHud?1:0);
+                    prefs.Save();
                 }
                 if(Silent)SilentRow("volume",x,y+5*step,50);
                 else if(Row(L("volume"),Mathf.RoundToInt(VolumeLevel*100)+"%",x,y+5*step))

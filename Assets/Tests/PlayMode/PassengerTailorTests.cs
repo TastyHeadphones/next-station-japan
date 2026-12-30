@@ -256,6 +256,46 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator EitherHandCanHoldTheSameLoopWithoutMovingTheFeet()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var person=new Commuter(null,0x463f39,0);
+            try
+            {
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var outfit=typeof(Commuter).GetMethod("StrapOutfit",flags);
+                var pose=typeof(Commuter).GetMethod("HoldStrap",flags);
+                var block=new MaterialPropertyBlock();
+                for(int style=0;style<6;style++)
+                foreach(bool left in new[]{true,false})
+                {
+                    outfit.Invoke(person,new object[]{0x463f39,style,true,left});
+                    var sleeve=person.Body.Find("Hips/Jacket").GetChild(left?1:2);
+                    var hand=sleeve.GetChild(0);
+                    Assert.AreEqual((left?"LeftGrip":"Grip")+" • "+style,hand.GetComponent<MeshFilter>().sharedMesh.name);
+                    foreach(int side in new[]{-1,1})
+                    for(int step=0;step<30;step++)
+                    {
+                        float pitch=step%3==0?0:step%3==1?.109f:-.109f;
+                        float roll=step%2==0?.022f:-.022f;
+                        float y=-.351f*Mathf.Cos(pitch);
+                        var ring=new Vector3(.65f*side-y*Mathf.Sin(roll),2+y*Mathf.Cos(roll),5-.351f*Mathf.Sin(pitch));
+                        var feet=new Vector3(.45f*side,0,5+(left?.133f:-.133f)*side);
+                        var along=new Vector3(Mathf.Cos(roll),Mathf.Sin(roll),0);
+                        pose.Invoke(person,new object[]{feet,side,ring,along,step*.777,step%5+5*style});
+                        Assert.Less(Vector3.Distance(hand.TransformPoint(new Vector3(0,-.34f,0)),ring),.001f,
+                            $"left {left} style {style} rail {side} sample {step}");
+                        Assert.Greater(Vector3.Dot(hand.forward*side,along),.9999f);
+                        CheckCuffs(person,block);
+                        Assert.AreEqual(feet,person.Body.position);
+                    }
+                }
+            }
+            finally{Object.Destroy(person.Body.gameObject);}
+        }
+
+        [UnityTest]
         public IEnumerator StrapRidersShiftWeightAndLookAroundWithoutSlidingTheirShoes()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

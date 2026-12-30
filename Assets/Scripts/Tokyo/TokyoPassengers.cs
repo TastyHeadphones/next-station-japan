@@ -9,11 +9,13 @@ namespace Shiosai
         const int VisibleCars=4,PerCar=4,Regulars=VisibleCars*PerCar;
         readonly Commuter[] people=new Commuter[Regulars+18];
 
-        readonly Commuter[] standing=new Commuter[VisibleCars];
+        const int RailPlaces=4;
+        readonly Commuter[] standing=new Commuter[VisibleCars*RailPlaces];
+        readonly Vector3[] hooks=new Vector3[VisibleCars*RailPlaces];
         readonly Transform parent;
         // The pool recycles slots as the player walks through the train.
         // Resolve sightlines on a change of car, line or crowd setting only.
-        readonly (TokyoLine line,int car,int limit,Vector3 pivot)[] positions=new (TokyoLine,int,int,Vector3)[VisibleCars];
+        readonly (TokyoLine line,int car,int limit,int count)[] positions=new (TokyoLine,int,int,int)[VisibleCars];
         static readonly int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
         // The pool recycles four cars. Key clothes and reading material to the
         // actual coach, including when viewed from the other Akasaka platform.
@@ -158,6 +160,11 @@ namespace Shiosai
         // No bookings or network seats. Each visitor stands beside a
         // vacant stretch of bench. Keep the 1.9 m boarding walk clear.
         internal static bool Strap(TokyoLine line,int car,int limit,out Vector3 pivot)
+            =>FindHook(line,car,limit,null,0,0,out pivot);
+
+        // Pick a stable prefix at each density. The first rider keeps
+        // the same spot and dominant hand on all three rail settings.
+        static bool FindHook(TokyoLine line,int car,int limit,Vector3[] booked,int startSlot,int index,out Vector3 pivot)
         {
             pivot=default;
             if(limit<=0 || car<=0 || car>=line.Cars-1 || line.Code is not ("M" or "T" or "C" or "I"))return false;
@@ -183,7 +190,7 @@ namespace Shiosai
                     {
                         float z=centre+ShowaTrain.StrapZ((start+end)*.5f,span,hooks,k);
                         var place=new Vector3(side*.65f,2,z);
-                        float feet=Stance(place).z-centre;
+                        float feet=RailFeet(place,index).z-centre;
                         float space=Mathf.Min(feet-start,end-feet);
                         if(space<=1.48f)continue;
                         float margin=2.25f,shadow=0;
@@ -200,6 +207,26 @@ namespace Shiosai
                         }
                         if(margin<1.1f)continue;
                         float score=margin+space*.18f-4*shadow;
+                        if(index!=0)
+                        {
+                            // Protect both door views of seated readers,
+                            // keep the aisle staggered and leave room for
+                            // a swaying shoulder and the next hanging loop.
+                            if(shadow>.001f)continue;
+                            float clearance=5;
+                            for(int h=0;h<index;h++)
+                            {
+                                var other=booked[startSlot+h];
+                                float gap=Mathf.Abs(feet-(RailFeet(other,h).z-centre));
+                                bool same=other.x*side>0;
+                                if(gap<(same?1.03f:.83f) || same && Mathf.Abs(other.z-z)<.88f)
+                                {clearance=0;break;}
+                                clearance=Mathf.Min(clearance,gap);
+                            }
+                            if(clearance==0)continue;
+                            score+=.35f*clearance;
+                            if(booked[startSlot+index-1].x*side<0)score+=.46f;
+                        }
                         if(score>best+.001f){best=score;pivot=place;}
                     }
                 }
@@ -224,39 +251,62 @@ namespace Shiosai
         internal static bool NearRider(Vector3 position,Vector3 rider)=>
             Mathf.Abs(rider.z-position.z)<.74f && Mathf.Abs(rider.x-position.x)<(Mathf.Abs(rider.x)>.8f?.67f:.42f);
 
+        internal static Vector3 RailFeet(Vector3 pivot,int index)
+        {
+            var feet=Stance(pivot);
+            if((index&1)!=0)feet.z=2*pivot.z-feet.z;
+            return feet;
+        }
+
+        internal static int RailPlan(TokyoLine line,int car,int limit,Vector3[] places,int start)
+        {
+            int wanted=limit>=36?RailPlaces:limit>=24?2:limit>0?1:0;
+            for(int i=0;i<wanted;i++)
+            {
+                if(!FindHook(line,car,limit,places,start,i,out var at))return i;
+                places[start+i]=at;
+            }
+            return wanted;
+        }
+
+        // The four seated people take adjacent face IDs in a twelve-face
+        // cycle. The original standing passenger is ten places ahead.
+        // Fill the remaining spaces without repeating a face in this car.
+        internal static int RailLook(TokyoLine line,int car,int index)=>
+            (Wardrobe(line,car,0)+(index switch {0=>10,1=>4,2=>7,_=>9}))%12;
+
         void Stand(TokyoTrip trip,int car,int slot,int limit,double clock)
         {
-            var person=standing[slot];
+            int start=slot*RailPlaces;
             ref var plan=ref positions[slot];
             if(plan.line!=trip.Line || plan.car!=car || plan.limit!=limit)
+                plan=(trip.Line,car,limit,RailPlan(trip.Line,car,limit,hooks,start));
+            var q=Tilt(trip.StrapAngles);
+            for(int i=0;i<RailPlaces;i++)
             {
-                Strap(trip.Line,car,limit,out var place);
-                plan=(trip.Line,car,limit,place);
-            }
-            var pivot=plan.pivot;
-            if(pivot.y>0)
-            {
+                var person=standing[start+i];
+                var pivot=hooks[start+i];
                 pivot.z+=trip.TrainZ;
-                var feet=Stance(pivot);
-                if(!trip.Riding || !NearRider(feet,trip.Feet))
+                var feet=RailFeet(pivot,i);
+                if(i>=plan.count || trip.Riding && NearRider(feet,trip.Feet))
                 {
-                    if(person==null)
-                    {
-                        standing[slot]=person=new Commuter(parent,colours[0],slot);
-                        person.InSaloon(true);
-                    }
-                    if(!person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(true);
-                    int look=Wardrobe(trip.Line,car,4);
-                    person.Outfit(colours[(look+2)%colours.Length],look%PassengerTailor.Styles,(look/6&1)==0,true);
-                    person.Detail((feet-trip.Feet).sqrMagnitude);
-                    var q=Tilt(trip.StrapAngles);
-                    // Wardrobe already advances by five each car. A stride
-                    // of four avoids repeating the same weight and gaze.
-                    person.HoldStrap(feet,pivot.x>0?1:-1,pivot+q*Vector3.down*.351f,q*Vector3.right,clock,car*4+look);
-                    return;
+                    if(person!=null && person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(false);
+                    continue;
                 }
+                int face=RailLook(trip.Line,car,i);
+                int look=Wardrobe(trip.Line,car,4);
+                int coat=colours[(look+2+i*3)%colours.Length];
+                if(person==null)
+                {
+                    standing[start+i]=person=new Commuter(parent,coat,face%PassengerTailor.Styles);
+                    person.InSaloon(true);
+                }
+                if(!person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(true);
+                person.StrapOutfit(coat,face%PassengerTailor.Styles,face>=PassengerTailor.Styles,(i&1)!=0);
+                person.Detail((feet-trip.Feet).sqrMagnitude);
+                person.HoldStrap(feet,pivot.x>0?1:-1,pivot+q*Vector3.down*.351f,q*Vector3.right,
+                    clock,car*4+look+17*i);
             }
-            if(person!=null && person.Body.gameObject.activeSelf)person.Body.gameObject.SetActive(false);
         }
 
         internal void KeepClear(Vector3 point,bool camera)

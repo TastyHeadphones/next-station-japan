@@ -24,8 +24,11 @@ namespace Shiosai
             return Mathf.Max(0,Array.FindIndex(Codes,c=>c.StartsWith(system,StringComparison.OrdinalIgnoreCase)));
         }
 
-        public Words(string steam)
+        readonly RidePreferences prefs;
+        public Words(string steam):this(steam,default){}
+        internal Words(string steam,RidePreferences prefs)
         {
+            this.prefs=prefs;
             keys=ScriptableObject.CreateInstance<SharedTableData>();
             keys.TableCollectionName="Passenger";
             for(int i=0;i<Codes.Length;i++)
@@ -42,14 +45,14 @@ namespace Shiosai
                     throw new FormatException("Missing translation in row "+r);
                 for(int i=0;i<Codes.Length;i++) Tables[i].AddEntry(fields[0],fields[i+1]);
             }
-            Current=Mathf.Clamp(PlayerPrefs.GetInt("Language",Detect(steam,
+            Current=Mathf.Clamp(prefs.GetInt("Language",Detect(steam,
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)),0,Codes.Length-1);
         }
 
         public void Choose(int index)
         {
             Current=index;
-            PlayerPrefs.SetInt("Language",index);
+            prefs.SetInt("Language",index);
         }
 
         public void Dispose()

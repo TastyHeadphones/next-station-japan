@@ -4,6 +4,40 @@ namespace Shiosai.Tests
 {
     public sealed class TicketPersistenceTests
     {
+        [TestCase(true,TransferTickets.DemoTotal)]
+        [TestCase(false,TransferTickets.Total)]
+        public void FollowingTicketStaysInTheBookAndWrapsAfterTheLastStamp(bool demo,int count)
+        {
+            var book=new TravelJournal(new TokyoNetwork(demo));
+            Assert.That(Journey.FollowingTicket(book,0,false),Is.Zero);
+            Assert.That(Journey.FollowingTicket(book,count+1,true),Is.Zero);
+            for(int i=1;i<=count;i++)
+            {
+                Assert.That(Journey.FollowingTicket(book,i,false),Is.EqualTo(i%count+1));
+                book.Merge("@T"+book.Tickets[i-1].Id);
+            }
+            string saved=book.Export();
+            for(int i=1;i<=count;i++)
+                Assert.That(Journey.FollowingTicket(book,i,false),Is.EqualTo(i%count+1));
+            Assert.That(book.Export(),Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void StampsPickAnUnfinishedSoloTripButNeverSplitAFriendsSuggestion()
+        {
+            var book=new TravelJournal(new TokyoNetwork(true));
+            var other=new TravelJournal(new TokyoNetwork(true));
+            book.Merge("@Tnihombashi-tokyo,@Ttokyo-hibiya,@Tshin-ochanomizu-jimbocho");
+            other.Merge("@Ttokyo-hibiya");
+            Assert.That(Journey.FollowingTicket(book,2,false),Is.EqualTo(4));
+            Assert.That(Journey.FollowingTicket(book,8,false),Is.EqualTo(4));
+            Assert.That(Journey.FollowingTicket(other,2,false),Is.EqualTo(3));
+            foreach(var rider in new[]{book,other})
+                Assert.That(Journey.FollowingTicket(rider,2,true),Is.EqualTo(3));
+            Assert.That(book.TicketCount,Is.EqualTo(3));
+            Assert.That(other.TicketCount,Is.EqualTo(1));
+        }
+
         [Test]
         public void ExistingAndNewSavesMergeWithoutDuplicateOrUnknownStamps()
         {

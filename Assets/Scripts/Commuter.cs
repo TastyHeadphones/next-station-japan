@@ -175,9 +175,26 @@ namespace Shiosai
         }
 
         bool localFace,grip,distant;
+        bool leftStrap;
+        int RaisedHand=>leftStrap?0:1;
+
+        internal void StrapOutfit(int jacket,int profile,bool alternate,bool left)
+        {
+            if(leftStrap!=left)
+            {
+                leftStrap=left;
+                // Force both the gripping and the released hand to refit,
+                // even if the next passenger wears the same suit.
+                style=-1;
+            }
+            Outfit(jacket,profile,alternate,true);
+        }
+
         Part HandPart(Part hand,bool holding)=>mapLine!=null
             ?(hand==Part.LeftHand?Part.MapLeft:Part.MapRight)
-            :(hand==Part.RightHand && holding?Part.Grip:hand);
+            :!holding?hand:leftStrap
+                ?(hand==Part.LeftHand?Part.LeftGrip:hand)
+                :(hand==Part.RightHand?Part.Grip:hand);
 
         Part HeadPart(bool alternate)=>distant
             ?(alternate?Part.FarLocalHead:Part.FarHead)
@@ -212,7 +229,7 @@ namespace Shiosai
                 var part=parts[i];
                 if(part==Part.Head)part=HeadPart(alternate);
                 if(part is Part.LeftHand or Part.RightHand)part=HandPart(part,holding);
-                if(profile!=style || part!=parts[i] || part==Part.Head && localFace || part==Part.RightHand && grip)
+                if(profile!=style || part!=parts[i] || part==Part.Head && localFace || (part==Part.RightHand || part==Part.LeftHand) && grip)
                     meshes[i].sharedMesh=Tailor.Get(profile,part);
                 if(parts[i]==Part.Head && localFace!=alternate)
                     cloth[i].sharedMaterial=alternate?Tailor.LocalCloth:Tailor.Cloth;
@@ -687,7 +704,7 @@ namespace Shiosai
                 // for balance. On the bench unload the fingertips during
                 // a slide, then let them drape back over the thigh.
                 float open=0;
-                if(!portrait && !nap && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
+                if(!portrait && !nap && !newspaper && mapLine==null && !(i==1 && Carrying || i==RaisedHand && grip))
                 {
                     if(!distant)
                         open=seated?.21f+.08f*settle+.39f*slide*(1-slide):
@@ -701,7 +718,7 @@ namespace Shiosai
                 // forward. On a pivot, spread the balancing hand before
                 // the trailing foot crosses, then let the fingers close.
                 if(!seated && !distant && !portrait && !newspaper && mapLine==null &&
-                    !(i==1 && (Carrying || grip)))
+                    !(i==1 && Carrying || i==RaisedHand && grip))
                 {
                     float free=(1-raise)*(1-run);
                     float outside=.5f-.5f*s*Mathf.Sign(pivot);
@@ -780,21 +797,26 @@ namespace Shiosai
         {
             // Turn the feet once, then counter-turn the shoulders as the
             // passenger looks across the aisle or reads the overhead strip.
+            int raised=RaisedHand,free=1-raised;
+            int hand=raised*2-1;
+            // The left-handed passenger stands on the other side of the
+            // ring along the length of the car. Mirror joint angles only.
+            int facing=side*hand;
             int pose=key%5;
             float turn=pose switch {0=>-19,1=>22,2=>-47,3=>29,_=>-34};
-            PoseAt(feet,(side>0?0:180)+turn,false,false,seconds,key,0);
+            PoseAt(feet,(facing>0?0:180)+hand*turn,false,false,seconds,key,0);
             float phase=Offset(key)*Tau;
             float settle=Mathf.Sin((float)(seconds*.62%Tau)+phase);
             float glance=Mathf.SmoothStep(0,1,.5f+.68f*Mathf.Sin((float)(seconds*.41%Tau)+2*phase));
             float pitch=pose switch {0=>13,1=>-9,2=>5,3=>9,_=>-3};
             float gaze=pose switch {0=>-26,1=>32,2=>-30,3=>23,_=>-19};
             float lean=pose is 0 or 3?5:2;
-            torso.localRotation=Quaternion.Euler(lean+settle+side*(ring.z-feet.z-.133f*side)*22,
-                -.32f*turn+3*settle,hips.localPosition.x*45+tangent.y*62-2);
-            head.localRotation=Quaternion.Euler(pitch+glance*6-lean,gaze*(.6f+.6f*glance),-3*settle);
-            Eyes(seconds,key,false,false,gaze*.014f,pitch*.015f);
+            torso.localRotation=Quaternion.Euler(lean+settle+facing*(ring.z-feet.z-.133f*facing)*22,
+                hand*(-.32f*turn+3*settle),hips.localPosition.x*45+hand*(tangent.y*62-2));
+            head.localRotation=Quaternion.Euler(pitch+glance*6-lean,hand*gaze*(.6f+.6f*glance),-3*hand*settle);
+            Eyes(seconds,key,false,false,hand*gaze*.014f,pitch*.015f);
 
-            // The left hand hangs low, rests at the pocket or bends
+            // The free hand hangs low, rests at the pocket or bends
             // in front of the jacket. Keep the elbow clear of the ribs.
             Vector3 palm=pose switch
             {
@@ -803,21 +825,22 @@ namespace Shiosai
                 _=>new(-.238f,-.154f,.052f)
             };
             palm.z+=.011f*settle;
-            Reach(0,palm-arms[0].localPosition,pose==2?-56:-12);
+            palm.x*=hand;
+            Reach(free,palm-arms[free].localPosition,hand*(pose==2?-56:-12));
 
             // Constrain the forearm perpendicular to the hoop tangent,
             // then intersect the two fixed bone lengths in that plane.
-            var shoulder=arms[1];
+            var shoulder=arms[raised];
             var diff=torso.InverseTransformPoint(ring)-shoulder.localPosition;
             var across=torso.InverseTransformDirection(tangent)*side;
             var plane=Vector3.ProjectOnPlane(diff,across);
             const float upper=.265f,fore=.34f;
             float along=(diff.sqrMagnitude+fore*fore-upper*upper)/(2*plane.magnitude);
-            var outward=Vector3.Cross(across,plane.normalized);
+            var outward=Vector3.Cross(across,plane.normalized)*hand;
             var lower=plane.normalized*along-outward*Mathf.Sqrt(Mathf.Max(0,fore*fore-along*along));
             var arm=Quaternion.FromToRotation(Vector3.down,diff-lower);
             shoulder.localRotation=arm;
-            wrists[1].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
+            wrists[raised].localRotation=Quaternion.Inverse(arm)*Quaternion.LookRotation(across,-lower);
             FitSleeves();
         }
 

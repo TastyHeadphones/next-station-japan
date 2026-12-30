@@ -75,8 +75,8 @@ namespace Shiosai
         void SaveVideo()
         {
             savedVideo=preview;
-            PlayerPrefs.SetString(VideoKey,JsonUtility.ToJson(savedVideo));
-            PlayerPrefs.Save();
+            prefs.SetString(VideoKey,JsonUtility.ToJson(savedVideo));
+            prefs.Save();
             ApplyVideo(savedVideo);
             Show(Page.Options);
         }

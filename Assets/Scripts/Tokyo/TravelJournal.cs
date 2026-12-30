@@ -110,6 +110,9 @@ namespace Shiosai
     public sealed partial class Journey
     {
         string journalKey;
+#if NSJ_NETWORK_LAB
+        string initialJournalKey;
+#endif
         string LocalJournalKey(int index)=>Profile(index==0?"TokyoJournal1":
             "TokyoJournal1."+index.ToString(System.Globalization.CultureInfo.InvariantCulture));
         TravelJournal journal;
@@ -118,14 +121,28 @@ namespace Shiosai
         void LoadJournal()
         {
             journal=new TravelJournal(Network1980);
-            int slot=journal.LoadLocal(i=>PlayerPrefs.GetString(LocalJournalKey(i)));
+            int slot=journal.LoadLocal(i=>prefs.GetString(LocalJournalKey(i)));
             journalKey=LocalJournalKey(slot);
+#if NSJ_NETWORK_LAB
+            initialJournalKey=journalKey;
+#endif
             // Both the passenger and journal now exist in the correct profile.
             progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble);
         }
 
         void StoreJournal()
         {
+            // Native lab probes explicitly install their own disposable
+            // journal key and read it through PlayerPrefs after the ride.
+            bool temporary=prefs.Temporary;
+#if NSJ_NETWORK_LAB
+            temporary&=journalKey==initialJournalKey;
+#endif
+            if(temporary)
+            {
+                prefs.SetString(journalKey,journal.Export());
+                return;
+            }
             SaveMergedProgress(CloudProgress.JournalFile);
             progress?.RequestJournal();
             progress?.Tick(Rider,journal,Time.unscaledTimeAsDouble);

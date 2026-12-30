@@ -1,4 +1,28 @@
-# Passengers at Ōtemachi · 0.10.1
+# Passengers at Ōtemachi · 0.10.2
+
+## Under the straps
+
+[Choose any of the four lines](SaloonLife/index.html#C) in a local checkout. Slide the divider over a passenger to see who changes when you adjust **Station crowds** in Graphics. In each sampled car the Light setting has one standing rider. Normal adds a left-handed rider. Busy adds a third who reaches with the right hand. Other cars can fit up to four. Some have fewer to protect the doorways and views of seated passengers.
+
+| Chiyoda, Light | Same seat and doorway, Busy |
+| --- | --- |
+| ![A reader sits on the left bench](SaloonLife/C-low.jpg) | ![More passengers hold straps along the aisle](SaloonLife/C-high.jpg) |
+
+| Marunouchi | Tōzai | Chiyoda | Mita |
+| --- | --- | --- | --- |
+| ![Grey fringe and checked jacket](SaloonLife/M-face.jpg) | ![Square frames and pinstripes](SaloonLife/T-face.jpg) | ![Short bob and scarf](SaloonLife/C-face.jpg) | ![Striped tie and dark jacket](SaloonLife/I-face.jpg) |
+
+The [1980 Ogikubo street collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) gives a clear view of [glasses, hair at the temple and a shirt collar](https://www.kyokai-dori.com/photograph/02.jpg). In [the shopping street](https://www.kyokai-dori.com/photograph/08.jpg), look at the different jacket lengths and the contrast between light and dark coats. These references guide the mix of the existing twelve fictional faces and outfits. [Lionel Derimais’s Tokyo photographs](https://www.huckmag.com/article/documenting-tokyos-subways-in-the-1980s) are from **1987** and give a later comparison for how riders stand together. None of the source photographs ship in the game. The spacing is an estimate, and close views still show modelled hair, skin and fabric.
+
+The [carriage planner](../Assets/Scripts/Tokyo/TokyoPassengers.cs) fills actual hooks in a stable order. The original riders keep their faces and positions. The next rider plants their feet on the other side of the strap, raises the left shoulder and balances with the free hand. The elbow bends as the ring swings. Turns of the head and shifts of weight start at different times. The standing and seated riders in one car use different face IDs. The [layout tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) counted 47 additional places in 22 cars across the four trains at Busy. Only nearby cars are drawn.
+
+### Check the moving hands
+
+On Mac, run `python3 -B Tools/check_platforms.py --rail --captures Builds/RailCheck` with a new output folder. It runs a silent, isolated player. The [probe](../Tools/PlatformProbe.cs) completes ticket 01 and saves the keyboard receipt, controller receipt and next ticket. It then captures three crowd settings and two views of the left hand on each line. Each of the 23 images has a checksum in `report.json`.
+
+In 0.10.2 the probe followed the same three hands through 60 instants on each of four services. All 720 checks stayed inside 1 mm of the simulated grip centre under acceleration and braking. This measures the animation anchor. The fingers can still intersect a ring. Use **Closer look** to judge the pose.
+
+The Mac review page at `Builds/MorningRideTest/Review.html` adds five silent films. Choose **Holding on** and step through the Mita departure or the Chiyoda arrival eight seconds in. **Show 0.10.1** keeps the same frame. **Walking**, **Sitting**, **Boarding** and **Greeting** cover the other movements. Those sequences use the existing motion work. This version changes how multiple people stand and move together inside a train.
 
 ## Hands in motion
 

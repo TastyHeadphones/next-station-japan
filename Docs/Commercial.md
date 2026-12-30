@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.1 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.2 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.1 packages in `Builds/PlatformLightDemo/Packages/` and `Builds/PlatformLightTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.2 packages in `Builds/MorningRideDemo/Packages/` and `Builds/MorningRideTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,20 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.2
+
+**Test whether a player chooses a second ride.** agy and Claude separately examined the same four play captures and budget assumptions. The local files are in `Builds/MorningRideTest/Reviews/`. Both favoured an offline single purchase and deferring paid extras. The default example of 10,000 orders falls well short of recovering the illustrative budget at either price. The proposed subscription stays off. Neither review measures real demand.
+
+| Ticket 01 at Tokyo | Opening the book |
+| --- | --- |
+| ![Stamp receipt with a controller connected](SaloonLife/Pad.jpg) | ![Ticket 02 toward Hibiya via Ōtemachi](SaloonLife/Book.jpg) |
+
+After alighting, the receipt stays for nine seconds. Press **K**, or use **B** for Menu and choose **Transfer tickets**. The first opening suggests the next unstamped ticket in printed order. In a shared ride both players see the same successor regardless of their private collections. A manual selection or host invitation takes precedence. Starting a journey still takes a separate action.
+
+agy flagged the short hint, the mixed keyboard and controller prompts and the possibility that people will exhaust their interest in the demo. Claude noticed the visible Ogikubo train goes the opposite way from ticket 02. The clock is for that train. The stamp has no deadline. The next trip starts from Tokyo toward Ikebukuro, then connects to Hibiya. The review brief called the carriage dense and described a preference for nearby departures. Busy is a relative setting with open seats, and only the ticket order determines the suggestion. In this example 02 happens to start where 01 ends.
+
+Run the [40-player second-ride pilot](SecondRide.md) before a separate price study. Keep pay independent of play time and ask about intent only after measuring return visits. Separate difficulty finding the book from choosing to stop. Never count the highlighted ticket as a new ride, a survey response as revenue or one Mac’s network tests as Steam validation.
 
 ### Independent reviews for 0.10.1
 

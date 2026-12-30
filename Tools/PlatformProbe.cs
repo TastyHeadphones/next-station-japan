@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-rail")>=0)
+            {
+                game.StartCoroutine(game.RailViews(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-courtesy")>=0)
             {
                 game.StartCoroutine(game.CourtesyReel(args[at+1]));
@@ -70,6 +75,162 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Compare the same seats and real strap anchors at each crowd level.
+        // The receipt uses an in-memory ticket book in the isolated player.
+        IEnumerator RailViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+                FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Hour=1;Season=2;Weather=0;
+            var video=VideoSettings.Preset(3);
+            video.angleStep=-3;
+            ApplyVideo(video);
+            var end=new WaitForEndOfFrame();
+            IEnumerator Capture(string name)
+            {
+                for(int i=0;i<5;i++)yield return null;
+                yield return end;
+                if(!Silent || online || Screen.width!=1920 || Screen.height!=1080 || Video.Quality!=3)
+                    throw new InvalidOperationException("Carriage settings changed");
+                var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder,name+".png"),shot.EncodeToPNG());
+                Destroy(shot);
+                Debug.Log("[WindowTest] Carriage "+name);
+            }
+            prefs=new RidePreferences(true);
+            if(!prefs.Temporary)throw new InvalidOperationException("Expected temporary journal");
+            LoadJournal();
+            if(!StartTicket(1))throw new InvalidOperationException("Ticket 01");
+            var t=Trip;
+            var run=CurrentTicket;
+            if(t.Use()!=Action.Board)throw new InvalidOperationException("First train");
+            yield return null;
+            t.Yaw=0;
+            t.Walk(Vector2.up,t.Line.DoorNear(3)-t.Feet.z);
+            t.Advance(t.Dwell+t.Run);
+            t.Advance(4);
+            yield return null;
+            if(t.Use()!=Action.Leave)throw new InvalidOperationException("Interchange");
+            yield return null;
+            void Walk(float x,float z)
+            {
+                var d=new Vector3(x,0,z)-t.Hub.Position;
+                d.y=0;
+                int n=Mathf.CeilToInt(d.magnitude/.19f);
+                t.Yaw=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg-t.Hub.Bearing;
+                for(int i=0;i<n;i++)
+                {
+                    t.Walk(Vector2.up,d.magnitude/n);
+                    run.Observe(t);
+                }
+            }
+            Walk(t.Hub.Position.x,.72f);Walk(201,.72f);Walk(201,-2.6f);Walk(172,-2.6f);
+            yield return null;
+            Walk(172,183);Walk(219.34f,183);Walk(219.34f,241);Walk(216.73f,241);
+            yield return null;
+            if(t.Use()!=Action.Board)throw new InvalidOperationException("Second train");
+            yield return null;
+            t.Advance(t.Dwell+t.Run);
+            t.Advance(4);
+            yield return null;
+            if(t.Use()!=Action.Leave)throw new InvalidOperationException("Destination");
+            yield return null;
+            if(run.Phase!=TransferPhase.Complete || Page!=Page.Ride || t.Stop.Name!="東京" || journal.TicketCount!=1)
+                throw new InvalidOperationException("Ticket receipt");
+            yield return Capture("Receipt");
+            var pad=InputSystem.AddDevice<Gamepad>();
+            try {yield return Capture("Pad");}
+            finally {InputSystem.RemoveDevice(pad);}
+            Show(Page.Tickets);
+            yield return Capture("Book");
+            if(chosenTicket!=1 || Trip!=t || TicketActive)throw new InvalidOperationException("Suggested ride");
+            Show(Page.Ride);
+            ClearTicket();
+            Time.timeScale=0;
+            var hooks=new Vector3[4];
+            foreach(string code in new[]{"M","T","C","I"})
+            {
+                Visit(code,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                if(Trip.Use()!=Action.Board)throw new InvalidOperationException("Missed train "+code);
+                var line=Trip.Line;
+                int car=line.Car(Trip.Feet.z);
+                float z=line.Centre(car);
+                for(int level=-1;level<=1;level++)
+                {
+                    video.crowd=level;
+                    ApplyVideo(video);
+                    Trip.Feet=new Vector3(0,0,z-line.CarLength*.5f+1.3f);
+                    Trip.Yaw=0;
+                    Trip.Pitch=5;
+                    yield return Capture(code+"-"+(level<0?"low":level==0?"mid":"high"));
+                    int riders=TokyoPassengers.RailPlan(line,car,Video.CrowdLimit,hooks,0);
+                    var hands=UnityEngine.Object.FindObjectsByType<MeshFilter>();
+                    var grips=new MeshRenderer[riders];
+                    for(int i=0;i<riders;i++)
+                    {
+                        var expected=hooks[i]+TokyoPassengers.Tilt(Trip.StrapAngles)*Vector3.down*.351f;
+                        string name=(i%2==0?"Grip":"LeftGrip")+" • ";
+                        foreach(var m in hands)
+                        {
+                            if(!m.sharedMesh || !m.sharedMesh.name.StartsWith(name))continue;
+                            var r=m.GetComponent<MeshRenderer>();
+                            if(r && r.enabled && !r.forceRenderingOff &&
+                               Vector3.Distance(m.transform.TransformPoint(0,-.34f,0),expected)<.001f)
+                                grips[i]=r;
+                        }
+                        if(!grips[i])throw new InvalidOperationException($"Missing {name} {code} rider {i} at {expected}");
+                    }
+                    Debug.Log($"[WindowTest] Anchors {code} car={car} limit={Video.CrowdLimit} grips={riders}");
+                    if(level==1 && riders>1)
+                    {
+                        float side=Mathf.Sign(hooks[1].x);
+                        Trip.Feet=new Vector3(-side*.16f,0,hooks[1].z-1.95f);
+                        Trip.Yaw=side*17;
+                        Trip.Pitch=7;
+                        yield return Capture(code+"-left");
+                        Trip.Feet=new Vector3(-side*.09f,0,hooks[1].z-side*1.24f);
+                        Trip.Yaw=side>0?28:208;
+                        Trip.Pitch=4;
+                        yield return Capture(code+"-face");
+
+                        // Follow these specific hands through one run, including
+                        // both signs of acceleration, without reselecting meshes.
+                        float worst=0,low=0,high=0;
+                        float start=Trip.Dwell;
+                        float duration=Trip.Run;
+                        for(int k=1;k<=60;k++)
+                        {
+                            float delta=start+duration*k/61-Trip.Time;
+                            Trip.Advance(delta);
+                            Clock+=delta;
+                            yield return null;
+                            yield return end;
+                            var angles=Trip.StrapAngles;
+                            low=Mathf.Min(low,angles.x);
+                            high=Mathf.Max(high,angles.x);
+                            for(int j=0;j<riders;j++)
+                            {
+                                var h=grips[j];
+                                if(!h || !h.enabled || h.forceRenderingOff || !h.gameObject.activeInHierarchy)
+                                    throw new InvalidOperationException($"Lost grip {code} {k}/{j}");
+                                var actual=h.transform.TransformPoint(0,-.34f,0);
+                                var target=hooks[j]+TokyoPassengers.Tilt(angles)*Vector3.down*.351f;
+                                worst=Mathf.Max(worst,Vector3.Distance(actual,target));
+                            }
+                        }
+                        Debug.Log(FormattableString.Invariant($"[WindowTest] Moving {code} hands={riders} range={low:F4}..{high:F4} gap={worst:F7}"));
+                        if(!(worst<.001f && low<-.04f && high>.04f))throw new InvalidOperationException("Grip drift on "+code);
+                    }
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Rail "+Application.version);
+            Application.Quit(0);
         }
 
         // Sample the same gesture envelope and rig as a received quick

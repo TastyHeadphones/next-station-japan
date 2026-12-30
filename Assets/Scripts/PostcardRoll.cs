@@ -10,6 +10,11 @@ namespace Shiosai
     public sealed class PostcardRoll
     {
         public readonly string Folder;
+        readonly Dictionary<string,byte[]> memory;
+        int bytes;
+
+        PostcardRoll()=>memory=new Dictionary<string,byte[]>();
+        public static PostcardRoll Temporary()=>new();
 
         public PostcardRoll(string root,string key)
         {
@@ -29,6 +34,14 @@ namespace Shiosai
 
         public string[] Index()
         {
+            if(memory!=null)
+            {
+                string[] names;
+                lock(memory)names=new List<string>(memory.Keys).ToArray();
+                Array.Sort(names,StringComparer.Ordinal);
+                Array.Reverse(names);
+                return names;
+            }
             if(!Directory.Exists(Folder))return Array.Empty<string>();
             var files=new List<string>();
             foreach(string path in Directory.EnumerateFiles(Folder,"NSJ_*.png"))
@@ -40,6 +53,14 @@ namespace Shiosai
         public byte[] Read(string name)
         {
             if(!OwnPrint(name) || Path.GetFileName(name)!=name)throw new InvalidDataException();
+            if(memory!=null)
+            {
+                lock(memory)
+                {
+                    if(!memory.TryGetValue(name,out var photo))throw new FileNotFoundException();
+                    return (byte[])photo.Clone();
+                }
+            }
             string path=Path.Combine(Folder,name);
             if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
             using var reader=new BinaryReader(File.OpenRead(path));
@@ -57,8 +78,21 @@ namespace Shiosai
         public string Save(byte[] png,DateTime utc)
         {
             if(png==null || png.Length==0)throw new InvalidDataException();
-            Directory.CreateDirectory(Folder);
             string id=utc.ToString("yyyyMMddHHmmssfffff",CultureInfo.InvariantCulture)+"_"+Guid.NewGuid().ToString("N");
+            if(memory!=null)
+            {
+                // Development runs on a worker thread. Bound the session's
+                // storage and report a full roll without losing older prints.
+                lock(memory)
+                {
+                    if(png.Length>32*1024*1024-bytes)throw new IOException("Temporary album full");
+                    string name="NSJ_"+id+".png";
+                    memory.Add(name,(byte[])png.Clone());
+                    bytes+=png.Length;
+                    return name;
+                }
+            }
+            Directory.CreateDirectory(Folder);
             string file=Path.Combine(Folder,"NSJ_"+id+".png");
             string temp=file+".part";
             bool created=false;

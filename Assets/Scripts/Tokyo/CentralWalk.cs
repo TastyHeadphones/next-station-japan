@@ -114,14 +114,14 @@ namespace Shiosai
                         float d=Mathf.Abs(z)-trip.Layout.Flight(z);
                         if(d<9 && Mathf.Abs(x)>1.13f || a.y>Mathf.Clamp(d*.5f,0,4)+2.69f)break;
                     }
-                    else if(!PlatformClear(trip.Line,trip.Direction,trip.Layout,x,z,0,.13f))break;
+                    else if(!PlatformClear(trip.Line,true,trip.Layout,x,z,0,.13f))break;
                 }
                 result=a;
             }
             return result;
         }
 
-        internal static bool PlatformClear(TokyoLine line,int dir,TokyoLayout l,float x,float z,float y,float pad)
+        internal static bool PlatformClear(TokyoLine line,bool central,TokyoLayout l,float x,float z,float y,float pad)
         {
             if(Mathf.Abs(x)>l.Width*.5f-pad || Mathf.Abs(z)>line.HalfLength-pad)return false;
             float depth=Mathf.Abs(z)-l.Flight(z);
@@ -129,7 +129,8 @@ namespace Shiosai
             {
                 if(depth<=0 || Mathf.Abs(Mathf.Min(4,depth*.5f)-y)>.025f)return false;
                 if(depth<9.04f && Mathf.Abs(x)>1.09f)return false;
-                if(line.Code=="JO" && z>0)return depth<=8.01f;
+                // Only Tokyo Station has a through hall instead of this landing.
+                if(central && line.Code=="JO" && z>0)return depth<=8.01f;
                 if(Mathf.Abs(depth-12)<.76f)
                     for(int i=-2;i<=2;i++)if(Mathf.Abs(x-i*1.175f)<.36f)return false;
                 return l.Kiosk==0 || Mathf.Abs(x-l.Width*.5f+1.1f)>=1.32f || Mathf.Abs(depth-14.6f)>=3.58f;
@@ -151,7 +152,7 @@ namespace Shiosai
             }
             var a=RiderFrame(l,dir,p);
             var layout=TokyoLayout.At(l,l.Stops[l.Index("東京")]);
-            return PlatformClear(l,dir,layout,a.x-dir*(1.62f+.5f*layout.Width),a.z,a.y,.29f);
+            return PlatformClear(l,true,layout,a.x-dir*(1.62f+.5f*layout.Width),a.z,a.y,.29f);
         }
 
         public static bool ValidWalker(TokyoLine line,Pose p)=>
