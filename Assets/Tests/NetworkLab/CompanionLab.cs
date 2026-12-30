@@ -784,12 +784,15 @@ namespace Shiosai.NetworkLab
                 game.CurrentTicket.Phase==TransferPhase.RideFirst,"same service");
             Check(TokyoPresence.Valid(game.Network1980,Partner(),game.RailTime),"valid partner service");
             yield return Barrier("aboard",true);
-            if(bench)yield return ShareBench(id,Partner,System.Array.IndexOf(args,"-nsj-bench-stalls")>=0);
+            if(bench)yield return ShareBench(id,Partner,System.Array.IndexOf(args,"-nsj-bench-stalls")>=0,
+                System.Array.IndexOf(args,"-nsj-bench-first-draw")>=0);
         }
 
-        IEnumerator ShareBench(int id,System.Func<Pose> partner,bool stalls)
+        IEnumerator ShareBench(int id,System.Func<Pose> partner,bool stalls,bool firstDraw)
         {
             bool host=role=="host";
+            Check(!firstDraw || host && NativeCompanion && companionViews && !stalls,
+                "first-draw stall requires the native bench host");
             string other=host?"guest":"host";
             var ticket=game.CurrentTicket;
             var run=Trip.RunStart;
@@ -824,6 +827,64 @@ namespace Shiosai.NetworkLab
                     distance=Vector3.Distance(model.Body.position,game.World(current));
                     if(distance>.015f && distance<1.04f)inTransit++;
                     return height>.56f && height<.74f && distance>.015f && distance<1.04f;
+                }
+                if(firstDraw)
+                {
+                    // The host's Mirror client consumes locally forwarded
+                    // packets AFTER the game has drawn its remote models.
+                    // Catch that frame without injecting or reordering poses.
+                    var history=(PassengerMotion)peer.GetType().GetField("Motion").GetValue(peer);
+                    var type=typeof(PassengerMotion);
+                    TokyoBenchMotion Bend()=>(TokyoBenchMotion)type.GetField("bench",PrivateField).GetValue(history);
+                    double Hold()=>(double)type.GetField("holdUntil",PrivateField).GetValue(history);
+                    string suffix=down?".lower":".rise";
+                    float limit=Time.realtimeSinceStartup+4;
+                    int seat=down?1:-1;
+                    do
+                    {
+                        yield return new WaitForEndOfFrame();
+                        Check(Time.realtimeSinceStartup<limit,"waiting for late host packet"+suffix);
+                    }while(partner().seat!=seat);
+                    var claim=partner();
+                    var origin=(Pose)type.GetField("benchOrigin",PrivateField).GetValue(history);
+                    float Error()=>Vector3.Distance(model.Body.position,game.World(origin));
+                    bool Visible()=>game.Silent && !NetworkVoice() && game.Online && game.CompanionId==id &&
+                        game.CompanionStatus==Paired && model.Body.gameObject.activeInHierarchy &&
+                        Trip.Shared && Trip.Riding && TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),claim);
+                    int frame=Time.frameCount;
+                    Check(Visible() && companionRepaint==frame && origin.id==id && origin.seat==-seat &&
+                        claim.id==id && RideSession.Newer(claim.sequence,origin.sequence) &&
+                        TokyoPresence.SameTrain(origin,claim) && Bend().Active && Bend().Elapsed==0 &&
+                        (bool)type.GetField("confirmedBend",PrivateField).GetValue(history) &&
+                        (bool)type.GetField("awaitingFirstDraw",PrivateField).GetValue(history) &&
+                        Hold()==0 && Error()<.02f,"late seat claim before first draw"+suffix);
+                    Mark("host.bench.pending"+suffix,string.Format(Invariant,"{0} {1} {2} {3} {4} {5:F5}",
+                        frame,origin.sequence,claim.sequence,claim.seat,Bend().Elapsed,Error()));
+                    double startSleep=Time.realtimeSinceStartupAsDouble;
+                    System.Threading.Thread.Sleep(1341);
+                    yield return null;
+                    double slept=Time.realtimeSinceStartupAsDouble-startSleep;
+                    double remaining=Hold()-Time.unscaledTimeAsDouble;
+                    float age=Time.unscaledTime-(float)seenAt.GetValue(peer);
+                    Check(Visible() && Time.frameCount==frame+1 && partner().sequence==claim.sequence &&
+                        age>=1.331f && age<2 && Bend().Active && Bend().Elapsed==0 &&
+                        remaining>0 && remaining<=.10001 && Error()<.02f,
+                        $"stationary first draw{suffix} frame={Time.frameCount-frame} age={age:F4} "+
+                        $"grace={remaining:F4} elapsed={Bend().Elapsed:F4} delta={Error():F4}");
+                    Mark("host.bench.hold"+suffix,string.Format(Invariant,"{0} {1} {2:F5} {3:F5} {4:F5} {5:F5} {6} {7:F5}",
+                        Time.frameCount,partner().sequence,slept,Time.unscaledDeltaTime,age,remaining,Bend().Elapsed,Error()));
+                    do
+                    {
+                        yield return null;
+                        Check(Bend().Active && Time.realtimeSinceStartup<limit,"lost first-draw hold"+suffix);
+                    }while(!RideSession.Newer(partner().sequence,claim.sequence));
+                    var live=partner();
+                    age=Time.unscaledTime-(float)seenAt.GetValue(peer);
+                    Check(Visible() && live.id==id && live.seat==seat && live.feet==claim.feet &&
+                        !live.walking && !live.reading && TokyoPresence.SameTrain(live,claim) &&
+                        Hold()==0 && age>=0 && age<.35f && Bend().Elapsed>0,"fresh confirmation"+suffix);
+                    Mark("host.bench.resumed"+suffix,string.Format(Invariant,"{0} {1} {2:F5} {3:F5}",
+                        Time.frameCount,live.sequence,age,Bend().Elapsed));
                 }
                 // Replay the three long frames seen in the 0.10.12 lab.
                 // Only the observing process pauses. The partner keeps

@@ -331,6 +331,78 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void FullInvitationCannotBeReopenedAsAnUnboundLaunchWhileRetryIsVisible()
+        {
+            var retry=new RideRetry();
+            var preview=new SteamInvitePreview();
+            retry.Offer(41,true,false,10,73);
+            Assert.IsFalse(preview.Begin(41,0,12,retry));
+            Assert.IsFalse(preview.Pending,"No second lobby metadata request.");
+            Assert.IsFalse(preview.Begin(41,73,13,retry));
+            Assert.IsTrue(preview.Begin(41,74,14,retry),"A different friend may invite to this lobby.");
+            Assert.AreEqual(74UL,preview.Sender);
+            Assert.IsFalse(retry.TryRestoreInvitation(15,user=>user==73,out _));
+            Assert.AreEqual(74UL,preview.Sender);
+            Assert.IsTrue(preview.Pending);
+        }
+
+        [Test]
+        public void LateNamedOverlayIdentifiesAnAnonymousRefusalWithoutExtendingIt()
+        {
+            var retry=new RideRetry();
+            var preview=new SteamInvitePreview();
+            retry.Offer(41,true,false,10);
+            retry.Identify(41,73); // OfferInvitation binds the sender before preview.
+            Assert.IsFalse(preview.Begin(41,73,98,retry));
+            Assert.IsFalse(preview.Begin(41,0,99,retry));
+            Assert.IsTrue(retry.TryRestoreInvitation(99,_=>false,out var sender));
+            Assert.AreEqual(73UL,sender);
+            Assert.IsTrue(preview.Begin(41,0,100,retry),"A fresh launch at expiry is eligible.");
+            Assert.IsFalse(retry.Available(100));
+        }
+
+        [Test]
+        public void ARefusedPublicSearchAndAnUnrelatedRoomDoNotConsumeInvitations()
+        {
+            var retry=new RideRetry();
+            var preview=new SteamInvitePreview();
+            retry.Offer(41,false,false,10);
+            Assert.IsTrue(preview.Begin(41,0,12,retry));
+            preview.Clear();
+            retry.Offer(41,true,false,13,73);
+            Assert.IsTrue(preview.Begin(42,0,14,retry));
+        }
+
+        [Test]
+        public void BlockingTheInviterWhileFullRevokesTheRetryAndOnlyItsAnonymousEcho()
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Blocked full-room retry");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            try
+            {
+                var retry=(RideRetry)Field("retryRide").GetValue(game);
+                var preview=(SteamInvitePreview)Field("invitePreview").GetValue(game);
+                double now=Time.unscaledTimeAsDouble;
+                retry.Offer(41,true,false,now,73);
+                Field("status").SetValue(game,"roomFull");
+                ((List<ulong>)Field("blockedUsers").GetValue(game)).Add(73);
+                // Steam stays off. The stored account block is sufficient.
+                typeof(Journey).GetMethod("TickNetwork",flags).Invoke(game,null);
+                now=Time.unscaledTimeAsDouble;
+                Assert.AreEqual("unavailable",Field("status").GetValue(game));
+                Assert.IsFalse(retry.Available(now));
+                Assert.IsFalse(preview.Begin(41,0,now+1));
+                Assert.IsTrue(preview.Begin(41,74,now+1));
+                preview.Clear();
+                Assert.IsTrue(preview.Begin(41,0,now+2));
+            }
+            finally {Object.DestroyImmediate(root);}
+        }
+
+        [Test]
         public void RefusalRetainsALateSenderWithoutExtendingTheRetry()
         {
             var retry=new RideRetry();

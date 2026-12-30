@@ -284,10 +284,15 @@ namespace Shiosai
             ignoredRooms[slot]=(lobby,now+DuplicateWindow);
         }
 
-        public bool Begin(ulong target,ulong sender,double now)
+        public bool Begin(ulong target,ulong sender,double now,RideRetry retry=null)
         {
             if(target==0 || !double.IsFinite(now) || now<0)return false;
             ExpireRooms(now);
+            // The full-room card already offers this admission. A late URL
+            // must not create an anonymous copy that survives a sender block.
+            // A different identified friend may still offer the same room.
+            if(retry!=null && retry.Invited && retry.Target==target && retry.Available(now) &&
+                (sender==0 || sender==retry.Sender))return false;
             if(Pending)
             {
                 // Prioritize an actual overlay invitation over a URL. Reuse

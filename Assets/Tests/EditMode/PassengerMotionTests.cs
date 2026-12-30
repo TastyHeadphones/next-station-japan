@@ -124,6 +124,106 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(true,0d)] [TestCase(false,0d)]
+        [TestCase(true,.06)] [TestCase(false,.06)]
+        public void LateHostPacketThenStallBeforeFirstDrawPreservesTheBend(bool sit,double drainDelay)
+        {
+            var trip=Aisle("M",1);
+            if(!sit)Assert.AreEqual(Action.Sit,trip.Use());
+            var history=new PassengerMotion();
+            var before=Packet(trip,1);
+            history.Push(before,0,trip);
+            before.sequence++;
+            history.Push(before,Tick,trip);
+            double late=2*Tick;
+            // The host rendered before the local Mirror connection
+            // delivered the new seat claim at the end of the frame.
+            var body=before.feet;
+            float yaw=before.yaw;
+            Assert.False(history.StepAtBench(trip,before,late,ref body,ref yaw,out _));
+            Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+            var peer=Packet(trip,3);
+            peer.wave=true;
+            history.Push(peer,late,trip);
+            double resumed=late+1.341;
+            var pose=history.Sample(peer,resumed);
+            Assert.False(pose.wave);
+            Assert.AreEqual(sit?1:-1,pose.seat);
+            Assert.AreEqual(peer.feet,pose.feet);
+            body=pose.feet;
+            yaw=pose.yaw;
+            Assert.True(history.StepAtBench(trip,pose,resumed,ref body,ref yaw,out var held));
+            Assert.AreEqual(0,held.Elapsed);
+            Assert.Less(Vector3.Distance(before.feet,body),.0001f);
+
+            peer.wave=false;
+            bool partial=false;
+            for(int i=0;i<=80;i++)
+            {
+                double time=resumed+drainDelay+i/60d;
+                if(i%4==0)
+                {
+                    peer.sequence++;
+                    history.Push(peer,time,trip);
+                }
+                pose=history.Sample(peer,time);
+                body=pose.feet;
+                yaw=pose.yaw;
+                bool active=history.StepAtBench(trip,pose,time,ref body,ref yaw,out var step);
+                if(i==0)
+                {
+                    Assert.True(active);
+                    Assert.AreEqual(.1f,step.Elapsed,.0001f);
+                }
+                if(active && step.Fold is >.35f and <.75f)partial=true;
+                if(i==80)
+                {
+                    Assert.False(active);
+                    Assert.AreEqual(peer.feet,body);
+                }
+            }
+            Assert.True(partial);
+        }
+
+        [TestCase("expired")] [TestCase("timeout")] [TestCase("superseded")]
+        [TestCase("unconfirmed")] [TestCase("walk")] [TestCase("hidden")]
+        public void WaitingForTheFirstBenchDrawCannotExtendOrReviveAStaleAction(string reason)
+        {
+            var trip=Aisle("M",-1);
+            var history=new PassengerMotion();
+            Assert.AreEqual(Action.Sit,trip.Use());
+            history.Push(Packet(trip,1),0,trip);
+            if(reason!="unconfirmed")history.Push(Packet(trip,2),Tick,trip);
+            Assert.AreEqual(Action.Stand,trip.Use());
+            var peer=Packet(trip,3);
+            history.Push(peer,2*Tick,trip);
+            bool Draw(double now)
+            {
+                var sample=history.Sample(peer,now);
+                var body=sample.feet;
+                float yaw=sample.yaw;
+                return history.StepAtBench(trip,sample,now,ref body,ref yaw,out _);
+            }
+            double first=2*Tick+(reason=="expired"?2.01:1.341);
+            Assert.AreEqual(reason is not ("expired" or "unconfirmed"),Draw(first));
+            if(reason=="hidden")history.CancelBench();
+            if(reason=="superseded")peer.feet.z+=.08f;
+            if(reason=="walk")peer.walking=true;
+            if(reason=="timeout")
+            {
+                // A duplicate is not confirmation and cannot renew the hold.
+                history.Push(peer,first+.06,trip);
+                Assert.True(Draw(first+.08));
+            }
+            double arrival=first+(reason=="timeout"?.101:.06);
+            peer.sequence++;
+            history.Push(peer,arrival,trip);
+            Assert.False(Draw(arrival));
+            peer.sequence++;
+            history.Push(peer,arrival+Tick,trip);
+            Assert.False(Draw(arrival+Tick));
+        }
+
         [TestCase("drain")] [TestCase("timeout")] [TestCase("hidden")]
         [TestCase("moved")] [TestCase("network only")] [TestCase("too long")]
         public void HostCanRenderBeforeItsQueueDrainsAfterALongFrame(string reason)

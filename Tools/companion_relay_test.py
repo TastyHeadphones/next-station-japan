@@ -165,6 +165,42 @@ class BenchTests(unittest.TestCase):
             data[role+".bench.rise"] = {"seconds": 103.9 if role=="host" else 103.8, "value": ".66 .76"}
         return data
 
+    def test_first_draw_requires_the_host_to_hold_the_old_pose_then_receive_a_new_packet(self):
+        data = self.record(portraits=True)
+        data["host.bench.ready.return"] = dict(seconds=103.81, value="ready")
+        for step, seat, when in (("lower", 1, 102.11), ("rise", -1, 103.82)):
+            data["host.bench.pending."+step] = dict(seconds=when, value=f"2500 997 998 {seat} 0 .0001")
+            data["host.bench.hold."+step] = dict(seconds=when+.01, value="2501 998 1.343 1.349 1.349 .1 0 0")
+            data["host.bench.resumed."+step] = dict(seconds=when+.02, value="2502 999 .045 .145")
+        journey.verify_bench(data, portraits=True, first_draw=True)
+        for step in ("lower", "rise"):
+            for phase, mutations in (
+                    ("pending", [(1, "998"), (3, "0"), (4, ".2"), (5, ".08")]),
+                    ("hold", [(0, "2502"), (1, "999"), (2, "1"), (3, "nan"), (4, "2"), (5, "0"),
+                              (5, ".11"), (6, ".1"), (7, ".4")]),
+                    ("resumed", [(0, "2501"), (1, "998"), (2, ".35"), (3, "0"), (3, ".25")])):
+                key = f"host.bench.{phase}.{step}"
+                item = data[key]
+                for i, replacement in mutations:
+                    fields = item["value"].split()
+                    fields[i] = replacement
+                    with self.subTest(key=key, column=i), self.assertRaises(RuntimeError):
+                        journey.verify_bench({**data, key: {**item, "value": " ".join(fields)}},
+                                             portraits=True, first_draw=True)
+                for invalid in (None, {**item, "seconds": 0}, {**item, "value": "bad"}):
+                    with self.assertRaises(RuntimeError):
+                        journey.verify_bench({**data, key: invalid}, portraits=True, first_draw=True)
+            with self.assertRaises(RuntimeError):
+                journey.verify_bench({**data, f"host.bench.{step}": None}, portraits=True, first_draw=True)
+
+    def test_first_draw_is_an_opt_in_native_bench_case(self):
+        for args in (["--bench"], ["--captures", "unused"], ["--bench", "--captures", "unused", "--bench-stalls"]):
+            with patch.object(sys, "argv", ["journey", "--case", "companion", "--exe", "unused",
+                                           "--bench-first-draw", *args]), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    journey.main()
+                self.assertEqual(error.exception.code, 2)
+
     def test_both_peers_must_pause_at_the_expected_point_then_see_motion(self):
         data = self.record()
         for role, step, ms in (("guest", "lower", 692), ("host", "lower", 1464),

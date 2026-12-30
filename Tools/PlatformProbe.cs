@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-press")>=0)
+            {
+                game.StartCoroutine(game.PeopleReel(args[at+1],true,true));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-firsttrip")>=0)
             {
                 game.StartCoroutine(game.FirstTripViews(args[at+1]));
@@ -652,7 +657,7 @@ namespace Shiosai
 
         // Four six-second windows in the normal timetable. Only the observer
         // is scripted. The boarding passenger is drawn from the live pool.
-        IEnumerator PeopleReel(string folder,bool boarding=false)
+        IEnumerator PeopleReel(string folder,bool boarding=false,bool press=false)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -664,7 +669,7 @@ namespace Shiosai
             settings.motionReduction=2;
             settings.crowd=1;
             settings.angleStep=boarding?0:-2;
-            string shot=boarding?"Boarding":"People";
+            string shot=press?"Press":boarding?"Boarding":"People";
             ApplyVideo(settings);
             var end=new WaitForEndOfFrame();
             int number=0;
@@ -728,12 +733,80 @@ namespace Shiosai
                        !Silent || online || ThirdPerson || Trip.Riding!=bench || !Trip.Boarding ||
                        Trip.Line.Code!=line || Video.Quality!=3 || Video.CrowdLimit!=36)
                         throw new InvalidOperationException("Unexpected viewpoint in passenger reel");
+                    if(press)
+                    {
+                        if(i is 24 or 62 or 86 or 114)
+                        {
+                            // Keep the native first-person frame intact.
+                            // Render the same scene again at library aspect
+                            // without stretching a 16:9 frame into a banner.
+                            string id=line+"-"+i;
+                            var screen=ScreenCapture.CaptureScreenshotAsTexture();
+                            File.WriteAllBytes(Path.Combine(folder,id+".png"),screen.EncodeToPNG());
+                            Destroy(screen);
+                            Debug.Log(FormattableString.Invariant(
+                                $"[WindowTest] Press {id} eye={View.transform.position:F3} time={Trip.Time:F3}"));
+                        }
+                        number++;
+                        continue;
+                    }
                     var image=ScreenCapture.CaptureScreenshotAsTexture();
                     File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
                     Destroy(image);
                     if(i==0 || i==179)Debug.Log(FormattableString.Invariant(
                         $"[WindowTest] {shot} {number} {line} eye={View.transform.position:F3} time={Trip.Time:F3}"));
                     number++;
+                }
+            }
+            if(press)
+            {
+                Visit("M","大手町");
+                hidden=true;
+                ThirdPerson=false;
+                var door=new OtemachiTraffic.Exchange(Trip.Line,1,0);
+                float advance=10-Trip.Time;
+                Trip.Advance(advance);
+                Clock+=advance;
+                Trip.Feet=new(-3.08f,0,door.Door-1.38f);
+                Trip.Pitch=9;
+                var target=new RenderTexture(3840,1240,24,RenderTextureFormat.ARGB32);
+                var previous=View.targetTexture;
+                var oldAspect=View.aspect;
+                try
+                {
+                    View.targetTexture=target;
+                    View.aspect=3840f/1240;
+                    for(int i=-12;i<=114;i++)
+                    {
+                        float crossing=Mathf.SmoothStep(0,1,(i/180f-.18f)*2.52f);
+                        Trip.Yaw=-Trip.Side*(17+43*crossing);
+                        yield return null;
+                        yield return end;
+                        if(i is not (24 or 62 or 86 or 114))continue;
+                        if(!hidden || !Silent || online || ThirdPerson || Trip.Riding || !Trip.Boarding ||
+                           Trip.Line.Code!="M" || Video.Quality!=3 || View.targetTexture!=target ||
+                           !target.IsCreated() || Mathf.Abs(View.aspect-3840f/1240)>.001f)
+                            throw new InvalidOperationException("Unexpected library camera");
+                        var old=RenderTexture.active;
+                        var picture=new Texture2D(3840,1240,TextureFormat.RGB24,false);
+                        try
+                        {
+                            RenderTexture.active=target;
+                            picture.ReadPixels(new Rect(0,0,3840,1240),0,0,false);
+                            picture.Apply(false);
+                            File.WriteAllBytes(Path.Combine(folder,"Library-"+i+".png"),picture.EncodeToPNG());
+                        }
+                        finally { RenderTexture.active=old;Destroy(picture); }
+                        Debug.Log(FormattableString.Invariant(
+                            $"[WindowTest] Library M-{i} eye={View.transform.position:F3} time={Trip.Time:F3}"));
+                    }
+                }
+                finally
+                {
+                    View.targetTexture=previous;
+                    View.aspect=oldAspect;
+                    target.Release();
+                    Destroy(target);
                 }
             }
             Debug.Log($"[WindowTest] PASS-{shot} {Application.version} {number}");

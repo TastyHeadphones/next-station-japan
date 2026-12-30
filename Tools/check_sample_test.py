@@ -107,6 +107,21 @@ class SampleTests(unittest.TestCase):
                 lines.append("Shiosai refused • roomFull 7 "+check_local.translations()[7])
             (self.root / f"{role}.log").write_text("\n".join(lines)+"\n", encoding="utf-8")
 
+    def test_snapshot_does_not_time_sort_order_as_event_order(self):
+        for key in ("guest.sample.next", "guest.passed"):
+            (self.root / key).write_text(self.steps.pop(key)["value"])
+        with patch.object(journey.time, "monotonic", side_effect=[208, 208.93]):
+            journey.observe_markers(self.root, self.steps, 100)
+            (self.root / "host.done").write_text("ok")
+            journey.observe_markers(self.root, self.steps, 100)
+        self.assertEqual(108, self.steps["guest.passed"]["seconds"])
+        self.assertEqual(108, self.steps["guest.sample.next"]["seconds"])
+        self.assertEqual(108.93, self.steps["host.done"]["seconds"])
+        journey.verify_sample(self.steps, self.root)
+        self.steps["guest.sample.next"]["seconds"] = 108.93
+        with self.assertRaisesRegex(RuntimeError, "Invalid sample order at guest.passed"):
+            journey.verify_sample(self.steps, self.root)
+
     def test_ordered_launch_and_offline_arguments_without_running_players(self):
         roles = []
         def launch(args, **kwargs):

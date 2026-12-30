@@ -274,17 +274,47 @@ namespace Shiosai.Tests
                 var p=(List<Vector3>)vertices.GetValue(head);
                 var c=(List<Color32>)colour.GetValue(head);
                 int tips=0;
+                var triangles=(List<int>)typeof(Geometry).GetField("triangles",flags).GetValue(head);
+                var edges=new HashSet<(int,int)>();
+                for(int j=0;j<triangles.Count;j+=3)
+                for(int k=0;k<3;k++)
+                {
+                    int a=triangles[j+k],b=triangles[j+(k+1)%3];
+                    edges.Add((Mathf.Min(a,b),Mathf.Max(a,b)));
+                }
                 for(int i=0;i<p.Count;i++)
                 {
                     if(head.CombHeight(i)>=0)continue;
-                    // Four vertices span a tip. A negative comb height
-                    // blends to zero at the wider, attached root section.
+                    // Two independently tapered pairs per section. A
+                    // triangle across the gap would restore the wedge.
                     Assert.AreEqual(40,c[i].a);
                     Assert.AreEqual(40,c[i+4].a);
                     Assert.AreEqual(0f,head.CombHeight(i+4));
                     Assert.Less(Vector3.Distance(p[i],p[i+4]),.03f);
+                    if(tips%2==0)
+                    {
+                        Assert.Less(Vector3.Distance(p[i],p[i+1]),.2f*Vector3.Distance(p[i+4],p[i+5]));
+                        Assert.Greater(Vector3.Distance(p[i],p[i+1]),.00002f);
+                        Assert.IsTrue(edges.Contains((i,i+1)));
+                    }
                     if(tips%4==0)
-                        Assert.Less(Vector3.Distance(p[i],p[i+3]),.2f*Vector3.Distance(p[i+4],p[i+7]));
+                    {
+                        Assert.Greater(Vector3.Distance(p[i],p[i+3]),.0001f);
+                        for(int row=0;row<4;row++)
+                        {
+                            int first=i+4*row;
+                            for(int k=0;k<4;k++)
+                            {
+                                if(k<2)
+                                {
+                                    Assert.IsFalse(edges.Contains((first+k,first+2)));
+                                    Assert.IsFalse(edges.Contains((first+k,first+3)));
+                                }
+                                if(row<3)Assert.IsTrue(edges.Contains((first+k,first+4+k)));
+                                else Assert.IsTrue(edges.Contains((first+k,i+16)));
+                            }
+                        }
+                    }
                     tips++;
                 }
                 Assert.AreEqual(far?0:104*4,tips,$"profile {style}, local={local}, far={far}");

@@ -645,7 +645,9 @@ def verify_gap(steps, board_gap=False):
             raise RuntimeError("Independent boarding ended on different services or at incompatible positions")
 
 
-def verify_bench(steps, portraits=False, *, stalls=False):
+def verify_bench(steps, portraits=False, *, stalls=False, first_draw=False):
+    if first_draw and (not portraits or stalls):
+        raise ValueError("First-draw stalls require a separate native companion trial")
     opening = verify_opening(steps, portraits)
     roles = ("host", "guest")
 
@@ -662,6 +664,26 @@ def verify_bench(steps, portraits=False, *, stalls=False):
 
     def bend(role, step, after):
         key = f"{role}.bench.{step}"
+        if first_draw and role == "host":
+            if step == "rise":
+                after = at("host.bench.ready.return", after, "ready")
+            pending, held, resumed = (f"host.bench.{phase}.{step}" for phase in ("pending", "hold", "resumed"))
+            for marker in (pending, held, resumed):
+                after = at(marker, after)
+            try:
+                frame, old, claim, seat, initial, error = steps[pending]["value"].split()
+                seen, same, slept, delta, age, remaining, phase, drift = steps[held]["value"].split()
+                active, fresh, latest_age, elapsed = steps[resumed]["value"].split()
+                if not (0 < int(frame) < int(seen) < int(active) and int(seen) == int(frame)+1 and
+                        0 <= int(old) < int(claim) == int(same) < int(fresh) <= 0xffffffff and
+                        int(seat) == (1 if step == "lower" else -1) and float(initial) == float(phase) == 0 and
+                        0 <= float(error) < .02 and 0 <= float(drift) < .02 and
+                        all(1.331 <= float(x) < 2 for x in (slept, delta, age)) and
+                        0 < float(remaining) <= .10001 and 0 <= float(latest_age) < .35 and
+                        0 < float(elapsed) <= .20001):
+                    raise ValueError
+            except (KeyError, ValueError, AttributeError) as exc:
+                raise RuntimeError(f"Unverified first-draw observer stall at {key}") from exc
         if stalls:
             pause = f"{role}.bench.stall.{step}"
             after = at(pause, after)
@@ -1146,8 +1168,24 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
+def observe_markers(root, steps, started):
+    # One scan cannot establish the order of two events. In particular
+    # guest.passed sorts before guest.sample.next. A slow read or console
+    # write must not invent a gap between them. Keep separate scans timed.
+    pending = sorted(root.iterdir())
+    elapsed = round(time.monotonic() - started, 2)
+    for mark in pending:
+        if mark.name in steps or mark.suffix in (".log", ".tmp") or not mark.is_file():
+            continue
+        value = mark.read_text(encoding="utf-8")
+        steps[mark.name] = dict(seconds=elapsed, value=value)
+        print(f"{elapsed:6.2f}  {mark.name}  {value}", flush=True)
+
+
 def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False,
-             board_gap=False, bench=False, stalls=False):
+             board_gap=False, bench=False, stalls=False, first_draw=False):
+    if first_draw and (not bench or not views or stalls):
+        raise ValueError("First-draw stalls require a separate native bench trial")
     if stalls and not bench:
         raise ValueError("Bench stalls require the bench trial")
     gap = gap or board_gap
@@ -1193,6 +1231,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
             flags.append("-nsj-bench")
             if stalls:
                 flags.append("-nsj-bench-stalls")
+            if first_draw and role == "host":
+                flags.append("-nsj-bench-first-draw")
         if missed:
             flags.append("-nsj-missed")
         if case == "shiosai-swap":
@@ -1239,15 +1279,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 # The two denied clients exit after reporting their own refusal.
                 rejected = sample and role in ("standard", "overflow") and (root / f"{role}.passed").is_file()
                 check(role, proc, rejected)
-            # Markers observed in a single directory snapshot cannot be
-            # ordered by filename. One poll may span a clock rounding edge.
-            bench_poll = round(time.monotonic() - started, 2) if bench else None
-            for mark in sorted(root.iterdir()):
-                if not mark.is_file() or mark.name in steps or mark.suffix in (".log", ".tmp"):
-                    continue
-                elapsed = bench_poll if bench else round(time.monotonic() - started, 2)
-                steps[mark.name] = dict(seconds=elapsed, value=mark.read_text(encoding="utf-8"))
-                print(f"{elapsed:6.2f}  {mark.name}  {steps[mark.name]['value']}", flush=True)
+            observe_markers(root, steps, started)
             if gap and relay.gap_start is None and all(role + ".pair.doors" in steps for role in ("host", "guest")):
                 relay.interrupt()
             if sample and "host.ready" in steps and "standard" not in processes:
@@ -1296,7 +1328,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 if done and case == "companion":
                     verify_companion(steps, complete, missed)
                     if bench:
-                        verify_bench(steps, portraits=views, stalls=stalls)
+                        verify_bench(steps, portraits=views, stalls=stalls, first_draw=first_draw)
                     else:
                         verify_opening(steps, views)
                     if relay is not None:
@@ -1375,6 +1407,8 @@ def main():
     interruption.add_argument("--bench", action="store_true", help="Walk to a free seat beside a companion on ticket 11")
     parser.add_argument("--bench-stalls", action="store_true",
                         help="With --bench, pause the observer before and during remote sitting and rising")
+    parser.add_argument("--bench-first-draw", action="store_true",
+                        help="With --bench --captures, pause the host after the seat packet and before the first draw")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
@@ -1389,6 +1423,8 @@ def main():
         parser.error("--complete requires the temporary companion player and --captures")
     if args.bench_stalls and not args.bench:
         parser.error("--bench-stalls requires --bench")
+    if args.bench_first_draw and (not args.bench or not args.captures or args.bench_stalls):
+        parser.error("--bench-first-draw requires --bench --captures without --bench-stalls")
     if args.bench and (args.complete or args.case != "companion"):
         parser.error("--bench requires the standard --case companion rehearsal")
     if args.gap or args.board_gap:
@@ -1413,7 +1449,7 @@ def main():
         relay = CompanionRelay(args.port) if args.impaired else None
         result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete,
                           missed=args.missed, gap=args.gap, board_gap=args.board_gap, bench=args.bench,
-                          stalls=args.bench_stalls)
+                          stalls=args.bench_stalls, first_draw=args.bench_first_draw)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
         if relay is not None:
@@ -1426,6 +1462,8 @@ def main():
             report["bench"] = True
             if args.bench_stalls:
                 report["benchStalls"] = True
+            if args.bench_first_draw:
+                report["benchFirstDraw"] = True
         if args.captures:
             report["captureSha256"] = save_views(root, args.captures, args.case, args.complete, args.missed,
                                                    args.gap or args.board_gap, args.bench)

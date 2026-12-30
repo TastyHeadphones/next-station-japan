@@ -12,6 +12,8 @@
 
 ## What's available locally
 
+Open `Builds/MorningRushTest/Review.html` for 0.10.15. Try **Scarf** at **43°**, then **Compare**. Follow **Steam artwork** for the six layouts and **Walk the passages** for all four platforms. The full and demo folders include a silent offline launcher.
+
 For 0.10.14, open `Builds/PlatformFacesTest/Review.html`. Select **Grey**, **43°** and **Compare** for the short fringe, or **Check** and **82°** for the jaw. The seven silent clips include **Walking**, **Boarding** and **Turning**. Open the included `Start-silent.command` in PlatformFacesTest or PlatformFacesDemo for offline play.
 
 For 0.10.13, open `Builds/HerringboneTest/Review.html`. Choose **Check** or **Herringbone**, then **Compare**. Try **Back** to inspect the collar. Expand the silent recordings for **At the doors**, **Turning** and **Sitting**. Use the included `Start-silent.command` on the development Mac to play offline.
@@ -242,6 +244,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.15
+
+The project passed 1,311 Edit Mode tests, 92 Play Mode tests and 328 Python tests. The [bench test](Passengers.md#first-visible-movement-on-the-bench) reproduced both jumps with the previous rule, then passed 69 views with the correction. The ordinary 69-view run and a separate run with packet loss, delay and four mid-motion pauses passed. Tokyo and Shiosai each admitted 16 people, refused the seventeenth and let the refused player retry after a vacancy.
+
+The first sample trial reported the guest finishing before its next-line marker. The runner timed the files individually in alphabetical order. It now timestamps one directory scan together. The repeated trial passed with both guests choosing track 5 for Hibiya. The regression test still rejects an inverted order across distinct scans.
+
+Both local editions passed archive, upgrade, rollback, restore and reinstall checks. Both extracted Mac players started silently. Windows validation rejected file-only reports as gameplay evidence. The two-person trials used local clients. Live Steam access, native Windows and paid demand remain unverified.
 
 ### Local build 0.10.14
 

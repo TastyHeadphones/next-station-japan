@@ -57,6 +57,52 @@ class CarriageReport(unittest.TestCase):
             self.run_report(self.text)
 
 
+class PressReport(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        self.log, self.source, self.output = root / "test.log", root / "raw", root / "verified"
+        self.source.mkdir()
+        self.rows = []
+        for line in "TMCIM":
+            for number in (24, 62, 86, 114):
+                mode = "Press" if len(self.rows) < 16 else "Library"
+                key = f"{line}-{number}"
+                self.rows.append(f"[WindowTest] {mode} {key} eye=(3.84, 1.61, -18.14) time={10+(13+number)/30:.3f}")
+                name = key if mode == "Press" else f"Library-{number}"
+                (self.source / f"{name}.png").touch()
+        self.rows.append("[WindowTest] PASS-Press 0.10.15 720")
+
+    def publish(self):
+        self.log.write_text("\n".join(self.rows))
+
+        def inspect(path, *, companion, dimensions):
+            self.assertTrue(companion)
+            self.assertEqual((3840, 1240) if path.name.startswith("Library") else (1920, 1080), dimensions)
+            return path.stem
+
+        with patch.object(platforms, "verify_png", side_effect=inspect):
+            platforms.publish_press(self.source, self.log, self.output)
+
+    def test_matches_library_to_the_actual_marunouchi_trip(self):
+        self.publish()
+        self.assertEqual(20, len(json.loads((self.output / "report.json").read_text())["sha256"]))
+
+    def test_rejects_mismatched_library_image_before_export(self):
+        for change in ("earlier", "wrong platform", "wrong eye", "different version"):
+            old = self.rows[18]
+            if change == "different version":
+                self.rows[-1] = "[WindowTest] PASS-Press 720"
+            else:
+                self.rows[18] = old.replace("13.300", "12.500") if change == "earlier" else (
+                    old.replace("M-86", "C-86") if change == "wrong platform" else old.replace("3.84", "3.92"))
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                self.publish()
+            self.assertFalse(self.output.exists())
+            self.rows[18] = old
+
+
 class FirstTripReport(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()

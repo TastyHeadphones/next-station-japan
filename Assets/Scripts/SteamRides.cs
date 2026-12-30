@@ -345,7 +345,8 @@ namespace Shiosai
                 retryRide.Identify(id,sender);
                 if(IsIgnored(sender)){invitePreview.Ignore(id,sender,now);return;}
             }
-            if(!room.CanOfferInvitation || HasInvitation || target==lobby || !invitePreview.Begin(id,sender,now))return;
+            if(!room.CanOfferInvitation || HasInvitation || target==lobby ||
+                !invitePreview.Begin(id,sender,now,status=="roomFull"?retryRide:null))return;
             if(SteamMatchmaking.RequestLobbyData(target))return;
             invitePreview.Clear();
             ShowInviteProblem("unavailable",friend.m_SteamID);
@@ -943,6 +944,9 @@ namespace Shiosai
             if(pendingRemoval){Fail("lost");return;}
             if((status=="roomFull" || retryRide.Target!=0) && (!retryRide.Available(now) || IsIgnored(retryRide.Sender)))
             {
+                // Give a newly blocked retry the same short URL-echo guard
+                // as an ordinary invitation. Expiry alone is not a block.
+                if(retryRide.Available(now))invitePreview.Ignore(retryRide.Target,retryRide.Sender,now);
                 retryRide.Clear();
                 if(status=="roomFull")status="unavailable";
             }

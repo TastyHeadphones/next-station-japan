@@ -1,6 +1,7 @@
 #!/usr/bin/env swift
 // Run from the repository root on macOS with Swift and Xcode command line tools.
 //   swift Tools/steam_artwork.swift [output directory] [optional game capture PNG]
+//   swift Tools/steam_artwork.swift OUTPUT --boarding Boarding.mp4 /absolute/path/to/ffmpeg
 // Original vector lettering and enamel badge. No installed fonts, browser or network.
 // See Docs/StorePage.md and https://partner.steamgames.com/doc/store/assets
 // Icon dimensions: https://partner.steamgames.com/doc/store/assets/community
@@ -10,11 +11,46 @@ import CoreGraphics
 import ImageIO
 
 let args = CommandLine.arguments
+let boarding = args.count > 2 && args[2] == "--boarding"
+guard boarding ? args.count == 5 : args.count <= 3 else {
+    print("Use OUTPUT --boarding Boarding.mp4 /absolute/path/to/ffmpeg or [OUTPUT] [Ogikubo.png]")
+    exit(2)
+}
 let root = URL(fileURLWithPath: args.count > 1 ? args[1] : "Builds/SteamTest/Artwork", isDirectory: true)
-let source = URL(fileURLWithPath: args.count > 2 ? args[2] : "Builds/SteamTest/Captures/Ogikubo.png")
+let proof = root.appendingPathComponent("Proof", isDirectory: true)
+let frame = 266
+let source = boarding ? proof.appendingPathComponent("Boarding-\(frame).png")
+                      : URL(fileURLWithPath: args.count > 2 ? args[2] : "Builds/SteamTest/Captures/Ogikubo.png")
 let files = FileManager.default
 try files.createDirectory(at: root, withIntermediateDirectories: true)
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+
+// The 30 fps Boarding test spends frames 180–359 on Marunouchi. Decode
+// the exact zero-based frame to a temporary still, never a timed seek.
+if boarding {
+    let clip = URL(fileURLWithPath: args[3])
+    guard files.isReadableFile(atPath:clip.path), files.isExecutableFile(atPath:args[4]) else {
+        print("Provide a local Boarding.mp4 and an executable FFmpeg path")
+        exit(2)
+    }
+    try files.createDirectory(at: proof, withIntermediateDirectories: true)
+    let temp = proof.appendingPathComponent(UUID().uuidString+".png")
+    defer { try? files.removeItem(at:temp) }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath:args[4])
+    process.arguments = ["-nostdin","-loglevel","error","-protocol_whitelist","file","-i",clip.path,
+        "-map","0:v:0","-an","-sn","-dn","-vf","select=eq(n\\,\(frame))","-frames:v","1",temp.path]
+    try process.run()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0, files.fileExists(atPath:temp.path),
+          let still = CGImageSourceCreateWithURL(temp as CFURL,nil),
+          let shot = CGImageSourceCreateImageAtIndex(still,0,nil),
+          shot.width == 1920, shot.height == 1080 else {
+        print("Expected 1920 × 1080 Boarding frame \(frame)")
+        exit(1)
+    }
+    try Data(contentsOf:temp).write(to:source, options:.atomic)
+}
 
 func color(_ value: Int) -> CGColor {
     CGColor(colorSpace: srgb, components: [CGFloat(value >> 16)/255, CGFloat((value >> 8) & 255)/255,
@@ -263,9 +299,93 @@ func capsules(_ shot: CGImage) {
     tall("library_capsule.png",600,900)
 }
 
+// Boarding series. The unretouched door and threshold stay clear of the
+// ink, including at library aspect ratios. Use normalized camera anchors.
+func boardingSeries(_ shot: CGImage) {
+    func photo(_ c: CGContext,_ x: CGFloat,_ y: CGFloat,_ w: CGFloat,_ h: CGFloat,_ img: CGImage) {
+        c.saveGState()
+        c.translateBy(x:x,y:y+h)
+        c.scaleBy(x:1,y:-1)
+        c.draw(img,in:CGRect(x:0,y:0,width:w,height:h))
+        c.restoreGState()
+    }
+    func shade(_ c: CGContext,_ start: CGPoint,_ end: CGPoint) {
+        let colors = [navy,navy.copy(alpha:0.91)!,navy.copy(alpha:0.52)!,navy.copy(alpha:0)!]
+        let ink = CGGradient(colorsSpace:srgb,colors:colors as CFArray,locations:[0,0.36,0.7,1])!
+        c.drawLinearGradient(ink,start:start,end:end,options:.drawsBeforeStartLocation)
+    }
+    func wide(_ name: String,_ width: Int,_ height: Int,small: Bool = false) {
+        let w = CGFloat(width), h = CGFloat(height)
+        output(name,width,height) { c in
+            c.box(0,0,w,h,navy)
+            let subject = w * (small ? 0.785 : (width == 920 ? 0.734 : 0.704))
+            let imageH = h * (small ? 1.235 : 1.04)
+            let edge = subject-imageH*0.826
+            photo(c,edge,(h-imageH)*0.51,imageH*16/9,imageH,shot)
+            shade(c,CGPoint(x:edge,y:h/2),CGPoint(x:subject-0.113*imageH,y:h/2))
+            let span = w * (small ? 0.553 : 0.452)
+            let x = w * (small ? 0.027 : 0.04)
+            if !small {
+                // Echo the double belt rail of the car with the enamel
+                // badge as a stop, and an open interchange at the far end.
+                let r = h*0.139, y = (h-span/2)*0.46, end = x + span*0.962
+                c.box(0,y-h*0.016,end,h*0.026,red)
+                c.box(0,y+h*0.017,end,h*0.007,cream)
+                c.disc(end,y,h*0.029,cream)
+                c.disc(end,y,h*0.016,navy)
+                c.layer(x+span/2-r,y-r,2*r/256,mark)
+            }
+            let top = small ? (h-span/2)/2 : h*0.892-span/2
+            c.layer(x,top,span/880,wordmark)
+        }
+    }
+    func portrait(_ name: String,_ width: Int,_ height: Int) {
+        let w = CGFloat(width), h = CGFloat(height)
+        output(name,width,height) { c in
+            c.box(0,0,w,h,navy)
+            let span = w*0.652, top = h-w*0.403, imageH = top/0.91
+            // Preserve the door lamp on the narrower library crop.
+            let center = width == 600 ? 0.897 : 0.826
+            photo(c,w/2-center*imageH,0,imageH*16/9,imageH,shot)
+            shade(c,CGPoint(x:0,y:imageH),CGPoint(x:0,y:imageH*0.79))
+            c.layer(w*0.038,top+w*0.023,w*0.258/256,mark)
+            c.layer(w*0.306,top,span/880,wordmark)
+        }
+    }
+    wide("header.png",920,430)
+    wide("library_header.png",920,430)
+    wide("main.png",1232,706)
+    wide("small.png",462,174,small:true)
+    portrait("vertical.png",748,896)
+    portrait("library_capsule.png",600,900)
+    // Evaluate the delivered pixels, including a true 120 × 45 scale proof.
+    // Keep all review files in their own folder outside the capsule set.
+    func load(_ file: String) -> CGImage {
+        let input = CGImageSourceCreateWithURL(root.appendingPathComponent(file+".png") as CFURL,nil)!
+        return CGImageSourceCreateImageAtIndex(input,0,nil)!
+    }
+    let small = load("small")
+    render(proof.appendingPathComponent("Thumbnail.png"),120,45) { c in
+        photo(c,0,0,120,45,small)
+    }
+    render(proof.appendingPathComponent("Layout.png"),1424,895) { c in
+        c.box(0,0,1424,895,color(0xe9e3d2))
+        func tile(_ file: String,_ x: CGFloat,_ y: CGFloat,_ w: CGFloat,_ h: CGFloat) {
+            photo(c,x,y,w,h,load(file))
+        }
+        tile("main",20,20,616,353)
+        tile("header",20,393,616,288)
+        tile("small",20,701,462,174)
+        photo(c,499,765,120,45,small)
+        tile("vertical",656,20,405,485)
+        tile("library_capsule",1081,20,323,485)
+        tile("library_header",656,525,748,350)
+    }
+}
+
 if let origin = CGImageSourceCreateWithURL(source as CFURL, nil),
    let capture = CGImageSourceCreateImageAtIndex(origin, 0, nil) {
-    capsules(capture)
+    if boarding { boardingSeries(capture) } else { capsules(capture) }
     print("Wrote logos, icons and six capsules in \(root.path)")
 } else {
     precondition(args.count < 3, "Could not open game capture \(source.path)")

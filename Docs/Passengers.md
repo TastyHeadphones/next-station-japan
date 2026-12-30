@@ -1,4 +1,27 @@
-# Passengers at Ōtemachi · 0.10.14
+# Passengers at Ōtemachi · 0.10.15
+
+## The morning rush at Ōtemachi
+
+These images come from the same three views in the isolated Mac player. In `Builds/MorningRushTest/Review.html`, compare twelve passengers at three angles. Expand the seven silent recordings to step through a turn onto a seat or the crossing at the door. The game runs offline with `Start-silent.command`.
+
+| Look for | 0.10.14 | 0.10.15 |
+| --- | --- | --- |
+| Gaps above the brow | ![Bob with a row of dark points](MorningRush/Face1-43-before.webp) | ![Two layers with warm reflected light](MorningRush/Face1-43-after.webp) |
+| The short grey fringe | ![Silver hair from the front](MorningRush/Face9-0-before.webp) | ![Brushed ends along the forehead](MorningRush/Face9-0-after.webp) |
+| Sideburn and the shadow below the ear | ![Glasses and edge of collar](MorningRush/Face0-43-before.webp) | ![Separated locks and moving jaw shadow](MorningRush/Face0-43-after.webp) |
+
+The [1980 Ogikubo series](https://www.kyokai-dori.com/photoalbum/20051018-107.html) shows [the line of a collar against the hair](https://www.kyokai-dori.com/photograph/04.jpg) and [a short cut in profile](https://www.kyokai-dori.com/photograph/02.jpg). I used the photographs as visual references for fictional characters. They provide no measurements of Ōtemachi itself.
+
+The [close head mesh](../Assets/Scripts/PassengerHead.cs) now splits each of 104 locks into two curved ribbons with a shared anchor. No triangles bridge the visible tips. The close and distant vertex budgets stay fixed. The [passenger shader](../Assets/Resources/Showa/Passenger.shader) brings some of the underlying skin colour into the thin tips and shades the throat using its position after the neck turns. Some angular contours remain at the temple and at the join under the chin. The original two portrait sheets, clothing and faces have not been replaced.
+
+### First visible movement on the bench
+
+A guest can commit a seat change after the host has drawn the remote model. If that host then stalls before the next frame, an old rule cancelled the bend because the animation clock was still at zero. The [remote motion history](../Assets/Scripts/PassengerMotion.cs) can now keep a confirmed starting position for at most 100 ms while the receive queue drains. It still requires a new, matching observation to move. A different car, lost visibility, a walking passenger or an expired hold cancels the animation.
+
+In separate temporary players with the earlier condition restored, stalling at this point moved the model 1.024 m on sitting and 0.988 m on standing in one frame. In the revised player both first frames stayed at the original position, then fresh updates advanced the movements. See `Verification/oldpath.log`, `oldrise.log`, `FirstDraw.json` and `FirstDraw/` under `Builds/MorningRushTest`. This reproduces a defect consistent with the previous missed rise. The older log did not record the order of events.
+
+Run the [companion trial](../Tools/check_journey.py) with `--case companion --bench --bench-first-draw --captures DIR` and the isolated graphics-enabled companion executable. The test sleeps only the host after a change has arrived, before its first draw. Each direction needs a pending frame, an unchanged frame, a fresh update and actual hip travel. Run the regular and mid-motion pause trials separately.
+
 
 ## On the platform at Ōtemachi
 

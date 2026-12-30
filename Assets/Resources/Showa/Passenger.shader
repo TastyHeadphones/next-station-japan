@@ -277,6 +277,9 @@ Shader "Showa/Passenger"
                 o.local=p;
                 o.comb=uv;
                 PoseVertex(p,n,col.a,uv);
+                // The jaw shadow is in the torso's posed frame. Texture
+                // coordinates on the face and hands stay in the bind pose.
+                if(abs(col.a*255-8)<.5 && p.y>.50)o.local=p;
                 o.world=TransformObjectToWorld(p);
                 o.clip=TransformWorldToHClip(o.world);
                 o.n=TransformObjectToWorldNormal(n);
@@ -606,9 +609,20 @@ Shader "Showa/Passenger"
                     // Keep the folded underside dark. Its triangles converge
                     // on one point inside the head and have no comb direction.
                     float visible=combWeight*(1-smoothstep(.017,.065,fwidth(a)));
+                    // Light through separated fibres at a short cut picks
+                    // up warm skin reflected from the temples. Keep the
+                    // cool silver sheen of grey hair across the part.
+                    float nearBrow=smoothstep(.004,.042,i.local.z)*smoothstep(-.002,.031,i.local.y);
+                    // The temple is less dense at the sideburn than
+                    // across the forehead, especially on short cuts.
+                    float temples=smoothstep(.043,.076,abs(i.local.x));
+                    float breakUp=saturate(.36+.30*Thread(124*a+7*t)+.29*Thread(274*a-11*t)+.19*loose);
+                    float sparse=(1-smoothstep(.002,.122,t))*(.17+.83*breakUp);
+                    float3 bounce=_SkinRed*float3(.47,.23,.135);
+                    c=lerp(c,bounce,sparse*nearBrow*(.55+.25*temples-.3*silver)*textureFade);
                     float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
                     float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
-                    float contrast=.58*fibres+.68*clumps+.19*section+.23*fine+.23*loose;
+                    float contrast=.71*fibres+.49*clumps+.13*section+.28*fine+.24*loose;
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
                 }
@@ -759,7 +773,10 @@ Shader "Showa/Passenger"
                             +.072*exp2(-dot(under,under)));
                     }
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
-                    c*=1-.28*jaw;
+                    // Let the coloured return from the neck reach up
+                    // under the rear of the jaw, where the two meet.
+                    float underEar=1-smoothstep(-.011,.059,p.z);
+                    c*=1-(.235-.128*underEar)*jaw;
                 }
                 if(skin && close)
                 {
@@ -1033,16 +1050,23 @@ Shader "Showa/Passenger"
                         // Measure clearance below the moving jaw in head
                         // space. A turn shifts the shadow to the leading side.
                         float3 under=Swing(float4(-_Neck.xyz,_Neck.w),p-float3(0,.647,.037));
-                        float edge=-.079-.34*under.z+.14*abs(under.x);
-                        float contact=smoothstep(edge-.035,edge+.012,under.y);
+                        float edge=-.088-.46*under.z+.17*abs(under.x);
+                        float contact=smoothstep(edge-.037,edge+.006,under.y);
+                        // The curved underside of the jaw shades the side
+                        // of the neck well before the throat. Fade the
+                        // shadow under the ear into the cooler nape.
+                        float cheek=smoothstep(-.085,-.024,under.z);
+                        float throat=smoothstep(-.009,.049,under.z);
                         float rim=exp2(-abs(p.y-(.536-.032*front*front))*108);
                         float nape=smoothstep(.556,.616,p.y);
                         float tendon=abs(p.x)-.029-.22*(p.y-.559);
                         float groove=exp2(-tendon*tendon*8100);
-                        col*=1-.24*rim+.092*groove+rear*(-.14*nape-.035)-.42*contact;
+                        float shade=.47*contact*cheek+.19*nape+.09*rear;
+                        col*=max(.24,1-.32*rim+.118*groove-shade);
+                        col*=1+float3(.05,-.015,-.04)*contact*throat;
                         // Scattered light returns from the shirt. Keep
                         // the throat out of the hard hair shadow.
-                        col+=c*float3(.068,.051,.043)*(1-nape)*(1-rear);
+                        col+=c*float3(.055,.043,.034)*(1-nape)*(1-rear);
                         occlusion=lerp(occlusion,1,.29);
                     }
                 }

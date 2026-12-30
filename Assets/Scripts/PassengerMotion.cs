@@ -34,7 +34,7 @@ namespace Shiosai
         TokyoBenchMotion bench;
         Pose benchOrigin;
         double benchAt,benchUntil,holdUntil;
-        bool settled,confirmedBend;
+        bool settled,confirmedBend,awaitingFirstDraw;
         const double MaxBenchPause=2;
         Vector3 previousFooting,doorFooting;
         Quaternion doorRotation;
@@ -73,7 +73,7 @@ namespace Shiosai
         public void CancelBench()
         {
             bench=default;
-            settled=confirmedBend=false;
+            settled=confirmedBend=awaitingFirstDraw=false;
             holdUntil=0;
         }
         public void Clear(){count=0;CancelDoor();CancelBench();ResetFooting();}
@@ -150,6 +150,7 @@ namespace Shiosai
             benchOrigin=last;
             AdvanceBench(now);
             bench.BeginPeer(last,next);
+            awaitingFirstDraw=true;
             benchAt=now;
             benchUntil=now+bench.Duration+MaxBenchPause;
         }
@@ -174,7 +175,12 @@ namespace Shiosai
                 // drains its queue. Hold the last visible phase for up to
                 // 100 ms. Only a fresh matching packet may advance it.
                 // Continuous renders during a network outage still cancel.
-                if(holdUntil==0 && confirmedBend && bench.Elapsed>0 && now-benchAt>=Stale)
+                // A host's first seat packet can also land in Mirror's
+                // late update AFTER the previous draw. If the very next
+                // frame stalls, the last visible pose is still the origin.
+                // Keep it still, with the same deadline as a mid-step hold.
+                if(holdUntil==0 && confirmedBend && (bench.Elapsed>0 || awaitingFirstDraw) &&
+                   now-benchAt>=Stale)
                     holdUntil=System.Math.Min(now+.1,benchUntil);
                 if(holdUntil==0 || now>holdUntil || now-received>=MaxBenchPause)
                 {
@@ -191,6 +197,7 @@ namespace Shiosai
             float angle=Mathf.DeltaAngle(sample.yaw,yaw);
             position+=Quaternion.Euler(0,angle,0)*(bench.Position-sample.feet);
             yaw=bench.Facing+angle;
+            awaitingFirstDraw=false;
             motion=bench;
             return true;
         }

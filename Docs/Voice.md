@@ -1,6 +1,10 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.14 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.15 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Repeated invitation after a refusal
+
+Fill an invited room and have the rejected friend keep the retry card open. Deliver the same room link again. Also test the reverse order, with an anonymous link first and a named invitation arriving late. The original expiry stays fixed and there should be no second offer. Block the inviter during that retry and immediately repeat the URL. It should stay dismissed for the two-second echo window. A different eligible friend can still invite you. A later anonymous URL cannot identify the original sender. [Regression tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) cover these cases without the live overlay.
 
 ## When the old host returns
 

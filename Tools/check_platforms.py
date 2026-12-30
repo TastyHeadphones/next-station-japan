@@ -95,6 +95,38 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
+def publish_press(folder, log, output):
+    """Check all four platform sequences and the corresponding wide Marunouchi render."""
+    rows = window.check_records(log, "PASS-Press")
+    passes = re.fullmatch(r"\[WindowTest\] PASS-Press (\d+\.\d+\.\d+) 720", rows[-1])
+    instants = (24, 62, 86, 114)
+    shots = [("Press", line, frame) for line in "TMCI" for frame in instants]
+    shots.extend(("Library", "M", frame) for frame in instants)
+    if not passes or len(rows) != len(shots) + 1:
+        raise RuntimeError("Incomplete boarding captures")
+    stamps, hashes = {}, {}
+    for (mode, line, frame), row in zip(shots, rows):
+        key = f"{line}-{frame}"
+        marker = f"[WindowTest] {mode} {key} eye="
+        if not row.startswith(marker):
+            raise RuntimeError(f"Missing or out-of-order {key}")
+        stamp = row[len(marker):]
+        match = re.fullmatch(r"\((-?\d+\.\d+), (-?\d+\.\d+), (-?\d+\.\d+)\) time=(\d+\.\d+)", stamp)
+        if (not match or abs(float(match[4]) - (10 + (frame + 13) / 30)) > .001
+                or not 1.3 < float(match[2]) < 1.9 or stamp != stamps.setdefault(key, stamp)):
+            raise RuntimeError(f"Wrong viewpoint or service time for {key}")
+        wide = mode == "Library"
+        name = f"Library-{frame}" if wide else key
+        hashes[name] = verify_png(folder / (name + ".png"), companion=True,
+                                  dimensions=(3840, 1240) if wide else (1920, 1080))
+    if len(set(hashes.values())) != len(shots) or set(folder.iterdir()) != {folder / (k + ".png") for k in hashes}:
+        raise RuntimeError("Duplicate or unexpected press image")
+    report = dict(version=passes[1], renderer="Metal", audio=False, quality="Ultra",
+                  platform=[1920, 1080], library=[3840, 1240], captures=rows[:-1], sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def publish_first_trip(folder, log, output, *, demo=False):
     """Require ten localized title cards and the unstarted English ticket."""
     mode = "DemoFirstTrip" if demo else "FirstTrip"
@@ -406,6 +438,7 @@ def main():
     parser.add_argument("--captures", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
     scenes = parser.add_mutually_exclusive_group()
+    scenes.add_argument("--press", action="store_true", help="Capture 16 platform views and four native 3840 × 1240 library banners")
     scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
     scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
     scenes.add_argument("--people", type=Path, metavar="FFMPEG", help="Record 24 silent seconds of platform, boarding and bench movement")
@@ -447,7 +480,11 @@ def main():
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
         encoder = args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
-        if encoder:
+        if args.press:
+            window.check(app, log, [*options, "-nsj-press"], "PASS-Press")
+            publish_press(folder, log, args.captures)
+            print(args.captures / "report.json")
+        elif encoder:
             publish_reel(app, folder, log, options, encoder,
                          args.captures, straps=bool(args.straps), people=bool(args.people), bench=bool(args.bench),
                          courtesy=bool(args.courtesy), boarding=bool(args.boarding), seat_turn=bool(args.seat_turn),
