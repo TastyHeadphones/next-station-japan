@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.18 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.19 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.18 packages in `Builds/SignDemo/Packages/` and `Builds/SignTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.19 packages in `Builds/CorridorDemo/Packages/` and `Builds/CorridorTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,17 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.19
+
+agy and Claude separately read the offer, proposed listing and four demo screenshots. Both identified the obscured route in the [earlier corridor](Corridor/oldhud.webp) and the right turn on the [revised sign](Corridor/newhud.webp). Both saw the additional four walkable transfers as the paid game's best argument. Both favoured testing $9.99, with no recurring offer. They reviewed stills. Neither played a customer build or established demand.
+
+| Reviewer | Concern | Suggested experiment |
+| --- | --- | --- |
+| agy | Eight free tickets already cover half the book. Sparse platform views make the extra services a difficult sell. | Follow at least 300 new players over two weeks. Look for 40% completing four tickets and a replay by signs, and 20% both wishlisting and choosing at least $9.99. |
+| Claude | A player can understand the corrected sign and still have no idea how much play the other interchanges offer. | Give 15 first-time players Shinjuku and Tokyo tickets. Check whether at least 12 finish each in ten minutes without arrows. |
+
+The thresholds are reviewer proposals. The second test measures navigation. The first mixes intent and behaviour. Neither establishes paying conversion, profitability or a launch date. Start with the [five-person observation](Wayfinding.md#second-boarding-in-the-solo-pilot). The updated sheet separates a restart, boarding and an observed finish at Hibiya. Record use of the map, arrows and human help. For the next store test, show a continuous paid transfer before asking about price. Keep the [purchase and refund review](PriceDecision.md) separate. The development Mac retains the two responses, prompt and inputs under `Builds/CorridorTest/Reviews`.
 
 ### Independent reviews for 0.10.18
 

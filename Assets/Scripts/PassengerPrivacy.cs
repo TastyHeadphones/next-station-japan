@@ -96,6 +96,9 @@ namespace Shiosai
             // forwarding is blocked. Recheck membership before the next
             // outgoing pose, outside the roster iteration and save callback.
             if(steam && block && !p.Blocked)checkOwnerAt=0;
+            // A dictionary refresh can have replaced this blocked name with
+            // a placeholder. Resolve it again without erasing newer chat.
+            if(steam && !block && p.Blocked){refreshSteamText=true;checkOwnerAt=0;}
             p.Muted=mute;
             p.Blocked=block;
             SendFilter(p);
@@ -104,7 +107,7 @@ namespace Shiosai
             RevokeCompanion(p);
             p.Voice?.Dispose();
             p.Voice=null;
-            lines.Clear();
+            ClearChatHistory();
             if(!block)return;
             // Reopening visibility requires a new snapshot. Keep the last
             // sequence so a duplicate cannot revive the old location.
@@ -139,7 +142,7 @@ namespace Shiosai
             {
                 textEnabled=!disable;
                 if(disable){ClearSignals();ResetCompanion();}
-                lines.Clear();draft="";
+                ClearChatHistory();draft="";
                 SendConsent();
             }
             if(!RidePrivacyChange.Save(disable,Apply,off=>prefs.SetInt(Profile("TextChat"),off?0:1),prefs.Save))

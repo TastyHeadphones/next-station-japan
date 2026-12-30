@@ -89,6 +89,38 @@ namespace Shiosai.Tests
             Assert.IsNull(build.Invoke(null,new object[]{new Head(),style,true,local,true}));
         }
 
+        [TestCase(0,false)] [TestCase(3,false)]
+        [TestCase(1,true)] [TestCase(5,true)]
+        public void SpectacleTemplesFollowHeadWidthAndHookBehindTheEar(int style,bool local)
+        {
+            var type=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true);
+            var lens=(Vector4)type.GetMethod("Lenses").Invoke(null,new object[]{style,local});
+            foreach(bool far in new[]{false,true})
+            {
+                var head=new Head();
+                type.GetMethod("Build").Invoke(null,new object[]{head,style,true,local,far});
+                var p=(List<Vector3>)typeof(Geometry).GetField("positions",
+                    BindingFlags.NonPublic|BindingFlags.Instance).GetValue(head);
+                foreach(int side in new[]{-1,1})
+                {
+                    // Each half has three 20-point rim loops, a swept arm and a half bridge.
+                    int start=p.Count-168+(side>0?84:0)+60;
+                    Vector3 Centre(int i)=>(p[start+4*i]+p[start+4*i+2])*.5f;
+                    Vector3 rim=Centre(0),hinge=Centre(1),rest=Centre(2),tip=Centre(3);
+                    Assert.That(lens.x+lens.y-side*rim.x,Is.InRange(.001f,.0025f));
+                    Assert.That(.109f-.14f*Mathf.Abs(rim.x)-rim.z,Is.InRange(.0005f,.0015f));
+                    Assert.Greater(side*hinge.x,side*rim.x);
+                    Assert.Greater(hinge.z,rest.z);
+                    Assert.AreEqual(79*lens.x/32+.0058f,side*rest.x,.0001f);
+                    Assert.That(rest.y,Is.InRange(.023f,.026f));
+                    Assert.That(rest.z,Is.InRange(.003f,.007f));
+                    Assert.Less(tip.z,-.020f);
+                    Assert.Less(tip.y,rest.y-.01f);
+                    Assert.Less(side*tip.x,side*rest.x);
+                }
+            }
+        }
+
         [Test]
         public void EarCartilageHasAReturnAndOrbitFollowsBothPortraitSheets()
         {

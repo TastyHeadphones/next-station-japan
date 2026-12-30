@@ -3,6 +3,9 @@
 *.unity text eol=lf
 *.meta text eol=lf
 *.asset text eol=lf
+# Windows QA verifies both runner files byte-for-byte across build hosts.
+Tools/check_windows.py text eol=lf
+Tools/steam_release.py text eol=lf
 # Preserve the upstream line endings of the two notices shipped in the player.
 Licenses/CecilX.txt text eol=crlf
 Licenses/Mirror.txt text eol=crlf

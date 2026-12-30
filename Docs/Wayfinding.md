@@ -8,20 +8,30 @@ The [0.6.7 reviews](Commercial.md#recognizing-two-trains-in-067) also flagged a 
 
 ## Second boarding in the solo pilot
 
-Start a new five-rider solo pilot for 0.10.18 in [Finding Hibiya](../Tools/Wayfinding.html). End the first observation at the Hibiya stamp. Leave five minutes for optional play without mentioning controls, signs, the journal or another trip. Watch for the first boarding on another ticket attempt. Record one outcome.
+Start a new five-rider solo pilot for 0.10.19 in [Finding Hibiya](../Tools/Wayfinding.html). Before the task, ask separately “If you choose to keep playing, may I observe for up to 20 extra minutes? You can stop at any time.” Declining leaves the original study available. End the first task at the Hibiya stamp. Leave five minutes of free choice without mentioning controls, signs, the journal or another trip. Watch the first L / R3 restart or independent ticket boarding. Do not prompt anyone to retry.
 
 | What you see | What to select |
 | --- | --- |
-| Someone suggests another ride or helps before boarding | **Person prompted or helped** takes precedence, even if the rider then uses the shortcut. |
-| The rider accepts the visible **L / R3** offer, restarts 02 at Tokyo and boards on that attempt | **L / R3 · boarded 02** |
-| The same restart occurs but no ticket boarding follows in the full five minutes | **L / R3 · restart only** |
+| Someone suggests another ride or guides the choice before the rider acts | **Person prompted or helped** takes precedence, even if the rider then uses the shortcut. |
+| The rider accepts the visible **L / R3** offer, restarts 02 at Tokyo and boards on that attempt within five minutes of the first finish | **L / R3 · boarded 02** |
+| The same restart occurs but the rider abandons that attempt before boarding or never boards by the cutoff | **L / R3 · restart only** |
+| You verify the restart but miss whether they board | **L / R3 · boarding unknown** |
 | The rider independently chooses a ticket from the book and boards | **02 from book, unprompted** or **Different ticket, unprompted** |
 | Only browsing, free riding or waiting for the whole interval | **No second ride** |
-| You miss how the replay started, cannot verify boarding or the opportunity ends early with no result | **Opportunity or outcome unknown** |
+| You miss how the replay started or the opportunity ends early with no result | **Opportunity or outcome unknown** |
 
 The shortcut starts the same ticket with live walking directions folded away. The rider can still use the plan and restore arrows with **L / R3** during the walk. Keep these offers separate from spontaneous book choices. Never mark a post-stamp restart as a first-trip error. For independent book boardings, **HUD just after boarding again** records Compact, Full or Hidden once the transition settles. Leave an obscured display unknown. Hiding the HUD differs from following station signs.
 
-Report confirmed shortcut boardings and independent new tickets separately over all five assignments. A restart, a boarding and completing the walk from memory are different outcomes. This [review-inspired check](Commercial.md#independent-reviews-for-01017) measures immediate use only. It cannot establish later retention or paid demand.
+### Did they complete ticket 02 again?
+
+Only **L / R3 · boarded 02** opens the two repeat questions. With prior permission, follow that attempt for up to 20 minutes from the restart. Let riders stop freely. If they declined extra observation, stop after the free-choice window and leave both repeat answers unknown.
+
+- **Repeat outcome** requires a fresh ticket 02 receipt on leaving the train at Hibiya. The journal may already contain its stamp. Record a voluntary stop or switch separately from running out of time. Leave a lost observation unknown.
+- **Help since restart** covers the entire repeat. Mark whichever you see first, restoring arrows with L / R3, consulting the map or plan, or receiving directions. Ordinary train and door cues remain available. Use **None throughout** only after observing the entire attempt. If you miss part, leave this unknown unless you saw help. Expand **Help observed among boarders** to see the breakdown, including unfinished attempts.
+
+Report verified starts, boardings and sign-led finishes separately over all five assigned riders. These stages overlap. A sign-led finish requires both a fresh completion and **None throughout**. Show the same finish count among confirmed boarders to spot difficulty after boarding. If riders restart but never board, check the departure cues first. If they board but restore arrows, inspect the walk. Unknowns cannot resolve either question.
+
+The [0.10.18 reviewers](Commercial.md#independent-reviews-for-01018) proposed different measures of interest. This small test observes one session. Neither accepting the visible challenge nor finishing proves route recall, later retention, a wishlist or paid demand. Keep pricing separate.
 
 **Separate guide check.** After locking the observation, open **What’s included?** in the demo ticket album. Ask “Where do you start, what do you do at Ochanomizu and where do you get off? Can you change on foot at Tokyo in the demo?” The 0.10.18 inset follows ticket 11 from Suidōbashi on the yellow local, across the same island from track 3 to 4, then by orange rapid to Kanda. Tokyo allows a through ride in the demo. The walking transfer requires the full game. The [0.10.17 comparison](Lapel/index.html) and earlier private-ride prompts are historical.
 
@@ -286,7 +296,7 @@ Export after every session. **Export JSON** saves marked events, selections abou
 
 If **PlaytestModel.js** is missing, the worksheet blocks new solo price assignments. Export and withdrawal still work if scoring fails. Keep the latest JSON, replace the missing script with the matching copy and reopen the file in an empty tab.
 
-New solo pilots use version 5. Older pilots continue with version 4 questions and no shortcut breakdown. Versions 1–3 restore with an unknown second display. Never pool those replay counts with version 5. The original pair worksheet saves version 3 and reads versions 1 and 2. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The solo offer study uses `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Seven-day returns use `nsj-pair-week/1`. Keep studies separate.
+New solo pilots use version 6. Version 5 retains its boarding question and has no repeat completion results. Version 4 has no shortcut breakdown. Versions 1–3 restore with version 4 questions and an unknown second display. Keep these cohorts separate. The original pair worksheet saves version 3 and reads versions 1 and 2. Earlier pair records retain their journey-wide split marks with both new observations unknown. Version 1 also leaves the HUD and deadline unknown. The solo offer study uses `nsj-solo-price/1`. A withdrawal in that study keeps only the anonymous price slot and withdrawal state. Seven-day returns use `nsj-pair-week/1`. Keep studies separate.
 
 If a rider withdraws, select the assignment and **Withdraw & erase**. This removes both friends’ data and keeps the anonymous slot unknown. Delete superseded exports. Stop if permission does not cover retaining that slot. Use **Safety stop** immediately for ticket loss, failed marker revocation, privacy incidents or similar concerns. Only withdrawal remains available. Investigate before a new study. Clearing the tab leaves downloaded files on disk.
 

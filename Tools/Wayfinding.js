@@ -1,12 +1,13 @@
 'use strict';
 (function(){
-const version='nsj-wayfinding/3',hudPilot='nsj-wayfinding/4',pilotVersion='nsj-wayfinding/5';
+const version='nsj-wayfinding/3',hudPilot='nsj-wayfinding/4',boardingPilot='nsj-wayfinding/5',pilotVersion='nsj-wayfinding/6';
 const offerVersion='nsj-solo-price/1',fileLimit=256*1024;
 const prices=['9.99','12.99'],perPrice=120;
 const offerFields=['offer','shown'];
 const oldFields=['phase','events','seconds','out','again','place','prices'];
 const fields=[...oldFields,'deadline','hud'];
 const pilotFields=[...fields,'secondHud'];
+const repeatFields=[...pilotFields,'repeatEnd','repeatAid'];
 const pairFields=[...fields,'contact','departure'];
 const weekFields=[...pairFields,'access','later'];
 const accessTypes={first:'First invite worked',retry:'Joined after a retry'};
@@ -30,7 +31,11 @@ const replay={other:'Different ticket, unprompted',same:'Same ticket, unprompted
 const pilotReplay={other:'Different ticket, unprompted',same:'02 from book, unprompted',
   signs:'L / R3 · boarded 02',tried:'L / R3 · restart only',prompt:'Person prompted or helped',
   none:'No second ride',unknown:'Opportunity or outcome unknown'};
-const replayChoices=d=>d.version===pilotVersion?pilotReplay:replay;
+const repeatReplay={...pilotReplay,boardUnknown:'L / R3 · boarding unknown'};
+const replayChoices=d=>d.version===pilotVersion?repeatReplay:d.version===boardingPilot?pilotReplay:replay;
+const repeatEnds={finish:'02 complete at Hibiya',stop:'Stopped or switched',limit:'20 minutes reached'};
+const repeatAids={none:'None throughout',arrows:'Arrows restored',plan:'Map or plan',person:'Outside help'};
+const repeatRow=(d,r)=>d.version===pilotVersion&&r?.again==='signs';
 const places={tokyo:'Tokyo',m:'First ride / exit',hall:'Transfer passage',island:'Chiyoda platform',
   c:'Onward ride / exit',unknown:'Unclear'};
 const answers={yes:'Yes',no:'No',unsure:'Unsure',skip:'Prefer not to answer'};
@@ -77,14 +82,19 @@ function drawOffer(d){
 function validate(d){
   requireThat(shape(d,['version','mode','stop','rows'])&&
     (soloOffer(d)?d.version===offerVersion:week(d)?d.version==='nsj-pair-week/1':
-      d.mode==='solo'?[hudPilot,pilotVersion].includes(d.version):d.mode==='pair'&&d.version===version)&&
+      d.mode==='solo'?[hudPilot,boardingPilot,pilotVersion].includes(d.version):d.mode==='pair'&&d.version===version)&&
     typeof d.stop==='boolean'&&Array.isArray(d.rows)&&d.rows.length<=target(d));
   if(soloOffer(d))for(const price of prices)requireThat(d.rows.filter(r=>r?.offer===price).length<=perPrice);
   d.rows.forEach((r,i)=>{
     if(soloOffer(d))requireThat(prices.includes(r?.offer));
     if(r?.phase==='withdrawn'){requireThat(shape(r,soloOffer(d)?['phase','offer']:['phase']));return;}
-    requireThat(shape(r,soloOffer(d)?soloOfferFields:week(d)?weekFields:pair(d)?pairFields:pilotFields)&&
+    requireThat(shape(r,soloOffer(d)?soloOfferFields:week(d)?weekFields:pair(d)?pairFields:repeatRow(d,r)?repeatFields:pilotFields)&&
       (r.phase==='closed'||pending(r)&&i===d.rows.length-1));
+    if(repeatRow(d,r)){
+      requireThat(r.repeatEnd===null||owns(repeatEnds,r.repeatEnd));
+      requireThat(r.repeatAid===null||owns(repeatAids,r.repeatAid));
+      requireThat(r.repeatEnd!==null||r.repeatAid!=='none','An unobserved ending cannot rule out help throughout.');
+    }
     if(d.mode==='solo')requireThat(r.secondHud===null||
       r.phase==='closed'&&r.out==='finish'&&spontaneous(r.again)&&owns(layouts,r.secondHud));
     if(week(d)){
@@ -158,6 +168,10 @@ function change(current,action,i,key,value){
         }else{
           requireThat(action==='lock'&&key?.verified===true,'Confirm the observation before locking it.');
           r.out=key.out;r.place=key.place??null;r.again=key.again??null;
+          if(repeatRow(d,r)){
+            r.repeatEnd=key.repeatEnd??null;
+            r.repeatAid=key.repeatAid??null;
+          }else requireThat(key.repeatEnd==null&&key.repeatAid==null);
           if(d.mode==='solo')r.secondHud=key.secondHud??null;
           else requireThat(key.secondHud==null);
           if(week(d))r.access=key.access??null;
@@ -291,6 +305,20 @@ function report(d){
   const follow=week(d)?weekReport(all):null;
   const complete=n===target(d)&&!all.some(pending)&&!d.stop&&!follow?.pending;
   const score={};
+  if(d.version===pilotVersion){
+    // Only an observed second Hibiya arrival, with the entire attempt
+    // accounted for, can confirm a sign-led finish. Keep missing data visible.
+    const end=k=>count(r=>r.again==='signs'&&r.repeatEnd===k);
+    score.repeat={
+      starts:count(r=>['signs','tried','boardUnknown'].includes(r.again)),
+      finished:end('finish'),signLed:count(r=>r.repeatEnd==='finish'&&r.repeatAid==='none'),
+      assisted:count(r=>r.repeatEnd==='finish'&&r.repeatAid!==null&&r.repeatAid!=='none'),
+      aidUnknown:count(r=>r.repeatEnd==='finish'&&r.repeatAid===null),
+      stopped:end('stop'),limit:end('limit'),unknown:end(null)
+    };
+    score.firstAid=tally({...repeatAids,unknown:'Unknown'},(r,k)=>
+      r.again==='signs'&&(r.repeatAid??'unknown')===k);
+  }
   if(soloOffer(d)){
     const wilson=scorer();
     if(!wilson)score.unavailable=true;
@@ -371,10 +399,21 @@ function dashboard(){
       list(departures,s.departure)+item('Departure unknown',s.departure.unknown)+
       '</dl><p>First departure carrying either rider. Fractions give confirmed cases among all assigned pairs. A dash means no observation. Remarks alone do not count as errors. Journey-wide splits can happen elsewhere.</p>':'')+
     '<h3>After arrival</h3><dl>'+share('New route unprompted',s.replay.other)+share('Error-free + new route',s.cleanReplay)+
-    (data.version===pilotVersion?share('L / R3 · boarded 02',s.replay.signs)+
+    (s.repeat?share('L / R3 · restarted 02',s.repeat.starts):'')+
+    (s.replay.signs!==undefined?share('L / R3 · boarded 02',s.replay.signs)+
       item('L / R3 · restart only',s.replay.tried):'')+
     list(replayChoices(data),{...s.replay,other:0,signs:0,tried:0})+'</dl><p>Replay counts require a finish. Fractions use all assigned '+unit()+'s.</p>';
-  if(data.version===pilotVersion)html+='<p>The on-screen replay offer counts separately. Boarding after L / R3 does not prove that the rider completed the walk without arrows.</p>';
+  if(s.repeat){
+    const r=s.repeat;
+    html+='<h3>After L / R3 boarding</h3><dl>'+share('Reached Hibiya again',r.finished)+
+      share('Sign-led finish',r.signLed)+share('Sign-led among boarders',r.signLed,s.replay.signs)+
+      item('Finished with help',r.assisted)+item('Finished · help unknown',r.aidUnknown)+
+      item('Stopped or switched',r.stopped)+item('Repeat time limit',r.limit)+item('Repeat outcome unknown',r.unknown)+
+      '</dl><p>Starts, boardings and finishes overlap. Sign-led requires a fully observed repeat without arrows, map or outside help. Same-session use cannot establish later retention or sales.</p>';
+    if(s.replay.signs)html+='<details><summary>Help observed among boarders</summary><p>First type of help seen, including unfinished attempts.</p><dl>'+
+      list({...repeatAids,unknown:'Help unknown'},s.firstAid)+'</dl></details>';
+  }
+  if(data.version===boardingPilot)html+='<p>Earlier pilot · tracked L / R3 boarding only. No repeat completion question.</p>';
   if(data.version===hudPilot)html+='<p>Earlier pilot · no separate L / R3 observation. Use a new plan for the replay offer.</p>';
   if(s.secondHud)html+='<h3>Unprompted second boarding</h3><dl>'+
     share('New ticket with HUD hidden',s.secondHud.newHidden)+
@@ -438,8 +477,14 @@ function live(r){
     '<label id="location" hidden>Where did progress end?<select id="place">'+options(places)+'</select></label>'+
     '<label id="second" hidden>Next five minutes · no suggestions'+(duo?' · both must board':'')+
     '<select id="again">'+options(replayChoices(data),duo?[]:['one'])+'</select>'+
-    (data.version===pilotVersion?'<small>Count the first ticket boarded. Any outside hint first? Choose “Person prompted or helped”. For L / R3, verify the return to Tokyo. “Restart only” requires no boarding in five minutes. Leave unclear cases unknown.</small>':
+    (data.version===pilotVersion?'<small>Outside hint before choosing? Mark “Person prompted or helped”. For L / R3, verify the return to Tokyo, then boarding on that attempt. If you lose sight of it, choose “L / R3 · boarding unknown”.</small>':
+      data.version===boardingPilot?'<small>Count the first ticket boarded. Any outside hint first? Choose “Person prompted or helped”. For L / R3, verify the return to Tokyo. “Restart only” requires no boarding in five minutes. Leave unclear cases unknown.</small>':
       soloOffer(data)?'<small>For an accepted L / R3 replay offer, choose “Prompted or suggested”.</small>':'')+'</label>'+
+    (data.version===pilotVersion?'<div id="repeat" hidden><h3>Repeat 02 · optional observation</h3>'+
+      '<p>Only with prior permission, watch for up to 20 minutes from restart. Otherwise leave both unknown. Keep first-trip marks unchanged. Look for the fresh 02 receipt at Hibiya.</p>'+
+      '<div class="walk"><label>Repeat outcome<select id="repeatEnd">'+options(repeatEnds,[],'Unknown')+'</select></label>'+
+      '<label>Help since restart<select id="repeatAid">'+options(repeatAids,[],'Unknown')+'</select></label></div>'+
+      '<p>Select “None throughout” only after watching the entire attempt. If several aids appeared, record the first. A gap means unknown unless you saw help.</p></div>':'')+
     (data.mode==='solo'?'<label id="secondLayout" hidden>HUD just after boarding again · observe without asking<select id="secondHud">'+options(layouts,[],'Unknown')+'</select></label>':'')+
     '<label class="check"><input id="verified" type="checkbox">I checked all events through the endpoint. Unticked issues mean no observed issue. I kept unclear rider observations unknown and recorded any interruptions or missing replay opportunities.</label>'+
     '<button id="lock" class="primary" disabled>Lock observation</button>';
@@ -478,6 +523,12 @@ function refresh(){
   by('place').parentNode.hidden=!needPlace(by('out').value);
   by('second').hidden=by('out').value!=='finish';
   if(data.mode==='solo')by('secondLayout').hidden=by('second').hidden||!spontaneous(by('again').value);
+  if(data.version===pilotVersion){
+    by('repeat').hidden=by('second').hidden||by('again').value!=='signs';
+    const aid=by('repeatAid'),unknown=!by('repeatEnd').value;
+    aid.querySelector('[value="none"]').disabled=unknown;
+    if(unknown&&aid.value==='none')aid.value='';
+  }
   const invalid=r.seconds.some((_,i)=>!by('time'+i).validity.valid);
   by('save').disabled=!!starts.size||invalid;
   by('restore').disabled=by('pick').disabled=by('save').disabled;
@@ -527,13 +578,19 @@ function bindLive(){
     };
   });
   for(const id of ['verified','place','out','again'])by(id).onchange=refresh;
-  if(data.mode==='solo')for(const id of ['out','again'])
-    by(id).addEventListener('change',()=>{by('secondHud').value='';});
+  if(data.version===pilotVersion)by('repeatEnd').onchange=refresh;
+  if(data.mode==='solo')for(const id of ['out','again'])by(id).onchange=()=>{
+    by('secondHud').value='';
+    if(data.version===pilotVersion)by('repeatEnd').value=by('repeatAid').value='';
+    refresh();
+  };
   by('lock').onclick=()=>{
     if(!confirm('Lock all observed behavior for this assignment? This cannot be edited later.'))return;
     try{
       update('lock',{verified:by('verified').checked,out:by('out').value,place:by('location').hidden?null:by('place').value,
         access:week(data)&&!by('invitation').hidden?by('access').value||null:null,
+        ...(data.version===pilotVersion&&!by('repeat').hidden?
+          {repeatEnd:by('repeatEnd').value||null,repeatAid:by('repeatAid').value||null}:{}),
         secondHud:data.mode==='solo'&&!by('secondLayout').hidden?by('secondHud').value||null:null,
         again:by('second').hidden?null:by('again').value});
       draw();
@@ -658,7 +715,7 @@ function draw(){
 }
 function setup(){
   by('scoring').hidden=by('mode').value!=='offer'||!!scorer();
-  by('scope').textContent=by('mode').value==='solo'?'Five first-time passengers. Each takes the solo demo journey once.':
+  by('scope').textContent=by('mode').value==='solo'?'Five new riders. One assigned journey, then five minutes of free choice. Ask permission in advance for up to 20 more minutes of optional observation without naming the replay.':
     by('mode').value==='week'?'Twenty new pairs on different home networks. Keep the same private Playtest available for seven days. Each friend may report a later ride privately. No price question.':
     by('mode').value==='offer'?'New English-language offline demo study. Randomly assign 120 riders per price before play. Offer one optional question after play. No sales. Results appear after 240 assignments close. Keep backups private.':
     'Forty first-time passengers. Use twenty independent pairs in the authorized private sample. Both must finish for one pair success.';

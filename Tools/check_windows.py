@@ -21,6 +21,13 @@ WIN = release.WIN
 require = release.require
 FLAGS = ("-noaudio", "-nsj-offline", "-screen-fullscreen", "0",
          "-screen-width", "1280", "-screen-height", "720")
+RUNNERS = (Path(__file__), Path(release.__file__))
+
+
+def runner_hashes(folder=None):
+    """Identify both scripts in a portable kit, independent of their install path."""
+    return {path.name: release.checksum(path if folder is None else folder / path.name)
+            for path in RUNNERS}
 
 
 def unpack(stream, files, root):
@@ -88,15 +95,18 @@ def export_kit(packages, target, report):
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         ready = Path(tmp) / "kit"
         (ready / "Tools").mkdir(parents=True)
-        for path in (Path(__file__), Path(release.__file__)):
+        for path in RUNNERS:
             shutil.copyfile(path, ready / "Tools" / path.name)
+        require(runner_hashes(ready / "Tools") == report["runnerSha256"],
+                "Windows QA scripts changed during transfer")
         for name, field in ((report["archive"], "zipSha256"), ("manifest.json", "manifestSha256")):
             shutil.copyfile(packages / name, ready / name)
             require(release.checksum(ready / name) == report[field], "Package changed during transfer")
         (ready / "Start here.txt").write_text(
             f"Next Station Japan   /   {report['edition']} {report['version']}   /   Windows x64\n\n"
             "Use a fresh Windows test user with Python 3.9 or newer. Close all other game instances.\n"
-            "Check the ZIP digest below against the one supplied by the publisher separately.\n"
+            "Check the ZIP digest below and both script hashes against the publisher's separate record.\n"
+            "Get-FileHash .\\Tools\\check_windows.py, .\\Tools\\steam_release.py | Format-List Path,Hash\n"
             "Open PowerShell in this folder. Copy and run the entire next line.\n\n"
             f"py -3 -B .\\Tools\\check_windows.py --packages . --play --sha256 {report['zipSha256']} "
             "--report WindowsQA.json\n\n"
@@ -249,8 +259,15 @@ def review(path, package):
     require(isinstance(data, dict) and data.get("mode") == "windows-play",
             "Expected a Windows playthrough, not a package check or review")
     identity = {"version", "edition", "archive", "engine", "zipSha256", "manifestSha256", "gameplaySha256"}
-    # Older kits recorded only the journey counter and Tokyo journal.
     checks = set()
+    current = runner_hashes()
+    require(package.get("runnerSha256", current) == current, "Windows QA scripts changed during review")
+    # A current ZIP in an older kit can still have all the right player hashes.
+    if release.player_version(package["version"]) >= (0, 10, 19) or "runnerSha256" in data:
+        require(data.get("runnerSha256") == current,
+                "Missing or different Windows QA scripts. Review with the original trusted kit revision.")
+        checks.add("runnerSha256")
+    # Older kits recorded only the journey counter and Tokyo journal.
     if release.player_version(package["version"]) >= (0, 9, 9) or "shiosaiStamps" in data:
         stamps = data.get("shiosaiStamps")
         require(isinstance(stamps, list) and len(stamps) == 3
@@ -310,11 +327,13 @@ def main(argv=None):
         p.error(f"Cannot create a new report. {error}")
     with output:
         try:
+            report["runnerSha256"] = runner_hashes()
             with tempfile.TemporaryDirectory(prefix="nsj-") as tmp:
                 folder = Path(tmp).resolve()
                 exe = install(args.packages, folder, args.sha256, report)
                 if args.play:
                     rides(exe, folder, report)
+                    require(report["runnerSha256"] == runner_hashes(), "Windows QA scripts changed during play")
                 report["stage"] = "cleanup"
             if args.kit:
                 report["stage"] = "kit"

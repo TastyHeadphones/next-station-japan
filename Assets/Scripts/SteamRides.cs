@@ -161,6 +161,7 @@ namespace Shiosai
             if(SampleTrip.Solo)return;
             steamLog=new SteamLobbyLog();
             steamCallbacks.Add(Steamworks.Callback<PersonaStateChange_t>.Create(PersonaChanged));
+            steamCallbacks.Add(Steamworks.Callback<FilterTextDictionaryChanged_t>.Create(_=>SteamTextChanged()));
             steamCallbacks.Add(Steamworks.Callback<GameLobbyJoinRequested_t>.Create(
                 m=>OfferInvitation(m.m_steamIDLobby,m.m_steamIDFriend)));
             steamCallbacks.Add(Steamworks.Callback<NewUrlLaunchParameters_t>.Create(_=>OfferSteamLaunch()));
@@ -305,6 +306,38 @@ namespace Shiosai
 
         static string PassengerName(string raw)=>SteamLobbyPolicy.PassengerName(raw);
 
+        // A name cached while the sender was exempt as a friend can outlive
+        // that exemption. Coalesce Steam's dictionary and relationship events
+        // and resolve names only after this batch's membership and block check.
+        bool refreshSteamText,discardSteamChat;
+        void SteamTextChanged()
+        {
+            if(!online || !InLobby || pendingRemoval || directory==null)return;
+            refreshSteamText=discardSteamChat=true;
+            checkOwnerAt=0;
+        }
+
+        void RefreshSteamText(Func<CSteamID,string> lookup,Func<string,ulong,bool,string> filter)
+        {
+            if(!refreshSteamText)return;
+            refreshSteamText=false;
+            // The five rendered lines include names. Discard them rather than
+            // retaining unfiltered chat to replay through a new dictionary.
+            if(discardSteamChat)
+            {
+                ClearChatHistory();
+                lastChat=0;
+                discardSteamChat=false;
+            }
+            if(!online || !InLobby || pendingRemoval || directory==null)return;
+            foreach(var peer in peers.Values)
+            {
+                peer.Info.name=PassengerName(null);
+                if(!peer.Blocked && directory.Contains(peer.Info.user))
+                    SteamLobbyPolicy.ResolveName(ref peer.Info,lookup,filter);
+            }
+        }
+
         void PersonaChanged(PersonaStateChange_t change)
         {
             if(!online || !InLobby || pendingRemoval || directory==null)return;
@@ -312,11 +345,13 @@ namespace Shiosai
             // Resolve it after the callback batch and before sending poses.
             bool relationship=(change.m_nChangeFlags & EPersonaChange.k_EPersonaChangeRelationshipChanged)!=0;
             if(relationship && change.m_ulSteamID==roomOwner)checkOwnerAt=0;
+            if(relationship && change.m_ulSteamID!=0 && lineSenders.Contains(change.m_ulSteamID))
+                SteamTextChanged();
             foreach(var peer in peers.Values)
             {
                 if(peer.Info.user!=change.m_ulSteamID)continue;
-                if(relationship)checkOwnerAt=0;
-                if(!peer.Blocked && directory.Contains(peer.Info.user))
+                if(relationship && !discardSteamChat)SteamTextChanged();
+                if(!refreshSteamText && !peer.Blocked && directory.Contains(peer.Info.user))
                     SteamLobbyPolicy.RefreshPersona(ref peer.Info,change,SteamFriends.GetFriendPersonaName,Filter);
                 return;
             }
@@ -979,6 +1014,7 @@ namespace Shiosai
             }
 #endif
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
+            if(steam && refreshSteamText)RefreshSteamText(SteamFriends.GetFriendPersonaName,Filter);
             if(listingCheck.Pending)CheckListing(now);
             if(HasInvitation && IsIgnored(inviter.m_SteamID))
             {
@@ -1047,6 +1083,7 @@ namespace Shiosai
                 if(!pendingRemoval)PassRoom();
             }
             room.Enter(Stage.Idle,Time.unscaledTimeAsDouble);
+            refreshSteamText=discardSteamChat=false;
             status=null;
             joinedOnce=pendingRemoval=fullNotice=false;
             invitedBy=null;

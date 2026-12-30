@@ -92,6 +92,7 @@ class Package(unittest.TestCase):
         (self.root / "manifest.json").write_text("{}")
         (self.root / "private.key").write_text("do not copy")
         return dict(archive=name, version="0.5.8", edition="local",
+                    runnerSha256=qa.runner_hashes(),
                     zipSha256=qa.release.checksum(self.root / name),
                     manifestSha256=qa.release.checksum(self.root / "manifest.json"))
 
@@ -103,8 +104,24 @@ class Package(unittest.TestCase):
         self.assertEqual(files, {report["archive"], "manifest.json", "Start here.txt",
                                  "Tools/check_windows.py", "Tools/steam_release.py"})
         self.assertIn("--sha256 " + report["zipSha256"], (kit / "Start here.txt").read_text(encoding="utf-8"))
+        self.assertEqual(qa.runner_hashes(kit / "Tools"), report["runnerSha256"])
         with self.assertRaises(Invalid):
             qa.export_kit(self.root, kit, report)
+
+    def test_mixed_scripts_cannot_publish_portable_kit(self):
+        report = self.kit_fixture()
+        target = self.root / "Mixed"
+        copy = qa.shutil.copyfile
+
+        def stale_copy(source, dest):
+            copy(source, dest)
+            if dest.name == "steam_release.py":
+                dest.write_bytes(b"# earlier release")
+
+        with patch.object(qa.shutil, "copyfile", side_effect=stale_copy):
+            with self.assertRaisesRegex(Invalid, "scripts changed"):
+                qa.export_kit(self.root, target, report)
+        self.assertFalse(target.exists())
 
     def test_changed_source_does_not_publish_kit(self):
         report = self.kit_fixture()
@@ -315,6 +332,48 @@ class Simulation(unittest.TestCase):
                              ("manifestSha256", "b"*64), ("gameplaySha256", "c"*64)):
             with self.subTest(key=key), self.assertRaisesRegex(Invalid, key):
                 qa.review(self.output, dict(self.package, **{key: changed}))
+
+    def test_review_requires_both_kit_scripts_even_when_player_is_identical(self):
+        self.package["version"] = "0.10.19"
+        report = self.returned()
+        hashes = report.pop("runnerSha256")
+        self.assertEqual(hashes, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in qa.RUNNERS})
+        self.assertEqual(set(hashes), {"check_windows.py", "steam_release.py"})
+        self.assertEqual(qa.review(self.output, self.package), qa.release.checksum(self.output))
+        for name in hashes:
+            for changed in ({**hashes, name: "0"*64}, {name: hashes[name]}):
+                self.output.write_text(json.dumps(dict(report, runnerSha256=changed)))
+                with self.subTest(name=name, fields=len(changed)), self.assertRaisesRegex(Invalid, "QA scripts"):
+                    qa.review(self.output, self.package)
+        self.output.write_text(json.dumps(report))
+        with self.assertRaisesRegex(Invalid, "QA scripts"):
+            qa.review(self.output, self.package)
+        report["version"] = "0.10.18"
+        self.output.write_text(json.dumps(report))
+        legacy = dict(self.package, version=report["version"])
+        self.assertEqual(qa.review(self.output, legacy), qa.release.checksum(self.output))
+
+    def test_play_detects_runner_replaced_during_rides(self):
+        hashes = qa.runner_hashes()
+        with patch.object(qa, "runner_hashes", side_effect=[hashes, {**hashes, "check_windows.py": "0"*64}]):
+            self.assertEqual(qa.main(self.play), 1)
+        result = json.loads(self.output.read_bytes())
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["windowsGameplayVerified"])
+
+    def test_review_detects_runner_replaced_even_if_new_scripts_match_tester(self):
+        self.package["version"] = "0.10.19"
+        hashes = self.returned()["runnerSha256"]
+        dest = self.root / "review.json"
+        initial = {**hashes, "steam_release.py": "0"*64}
+        with patch.object(qa, "runner_hashes", side_effect=[initial, hashes]):
+            self.assertEqual(qa.main(["--packages", str(self.root), "--review", str(self.output),
+                                      "--report", str(dest)]), 1)
+        result = json.loads(dest.read_bytes())
+        self.assertFalse(result["passed"])
+        self.assertIn("scripts changed during review", result["reviewIssue"])
+        self.assertNotIn("reviewedSha256", result)
+        self.proc.assert_not_called()
 
     def test_review_requires_three_zero_stamp_observations_on_current_players(self):
         source = self.returned()

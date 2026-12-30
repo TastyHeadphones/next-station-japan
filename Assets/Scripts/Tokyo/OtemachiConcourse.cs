@@ -54,10 +54,12 @@ namespace Shiosai
             yield return new(172,178,0,"MCI","→←←","T","↑");
             yield return new(172,126,0,"M","↑","TCI","↑↑↑");
             yield return new(172,64,0,"M","↑","TCI","↑↑↑");
-            yield return new(172,8,180,"TCI","←→→");
-            yield return new(165,0,90,"TM","↑←");
+            // From the divided stairs, the right turn is still available
+            // while crossing the junction. The near side of the old pair
+            // obscured both onward arrows just as the rider made that turn.
+            yield return new(172,8,180,"TCI","←→→","M","↑");
+            yield return new(166,0,90,"TM","↑←","MCI","→↑↑");
             yield return new(178,-4,90,"T","↓","MCI","→↑↑");
-            yield return new(161,0,-90,"CI","↑↑");
             for(int x=44;x<160;x+=47)
                 yield return new(x,0,90,"TM","↑↑","CI","↑↑");
             yield return new(7,0,-90,"CI","→←");
@@ -455,8 +457,9 @@ namespace Shiosai
                 Sign(parent,new(199,0,-4),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
                 Sign(parent,new(241,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
                 Sign(parent,new(289,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
-                Sign(parent,new(329,0,0),-90,"MCI","↑↑↑",reverse:"大手町   Ōtemachi");
-                Sign(parent,new(331,0,0),90,"T","↑",reverse:"大手町");
+                // Use both faces here too. Two shells two metres apart
+                // would place a station name in front of either direction.
+                Sign(parent,new(330,0,0),-90,"MCI","↑↑↑",backRoutes:"T",backArrows:"↑");
                 Sign(parent,new(356,0,0),90,"MCI","↓↓↓",reverse:"乗換   Transfer");
             }
             var mesh=g.Bake("改札口 • 地下道",parent);
@@ -473,7 +476,6 @@ namespace Shiosai
                      backRoutes:board.BackRoutes,backArrows:board.BackArrows);
             }
             Sign(p,new(142,0,183),-90,"","↑","大手町ビル","Ōtemachi Bldg.");
-            Sign(p,new(172,0,17),0,"","↑","連絡通路","Passage");
             // Both directions are reachable on foot via the north bridge.
             Sign(p,new(212,0,291),180,"","→","池袋     荻窪","←",reverse:"←   池袋   荻窪   →");
         }

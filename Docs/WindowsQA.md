@@ -2,7 +2,7 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.18, look for the full and demo kits under `Builds/SignTest/WindowsQA/` and `Builds/SignDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.19, look for the full and demo kits under `Builds/CorridorTest/WindowsQA/` and `Builds/CorridorDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -19,20 +19,26 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SignTest/Packages --kit Builds/WindowsQA-01018 --report Builds/WindowsPackage-01018.json
-python3 -B Tools/check_windows.py --packages Builds/SignDemo/Packages --kit Builds/WindowsDemoQA-01018 --report Builds/WindowsDemoPackage-01018.json
+python3 -B Tools/check_windows.py --packages Builds/CorridorTest/Packages --kit Builds/WindowsQA-01019 --report Builds/WindowsPackage-01019.json
+python3 -B Tools/check_windows.py --packages Builds/CorridorDemo/Packages --kit Builds/WindowsDemoQA-01019 --report Builds/WindowsDemoPackage-01019.json
 ```
 
-The first command prepares the 0.10.18 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.19 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
-Copy the kit to the test PC through a trusted channel. Retain the builder’s JSON with the release records and give the tester the `zipSha256` value separately. The digest binds the test to one archive. It does not establish who supplied the scripts.
+Copy the kit to the test PC through a trusted channel. Keep the builder’s JSON and the exact source revision used for export. Give the tester the `zipSha256` and both `runnerSha256` values separately. The ZIP digest covers the player archive only.
 
 ## Ride on Windows
 
 1. Use a disposable, standard Windows test user or a clean VM snapshot with GPU support. Close any running copies of the game. The checker reads the game’s registry branch without write access. **The game saves real offline progress.** Existing journeys, Tokyo journal entries, newer journal slots or Shiosai stamps stop the check before launch. A passenger can collect an Asanagi stamp without ever boarding, so a zero journey count alone is insufficient. Use a fresh profile for retries. The demo and full game have separate guest progress.
-2. Open PowerShell in the copied folder. Check the digest in **Start here.txt** against the builder’s digest, then run the exact command in that file. The following shows its form. Replace the quoted placeholder before use.
+2. Open PowerShell in the copied folder. Compare the ZIP digest in **Start here.txt** with the builder’s digest. Run the following command and compare each script hash with the builder’s matching `runnerSha256` entry, ignoring letter case. Stop if either differs.
+
+   ```powershell
+   Get-FileHash .\Tools\check_windows.py, .\Tools\steam_release.py | Format-List Path,Hash
+   ```
+
+   Run the play command in **Start here.txt**. The following shows its form. Replace the quoted placeholder before use.
 
    ```powershell
    py -3 -B .\Tools\check_windows.py --packages . --play --sha256 "PUBLISHER_WINDOWS_ZIP_SHA256" --report WindowsQA.json
@@ -71,7 +77,7 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 6. From page one and from side B of page four, choose **What’s included?**, press **D** or use the top controller face button (**Y**). The offline demo offers four Tokyo services and eight tickets. The full game adds eight tickets and has 12 subway and 17 other rail services. Check that both editions include Shiosai. Follow the ticket 11 diagram from Suidōbashi on the yellow local to Ochanomizu. Cross from track 3 to 4 on the same island, take the orange rapid to **Kanda** and check **Get off for stamp**. Verify the same-login stamp copy instructions and the warning that the offline guest save is shared and never syncs.
 7. While viewing the details, try **F** and an arrow key. **Back to preview**, **Esc** or controller **B** should return to the same page and side, including side B. Check the distinction between riding through Tokyo Station and changing there on foot. Go back again and confirm the same ticket is selected, the count is unchanged and only eight tickets are playable. Viewing the bridge stamp should never earn it. In the full build, ticket 11 should be playable and the demo preview button absent.
 
-At the arrival platform in the demo, press **P** or **RB** for the leaflet, then **P** or **Y** for **View example · Ticket 11**. Compare its route with the diagram in **What’s included?** Both must end at Kanda. Check all four additional walks, the station names and the line endings. Use **Esc** or **B** twice to return to the same platform with your ticket and stamps unchanged. Compare with `Builds/SignDemo/Cards` and `Builds/SignDemo/Onward` once captured.
+At the arrival platform in the demo, press **P** or **RB** for the leaflet, then **P** or **Y** for **View example · Ticket 11**. Compare its route with the diagram in **What’s included?** Both must end at Kanda. Check all four additional walks, the station names and the line endings. Use **Esc** or **B** twice to return to the same platform with your ticket and stamps unchanged. Compare the 0.10.19 platform views in `Builds/CorridorDemo/Onward` with the earlier 0.10.18 ticket album in `Builds/SignDemo/Cards`.
 
 ### Repeat with a physical controller
 
@@ -124,11 +130,13 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/SignTest/Packages --review Builds/SignTest/Verification/WindowsQA.json --report Builds/SignTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/SignDemo/Packages --review Builds/SignDemo/Verification/WindowsQA.json --report Builds/SignDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/CorridorTest/Packages --review Builds/CorridorTest/Verification/WindowsQA.json --report Builds/CorridorTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/CorridorDemo/Packages --review Builds/CorridorDemo/Verification/WindowsQA.json --report Builds/CorridorDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.
+
+From 0.10.19 onward, review requires both script hashes in `runnerSha256`. Use the trusted checkout that exported the kit, with the same file bytes including line endings. This catches newer ZIPs tested with an older runner or a mismatched packaging helper. Earlier reports without these hashes remain reviewable against their original packages.
 
 For players from 0.9.9 onward, the tester’s report must include `"shiosaiStamps": [0, 0, 0]`. The checker reads the tested edition’s guest stamp mask before launch and after each exit. A missing save key counts as zero. An older report without this field can still be reviewed against its original pre-0.9.9 package.
 

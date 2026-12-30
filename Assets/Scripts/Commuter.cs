@@ -395,10 +395,13 @@ namespace Shiosai
             return new(Mathf.Clamp(x+side,-1,1),Mathf.Clamp(.44f*dy-.3f-down,-1,1),blink,0);
         }
 
-        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0,float lag=0,float drop=0)
+        void Eyes(double seconds,int seed,bool reading,bool nap,float side,float down,float greeting=0,float lag=0,float drop=0,
+                  float aisle=0)
         {
             if(portrait || distant || eyesOnly)return;
             var aim=Focus(seconds,seed,reading,nap,side,down);
+            if(aisle!=0 && !reading && !nap)
+                aim.x=Mathf.Lerp(aim.x,Mathf.Sign(aisle)*.76f,Mathf.Abs(aisle));
             // The passenger looks up from the aisle as the hand lifts.
             // Keep small fixations and the original, independent blink.
             aim.x*=1-.54f*greeting;
@@ -676,8 +679,19 @@ namespace Shiosai
             float settle=Fraction(seed*.8137+.31);
             // Keep the path in view on approach. Yield to the deliberate
             // look down at the platform edge and to reading or posing.
+            // Find the aisle on the first of four short steps, before the
+            // shoulders come around. Ease the ordinary fixation back in on
+            // the last step so the neck does not jump on return to idle.
+            float step=Mathf.Abs(pivot);
+            float aisle=0,attend=1;
+            if(step>0)
+            {
+                aisle=Mathf.Sign(pivot)*.88f*Mathf.SmoothStep(0,1,step/.108f)*
+                      Mathf.SmoothStep(1,0,(step-.19f)/.38f);
+                attend=1-Mathf.SmoothStep(0,1,step/.35f)*Mathf.SmoothStep(1,0,(step-.72f)/.28f);
+            }
             float tracking=portrait || newspaper || mapLine!=null || (manner!=Attitude.Neutral && seated)
-                ?0:Follow(seconds,seed)*(1-sillLook)*(1-Mathf.Abs(pivot));
+                ?0:Follow(seconds,seed)*(1-sillLook)*attend;
             float turn=swing*(6+3*settle+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
             float lean=seated?Mathf.Lerp(4,13,settle):stairs?7:1.75f+amount*(1+3*settle)+run*9;
             float tilt=seated?glance*1.8f:sway*58+rest*glance*1.9f;
@@ -697,7 +711,6 @@ namespace Shiosai
                 Mathf.SmoothStep(0,1,wave)*(.82f+.14f*Offset(seed+5)+.035f*breath):0;
             // Check the floor early in the vestibule turn. The eyes lift
             // to the aisle before the chin and the final foot have caught up.
-            float step=Mathf.Abs(pivot);
             float checkFloor=Mathf.SmoothStep(0,1,step*6)*Mathf.SmoothStep(1,0,(step-.23f)*2.1f);
             checkFloor+=sillLook;
             float nod=Mathf.SmoothStep(0,1,step*3)*Mathf.SmoothStep(1,0,(step-.35f)*1.6f);
@@ -713,7 +726,7 @@ namespace Shiosai
             if(seated)drop+=.084f*breath+.08f*glance;
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
                 idle?sideLook*attention*.68f:(look*.28f+lookAcross*.006f-tracking*.52f)*(1-bow),
-                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting,drag,drop);
+                stairs?.64f:.05f+.54f*checkFloor+glanceDown,greeting,drag,drop,aisle);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;

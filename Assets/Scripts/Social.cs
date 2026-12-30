@@ -49,6 +49,27 @@ namespace Shiosai
         readonly RideIntroductions introductions=new();
         readonly List<int> departedPeers=new();
         readonly Queue<string> lines=new();
+        // Keep only the sender of each displayed line, including after a
+        // Goodbye. A Steam relationship event can arrive after departure.
+        readonly Queue<ulong> lineSenders=new();
+
+        void ClearChatHistory()
+        {
+            lines.Clear();
+            lineSenders.Clear();
+        }
+
+        void RememberChat(ulong sender,string line)
+        {
+            if(lines.Count>=5)
+            {
+                lines.Dequeue();
+                lineSenders.Dequeue();
+            }
+            lines.Enqueue(line);
+            lineSenders.Enqueue(sender);
+        }
+
         readonly RideVoiceCapture voiceCapture=new(new SteamVoiceInput());
         string draft="";
         bool recording,drain,focusChat;
@@ -158,7 +179,7 @@ namespace Shiosai
             foreach(int id in new List<int>(peers.Keys))Forget(id);
             localLabels.Suspend();
             localLabel=null;
-            lines.Clear();
+            ClearChatHistory();
             rosterPage=0;
         }
 
@@ -305,8 +326,7 @@ namespace Shiosai
             if(name==null)return;
             string message=m.signal==0?Filter(m.text,m.id==net.LocalId?0:peers[m.id].Info.user):L(QuickChat.Key(m.signal));
             if(message.Length==0)return;
-            if(lines.Count>=5)lines.Dequeue();
-            lines.Enqueue(name+"   "+message);
+            RememberChat(m.id==net.LocalId?0:peers[m.id].Info.user,name+"   "+message);
             lastChat=Time.unscaledTime+8;
             AnimateSignal(m);
         }

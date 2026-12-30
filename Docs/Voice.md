@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.18 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.19 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Blocking the host during a ride
 
@@ -42,6 +42,12 @@ The [0.10.11 regression tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.
 Check two accounts with different local name filters. Invite a third rider, then have that rider disconnect and return. Check what each recipient sees when the rider first appears and again after the roster refreshes. A recipient must never see the host’s unfiltered copy of the rider’s display name.
 
 In 0.10.10, the [Steam introduction](../Assets/Scripts/SteamRides.cs) carries the connection ID and Steam ID. Each recipient resolves the display name locally. This still shares the account ID for verification. The [Mirror round trip](../Assets/Tests/EditMode/SteamArrivalTests.cs) checks the initial greeting and a new connection ID on return. Real Steam filtering still needs the account test above.
+
+### Changing text filters during a ride
+
+In 0.10.19, a Steam dictionary change or a relationship change for someone on the roster or in the last five chat lines refreshes names after the membership and block checks. The local chat history holds up to five rendered lines, each including a name. The game clears these lines because they used the previous filter. An unsent draft stays in the text box. An explicit unblock refreshes the name while keeping newer messages.
+
+On a private branch with two consenting testers and `-noaudio`, put an innocuous word from one tester’s display name in the other tester’s custom Steam filter. Verify the roster, nameplate and companion panel update without rejoining when Steam delivers the dictionary change. Check the chat history and draft. Repeat by changing whether Steam treats that rider as a friend when friends are exempt. Repeat after the sender leaves while their last message remains in the five-line history. A block must still take precedence. Leave these checks open if Steam does not deliver the relevant event. The [offline cases](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) simulate both notifications and the local filter. They cannot establish callback timing or dictionary coverage for a particular language.
 
 ## A guest arrives during a host change
 

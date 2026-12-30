@@ -424,10 +424,13 @@ test('old solo records preserve first-trip HUD without inferring a second displa
 
 test('solo · the signs offer, outside prompting and a book replay stay separate',()=>{
   let d=plan('solo');
-  assert.equal(d.version,'nsj-wayfinding/5');
+  assert.equal(d.version,'nsj-wayfinding/6');
   for(const choice of ['signs','tried','prompt','same','other'])d=lock(assign(d),'finish',choice);
   const s=report(load(dump(d)));
-  assert.deepEqual(s.replay,{other:1,same:1,signs:1,tried:1,prompt:1,none:0,unknown:0});
+  assert.deepEqual(s.replay,{other:1,same:1,signs:1,tried:1,prompt:1,none:0,unknown:0,boardUnknown:0});
+  assert.equal(s.repeat.starts,2);
+  assert.equal(s.repeat.unknown,1);
+  assert.equal(s.repeat.signLed,0);
   assert.equal(s.secondHud.unknown,2);
   assert.equal(s.cleanReplay,1);
   assert.equal(s.clean,5);
@@ -456,4 +459,53 @@ test('v4 · keep a prior same-ticket observation and unfinished pilot on their o
   assert.throws(()=>load(dump(prior),d));
   assert.throws(()=>load(dump(d),prior));
   assert.throws(()=>lock(assign(restored),'finish','signs'));
+});
+
+const repeat02=(d,repeatEnd,repeatAid,again='signs')=>change(assign(d),'lock',d.rows.length,
+  {out:'finish',verified:true,again,repeatEnd,repeatAid});
+test('v6 · sign-led finishes require both a confirmed repeat finish and complete observation without help',()=>{
+  let d=plan('solo');
+  for(const aid of ['none','arrows','plan','person',null])d=repeat02(d,'finish',aid);
+  const s=report(load(dump(d)));
+  assert.deepEqual(s.repeat,{starts:5,finished:5,signLed:1,assisted:3,aidUnknown:1,stopped:0,limit:0,unknown:0});
+  assert.deepEqual(s.firstAid,{none:1,arrows:1,plan:1,person:1,unknown:1});
+  assert.equal(s.clean,5);assert.equal(s.cleanReplay,0);
+  assert.equal(s.events.help,0);assert.equal(s.secondHud.unknown,0);
+  const erased=change(d,'withdraw',0);
+  assert.deepEqual(erased.rows[0],{phase:'withdrawn'});
+  assert.equal(report(erased).n,5);assert.equal(report(erased).repeat.signLed,0);
+  assert.equal(report(erased).repeat.starts,4);
+  assert.throws(()=>load(dump(d),erased));
+});
+test('v6 · interrupted boarding and missing endings stay separate from observed stops and timeouts',()=>{
+  let d=repeat02(plan('solo'),'stop','person');
+  d=repeat02(d,'limit','none');
+  d=repeat02(d,null,'plan');
+  d=lock(assign(d),'finish','boardUnknown');
+  d=lock(assign(d),'finish','tried');
+  const s=report(d);
+  assert.equal(s.n,5);assert.equal(s.replay.signs,3);assert.equal(s.replay.tried,1);
+  assert.equal(s.replay.boardUnknown,1);
+  assert.deepEqual(s.repeat,{starts:5,finished:0,signLed:0,assisted:0,aidUnknown:0,stopped:1,limit:1,unknown:1});
+  assert.deepEqual(s.firstAid,{none:1,arrows:0,plan:1,person:1,unknown:0});
+  assert.throws(()=>repeat02(plan('solo'),null,'none'));
+  for(const k of ['same','other','prompt','tried','unknown','boardUnknown','none'])
+    assert.throws(()=>repeat02(plan('solo'),'finish','none',k));
+  for(const mutate of [r=>delete r.repeatEnd,r=>r.repeatAid='name',r=>r.again='tried',
+    r=>r.repeatEnd='unknown',r=>r.secondHud='full',r=>r.notes='invalid']){
+    const file=structuredClone(d);mutate(file.rows[0]);assert.throws(()=>load(JSON.stringify(file)));
+  }
+});
+test('v5 · retain the original boarding question, never infer a repeat result or change versions on import',()=>{
+  const prior={...plan('solo'),version:'nsj-wayfinding/5'};
+  const file=dump(lock(assign(prior),'finish','signs'));
+  const restored=load(file);
+  assert.equal(dump(restored),file);
+  assert.equal(report(restored).replay.signs,1);
+  assert.equal(report(restored).repeat,undefined);
+  assert.throws(()=>load(file,plan('solo')));
+  assert.throws(()=>load(JSON.stringify({...restored,version:plan('solo').version})));
+  assert.throws(()=>repeat02(restored,'finish','none'));
+  assert.throws(()=>lock(assign(restored),'finish','boardUnknown'));
+  assert.equal(report(lock(assign(restored),'finish','signs')).replay.signs,2);
 });

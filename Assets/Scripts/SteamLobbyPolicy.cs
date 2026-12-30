@@ -138,6 +138,14 @@ namespace Shiosai
                 EPersonaChange.k_EPersonaChangeNameFirstSet;
             ulong user=change.m_ulSteamID;
             if(user==0 || passenger.user!=user || (change.m_nChangeFlags & nameFlags)==0)return false;
+            return ResolveName(ref passenger,lookup,filter);
+        }
+
+        internal static bool ResolveName(ref Introduction passenger,Func<CSteamID,string> lookup,
+            Func<string,ulong,bool,string> filter)
+        {
+            ulong user=passenger.user;
+            if(user==0)return false;
             string name=lookup(new CSteamID(user));
             if(string.IsNullOrWhiteSpace(name) || name=="[unknown]")return false;
             passenger.name=PassengerName(filter(PassengerName(name),user,true));

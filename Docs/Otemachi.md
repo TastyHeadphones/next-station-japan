@@ -1,6 +1,18 @@
-# 大手町  Ōtemachi on foot · 0.9.1
+# 大手町  Ōtemachi on foot · 0.10.19
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
+
+## Leaving the Tozai stairs
+
+[Compare the same walk](Corridor/index.html) locally under **Transfers**. In **Ticket 01**, use **Earlier** and **Now**. From the divided staircase the near Ōtemachi board hid the directions behind it. The new B1 sign uses both faces. From Tōzai, turn right for Marunouchi or walk ahead for Chiyoda and Mita. From the other side, continue toward Tōzai or turn left for Marunouchi. A second sign confirms Marunouchi after the turn. The last pair of overlapping boards on the B2 promenade also shares a housing.
+
+| 0.10.18 | 0.10.19 |
+| --- | --- |
+| ![The name board obscures the route](Corridor/oldhud.webp) | ![A right turn for Marunouchi and straight ahead for Chiyoda and Mita](Corridor/newhud.webp) |
+
+The [B1 direction tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check the nearest line sign from five approaches. We also walked the same 25 camera positions in both builds. The path records match exactly. The last adjustment moved the B1 board two metres west so the entire Mita label fits in the 1920 × 1080 third-person replay above. Other field-of-view settings may show less. The boards are gameplay interpretations. Their placement is unverified for 1980.
+
+## Earlier changes
 
 **New in 0.9.1** · [Take a seat on Chiyoda](Passengers.md#taking-a-seat-on-chiyoda) in first or third person. Watch the reader on Mita hold the folded guide.
 

@@ -77,6 +77,8 @@ namespace Shiosai.Tests
         [TestCase(172,178,180,"T","↑","MCI","→←←")]
         [TestCase(172,126,180,"TCI","↑↑↑","M","↑")]
         [TestCase(172,64,180,"TCI","↑↑↑","M","↑")]
+        [TestCase(172,8,180,"TCI","←→→","M","↑")]
+        [TestCase(166,0,90,"TM","↑←","MCI","→↑↑")]
         [TestCase(178,-4,90,"T","↓","MCI","→↑↑")]
         [TestCase(44,0,90,"TM","↑↑","CI","↑↑")]
         [TestCase(91,0,90,"TM","↑↑","CI","↑↑")]
@@ -97,6 +99,34 @@ namespace Shiosai.Tests
                 return;
             }
             Assert.Fail($"Missing B1 line board at {x}, {z}");
+        }
+
+        // Check the first sign in the line of sight. A pair of separate
+        // boards can clear one another in 3D but hide each other's arrows.
+        [TestCase(172,-2.6f,-90,"MCI","→↑↑")]
+        [TestCase(174,0,-90,"MCI","→↑↑")]
+        [TestCase(172,0,0,"M","↑")]
+        [TestCase(162,0,90,"TM","↑←")]
+        [TestCase(172,14,180,"TCI","←→→")]
+        public void FirstSignAtDividedStairsGivesTheTurn(float x,float z,int yaw,string lines,string directions)
+        {
+            Vector3 eye=new(x,0,z);
+            var bearing=Quaternion.Euler(0,yaw,0);
+            float nearest=float.PositiveInfinity;
+            string routes=null,arrows=null;
+            foreach(var board in OtemachiBoard.Upper())
+            {
+                float angle=Mathf.Abs(Mathf.DeltaAngle(yaw,board.Yaw));
+                if(angle==90)continue;
+                var delta=Quaternion.Inverse(bearing)*(board.Origin-eye);
+                if(delta.z<=0 || delta.z>=nearest || Mathf.Abs(delta.x)>delta.z)continue;
+                nearest=delta.z;
+                routes=angle==0?board.Routes:board.BackRoutes;
+                arrows=angle==0?board.Arrows:board.BackArrows;
+            }
+            Assert.That(nearest,Is.InRange(3.5f,9f));
+            Assert.AreEqual(lines,routes);
+            Assert.AreEqual(directions,arrows);
         }
 
         [TestCase(true)]

@@ -1,4 +1,29 @@
-# Passengers at Ōtemachi · 0.10.18
+# Passengers at Ōtemachi · 0.10.19
+
+## The turn into the aisle
+
+[Watch the four-second comparison](Corridor/Aisle.mp4) or open [the viewer](Corridor/index.html) locally. Start with **First glance**. In the second shot, switch between **Last step** and **At rest**. Both sides use the current passenger mesh, carriage and lighting. The left side uses the earlier movement routine. The right side uses 0.10.19. These are staged close-ups inside a Chiyoda train. The camera is closer than a normal ride.
+
+The [boarding motion](../Assets/Scripts/Commuter.cs) turned off ordinary eye and neck tracking as the passenger turned. At rest, the head jumped back to its normal direction in a single frame. Now the eyes find the aisle on the first step. During the last step the neck eases back to the passenger's usual focus. The eyelids still blink independently. The [Play Mode check](../Assets/Tests/PlayMode/CommuterGaitTests.cs) tests both directions and four animation seeds.
+
+| Change in head direction entering the first idle frame at 30 fps | 0.10.18 | 0.10.19 |
+| --- | ---: | ---: |
+| First shot, turning away | 5.39° | 0.06° |
+| Second shot, turning toward the camera | 5.40° | 0.15° |
+
+These are two samples of a 1.48-second turn. The first and last shots use different passengers. The measurements come from the direction of the head joint in consecutive frames. They do not measure whether players perceive the passengers as lifelike.
+
+### How the glasses fit
+
+| 0.10.18 | 0.10.19 |
+| --- | --- |
+| ![Brown frames before fitting](Corridor/oldp0-82.webp) | ![The arm curves down behind the right ear](Corridor/newp0-82.webp) |
+
+Choose **Passengers** and compare the four frames at 43° and 82°. Each arm tapers from the hinge, rests over the ear and turns in behind it. The top edge catches the carriage light. The width now follows the head. Sharing the bends keeps both rims, the bridge and the arms at 168 vertices altogether. The [fit tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) check both sides at both detail levels.
+
+The [Ogikubo album from 1980](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes [a profile in an optical shop](https://www.kyokai-dori.com/photograph/02.jpg) and [street clothing](https://www.kyokai-dori.com/photograph/04.jpg). The small images help judge the outline of hair, glasses and collars. The arms and hinges are inferred. The commuters are fictional. No album pixels are in the game. The hair clumps, skin texture, jawlines and jacket folds still look artificial at close range.
+
+On the development Mac, open `Builds/CorridorTest/Review.html` for the close-ups, [transfer comparison](Otemachi.md#leaving-the-tozai-stairs) and four silent clips. `Aisle` contains 240 source frames. `Profiles` and `Previous/Profiles` hold 36 portraits apiece. `Verification/Aisle.log` records the direction changes. The arm fitting and boarding turn are new. Walking, sitting and standing retain their earlier footwork, checked again in this build.
 
 ## On the station stairs
 

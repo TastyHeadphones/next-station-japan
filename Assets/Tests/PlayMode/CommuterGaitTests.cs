@@ -366,6 +366,37 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator FirstVestibuleStepFindsTheAisleAndLastReturnsToRest()
+        {
+            var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);
+            var head=hips.Find("Jacket/Head");
+            foreach(int seed in new[]{2,7,18,23})
+            foreach(int sign in new[]{-1,1})
+            {
+                void At(float t)
+                {
+                    float yaw=sign*180*Mathf.SmoothStep(0,1,t);
+                    float look=sign*36*Mathf.Sin(Mathf.Abs(yaw)*Mathf.Deg2Rad);
+                    turn.Invoke(person,new object[]{Vector3.zero,yaw,8.2,seed,sign*t,look});
+                }
+                At(.13f);
+                var early=Gaze(person);
+                Assert.Greater(sign*early.x,.53f);
+                var facing=head.forward;
+                At(.45f);
+                Assert.Greater(Vector3.Angle(facing,head.forward),40);
+                At(1);
+                var finished=head.forward;
+                var eyes=Gaze(person);
+                person.PoseAt(Vector3.zero,180,false,false,8.2,seed,0);
+                Assert.Less(Vector3.Distance(finished,head.forward),.0001f);
+                Assert.Less(Vector4.Distance(eyes,Gaze(person)),.0001f);
+                Assert.AreEqual(early.z,eyes.z,"Eye movement preserves the independent blink");
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator VestibuleTurnLeavesTheFreeHandBehindThenReleasesIt()
         {
             var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);

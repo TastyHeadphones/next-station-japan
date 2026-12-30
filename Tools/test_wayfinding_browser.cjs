@@ -59,6 +59,14 @@ async function exercise(){
     assign();set('out','finish');set('again','same');set('secondHud','hidden');
     set('again',choice);fit();
     ok(by('secondLayout').hidden&&!by('secondHud').value,'No spontaneous HUD count for '+choice);
+    if(choice==='signs'){
+      ok(!by('repeat').hidden&&!by('repeatEnd').value&&!by('repeatAid').value,'Both observations begin unknown');
+      set('repeatEnd','finish');set('repeatAid','none');set('repeatEnd','');
+      ok(!by('repeatAid').value,'Losing the end clears a claim of no help throughout');
+      set('repeatEnd','finish');set('repeatAid','arrows');set('again','prompt');
+      ok(by('repeat').hidden&&!by('repeatEnd').value&&!by('repeatAid').value,'Changing the choice clears both');
+      set('again','signs');set('repeatEnd','finish');set('repeatAid','none');fit();
+    }else ok(by('repeat').hidden,'No completion question without boarding');
     click('verified');click('lock');
   }
   ok(metric('L / R3 · boarded 02')==='1 / 3'&&metric('L / R3 · restart only')==='1'&&
@@ -66,8 +74,21 @@ async function exercise(){
     metric('New route unprompted')==='0 / 3','Prompted choices excluded from voluntary replay');
   const challenge=await save();click('clear');await load(challenge);
   ok(await save()===challenge,'New pilot round-trip');
+  ok(metric('L / R3 · restarted 02')==='2 / 3'&&metric('Sign-led finish')==='1 / 3'&&
+    metric('Sign-led among boarders')==='1 / 1','Different denominators for sign-led finishes');
+  assign();set('out','finish');set('again','signs');set('repeatEnd','finish');set('repeatAid','arrows');
+  click('verified');click('lock');
+  assign();set('out','finish');set('again','boardUnknown');click('verified');click('lock');fit();
+  ok(metric('Sign-led finish')==='1 / 5'&&metric('Sign-led among boarders')==='1 / 2'&&
+    metric('Finished with help')==='1'&&metric('L / R3 · boarding unknown')==='1','No upgrade for help or a missed boarding');
+  by('stats').querySelector('details summary').click();fit();
+  ok(metric('Arrows restored')==='1'&&metric('None throughout')==='1','First aid breakdown includes only confirmed boarders');
   set('pick','0');click('withdraw');fit();
-  ok(metric('L / R3 · boarded 02')==='0 / 3','Erase the replay and retain the denominator');
+  ok(metric('L / R3 · boarded 02')==='1 / 5'&&metric('Sign-led finish')==='0 / 5','Erase the replay and retain the denominator');
+  const old=JSON.parse(challenge);old.version='nsj-wayfinding/5';
+  delete old.rows[0].repeatEnd;delete old.rows[0].repeatAid;
+  click('clear');await load(JSON.stringify(old));assign();set('out','finish');set('again','signs');
+  ok(!by('repeat')&&!metric('Sign-led finish')&&by('stats').innerText.includes('Earlier pilot'),'No backfilled results for old pilots');
   click('clear');set('mode','pair');click('ready');click('plan');
   assign();click('start0');click('start1');click('cancel0');click('board1');
   ok(!by('secondLayout'),'No second display question for pairs');

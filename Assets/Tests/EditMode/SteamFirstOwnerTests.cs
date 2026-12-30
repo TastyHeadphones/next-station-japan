@@ -72,6 +72,104 @@ namespace Shiosai.Tests
             Assert.AreEqual(1,flow.Retries);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ChangedSteamFilterEvictsOldChatAndResolvesOnlyCurrentUnblockedNames(bool dictionary)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var root=new GameObject("Local text preferences");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            void Set(string name,object value)=>Field(name).SetValue(game,value);
+            void Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                Set("lobby",new CSteamID(41));
+                Set("directory",lobby);
+                Set("roomOwner",lobby.Owner);
+                Set("online",true);
+                Set("steam",true);
+                Set("checkOwnerAt",42d);
+                var roster=(System.Collections.IDictionary)Field("peers").GetValue(game);
+                object Add(int id,ulong user)
+                {
+                    var p=System.Activator.CreateInstance(typeof(Journey).GetNestedType("Peer",BindingFlags.NonPublic),true);
+                    p.GetType().GetField("Info").SetValue(p,new Introduction{id=id,user=user,name="Old exemption"});
+                    roster.Add(id,p);
+                    lobby.Members.Add(user);
+                    return p;
+                }
+                string Name(object p)=>((Introduction)p.GetType().GetField("Info").GetValue(p)).name;
+                var host=Add(0,10);
+                var blocked=Add(2,12);
+                var vanished=Add(3,13);
+                var missing=Add(4,14);
+                var chat=(Queue<string>)Field("lines").GetValue(game);
+                Call("RememberChat",13UL,"Old exemption   old text");
+                Set("draft","Unsent");
+                Set("lastChat",100f);
+                var change=new PersonaStateChange_t {m_ulSteamID=99,
+                    m_nChangeFlags=EPersonaChange.k_EPersonaChangeRelationshipChanged};
+                Call("PersonaChanged",change);
+                Assert.IsFalse((bool)Field("refreshSteamText").GetValue(game),"Unrelated account");
+                change.m_ulSteamID=10;
+                for(int i=0;i<2;i++)
+                    if(dictionary)Call("SteamTextChanged");
+                    else Call("PersonaChanged",change);
+                Assert.AreEqual(0d,Field("checkOwnerAt").GetValue(game));
+                // The same callback batch removed one member and blocked another.
+                lobby.Members.Remove(13);
+                blocked.GetType().GetField("Blocked").SetValue(blocked,true);
+                var lookups=new List<ulong>();
+                System.Func<CSteamID,string> lookup=id=>{
+                    lookups.Add(id.m_SteamID);
+                    return id.m_SteamID==14?"[unknown]":"<Current>\n";
+                };
+                System.Func<string,ulong,bool,string> filter=(text,user,name)=>{
+                    Assert.AreEqual("Current",text);
+                    Assert.IsTrue(name);
+                    return "<Filtered> "+user;
+                };
+                Call("RefreshSteamText",lookup,filter);
+                Assert.That(lookups,Is.EquivalentTo(new ulong[]{10,14}));
+                Assert.AreEqual("Filtered 10",Name(host));
+                foreach(var p in new[]{blocked,vanished,missing})Assert.AreEqual("Passenger",Name(p));
+                Assert.IsEmpty(chat);
+                Assert.AreEqual(0f,Field("lastChat").GetValue(game));
+                Assert.AreEqual("Unsent",Field("draft").GetValue(game));
+                Call("RememberChat",10UL,"New message");
+                Call("RefreshSteamText",lookup,filter);
+                Assert.AreEqual(2,lookups.Count,"Coalesce a batch, never poll names per frame");
+                Assert.AreEqual(1,chat.Count);
+                Call("ApplyFilter",blocked,false,false);
+                Call("RefreshSteamText",lookup,filter);
+                Assert.AreEqual("Filtered 12",Name(blocked));
+                Assert.AreEqual("New message",chat.Peek());
+
+                Call("RememberChat",12UL,"Former friend   exempt text");
+                game.Forget(2);
+                lobby.Members.Remove(12);
+                change.m_ulSteamID=12;
+                Call("PersonaChanged",change);
+                Call("RefreshSteamText",lookup,filter);
+                Assert.IsEmpty(chat,"A departed friend can lose their exemption");
+                Call("RememberChat",12UL,"Older line");
+                for(int i=0;i<5;i++)Call("RememberChat",10UL,"Current line");
+                Call("PersonaChanged",change);
+                Assert.IsFalse((bool)Field("refreshSteamText").GetValue(game),
+                    "A sender no longer in either the roster or the history is irrelevant");
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("block",true)]
         [TestCase("block save failed",true)]
         [TestCase("host before introduction",true)]

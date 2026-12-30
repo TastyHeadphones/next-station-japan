@@ -1001,27 +1001,41 @@ namespace Shiosai
                     glass[index++]=start+i+1;
                     glass[index++]=start+i;
                 }
-                Arm(new(s*(eyeX+(round?22:25)),22,100),new(s*74,21,77),size,frame,finish);
-                Arm(new(s*74,21,77),new(s*86,16,1),size,frame,finish);
-                Arm(new(0,26,108),new(s*(eyeX-(round?21:24)),23,108),size,frame,finish);
+                // Wrap the endpiece around the rim, then run a tapered
+                // temple just over the ear and turn the tip in behind it.
+                // Sharing the two bends keeps the original vertex count.
+                float edge=eyeX+(round?21:24.4f);
+                Vector3 rim=new(s*edge,22,109-edge*.14f-size*.46f);
+                Vector3 hinge=new(s*69*width,22,96);
+                Vector3 rest=new(s*(79*width+5.8f),24.5f,5);
+                Vector3 tip=new(s*(79*width-1),8,-24);
+                int glint=Mix(frame,round?0xffebbe:0xad8161,round?.52f:.31f);
+                int shade=Mix(frame,0x160f0e,.51f);
+                int arm=g.PassengerStart;
+                Section(rim,hinge-rim,size,frame,glint,finish);
+                Section(hinge,(hinge-rim).normalized+(rest-hinge).normalized,size*1.09f,frame,glint,finish);
+                Section(rest,rest-hinge,size*.74f,frame,glint,finish);
+                Section(tip,tip-rest,size*.82f,shade,frame,finish);
+                for(int j=0;j<3;j++)Join(arm+4*j,4);
+
+                Vector3 centre=new(0,26,108);
+                Vector3 inner=new(s*(eyeX-(round?21:24)),23,108);
+                int bridge=g.PassengerStart;
+                Section(centre,inner-centre,size,frame,glint,finish);
+                Section(inner,inner-centre,size,frame,glint,finish);
+                Join(bridge,4);
             }
             return glass;
         }
 
-        void Arm(Vector3 a,Vector3 b,float size,int colour,int finish)
+        void Section(Vector3 p,Vector3 tangent,float size,int colour,int top,int finish)
         {
-            var n=Vector3.Cross(b-a,Vector3.up).normalized*size*.46f;
+            var n=Vector3.Cross(tangent,Vector3.up).normalized*size*.46f;
             var h=Vector3.up*size*.64f;
-            int start=g.PassengerStart;
-            for(int i=0;i<2;i++)
-            {
-                var p=i==0?a:b;
-                g.PassengerPoint(p+n+h,colour,finish);
-                g.PassengerPoint(p+n-h,colour,finish);
-                g.PassengerPoint(p-n-h,colour,finish);
-                g.PassengerPoint(p-n+h,colour,finish);
-            }
-            Join(start,4);
+            g.PassengerPoint(p+n+h,top,finish);
+            g.PassengerPoint(p+n-h,colour,finish);
+            g.PassengerPoint(p-n-h,colour,finish);
+            g.PassengerPoint(p-n+h,top,finish);
         }
     }
 }
