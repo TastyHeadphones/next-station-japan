@@ -1,4 +1,24 @@
-# Passengers at Ōtemachi · 0.10.5
+# Passengers at Ōtemachi · 0.10.6
+
+## At the platform edge
+
+Choose [passenger 10 from behind](Parting/index.html#rider9-180) and slide across the centre of the haircut. A stripe used to run from crown to collar. The two edges of the hair texture now meet with matching surface normals. The new cut turns in at the ear, with thirty short, tapered ends following the sides and neckline. The shirt collar and knot sit closer together.
+
+| 0.10.5 | 0.10.6 |
+| --- | --- |
+| ![Earlier silver hair at the nape](Parting/Earlier-Face9-180.webp) | ![Silver hair combed from the crown with short ends at the collar](Parting/Hair-Face9-180.webp) |
+| ![Earlier view over the shoulder](Parting/Earlier-Face4-133.webp) | ![The ends curl around the ear](Parting/Hair-Face4-133.webp) |
+| ![Earlier side part and tie](Parting/Earlier-Face3-307.webp) | ![Softer silver highlights and a fitted collar](Parting/Hair-Face3-307.webp) |
+
+The [Ogikubo shopping street archive](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates these Tokyo street scenes to 1980. Look at the [glasses, temple and collar](https://www.kyokai-dori.com/photograph/02.jpg), [sleeve and bag](https://www.kyokai-dori.com/photograph/04.jpg) and [clothing in the street](https://www.kyokai-dori.com/photograph/08.jpg). The twelve faces are fictional. The rear hairlines, fabric and motions are estimates. The profile still shows a hard edge near the ear and broad groups of strands. The forehead, cheeks and eyes need further work in close-up.
+
+The [head mesh](../Assets/Scripts/PassengerHead.cs) and [material](../Assets/Resources/Showa/Passenger.shader) share the same strand direction around the back. The close model stays within its [6,000 vertex allowance](../Assets/Tests/EditMode/PassengerFaceTests.cs). The [capture tool](../Tools/check_platforms.py) checks three additional angles at a fixed position for each rider. Use a new output folder.
+
+```sh
+python3 -B Tools/check_platforms.py --hair --captures Builds/HairStudy
+```
+
+Open `Builds/PartingTest/Review.html` for six angles per passenger and five silent films. Switch versions at the same frame when a commuter dips through the door or leans forward to get up. The trip and animation timing are unchanged from 0.10.5.
 
 ## The evening paper
 

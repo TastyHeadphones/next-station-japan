@@ -2,6 +2,22 @@
 
 Use a free, separate Steam Playtest to rehearse shared journeys with invited testers. The publisher controls access in Steamworks. Keep public signup closed for the first group and set the Playtest to **Not Playable** when the test ends. [Valve’s Steam Playtest guide](https://partner.steamgames.com/doc/features/playtest)
 
+## Rehearse packaging before you have IDs
+
+On the development Mac, use a clean checkout and a new output directory. The [rehearsal tool](../Tools/steam_rehearsal.py) supplies dummy identifiers, runs both Unity suites once and builds the full game, demo and Playtest on Windows x64 and Apple silicon. It creates Windows previews without an upload script. The editor runs silently and the tool never launches these players. Keep the entire output folder for the recheck.
+
+```sh
+unity_editor="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+python3 -B Tools/steam_rehearsal.py --unity "$unity_editor" --out Builds/SteamTrial
+python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
+```
+
+Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
+
+The 0.10.6 rehearsal is in `Builds/PartingRehearsal`. Use `--out Builds/PartingRehearsal --verify-only` from the same clean source revision, pointing to the existing folder. Its six builds share 1,169 Edit Mode and 90 Play Mode passes. The same source digest appears in `Builds/PartingTest/Verification/LocalBuild.json`.
+
+## Earlier rehearsals
+
 **Local rehearsal only.** For 0.8.7, check `Builds/ThresholdTest/Verification/Preview.json` for three separate products. Match the full game, offline demo and Playtest to their Windows x64 and Apple silicon build receipts and confirm each Windows preview passed. Check the preview separately before counting any player as verified.
 
 The 0.8.6 rehearsal used synthetic IDs in `Builds/MitaTest/Verification/Preview.json`. The XML reports in that folder record 908 Edit Mode and 59 Play Mode passes.
@@ -24,7 +40,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.10.5 builds with protocol 18 for standard rides**. The local `Builds/NewsprintTest` and `Builds/NewsprintDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use matching **0.10.6 builds with protocol 18 for standard rides**. The local `Builds/PartingTest` and `Builds/PartingDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
 
 Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 

@@ -41,10 +41,11 @@ namespace Shiosai
                 game.StartCoroutine(game.BenchViews(args[at+1]));
                 return;
             }
-            bool profiles=Array.IndexOf(args,"-nsj-profiles")>=0;
+            bool reverse=Array.IndexOf(args,"-nsj-hair")>=0;
+            bool profiles=reverse || Array.IndexOf(args,"-nsj-profiles")>=0;
             if(profiles || Array.IndexOf(args,"-nsj-greetings")>=0)
             {
-                game.StartCoroutine(game.GreetingViews(args[at+1],profiles));
+                game.StartCoroutine(game.GreetingViews(args[at+1],profiles,reverse));
                 return;
             }
             if(Array.IndexOf(args,"-nsj-bench")>=0)
@@ -1000,7 +1001,7 @@ namespace Shiosai
             Application.Quit(0);
         }
 
-        IEnumerator GreetingViews(string folder,bool profiles)
+        IEnumerator GreetingViews(string folder,bool profiles,bool reverse)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -1030,12 +1031,16 @@ namespace Shiosai
                 for(int view=0;view<(profiles?3:2);view++)
                 {
                     // Keep the idle animation at the same instant while turning.
-                    int angle=profiles?view switch {1=>43,2=>82,_=>0}:0;
+                    int angle=reverse?view switch {1=>180,2=>307,_=>133}:
+                        profiles?view switch {1=>43,2=>82,_=>0}:0;
                     actor.PoseAt(feet,180+angle,false,false,time,seed,0,!profiles && view==1);
                     if(profiles)
                     {
                         var head=actor.Body.Find("Hips/Jacket/Head");
-                        var eye=head.TransformPoint(new Vector3(0,.018f,.080f));
+                        // Frame the nape and part from the back. Use the
+                        // same eye anchor on either side of the face.
+                        var eye=head.TransformPoint(reverse && view!=2?new Vector3(0,.032f,-.083f):
+                            new Vector3(0,.018f,.080f));
                         Trip.Pitch=-Mathf.Atan2(eye.y-Trip.Feet.y-1.609f,eye.z-Trip.Feet.z)*Mathf.Rad2Deg;
                     }
                     for(int i=0;i<(profiles?6:16);i++)yield return null;
@@ -1051,7 +1056,7 @@ namespace Shiosai
                     Debug.Log($"[WindowTest] {key} seed={seed} feet={feet:F3}");
                 }
             }
-            Debug.Log("[WindowTest] PASS-"+(profiles?"Profiles ":"Greetings ")+Application.version);
+            Debug.Log("[WindowTest] PASS-"+(reverse?"Hair ":profiles?"Profiles ":"Greetings ")+Application.version);
             Application.Quit(0);
         }
 

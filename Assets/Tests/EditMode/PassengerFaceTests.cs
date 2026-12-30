@@ -12,6 +12,7 @@ namespace Shiosai.Tests
             public Head() => uv=new();
             public float AtlasRow(int vertex) => (1-uv[vertex].y)*1024;
             public float CombHeight(int vertex) => uv[vertex].y;
+            public float CombAngle(int vertex) => uv[vertex].x;
         }
 
         [Test]
@@ -131,7 +132,7 @@ namespace Shiosai.Tests
                 Assert.That(middle,Is.GreaterThan(Row(.080f)+5));
                 Assert.That(middle,Is.LessThan(Row(far?.018f:.047f)-5));
                 if(far)continue;
-                int start=c.FindLastIndex(q=>q.a==40)+1-16*8;
+                int start=c.FindLastIndex(q=>q.a==40)+1-30*10-16*8;
                 for(int i=start;i<start+16*8;i+=8)
                 {
                     float tip=Vector3.Distance(p[i],p[i+1]);
@@ -178,6 +179,55 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void RearCombWrapsWithoutADarkJoinAndLooseEndsMeetTheCut()
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            for(int cut=0;cut<12;cut++)
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,cut%6,true,cut>=6,false});
+                List<T> Mesh<T>(string field)=>(List<T>)typeof(Geometry).GetField(field,flags).GetValue(head);
+                var p=Mesh<Vector3>("positions");
+                var n=Mesh<Vector3>("normals");
+                var c=Mesh<Color32>("colours");
+                var triangles=Mesh<int>("triangles");
+                const int columns=104,rows=12;
+                int cap=c.FindIndex(q=>q.a==40),wrap=cap+rows*columns;
+                for(int row=0;row<rows;row++)
+                {
+                    int seam=cap+row*columns+columns/2;
+                    Assert.AreEqual(p[seam],p[wrap+row]);
+                    Assert.AreEqual(n[seam],n[wrap+row]);
+                    Assert.That(head.CombAngle(wrap+row)-head.CombAngle(seam),
+                        Is.EqualTo(Mathf.PI*2).Within(.0001f));
+                }
+                for(int j=0;j<triangles.Count;j+=3)
+                {
+                    int a=triangles[j],b=triangles[j+1],d=triangles[j+2];
+                    if(a<cap || a>=wrap+rows || b<cap || b>=wrap+rows || d<cap || d>=wrap+rows)continue;
+                    Assert.Less(Mathf.Abs(head.CombAngle(a)-head.CombAngle(b)),.061f);
+                    Assert.Less(Mathf.Abs(head.CombAngle(a)-head.CombAngle(d)),.061f);
+                }
+                int last=c.FindLastIndex(q=>q.a==40);
+                for(int k=last-30*10+1;k<last;k+=10)
+                {
+                    Assert.Less(Vector3.Distance(p[k],p[k+1]),.00016f);
+                    Assert.Greater(Vector3.Distance(p[k+4],p[k+5]),.0007f);
+                    var anchor=(p[k+8]+p[k+9])*.5f;
+                    float nearest=1;
+                    for(int j=cap+columns*3;j<cap+columns*4-1;j++)
+                    {
+                        var segment=p[j+1]-p[j];
+                        float t=Mathf.Clamp01(Vector3.Dot(anchor-p[j],segment)/Mathf.Max(1e-12f,segment.sqrMagnitude));
+                        nearest=Mathf.Min(nearest,(p[j]+t*segment-anchor).magnitude);
+                    }
+                    Assert.LessOrEqual(nearest,.00201f);
+                }
+            }
+        }
+
+        [Test]
         public void LongLocksTurnBackIntoTheCapAndStayNearTheScalp()
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
@@ -193,8 +243,8 @@ namespace Shiosai.Tests
                 var c=(List<Color32>)colour.GetValue(head);
                 const int sections=104,rows=12;
                 int cap=c.FindIndex(q=>q.a==40);
-                int first=cap+sections*rows+2+sections*4*5;
-                int last=c.FindLastIndex(q=>q.a==40)-16*8;
+                int first=cap+sections*rows+rows+2+sections*(4*4+1);
+                int last=c.FindLastIndex(q=>q.a==40)-16*8-30*10;
                 string id=$"profile {style}, local={local}";
                 Assert.AreEqual(sections/2*6*3,last-first+1,id);
                 int bends=0,ends=0;

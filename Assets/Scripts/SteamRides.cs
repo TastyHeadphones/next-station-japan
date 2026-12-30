@@ -325,7 +325,10 @@ namespace Shiosai
                 EFriendRelationship.k_EFriendRelationshipIgnored or EFriendRelationship.k_EFriendRelationshipIgnoredFriend;
         }
 
-        bool IsIgnored(ulong raw)=>steam && raw!=0 && (SteamIgnored(raw) || blockedUsers.Contains(raw));
+        // The in-game list belongs to the active Steam profile. A saved
+        // block is sufficient without a native relationship read.
+        bool IsIgnored(ulong raw)=>raw!=0 && (blockedUsers.Contains(raw) || SteamIgnored(raw));
+        bool InviterBlocked=>invitedBy.HasValue && IsIgnored(invitedBy.Value);
 
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
@@ -655,7 +658,7 @@ namespace Shiosai
             lobby=id;
             directory=new SteamRideDirectory(id);
             joining=CSteamID.Nil;
-            if(IsIgnored(invitedBy??0)){Fail("unavailable");return;}
+            if(InviterBlocked){Fail("unavailable");return;}
             if(!Compatible(id,out bool tokyo) || tokyo!=(invitedWorld??TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
@@ -888,7 +891,7 @@ namespace Shiosai
             progress?.Tick(Rider,journal,now);
             // A changed relationship or late overlay sender can invalidate an
             // offer without another click. Never affect an admitted group.
-            if(invitedBy.HasValue && IsIgnored(invitedBy.Value)){Fail("unavailable");return;}
+            if(InviterBlocked){Fail("unavailable");return;}
             if(fullNotice){Fail("roomFull");return;}
             if(pendingRemoval){Fail("lost");return;}
             if((status=="roomFull" || retryRide.Target!=0) && (!retryRide.Available(now) || IsIgnored(retryRide.Sender)))

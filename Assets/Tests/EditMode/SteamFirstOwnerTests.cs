@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using Steamworks;
+using UnityEngine;
 using Stage=Shiosai.SteamLobbyFlow.Stage;
 using State=Shiosai.SteamLobbyFlow.Readiness;
 using Membership=Shiosai.SteamLobbyFlow.Membership;
@@ -67,6 +70,108 @@ namespace Shiosai.Tests
             Assert.IsTrue(flow.Due(5));
             flow.Enter(Stage.Connecting,5);
             Assert.AreEqual(1,flow.Retries);
+        }
+
+        [TestCase("inviting guest",false)]
+        [TestCase("late sender",false)]
+        [TestCase("former owner",false)]
+        [TestCase("allowed guest",true)]
+        [TestCase("anonymous link",true)]
+        [TestCase("public",true)]
+        [TestCase("recovery",true)]
+        public void WelcomeRechecksTheInvitingPassengerBeforeReplacingASoloTicket(string scenario,bool admit)
+        {
+            // Use the actual admission method before the next TickNetwork.
+            // An inactive Journey avoids initializing Steam, saves or audio.
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            var root=new GameObject("Pending invitation");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            void Set(string name,object value)=>typeof(Journey).GetProperty(name).SetValue(game,value);
+            try
+            {
+                Set("Silent",true);
+                var n=new TokyoNetwork(false);
+                var ticket=TransferTickets.All(n)[1];
+                var solo=new TokyoTrip(ticket.First,ticket.Origin,ticket.FirstDirection);
+                var run=new TransferRun(ticket,solo);
+                Assert.AreEqual(Action.Board,solo.Use());
+                run.Observe(solo);
+                Set("InTokyo",true);
+                Set("Network1980",n);
+                Set("Trip",solo);
+                Set("CurrentTicket",run);
+                Set("Clock",27d);
+                game.Playing=true;
+                var feet=solo.Feet;
+
+                flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                double now=Time.unscaledTimeAsDouble;
+                flow.Enter(Stage.Joining,now);
+                Assert.IsTrue(flow.AwaitFirstOwner(lobby,now));
+                lobby.Members.Add(12);
+                lobby.Members.Add(13);
+                if(scenario=="former owner")
+                {
+                    lobby.Owner=12;
+                    lobby.Listening.Add(12);
+                    Assert.AreEqual(State.Ready,flow.FirstOwner(lobby,now,true,denied.Contains,out _));
+                    flow.Enter(Stage.Connecting,now);
+                    Assert.IsTrue(flow.AwaitFirstOwner(lobby,now));
+                    lobby.Members.Remove(12);
+                    lobby.Owner=10;
+                }
+                lobby.Listening.Add(10);
+                Assert.AreEqual(State.Ready,flow.FirstOwner(lobby,now,true,denied.Contains,out var owner));
+                flow.Enter(Stage.Connecting,now);
+                Field("lobby").SetValue(game,new CSteamID(41));
+                Field("directory").SetValue(game,lobby);
+                Field("roomOwner").SetValue(game,owner);
+                Field("joinedOnce").SetValue(game,scenario=="recovery");
+                ulong? sender=scenario switch {
+                    "anonymous link" or "late sender"=>0UL,
+                    "public" or "recovery"=>null,
+                    "allowed guest"=>13UL,
+                    _=>12UL
+                };
+                if(scenario=="late sender")
+                {
+                    Assert.IsTrue(SteamInvitePreview.SuppliesSender(41,sender,41,12));
+                    sender=12;
+                }
+                Field("invitedBy").SetValue(game,sender);
+                // The Steam host is permitted. A different member supplied the
+                // invitation, and may no longer even be present at admission.
+                ((List<ulong>)Field("blockedUsers").GetValue(game)).Add(12);
+                bool tokyo=scenario!="inviting guest"; // also try replacing Tokyo with Shiosai
+                Field("TokyoLobby").SetValue(game,tokyo);
+                var anchor=tokyo?TokyoPresence.Describe(new TokyoTrip(n.Line("T"),0,1)):new Pose{seat=-1};
+                var welcome=new Welcome{id=8,user=lobby.Self,host=owner,anchor=anchor,
+                    sync=new Schedule{time=5,version=RideScope.Current.Protocol},
+                    exclusions=RideExclusions.Fingerprint(41,99)};
+                bool Accept()=>(bool)typeof(Journey).GetMethod("AcceptWelcome",flags).Invoke(game,new object[]{welcome});
+                Assert.AreEqual(admit,Accept());
+                var exclusions=(RideExclusions)Field("Excluded").GetValue(game);
+                Assert.AreEqual(admit,exclusions.Contains(41,99));
+                if(admit)return;
+                Assert.IsTrue((bool)Field("pendingRemoval").GetValue(game));
+                // A synchronous disconnect must not begin another owner
+                // election. This exercises the Steam branch with a fake lobby.
+                Field("steam").SetValue(game,true);
+                try {game.Disconnected();}
+                finally {Field("steam").SetValue(game,false);}
+                Assert.AreEqual(Stage.Connecting,flow.State);
+                Assert.IsFalse(game.Recovering);
+                Assert.IsFalse(game.Online);
+                Assert.IsTrue(game.InTokyo);
+                Assert.AreSame(run,game.CurrentTicket);
+                Assert.AreEqual(TransferPhase.RideFirst,run.Phase);
+                Assert.AreSame(solo,game.Trip);
+                Assert.AreEqual(feet,solo.Feet);
+                Assert.AreEqual(27d,game.Clock);
+            }
+            finally {Object.DestroyImmediate(root);}
         }
 
         [Test]

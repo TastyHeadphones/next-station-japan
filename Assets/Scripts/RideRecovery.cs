@@ -74,6 +74,11 @@ namespace Shiosai
         {
             if(!RideScope.Current.CanJoin(TokyoLobby) || leaving || pendingRemoval || fullNotice ||
                 !room.CanAdmit(Time.unscaledTimeAsDouble) || (message.anchor.route!=0)!=TokyoLobby)return false;
+            // Mirror can deliver Welcome before this frame's TickNetwork.
+            // The inviter can be a different passenger from the owner. Veto the
+            // admission before changing trips or importing any host state,
+            // and prevent the disconnect from dialing a successor.
+            if(InviterBlocked){pendingRemoval=true;return false;}
             if(message.user==0 || message.host==0 || (message.id==0)!=(message.host==message.user) ||
                 (message.id==0)!=NetworkServer.active)return false;
             if(TokyoLobby && !TokyoPresence.Valid(Network1980,message.anchor,

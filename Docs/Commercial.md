@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.5 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.6 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.5 packages in `Builds/NewsprintDemo/Packages/` and `Builds/NewsprintTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.6 packages in `Builds/PartingDemo/Packages/` and `Builds/PartingTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,25 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.6
+
+Both earlier reviews missed the transfer of demo stamps. The [arrival guide](Parting/index.html#preview) now shows the stamp just earned. The player can open **Travel journal → Copy demo stamps** from the full game’s main menu on the same computer and login. Choose only stamps you earned. The offline guest save is shared. The demo keeps its stamps, while totals and postcards stay in the original journal. The guide also explains that all sixteen tickets can be played offline.
+
+| Guide in 0.10.5 | Guide in 0.10.6 |
+| --- | --- |
+| ![The earlier guide counts services and tickets](Parting/Before-en-preview.webp) | ![Earned stamp and instructions for finding it in the journal](Parting/DemoViews-en-preview.webp) |
+
+agy and Claude separately read the same brief and seven local images. Both identified the platform shortcut, the three increases in scope, the planned private rides and the new stamp instructions. They knew to look for something that could carry forward. The brief supplied the game’s scope. This checks whether a reviewer could read the explanation. It gives no measure of how often players discover it unaided. Retain the reports and images under `Builds/PartingTest/Reviews/`.
+
+| Reviewer | Proposed test before spending more |
+| --- | --- |
+| agy | See whether at least 30 of 40 players understand the paid value and the next trip unaided. Test price sensitivity with pairs too. Before expanding production, compare actual sales pace with cost recovery. |
+| Claude | See whether at least 28 of 40 find the preview unaided and can explain what carries over. Test rides on Steam before relying on them to attract buyers. |
+
+Keep the [uncoached observations](SecondRide.md) separate. Someone who understands stamp transfer may still struggle to board the next train. These thresholds are proposals. No one in the target audience has completed this pilot.
+
+Both recommend one purchase with multiplayer included and no membership at launch. Compare $9.99 with $12.99 in separate groups of 120. A useful starting point is the [relative order volume](PriceDecision.md) needed for equal contribution, about 75.2% under the example costs. Stated intent cannot establish sales. At 10,000 orders, the lower and higher prices cover about 35% and 46% of $105,100 respectively. Even 184 annual memberships at $29.99 would contribute only about $2,700 before archive production and service costs. Leave billing off and hold the paid release until the evidence changes.
 
 ### Independent reviews for 0.10.5
 
@@ -54,7 +73,7 @@ Both reviews warn that the **10,000-order illustration covers only about 35% to 
 
 In [the viewer](Daylight/index.html#platform), select **Compare demo**, then **Ticket 02**. After completing 01 at Tokyo you can let the train leave. On the platform, **RT** or **Space** boards the train for free exploration. **D-pad ↑** or **K** opens the ticket book without starting another journey. In the book, **A** starts the selected ticket. The demo adds a separate **Y** preview.
 
-agy and Claude independently inspected the previous and current controls, then separately compared the demo and full game. Both could distinguish continuing for free from seeing the preview. Both raised the risk that a solo player may exhaust their interest before discovering the other interchanges and shared rides. agy proposed a shorter demo and an earlier preview. Claude questioned whether people reopen the book at all. Keep the demo unchanged until the [unaided second-ride pilot](SecondRide.md) distinguishes discovery problems from choosing to stop. The local briefs, captures and reviews are in `Builds/NewsprintTest/Reviews/` and its `Demo/` subfolder. The reviewers inspected stills. They did not buy the game, ride together or measure demand.
+agy and Claude independently inspected the previous and current controls, then separately compared the demo and full game. Both could distinguish continuing for free from seeing the preview. Both raised the risk that a solo player may exhaust their interest before discovering the other interchanges and shared rides. agy proposed a shorter demo and an earlier preview. Claude questioned whether people reopen the book at all. Keep the demo unchanged until the [unaided second-ride pilot](SecondRide.md) distinguishes discovery problems from choosing to stop. The local briefs, captures and reviews are in `Builds/DaylightTest/Reviews/` and its `Demo/` subfolder. The reviewers inspected stills. They did not buy the game, ride together or measure demand.
 
 Both favor $12.99 with co-op included, subject to evidence. At the [calculator’s example margins](../Tools/Revenue.html), $12.99 needs about 75.16% of the $9.99 order volume to match its contribution. That comparison still leaves an absolute target of 21,602 gross orders to cover $105,100. The 10,000-order scenario falls short at either price. Use the [240-person study](Wayfinding.md#solo-price-study) to choose what to test next. Require [real order and refund evidence](PriceDecision.md) for a paid decision. Prove live invitations with two accounts first and verify full sessions before advertising 16 players.
 

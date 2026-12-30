@@ -150,6 +150,8 @@ class OnwardReport(unittest.TestCase):
 
 
 class ProfilesReport(unittest.TestCase):
+    mode, angles = "Profiles", (0, 43, 82)
+
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
@@ -158,11 +160,11 @@ class ProfilesReport(unittest.TestCase):
         self.frames.mkdir()
         rows = []
         for face in range(12):
-            for angle in (0, 43, 82):
+            for angle in self.angles:
                 k = f"Face{face}-{angle}"
                 (self.frames / (k + ".png")).touch()
                 rows.append(f"[WindowTest] {k} seed={71+face} feet=(3.980, 0.000, -8.102)")
-        self.text = "\n".join([*rows, "[WindowTest] PASS-Profiles 0.10.4"])
+        self.text = "\n".join([*rows, f"[WindowTest] PASS-{self.mode} 0.10.6"])
 
     def publish(self, text, *, repeat=False):
         self.log.write_text(text)
@@ -170,21 +172,49 @@ class ProfilesReport(unittest.TestCase):
             self.assertEqual(kwargs["dimensions"], (1920, 1080))
             return "same" if repeat else p.name
         with patch.object(platforms, "verify_png", side_effect=digest):
-            platforms.publish_views(self.frames, self.log, self.out, profiles=True)
+            platforms.publish_views(self.frames, self.log, self.out,
+                                    profiles=self.mode == "Profiles", hair=self.mode == "Hair")
 
     def test_angles_from_both_sheets(self):
         self.publish(self.text)
         report = json.loads((self.out / "report.json").read_text())
         self.assertEqual(len(report["views"]), 36)
-        self.assertIn("Face11-82", report["sha256"])
+        self.assertEqual(list(report["sha256"]), [f"Face{i}-{a}" for i in range(12) for a in self.angles])
 
     def test_valid_end_marker_cannot_hide_wrong_seed_placement_or_angle(self):
-        for field, replacement in [("seed=82", "seed=81"), ("-8.102", "-8.201"), ("Face6-82", "Face6-0")]:
+        for field, replacement in [("seed=82", "seed=81"), ("-8.102", "-8.201"),
+                                   (f"Face6-{self.angles[-1]}", f"Face6-{self.angles[0]}")]:
             with self.subTest(field=field), self.assertRaises(RuntimeError):
                 self.publish(self.text.replace(field, replacement, 1))
             self.assertFalse(self.out.exists())
         with self.assertRaisesRegex(RuntimeError, "Duplicate"):
             self.publish(self.text, repeat=True)
+
+
+class HairReport(ProfilesReport):
+    mode, angles = "Hair", (133, 180, 307)
+
+    def test_front_profiles_cannot_replace_rear_views(self):
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Hair"):
+            self.publish(self.text.replace("PASS-Hair", "PASS-Profiles"))
+        with self.assertRaisesRegex(RuntimeError, "Bad camera key"):
+            self.publish(self.text.replace("Face0-133", "Face0-43"))
+        (self.frames / "Face1-180.png").rename(self.frames / "Face1-82.png")
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Hair"):
+            self.publish(self.text)
+        self.assertFalse(self.out.exists())
+
+    def test_cli_uses_hair_check_and_publisher(self):
+        args = ["check_platforms.py", "--hair", "--unity", __file__, "--captures", str(self.out)]
+        with patch.object(platforms.sys, "argv", args), patch.object(platforms.sys, "platform", "darwin"), \
+                patch.object(platforms, "configure"), patch.object(platforms.window, "build"), \
+                patch.object(platforms.window, "check") as check, patch.object(platforms, "publish_views") as publish, \
+                patch("builtins.print"):
+            platforms.main()
+        self.assertEqual(check.call_args.args[2][-1], "-nsj-hair")
+        self.assertEqual(check.call_args.args[3], "PASS-Hair")
+        self.assertTrue(publish.call_args.kwargs["hair"])
+        self.assertFalse(publish.call_args.kwargs["profiles"])
 
 
 class BenchViewsReport(unittest.TestCase):

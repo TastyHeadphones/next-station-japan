@@ -523,6 +523,41 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ArrivalExplainsOfflineTicketsAndLocalStampCopyInAllLanguages()
+        {
+            string[] offline={"offline","离线","без сети","sin conexión","offline","offline","hors ligne",
+                              "オフライン","offline","오프라인"};
+            string[] shared={"shared","共用","общий","comparte","compartilhado","gemeinsame","partagé",
+                             "共有","Wspólny","공유"};
+            var tickets=Translations("journeyTickets");
+            var login=Translations("journeyStampLogin");
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                StringAssert.Contains(offline[i],tickets[i],Words.Codes[i]);
+                StringAssert.Contains(shared[i],login[i],Words.Codes[i]);
+                StringAssert.DoesNotContain("Steam",login[i],Words.Codes[i]);
+            }
+        }
+
+        [Test]
+        public void ArrivalStampParagraphsFitTheSmallestWindowAndFullSize()
+        {
+            var font=Resources.Load<Font>("Shiosai550");
+            var style=new GUIStyle{font=font,wordWrap=true,alignment=TextAnchor.MiddleCenter};
+            // Match the ride HUD scale and the ten-pixel floor in Explanation.
+            foreach(float scale in new[]{450f/820,800f/1330,1f,1080f/820})
+            foreach(var block in new[]{("journeyStampPick",88),("journeyStampLogin",139),("journeyStampLimits",139)})
+            foreach(string text in Translations(block.Item1))
+            {
+                Assert.That(string.IsNullOrWhiteSpace(text),Is.False,block.Item1);
+                var content=new GUIContent(text);
+                float height=scale*block.Item2;
+                style.fontSize=Mathf.Max(10,Mathf.RoundToInt(scale*16));
+                Assert.That(style.CalcHeight(content,256*scale),Is.LessThanOrEqualTo(height),text);
+            }
+        }
+
+        [Test]
         public void PreviewAndCopyLabelsFitWithoutTinyType()
         {
             // The UI can shrink individual labels to fit. Check a minimum
@@ -543,6 +578,10 @@ namespace Shiosai.Tests
             foreach(string key in new[]{"journeyCoast","journeyStamps","journeyStampKinds",
                                         "journeyStampLocal","journeyStampLimits"})
                 Fits(key,regular,16,894);
+            Fits("journeyTickets",regular,19,894);
+            Fits("demoImport",bold,16,266);
+            Fits("journeyStampHome",regular,17,258);
+            Fits("journal",bold,20,264);
             Fits("journeyTransfers",bold,18,670);
             Fits("tickets",bold,16,246);
             Fits("journeyPreview",bold,16,235);

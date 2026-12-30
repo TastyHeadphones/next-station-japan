@@ -49,6 +49,23 @@ namespace Shiosai
             normals[a]+=n;normals[b]+=n;normals[c]+=n;
         }
 
+        // Duplicate only the comb coordinate at the back of the head.
+        // The two sides still share a lighting normal at the seam.
+        internal int WrapComb(int index,float height)
+        {
+            int next=positions.Count;
+            positions.Add(positions[index]);
+            colours.Add(colours[index]);
+            normals.Add(Vector3.zero);
+            uv?.Add(new Vector2(2*Mathf.PI,height));
+            return next;
+        }
+
+        internal void SmoothComb(int a,int b)
+        {
+            normals[a]=normals[b]=normals[a]+normals[b];
+        }
+
         // Blend only the lighting normal, keeping the section edges and
         // individual flyaway silhouettes. A whole lock catches one broad
         // highlight as its fibres turn around the head.
@@ -538,6 +555,15 @@ namespace Shiosai
                     // these waves coarse enough for the distant silhouette.
                     float sides=s*s;
                     float back=Mathf.Clamp01(-c*1.8f);
+                    // The bulk sits high over the occiput. Part the
+                    // nape in two banks that curve into the collar.
+                    float neck=Falloff((y-shape.nape)/(longCut?62:47));
+                    float whorl=Mathf.Sin(3*a+phase*.63f+4.6f*t);
+                    q+=back*((.112f+.045f*shape.curl)*lift*whorl
+                        +.15f*shape.comb*neck-.063f*neck*wave);
+                    body+=back*(4.5f*lift-9*neck+2.5f*whorl);
+                    if(longCut)
+                        body+=sides*lift*(4.2f*whorl-1.8f*wave);
                     float overEar=Falloff((y-29)/86)*sides;
                     float turned=Falloff((y+40)/58)*(sides+.69f*back);
                     float cuff=Falloff((y+85)/32);
@@ -571,13 +597,31 @@ namespace Shiosai
                     y+=roll-4.5f*crease*lift;
                     z+=roll*.56f;
                     float shade=(.24f+.17f*wave+.14f*ridge+.57f*crease)*(1-t);
-                    int tint=Mix(hair,0x120f11,row==0?.57f:shade);
+                    // Grey hair has less contrast at the root. Keep a
+                    // dark underlayer where the fringe meets skin.
+                    float pigment=style==3?.51f:1;
+                    int tint=Mix(hair,0x120f11,row==0?.57f:shade*pigment);
                     float glint=(.48f+.23f*wave+.21f*ridge)*lift*(1-crease);
                     tint=Mix(tint,style==3?0xe4e0d4:0xaf927d,(style==3?.31f:.13f)*glint);
                     int id=Point(x-14*shape.comb*t,y+(row==0?6:0),z-8,tint,Strand);
-                    g.PassengerUV(id,new(Mathf.Repeat(a+Mathf.PI,Tau),t));
+                    g.PassengerUV(id,new(i<count/2?a+Mathf.PI:a-Mathf.PI,t));
                 }
-                if(row>0)Join(start+(row-1)*count,count);
+                if(row>0 && far)Join(start+(row-1)*count,count);
+            }
+            // Interpolating from 2 pi to zero over a single quad ran the
+            // entire set of comb lines through a narrow strip at the nape.
+            int wrap=g.PassengerStart;
+            if(!far)
+            {
+                for(int row=0;row<=rows;row++)
+                    g.WrapComb(start+row*count+count/2,Mathf.Max(0,(row-1)/(float)rows));
+                for(int row=0;row<rows;row++)
+                for(int i=0;i<count;i++)
+                {
+                    int a=start+row*count+i,b=start+row*count+(i+1)%count;
+                    if(i==count/2-1)Quad(a,wrap+row,wrap+row+1,a+count);
+                    else Quad(a,b,b+count,a+count);
+                }
             }
             ShadeHairline(start,count);
             int inside=Point(0,-40,-20,Mix(hair,0x130e10,.5f),Strand);
@@ -645,13 +689,22 @@ namespace Shiosai
                     centre+=normal*(n==4?-1.8f:n==0?(fine?1.1f:-1.4f):n==1?1.55f:.28f)
                         +tangent*(end*length*drift+curl*sweep)-Vector3.up*(end*length);
                     float spread=breadth*(n switch {0=>.053f,1=>.45f,2=>1,3=>.88f,_=>.3f});
+                    // The last row is buried beneath the cap. End it in
+                    // one point and spend the saved vertices on loose ends.
+                    if(n==4)
+                    {
+                        int anchor=g.PassengerPoint(centre,hair,Strand);
+                        g.PassengerUV(anchor,new(strand,(row-1)*.091f));
+                        for(int k=anchor-4;k<anchor-1;k++)g.PassengerTriangle(k,k+1,anchor);
+                        continue;
+                    }
                     float value=.5f+.28f*group+.22f*Mathf.Sin(seed);
                     for(int k=0;k<4;k++)
                     {
                         float u=k/1.5f-1;
                         // Round the exposed edge over its neighbour. This avoids a
                         // straight bright cut across the tips at grazing angles.
-                        float inset=(1-u*u)*depth*(n==0?.05f:n==1?.26f:n==4?.24f:1);
+                        float inset=(1-u*u)*depth*(n==0?.05f:n==1?.26f:1);
                         if(n==1)inset-=u*u*.78f*bang;
                         int tint=Mix(hair,0x110e0f,.28f*u*u+.16f*end);
                         tint=Mix(tint,style==3?0xe9dfcf:0xa4856c,value*(1-u*u)*(style==3?.34f:.15f));
@@ -667,8 +720,55 @@ namespace Shiosai
             {
                 OuterLocks(start,count,rows,cut,cropped,longCut);
                 Feather(start,count,cut,cropped);
+                LooseEnds(start,count,cut,cropped,longCut);
+                for(int row=0;row<=rows;row++)
+                    g.SmoothComb(start+row*count+count/2,wrap+row);
             }
             g.CombNormals(start);
+        }
+
+        // Pairs of fine, uneven ends over the ear and at the neckline.
+        // Follow the cut up from its lower ring. On longer hair the
+        // tips turn under before the upper section returns to the scalp.
+        void LooseEnds(int start,int count,int cut,bool cropped,bool bob)
+        {
+            var shape=Cuts[cut];
+            for(int i=0;i<30;i++)
+            {
+                float seed=cut*1.73f+i*2.39996f;
+                float slot=18+(i/2)*4.74f+.91f*(i%2)+.69f*Mathf.Sin(seed);
+                int left=Mathf.FloorToInt(slot);
+                Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+left),
+                    g.PassengerLocal(start+r*count+left+1),slot-left);
+                var root=At(1);
+                var outward=new Vector3(root.x,0,root.z+8).normalized;
+                var across=Vector3.Cross(Vector3.up,outward);
+                float angle=Tau*slot/count;
+                float curl=Mathf.Sin(5*angle+cut*.81f);
+                float sweep=(bob?8.7f:4.3f)*curl-5*shape.comb+2.4f*Mathf.Cos(seed);
+                float reach=(cropped?6:bob?13:9)*(1+.31f*Mathf.Sin(seed)+.25f*curl);
+                float lift=(bob?6.6f:4.8f)*(1+.42f*Mathf.Cos(3*seed));
+                float breadth=.68f+.26f*Mathf.Sin(3*seed);
+                int tone=Mix(hair,style==3?0xe8e4dc:0x896f5b,.105f+.09f*Mathf.Cos(seed));
+                for(int j=0;j<5;j++)
+                {
+                    var point=j switch
+                    {
+                        0=>root+across*sweep-Vector3.up*reach+outward*(bob?-1:1),
+                        1=>root+across*(sweep*.76f)-Vector3.up*(reach*.42f)+outward*(lift*.65f),
+                        2=>root+across*(sweep*.3f)+outward*lift,
+                        3=>At(2)+outward*(lift*.63f)-across*(sweep*.28f),
+                        _=>At(3)-outward*2
+                    };
+                    float radius=breadth*(j switch {0=>.08f,1=>.52f,4=>.24f,_=>1});
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        int id=g.PassengerPoint(point+across*(side*radius),tone,Strand);
+                        g.PassengerUV(id,new(angle+Mathf.PI+side*radius*.011f,j*.046f));
+                        if(j>0 && side==1)Quad(id-3,id-2,id,id-1);
+                    }
+                }
+            }
         }
 
         // A few thin ribbons lift off the surface, then curve back over
@@ -739,11 +839,11 @@ namespace Shiosai
                 int low=fine?1:Mathf.Sin(seed)>.28f?2:3;
                 int high=rows-(Mathf.Cos(seed)<-.28f?2:0);
                 float radius=(fine?1.24f:5.85f)*(1+.22f*Mathf.Sin(seed*1.72f));
-                float height=volume*(fine?6.2f:4.1f)*(1+.29f*wave);
+                float height=volume*(fine?6.4f:4.7f)*(1+.29f*wave);
                 float tint=.5f+.5f*Mathf.Sin(seed*4.47f);
                 bool silver=style==3;
-                int baseTone=Mix(hair,0x100e10,(silver?.52f:.35f)*(1-tint));
-                int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.56f:.22f));
+                int baseTone=Mix(hair,0x100e10,(silver?.29f:.33f)*(1-tint));
+                int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.38f:.22f));
                 // Six cross-sections per lock leave room for spectacle
                 // frames within the close head's 6,000 vertex budget.
                 for(int section=0;section<6;section++)

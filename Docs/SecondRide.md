@@ -25,6 +25,7 @@ Report 01 finishes out of 40. Divide each event below by all finishers. Mark yes
 - Boarded 02 toward Ikebukuro. Separate another ticket, repeating 01 and boarding the visible Ogikubo train.
 - Pressed A or E on the platform without starting a ride, tried RT or Space for free exploration, or opened the guide. Record each separately.
 - For the guide, distinguish P or RB on the platform from opening it inside the book. Note if the player chose ticket 11, returned to the platform unaided or mistook the example for a playable ticket. Do not demonstrate the shortcut.
+- After free play, ask “What, if anything, could you keep in the full game? How would you do that?” Record unaided recall of the journal, same computer and login, earned stamps, and the limits on totals and postcards. Keep this separate from finding the guide. Do not imply that saves sync.
 - Said they expected the shortcut to start 02, felt rushed, or confused the preview with starting a free journey. Record only what they volunteered. Do not prompt them.
 
 Record voluntary completion of 02 separately from starting it. For the [two reviewer proposals](Commercial.md#independent-reviews-for-0105), report completions out of 40 and the number out of 40 who both opened the preview on their own and recalled two paid benefits. Show missing responses separately. These descriptive counts do not replace the stop checks.

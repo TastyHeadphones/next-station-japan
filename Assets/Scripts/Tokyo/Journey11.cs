@@ -644,25 +644,26 @@ namespace Shiosai
             Center(string.Format(L("journeyFlip"),Journey11Alternate?"A":"B"),x+1046,y+609,181,51,18,Linen);
         }
 
-        void Journey11Guide(float x,float y)
+        // A printed reminder on the platform leaflet, never an import
+        // control. Only the full game's title-menu journal can copy stamps.
+        void ArrivalStampGuide(float x,float y)
+        {
+            const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
+            Center(L("demoImport"),x+984,y+9,266,44,21,ink);
+            Box(x+995,y+57,244,2,rule);
+            InkStamp(CurrentTicket.Ticket.Ordinal-1,x+1059,y+70,116,Rust);
+            Center(L("journeyStampHome"),x+988,y+193,258,29,18,muted,false);
+            Center(L("journal"),x+985,y+224,264,33,22,ink);
+            Explanation(L("journeyStampPick"),x+989,y+261,256,88,ink);
+            Box(x+995,y+356,244,2,rule);
+            Explanation(L("journeyStampLogin"),x+989,y+365,256,139,ink);
+            Box(x+995,y+512,244,2,rule);
+            Explanation(L("journeyStampLimits"),x+989,y+521,256,139,ink);
+        }
+
+        void Journey11Stops(float x,float y)
         {
             const int ink=0x293536, muted=0x635744, rule=0xd9c9a8, stub=0xeee1c5;
-            void Section(float top,string heading,string first,string second,string third=null,string fourth=null)
-            {
-                Box(x+24,y+top,928,2,rule);
-                Box(x+24,y+top+15,7,25,Rust);
-                Write(L(heading),x+47,y+top+6,894,40,25,ink,true);
-                Write(L(first),x+47,y+top+48,894,32,21,ink);
-                Write(L(second),x+47,y+top+81,894,32,21,ink);
-                if(third!=null)Write(L(third),x+47,y+top+114,894,32,21,ink);
-                if(fourth!=null)Write(L(fourth),x+47,y+top+147,894,32,21,ink);
-            }
-            Section(72,"journeyDemo","journeySample","journeyCoast");
-            Section(197,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
-            Section(355,"journeyTransfers","journeyWalk","journeyThrough");
-            if(ArrivalPreview)Section(480,"journeyFriends","journeyMeet","journeyOwn","journeyAccess");
-            else Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
-
             // The two selectable services share the end stops of this section.
             // Print only this short example without loading a full TokyoNetwork.
             Center(L("journeyStops"),x+997,y+14,240,44,20,muted);
@@ -690,6 +691,29 @@ namespace Shiosai
             Stop(2,"飯田橋","Iidabashi");
             Stop(3,"市ケ谷","Ichigaya");
             Stop(4,"四ツ谷","Yotsuya");
+        }
+
+        void Journey11Guide(float x,float y)
+        {
+            const int ink=0x293536, muted=0x635744, rule=0xd9c9a8;
+            void Section(float top,string heading,string first,string second,string third=null,string fourth=null)
+            {
+                Box(x+24,y+top,928,2,rule);
+                Box(x+24,y+top+15,7,25,Rust);
+                Write(L(heading),x+47,y+top+6,894,40,25,ink,true);
+                Write(L(first),x+47,y+top+48,894,32,21,ink);
+                Write(L(second),x+47,y+top+81,894,32,21,ink);
+                if(third!=null)Write(L(third),x+47,y+top+114,894,32,21,ink);
+                if(fourth!=null)Write(L(fourth),x+47,y+top+147,894,32,21,ink);
+            }
+            Section(72,"journeyDemo","journeySample","journeyCoast");
+            Section(197,"journeyRoutes","journeyNetwork","journeyOverlap","journeyTickets");
+            Section(355,"journeyTransfers","journeyWalk","journeyThrough");
+            if(ArrivalPreview)Section(480,"journeyFriends","journeyMeet","journeyOwn","journeyAccess");
+            else Section(480,"demoImport","journeyStamps","journeyStampKinds","journeyStampLocal","journeyStampLimits");
+
+            if(ArrivalPreview)ArrivalStampGuide(x,y);
+            else Journey11Stops(x,y);
 
             if(PreviewBack(x,y+696,!ArrivalPreview) || !ArrivalPreview)return;
             Rect example=R(x+246,y+696,1014,56);
