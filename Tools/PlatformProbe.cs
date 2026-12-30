@@ -129,6 +129,8 @@ namespace Shiosai
             journal=new TravelJournal(Network1980);
             journalKey="WindowTrial."+Guid.NewGuid().ToString("N");
             var empty=journal.Export();
+            var expectedBook=empty;
+            int expectedTicket=0;
             var startTrip=Trip;
             var keyboard=InputSystem.AddDevice<Keyboard>();
             keyboard.MakeCurrent();
@@ -146,7 +148,8 @@ namespace Shiosai
                 for(int i=0;i<5;i++)yield return null;
                 yield return new WaitForEndOfFrame();
                 if(Page!=page || Trip!=startTrip || Playing || TicketActive || confirmTrip ||
-                   FirstTripCard(journal,SampleTrip.Current)!=journal.Tickets[0] || journal.Export()!=empty ||
+                   TitleTripCard(journal,SampleTrip.Current)!=journal.Tickets[expectedTicket] ||
+                   journal.Export()!=expectedBook ||
                    Screen.width!=1920 || Screen.height!=1080 || online || !Silent)
                     throw new InvalidOperationException("Unexpected first trip state at "+key+" page="+Page);
                 var shot=ScreenCapture.CaptureScreenshotAsTexture();
@@ -166,6 +169,27 @@ namespace Shiosai
             if(chosenTicket!=0)throw new InvalidOperationException("Wrong first ticket");
             yield return Tap(Key.Escape);
             if(Page!=Page.Title || journal.Export()!=empty)throw new InvalidOperationException("Back from ticket");
+            // Give a returning passenger one transfer stamp in memory.
+            // The preview and Back must leave that same book intact.
+            var fresh=journal;
+            journal=new TravelJournal(Network1980);
+            journal.Merge("@Tnihombashi-tokyo");
+            if(journal.TicketCount!=1)throw new InvalidOperationException("Expected ticket 01");
+            expectedBook=journal.Export();
+            expectedTicket=TokyoNetwork.Demo?1:12;
+            for(int i=0;i<Words.Codes.Length;i++)
+            {
+                language.SetValue(Text,i);
+                yield return Record(Words.Codes[i]+"-return",Page.Title);
+            }
+            language.SetValue(Text,0);
+            yield return Tap(Key.K);
+            yield return Record(TokyoNetwork.Demo?"Ticket02":"Ticket13",Page.Tickets);
+            if(chosenTicket!=expectedTicket)throw new InvalidOperationException("Wrong returning ticket");
+            yield return Tap(Key.Escape);
+            if(Page!=Page.Title || journal.Export()!=expectedBook || Playing || TicketActive)
+                throw new InvalidOperationException("Back from suggested ticket");
+            journal=fresh;
             yield return Tap(Key.Enter);
             if(!Playing || !InTokyo || TicketActive || Page!=Page.Ride || journal.Export()!=empty)
                 throw new InvalidOperationException("Unable to start a free ride");

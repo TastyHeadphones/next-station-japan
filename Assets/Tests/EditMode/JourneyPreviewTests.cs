@@ -61,6 +61,77 @@ namespace Shiosai.Tests
                 "Any transfer stamp, including an imported one, retires this suggestion.");
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TitleOffersAnUnearnedTripWithinThisEditionUntilTheBookIsComplete(bool demo)
+        {
+            var book=new TravelJournal(new TokyoNetwork(demo));
+            int[] order=demo?new[]{1,2,3,4,5,6,7,8}:new[]{1,13,9,11,15,2,3,4,5,6,7,8,10,12,14,16};
+            foreach(int number in order)
+            {
+                var before=book.Export();
+                var card=Journey.TitleTripCard(book,SampleTrip.Mode.Standard);
+                Assert.AreSame(book.Tickets[number-1],card);
+                Assert.IsFalse(book.HasStamp(card));
+                Assert.IsNull(Journey.TitleTripCard(book,SampleTrip.Mode.Alone));
+                Assert.IsNull(Journey.TitleTripCard(book,SampleTrip.Mode.Together));
+                Assert.AreEqual(before,book.Export(),"Reading a suggestion cannot issue a stamp.");
+                book.Merge("@T"+card.Id);
+            }
+            Assert.IsNull(Journey.TitleTripCard(book,SampleTrip.Mode.Standard));
+        }
+
+        [Test]
+        public void TitleUsesOnlyAcceptedStampsAndRecognizesEitherDirectionAtAVisitedHub()
+        {
+            var book=new TravelJournal(new TokyoNetwork(false));
+            book.Merge("M,@P,@O");
+            var offer=DemoStampPlan.Preview(book,0,i=>i==0?"@Tnihombashi-tokyo,@Ttokyo-hibiya":"",0);
+            var chosen=offer.Selected(book,1);
+            Assert.AreEqual(1,Journey.TitleTripCard(book,SampleTrip.Mode.Standard).Ordinal);
+            book.Merge(chosen.Source);
+            var next=Journey.TitleTripCard(book,SampleTrip.Mode.Standard);
+            Assert.AreEqual(13,next.Ordinal);
+            Assert.AreEqual("東京",next.First.Stops[next.FirstHub].Name);
+            Assert.AreEqual("新橋",next.Second.Stops[next.Destination].Name);
+            // Complete a different direction than the suggested one at each hub.
+            foreach(var (taken,expected) in new[]{(14,9),(10,11),(12,15),(16,2)})
+            {
+                book.Merge("@T"+book.Tickets[taken-1].Id);
+                Assert.AreEqual(expected,Journey.TitleTripCard(book,SampleTrip.Mode.Standard).Ordinal);
+            }
+        }
+
+        [Test]
+        public void ReturningTitleUsesActualTracksAndTheGuideForTheSameDirection()
+        {
+            var book=new TravelJournal(new TokyoNetwork(false));
+            var guide=Enumerable.Range(0,5).SelectMany(i=>new[]{Journey.TransferExample(i),Journey.TransferExample(i,true)})
+                .ToDictionary(row=>row.number,row=>row.tip+"Walk");
+            var regular=Resources.Load<Font>("Shiosai550");
+            var bold=Resources.Load<Font>("Shiosai800");
+            var body=new GUIStyle{font=regular,fontSize=16,wordWrap=true};
+            var route=new GUIStyle{font=bold,fontSize=14,wordWrap=false};
+            foreach(var t in book.Tickets)
+            {
+                Assert.Positive(InterchangeTrack.Number(t.First,t.FirstHub,t.FirstDirection),t.Id);
+                Assert.Positive(InterchangeTrack.Number(t.Second,t.SecondHub,t.SecondDirection),t.Id);
+                foreach(var line in new[]{t.First,t.Second})
+                    foreach(var name in new[]{line.Name,line.Roman})
+                        Assert.LessOrEqual(route.CalcSize(new GUIContent(name)).x,172,name);
+                string key=Journey.TitleTripCue(t.Ordinal);
+                Assert.AreEqual(guide.TryGetValue(t.Ordinal,out var cue)?cue:"ticketFinish",key,t.Id);
+                var destination=t.Second.Stops[t.Destination];
+                var words=Translations(key);
+                for(int i=0;i<words.Length;i++)
+                {
+                    string text=words[i];
+                    if(key=="ticketFinish")text+="   ·   "+(i==1 || i==7?destination.Name:destination.Roman);
+                    Assert.LessOrEqual(body.CalcHeight(new GUIContent(text),458),51,text);
+                }
+            }
+        }
+
         [TestCase(1280,720)]
         [TestCase(1024,768)]
         [TestCase(2560,1080)]
@@ -816,6 +887,7 @@ namespace Shiosai.Tests
                     }
                 }
             }
+            Fits("changeTrack",bold,17,111,"5");
             Fits("ticketOnFoot",bold,18,240);
             foreach(string key in new[]{"board","ticketChangeAt","ticketFinish"})Fits(key,bold,20,281);
             for(int i=0;i<5;i++)Fits(Journey.TransferExample(i,true).tip,regular,15,239);

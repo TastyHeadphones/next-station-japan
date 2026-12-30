@@ -2,9 +2,9 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.25, look for the full and demo kits under `Builds/TressTest/WindowsQA/` and `Builds/TressDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.26, look for the full and demo kits under `Builds/ContourTest/WindowsQA/` and `Builds/ContourDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
-Keep the [separate Steam staging rehearsal](SteamPlaytest.md) in `Builds/TressRehearsal` out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access.
+Keep the [separate Steam staging rehearsal](SteamPlaytest.md) in `Builds/ContourRehearsal` out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access. The offline rides do not test [group compatibility](InstallRehearsal.md#check-group-compatibility).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -21,11 +21,11 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/TressTest/Packages --kit Builds/WindowsQA-01025 --report Builds/WindowsPackage-01025.json
-python3 -B Tools/check_windows.py --packages Builds/TressDemo/Packages --kit Builds/WindowsDemoQA-01025 --report Builds/WindowsDemoPackage-01025.json
+python3 -B Tools/check_windows.py --packages Builds/ContourTest/Packages --kit Builds/WindowsQA-01026 --report Builds/WindowsPackage-01026.json
+python3 -B Tools/check_windows.py --packages Builds/ContourDemo/Packages --kit Builds/WindowsDemoQA-01026 --report Builds/WindowsDemoPackage-01026.json
 ```
 
-The first command prepares the 0.10.25 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.26 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -63,9 +63,23 @@ Wait until **WindowsQA.json** records a successful run. The two timed rides requ
 5. Let the receipt fade at Hibiya. Check **Replay 02 using station signs** and **View tickets**. At an open door, **E** or **A** should leave you on the platform. Check **Space** or **RT** is labelled for free roam. Use **K** or **D-pad ↑** to browse another ticket, then back out without starting it.
 6. Press **L** or click the right stick (**R3**). Confirm ticket **02** restarts at Tokyo, even after browsing another ticket. At Ōtemachi the walking arrow and distance should be hidden. Check the track number and destination. Hold **N** or **D-pad Down** to see the map. Release the map, then press **L** or **R3** during the transfer for **Show arrows**. The arrow and distance should return without moving you. Finish at Hibiya and check the stamp count stays the same.
 
-On a separate fresh profile, finish ticket **01** from Nihombashi to Tokyo. Check that the next ticket offered is **02 Hibiya**. Try replaying 01 without restoring arrows. In both rides, boarding cues and train times should still work.
-
 Record each outcome separately with the edition, ZIP digest, language, screen size and input device. Note clipped labels, an unreadable map, missing warnings or conflicting prompts. The checker does not observe these steps.
+
+## Check the returning title card
+
+Use a separate fresh profile in each edition. Keep this test away from the timed rides and stamp copy checks.
+
+1. At the title, press **K**. Check ticket **01**, then **Esc**. Open the same ticket from the **View ticket** card, start the journey and travel from Nihombashi via Ōtemachi to Tokyo. With only 01 stamped, the **arrival platform** should suggest **02 Hibiya** in both editions. Try replaying 01 without arrows. Boarding cues and train times should still work.
+2. Return to the main menu, quit and restart the same edition. Check the **title** suggestion against the table. Only 01 should be stamped.
+
+| Edition | Ticket card | Transfer |
+| --- | --- | --- |
+| Full | **13** · Ōtemachi → Tokyo → Shimbashi | M track 1 → JO track 1. Pass the shop windows and go downstairs. |
+| Demo | **02** · Tokyo → Ōtemachi → Hibiya | M track 2 → C track 5. Follow the green rings through B1. |
+
+Try the card, **K** and **Transfer tickets** separately. Each should open that ticket for review. Back out with **Esc** or **B**. Check the title still offers the same ride. A review must never start a trip or change the journal. At the title, **Enter** should still begin free roam.
+
+For a Mac comparison, `Tools/check_platforms.py --first-trip` and `--demo-first-trip` each expect 22 stills. Compare `en.png` and `en-return.png`, then `Ticket01.png` and either `Ticket13.png` or `Ticket02.png`. The probe supplies a stamp in memory. Only a restart with a real save tests persistence here.
 
 ## Check the demo preview
 
@@ -83,7 +97,7 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 
 In the demo, let the ticket receipt fade. Stay on the platform. Press **P** or **RB** for **Full game preview**. The arrival leaflet has four rows. The ticket book has five because it also includes Ōtemachi.
 
-| Arrival key | Change trains at | Printed ticket | Mac reference in `Builds/TressDemo/Onward/` |
+| Arrival key | Change trains at | Printed ticket | Mac reference in `Builds/ContourDemo/Onward/` |
 | --- | --- | --- | --- |
 | **1** | Shinjuku | 09 | `en-transfer1.png` |
 | **2** | Ochanomizu | 11 | `en-example.png` |
@@ -96,7 +110,7 @@ In the demo, let the ticket receipt fade. Stay on the platform. Press **P** or *
 4. Open with **P** and tap **Enter**. Stay on the leaflet. Check **1–4 View ticket** against `en-keyboard.png`. Try each key above, returning with **Esc** between rows. Test the stamp and the far end of a row with the mouse. Both should highlight and open the same ticket. Clicking the **1–4 View ticket** header opens 09.
 5. **P** on the leaflet also opens 11. Check that the orange rapid leaves from the same island without climbing the footbridge and that the stamp is at Kanda. Press **Esc** for **Back to preview**, then **Esc** for **Return to game**. Confirm the same platform, selected ticket and stamps. No print should start a full-game ride or add a stamp.
 
-The 0.10.25 Mac probe (`Tools/check_platforms.py --demo-onward`) expects 112 views, ten per language plus twelve walker views. The 102 checked stills in `Builds/PaceDemo/Onward` from 0.10.24 omit the unselected guide. The 62 in `Builds/RootsDemo/Onward` are from 0.10.23. The probe uses virtual input. Repeat both guides on real Windows hardware.
+The 0.10.26 Mac probe (`Tools/check_platforms.py --demo-onward`) expects 112 views, ten per language plus twelve walker views. Compare the 112 checked stills in `Builds/TressDemo/Onward` from 0.10.25. The 102 in `Builds/PaceDemo/Onward` from 0.10.24 omit the unselected guide. The 62 in `Builds/RootsDemo/Onward` are from 0.10.23. The probe uses virtual input. Repeat both guides on real Windows hardware.
 
 ### Repeat with a physical controller
 
@@ -132,6 +146,14 @@ After the timed rides and stamp checks, launch each edition silently. Set **Grap
 * Follow the waiting passenger in. Expect smaller arm swings in the queue, then a longer reach across the gap. The passenger should clear the door before turning in the aisle.
 * Repeat on each of the four lines. Record the edition, line, track, graphics preset and any visible jump. These checks cover background commuters. Check the [player’s own crossing](SteamDeployment.md#check-boarding-in-both-editions) separately.
 
+## Check the hands when standing up
+
+In each edition, use the silent launcher after the save checks. Set **Camera sway** to **100%**, board a Chiyoda train at Ōtemachi and press **Tab** for third person. Stand beside a free bench away from the doors. Frame the knees from the side, press **E** at **Take a seat**, then **E** at **Stand up**. Keep the movement keys released.
+
+* Watch for each palm to settle on the thigh. As the chest moves forward, both hands should follow the knees and lift clear in sequence. Look for fingers disappearing into the trousers, a hovering hand or a dark mark left after release.
+* Repeat on the other side. Press **G** just before standing. The waving hand should remain free while the other hand braces.
+* For comparison, check frames 44–48 and 119–123 in `SeatTurn/SeatTurn.mp4` under `Builds/TressTest` and, when captured, `Builds/ContourTest`. The earlier Mac clip shows the hands sinking into the trousers at frame 44. These fixed camera views do not verify Windows rendering.
+
 ## Inspect the hand straps in both editions
 
 After the timed rides and stamp checks, use the silent launcher and watch a standing commuter holding a strap during a Mita departure and a Chiyoda approach. Check that the hand follows the ring as it swings and that the wrist and elbow move smoothly. Record the graphics preset, carriage, framerate and any visible gaps or clipping. Compare `Departure.jpg` and `Approach.jpg` under `Builds/ThresholdTest/Straps/` once captured. Earlier references use the same filenames under `Builds/MitaTest/Straps/` for 0.8.6, `Builds/TailorTest/Straps/` for 0.8.5, `Builds/GazeTest` for 0.8.4, `Builds/VistaTest` for 0.8.3, `Builds/LumenTest` for 0.8.2 and `Builds/GripTest` for 0.8.1. Check the renderer and quality in each `Straps/report.json`. Windows rendering needs its own check.
@@ -157,8 +179,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original **WindowsQA.json** over a trusted channel. Keep them separate. On the build machine, save each file under the corresponding `Verification/` directory. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/TressTest/Packages --review Builds/TressTest/Verification/WindowsQA.json --report Builds/TressTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/TressDemo/Packages --review Builds/TressDemo/Verification/WindowsQA.json --report Builds/TressDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/ContourTest/Packages --review Builds/ContourTest/Verification/WindowsQA.json --report Builds/ContourTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/ContourDemo/Packages --review Builds/ContourDemo/Verification/WindowsQA.json --report Builds/ContourDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

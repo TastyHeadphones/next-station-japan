@@ -113,6 +113,32 @@ namespace Shiosai.Tests
         }
 
         [TestCase(0)] [TestCase(2)] [TestCase(3)] [TestCase(5)]
+        public void StitchingFollowsTheCurvedStandWithoutASeamAtTheNape(int style)
+        {
+            var jacket=new Cloth("Jacket",style,0xca9066);
+            int rim=0;
+            float low=float.PositiveInfinity,high=float.NegativeInfinity;
+            for(int i=0;i<jacket.Count;i++)
+            {
+                var uv=jacket.Pattern.Grain(i);
+                if(uv.y!=1 || jacket.Point(i).y<.50f)continue;
+                float height=jacket.Point(i).y;
+                low=Mathf.Min(low,height);
+                high=Mathf.Max(high,height);
+                rim++;
+                // The next two courses straddle the stitch line.
+                var fold=jacket.Pattern.Grain(i+24);
+                var lower=jacket.Pattern.Grain(i+48);
+                Assert.Less(fold.y,5.3f);
+                Assert.Greater(lower.y,5.3f);
+                Assert.AreEqual(uv.x,lower.x,.001f);
+                Assert.Less(Mathf.Abs(uv.x-jacket.Pattern.Grain(i+(rim==24?-23:1)).x),16f);
+            }
+            Assert.AreEqual(24,rim);
+            Assert.That(high-low,Is.InRange(.035f,.042f));
+        }
+
+        [TestCase(0)] [TestCase(2)] [TestCase(3)] [TestCase(5)]
         public void PressedCollarFollowsTheStandAndBothPointsSlipUnderWool(int style)
         {
             var coat=new Cloth("Jacket",style,0xca9066);

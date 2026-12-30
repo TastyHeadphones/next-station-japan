@@ -136,9 +136,10 @@ def publish_press(folder, log, output):
 
 
 def publish_first_trip(folder, log, output, *, demo=False):
-    """Require ten localized title cards and the unstarted English ticket."""
+    """Check the title before and after the first stamp in the same player."""
     mode = "DemoFirstTrip" if demo else "FirstTrip"
-    keys = (*LOCALES, "Ticket01")
+    next_ticket = "02" if demo else "13"
+    keys = (*LOCALES, "Ticket01", *(k + "-return" for k in LOCALES), "Ticket" + next_ticket)
     rows = [s for s in log.read_text(errors="replace").splitlines() if s.startswith("[WindowTest]")]
     if (rows[:-1] != [f"[WindowTest] {mode} {key}" for key in keys]
             or not re.fullmatch(rf"\[WindowTest\] PASS-{mode} \d+\.\d+\.\d+", rows[-1])
@@ -149,9 +150,10 @@ def publish_first_trip(folder, log, output, *, demo=False):
         raise RuntimeError("Repeated first-trip image")
     report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
                   edition="demo" if demo else "full",
-                  method="Offline title with an empty journal in ten languages. On a virtual keyboard, "
-                         "K opens ticket 01 in English without starting it, Escape returns to the title "
-                         "and Enter starts a free Tokyo ride. The journal remains empty.", sha256=hashes)
+                  method="Offline title in ten languages with an empty journal and then one stamp. "
+                         f"K opens 01 and then {next_ticket} in English. Escape returns without starting "
+                         "either ticket or changing the stamps. Enter with the original empty journal "
+                         "starts a free Tokyo ride.", sha256=hashes)
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -519,7 +521,7 @@ def main():
     scenes.add_argument("--demo-by-signs", action="store_true", help="Replay ticket 01 twice in the demo")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
-    scenes.add_argument("--first-trip", action="store_true", help="Check the ten title cards, ticket 01 and free ride")
+    scenes.add_argument("--first-trip", action="store_true", help="Check new and returning title cards, tickets 01 and 13, and free ride")
     scenes.add_argument("--demo-first-trip", action="store_true", help="Check the first trip in the eight-ticket demo")
     scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")

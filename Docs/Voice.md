@@ -1,6 +1,18 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.25 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Everyone needs the same 0.10.26 build and launch mode. Standard rides use protocol **19** and the two-person sample uses **32787**. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Arriving on foot at Otemachi
+
+At Ōtemachi, a host on foot [checks recent walker positions](../Assets/Scripts/RideSession.cs) and temporarily holds a separate spot for each arriving guest where space permits. The welcome carries the host’s meeting point and a single offset number. It contains no list of other passengers’ positions. The [guest checks the path](../Assets/Scripts/Tokyo/OtemachiMeet.cs) against the same floors, platform edges, pillars, gates and stair dividers. A hold ends when the guest sends a position the host accepts, leaves, or reaches the 28-second limit.
+
+1. Start a standard private Tokyo ride with `-noaudio`. Stand still at an open Ōtemachi platform start. Have two guests accept their invitations together. Before anyone moves, compare the three views. Each guest should stand on the same platform, facing the host’s direction, clear of the host and the other guest.
+2. With enough testers, invite further guests in small batches until the room has 16 people including the host. Keep arrivals still. Look for overlapping bodies, riders on the wrong side or level, and anyone on the tracks. Repeat on both sides of Marunouchi and on the Tōzai, Chiyoda and Mita islands. Record how many people actually joined each run.
+3. Try a narrow space by a Marunouchi door, then a divided stair, the Chiyoda escalator and the B2 underpass above Tōzai. Check that guests stay inside the platform edge or in the same stair lane. Have a guest walk away and select the host’s name in **Travel together**. Confirm the meeting uses free space near the host when other walkers are present.
+
+The search extends up to 3.66 m from the host. Assigned positions allow at least 60 cm between walker centres and 40 cm to a platform edge. If every candidate is occupied, a new guest can still join with the ordinary local placement and may overlap someone. Record that separately from crossing a rail or landing on the wrong floor. These checks apply at placement. Walkers can move together afterwards, and reconnecting riders keep their own journey.
+
+The [placement cases](../Assets/Tests/EditMode/OtemachiMeetTests.cs) simulate 15 pending guests and check individual offsets near the train and escalator. The [compatibility cases](../Assets/Tests/EditMode/SteamLobbyTests.cs) check rejection of protocols 18 and 32786. Neither establishes real Steam delivery order or full-room behaviour. Keep live checks open until observed.
 
 ## Messages after removal or recovery
 

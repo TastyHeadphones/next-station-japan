@@ -351,8 +351,8 @@ Shader "Showa/Passenger"
             // Keep their contact shadow on the skin when looking away.
             float Aperture(float2 p)
             {
-                float2 ratio=abs(p)/_Lenses.yz;
-                float2 edge=pow(min(ratio,2),_Lenses.w);
+                float2 ratio=p/max(_Lenses.yz,.00001);
+                float2 edge=pow(abs(clamp(ratio,-2,2)),_Lenses.w);
                 return edge.x+edge.y;
             }
             float3 RimShadow(float3 col,V i,float3 key,float fade)
@@ -493,7 +493,19 @@ Shader "Showa/Passenger"
                         float underKnot=exp2(-abs(u-tieWidth)*129)*(1-scarf);
                         float chest=smoothstep(.17,.28,y)*(1-smoothstep(.42,.50,y));
                         float placket=FoldLight(u-.018,.004);
-                        if(i.comb.y< -2.5)
+                        if(i.comb.y>.9)
+                        {
+                            // Rolled cotton stand. A line of short stitches
+                            // runs down both sides to the opening at the tie.
+                            float edge=i.comb.y-1;
+                            float seam=FoldLight(edge-4.3,.78);
+                            float thread=Thread(2.42*i.comb.x);
+                            float stitch=exp2(-pow(abs(edge-4.6)*1.6,2));
+                            float ridge=FoldLight(edge-1,1.7);
+                            c*=1+textureFade*(.82*seam+.15*stitch*thread+.72*ridge
+                                -.28*exp2(-edge*1.1)-.16*smoothstep(16,31,edge));
+                        }
+                        else if(i.comb.y< -2.5)
                         {
                             // The pressed seam follows the actual leading edge
                             // through the turn, even on the shorter collar.
@@ -909,6 +921,16 @@ Shader "Showa/Passenger"
                         float2 under=float2(eye.x,eye.y+.009)*float2(76,209);
                         shade+=textureFade*open*(.152*crease*(1-smoothstep(.006,.014,abs(eye.x)))
                             +.072*exp2(-dot(under,under)));
+                        // Contact on the skin behind the ear, in the head's
+                        // own frame. Follow the backward lean of the upper
+                        // rim. Fade the shadow into the cheek at the front.
+                        float size=_Pattern==3?1.065:(_Pattern==1||_Pattern==4?.91:1);
+                        float2 pinna=float2(.001-p.z,-p.y-.009)/size;
+                        pinna.x+=.19*pinna.y;
+                        float2 reach=pinna*float2(49,29);
+                        float contactEar=(1-smoothstep(.65,1.56,dot(reach,reach)))*
+                            smoothstep(-.015,.004,pinna.x)*smoothstep(.044,.068,abs(p.x));
+                        c*=1-textureFade*contactEar*float3(.47,.55,.59);
                     }
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
                     // Let the coloured return from the neck reach up
@@ -977,16 +999,27 @@ Shader "Showa/Passenger"
                         // Recess the scapha behind the turned outer rim.
                         // The two branches of the inner ridge enclose a
                         // shallow triangular hollow just above the bowl.
-                        float roll=FoldLight(.88-radius,.083);
-                        float inner=ear.x-.32+.63*ear.y*ear.y;
-                        float stem=FoldLight(inner,.116)*(1-smoothstep(.29,.61,abs(ear.y)));
-                        float fork=FoldLight(.248+.25*ear.x-ear.y,.071)*
-                            smoothstep(-.44,-.16,ear.x)*(1-smoothstep(.06,.34,ear.x));
-                        float lobe=FoldLight(-.438-.21*ear.x-ear.y,.084)*(1-smoothstep(.14,.46,abs(ear.x)));
-                        float2 pit=(ear-float2(-.04,.425))*float2(5.4,7.3);
-                        float relief=1.85*roll*upper+1.69*stem+1.6*fork+.97*lobe-.25*exp2(-dot(pit,pit));
+                        float roll=FoldLight(.88-radius,.076);
+                        float inner=ear.x-.34+1.13*ear.y*ear.y+.16*ear.y;
+                        float stem=FoldLight(-inner,.119)*(1-smoothstep(.31,.59,abs(ear.y)));
+                        float fork=FoldLight(.27-.24*ear.x-ear.y,.071)*
+                            smoothstep(-.51,-.2,ear.x)*(1-smoothstep(.08,.34,ear.x));
+                        float lobe=FoldLight(-.438+.29*ear.x-ear.y,.079)*(1-smoothstep(.14,.41,abs(ear.x)));
+                        float2 pit=(ear-float2(-.04,.47))*float2(4.7,7.5);
+                        float relief=1.95*roll*upper+1.43*stem+1.74*fork+1.1*lobe-.29*exp2(-dot(pit,pit));
+                        // The root crosses the bowl, ending just above
+                        // the tragus. Keep the thin notch under its tip.
+                        float root=FoldLight(.038-.21*ear.x+.47*ear.x*ear.x-ear.y,.062);
+                        root*=smoothstep(-.85,-.47,ear.x)*(1-smoothstep(-.23,.08,ear.x));
+                        float2 flap=(ear+float2(.49,.16))*float2(6.9,8.1);
+                        float2 notch=(ear+float2(.32,.41))*float2(8.3,10);
+                        float detail=1.77*root+.43*exp2(-dot(flap,flap))-.48*exp2(-dot(notch,notch));
                         float warm=smoothstep(.76,.99,radius);
-                        c*=1+textureFade*(relief*sidewall-.68*hollow+float3(.20,.07,.036)*warm);
+                        float detailFade=1-smoothstep(.075,.27,fwidth(ear.x)+fwidth(ear.y));
+                        float arch=smoothstep(-.45,.14,ear.y)*(1-smoothstep(.57,.84,radius));
+                        float reliefLight=relief*sidewall+detail-.65*hollow;
+                        c*=1+textureFade*(max(-.85,reliefLight)*detailFade+
+                            float3(.13,.011,-.038)*warm-float3(.09,.19,.23)*arch);
                     }
                     // Subtle local mottling and fine pores, fixed to the skin.
                     float2 p=(i.local.xy+i.local.z*float2(.76,-.38));
@@ -1211,12 +1244,18 @@ Shader "Showa/Passenger"
                         // shadow under the ear into the cooler nape.
                         float cheek=smoothstep(-.085,-.024,under.z);
                         float throat=smoothstep(-.009,.049,under.z);
-                        float rim=exp2(-abs(p.y-(.536-.032*front*front))*108);
+                        // Follow the height of the actual turned-up collar.
+                        // The scarf sits a little higher on the right side.
+                        float stand=.553-.039*front*front;
+                        if(_Pattern==1||_Pattern==4)stand+=.001+.005*p.x/.055;
+                        float rim=exp2(-abs(p.y-stand)*130);
                         float nape=smoothstep(.556,.616,p.y);
-                        float tendon=abs(p.x)-.029-.22*(p.y-.559);
-                        float groove=exp2(-tendon*tendon*8100);
-                        float shade=.47*contact*cheek+.19*nape+.09*rear;
-                        col*=max(.24,1-.32*rim+.118*groove-shade);
+                        float tendon=p.z-.05+.42*(p.y-.559);
+                        float groove=exp2(-tendon*tendon*5400);
+                        float sideNeck=smoothstep(.021,.044,abs(p.x));
+                        float shade=.53*contact*cheek+.22*nape+.13*rear;
+                        float muscle=.17*groove-.13*exp2(-abs(tendon+.018)*102);
+                        col*=max(.21,1-.38*rim+sideNeck*muscle-shade);
                         col*=1+float3(.05,-.015,-.04)*contact*throat;
                         // Scattered light returns from the shirt. Keep
                         // the throat out of the hard hair shadow.

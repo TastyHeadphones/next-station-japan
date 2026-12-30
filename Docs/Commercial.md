@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.25 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.26 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** Local 0.10.25 checks are in `Builds/TressDemo/` and `Builds/TressTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** Local 0.10.26 checks are in `Builds/ContourDemo/` and `Builds/ContourTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,15 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.26
+
+agy and Claude independently saw the two returning title cards, both ticket screens, an empty full-game title, three passenger portraits and a seated comparison. Both also received the store draft, offer and a cost scenario. The input files and their separate responses are in `Builds/ContourTest/Reviews/`. Neither played the game, observed purchases or reviewed a live Steam listing.
+
+* **agy** read the two routes correctly. The numbers after the line names on the ticket could be mistaken for the track numbers printed on the title card. The bottom plaque describes free roam. agy recommended testing a free demo for a month before buying ads. Net wishlist growth divided by downloads mixes groups with different origins. Even the suggested 2,000 wishlists and 20% ratio would not establish conversion or cost recovery.
+* **Claude** also identified the two transfers and questioned why 13 follows 01. These are independent trips. The repeated Ōtemachi instruction applies to both 01 and 02. It gives no specific direction to track 5. Claude suggested a choice between a key and a gift card. No keys, incentives or invitations have been issued. Such a study would measure a choice under an incentive and could not by itself determine a public price.
+
+Both favored testing $12.99 once and leaving the subscription off. Their common concern was whether four additional interchanges justify buying after a generous free ride. Keep the demo intact pending [observations of returning players](Wayfinding.md#coming-back-after-ticket-01). Test $9.99 and $12.99 with comparable groups and actual costs. Both reviewers saw the same hypothetical acquisition assumptions. Their agreement cannot establish profitability. Both advised against calling the passengers photorealistic.
 
 ### Independent reviews for 0.10.25
 

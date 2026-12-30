@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.10.25 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.10.26 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -74,6 +74,8 @@ Insert before the reconstruction paragraph only after both journeys pass the Ste
 
 Hold any **Sit together** claim until [two people try it through Steam](SteamPlaytest.md#try-sitting-together). Check whether the second passenger can find and take an adjacent seat without coaching and whether both screens agree. The suggestion cannot reserve a seat. Keep local lab footage out of live Steam claims.
 
+Before advertising online play, repeat the [group compatibility check](InstallRehearsal.md#check-group-compatibility) on each target. Standard 0.10.26 groups use protocol 19. The private two-person sample uses 32787. Verify that guests can join a host on foot at Ōtemachi and that invites from another version or mode cannot mix the groups. The demo stays offline.
+
 > **Meet on the platform**
 >
 > Invite a friend to a private ride or join a public group through Steam. Meet at Ōtemachi, wave across the platform and board the same train. On a shared Tokyo transfer ticket, the two of you can follow directions to meet again if one misses the train. You can also share a ride on the Shiosai Line. The host keeps the journey running while you check your map. Session text chat and optional push-to-talk voice chat with nearby passengers are available. You can mute or block players, and the host can remove passengers. Online play requires an internet connection and game access for each participant. You can ride solo offline.
@@ -96,6 +98,8 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 **Keep the offer clear.** The free offline demo has four Tokyo subway services, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) include 12 subway services with two branches and 17 other rail services. Local and rapid trains count separately even where they share stations. Shiosai is separate.
 
+Check the [returning title card](WindowsQA.md#check-the-returning-title-card) with only ticket 01 stamped. In the full game, **View ticket** should offer **13** from Ōtemachi via Tokyo to Shimbashi. In the demo, expect **02** from Tokyo via Ōtemachi to Hibiya. The card opens a review. The passenger still chooses whether to start. Keep the Tokyo Station walking transfer in full-game material.
+
 > You can copy selected stamps from the demo. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Nothing starts checked. Check the recipient, select only stamps you earned and choose **Copy stamps**. Everyone with that computer login shares the **Offline guest** journal. It stays on this computer and never syncs. The demo keeps its originals. All sixteen transfer tickets and the seaside ride are playable solo.
 
 The demo uses a [separate local profile](DemoStamps.md) shared by everyone under the same OS login. The copy excludes journey totals, postcards and trips in progress. Before publishing this wording, check both installation orders and [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy).
@@ -104,13 +108,13 @@ After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#ch
 
 On the demo arrival platform, **P** or **RB** opens a [four-row leaflet](WindowsQA.md#try-all-four-rows-on-the-arrival-platform). **1–4 View ticket** opens the Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke prints in order. On a controller, check **↑ ↓ Station** before selecting anything. A first **A** highlights Shinjuku and adds **View ticket** with **No. 09**. A second **A** opens the print. **B** goes **Back to preview**, then **Return to game**. **P** or **Y** on the leaflet still opens ticket 11 directly. These are printed previews. Only tickets 01–08 are playable in the demo.
 
-When reviewing the 112 expected demo views under `Builds/TressDemo/Onward`, compare `en-guide.png` immediately after **RB** with `en-preview.png` after **A**. Repeat in all ten languages. The 0.10.24 set in `Builds/PaceDemo/Onward` begins its controller comparison with a row already highlighted. Keep these checks separate from the gameplay images chosen for the store.
+When reviewing the 112 expected demo views under `Builds/ContourDemo/Onward`, compare `en-guide.png` immediately after **RB** with `en-preview.png` after **A**. Repeat in all ten languages. The 0.10.24 set in `Builds/PaceDemo/Onward` begins its controller comparison with a row already highlighted. Keep these checks separate from the gameplay images chosen for the store.
 
 In the ticket book, each of the five rows opens an [enlarged journey](Ochanomizu.md#read-the-enlarged-tickets). A gold shortcut marks each row for keyboard users. In the [controller view](PadTransfers.png), use a stick to point and **A** to enlarge. **LB** and **RB** browse the [other tickets on the same side](PadEnlarged.png). The number on the right identifies the ticket.
 
 During an [unaided session](Wayfinding.md#controller-discovery-in-087), observe whether a player opens a row before mentioning any controls. After the session ask what they would do at the interchange and where they would get off. On 09, a rider needs the train toward Higashi-ōjima and must stay aboard at Shinjuku-sanchōme to reach Akebonobashi. On 12, the next rapid stop after Ōchanomizu is Yotsuya. Rail distances and level diagrams cannot establish playtime. Keep these questions separate from the [price study](Wayfinding.md#solo-price-study). Show a continuous trip in the full game to demonstrate its pace.
 
-Pair the [bridge footage](Crossing/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. The numbered bridge signs at Ochanomizu show next stops in Japanese and roman letters. Check legibility in motion before making any broader claim about bilingual signs. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.25 in `Builds/TressDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
+Pair the [bridge footage](Crossing/Transfer.mp4) with the full game's Ochanomizu paragraph. Identify the walk as free roam. The footage stops at the rapid door and does not show the ticket 11 solution. The numbered bridge signs at Ochanomizu show next stops in Japanese and roman letters. Check legibility in motion before making any broader claim about bilingual signs. Online invitations are unavailable. Use playable demo scenes for its store screenshots. Before submission, repeat the journey with 0.10.26 in `Builds/ContourDemo`. For comparison with 0.8.7, check the [74 Mac views](Ochanomizu.md#verification-on-mac) in `Builds/ThresholdTest/Cards/` and **Select stamps to copy** in `Builds/ThresholdTest/Import/`. The three English controller views use a virtual device. Test with a [physical controller](WindowsQA.md#repeat-with-a-physical-controller) on each target before claiming support.
 
 For the 0.8.6 guide before the new prompts, use `Builds/MitaTest/Cards/`. For the 0.8.5 guide before shortcuts appeared on each row, use `Builds/TailorTest/Cards/`. See `Builds/GazeTest/Cards/` for 0.8.4 before enlargement. Compare with `Builds/VistaTest` for the 0.8.3 guide before the diagrams and the first version of the unchecked stamp list. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
@@ -158,9 +162,11 @@ Check [lobby controls](../Assets/Scripts/SteamRides.cs), [messages sent through 
 
 ## Boarding artwork for 0.10.16
 
-For 0.10.25 open `Builds/TressTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together once exported. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
+For 0.10.26 open `Builds/ContourTest/StoreKit/Proof/Layout.png` and `Thumbnail.png` together once exported. Compare the [earlier crops](MorningRush/Artwork.png). The title reads at 120 × 45 but the train and person are hard to distinguish. Show a first-person sign and a transfer early in the [silent gameplay edit](Passage/Boarding.mp4). Check whether viewers recognize the activity before publishing. The cut briefly includes a commuter passing the camera. It is a review copy.
 
 For a fresh shot, frame an [Ōtemachi doorway](WindowsQA.md#watch-a-doorway-at-ōtemachi) from the platform at an angle. Hold the shot as one passenger steps out and another moves in from the queue. Keep the sill and shoes visible. This shows the background crowd in either edition. Reserve claims about playing together for verified multiplayer footage.
+
+For an aisle shot, [check the hands when standing up](WindowsQA.md#check-the-hands-when-standing-up) on both sides of a Chiyoda car. Keep the knees visible through the turn. Reject a take if the hands pass through the trousers or a contact shadow remains after the hand lifts.
 
 The kit contains four store capsules, library artwork, two icons and seven unadorned gameplay images. Keep `Proof` and `report.json` internal. Use fresh captures on the development Mac and set `FFMPEG` to the absolute executable path. Run the capture steps one at a time with Unity closed. Use a new destination for each run.
 
@@ -208,7 +214,7 @@ The original images linked below are framing references. Their resolution falls 
 
 ### Local draft materials
 
-Open the [Ōtemachi walking guide](StationWalk/index.html) locally. For 0.8.7, use `Builds/ThresholdTest/Walk/` to plan camera positions. Follow views 01, 08, 12 and 16 to compare the four platforms on one 768.59 m walk in the game. The guide visits Tōzai track 3. For boarding on the opposite side, review the [79-second take](TozaiWalk.md) at track 4 from `Builds/ThresholdTest/Uncut/Uncut.mp4` once verified. Check the start of boarding at 32 seconds. Capture a fresh uninterrupted take in the approved player for the store. Keep the illustrated browser controls out of screenshots.
+Open the [Ōtemachi walking guide](StationWalk/index.html) locally. For 0.10.26, use `Builds/ContourTest/Walk/` to plan camera positions. Follow views 01, 08, 12 and 16 to compare the four platforms on one 768.59 m walk in the game. The guide visits Tōzai track 3. For boarding on the opposite side, review the [79-second take](TozaiWalk.md) at track 4 from `Builds/ContourTest/Uncut/Uncut.mp4`. Check the start of boarding at 32 seconds. Capture a fresh uninterrupted take in the approved player for the store. Keep the illustrated browser controls out of screenshots.
 
 Earlier references in `Builds/MitaTest/Walk/` and `Builds/MitaTest/Uncut/` show 0.8.6. The boarding shot in that film changes instantly and predates the continuous crossing.
 

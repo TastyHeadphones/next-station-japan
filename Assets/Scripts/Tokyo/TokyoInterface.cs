@@ -37,6 +37,63 @@ namespace Shiosai
         public static TransferTicket FirstTripCard(TravelJournal book,SampleTrip.Mode mode)=>
             mode==SampleTrip.Mode.Standard && book?.TicketCount==0?book.Tickets[0]:null;
 
+        // Only a title suggestion. Use this edition's journal, including
+        // stamps copied from the demo. Either direction credits the same hub.
+        // There is no additional save state and no dependency on a live trip.
+        public static TransferTicket TitleTripCard(TravelJournal book,SampleTrip.Mode mode)
+        {
+            if(book==null || mode!=SampleTrip.Mode.Standard || book.TicketCount==book.Tickets.Length)return null;
+            if(book.TicketCount==0)return FirstTripCard(book,mode);
+            TransferTicket firstMissing=null,extra=null;
+            foreach(var t in book.Tickets)
+            {
+                if(book.HasStamp(t))continue;
+                firstMissing??=t;
+                if(t.Ordinal<=TransferTickets.DemoTotal)continue;
+                var hub=t.First.Stops[t.FirstHub].Name;
+                bool visited=false;
+                foreach(var other in book.Tickets)
+                    if(other.First.Stops[other.FirstHub].Name==hub && book.HasStamp(other))
+                    {visited=true;break;}
+                if(visited)continue;
+                // Tokyo continues beyond the last stop on the first ticket.
+                if(hub=="東京")return t;
+                extra??=t;
+            }
+            return extra??firstMissing;
+        }
+
+        // The printed guide has direction-specific details for ten trips.
+        // For the remaining Ōtemachi trips name the final stamp stop instead.
+        public static string TitleTripCue(int number)=>number switch
+        {
+            1=>"journeyRedWalk", 2=>"journeyGreenWalk",
+            9=>"journeyWestWalk", 10=>"journeyPlazaWalk",
+            11=>"journeyIslandWalk", 12=>"journeyRiverWalk",
+            13=>"journeyArcadeWalk", 14=>"journeySouthWalk",
+            15=>"journeyUpperWalk", 16=>"journeyClimbWalk",
+            _=>"ticketFinish"
+        };
+
+        void TitleTripChange(float x,float y,TransferTicket t)
+        {
+            if(Event.current.type!=EventType.Repaint)return;
+            void Platform(float left,TokyoLine line,int stop,int direction)
+            {
+                int track=InterchangeTrack.Number(line,stop,direction);
+                Box(x+left,y+185,34,34,line.Colour,1,17);
+                Box(x+left+5,y+190,24,24,Linen,1,12);
+                Center(line.Code,x+left+5,y+190,24,24,15,Charcoal);
+                Write(string.Format(L("changeTrack"),track),x+left+43,y+184,111,36,19,Linen,true);
+            }
+            Platform(62,t.First,t.FirstHub,t.FirstDirection);
+            Center("→",x+221,y+182,50,38,25,Brass);
+            Platform(288,t.Second,t.SecondHub,t.SecondDirection);
+            var cue=TitleTripCue(t.Ordinal);
+            string detail=cue=="ticketFinish"?L(cue)+"   ·   "+Call(t.Second.Stops[t.Destination]):L(cue);
+            Explanation(detail,x+17,y+220,458,51,Linen);
+        }
+
         public static Rect FirstTripArea(float canvasWidth,float canvasHeight)=>
             new(canvasWidth-552,canvasHeight-425,492,278);
 
@@ -44,13 +101,15 @@ namespace Shiosai
 
         // Use the same changing-line diagram on the title and inside the
         // private lobby. Take station names and route inks from the ticket.
-        void RouteCard(float x,float y,TransferTicket t,bool first,bool hover)
+        void RouteCard(float x,float y,TransferTicket t,bool titleCard,bool hover)
         {
-            if(first)
+            bool returning=titleCard && journal.TicketCount!=0;
+            if(titleCard)
             {
                 if(hover)Box(x-4,y-4,500,286,Brass,1,9);
                 Box(x,y+165,492,113,Charcoal,.97f,6);
-                Explanation(L("ticketTip"),x+17,y+187,458,82,Linen);
+                if(returning)TitleTripChange(x,y,t);
+                else Explanation(L("ticketTip"),x+17,y+187,458,82,Linen);
             }
             else Box(x+3,y+6,492,178,Charcoal,.4f,6);
             Box(x,y,492,178,Linen,1,6);
@@ -58,7 +117,7 @@ namespace Shiosai
             for(int i=0;i<17;i++)Box(x+400,y+6+i*10,2,5,0xb9a88c);
             Box(x+394,y-7,14,14,Charcoal,1,7);
             Box(x+394,y+171,14,14,Charcoal,1,7);
-            if(first)
+            if(titleCard)
             {
                 // A belongs to Start journey until the cursor reaches this card.
                 if(menuPad.Active && hover)PreviewFace("A",x+20,y+7,30);
@@ -75,7 +134,7 @@ namespace Shiosai
             Box(x+21,y+41,357,2,0xdfd0b5);
             Center("乗 継",x+409,y+18,73,32,18,Charcoal);
             Center(Serial(t.Ordinal),x+409,y+46,73,55,39,Rust);
-            if(!first)
+            if(!titleCard)
             {
                 Box(x+421,y+116,51,26,Charcoal,1,13);
                 Center("K",x+421,y+115,51,26,16,Linen);
@@ -84,7 +143,8 @@ namespace Shiosai
             Box(x+201,y+131,130,6,t.Second.Colour);
             void Stop(TokyoStop stop,int left)
             {
-                Center(stop.Name,x+left-60,y+48,120,44,26,Charcoal);
+                float half=returning?53:60;
+                Center(stop.Name,x+left-half,y+48,2*half,44,26,Charcoal);
                 Center(stop.Roman,x+left-60,y+89,120,28,16,Charcoal,false);
                 Box(x+left-10,y+124,20,20,Charcoal,1,10);
                 Box(x+left-6,y+128,12,12,Linen,1,6);
@@ -94,8 +154,10 @@ namespace Shiosai
             Stop(t.Second.Stops[t.Destination],331);
             Center("→",x+118,y+52,36,33,19,Rust);
             Center("→",x+248,y+52,36,33,19,Rust);
-            Center(Route(t.First),x+74,y+139,124,31,15,Charcoal);
-            Center(Route(t.Second),x+204,y+139,124,31,15,Charcoal);
+            // Leave room for the complete Yokosuka / Sōbu Rapid name.
+            float extra=returning?48:0;
+            Center(Route(t.First),x+74-extra,y+139,124+extra,31,15,Charcoal);
+            Center(Route(t.Second),x+204,y+139,124+extra,31,15,Charcoal);
         }
 
         void Title()
@@ -169,15 +231,16 @@ namespace Shiosai
             Write(selected.Stops[start].Name+"   "+selected.Stops[start].Roman,a+35,b+7,300,36,24,Charcoal,true);
             Write(Route(selected)+"    →    "+Towards(selected,start,sign),a+35,b+40,303,31,16,Charcoal);
             if(MenuButton(R(a,b,358,79),GUIContent.none,GUIStyle.none))OpenAtlas();
-            var first=FirstTripCard(journal,SampleTrip.Current);
-            if(Page!=Page.Title || first==null)return;
+            if(Page!=Page.Title)return;
+            var suggestion=TitleTripCard(journal,SampleTrip.Current);
+            if(suggestion==null)return;
             var card=FirstTripArea(width,height);
             var hit=R(card.x,card.y,card.width,card.height);
-            RouteCard(card.x,card.y,first,true,hit.Contains(MenuPointer));
+            RouteCard(card.x,card.y,suggestion,true,hit.Contains(MenuPointer));
             if(MenuButton(hit,GUIContent.none,GUIStyle.none))
             {
                 // Use the same review and Back path as K. Returning the stick
-                // to neutral prevents cursor travel from paging past ticket 01.
+                // to neutral prevents cursor travel from passing the suggestion.
                 Show(Page.Tickets);
                 if(Journey11Pad)ticketDirections.Step(Vector2.zero,Vector2.up,Time.unscaledTime,true);
             }

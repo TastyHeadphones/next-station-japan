@@ -29,6 +29,7 @@ class RehearsalTests(unittest.TestCase):
         self.out = self.root / "Builds/Rehearsal"
         self.editor = self.root / "Synthetic editor"
         self.jobs = []
+        self.projects = set()
         self.after = lambda job: None
         self.assets = fixtures.ReleaseChecks()
         self.assets.root = self.root
@@ -61,6 +62,7 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual(app, env[release.APP_VARIABLE[mode]])
         if args[0] == self.editor:
             self.assertNotEqual(cwd, self.root)
+            self.projects.add(cwd)
             self.assertEqual(args[1:6], ["-batchmode", "-noaudio", "-nsj-offline", "-projectPath", cwd])
             (cwd / "Assets/Import.meta").write_text("Generated")
             if "-runTests" in args:
@@ -153,6 +155,15 @@ class RehearsalTests(unittest.TestCase):
             rehearsal.build(self.out, self.editor)
         self.assertEqual(self.jobs, ["EditMode", "PlayMode"])
         self.assertFalse((self.out / "Preview.json").exists())
+
+    def test_work_directory_survives_rehearsal_without_project_or_import_cache(self):
+        parent = self.root / "Rehearsal work"
+        parent.mkdir()
+        rehearsal.build(self.out, self.editor, work_dir=parent)
+        self.assertEqual(len(self.projects), 1)
+        self.assertEqual(next(iter(self.projects)).parent, parent)
+        self.assertEqual(list(parent.iterdir()), [])
+        rehearsal.verify(self.out)
 
     def test_no_reuse_or_project_overwrite(self):
         self.out.mkdir(parents=True)

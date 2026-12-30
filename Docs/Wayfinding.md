@@ -72,7 +72,16 @@ For an exploratory comparison, randomly allocate sixteen consenting first-time p
 3. Ask what they expected the ticket to do and whether they felt free to choose another destination. Record categories only, without identifiers or recordings. Count a deliberate detour as exploration. Report withdrawals and missing observations separately.
 4. Compare counts over assigned players and over those trying the ticket. Look for fewer mistaken starts without fewer voluntary detours. Treat a small or mixed difference as inconclusive. Revise the cue if players consistently mistake it for a required trip.
 
-For a silent technical check, run `Tools/check_platforms.py` with `--first-trip` or `--demo-first-trip` and a fresh capture folder. The check captures the title in ten languages, opens the English ticket by keyboard, backs out and starts a free ride without stamping the journal. This is separate from observing a new player.
+For a silent technical check, run `Tools/check_platforms.py` with `--first-trip` or `--demo-first-trip` and a fresh capture folder. For 0.10.26 the check records 22 views per edition. It captures the title in ten languages with no stamps and then with just 01 stamped. K opens the English suggestion in each case. Escape returns without changing either book. Enter with the original book still starts a free ride. This is separate from observing a new player.
+
+## Coming back after ticket 01
+
+Use the full build and demo in separate groups. Start with a test journal containing only the first transfer stamp. Do this after spontaneous replay observation has closed, or with different participants. Do not show the [comparison](Contour/index.html) beforehand.
+
+1. Give a consenting rider the ordinary title screen. Ask “What would you do next?” Let them stop, roam, inspect the suggested ticket or choose another. Record the first action and whether a journey began unintentionally.
+2. Ask where they expect to start, change and finish. Ask whether the numbered ticket is required. The lower plaque is the free ride. In the demo, 02 goes from Tokyo to Hibiya via Ōtemachi. In the full game, 13 is an optional new trip from Ōtemachi to Shimbashi via Tokyo. It does not continue automatically from the end of 01. Check whether a rider skipping 13 can still find 02.
+3. After the unaided choice, ask what the numbers beside the lines mean and which track to use for the second train. The slash on a ticket precedes a count of stops. The demo title shows the change from **track 2 to track 5**. On ticket 02, **Marunouchi / 1** and **Chiyoda / 2** mean one stop and two stops. Do not teach the answer before recording it. Check that Back from the preview preserves the stamp.
+4. Count errors and unknown outcomes over everyone assigned to each edition. If riders follow a stop count to the wrong platform, revise the labels before treating these examples as clear route guidance. A free ride or an alternate ticket is a valid choice. Keep comprehension separate from evidence of a sale.
 
 ## Before recruiting
 

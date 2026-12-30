@@ -7,7 +7,8 @@ namespace Shiosai
     // the full circuit so opposite termini and the Yamanote seam stay in phase.
     public sealed class RailClock
     {
-        public const ushort Protocol=18;
+        // Protocol 18 rejected every on-foot Welcome with a standing spot.
+        public const ushort Protocol=19;
         readonly double[] up,down;
         readonly double period;
         public readonly double Interval;

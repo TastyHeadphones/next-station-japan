@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.25
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.26
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes
@@ -8,6 +8,13 @@ stone arch as you cross the Kanda River. The full game has 29 Tokyo
 services and 16 transfer tickets in total, including the eight in this
 demo. Tickets 09 to 16 take you through the Shinjuku West Exit walk,
 Ochanomizu islands, Tokyo Station underground and Akasaka-mitsuke.
+
+Choose another trip
+
+When your only stamp is 01, the title suggests ticket 02. Walk
+through Ōtemachi and take the Chiyoda Line to Hibiya.
+Press K or select the ticket to read the route. Esc or B takes
+you back without starting it. Start journey still begins a free ride.
 
 Finding your platform at Ōtemachi
 

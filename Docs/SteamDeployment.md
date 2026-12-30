@@ -30,6 +30,8 @@ python3 -B Tools/local_build_test.py
 python3 -B Tools/local_build.py --out Builds/Trial --lab
 ```
 
+To keep the temporary Unity project and its Library on a particular drive, add `--work-dir Builds` to either `Tools/local_build.py` or `Tools/steam_rehearsal.py` when that directory exists on the intended drive. Choose a private local directory with space for imports, outside the source assets and packages. Each invocation creates and removes its own subdirectory. Omitting the option uses the system temporary directory. Archive and report paths still come from `--out`.
+
 The [builder](../Tools/local_build.py) copies the saved project files into a temporary folder. It runs Edit Mode and Play Mode with audio disabled and the game offline, then builds and verifies two editions for each platform. The optional `--lab` adds a separate Mac network test player in `Lab/`. Keep it private. No IDs or Steam account are used.
 
 - In `Builds/Trial/Test/` and `Builds/Trial/Demo/`, use **Start-silent.command** or extract the appropriate ZIP in **Packages**. Each edition includes a [Windows QA kit](WindowsQA.md). The kit still needs a real Windows run.

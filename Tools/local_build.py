@@ -56,7 +56,7 @@ def package(folder, mode):
     return {f.name: release.checksum(f) for f in sorted(packages.glob("*.zip"))}
 
 
-def build(output, editor, lab):
+def build(output, editor, lab, *, work_dir=None):
     # Keep existing build evidence
     # untouched on every run, including failures midway through the second target.
     release.require(not output.is_symlink(), "Choose a new output folder, not a link")
@@ -67,6 +67,7 @@ def build(output, editor, lab):
         # APFS can resolve a different spelling or case to the same folder.
         release.require(not source.exists() or not any(p.samefile(source) for p in parents),
                         "Choose an output outside " + path)
+    work_dir = release.build_work_directory(work_dir)
     output.mkdir(parents=True, exist_ok=False)
     logs = output / "Logs"
     logs.mkdir()
@@ -74,7 +75,7 @@ def build(output, editor, lab):
     # The pinned editor migrates .meta files and service settings on first
     # import and adds package settings during BuildPlayer. Those writes must
     # never affect the source checkout or mask an edit made during this run.
-    with tempfile.TemporaryDirectory(prefix="nsj-local-") as temp:
+    with tempfile.TemporaryDirectory(prefix="nsj-local-", dir=work_dir) as temp:
         project = Path(temp).resolve()
         for name in ("Assets", "Packages", "ProjectSettings", "Licenses"):
             shutil.copytree(release.ROOT / name, project / name, ignore=shutil.ignore_patterns(".DS_Store"))
@@ -117,12 +118,13 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="New folder for both editions and logs")
     parser.add_argument("--lab", action="store_true", help="Also build the separate Mac network test player")
     parser.add_argument("--unity", type=Path, help="Path to the pinned editor executable")
+    parser.add_argument("--work-dir", type=Path, help="Existing local folder for the temporary Unity project and Library")
     args = parser.parse_args()
     try:
         version = release.project_field("ProjectVersion.txt", "m_EditorVersion")
         editor = args.unity or Path("/Applications/Unity/Hub/Editor") / version / "Unity.app/Contents/MacOS/Unity"
         release.require(sys.platform == "darwin" and editor.is_file(), "Use macOS with Unity " + version)
-        build(args.out, editor.resolve(), args.lab)
+        build(args.out, editor.resolve(), args.lab, work_dir=args.work_dir)
     except (OSError, subprocess.CalledProcessError, ValueError, ET.ParseError) as exc:
         print("Local build stopped.", exc, file=sys.stderr)
         return 1

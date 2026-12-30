@@ -122,6 +122,43 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void AngleOfTheJawTurnsUnderTheEarInBothMeshes()
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            for(int cut=0;cut<12;cut++)
+            {
+                Vector3[] near=null;
+                foreach(bool far in new[]{false,true})
+                {
+                    var head=new Head();
+                    build.Invoke(null,new object[]{head,cut%6,true,cut>=6,far});
+                    var points=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+                    var colours=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(head);
+                    Vector3 Edge(int height)
+                    {
+                        Vector3 edge=default;
+                        for(int i=0;colours[i].a==43;i++)
+                        {
+                            var p=points[i]*1000;
+                            if(Mathf.Abs(p.y-height)<.1f && p.x>edge.x)edge=p;
+                        }
+                        Assert.Greater(edge.x,40);
+                        return edge;
+                    }
+                    var ramus=Edge(-49);
+                    var angle=Edge(-62);
+                    var chin=Edge(-80);
+                    Assert.Less(Mathf.Abs(ramus.z-angle.z),6);
+                    Assert.Greater(angle.x-chin.x,11);
+                    Assert.Greater(chin.z-angle.z,19);
+                    if(!far)near=new[]{ramus,angle,chin};
+                    else CollectionAssert.AreEqual(near,new[]{ramus,angle,chin});
+                }
+            }
+        }
+
+        [Test]
         public void EarCartilageHasAReturnAndOrbitFollowsBothPortraitSheets()
         {
             var type=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true);

@@ -2,15 +2,27 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
+Both 0.10.26 editions passed all five stages on the macOS and Windows file sets using 0.10.25 for rollback. Recovery from the simulated remote files restored all 47 entries in the full game with no remote writes. See `Builds/ContourTest/Verification/Test.json` and `Demo.json`. These checks ran locally on the development Mac. [Windows playthroughs](WindowsQA.md) still need Windows hardware.
+
 ## Recover a fresh profile
 
-Rehearse **0.10.24 → 0.10.25 → 0.10.24 → 0.10.25**, then reinstall 0.10.25. Use Pace as the rollback baseline and Tress as the candidate. Run the [two commands](#run) separately and check all five stages on both platform file sets. After reinstall expect 47 journal entries in the full game and 14 in the demo, with nine journeys and three seaside stamps in each.
+Rehearse **0.10.25 → 0.10.26 → 0.10.25 → 0.10.26**, then reinstall 0.10.26. Use Tress as the rollback baseline and Contour as the candidate. Run the [two commands](#run) separately and check all five stages on both platform file sets. After reinstall expect 47 journal entries in the full game and 14 in the demo, with nine journeys and three seaside stamps in each.
 
 After the clean reinstall, the full game probe opens a blank profile with only two simulated remote files. It checks the result through the packaged save routines, reopens the local copy and rejects any write to remote storage. Check `remoteOnlyRecovery` on the last step for all 47 entries and zero writes. The offline demo skips this check. Real Steam Cloud setup, account isolation, conflicts and sync on another machine still require entitled accounts.
 
-Separately, after a real demo update, check that an existing transfer stamp still unlocks the ticket book preview. Finish that ticket again to [test the four arrival rows](WindowsQA.md#try-all-four-rows-on-the-arrival-platform). In 0.10.25, **RB** should open the leaflet with no station selected. Press **A** to focus Shinjuku and check **View ticket** beside **No. 09**. Return to the platform and confirm the collected stamps are unchanged.
+Separately, keep a real 0.10.25 save with only transfer ticket **01** stamped in each edition. After updating, [check the returning title card](WindowsQA.md#check-the-returning-title-card). Expect **13 Shimbashi** in the full game and **02 Hibiya** in the demo. Return without starting the ride. After rollback the earlier title should omit the card once a ticket is stamped. Restore 0.10.26 and check that the suggestion returns and the journal still shows just 01.
+
+In the demo, check that the stamp still unlocks the ticket book preview. Finish that ticket again to [test the four arrival rows](WindowsQA.md#try-all-four-rows-on-the-arrival-platform). Since 0.10.25, **RB** should open the leaflet with no station selected. Press **A** to focus Shinjuku and check **View ticket** beside **No. 09**. Return to the platform and confirm the collected stamps are unchanged.
+
+## Check group compatibility
+
+Run this separately on an authorized [Steam test branch](SteamPlaytest.md). The installer tests files and journals only. For 0.10.26, standard groups use protocol **19** and the private Ōtemachi pair sample uses **32787**. The previous versions were **18** and **32786** respectively. The demo is offline.
+
+Use the same app, build and launch mode on both machines. Try [joining a host on foot at Ōtemachi](Voice.md#arriving-on-foot-at-otemachi). Roll back only one participant and verify the old and new builds cannot join each other, even by invitation. A standard Playtest guest must also stay out of a pair session. Bring both players back to the same build and mode, create a new group and check that a fresh invitation works.
 
 ## Earlier update checks
+
+The **0.10.24 → 0.10.25** reports in `Builds/TressTest/Verification/` cover all five stages on both platform file sets. After reinstall, `Test.json` records 47 entries and `Demo.json` records 14. Both retain nine journeys and all three seaside stamps. Both full-game file sets recovered all 47 entries from the simulated remote store with zero writes.
 
 The **0.10.23 → 0.10.24 → 0.10.23 → 0.10.24** check used Roots and Pace. The development Mac completed all five stages for both editions on the Windows and Mac file sets. In `Builds/PaceTest/Verification/`, `Test.json` records 47 journal entries and `Demo.json` records 14 after reinstall. Both retained nine journeys and all three seaside stamps. Both full-game file sets recovered 47 entries with zero simulated writes.
 
@@ -61,14 +73,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/PaceTest/Packages --current Builds/TressTest/Packages --report Builds/FullUpdate-01025.json
-python3 -B Tools/check_install.py --previous Builds/PaceDemo/Packages --current Builds/TressDemo/Packages --report Builds/DemoUpdate-01025.json
+python3 -B Tools/check_install.py --previous Builds/TressTest/Packages --current Builds/ContourTest/Packages --report Builds/FullUpdate-01026.json
+python3 -B Tools/check_install.py --previous Builds/TressDemo/Packages --current Builds/ContourDemo/Packages --report Builds/DemoUpdate-01026.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-01025.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-01026.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.

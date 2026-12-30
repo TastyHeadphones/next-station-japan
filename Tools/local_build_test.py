@@ -118,6 +118,27 @@ class LocalBuild(unittest.TestCase):
             self.assertTrue(launcher.stat().st_mode & 0o100)
             self.assertIn('Next Station: Japan" -noaudio -nsj-offline', launcher.read_text())
 
+    def test_dedicated_work_drive_cleans_only_its_own_copy_even_on_failure(self):
+        parent = self.root / "Builds" / "Unity work"
+        parent.mkdir(parents=True)
+        keep = parent / "earlier"
+        keep.write_text("preserve")
+        self.results["PlayMode"] = None
+        with self.assertRaises((release.Invalid, FileNotFoundError)):
+            build.build(self.out, self.editor, False, work_dir=parent)
+        self.assertEqual(self.scratch.parent, parent)
+        self.assertEqual(list(parent.iterdir()), [keep])
+        self.assertEqual(keep.read_text(), "preserve")
+
+    def test_work_folder_rejects_build_inputs_and_directory_aliases_before_writing(self):
+        link = self.root / "redirect"
+        link.symlink_to(self.root / "Packages", target_is_directory=True)
+        for target in (link, self.root / "Assets", self.root / "Docs", self.editor):
+            with self.subTest(work=target), self.assertRaises((release.Invalid, FileNotFoundError)):
+                build.build(self.out, self.editor, False, work_dir=target)
+            self.assertFalse(self.out.exists())
+        self.assertEqual(self.jobs, [])
+
     def test_incomplete_or_invalid_suites_stop_before_building_any_player(self):
         valid = suite("PlayMode")
         for index, result in enumerate((None, suite("EditMode"), valid.replace('skipped="0"', 'skipped="1"'),

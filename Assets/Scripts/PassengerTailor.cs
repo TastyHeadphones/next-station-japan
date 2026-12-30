@@ -339,7 +339,11 @@ namespace Shiosai
                         dye=.88f+.1f*x*x;
                     }
                     if(r.slant!=0)dye*=1+.023f*Mathf.Sin(a*3+i);
-                    g.PassengerPoint(new(r.x+x*r.w,y,r.z+z*r.d),Shade(col,dye),finish);
+                    int vertex=g.PassengerPoint(new(r.x+x*r.w,y,r.z+z*r.d),Shade(col,dye),finish);
+                    // Keep a line of topstitching a constant distance
+                    // from the curved fold, including the dip at the tie.
+                    if(form==Form.Collar)
+                        g.PassengerUV(vertex,new(Mathf.Min(a,2*Mathf.PI-a)*59,1+rings[0].h-r.h));
                 }
                 if(i==0)continue;
                 int row=first+i*n;

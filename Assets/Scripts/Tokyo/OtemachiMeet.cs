@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static Shiosai.OtemachiPlan;
 
@@ -51,10 +52,15 @@ namespace Shiosai
                 site=origin+delta;
                 if(Flight!=null && (Flight.Distance(origin)>Run*.5f)!=(Flight.Distance(site)>Run*.5f))
                     return false;
-                if(Flight==null && Hall==0 && !Deck.Pair &&
-                   Deck.Local(site).x*direction>Deck.Width*.5f-2.60f)return false;
-                for(int i=1;i<=10;i++)
-                    if(!ClearAt(origin+delta*(i*.1f),Margin))return false;
+                if(Flight==null && Hall==0)
+                {
+                    float x=Deck.Local(site).x;
+                    if(Mathf.Abs(x)>Deck.Width*.5f-.40f ||
+                       !Deck.Pair && x*direction>Deck.Width*.5f-2.60f)return false;
+                }
+                int steps=Mathf.Max(10,Mathf.CeilToInt(delta.magnitude/.1f));
+                for(int i=1;i<=steps;i++)
+                    if(!ClearAt(origin+delta*((float)i/steps),Margin))return false;
                 site.y=Height(site);
                 return true;
             }
@@ -94,39 +100,76 @@ namespace Shiosai
 
         public static bool ValidWalker(TokyoNetwork network,Pose anchor)=>Locate(network,anchor,out _);
 
-        public static bool TryMeet(TokyoTrip target,Pose anchor)
+        // The first 144 codes belong to train vestibules. On foot the
+        // same byte names one exact offset from a verified station pose.
+        const int FirstWalker=145,Spokes=16,Rings=6;
+
+        static bool Free(TokyoNetwork network,IReadOnlyList<Pose> nearby,Vector3 site)
         {
-            if(target?.Hub==null || target.Riding || target.Seated ||
-               !Locate(target.Line.Network,anchor,out var surface))return false;
-            float compass=anchor.yaw%360f;
+            if(nearby==null)return true;
+            for(int i=0;i<nearby.Count;i++)
+            {
+                var p=nearby[i];
+                if(p.riding || !TokyoPresence.Hub(network,p))continue;
+                var d=site-p.feet;
+                // Keep shoulders apart on the same stairs, but ignore
+                // people on a different floor at the same map coordinates.
+                if(Mathf.Abs(d.y)<1.9f && d.x*d.x+d.z*d.z<.60f*.60f)return false;
+            }
+            return true;
+        }
+
+        static byte Choose(TokyoNetwork network,Pose anchor,Surface surface,
+            IReadOnlyList<Pose> nearby,byte assigned,out Vector3 site)
+        {
+            site=default;
+            int start=assigned==0?0:assigned-FirstWalker;
+            if(start<0 || start>=Spokes*Rings)return 0;
+            int end=assigned==0?Spokes*Rings:start+1;
             // Prefer following the other passenger. At stairs, stay in the
             // same lane and move along the run rather than across its rails.
-            Vector3 behind=Quaternion.Euler(0,compass,0)*Vector3.back;
+            Vector3 behind=Quaternion.Euler(0,anchor.yaw%360f,0)*Vector3.back;
             if(surface.Flight!=null)
             {
                 Vector3 axis=surface.Flight.Forward;
                 behind=Vector3.Dot(behind,axis)<0?-axis:axis;
             }
-            for(int range=0;range<2;range++)
-            for(int i=0;i<16;i++)
+            for(int index=start;index<end;index++)
             {
+                int i=index%Spokes,range=index/Spokes;
                 int spoke=(i%2==0?-1:1)*((i+1)/2);
-                Vector3 delta=Quaternion.Euler(0,spoke*22.5f,0)*behind*(range==0?1.02f:.68f);
-                if(!surface.Beside(anchor.feet,delta,anchor.direction,out Vector3 site))continue;
-                // Commit only after the complete restoration has passed. A
-                // failed meet leaves the current view and timetable untouched.
-                var hub=target.Hub;
-                if(hub.deck!=surface.Deck || target.Direction!=anchor.direction)
-                    target.JoinPlatform(surface.Deck.Code,anchor.direction);
-                hub.deck=surface.Deck;
-                hub.hall=surface.Hall;
-                hub.flight=surface.Flight;
-                target.Feet=hub.Track(site);
-                target.Yaw=Mathf.DeltaAngle(hub.Bearing,compass);
-                target.Pitch=2;
-                return true;
+                float distance=range==0?1.02f:range==1?.68f:1.02f+.66f*(range-1);
+                Vector3 delta=Quaternion.Euler(0,spoke*22.5f,0)*behind*distance;
+                if(surface.Beside(anchor.feet,delta,anchor.direction,out site) &&
+                    Free(network,nearby,site))return (byte)(FirstWalker+index);
             }
-            return false;
+            return 0;
+        }
+
+        internal static byte WalkingSpot(TokyoNetwork network,Pose anchor,IReadOnlyList<Pose> nearby,
+            byte assigned,out Vector3 site)
+        {
+            site=default;
+            return Locate(network,anchor,out var surface)?Choose(network,anchor,surface,nearby,assigned,out site):(byte)0;
+        }
+
+        public static bool TryMeet(TokyoTrip target,Pose anchor,IReadOnlyList<Pose> nearby=null,byte assigned=0)
+        {
+            if(target?.Hub==null || target.Riding || target.Seated ||
+               !Locate(target.Line.Network,anchor,out var surface) ||
+               Choose(target.Line.Network,anchor,surface,nearby,assigned,out var site)==0)return false;
+            // Commit only after the complete restoration has passed. A
+            // failed meet leaves the current view and timetable untouched.
+            var hub=target.Hub;
+            if(hub.deck!=surface.Deck || target.Direction!=anchor.direction)
+                target.JoinPlatform(surface.Deck.Code,anchor.direction);
+            hub.deck=surface.Deck;
+            hub.hall=surface.Hall;
+            hub.flight=surface.Flight;
+            target.Feet=hub.Track(site);
+            target.Yaw=Mathf.DeltaAngle(hub.Bearing,anchor.yaw%360f);
+            target.Pitch=2;
+            return true;
         }
     }
 }

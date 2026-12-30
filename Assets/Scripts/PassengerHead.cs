@@ -288,9 +288,18 @@ namespace Shiosai
             {
                 var row=Sections[far?FarSections[r]:r];
                 float y=row.y,w=row.w*width*Mathf.Lerp(1,f.jaw,Mathf.Clamp01((-y-24)/50));
+                // Give the angle of the mandible a short, upright edge
+                // below the ear. Round the turn under the masseter
+                // before the jaw narrows to the chin. Both meshes use
+                // the same envelope and keep the lip landmarks fixed.
+                float angle=Falloff((y+57)/29),taper=Falloff((y+80)/19);
+                float jaw=angle*(style is 0 or 2 or 5?2.9f:1.8f)-taper*2.1f;
+                float setback=angle*6.8f-taper*2;
                 for(int i=-half;i<=half;i++)
                 {
-                    float u=fractions[Mathf.Abs(i)]/80,x=w*u;
+                    float u=fractions[Mathf.Abs(i)]/80;
+                    float cornerWeight=u*u*u*u;
+                    float x=w*u+cornerWeight*jaw;
                     float arc=Mathf.Sqrt(1-u*u)*(1+.25f*u*u);
                     float socket=Falloff((x-eyeX)/24)*Falloff((y-18)/15);
                     float cheek=Falloff((x-44)/28)*Falloff((y+5)/23);
@@ -306,6 +315,7 @@ namespace Shiosai
                     // stays narrow up by the inner corners of the eyes.
                     float bulb=Falloff((y+15)/14);
                     float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(14+6*bulb))
+                        -cornerWeight*setback
                         +wing*9+cheek*f.cheek+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
@@ -363,7 +373,10 @@ namespace Shiosai
                 for(int i=1;i<rear;i++)
                 {
                     float a=i*Mathf.PI/rear;
-                    FacePoint(w*Mathf.Cos(a),y,Mathf.Lerp(row.side,row.back,Mathf.Sin(a)),Mix(skin,0x6e4033,.21f));
+                    float arc=Mathf.Sin(a);
+                    float corner=(1-arc)*(1-arc);
+                    FacePoint((w+corner*jaw)*Mathf.Cos(a),y,Mathf.Lerp(row.side,row.back,arc)
+                        -corner*setback,Mix(skin,0x6e4033,.21f));
                 }
                 if(r>0)Join(first+(r-1)*stride,stride);
             }
@@ -446,16 +459,22 @@ namespace Shiosai
                     float tragus=Falloff((u+.55f)/.4f)*Falloff((v+.19f)/.29f);
                     float root=Falloff((u+.41f)/.35f)*Falloff((v-.12f)/.26f);
                     float fork=Falloff((u+.04f)/.31f)*Falloff((v-.41f)/.29f);
-                    float back=u*(16.2f+2.25f*v+1.8f*Falloff((v-.38f)/.55f))+lean*v;
+                    // The lower cartilage turns sharply into the lobe.
+                    // Break up the parallel ovals at the notch below the
+                    // tragus and let the upper rim curl back over the bowl.
+                    float notch=Falloff((v+.47f)/.21f)*Falloff((u+.41f)/.35f);
+                    float curl=Falloff((v-.73f)/.39f);
+                    float back=u*(16.2f+2.25f*v+1.8f*Falloff((v-.38f)/.55f))+lean*v
+                        +1.9f*notch-(style==3?2.1f:1.25f)*lobe+1.5f*curl;
                     // A small rise in front of the canal and a bifurcation
                     // above it. Recess the groove beneath the outer rim.
-                    float depth=outwards+(r<=1?5.6f*tragus+3.5f*root-4.1f*fork:0);
-                    if(r==2)depth+=3.8f*lobe;
-                    if(r==3)depth-=2.4f*lobe;
+                    float depth=outwards+(r<=1?7.1f*tragus+4.7f*root-4.1f*fork-2.4f*notch:0);
+                    if(r==2)depth+=3.8f*lobe-1.65f*curl;
+                    if(r==3)depth+=1.35f*curl-2.4f*lobe;
                     float attachment=Falloff((u+.97f)/.36f);
                     float x=79*width+size*(depth+swing*back-(r==4?5f:.35f)*attachment-2.8f*lobe*lobe);
                     float z=1+size*(depth*.26f-back-1.8f*tragus+2*root);
-                    float tint=r switch {0=>.245f,1=>.027f,2=>.27f,3=>.043f,_=>.32f-.092f*attachment};
+                    float tint=r switch {0=>.34f,1=>.027f,2=>.34f,3=>.043f,_=>.54f-.29f*attachment};
                     int colour=Mix(skin,0x84382c,tint*(1-.72f*attachment)+.16f*fork);
                     colour=Mix(colour,0xf5a683,.24f*lobe+.13f*root+.24f*tragus);
                     int id=Point(side*x,-4+size*30*v,z,colour);

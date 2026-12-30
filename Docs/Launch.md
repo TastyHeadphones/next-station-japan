@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.25 · Publisher checklist
+# Next Station Japan 0.10.26 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,11 +6,16 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#stepping-off-the-train). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#getting-up-from-the-bench). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01025) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01026) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
+
+For 0.10.26, compare [hand contact and passenger profiles](Contour/index.html) locally. Watch **Blue jacket → Push** and **Yellow jacket → Contact**. Verify the [returning rider task](Wayfinding.md#coming-back-after-ticket-01) separately from the first visit. Use `Builds/ContourTest/Review.html` on the development Mac. For silent offline play run `Start-silent.command` in `Builds/ContourTest` or `Builds/ContourDemo`. See the [test results](#local-build-01026).
+
+<details>
+<summary>Earlier silent viewers and development builds</summary>
 
 For 0.10.25 open [the silent comparison](Tress/index.html) locally. **Footwork** compares both shoes at the door and **Tickets** shows the arrival guide. On the development Mac, use `Builds/TressTest/Review.html` for original frames and five longer clips. Run `Start-silent.command` in `Builds/TressTest` or `Builds/TressDemo`. See the [test results](#local-build-01025), [short demo task](Wayfinding.md#reading-the-arrival-guide) and [campaign assumptions](PriceDecision.md#organic-growth-and-a-holdout).
 
@@ -92,14 +97,24 @@ Try the [adjustable lens](Focus.md) on the Marunouchi Line. Hold Z and use the w
 
 Try [the ascent and the evening paper](Motion.md). Press **Tab** for third person on the Marunouchi stairs, then board near the middle of the train. Look for a reader across the aisle. Try [the carriage window](Glass.md) in either edition. Face a side window after departing Ōtemachi and use **Settings → Graphics → Reflections** to adjust the live image. For the [Akasaka-mitsuke walk](Akasaka.md), press **K** in the full build and choose ticket 15 or 16. Try a [passenger’s pocket guide](Passengers.md) on the first Tokyo journey. Sit by a window, hold **B** on a keyboard or **D-pad Up** on a controller, then release to put the diagram away. In the full build, try ticket 13 and watch commuters pass through Tokyo Station’s B1 ticket gates and ride the escalators down to B4.
 
+</details>
+
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/TressTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/TressDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/ContourTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/ContourDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.26 [passenger comparison](Contour/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01026) | `Builds/ContourTest/Review.html`, `Builds/ContourTest/FirstTrip/`, `Builds/ContourDemo/FirstTrip/` and `Builds/ContourTest/Reviews/` |
+| 0.10.26 local checks, artwork and rehearsal | `Builds/ContourTest/Verification/`, `Builds/ContourDemo/Verification/`, `Builds/ContourTest/StoreKit/` and `Builds/ContourRehearsal/Preview.json` |
+
+<details>
+<summary>Earlier build evidence and planning tools</summary>
+
+| Item | Location relative to the repository |
+| --- | --- |
 | 0.10.25 [silent comparisons](Tress/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01025) | `Builds/TressTest/Study/`, `Builds/TressTest/DoorWalk/`, `Builds/TressTest/StoreKit/` and `Builds/TressTest/Reviews/` |
 | 0.10.25 desktop tests and Steam rehearsal | `Builds/TressTest/Verification/`, `Builds/TressDemo/Verification/` and `Builds/TressRehearsal/Preview.json` |
 | 0.10.16 [store materials](StorePage.md#boarding-artwork-for-01016) and [reviews](Commercial.md#independent-reviews-for-01016) | `Builds/PassageTest/StoreKit/` and `Builds/PassageTest/Reviews/` |
@@ -213,7 +228,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/TressTest/WindowsQA/` or `Builds/TressDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/ContourTest/WindowsQA/` or `Builds/ContourDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -263,11 +278,26 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Capsule, title, icon and hero candidates | `Builds/SteamTest/Artwork/` |
 | 0.3.0 common brief and original independent replies | `Builds/SteamTest/Reviews/` |
 
+</details>
+
 **For silent testing**, extract a current local ZIP and run the included `Start-silent.command` on Mac or `Start-silent.cmd` on Windows. Keep the script beside the extracted game. It starts in offline mode with sound effects, voice playback and microphone capture disabled. Opening the game executable directly can play sound.
 
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.26
+
+* Unity 6000.7.0f1 passed 1,451 Edit Mode and 94 Play Mode cases. The tool suites passed 359 Python and 67 Node tests. Thirteen offline tools passed at four browser widths. The new `--work-dir` option for [both builders](SteamDeployment.md#build-both-local-editions) has separate tests for location, isolation and cleanup.
+* [The passenger comparison](Passengers.md#getting-up-from-the-bench) covers twelve people from three angles and two 75-frame views of the bench. The station walk crossed all four lines in 5,244 steps over 768.59 m. Each edition recorded 22 first and returning views including both English previews. The demo also passed 112 arrival views and 75 album views. These are automated checks with virtual controls. See the [next-trip task](Wayfinding.md#coming-back-after-ticket-01) for untested assumptions.
+* Both local rooms reached 16 players, refused the seventeenth and admitted the same guest after a vacancy. There were no invalid KCP sends. The shared journey, sample and both host-loss exercises passed on loopback. Separate tests cover [placing guests on foot](Voice.md#arriving-on-foot-at-otemachi). The capacity tests measure roster visibility. They do not prove that every avatar is separated on a narrow flight. Use matching protocol 19 for standard rides and 32787 for the two-player sample.
+* Both comparison viewers passed at 1,366, 860, 375 and 320 pixels. Five silent 1080p films covered 2,130 frames. The additional [79-second Tōzai walk](TozaiWalk.md) captured 2,370 consecutive 720p frames with no audio. The replay used scripted inputs and a fixed time step. Use separate measurements for frame rate on player hardware.
+* Both Mac packages passed ad hoc signature checks and started silently on Metal. Both Windows archives passed package inspection. The [Windows review](WindowsQA.md) correctly rejected package checks in place of native playthroughs. Both editions passed [upgrade, rollback, restoration and reinstall](InstallRehearsal.md) with 0.10.25 on both file sets.
+* Six Steam rehearsal builds and three Windows previews passed with synthetic IDs. The production check rejected the rehearsal IDs. No Steam upload, payment, license, invitation or relay test took place.
+* Temporary Unity projects lost package files during an initial Windows compilation, a separate camera build and the first Steam rehearsal. The rehearsal failed when UberPost could not read ScreenCoordOverride.hlsl. The rerun on the project drive passed the affected departure test. The Windows and rehearsal failure records are kept under `Builds/ContourTest/Verification/`. The earlier attempts produced the same game inputs for the loopback tests. The reruns used a separate temporary project root on the larger drive. Only game inputs are covered by the build fingerprint.
+
+<details>
+<summary>Earlier test results and limitations</summary>
 
 ### Local build 0.10.25
 
@@ -698,7 +728,14 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The bilingual transfer preview, service guide, revenue, pair observation, demo study and subscription pages passed offline browser scenarios at 320, 375, 860 and 1280 pixels. Review the [refund mix and final-term calculations](Commercial.md#what-demand-must-support) using actual costs before deciding on a price. The subscription simulation keeps a cancelled payment pending until the result is known and tracks renewal separately from a charge reversal.
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
+</details>
+
 ## Independent commercial reviews
+
+[Read the 0.10.26 findings](Commercial.md#independent-reviews-for-01026). Both reviewers favor testing a $12.99 one-time purchase and keeping subscriptions off. They questioned whether the extra interchanges justify upgrading. Verify the ticket labels and the [choice after the first stamp](Wayfinding.md#coming-back-after-ticket-01) with actual players before drawing conclusions about demand.
+
+<details>
+<summary>Previous commercial reviews</summary>
 
 [The 0.10.14 reviews](Commercial.md#independent-reviews-for-01014) explain why a failed join can affect a pair’s answer to the price question. Record access before showing any offer and keep the [reminder pilot](PriceDecision.md#paired-reminder-pilot) separate from actual orders.
 
@@ -837,6 +874,8 @@ agy and Claude independently reviewed the same 0.3.0 product brief in separate c
 | Claude | Consider $12.99 in Early Access or $14.99 after more distinctive stations and reliable multiplayer. Avoid launch subscriptions. | 8,000 wishlists in ten weeks, 25 minutes median demo playtime and evidence of repeat group play. |
 
 The shared concern was repetition. Both builds contain eight guided Ōtemachi transfers. The full game adds tickets 09 and 10 through Shinjuku, 11 and 12 at Ōchanomizu, 13 and 14 at Tokyo and 15 and 16 at Akasaka-mitsuke. These earlier reviews predate the Tokyo walk. Compare a free walk with a guided journey and ask whether people return for another without prompting. Show the full walk before asking about willingness to pay. Both reviewers identified several more carefully built stations as a stronger reason to pay. Neither review predicts success. Use the [commercial plan](Commercial.md) for experiments and the [calculator](../Tools/Revenue.html) for break-even sensitivity. Their illustrative budgets differ. Count labor, cash costs and refunds consistently before comparing prices.
+
+</details>
 
 ## Decisions and actions for the account holder
 

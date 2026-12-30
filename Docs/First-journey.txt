@@ -1,4 +1,4 @@
-Next Station Japan   /   Tokyo, October 1980   /   0.10.25
+Next Station Japan   /   Tokyo, October 1980   /   0.10.26
 
 Extract the complete folder. Keep Licenses and all player files together.
 Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
@@ -6,6 +6,14 @@ Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
 If you change Steam accounts, quit the game before switching.
 If a restart notice appears, close the game and reopen it from the
 correct Steam library. Rejoin the ride with a new invitation.
+
+Choose another trip
+
+When your only stamp is 01, the title suggests ticket 13. Follow
+the Marunouchi Line from Ōtemachi to Tokyo, walk past the shops to
+the underground platforms and continue to Shimbashi.
+Press K or select the ticket to read the route. Esc or B takes
+you back without starting it. Start journey still begins a free ride.
 
 Finding your platform at Ōtemachi
 

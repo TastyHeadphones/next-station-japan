@@ -79,17 +79,18 @@ namespace Shiosai
             IReadOnlyDictionary<int,Pose> positions,IReadOnlyDictionary<int,float> seen)
         {
             Release(id);
-            if(id==0 || !anchor.riding || network==null || !double.IsFinite(now) ||
+            if(id==0 || network==null || !double.IsFinite(now) ||
+                !anchor.riding && !TokyoPresence.Hub(network,anchor) ||
                 !TokyoPresence.Valid(network,anchor,railTime))return 0;
             occupied.Clear();
             foreach(var item in pending.Values)
             {
-                if(now>=item.until)continue;
+                if(now>=item.until || item.pose.riding!=anchor.riding)continue;
                 var held=item.pose;
                 // The dial can outlast the old leg's three-second display
                 // grace, but not a whole additional segment. Check continuity
                 // at the station boundary without extending pose visibility.
-                if(held.arrival<anchor.arrival &&
+                if(held.riding && held.arrival<anchor.arrival &&
                     TokyoPresence.AcrossArrival(network,held,anchor,anchor.arrival))
                 {
                     held.stop=anchor.stop;
@@ -99,10 +100,12 @@ namespace Shiosai
                 occupied.Add(held);
             }
             foreach(var pair in positions)
-                if(pair.Key!=0 && pair.Key!=id && pair.Value.riding &&
+                if(pair.Key!=0 && pair.Key!=id && pair.Value.riding==anchor.riding &&
                     seen.TryGetValue(pair.Key,out float at) && at<=now && now-at<4)
                     occupied.Add(pair.Value);
-            byte result=TokyoPresence.ChooseSpot(network,anchor,railTime,occupied,out var point);
+            Vector3 point;
+            byte result=anchor.riding?TokyoPresence.ChooseSpot(network,anchor,railTime,occupied,out point):
+                OtemachiWalk.WalkingSpot(network,anchor,occupied,0,out point);
             occupied.Clear();
             if(result!=0)
             {

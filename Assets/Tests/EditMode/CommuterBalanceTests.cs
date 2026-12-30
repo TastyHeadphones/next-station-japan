@@ -232,6 +232,80 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(-1,false)] [TestCase(1,false)]
+        [TestCase(-1,true)] [TestCase(1,true)]
+        public void PalmsFollowTheMovingKneesThroughSeatContactAndPushOff(int side,bool wave)
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var apply=typeof(Commuter).GetMethod("PoseBench",flags);
+            var line=new TokyoNetwork(false).Line("C");
+            var trip=new TokyoTrip(line,line.Index("大手町"),1);
+            Assert.AreEqual(Action.Board,trip.Use());
+            trip.Yaw=18*side;
+            float centre=line.Centre(0)+(line.Door(0)+line.Door(1))*.5f;
+            for(int i=0;i<18;i++)
+            {
+                trip.Feet=new Vector3(side*.24f,0,centre+i*.1f);
+                if(trip.Prompt==Action.Sit)break;
+            }
+            var aisle=trip.Feet;
+            var car=Quaternion.Euler(0,37,0);
+            typeof(Commuter).GetMethod("InSaloon",flags).Invoke(person,new object[]{true});
+            person.Pose(aisle,trip.Yaw,false,false);
+            // Set an established wave independently of Editor frame time.
+            typeof(Commuter).GetField("waving",flags).SetValue(person,wave?1f:0f);
+            var coat=hips.Find("Jacket");
+            var block=new MaterialPropertyBlock();
+            for(int profile=0;profile<6;profile++)
+            {
+                person.Dress(0x475466,profile);
+                typeof(Commuter).GetField("seed",flags).SetValue(person,profile+17);
+                trip.Feet=aisle;
+                trip.Yaw=18*side;
+                foreach(bool sit in new[]{true,false})
+                {
+                    var from=trip.Feet;
+                    float yaw=trip.Yaw;
+                    Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+                    var motion=new TokyoBenchMotion();
+                    motion.Begin(trip,from,yaw,true,default,Quaternion.identity);
+                    bool staggered=false,loaded=false;
+                    for(int frame=0;frame<=160;frame++,motion.Advance(motion.Duration/160))
+                    {
+                        if(motion.Fold<.52f)continue;
+                        apply.Invoke(person,new object[]{car*motion.Position,motion.Facing+37,motion,wave});
+                        int contacts=0;
+                        for(int i=0;i<2;i++)
+                        {
+                            var leg=hips.GetChild(1+i);
+                            var hand=coat.GetChild(1+i).GetChild(0);
+                            leg.GetComponent<MeshRenderer>().GetPropertyBlock(block);
+                            var mark=block.GetVector("_PalmShade");
+                            if(wave && i==1 || motion.Fold<=.62f)Assert.AreEqual(0,mark.w);
+                            else if(motion.Fold>=.84f)Assert.Greater(mark.w,.6f);
+                            if(mark.w<=0)continue;
+                            contacts++;
+                            // Check the actual knuckle and shader-turned
+                            // palm in the moving leg's frame, not the seat.
+                            var knuckle=leg.InverseTransformPoint(hand.TransformPoint(.34f*Vector3.down));
+                            Assert.AreEqual(mark.x,knuckle.x,.0004f);
+                            Assert.AreEqual(mark.y,knuckle.y,.0004f);
+                            float cloth=Mathf.Lerp(.099f,.083f,(-knuckle.y-.211f)/.137f)*1.064f;
+                            Assert.That(knuckle.z-cloth,Is.InRange(.010f,.016f));
+                            hand.GetComponent<MeshRenderer>().GetPropertyBlock(block);
+                            var bend=block.GetVector("_Flexion");
+                            var palm=hand.rotation*new Quaternion(bend.x,bend.y,bend.z,bend.w);
+                            Assert.Greater(Vector3.Dot(leg.forward,palm*Vector3.right*(2*i-1)),.92f);
+                        }
+                        if(contacts==1)staggered=true;
+                        if(contacts==(wave?1:2) && (sit?motion.Load.y>.007f:motion.Load.x>5))loaded=true;
+                    }
+                    Assert.IsTrue(loaded);
+                    if(!wave)Assert.IsTrue(staggered);
+                }
+            }
+        }
+
         [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
         public void PlantedShoeHoldsTheCurveAndStepsOverTheGap(string code)
         {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -41,6 +42,142 @@ namespace Shiosai.Tests
             Assert.That(TokyoPresence.Valid(network,result,780),Is.True);
             Assert.That(TokyoPresence.Nearby(network,anchor,result,780),Is.True);
             return target;
+        }
+
+        static readonly Dictionary<int,Pose> Empty=new();
+        static readonly Dictionary<int,float> Unseen=new();
+
+        [TestCase("M",1)]
+        [TestCase("M",-1)]
+        [TestCase("T",1)]
+        [TestCase("T",-1)]
+        [TestCase("C",1)]
+        [TestCase("C",-1)]
+        [TestCase("I",1)]
+        [TestCase("I",-1)]
+        [TestCase("B1",1)]
+        public void FifteenGuestsCanJoinOneStationaryWalkerInAnyOrder(string code,int direction)
+        {
+            var anchor=RideSession.JoinAnchor(code=="B1"?At("M",new(172,5.28f,106)):
+                TokyoPresence.Describe(Start(code,direction)));
+            var slots=new WelcomeSpots();
+            var assigned=new Stack<byte>();
+            for(int id=1;id<=15;id++)
+            {
+                byte spot=slots.Assign(id,network,anchor,780,1,Empty,Unseen);
+                Assert.That(spot,Is.InRange((byte)145,(byte)240),$"Guest {id}");
+                Assert.That(TokyoPresence.ValidStandingSpot(network,anchor,id,spot));
+                assigned.Push(spot);
+            }
+            var people=new List<Vector3>{anchor.feet};
+            while(assigned.Count>0)
+            {
+                var guest=Start(TokyoPresence.Line(network,anchor).Code,direction);
+                Assert.IsTrue(OtemachiWalk.TryMeet(guest,anchor,assigned:assigned.Pop()));
+                var actual=TokyoPresence.Describe(guest);
+                Assert.IsTrue(TokyoPresence.Valid(network,actual,780));
+                Assert.AreEqual(code!="B1",guest.Hub.OnPlatform);
+                Assert.AreEqual(direction,guest.Direction);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(anchor.yaw,actual.yaw)),.01f);
+                if(guest.Hub.OnPlatform)Assert.GreaterOrEqual(guest.Edge,.399f);
+                foreach(var person in people)Assert.Greater((person-actual.feet).magnitude,.599f);
+                people.Add(actual.feet);
+            }
+            Assert.AreEqual(16,people.Count);
+        }
+
+        [Test]
+        public void WalkersFromOtherLinesShareTheUnderpassButNotTheTrainOrTheFloorBelow()
+        {
+            var anchor=At("I",new(254,-.96f,-1.2f));
+            var slots=new WelcomeSpots();
+            var live=new Dictionary<int,Pose>();
+            var seen=new Dictionary<int,float>{{1,2}};
+            byte Offer(double now)=>slots.Assign(2,network,anchor,780,now,live,seen);
+            byte first=Offer(1);
+            Assert.AreNotEqual(0,first);
+            var guest=Start("T");
+            Assert.IsTrue(OtemachiWalk.TryMeet(guest,anchor,assigned:first));
+            var other=At("T",guest.Hub.Position);
+            Assert.IsTrue(TokyoPresence.Valid(network,other,780));
+            live[1]=other;
+            Assert.AreNotEqual(first,Offer(2));
+            var manual=Start("C");
+            Assert.IsTrue(OtemachiWalk.TryMeet(manual,anchor,new[]{other}));
+            Assert.Greater((manual.Hub.Position-other.feet).magnitude,.599f);
+            Assert.AreEqual(2,manual.Hub.Level);
+            Assert.AreEqual(first,Offer(6),"The last pose expired");
+            other.feet.y=-5.28f;
+            Assert.IsTrue(TokyoPresence.Valid(network,other,780));
+            live[1]=other;
+            Assert.AreEqual(first,Offer(2));
+            other.feet.y=anchor.feet.y;
+            other.riding=true;
+            live[1]=other;
+            Assert.AreEqual(first,Offer(2));
+        }
+
+        [Test]
+        public void StairOffersStayOnOneHalfFlightAndInvalidOffsetsCannotRepositionAGuest()
+        {
+            var anchor=At("M",new(219.34f,1.32f,199.44f));
+            var slots=new WelcomeSpots();
+            byte Offer(int id,double now)=>slots.Assign(id,network,anchor,780,now,Empty,Unseen);
+            byte first=Offer(1,1),second=Offer(2,1);
+            Assert.AreNotEqual(0,first);
+            Assert.AreNotEqual(0,second);
+            Assert.AreNotEqual(first,second);
+            slots.Release(1);
+            Assert.AreEqual(first,Offer(3,1));
+            Assert.AreEqual(first,Offer(4,1+SteamLobbyFlow.ConnectionSeconds));
+            Assert.IsFalse(TokyoPresence.ValidStandingSpot(network,anchor,0,first));
+            var guest=Start("I");
+            var initial=TokyoPresence.Describe(guest);
+            // Code 225 follows the stair for 3.66 m, across its middle landing.
+            foreach(byte invalid in new byte[]{1,144,225,241,255})
+            {
+                Assert.IsFalse(TokyoPresence.ValidStandingSpot(network,anchor,2,invalid));
+                Assert.IsFalse(OtemachiWalk.TryMeet(guest,anchor,assigned:invalid));
+                Assert.AreEqual(initial,TokyoPresence.Describe(guest));
+            }
+            Assert.IsTrue(OtemachiWalk.TryMeet(guest,anchor,assigned:second));
+            Assert.IsTrue(guest.Hub.OnStairs);
+            Assert.AreEqual(2,guest.Hub.Level);
+        }
+
+        [Test]
+        public void EveryOfferedOffsetRespectsThePlatformEdgeAndEscalatorDivider()
+        {
+            // One step directly behind this rider would put the guest in
+            // the gap at an open Marunouchi door.
+            var platform=At("M",new(216.10f,0,235),90);
+            var belt=At("C",new(-1.8f,4*5.28f/11.2f,17),180);
+            Assert.IsFalse(TokyoPresence.ValidStandingSpot(network,platform,1,145));
+            foreach(var anchor in new[]{platform,belt})
+            {
+                var guest=Start("I");
+                int count=0;
+                for(int i=145;i<=240;i++)
+                {
+                    bool valid=TokyoPresence.ValidStandingSpot(network,anchor,1,(byte)i);
+                    var before=TokyoPresence.Describe(guest);
+                    Assert.AreEqual(valid,OtemachiWalk.TryMeet(guest,anchor,assigned:(byte)i));
+                    if(!valid)
+                    {
+                        Assert.AreEqual(before,TokyoPresence.Describe(guest));
+                        continue;
+                    }
+                    count++;
+                    Assert.IsTrue(TokyoPresence.Valid(network,TokyoPresence.Describe(guest),780));
+                    if(anchor.route==platform.route)
+                    {
+                        Assert.IsTrue(guest.Hub.OnPlatform);
+                        Assert.GreaterOrEqual(guest.Edge,.399f);
+                    }
+                    else Assert.IsTrue(guest.Hub.OnEscalator);
+                }
+                Assert.That(count,Is.InRange(2,95));
+            }
         }
 
         [TestCase("M",1,"M")]

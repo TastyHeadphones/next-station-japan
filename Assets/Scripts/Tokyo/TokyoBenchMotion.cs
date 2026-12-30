@@ -241,6 +241,33 @@ namespace Shiosai
                 lookAhead,default,0,new Vector4(lx,rx,ly,ry));
         }
 
+        // Carry the seated pose's contact point and finger direction with
+        // the thigh. A shoulder can pitch forward before the legs move at
+        // all, so blending the seated joint angles alone sinks the fingers
+        // through the knee on rising. Work entirely in the hip frame.
+        Quaternion BracePalm(int i,Quaternion seatedChest,Quaternion seatedLeg,
+            Vector3 shoulder,float approach)
+        {
+            var arm=arms[i];
+            var wrist=wrists[i];
+            var thigh=legs[i];
+            var hand=arm.localRotation*wrist.localRotation;
+            var palm=shoulder+arm.localRotation*wrist.localPosition+hand*(.34f*Vector3.down);
+            var relative=Quaternion.Inverse(seatedLeg)*(seatedChest*palm-thigh.localPosition);
+            // Pass outside and above the crease on the way in. Reverse
+            // the same arc after pushing off, one hand before the other.
+            relative+=new Vector3((2*i-1)*.057f,0,.092f)*(1-approach);
+            var inverse=Quaternion.Inverse(torso.localRotation);
+            var target=inverse*(thigh.localPosition+thigh.localRotation*relative);
+            // Keep the forearm's original twist, including a shifting
+            // wrist. Solve the elbow again from the new shoulder position.
+            var twist=Quaternion.Inverse(Quaternion.FromToRotation(Vector3.down,hand*Vector3.down))*hand;
+            Reach(i,target-arm.localPosition,0);
+            wrist.localRotation*=twist;
+            var fingers=inverse*thigh.localRotation*Quaternion.Inverse(seatedLeg)*seatedChest*hand*flexion[i];
+            return Quaternion.Inverse(arm.localRotation*wrist.localRotation)*fingers;
+        }
+
         // Reuse both live endpoints, including individual build, breath,
         // seated posture and greeting. Solve the knees after moving the hips
         // so neither foot dives under the floor during the transfer of weight.
@@ -269,6 +296,7 @@ namespace Shiosai
             float sway=hips.localPosition.x*(1-fold);
             float up=hips.localPosition.y;
             Ground(position,yaw,true,now,seed,0,0,0,waving,0,0);
+            var seatedChest=torso.localRotation;
             float lean=motion.Lean;
             var load=motion.Load;
             torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*Quaternion.Euler(20*lean+load.x,0,0);
@@ -310,9 +338,27 @@ namespace Shiosai
             {
                 float lead=(i==0)==first?0:.064f;
                 float reach=Mathf.SmoothStep(0,1,(fold-lead)*1.35f);
-                arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,arms[i].localPosition,fold);
-                arms[i].localRotation=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
-                wrists[i].localRotation=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
+                var seatedLeg=legs[i].localRotation;
+                float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),i==0?leftSet:rightSet);
+                Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
+                var shoulder=arms[i].localPosition;
+                arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,shoulder,fold);
+                var arm=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
+                var wrist=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
+                var shade=pressure[i];
+                float approach=Mathf.SmoothStep(0,1,(fold-lead-.18f)/.47f);
+                float support=i==0?1:Mathf.SmoothStep(1,0,waving*3);
+                float braceArm=shade.w>0?approach*support:0;
+                var bend=Quaternion.identity;
+                if(braceArm>0)
+                {
+                    var planted=BracePalm(i,seatedChest,seatedLeg,shoulder,approach);
+                    arm=Quaternion.Slerp(arm,arms[i].localRotation,braceArm);
+                    wrist=Quaternion.Slerp(wrist,wrists[i].localRotation,braceArm);
+                    bend=Quaternion.Slerp(Quaternion.identity,planted,braceArm);
+                }
+                arms[i].localRotation=arm;
+                wrists[i].localRotation=wrist;
                 // Ground above leaves the fingers in the seated pose.
                 // Carry the standing curl into the reach, spread the
                 // palm before loading the knee and relax after contact.
@@ -321,13 +367,9 @@ namespace Shiosai
                 float brace=4*reach*(1-reach)*lean;
                 if(!distant && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
                     curl+=.36f*brace*(i==0?1:1-waving);
-                float handLoad=Mathf.SmoothStep(0,1,(fold-.69f)/.31f);
-                ReleaseFingers(i,curl,Quaternion.Slerp(Quaternion.identity,flexion[i],handLoad));
-                var shade=pressure[i];
-                shade.w*=handLoad;
+                ReleaseFingers(i,curl,bend);
+                shade.w*=Mathf.SmoothStep(0,1,(fold-lead-.65f)/.11f);
                 ShadeLap(i,shade);
-                float toe=Mathf.Lerp(8,3+8*Offset(seed+i+2),i==0?leftSet:rightSet);
-                Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
             }
             if(contact)
             {

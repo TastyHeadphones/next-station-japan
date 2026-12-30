@@ -55,6 +55,8 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
+In **0.10.26**, use protocol 19 for ordinary groups and 32787 for the private pair test. On foot at Ōtemachi, the host reserves a different position for each arriving guest where space allows. A guest checks the approach on the same floor, flight or platform before stepping into the group. See [meeting on foot](Voice.md#arriving-on-foot-at-otemachi). On a packed stair the group may still have to move apart.
+
 **0.10.11 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.

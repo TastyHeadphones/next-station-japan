@@ -155,19 +155,20 @@ def verify(out):
     release.require(expected == inspect(out), "Rehearsal evidence changed since the initial run")
 
 
-def build(out, editor):
+def build(out, editor, *, work_dir=None):
     release.require(not out.is_symlink(), "Choose a new output folder, not a link")
     out = out.resolve()
     parents = [p for p in (out, *out.parents) if p.exists()]
     for name in (*INPUTS, "Tools", "Docs"):
         folder = release.ROOT / name
         release.require(not any(p.samefile(folder) for p in parents), f"Choose an output outside {name}")
+    work_dir = release.build_work_directory(work_dir)
     out.mkdir(parents=True, exist_ok=False)
     (out / "Logs").mkdir()
     version, engine = versions()
     source = release.source_fingerprint()
     initial = {}
-    with tempfile.TemporaryDirectory(prefix="nsj-steam-rehearsal-") as temp:
+    with tempfile.TemporaryDirectory(prefix="nsj-steam-rehearsal-", dir=work_dir) as temp:
         project = Path(temp).resolve()
         for name in INPUTS:
             shutil.copytree(release.ROOT / name, project / name, ignore=shutil.ignore_patterns(".DS_Store"))
@@ -212,6 +213,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
+    parser.add_argument("--work-dir", type=Path, help="Existing local folder for the temporary Unity project and Library")
     parser.add_argument("--verify-only", action="store_true", help="Check an existing rehearsal without Unity")
     args = parser.parse_args()
     try:
@@ -221,7 +223,7 @@ def main():
         else:
             editor = args.unity or Path("/Applications/Unity/Hub/Editor") / versions()[1] / "Unity.app/Contents/MacOS/Unity"
             release.require(editor.is_file(), "Missing Unity editor")
-            build(args.out, editor.resolve())
+            build(args.out, editor.resolve(), work_dir=args.work_dir)
         print("Verified six rehearsal players and three Windows previews.", args.out / "Preview.json")
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError, ET.ParseError) as error:

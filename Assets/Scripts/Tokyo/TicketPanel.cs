@@ -223,7 +223,13 @@ namespace Shiosai
                 }
             }
             else if(CurrentTicket!=null)chosenTicket=CurrentTicket.Ticket.Ordinal-1;
-            else if(SampleTrip.Active && Page==Page.Title)chosenTicket=SampleTrip.Ticket-1;
+            else if(Page==Page.Title)
+            {
+                // K, the title card and the ordinary ticket button all open
+                // the same review. Starting a trip still takes a fresh input.
+                var suggested=TitleTripCard(journal,SampleTrip.Current);
+                chosenTicket=SampleTrip.Active?SampleTrip.Ticket-1:(suggested?.Ordinal??1)-1;
+            }
             else
             {
                 chosenTicket=0;

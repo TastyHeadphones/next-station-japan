@@ -133,7 +133,8 @@ namespace Shiosai
 
         public static bool ValidStandingSpot(TokyoNetwork network,Pose anchor,int id,byte spot)
         {
-            if(id==0 || !anchor.riding)return spot==0;
+            if(id==0)return spot==0;
+            if(!anchor.riding)return spot==0 || OtemachiWalk.WalkingSpot(network,anchor,null,spot,out _)!=0;
             var line=Line(network,anchor);
             if(line==null || spot==0 || spot>SpotCount(line))return false;
             var point=Spot(line,line.Car(anchor.feet.z),spot-1);
@@ -499,20 +500,21 @@ namespace Shiosai
             var line=TokyoPresence.Line(Network1980,anchor);
             var t=new TokyoTrip(line,anchor.stop,anchor.direction);
             t.SyncTo(now);
+            List<Pose> nearby=null;
+            if(standingSpot==0 && (anchor.riding || t.Hub!=null))
+                foreach(var peer in peers.Values)
+                    if(peer.Seen && !peer.Blocked && peer.Pose.riding==anchor.riding &&
+                        CompanionLink.Fresh(peer.SeenAt,Time.unscaledTime,true))
+                        (nearby??=new List<Pose>(peers.Count)).Add(peer.Pose);
             if(anchor.riding)
             {
                 // A pose may still be valid for display in the timetable's
                 // grace interval when that train can no longer be joined.
                 if(!t.Rendezvous(now,anchor.arrival) || !t.Riding)return false;
-                List<Pose> nearby=null;
-                foreach(var peer in peers.Values)
-                    if(peer.Seen && !peer.Blocked && peer.Pose.riding &&
-                        CompanionLink.Fresh(peer.SeenAt,Time.unscaledTime,true))
-                        (nearby??=new List<Pose>(peers.Count)).Add(peer.Pose);
                 if(!TokyoPresence.TryMeetAboard(t,anchor,nearby,standingSpot))return false;
             }
             else if(t.Transfer==null && !t.TryMeetPlatform(anchor) ||
-                t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||
+                t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor,nearby,standingSpot) ||
                 t.Akasaka!=null && !t.Akasaka.Meet(anchor) ||
                 t.Central!=null && !t.Central.Meet(anchor) ||
                 t.Kanda!=null && !t.Kanda.Meet(anchor) ||

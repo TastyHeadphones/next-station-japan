@@ -110,7 +110,8 @@ class FirstTripReport(unittest.TestCase):
         root = Path(work.name)
         self.log, self.source, self.output = root / "player.log", root / "frames", root / "result"
         self.source.mkdir()
-        self.keys = "en zh-Hans ru es-ES pt-BR de fr ja pl ko Ticket01".split()
+        locales = "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()
+        self.keys = [*locales, "Ticket01", *(k + "-return" for k in locales), "Ticket13"]
         for key in self.keys:
             (self.source / (key + ".png")).touch()
         self.rows = [f"[WindowTest] FirstTrip {key}" for key in self.keys] + ["[WindowTest] PASS-FirstTrip 0.10.12"]
@@ -133,14 +134,16 @@ class FirstTripReport(unittest.TestCase):
             self.assertIn("-nsj-firsttrip", options)
             publish.assert_called_once_with(work / "Presets", log, self.output, demo=demo)
 
-    def test_full_and_demo_check_all_eleven_pngs(self):
+    def test_full_and_demo_check_first_and_returning_views(self):
         for demo, edition in ((False, "full"), (True, "demo")):
             output = self.output / edition
             if demo:
-                self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip"))
+                self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip").replace("Ticket13", "Ticket02"))
+                (self.source / "Ticket13.png").rename(self.source / "Ticket02.png")
+                self.keys[-1] = "Ticket02"
             with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name) as verify:
                 platforms.publish_first_trip(self.source, self.log, output, demo=demo)
-                self.assertEqual(verify.call_count, 11)
+                self.assertEqual(verify.call_count, 22)
                 for key in self.keys:
                     verify.assert_any_call(self.source / (key + ".png"), companion=True, dimensions=(1920, 1080))
             report = json.loads((output / "report.json").read_text())
@@ -148,6 +151,12 @@ class FirstTripReport(unittest.TestCase):
             self.assertEqual(report["version"], "0.10.12")
             self.assertFalse(report["audio"])
             self.assertEqual(list(report["sha256"]), self.keys)
+
+    def test_rejects_full_game_suggestion_in_demo_even_if_markers_changed(self):
+        self.log.write_text(self.log.read_text().replace("FirstTrip", "DemoFirstTrip"))
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            platforms.publish_first_trip(self.source, self.log, self.output, demo=True)
+        self.assertFalse(self.output.exists())
 
     def test_order_edition_and_final_marker_required(self):
         rows = self.rows

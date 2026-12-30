@@ -1,6 +1,8 @@
 # From the Tōzai gates to a departing train
 
-**Follow a passenger for 79 seconds at Ōtemachi.** The 0.8.7 recording on the development Mac is `Builds/ThresholdTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
+**Follow a passenger for 79 seconds at Ōtemachi.** On the development Mac, open `Builds/ContourTest/Review.html` and select **Clips → Gates to train · 79 s**. The 0.10.26 recording is `Builds/ContourTest/Uncut/Uncut.mp4`. The silent take follows the B2 ticket hall and stairs to track 4 on B3. Board a Nakano-bound train, walk past two readers and watch the platform slide by on the way to Takebashi.
+
+The 0.10.26 export passed a full decode of 2,370 frames at 30 fps with no audio track. The scripted rider crossed the sill at frame 979, walked 9.547 m along the aisle and was aboard for departure at frame 2,072. Watch the guide and newspaper readers at 40 and 45 seconds. The older stills and measurements below are retained for comparison.
 
 ![Tōzai train drawing up to the player on track 4](TozaiWalk.png)
 
@@ -41,7 +43,7 @@ The [timetable](../Assets/Scripts/Tokyo/TokyoTrip.cs) commits boarding or alight
 
 ![Passing the newspaper reader inside the Nakano-bound train at 45 seconds](TozaiReader.png)
 
-The [trace check](../Tools/check_uncut.py) found a single boarding action at frame 960. The eye travelled 49.89 m on foot to the door, 2.637 m through the opening and 9.548 m along the aisle. The camera passed the sill at frame 979 and reached the aisle at frame 995. The largest movement between two frames was 8.84 cm and the largest turn was 3.68°. In 0.8.6 the same input moved the viewpoint 2.63 m and turned it roughly 88° in one frame.
+In 0.8.7 the [trace check](../Tools/check_uncut.py) found a single boarding action at frame 960. The eye travelled 49.89 m on foot to the door, 2.637 m through the opening and 9.548 m along the aisle. The camera passed the sill at frame 979 and reached the aisle at frame 995. The largest movement between two frames was 8.84 cm and the largest turn was 3.68°. In 0.8.6 the same input moved the viewpoint 2.63 m and turned it roughly 88° in one frame.
 
 The doors closed fully at frame 2,035. The train moved off at frame 2,072 and travelled 19.79 m before the cut, reaching 5.68 m/s. The 0.8.7 export contains 2,370 frames at 30 fps and no audio stream. Both the movie and the trace match the SHA-256 values in `Builds/ThresholdTest/Uncut/report.json`.
 

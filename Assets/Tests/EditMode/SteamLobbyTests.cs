@@ -130,6 +130,20 @@ namespace Shiosai.Tests
             Assert.IsTrue(pair.MatchesLocal(true,pair.Protocol));
         }
 
+        [TestCase(SampleTrip.Mode.Standard,18)]
+        [TestCase(SampleTrip.Mode.Together,32786)]
+        public void OldClientsCannotAcceptAWalkingSlotThroughSteamOrLocalHello(SampleTrip.Mode mode,int old)
+        {
+            const string version="playtest-test";
+            var scope=new RideScope(mode);
+            var legacy=SteamLobbyPolicy.Build(scope.Standard?version:"otemachi-pair-"+version,(ushort)old);
+            string tokyo=SteamLobbyPolicy.Mode(true);
+            Assert.IsTrue(scope.MatchesLocal(true,scope.Protocol));
+            Assert.IsFalse(scope.MatchesLocal(true,(ushort)old));
+            Assert.IsNull(SteamLobbyPolicy.InviteMode(SteamLobbyPolicy.Tag,legacy,scope.Build(version),tokyo));
+            Assert.IsNull(SteamLobbyPolicy.InviteMode(SteamLobbyPolicy.Tag,scope.Build(version),legacy,tokyo));
+        }
+
         [Test]
         public void SamplesKeepIndependentJournalsButUseTheAccountsSafetySettings()
         {

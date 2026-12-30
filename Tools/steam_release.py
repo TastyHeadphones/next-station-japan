@@ -128,6 +128,20 @@ def project_field(filename, field):
     return match[1]
 
 
+def build_work_directory(folder):
+    """Choose a parent for a disposable Unity project without changing Unity's own TMPDIR."""
+    if folder is None:
+        return None
+    folder = folder.resolve(strict=True)
+    require(folder.is_dir(), "The Unity work directory must be an existing directory")
+    # Match the output exclusions, even through a symlink or APFS case alias.
+    for name in ("Assets", "Packages", "ProjectSettings", "Licenses", "Docs", "Tools"):
+        source = ROOT / name
+        require(not source.exists() or not any(p.samefile(source) for p in (folder, *folder.parents)),
+                "Choose a Unity work directory outside " + name)
+    return folder
+
+
 def source_fingerprint():
     """Hash names and contents. Unity may touch unchanged metadata during imports."""
     digest = hashlib.sha256()

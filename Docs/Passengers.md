@@ -1,4 +1,18 @@
-# Passengers at Ōtemachi · 0.10.25
+# Passengers at Ōtemachi · 0.10.26
+
+## Getting up from the bench
+
+Open [the comparison](Contour/index.html) locally. Choose **Blue jacket** and press **Push**. On the left both hands disappear into the trousers. On the right they stay on the knees as the passenger leans forward. Choose **Yellow jacket** to check the opposite side of the aisle. Step through **Contact** to see the movement in reverse order as the passenger sits down.
+
+The [bench motion](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) used to solve the arms before the final lean and knee movement. It now follows the thighs after that movement, bringing the palms and their shadows up together. The hands release at slightly different times. An arm that is waving remains free. The [tests](../Assets/Tests/EditMode/CommuterBalanceTests.cs) cover both sides of the bench and the six selectable body profiles. The two silent 75-frame clips compare the same Chiyoda bench turn in 0.10.25 and 0.10.26. Their recorded timestamps and camera samples match. The staged views repeat the same poses to expose clipping. They cannot establish how varied a whole carriage feels in play.
+
+### Profiles and shirt collars
+
+Select **Portraits**, then **07** and **Profile**. Compare the contact below the earlobe and the outline from the jaw to the chin. **01** shows glasses. The side view in [an Ogikubo shop](https://www.kyokai-dori.com/photograph/10.jpg) and the turned heads in [a crowd outside](https://www.kyokai-dori.com/photograph/04.jpg) are references from the [1980 street series](https://www.kyokai-dori.com/photoalbum/20051018-107.html). They help judge proportions around the ear, temple, shirt and neck. They do not identify Ōtemachi passengers. The faces are fictional. No pixels from these pictures are in the game.
+
+The [head mesh](../Assets/Scripts/PassengerHead.cs) curves in under the cheekbone and narrows below the angle of the jaw at both detail levels. At close range the outer rim rolls over the inner ear, with a notch above the lobe. The [shader](../Assets/Resources/Showa/Passenger.shader) shades the skin behind it. Each cotton collar carries stitching along the curved edge. The neck shadow now follows the raised stand and falls toward the tie. The old and new 36-view sets use the same twelve faces, station and three camera angles. Background activity can change. Keep the Tress and Contour folders together.
+
+For full-size stills, choose **Platform**, **Seated** or **Hands** in `Builds/ContourTest/Review.html` on the development Mac. **Clips** has six silent films. Use **Gates to train · 79 s** for [a continuous scripted walk](TozaiWalk.md) at 720p. Jump to **Crossing** at 32 seconds or **Reading** at 40 seconds. The other five films cover the crowd, doorway and bench at 1080p. The [reviewers](Commercial.md#independent-reviews-for-01026) still saw stiff hand poses, hard edges in the hair and seams around scarves. The previous [doorway study](Tress/index.html) isolates the walking and boarding changes from 0.10.25.
 
 ## Stepping off the train
 
