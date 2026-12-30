@@ -679,7 +679,12 @@ namespace Shiosai
                     // from the brow. Use the same comb angle rather than a
                     // solid dark rim between the outer locks and the skin.
                     if(row==0)tint=Mix(tint,skin,(style==3?.24f:.09f)*front);
-                    int id=Point(x-14*shape.comb*t,y+(row==0?6:0),z-8,tint,Strand);
+                    // Turn the underside into the scalp. At a high part,
+                    // lifting the hidden edge by six millimetres can expose
+                    // the dark closing fan through a slit above the brow.
+                    float tuck=row==0?front*Falloff((y-85)/47):0;
+                    int id=Point((x-14*shape.comb*t)*(1-.095f*tuck),
+                        y+(row==0?6-5*tuck:0),z*(1-.124f*tuck)-8,tint,Strand);
                     g.PassengerUV(id,new(i<count/2?a+Mathf.PI:a-Mathf.PI,row==0?.052f:t));
                 }
                 if(row>0 && far)Join(start+(row-1)*count,count);
@@ -751,11 +756,14 @@ namespace Shiosai
                         // pair follows the ear instead of bristling outward.
                         float sideburn=Falloff((Mathf.Cos(a)-.37f)/.34f);
                         fan-=sideburn*Mathf.Sin(a)*(n switch {0=>4,1=>2.4f,2=>.5f,_=>0});
+                        // The ends curl back toward the forehead. The mid
+                        // sections turn at different rates along the comb.
                         float flick=distance*(drift+.22f*Mathf.Sin(phase2*2.7f));
+                        if(n==1)flick+=bang*reach*(.13f*Mathf.Sin(phase2)+.105f*shape.comb);
                         float clearance=n switch {0=>thin?1.36f:.38f,1=>2.1f,2=>1.45f,_=>.25f};
                         var centre=edge+tangent*(fan+flick+curl*sweep)-Vector3.up*distance
-                            +normal*clearance+radial*(bang*(.51f*distance+(n<2?1.92f:0)));
-                        float radius=(thin?.51f:1.21f)*(1+.25f*Mathf.Cos(phase2*2.3f))
+                            +normal*clearance+radial*(bang*(.42f*distance+(n==1?3.15f:n==0?1.14f:0)));
+                        float radius=(thin?.45f:1.05f)*(1+.25f*Mathf.Cos(phase2*2.3f))
                             *(n switch {0=>.055f,1=>.53f,2=>1,_=>.78f});
                         float value=.5f+.23f*group+.27f*Mathf.Sin(phase2);
                         int tint=Mix(hair,0x120f13,(thin?.05f:.16f)+.06f*(3-n));

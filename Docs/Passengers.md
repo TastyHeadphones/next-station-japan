@@ -1,4 +1,29 @@
-# Passengers at Ōtemachi · 0.10.19
+# Passengers at Ōtemachi · 0.10.20
+
+## Riding the Chiyoda Line
+
+[Watch the sleeper](Bridge/Sway.mp4) or open the [frame viewer](Bridge/index.html) locally. The same character sits in the same place twice. The left view keeps the ordinary breathing and head motion. On the right the rider also responds to the forces that move the hand straps. The two seconds of acceleration and two seconds of braking are compressed for inspection, with a cut past cruising speed. The carriage and camera stay fixed.
+
+| Comparison at 30 frames per second | Head movement along the track relative to the fixed case |
+| --- | ---: |
+| Start | 0 mm |
+| Frame 31, pulling away | −45.5 mm |
+| Frame 91, braking | +45.1 mm |
+| End | 0 mm |
+
+The passenger leans from the hips. Someone looking down at a paper follows it more closely than someone watching the aisle. The sleeper yields the most. Both benches use the same carriage coordinates even on a bend. Tests check both shoes, hips and the resting hand as the force reverses. This response applies to seated background passengers and leaves the player camera alone.
+
+To repeat this comparison on a Mac, run `python3 -B Tools/check_platforms.py --sway /path/to/ffmpeg --captures Builds/SeatLoadCheck` with the installed encoder and an unused destination. The silent source reel shows the stationary and loaded views in sequence. The viewer crops the same windows and aligns them side by side. The check compares both rest poses, the sign and amplitude of the two peak responses and the sampled train inputs.
+
+### Along the forehead
+
+| 0.10.19 | 0.10.20 |
+| --- | --- |
+| ![Earlier part on the Tōzai platform](Bridge/oldp0-0.webp) | ![Varied wisps at the edge of the part](Bridge/newp0-0.webp) |
+
+Compare **Passengers** in the viewer at 0°, 43° and 82°. A group of hairs turns in at the forehead, where the inside edge of the cap now closes closer to the scalp. Highlights vary along the direction of the comb. Fine detail fades with distance. The [1980 section of the Ogikubo street album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) shows the sweep over the ear in an [optician’s shop](https://www.kyokai-dori.com/photograph/02.jpg) and silhouettes of short cuts against coats [in the street](https://www.kyokai-dori.com/photograph/04.jpg). These are Tokyo references from another neighbourhood. The faces are fictional. We used no photographic pixels from this album in the game. Ear contours, the silver fringe and strands along the temples can still look hard at this zoom.
+
+Choose **Clips** in `Builds/BridgeTest/Review.html` for platform walking, boarding across the four lines, sitting and turning. The earlier [boarding turn](#the-turn-into-the-aisle) and [stair work](#on-the-station-stairs) carry forward.
 
 ## The turn into the aisle
 

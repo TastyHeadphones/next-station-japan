@@ -78,7 +78,7 @@ namespace Shiosai
             // The inviter can be a different passenger from the owner. Veto the
             // admission before changing trips or importing any host state,
             // and prevent the disconnect from dialing a successor.
-            if(InviterBlocked){pendingRemoval=true;return false;}
+            if(RejectBlockedAdmission()){pendingRemoval=true;return false;}
             if(message.user==0 || message.host==0 || (message.id==0)!=(message.host==message.user) ||
                 (message.id==0)!=NetworkServer.active)return false;
             if(TokyoLobby && !TokyoPresence.Valid(Network1980,message.anchor,

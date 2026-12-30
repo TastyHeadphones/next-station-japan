@@ -7,7 +7,33 @@ const js = html.match(/<script id="model">([^]*?)<\/script>/)[1];
 const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, ownersNeeded, csvRows} =
     require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
-const p = defaults();
+const {priceCases}=require('node:vm').runInNewContext(js+'\n({priceCases})',{});
+// Test the current decision first. Keep the original high-price examples
+// explicit below so earlier closure, pack and refund figures remain reproducible.
+const pilot=defaults();
+assert.equal(pilot.price,9.99);
+assert.equal(base(pilot).breakEven,28741);
+close(base(pilot).surplus,-68531.64864);
+close(pack(pilot).combinedAfterReserve,-69658.188064);
+const options19=priceCases({...pilot,orders:19000});
+const option19=price=>options19.find(v=>v.price===price);
+close(option19(9.99).surplus,-35620.132416);
+close(option19(12.99).surplus,-12655.607616);
+close(option19(14.99).surplus,2654.075584);
+for(const [price,orders] of [[9.99,19000],[12.99,14281],[14.99,12252]]){
+    const choice=option19(price);
+    assert.equal(choice.matchOrders,orders);
+    const match=option19(9.99).contribution*19000;
+    assert.ok(choice.contribution*orders>=match && choice.contribution*(orders-1)<match);
+}
+for(const field of [{orders:0},{share:0},{returns:100},{support:5}]){
+    assert.ok(priceCases({...pilot,...field}).every(v=>v.matchOrders===null));
+}
+assert.equal(priceCases({...pilot,price:5.99}).filter(v=>v.price===5.99).length,1);
+assert.equal(priceCases(pilot).filter(v=>v.price===9.99).length,1);
+assert.ok(csvRows(pilot).some(([section,key,v])=>section==='Base price $12.99'&&key==='matchOrders'&&v===7516));
+assert.ok(csvRows({...pilot,orders:0}).some(([section,key,v])=>section==='Base price $12.99'&&key==='matchOrders'&&v==='Not applicable'));
+const p = {...pilot,price:14.99};
 const {paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms,archiveUpkeep}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms,archiveUpkeep})',{});
 // Synthetic fixtures stay in tests. No example enters the evidence form.
 const group={
@@ -1029,6 +1055,12 @@ const app=require('node:vm').runInNewContext(js+'\n'+ui.split("el('controls').ad
 app.draw();
 assert.equal(fields.refundValue.disabled,true);
 assert.equal(fields.refundValue.value,'8');
+assert.match(nodes.result.innerHTML,/Base game · \$9.99/);
+assert.match(nodes.result.innerHTML,/14,281 at \$12.99 or 12,252 at \$14.99/);
+assert.match(nodes.result.innerHTML,/\$35,620.13 budget gap/);
+app.p.price=14.99;
+app.draw();
+assert.match(nodes.result.innerHTML,/same volume falls short by \$35,620.13/);
 assert.match(nodes.result.innerHTML,/\$2,654/);
 nodes.linkRefunds.checked=false;
 fields.refundValue.value='11.76470588';

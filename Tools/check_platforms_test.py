@@ -511,6 +511,34 @@ class SeatTurnReport(unittest.TestCase):
         printed.assert_called_once_with(self.out / "SeatTurn.mp4")
 
 
+class SeatedLoadReport(unittest.TestCase):
+    @staticmethod
+    def take():
+        rows = []
+        for shot in range(2):
+            for step in (0, 30, 59, 60, 90, 119):
+                sign = {30: 1, 90: -1}.get(step, 0)
+                z = -.045*shot*sign
+                rows.append(f"[WindowTest] Sway {shot*120+step} baseline={shot==0} step={step} "
+                            f"head=(0.16, 1.16, {z:.3f}) load=({.108*sign:.3f}, 0.0)")
+        return rows + ["[WindowTest] PASS-Sway 0.10.20 240"]
+
+    def test_sleeper_settles_and_responds_to_the_same_train(self):
+        rows = self.take()
+        platforms.check_sway(rows)
+        for index, before, after in ((7, "-0.045", "0.045"), (10, "0.045", "0.000"),
+                                     (1, "0.108", "0.010"), (11, "1.16", "1.18"),
+                                     (4, "0.16", "nan"), (7, "step=30", "step=60")):
+            bad = rows.copy()
+            bad[index] = bad[index].replace(before, after)
+            with self.assertRaises(RuntimeError):
+                platforms.check_sway(bad)
+
+    def test_an_incomplete_take_cannot_pass(self):
+        with self.assertRaisesRegex(RuntimeError, "Missing"):
+            platforms.check_sway(self.take()[1:])
+
+
 class DoorWalkReport(unittest.TestCase):
     def test_both_crossings_require_their_own_opening_and_a_stable_start(self):
         rows = [

@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.19 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.20 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Blocking the host during a ride
 
@@ -177,6 +177,10 @@ Use three entitled accounts in standard mode with `-noaudio`. A hosts a private 
 3. Try both a cold launch and an invitation during play. Have a developer check whether [the invitation handler](../Assets/Scripts/SteamRides.cs) receives a senderless offer and a matching named callback, and in which order. Record only the order and stage. If the blocked callback arrives first, an immediate anonymous repeat of that room should stay hidden. A separate invitation from A should still work.
 
 The game ignores a senderless repeat of each recently blocked room for two seconds. With two blocked senders in different rooms, try both invitations in quick succession and then both anonymous repeats in reverse order. Neither repeat should open an offer. A named invitation from an eligible friend should still work. The game remembers 16 room IDs without sender names. On overflow it holds anonymous links until the evicted entry would have expired. A link alone cannot establish who sent it. Different friends can invite you to the same room, so a matching room alone cannot prove both notifications came from the same person. The [offline tests](../Assets/Tests/EditMode/SteamInvitePreviewTests.cs) simulate both orders. If Steam sends only one notification, leave the ordering check unverified.
+
+## Block a sender during admission in 0.10.20
+
+Repeat the three-account check with `-noaudio`. Have C accept in the game, then block B before C receives the host’s welcome. If the game sees the block in time, C should keep the solo ticket. A full-room response should leave no retry for that sender. For two seconds after rejection, a senderless repeat of that room should stay hidden. A fresh named invitation from A remains eligible. This guard ends after two seconds because a later link alone cannot identify the sender. Record which stage saw the block and whether Steam actually delivered a repeat. The [admission tests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) simulate the final check before switching trips.
 
 ## Check a blocked invitation after a full-room refusal
 

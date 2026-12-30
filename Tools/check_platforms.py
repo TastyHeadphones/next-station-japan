@@ -360,16 +360,44 @@ def check_door_walk(records):
                     raise RuntimeError("Missing DoorWalk crossing")
 
 
-def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False, boarding=False, seat_turn=False, door_walk=False):
+def check_sway(records):
+    steps = (0, 30, 59, 60, 90, 119)
+    if len(records) != 2*len(steps)+1:
+        raise RuntimeError("Missing seated motion observations")
+    idle = {}
+    for shot in range(2):
+        for index, step in enumerate(steps):
+            label = f"[WindowTest] Sway {shot*120+step} baseline={shot==0} step={step} "
+            match = re.fullmatch(re.escape(label) + r"head=\(([^()]+)\) load=\(([^()]+)\)", records[shot*len(steps)+index])
+            if not match:
+                raise RuntimeError("Unexpected seated frame or camera order")
+            head, load = [tuple(map(float, group.split(','))) for group in match.groups()]
+            if len(head) != 3 or len(load) != 2 or not all(abs(v)<2 for v in head+load):
+                raise RuntimeError("Invalid measured position or load")
+            if not shot:
+                idle[step] = head, load
+                continue
+            before, inputs = idle[step]
+            if inputs != load or (step in (0, 119) and (any(load) or head != before)):
+                raise RuntimeError("Mismatched acceleration or rest pose")
+            if step in (30, 90):
+                sign = 1 if step == 30 else -1
+                if not (.1 < sign*load[0] < .12 and .035 < sign*(before[2]-head[2]) < .055):
+                    raise RuntimeError("Missing or reversed response to the train")
+
+
+def publish_reel(app, folder, log, options, encoder, output, *, straps=False, people=False, bench=False, courtesy=False, boarding=False, seat_turn=False, door_walk=False, sway=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
-    frames, mode = ((240, "DoorWalk") if door_walk else (150, "SeatTurn") if seat_turn else (720, "Boarding") if boarding else
+    frames, mode = ((240, "Sway") if sway else (240, "DoorWalk") if door_walk else (150, "SeatTurn") if seat_turn else (720, "Boarding") if boarding else
                     (720, "Courtesy") if courtesy else (300, "Bench") if bench else (720, "People") if people else
                     (480, "Straps") if straps else (780, "Reel"))
     records = window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
     match = re.fullmatch(r"\[WindowTest\] PASS-" + mode + r" ([\w.-]+) " + str(frames), records[-1])
     if not match or set(folder.iterdir()) != {folder / f"{i:04d}.jpg" for i in range(frames)}:
         raise RuntimeError("Incomplete " + mode + " footage")
-    if door_walk:
+    if sway:
+        check_sway(records)
+    elif door_walk:
         check_door_walk(records)
     elif seat_turn:
         if len(records) != 11:
@@ -419,7 +447,8 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
         raise RuntimeError("Encoder did not write " + movie.name)
     report = {"version": match[1], "resolution": "1920 × 1080", "frames": frames,
               "fps": 30, "audio": False, "renderer": "Metal", "quality": "Ultra",
-              "method": ("Remote rider boarding and leaving at Tōzai Ōtemachi. Local 15 Hz pose replay, fixed platform camera."
+              "method": ("Chiyoda sleeper without and with train forces. Each 120-frame shot compresses acceleration and braking, cutting out cruise."
+                         if sway else "Remote rider boarding and leaving at Tōzai Ōtemachi. Local 15 Hz pose replay, fixed platform camera."
                          if door_walk else "Chiyoda sit and stand on each side of the aisle, two fixed cameras, 75 frames per shot."
                          if seat_turn else "Six staged profiles at Tōzai Ōtemachi, each waving and bowing with the gameplay rig."
                          if courtesy else "Chiyoda seat action, shoulder view followed by first person."
@@ -473,6 +502,7 @@ def main():
     scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
     scenes.add_argument("--people", type=Path, metavar="FFMPEG", help="Record 24 silent seconds of platform, boarding and bench movement")
     scenes.add_argument("--bench", type=Path, metavar="FFMPEG", help="Record sitting and standing from two perspectives")
+    scenes.add_argument("--sway", type=Path, metavar="FFMPEG", help="Compare the same seated rider with and without the train load")
     scenes.add_argument("--seat-turn", type=Path, metavar="FFMPEG", help="Record five silent seconds of turning to sit and stand on both sides of a Chiyoda car")
     scenes.add_argument("--door-walk", type=Path, metavar="FFMPEG", help="Replay and check a remote rider's entrance and exit at the Tōzai doors")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
@@ -511,7 +541,7 @@ def main():
         options = ["-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080",
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
-        encoder = args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
+        encoder = args.sway or args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
         if args.press:
             window.check(app, log, [*options, "-nsj-press"], "PASS-Press")
             publish_press(folder, log, args.captures)
@@ -520,8 +550,8 @@ def main():
             publish_reel(app, folder, log, options, encoder,
                          args.captures, straps=bool(args.straps), people=bool(args.people), bench=bool(args.bench),
                          courtesy=bool(args.courtesy), boarding=bool(args.boarding), seat_turn=bool(args.seat_turn),
-                         door_walk=bool(args.door_walk))
-            print(args.captures / ("DoorWalk.mp4" if args.door_walk else "SeatTurn.mp4" if args.seat_turn else "Boarding.mp4" if args.boarding else
+                         door_walk=bool(args.door_walk), sway=bool(args.sway))
+            print(args.captures / ("Sway.mp4" if args.sway else "DoorWalk.mp4" if args.door_walk else "SeatTurn.mp4" if args.seat_turn else "Boarding.mp4" if args.boarding else
                                    "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
         elif args.first_trip or args.demo_first_trip:

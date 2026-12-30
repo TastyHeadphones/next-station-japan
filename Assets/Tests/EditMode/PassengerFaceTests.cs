@@ -361,6 +361,25 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(false)] [TestCase(true)]
+        public void RecedingHairlineClosesIntoTheForeheadAtBothDetailLevels(bool far)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            var head=new Head();
+            build.Invoke(null,new object[]{head,3,true,true,far});
+            var p=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(head);
+            var c=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(head);
+            int start=c.FindIndex(q=>q.a==40),count=far?36:104;
+            for(int j=-1;j<=1;j++)
+            {
+                int i=start+(j+count)%count;
+                var lip=p[i+count];
+                Assert.Greater(lip.z-p[i].z,.009f);
+                Assert.That(p[i].y-lip.y,Is.InRange(0f,.004f));
+            }
+        }
+
         [Test]
         public void CrownSoftensASectionAcrossTheWrapWithoutMovingTheHairline()
         {

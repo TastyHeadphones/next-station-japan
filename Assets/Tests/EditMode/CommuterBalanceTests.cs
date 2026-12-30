@@ -410,6 +410,47 @@ namespace Shiosai.Tests
             Assert.That(Vector3.Distance(parked,Sole(0)),Is.LessThan(.0001f));
         }
 
+        [TestCase(-1)] [TestCase(1)]
+        public void BenchRidersBraceInTheCarFrameAndSettleAtRest(int side)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var ride=typeof(Commuter).GetMethod("RideBench",flags);
+            var manner=typeof(Commuter).GetMethod("SeatManner",flags);
+            var head=hips.Find("Jacket/Head");
+            var car=Quaternion.Euler(0,27,0);
+            var seat=car*new Vector3(side,0,0);
+            void At(Vector2 angles)=>ride.Invoke(person,new object[]{seat,27f-90*side,7.5,16,(float)side,angles});
+            for(int index=0;index<3;index++)
+            {
+                manner.Invoke(person,new object[]{index});
+                At(default);
+                var rest=head.position;
+                var gaze=head.rotation;
+                var anchor=hips.position;
+                var hand=person.RightGrip;
+                var left=Sole(0);
+                var right=Sole(1);
+                // Freeze idle motion to isolate the effect of acceleration.
+                // Opposite benches must lean the same way around a curve.
+                foreach(int sign in new[]{1,-1})
+                {
+                    At(sign*new Vector2(.108f,.017f));
+                    var delta=Quaternion.Inverse(car)*(head.position-rest);
+                    Assert.That(-sign*delta.z,Is.InRange(.012f,.060f));
+                    Assert.Greater(sign*delta.x,.001f);
+                    float tilt=Quaternion.Angle(gaze,head.rotation);
+                    Assert.That(tilt,index==0?Is.InRange(3.6f,4.2f):Is.InRange(.7f,1.3f));
+                    Assert.Less(Vector3.Distance(hips.position,anchor),.0001f);
+                    Assert.Less(Vector3.Distance(Sole(0),left),.0001f);
+                    Assert.Less(Vector3.Distance(Sole(1),right),.0001f);
+                    Assert.Less(Vector3.Distance(person.RightGrip,hand),.001f);
+                }
+                At(default);
+                Assert.Less(Vector3.Distance(head.position,rest),.0001f);
+                Assert.Less(Quaternion.Angle(head.rotation,gaze),.05f);
+            }
+        }
+
         [Test]
         public void BenchOccupantsVaryTheirStanceWithoutSlidingWithEachGlance()
         {

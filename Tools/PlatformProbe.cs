@@ -40,6 +40,11 @@ namespace Shiosai
                 game.StartCoroutine(game.DoorWalkReel(args[at+1]));
                 return;
             }
+            if(Array.IndexOf(args,"-nsj-sway")>=0)
+            {
+                game.StartCoroutine(game.SwayReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-seatturn")>=0)
             {
                 game.StartCoroutine(game.SeatTurnReel(args[at+1]));
@@ -1245,6 +1250,72 @@ namespace Shiosai
         // the animation clock independently for matched hand and face views.
         // The regular shoulder camera orbits above the knees. For a view
         // down to the vinyl, observe a second rider from across the aisle.
+        IEnumerator SwayReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.crowd=-1;
+            settings.motionReduction=0;
+            ApplyVideo(settings);
+            Visit("C","大手町");
+            if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
+            hidden=true;
+            ThirdPerson=false;
+            var end=new WaitForEndOfFrame();
+            int frame=0;
+            var actor=new Commuter(transform,Palette[0],0);
+            actor.InSaloon(true);
+            // Freeze the camera, background and idle clock between runs.
+            // Sample the actual traction and brake profiles, skipping cruise.
+            var loads=new Vector2[120];
+            for(int i=0;i<loads.Length;i++)
+            {
+                var t=new TokyoTrip(Trip.Line,0,1){Riding=true};
+                float ramp=t.Peak/.68f;
+                float run=i<60?i/59f*ramp:t.Run-(119-i)/59f*ramp;
+                t.Advance(t.Dwell-t.Time+run);
+                loads[i]=t.StrapAngles;
+            }
+            foreach(bool baseline in new[]{true,false})
+            {
+                actor.Outfit(Palette[0],0,false);
+                actor.SeatManner(0);
+                var point=TokyoPassengers.Seat(Trip.Line,0,0)+Vector3.forward*(1.02f+Trip.TrainZ);
+                var eye=point+new Vector3(1.112f,1.142f,.094f);
+                var target=point+new Vector3(.163f,1.009f,0);
+                var rotation=Quaternion.LookRotation(target-eye).eulerAngles;
+                Trip.Feet=eye-Vector3.up*1.609f;
+                Trip.Pitch=rotation.x;Trip.Yaw=rotation.y;
+                Transform head=actor.Body.Find("Hips/Jacket/Head");
+                for(int i=-8;i<loads.Length;i++)
+                {
+                    var angles=loads[Mathf.Max(i,0)];
+                    double seconds=4.25+i/30.0;
+                    actor.RideBench(point,90,seconds,71,-1,baseline?default:angles);
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || !Trip.Riding || Trip.Line.Code!="C" || Time.timeScale!=0 ||
+                       Video.Quality!=3 || Video.Motion!=1 || Screen.width!=1920 || Screen.height!=1080 ||
+                       !actor.Body.gameObject.activeInHierarchy || Vector3.Distance(View.transform.position,eye)>.005f)
+                        throw new InvalidOperationException($"Camera at {frame} expected {eye} found {View.transform.position}");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,frame.ToString("D4")+".jpg"),image.EncodeToJPG(98));
+                    Destroy(image);
+                    if(i is 0 or 30 or 59 or 60 or 90 or 119)
+                        Debug.Log(FormattableString.Invariant($"[WindowTest] Sway {frame} baseline={baseline} step={i} head={(head.position-point):F5} load={angles:F5}"));
+                    frame++;
+                }
+            }
+            Debug.Log($"[WindowTest] PASS-Sway {Application.version} {frame}");
+            Application.Quit(0);
+        }
+
         IEnumerator SeatTurnReel(string folder)
         {
             yield return new WaitForSecondsRealtime(1);

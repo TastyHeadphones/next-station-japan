@@ -26,11 +26,43 @@ namespace Shiosai
             =>new(Axis(code)*(p.x-Rail(code,sign)),p.y,Axis(code)*p.z);
         public Vector3 Local(Vector3 p)=>Track(trip.Line.Code,trip.Direction,p);
 
-        // Physical island and slot are independent of the passenger's current
-        // line. Leave the column row and both boarding lanes clear.
+        // Two-way circulation on each footbridge. A half circuit starts
+        // between the 54 and 60 m columns and ends on the other platform.
+        // Round the landings and take the 26 treads more slowly than the deck.
+        static Vector3 Bridge(int end,int slot,float hour,out float yaw)
+        {
+            const float lane=.75f,bend=1.4f,arc=bend*Mathf.PI*.5f,steps=13.6f;
+            float offset=slot switch {3=>17,4=>55,7=>26,_=>77};
+            float phase=Mathf.Repeat((hour-11)*360+offset+(end<0?23:0),108);
+            int direction=phase<54?1:-1;
+            float half=phase<54?phase:phase-54;
+            int side=half<27?-1:1;
+            float cross=direction>0?77.65f:74.87f;
+            float approach=cross-bend-Landing;
+            float length=Island-bend+arc+approach+steps+7+lane*Mathf.PI*.5f;
+            float along=Mathf.Abs(half-27)*length/27;
+            float angle=Mathf.Clamp((along-Island+bend)/bend,0,Mathf.PI*.5f);
+            float x=Mathf.Min(along,Island-bend)+bend*Mathf.Sin(angle);
+            float z=cross-bend*(1-Mathf.Cos(angle));
+            float run=along-(Island-bend+arc);
+            z-=Mathf.Clamp(run,0,approach);
+            run-=approach;
+            z-=Mathf.Clamp01(run/steps)*(Landing-Stairs);
+            run-=steps;
+            z-=Mathf.Clamp(run,0,7);
+            float turn=Mathf.Clamp((run-7)/lane,0,Mathf.PI*.5f);
+            z-=lane*Mathf.Sin(turn);
+            x=direction*(side*x+lane*Mathf.Cos(turn));
+            yaw=direction*(90+(side*angle+turn)*Mathf.Rad2Deg);
+            if(end<0)yaw=180-yaw;
+            return new(x,Mathf.Clamp((z-Stairs)*.5f,0,4),end*z);
+        }
+
+        // Keep the same walkers when the player changes rail coordinates.
         public static Vector3 PassengerSite(int island,int slot,float hour,out float yaw,out bool walking)
         {
-            walking=slot is 2 or 5;
+            walking=slot is 2 or 3 or 4 or 5 or 7 or 8;
+            if(slot is 3 or 4 or 7 or 8)return Bridge(island,slot,hour,out yaw);
             if(walking)
             {
                 // A full day contains a whole number of 216 m round trips.
@@ -42,11 +74,7 @@ namespace Shiosai
             {
                 0=>(3.32f,-5.51f,11f),
                 1=>(-3.53f,-9.96f,-6f),
-                3=>(-3.12f,14.77f,15f),
-                4=>(3.47f,19.46f,-18f),
-                6=>(3.14f,-25.24f,-9f),
-                7=>(-3.59f,34.39f,-13f),
-                _=>(-3.22f,-39.63f,8f)
+                _=>(3.14f,-25.24f,-9f)
             };
             yaw=island*Mathf.Sign(offset)*90+glance*island;
             return new(island*(KandaWalk.Island+offset),0,island*z);

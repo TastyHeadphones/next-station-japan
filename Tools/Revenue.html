@@ -130,7 +130,7 @@ a{color:var(--jade)}
 "use strict";
 const groups={
     game:["First year",[
-        ["price","Base list price ($)",14.99,0.01,1000,.01],
+        ["price","Base list price ($)",9.99,0.01,1000,.01],
         ["orders","Orders before refunds",10000,0,10000000,1],
         ["discount","Weighted discount (%)",15,0,100,.1],
         ["returns","Reversed orders (%)",8,0,100,.1],
@@ -238,6 +238,17 @@ function base(p){
         cashBreakEven:threshold(p.cash),goal:threshold(cost+p.target),
         reversedOrders:p.orders*p.returns/100,refund:p.orders*paid*refunded,tax:p.orders*collected*p.tax/100,
         store:p.orders*afterTax*(1-p.share/100)};
+}
+// Compare the proposed one-time prices against the same $9.99 volume.
+// Matching its contribution can still leave a loss. Round only whole orders.
+function priceCases(p){
+    const anchor=base({...p,price:9.99});
+    return [...new Set([7.99,9.99,12.99,14.99,p.price])].sort((a,b)=>a-b).map(price=>{
+        const {contribution,breakEven,surplus}=price===9.99?anchor:base({...p,price});
+        const matchOrders=p.orders>0&&anchor.contribution>0&&contribution>0?
+            wholeStarts(p.orders*anchor.contribution,contribution,contribution):null;
+        return {price,contribution,breakEven,surplus,matchOrders};
+    });
 }
 // Separate downside case. Each paid copy counts once even if a pair retries.
 // Apply the failure risk to retained units and retained revenue independently
@@ -742,11 +753,12 @@ function csvRows(p){
     const rows=[['Scenario','Metric','Value']];
     function record(section,obj,fullPrecision=false){
         for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))
-            rows.push([section,k,v===null?'Unreachable':fullPrecision?v:+v.toFixed(6)]);
+            rows.push([section,k,v===null?(k==='matchOrders'?'Not applicable':'Unreachable'):fullPrecision?v:+v.toFixed(6)]);
     }
     record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null),
         clubOwners:ownerPool(p),clubOwnersManual:Number(p.clubOwners!=null)});
     record('Base year 1',base(p));
+    for(const option of priceCases(p))record('Base price $'+option.price.toFixed(2),option,true);
     const risk=failedJoins(p);
     record('Failed joins scenario',risk,true);
     for(const offer of risk.offers)record('Failed joins at $'+offer.price.toFixed(2),offer,true);
@@ -842,9 +854,6 @@ function table(head,rows){
     return '<div class="rows"><table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+
         '</tr></thead><tbody>'+rows.map(r=>'<tr'+(r.highlight?' class="selected"':'')+'>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
-function scales(){
-    return [...new Set([7.99,9.99,12.99,14.99,p.price])].sort((a,b)=>a-b);
-}
 function picture(a){
     const shades=['#0b796b','#ddb455','#759198','#ac513c'];
     const parts=[['Studio receipts',a.receipts],['Store',a.store],['Included tax',a.tax],['Reversals',a.refund]];
@@ -910,12 +919,21 @@ function joinPanel(a,active){
         '<a href="#onlineShare">Adjust assumptions</a> · <a href="../Docs/PriceDecision.md#failed-joins">Check the calculation</a>.</p></div>';
 }
 function core(a){
+    const cases=priceCases(p),at=price=>cases.find(v=>v.price===price);
+    const baseline=at(9.99);
+    const sensitivity=baseline.matchOrders===null?
+        'Matching volumes need a positive order count and a positive margin at $9.99.':
+        'To match the contribution from '+format(p.orders)+' orders at $9.99, you would need '+
+        format(at(12.99).matchOrders)+' at $12.99 or '+format(at(14.99).matchOrders)+' at $14.99.'+
+        (baseline.surplus<0?' Matching that contribution still leaves a '+money(-baseline.surplus,2)+' budget gap.':'');
+    const warning=p.price!==9.99&&a.surplus>=0&&baseline.surplus<0?
+        ' At the $9.99 test price the same volume falls short by '+money(-baseline.surplus,2)+'.':'';
     const covered=a.contribution<=0?'No positive contribution per order. Check prices and variable costs.':a.surplus<0?
         qty(a.breakEven-p.orders)+' more orders needed to cover the full budget.':'The scenario covers the full budget.';
     const lack=a.breakEven===null?'':format(Math.max(0,Math.ceil(a.breakEven-a.wishes)))+' orders outside that group are still needed for break-even.';
     const excess=p.wishlists*p.conversion/100>p.orders?' Wishlist purchases exceed total orders. Reconcile these inputs.':'';
     const active=p.onlineShare>0 && p.joinFailure>0;
-    return summary('Base game · Year 1 after budget and owner time',money(a.surplus),covered+
+    return summary('Base game · '+money(p.price,2)+' · Year 1 after budget and owner time',money(a.surplus),covered+warning+
         (active?' See the separate <a style="color:var(--gold)" href="#joinStress">failed join scenario</a> below.':''),
         [['Order contribution',money(a.contribution,2)],['Cash break-even',qty(a.cashBreakEven)],['Full break-even',qty(a.breakEven)]])+
         panel('Where the money goes','<p>'+format(p.orders)+' gross orders at an average '+money(a.paid,2)+' paid. Total before adjustments is '+money(a.gross)+'.</p>'+
@@ -923,11 +941,11 @@ function core(a){
             (a.reversedOrders>0?' at an average refund of '+money(a.refund/a.reversedOrders,2):'')+'. '+
             format(a.owners)+' copies kept. Deduct '+money(a.owners*p.support)+' variable support and '+money(p.cash)+' cash costs to leave '+amount(a.cashSurplus)+' before owner time of '+money(p.time)+'.</p>')+
         joinPanel(a,active)+
-        panel('Price sensitivity'+(active?' · baseline':''),'<p>Order volume held constant. Higher prices may reduce demand.</p>'+
-            table(['List','Contribution','Break-even','Surplus'],scales().map(price=>{
-                const s=base({...p,price});const r=[money(price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
-                r.highlight=p.price===price;return r;
-            }))+'<p class="small">At '+money(p.price,2)+', '+(a.goal===null?'no positive target is feasible.':qty(a.goal)+' orders would cover the budget and '+money(p.target)+' additional surplus.')+'</p>')+
+        panel('Price sensitivity'+(active?' · baseline':''),'<p>Test $9.99 against $12.99. The $14.99 high case needs separate demand evidence. These scenarios hold orders constant.</p>'+
+            table(['List','Contribution','Break-even','Surplus'],cases.map(s=>{
+                const r=[money(s.price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
+                r.highlight=p.price===s.price;return r;
+            }))+'<p class="guide">'+sensitivity+'</p><p class="small">At '+money(p.price,2)+', '+(a.goal===null?'no positive target is feasible.':qty(a.goal)+' orders would cover the budget and '+money(p.target)+' additional surplus.')+'</p>')+
         panel('Demand gap'+(active?' · baseline':''),'<p>At '+pc(p.conversion)+' conversion, '+format(p.wishlists)+' launch wishlists imply '+format(p.wishlists*p.conversion/100)+' purchases in the first 30 days. '+lack+excess+'</p>'+
         table(['Orders','Studio receipts','Surplus'],[3000,10000,30000].map(orders=>{
             const s=base({...p,orders});return [format(orders),money(s.receipts),amount(s.surplus)];

@@ -153,7 +153,15 @@ namespace Shiosai
                 var site=KandaWalk.PassengerSite(i<9?1:-1,slot,hour,out float yaw,out bool walking);
                 var point=origin+rotation*site;
                 person.Detail((point-viewer).sqrMagnitude);
-                person.Pose(point,yaw+bearing,false,walking);
+                if(site.y>0 && site.y<4)
+                {
+                    const float span=KandaWalk.Landing-KandaWalk.Stairs;
+                    bool up=Mathf.Cos(yaw*Mathf.Deg2Rad)*site.z>0;
+                    float along=Mathf.Abs(site.z)-KandaWalk.Stairs;
+                    person.PoseOnSteps(point,yaw+bearing,Time.timeAsDouble,i,up?along:span-along,
+                        span/26,(up?4f:-4f)/26);
+                }
+                else person.Pose(point,yaw+bearing,false,walking);
             }
         }
 
@@ -275,13 +283,12 @@ namespace Shiosai
         internal static int RailLook(TokyoLine line,int car,int index)=>
             (Wardrobe(line,car,0)+(index switch {0=>10,1=>4,2=>7,_=>9}))%12;
 
-        void Stand(TokyoTrip trip,int car,int slot,int limit,double clock)
+        void Stand(TokyoTrip trip,int car,int slot,int limit,double clock,Quaternion q)
         {
             int start=slot*RailPlaces;
             ref var plan=ref positions[slot];
             if(plan.line!=trip.Line || plan.car!=car || plan.limit!=limit)
                 plan=(trip.Line,car,limit,RailPlan(trip.Line,car,limit,hooks,start));
-            var q=Tilt(trip.StrapAngles);
             for(int i=0;i<RailPlaces;i++)
             {
                 var person=standing[start+i];
@@ -332,11 +339,13 @@ namespace Shiosai
             // its models and clothes as the passenger walks through a gangway.
             float focus=(t.Feet.z-t.TrainZ)/line.CarLength+(line.Cars-1)*.5f;
             int first=Mathf.FloorToInt(focus)-1;
+            var angles=t.StrapAngles;
+            var strap=Tilt(angles);
             for(int car=first;car<first+VisibleCars;car++)
             {
                 int count=atTracks && car>=0 && car<line.Cars?Count(line,car):0;
                 int slot=(car&(VisibleCars-1))*PerCar;
-                Stand(t,car,slot/PerCar,atTracks?crowdLimit:0,clock);
+                Stand(t,car,slot/PerCar,atTracks?crowdLimit:0,clock,strap);
                 for(int i=0;i<PerCar;i++)
                 {
                     var person=people[slot+i];
@@ -344,12 +353,15 @@ namespace Shiosai
                     if(body.activeSelf!=(i<count))body.SetActive(i<count);
                     if(i>=count)continue;
                     var seat=Seat(line,car,i);
-                    float yaw=seat.x>0?-90:90;
+                    float side=Mathf.Sign(seat.x);
+                    float yaw=-90*side;
                     if(curved)yaw+=KandaScene.CarPoint(t,ref seat,seat.z).eulerAngles.y;
                     else seat.z+=t.TrainZ;
                     Prepare(person,line,car,i,count);
                     person.Detail((seat-viewer).sqrMagnitude);
-                    person.Pose(seat,yaw,true,false);
+                    // Re-entering this car or joining a shared ride late
+                    // should pick up this seat's motion at the same instant.
+                    person.RideBench(seat,yaw,clock,car*37+Wardrobe(line,car,i),side,angles);
                 }
             }
             // Neither neighbouring station is visible here. Keep the same

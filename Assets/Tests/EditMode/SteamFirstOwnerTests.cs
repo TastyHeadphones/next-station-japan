@@ -328,6 +328,10 @@ namespace Shiosai.Tests
                     exclusions=RideExclusions.Fingerprint(41,99)};
                 bool Accept()=>(bool)typeof(Journey).GetMethod("AcceptWelcome",flags).Invoke(game,new object[]{welcome});
                 Assert.AreEqual(admit,Accept());
+                var preview=(SteamInvitePreview)Field("invitePreview").GetValue(game);
+                Assert.AreEqual(admit,preview.Begin(41,0,Time.unscaledTimeAsDouble+1),
+                    "Only a blocked admission suppresses a senderless echo");
+                preview.Clear();
                 var exclusions=(RideExclusions)Field("Excluded").GetValue(game);
                 Assert.AreEqual(admit,exclusions.Contains(41,99));
                 if(admit)return;

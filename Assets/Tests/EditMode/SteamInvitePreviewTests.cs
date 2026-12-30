@@ -373,6 +373,67 @@ namespace Shiosai.Tests
             Assert.IsTrue(preview.Begin(42,0,14,retry));
         }
 
+        [TestCase("accept")]
+        [TestCase("joining")]
+        [TestCase("entered")]
+        [TestCase("full")]
+        [TestCase("waiting")]
+        [TestCase("connecting")]
+        public void ABlockDuringAdmissionPreventsAnAnonymousEcho(string stage)
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Blocked during invitation");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            void Set(string name,object value)=>Field(name).SetValue(game,value);
+            void Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                var flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                var preview=(SteamInvitePreview)Field("invitePreview").GetValue(game);
+                var retry=(RideRetry)Field("retryRide").GetValue(game);
+                var target=new CSteamID(41);
+                double now=Time.unscaledTimeAsDouble;
+                ((List<ulong>)Field("blockedUsers").GetValue(game)).Add(73);
+                if(stage=="accept")
+                {
+                    Set("invited",target);
+                    Set("inviter",new CSteamID(73));
+                    Set("invitationUntil",now+90);
+                    Call("AnswerInvite",true);
+                }
+                else
+                {
+                    flow.Enter(stage=="waiting"?SteamLobbyFlow.Stage.WaitingOwner:
+                        stage=="connecting"?SteamLobbyFlow.Stage.Connecting:SteamLobbyFlow.Stage.Joining,now);
+                    Set(stage is "waiting" or "connecting"?"lobby":"joining",target);
+                    Set("invitedBy",73UL);
+                    if(stage is "entered" or "full")
+                    {
+                        var response=stage=="full"?EChatRoomEnterResponse.k_EChatRoomEnterResponseFull:
+                            EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
+                        Call("Joined",new LobbyEnter_t{m_ulSteamIDLobby=41,m_EChatRoomEnterResponse=(uint)response},false,true);
+                    }
+                    else Call("TickNetwork");
+                    Assert.AreEqual("unavailable",Field("status").GetValue(game));
+                }
+                Assert.AreEqual(SteamLobbyFlow.Stage.Idle,flow.State);
+                Assert.IsFalse(retry.Available(now));
+                Assert.AreEqual(CSteamID.Nil,Field("lobby").GetValue(game));
+                Assert.AreEqual(CSteamID.Nil,Field("joining").GetValue(game));
+                Assert.AreEqual(CSteamID.Nil,Field("invited").GetValue(game));
+                Assert.IsNull(Field("invitedBy").GetValue(game));
+                now=Time.unscaledTimeAsDouble;
+                Assert.IsFalse(preview.Begin(41,0,now+1));
+                Assert.IsTrue(preview.Begin(41,74,now+1));
+                preview.Clear();
+                Assert.IsTrue(preview.Begin(41,0,now+2));
+            }
+            finally {Object.DestroyImmediate(root);}
+        }
+
         [Test]
         public void BlockingTheInviterWhileFullRevokesTheRetryAndOnlyItsAnonymousEcho()
         {

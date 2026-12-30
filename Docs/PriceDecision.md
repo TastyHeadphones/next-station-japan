@@ -11,6 +11,18 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 
 **Check refund rates before changing tabs.** The model assumes every order was paid and every reversed order was refunded in full. For example, reversing all 20,000 orders leaves zero receipts. If either the unit rate or the dollar rate is 0% or 100%, both must match that endpoint. Between those endpoints they can differ when prices vary. Use unrounded rates from the same reporting window or relink them for an equal-price scenario.
 
+### Matching contribution and covering costs
+
+[Base game](../Tools/Revenue.html) opens and resets at the **$9.99 one-time test price**. The $12.99 challenger and conditional $14.99 case remain in **Price sensitivity**. Enter $14.99 manually to reproduce earlier high-price exercises. Shared assumptions also affect the Supporter Pack’s combined result and the value of lost base orders in the disabled Archive Club closure scenario. They never populate paid cohorts.
+
+| One-time list | Orders matching 10,000 at $9.99 | Orders to cover $105,100 | Result at 19,000 orders |
+| --- | ---: | ---: | ---: |
+| $9.99 | 10,000 | 28,741 | −$35,620.13 |
+| $12.99 | 7,516 | 21,602 | −$12,655.61 |
+| $14.99 | 6,449 | 18,533 | +$2,654.08 |
+
+These are hypothetical orders under the example costs and mix. The scenario CSV reports `matchOrders` against the entered volume at $9.99, even if you select another price. Multiply that volume by the $9.99 contribution per order, divide by the alternative’s contribution, then round up once. Zero volume or a nonpositive margin leaves no useful comparison. Matching the 10,000-order example still leaves about $68,532 uncovered. Validate both demand and cost recovery before committing to a higher price.
+
 ## Failed joins
 
 Use **Failed joins** on the [Base game](../Tools/Revenue.html) tab before deciding whether to promote multiplayer at launch. The four direct inputs and two optional friend inputs start at zero. This sensitivity leaves the main forecast, paid cohorts, surveys and optional products unchanged. The original forecast should exclude the **additional** failures being tested. If it already includes comparable support and returns, model only a further deterioration.

@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.19 · Publisher checklist
+# Next Station Japan 0.10.20 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -8,9 +8,11 @@
 | --- | --- |
 | Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#the-turn-into-the-aisle). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01019) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01020) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
+
+For 0.10.20 open [Passengers in motion](Bridge/index.html) locally. Compare **Accelerate** and **Brake**, then choose **Passengers** for the close-ups. **Footbridge** follows a separate free-roam transfer in the full game. Open `Builds/BridgeTest/Review.html` for four longer Ōtemachi clips. Both `Builds/BridgeDemo` and `Builds/BridgeTest` include `Start-silent.command`.
 
 For 0.10.19 open [The turn into the aisle](Corridor/index.html) locally. Click **Last step** and **At rest** to see the head settle. Under **Transfers**, compare **Earlier** and **Now** on the Ticket 01 replay. The development Mac has a longer review in `Builds/CorridorTest/Review.html`. Launch with `Start-silent.command` in `Builds/CorridorDemo` or `Builds/CorridorTest`.
 
@@ -82,14 +84,14 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/CorridorTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/CorridorDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/BridgeTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/BridgeDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.10.19 [silent comparisons](Corridor/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01019) | `Builds/CorridorTest/Aisle/`, `Builds/CorridorTest/StoreKit/` and `Builds/CorridorTest/Reviews/` |
-| 0.10.19 desktop tests and Steam rehearsal | `Builds/CorridorTest/Verification/`, `Builds/CorridorDemo/Verification/` and `Builds/CorridorRehearsal/Preview.json` |
+| 0.10.20 [silent comparisons](Bridge/index.html), [store artwork](StorePage.md#boarding-artwork-for-01016) and [independent reviews](Commercial.md#independent-reviews-for-01020) | `Builds/BridgeTest/Sway/`, `Builds/BridgeTest/Transfer/`, `Builds/BridgeTest/StoreKit/` and `Builds/BridgeTest/Reviews/` |
+| 0.10.20 desktop tests and Steam rehearsal | `Builds/BridgeTest/Verification/`, `Builds/BridgeDemo/Verification/` and `Builds/BridgeRehearsal/Preview.json` |
 | 0.10.16 [store materials](StorePage.md#boarding-artwork-for-01016) and [reviews](Commercial.md#independent-reviews-for-01016) | `Builds/PassageTest/StoreKit/` and `Builds/PassageTest/Reviews/` |
 | 0.10.16 tests and packaging | `Builds/PassageTest/Verification/`, `Builds/PassageDemo/Verification/` and `Builds/PassageRehearsal/Preview.json` |
 | 0.10.14 [passengers](Passengers.md#on-the-platform-at-ōtemachi) and seven silent recordings | `Builds/PlatformFacesTest/Review.html` |
@@ -201,7 +203,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/CorridorTest/WindowsQA/` or `Builds/CorridorDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/BridgeTest/WindowsQA/` or `Builds/BridgeDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -256,6 +258,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.20
+
+* Unity 6000.7.0f1 passed 1,366 Edit Mode and 94 Play Mode cases. The tools passed 343 Python and 62 Node tests. The [silent viewer](Bridge/index.html), the local review, the price calculator and the wayfinding study passed muted browser checks at 320, 375, 860 and 1,366 pixels (1,280 for the last two).
+* The [seated comparison](Passengers.md#riding-the-chiyoda-line) and repeat capture agree on all twelve measured positions and loads. The local review includes the four longer clips, totalling 1,890 frames. The three-angle portrait set covers twelve fictional riders. Hair and faces remain visibly modelled in close-up.
+* The 5,244-step Ōtemachi walk reached all four lines over 768.59 m. The separate [Ōchanomizu crossing](Ochanomizu.md#from-the-local-to-the-rapid) followed 85.872 m of continuous movement. Find the original capture, frame log and checks in `Builds/BridgeTest/Transfer/`. Both captures follow scripted routes.
+* Both 16-player loopback groups rejected a seventeenth person, then admitted that guest after a rider left. Both host-loss checks, a shared journey and the two-person sample passed. Repeat the [blocked invitation check](Voice.md#block-a-sender-during-admission-in-01020) on separate Steam accounts.
+* Both Mac archives passed ad hoc signature and silent offline startup checks. Both Windows packages passed inspection and the checker declined to count either result as gameplay. Upgrade, rollback, restore and reinstall checks used 0.10.19 as the previous build.
+* Six rehearsal players and three Windows SteamPipe previews used placeholder IDs. No upload, customer billing or live Steam test occurred. [The independent reviews](Commercial.md#independent-reviews-for-01020) support more evaluation before launch. The proposed offer remains one purchase with recurring billing off.
 
 ### Local build 0.10.19
 

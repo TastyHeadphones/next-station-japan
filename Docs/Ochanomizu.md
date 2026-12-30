@@ -2,6 +2,14 @@
 
 ![The Kanda River seen through a Marunouchi car window, captured in Unity](Kanda.png)
 
+## From the local to the rapid
+
+[Follow one crossing in the full game](Bridge/Transfer.mp4) or open the [chapter viewer](Bridge/index.html) locally and choose **Footbridge**. Start on track 3 beside the yellow train. Go up the east stairs, follow the sign for tracks 1 and 2 and come down to the orange rapid at track 1. For a shorter change, ticket 11 stays on one island.
+
+The silent film follows a scripted walk through the normal movement and boarding checks. It stops at the open door before boarding. The [capture tool](../Tools/check_river.py) checks 1,500 frames at 30 fps, including continuous positions, both changes in height and the boarding prompt. The camera is guided, so this cannot say whether a new player finds the way.
+
+At normal density two people circulate over each bridge, and at the highest density four do. They use existing platform slots, separate lanes and both flights of 26 steps. Each passenger walks a continuous loop with rounded turns at the landings and below the stairs. Tests follow both ends through midnight. This is an interpretation of foot traffic, without historical passenger counts or surveyed pedestrian paths.
+
 ## Three views from the train
 
 In **Lines & stations**, choose **御茶ノ水 · Ochanomizu**. For a first look, try **Daytime**, **Clear** and **Autumn** in **Settings**. Take a window seat and let the train run at normal speed. The subway crosses the river in just a few seconds.

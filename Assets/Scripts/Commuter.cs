@@ -538,8 +538,17 @@ namespace Shiosai
             return new(reach+lead,reach-lead);
         }
 
+        // A transverse force in the train frame becomes fore/aft motion
+        // for a passenger sitting sideways. Sign comes from the original
+        // bench, before projecting a carriage onto a bend in the track.
+        internal void RideBench(Vector3 seat,float yaw,double clock,int rider,float side,Vector2 angles)
+        {
+            var load=new Vector2(-angles.y,angles.x)*(side*Mathf.Rad2Deg);
+            Ground(seat,yaw,true,clock,rider,0,0,0,0,0,0,seatLoad:load);
+        }
+
         void Ground(Vector3 position,float yaw,bool seated,double seconds,int seed,float cycle,float length,
-                    float amount,float wave,float run,float facing,float pivot=0)
+                    float amount,float wave,float run,float facing,float pivot=0,Vector2 seatLoad=default)
         {
             Body.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
             float clock=Offset(seed)*Tau;
@@ -598,7 +607,8 @@ namespace Shiosai
             }
             Vector4? feet=amount>0 && !seated && pivot==0
                 ?new Vector4(ls.x-pelvis.x,pelvis.x-rs.x,-ls.y,rs.y):null;
-            Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing,pelvis,pivot,feet);
+            Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing,pelvis,pivot,feet,
+                seatLoad:seatLoad);
         }
 
         // Position.y follows the continuous walking ramp. Each stone tread
@@ -645,7 +655,7 @@ namespace Shiosai
 
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
                      float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null,
-                     float sillLook=0,float sillLoad=0,float sillChin=0)
+                     float sillLook=0,float sillLoad=0,float sillChin=0,Vector2 seatLoad=default)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
@@ -793,6 +803,20 @@ namespace Shiosai
                 var lifted=Quaternion.Euler((seated?2:-1)+breath-run*7,
                     3*look-turn*.86f+lookAcross*.94f,breath-tilt*.62f);
                 head.localRotation=Quaternion.Slerp(head.localRotation,lifted,greeting*.78f);
+            }
+            if(seated && seatLoad.sqrMagnitude>0)
+            {
+                // Brace at the hips, allowing a sleeper to yield farther.
+                // Solve the hands after the lean so they stay on the knees.
+                // A reader's head follows the page, an alert rider keeps
+                // their eyes closer to the horizon.
+                float give=nap?.67f:.37f+.15f*settle;
+                var brace=Quaternion.Euler(seatLoad.x*give,0,seatLoad.y*give);
+                var gaze=torso.localRotation*head.localRotation;
+                torso.localRotation=brace*torso.localRotation;
+                float followLoad=nap?.94f:newspaper || mapLine!=null?.82f:.36f;
+                head.localRotation=Quaternion.Inverse(torso.localRotation)*
+                    Quaternion.Slerp(Quaternion.identity,brace,followLoad)*gaze;
             }
             var joint=new Vector3(.09f,pelvis.y,pelvis.z);
             // The hip rises roughly a quarter cycle after heel strike.

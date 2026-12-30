@@ -17,6 +17,13 @@ async function exercise(){
     HTMLAnchorElement.prototype.click=()=>{};
     tab('base');
     ok(by('refundValue').disabled && by('linkRefunds').checked,'Default linked rates');
+    ok(by('price').value==='9.99'&&by('result').querySelector('.eyebrow').textContent.includes('Base game · $9.99')&&shows('28,741')&&
+        shows('7,516 at $12.99 or 6,449 at $14.99'),'Start with the baseline and show equivalent order volumes');
+    by('csv').click();
+    const anchors=await blob.text();
+    ok(anchors.includes('Base price $9.99,breakEven,28741')&&anchors.includes('Base price $12.99,matchOrders,7516'),
+        'Export scenario thresholds separately from evidence');
+    input('price',14.99);
     const joinShows=text=>by('joinStress').innerText.includes(text);
     const joinInputs={onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};
     const applyJoins=()=>Object.entries(joinInputs).forEach(([field,value])=>input(field,value));
@@ -82,7 +89,9 @@ async function exercise(){
     by('reset').click();
     ok([...Object.keys(joinInputs),'pairedFailures','friendReturns'].every(key=>by(key).value==='0'),'Clear the optional scenario');
     input('orders',19000);
-    ok(shows('$2,654'),'Default order and refund mix');
+    ok(by('price').value==='9.99'&&shows('−$35,620')&&shows('$35,620.13 budget gap'),'Reset keeps the proposed test baseline');
+    input('price',14.99);
+    ok(shows('$2,654')&&shows('same volume falls short by $35,620.13'),'High-price surplus needs an explicit warning');
     by('linkRefunds').click();
     input('refundValue',11.76470588);
     ok(shows('−$2,041') && shows('$14.99'),'Cost of above-average refunds');
@@ -108,6 +117,8 @@ async function exercise(){
     ok(by('refundValue').disabled && by('refundValue').value==='10','Relink refund rate');
     by('reset').click();
     tab('pack');
+    ok(shows('−$68,531.65')&&shows('−$69,658.19'),'Pack uses the test baseline');
+    input('price',14.99);
     ok(shows('$2.4423056') && shows('921.260632') && shows('922') && shows('18,440') &&
         shows('10.1%') && shows('$1,126.54'),'Full precision pack funding at 25% contingency');
     ok(shows('−$48,387.33') && shows('−$49,063.87') && shows('−$49,513.87') &&
@@ -159,8 +170,10 @@ async function exercise(){
     const closure=text=>by('closureStress').innerText.includes(text);
     ok(closure('$264.30') && closure('$170.21') && closure('−$61,585.59') &&
         closure('$61,814 · M24') && closure('$82,072 · M35'),'Paid tail and unused annual refunds');
+    ok(closure('5,603')&&closure('5,577'),'Default closure uses baseline contribution');
+    input('price',14.99);
     ok(closure('3,613') && closure('3,596') && closure('$20,486.10') && closure('$20,392.01') &&
-        closure('zero exit work'),'Explicit zero-cost baseline at the initial list price');
+        closure('zero exit work'),'Explicit zero-cost exit at the high list price');
     input('price',12.99);
     ok(closure('4,211') && closure('4,192'),'Use exact $12.99 contribution');
     input('price',9.99);
@@ -395,6 +408,7 @@ async function exercise(){
         ok(amount.getClientRects().length===1,'Keep the negative sign with the closure amount');
     by('reset').click();
     tab('base');
+    input('price',14.99);
     applyJoins();applyFriends();
     const joins=by('joinStress');
     joins.scrollIntoView({block:'start'});

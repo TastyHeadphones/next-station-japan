@@ -368,7 +368,18 @@ namespace Shiosai
         // The in-game list belongs to the active Steam profile. A saved
         // block is sufficient without a native relationship read.
         bool IsIgnored(ulong raw)=>raw!=0 && (blockedUsers.Contains(raw) || SteamIgnored(raw));
-        bool InviterBlocked=>invitedBy.HasValue && IsIgnored(invitedBy.Value);
+
+        // Steam can echo an overlay invitation as a senderless launch even
+        // after Accept. Record the room before cancellation clears its sender.
+        bool RejectBlockedOffer(ulong target,ulong sender,double now)
+        {
+            if(!IsIgnored(sender))return false;
+            invitePreview.Ignore(target,sender,now);
+            return true;
+        }
+
+        bool RejectBlockedAdmission()=>invitedBy.HasValue &&
+            RejectBlockedOffer(InLobby?RoomId:joining.m_SteamID,invitedBy.Value,Time.unscaledTimeAsDouble);
 
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
@@ -383,7 +394,7 @@ namespace Shiosai
                 if(SteamInvitePreview.SuppliesSender(invited.m_SteamID,inviter.m_SteamID,id,sender))inviter=friend;
                 if(SteamInvitePreview.SuppliesSender(InLobby?RoomId:joining.m_SteamID,invitedBy,id,sender))invitedBy=sender;
                 retryRide.Identify(id,sender);
-                if(IsIgnored(sender)){invitePreview.Ignore(id,sender,now);return;}
+                if(RejectBlockedOffer(id,sender,now))return;
             }
             if(!room.CanOfferInvitation || HasInvitation || target==lobby ||
                 !invitePreview.Begin(id,sender,now,status=="roomFull"?retryRide:null))return;
@@ -406,7 +417,7 @@ namespace Shiosai
             CSteamID target=new(invitePreview.Target),friend=new(invitePreview.Sender);
             if(!steam || !room.CanOfferInvitation || HasInvitation || target==lobby || pendingRemoval)
             {invitePreview.Clear();return;}
-            if(IsIgnored(friend.m_SteamID)){invitePreview.Ignore(target.m_SteamID,friend.m_SteamID,now);return;}
+            if(RejectBlockedOffer(target.m_SteamID,friend.m_SteamID,now))return;
             if(!invitePreview.Resolve(now,id=>InvitationWorld(new CSteamID(id)),out var world,out var problem))return;
             if(problem!=null || !SteamUser.BLoggedOn())
             {
@@ -444,7 +455,8 @@ namespace Shiosai
         {
             CSteamID target=invited;
             double now=Time.unscaledTimeAsDouble;
-            if(SampleTrip.Solo || !accept || !HasInvitation || now>=invitationUntil || IsIgnored(inviter.m_SteamID))
+            if(SampleTrip.Solo || !HasInvitation || RejectBlockedOffer(target.m_SteamID,inviter.m_SteamID,now) ||
+                !accept || now>=invitationUntil)
             {DismissInvitation();return;}
             if(inviteCheck.Pending)return;
             // A lobby can change while the offer is on screen. Refresh before
@@ -480,7 +492,7 @@ namespace Shiosai
             if(Page!=Page.Together){DismissInvitation();return;}
             if((online ? room.State!=Stage.Online || !InLobby : room.State!=Stage.Idle || InLobby) ||
                 invited.m_SteamID!=inviteCheck.Target ||
-                pendingRemoval || !SteamUser.BLoggedOn() || IsIgnored(inviter.m_SteamID))
+                pendingRemoval || !SteamUser.BLoggedOn() || RejectBlockedOffer(invited.m_SteamID,inviter.m_SteamID,now))
             {KeepCurrentRide("unavailable");return;}
             if(!inviteCheck.ResolveInvitation(now,offeredWorld,online,InvitedListing,RefreshInvitation,out var problem))return;
             if(online && (directory==null || directory.Owner!=roomOwner || !directory.Contains(directory.Self) ||
@@ -702,14 +714,14 @@ namespace Shiosai
             {
                 if(ok && room.ShouldLeaveLateJoin(id.m_SteamID,RoomId,joining.m_SteamID))
                     SteamMatchmaking.LeaveLobby(id);
-                if(current)Fail(SteamLobbyPolicy.JoinFailure(result.m_EChatRoomEnterResponse,
+                if(current)Fail(RejectBlockedAdmission()?"unavailable":SteamLobbyPolicy.JoinFailure(result.m_EChatRoomEnterResponse,
                     failed || id!=CSteamID.Nil && id!=joining));
                 return;
             }
             lobby=id;
             directory=new SteamRideDirectory(id);
             joining=CSteamID.Nil;
-            if(InviterBlocked){Fail("unavailable");return;}
+            if(RejectBlockedAdmission()){Fail("unavailable");return;}
             if(!Compatible(id,out bool tokyo) || tokyo!=(invitedWorld??TokyoLobby))
             {Fail("incompatible");return;}
             TokyoLobby=tokyo;
@@ -767,7 +779,8 @@ namespace Shiosai
             var target=new CSteamID(retryRide.Target);
             if(!CanStart() || !target.IsValid() || !target.IsLobby())return;
             if(!retryRide.Invited){RefreshListing(target);return;}
-            if(!retryRide.TryRestoreInvitation(Time.unscaledTimeAsDouble,IsIgnored,out ulong sender))
+            double now=Time.unscaledTimeAsDouble;
+            if(!retryRide.TryRestoreInvitation(now,user=>RejectBlockedOffer(target.m_SteamID,user,now),out ulong sender))
             {KeepCurrentRide("unavailable");return;}
             inviter=new CSteamID(sender);
             invited=target;
@@ -991,14 +1004,12 @@ namespace Shiosai
             progress?.Tick(Rider,journal,now);
             // A changed relationship or late overlay sender can invalidate an
             // offer without another click. Never affect an admitted group.
-            if(InviterBlocked){Fail("unavailable");return;}
+            if(RejectBlockedAdmission()){Fail("unavailable");return;}
             if(fullNotice){Fail("roomFull");return;}
             if(pendingRemoval){Fail("lost");return;}
-            if((status=="roomFull" || retryRide.Target!=0) && (!retryRide.Available(now) || IsIgnored(retryRide.Sender)))
+            if((status=="roomFull" || retryRide.Target!=0) && (!retryRide.Available(now) ||
+                RejectBlockedOffer(retryRide.Target,retryRide.Sender,now)))
             {
-                // Give a newly blocked retry the same short URL-echo guard
-                // as an ordinary invitation. Expiry alone is not a block.
-                if(retryRide.Available(now))invitePreview.Ignore(retryRide.Target,retryRide.Sender,now);
                 retryRide.Clear();
                 if(status=="roomFull")status="unavailable";
             }
@@ -1016,11 +1027,7 @@ namespace Shiosai
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
             if(steam && refreshSteamText)RefreshSteamText(SteamFriends.GetFriendPersonaName,Filter);
             if(listingCheck.Pending)CheckListing(now);
-            if(HasInvitation && IsIgnored(inviter.m_SteamID))
-            {
-                invitePreview.Ignore(invited.m_SteamID,inviter.m_SteamID,now);
-                DismissInvitation();
-            }
+            if(HasInvitation && RejectBlockedOffer(invited.m_SteamID,inviter.m_SteamID,now))DismissInvitation();
             if(invitePreview.Pending)CheckPreview(now);
             if(inviteCheck.Pending)CheckInvitation(now);
             else if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
