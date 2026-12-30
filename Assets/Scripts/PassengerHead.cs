@@ -66,6 +66,27 @@ namespace Shiosai
             normals[a]=normals[b]=normals[a]+normals[b];
         }
 
+        // Fair the combed mass before attaching smaller locks to it. Hold
+        // the lower edge, parting and wrapped seam in the same coordinates
+        // so the two banks and their loose ends still meet the skin.
+        internal void RoundCrown(int first,int count,int rows)
+        {
+            var ring=new Vector3[count];
+            for(int row=2;row<rows;row++)
+            {
+                int offset=first+row*count;
+                float lift=Mathf.SmoothStep(.09f,.19f,(float)row/rows);
+                for(int i=0;i<count;i++)
+                {
+                    var p=positions[offset+i];
+                    var along=positions[offset+i-count]+positions[offset+i+count]-2*p;
+                    var across=positions[offset+(i+count-1)%count]+positions[offset+(i+1)%count]-2*p;
+                    ring[i]=p+lift*along+.16f*across;
+                }
+                for(int i=0;i<count;i++)positions[offset+i]=ring[i];
+            }
+        }
+
         // Blend only the lighting normal, keeping the section edges and
         // individual flyaway silhouettes. A whole lock catches one broad
         // highlight as its fibres turn around the head.
@@ -76,7 +97,7 @@ namespace Shiosai
                 var p=positions[i];
                 var surface=new Vector3(p.x*1.38f,Mathf.Max(-15,p.y-34),p.z+8).normalized;
                 var n=normals[i].normalized;
-                if(Vector3.Dot(n,surface)>-.28f)normals[i]=Vector3.Lerp(n,surface,.61f);
+                if(Vector3.Dot(n,surface)>-.28f)normals[i]=Vector3.Lerp(n,surface,.75f);
             }
         }
 
@@ -107,7 +128,7 @@ namespace Shiosai
             0=>0xdba17c,1=>0xeab696,2=>0xb77c5b,3=>0xd3a080,4=>0xc48b6f,_=>0xe1ad88
         };
 
-        public static void Build(Geometry g,int style,bool period,bool local=false,bool far=false)
+        public static int[] Build(Geometry g,int style,bool period,bool local=false,bool far=false)
         {
             var head=new PassengerHead(g,style%6,local,far);
             head.Sculpt();
@@ -117,8 +138,9 @@ namespace Shiosai
             }
             head.Hair();
             var lens=Lenses(head.style,local);
-            if(lens.x>0)head.Frames(period,lens);
+            var panes=lens.x>0?head.Frames(period,lens):null;
             g.PassengerFinish(head.first);
+            return panes;
         }
 
         PassengerHead(Geometry mesh,int profile,bool local,bool far)
@@ -481,7 +503,7 @@ namespace Shiosai
                         8=>65-14*s+11*part-7*Falloff((s-.38f)/.42f),
                         9=>91+10*s*s+5*part,
                         10=>57-3*s+4*part+3*Mathf.Sin(10*a),
-                        _=>68+17*s+7*part-9*Falloff((s+.31f)/.41f)
+                        _=>70+13*s+4*part-8*Falloff((s+.31f)/.48f)
                     };
                     float wave=Mathf.Sin(7*a+phase)+.51f*Mathf.Sin(13*a-1.3f*phase);
                     // A shallow break in the outline at the part, away
@@ -626,6 +648,7 @@ namespace Shiosai
             int wrap=g.PassengerStart;
             if(!far)
             {
+                g.RoundCrown(start,count,rows);
                 for(int row=0;row<=rows;row++)
                     g.WrapComb(start+row*count+count/2,Mathf.Max(0,(row-1)/(float)rows));
                 for(int row=0;row<rows;row++)
@@ -675,7 +698,7 @@ namespace Shiosai
                 length*=1-bang*(fine?.32f:.61f);
                 // Follow the line of the part, even on the shorter cuts.
                 // Give the visible ends enough width to survive filtering.
-                if(fine)breadth+=.44f*bang;
+                if(fine)breadth*=.91f+.12f*bang;
                 if(root.z>60 && Mathf.Abs(root.x)<65)
                     length=Mathf.Min(length,Mathf.Max(.5f,root.y-47));
                 for(int n=0;n<=4;n++)
@@ -807,9 +830,9 @@ namespace Shiosai
                 float direction=Mathf.Clamp(2.6f*Mathf.Sin(angle-shape.part),-1,1);
                 float rake=.45f*direction-.84f*shape.comb;
                 float curl=3.35f*Mathf.Sin(seed*.72f);
-                float drop=(cropped?7:10)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
+                float drop=(cropped?7:12)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
                 drop=Mathf.Min(drop,Mathf.Max(.7f,root.y-42));
-                float width=.59f+.22f*Mathf.Sin(3*seed);
+                float width=.52f+.18f*Mathf.Sin(3*seed);
                 int shade=Mix(hair,style==3?0xddd8cf:0x977660,.13f+.09f*Mathf.Sin(seed));
                 for(int j=0;j<4;j++)
                 {
@@ -852,11 +875,11 @@ namespace Shiosai
                 int low=fine?1:Mathf.Sin(seed)>.28f?2:3;
                 int high=rows-(Mathf.Cos(seed)<-.28f?2:0);
                 float radius=(fine?1.24f:5.85f)*(1+.22f*Mathf.Sin(seed*1.72f));
-                float height=volume*(fine?6.4f:4.7f)*(1+.29f*wave);
+                float height=volume*(fine?4.8f:3.95f)*(1+.29f*wave);
                 float tint=.5f+.5f*Mathf.Sin(seed*4.47f);
                 bool silver=style==3;
                 int baseTone=Mix(hair,0x100e10,(silver?.29f:.33f)*(1-tint));
-                int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.38f:.22f));
+                int highlight=Mix(baseTone,silver?0xece6db:0xb99175,(.32f+.68f*tint)*(silver?.27f:.13f));
                 // Six cross-sections per lock leave room for spectacle
                 // frames within the close head's 6,000 vertex budget.
                 for(int section=0;section<6;section++)
@@ -914,16 +937,20 @@ namespace Shiosai
             }
         }
 
-        void Frames(bool period,Vector4 lens)
+        int[] Frames(bool period,Vector4 lens)
         {
             bool round=lens.w==2;
             int frame=round?(period?0x967954:0x73797d):0x2c201d;
             int finish=round?Metal:0;
             float size=round?1.55f:2.7f;
+            const int count=20;
+            // Share the exact inside edge of each rim. These triangles
+            // are drawn after the face and do not affect the rim normals.
+            int[] glass=far?null:new int[2*(count-2)*3];
+            int index=0;
             for(int s=-1;s<=1;s+=2)
             {
                 int start=g.PassengerStart;
-                const int count=20;
                 for(int layer=0;layer<3;layer++)
                 {
                     for(int i=0;i<count;i++)
@@ -938,14 +965,25 @@ namespace Shiosai
                         float x=eyeX*s+u*(lens.y*1000+r);
                         float y=16+v*(lens.z*1000+r);
                         float z=109-Mathf.Abs(x)*.14f-(layer==2?size:0);
-                        Point(x,y,z,frame,finish);
+                        float polish=.5f+.5f*v;
+                        int colour=layer==2?Mix(frame,0x160f0e,.38f):
+                            Mix(frame,round?0xffebbe:0xba8866,(layer==0?.05f:.23f)*polish);
+                        Point(x,y,z,colour,finish);
                     }
                     if(layer>0)Join(start+(layer-1)*count,count);
+                }
+                if(glass!=null)
+                for(int i=1;i<count-1;i++)
+                {
+                    glass[index++]=start;
+                    glass[index++]=start+i+1;
+                    glass[index++]=start+i;
                 }
                 Arm(new(s*(eyeX+(round?22:25)),22,100),new(s*74,21,77),size,frame,finish);
                 Arm(new(s*74,21,77),new(s*86,16,1),size,frame,finish);
                 Arm(new(0,26,108),new(s*(eyeX-(round?21:24)),23,108),size,frame,finish);
             }
+            return glass;
         }
 
         void Arm(Vector3 a,Vector3 b,float size,int colour,int finish)

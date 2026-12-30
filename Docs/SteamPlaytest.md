@@ -14,6 +14,8 @@ python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
+The 0.10.10 rehearsal is in `Builds/GazeRehearsal`. Use `--out Builds/GazeRehearsal --verify-only` from a clean checkout of this revision on the development Mac. The rehearsal uses placeholder IDs. The local and rehearsal projects each passed 1,207 Edit Mode and 91 Play Mode tests. Repeat the [name filter test](Voice.md#names-on-joining-and-returning) with real accounts, including a reconnection.
+
 The 0.10.9 rehearsal is in `Builds/FootingRehearsal`. Use `--out Builds/FootingRehearsal --verify-only` from a clean checkout of this revision on the development Mac. The two projects each passed 1,198 Edit Mode and 91 Play Mode tests. All 693 inputs matched. These six players and three Windows upload previews use placeholder IDs. The [late guest test](Voice.md#a-guest-arrives-during-a-host-change) still requires real accounts.
 
 The 0.10.8 rehearsal is in `Builds/TempleRehearsal`. Use `--out Builds/TempleRehearsal --verify-only` from a clean checkout of that revision on the development Mac. All six builds share 1,186 Edit Mode and 90 Play Mode passes. The rehearsal and `Builds/TempleTest/Verification/LocalBuild.json` share the same source digest. All 693 inputs matched the clean archive.
@@ -46,7 +48,7 @@ The local rehearsal uses synthetic IDs. The Mac build still needs publisher sign
 
 Give both people access to the same Playtest before the scheduled session. A Steam access grant lets them install the test. An in-game lobby invitation lets them join the same group. Only a subsequent **Travel companion** request enables the mutual marker. Run the [eight-pair pilot](Companions.md#observer-protocol) with separately arranged access so these three steps can be evaluated independently.
 
-Use matching **0.10.9 builds with protocol 18 for standard rides**. The local `Builds/FootingTest` and `Builds/FootingDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
+Use matching **0.10.10 builds with protocol 18 for standard rides**. The local `Builds/SpectacleTest` and `Builds/SpectacleDemo` ZIPs are for offline evaluation and cannot grant access to the Steam Playtest. The Playtest never offers **Copy demo stamps**, including in its full-network mode.
 
 Before the first session, [check invitation input](Voice.md#check-invitation-input-in-087) with a controller and mouse. A press intended for **Find public ride** must never accept a newly arrived invitation. Have the guest read the room and sender on the card and make a fresh choice.
 

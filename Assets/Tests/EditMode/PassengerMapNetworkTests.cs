@@ -117,6 +117,68 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void StandingFromAnOpenGuideReleasesTheSeatBeforeTheBodyRises()
+        {
+            var history=new PassengerMotion();
+            history.Push(reader,0,trip);
+            Assert.That(trip.Use(),Is.EqualTo(Action.Stand));
+            var standing=TokyoPresence.Describe(trip);
+            standing.id=reader.id;
+            standing.sequence=reader.sequence+1;
+            Assert.That(TokyoPresence.Valid(network,standing,now));
+            var previous=reader.feet;
+            bool lifting=false;
+            for(int frame=0;frame<=72;frame++)
+            {
+                double time=.08+frame/60d;
+                if(frame%4==0)
+                {
+                    standing.sequence++;
+                    history.Push(standing,time,trip);
+                }
+                if(frame==2)history.Push(reader,time,trip); // reordered guide packet
+                var sample=history.Sample(standing,time);
+                Assert.False(sample.reading);
+                Assert.AreEqual(-1,sample.seat);
+                Assert.AreEqual(trip.Feet,sample.feet);
+                var body=sample.feet;
+                float yaw=sample.yaw;
+                bool rising=history.StepAtBench(trip,sample,time,ref body,ref yaw,out var bend);
+                if(frame==0)
+                {
+                    Assert.True(rising);
+                    Assert.AreEqual(1,bend.Fold);
+                }
+                if(rising && bend.Fold is >.1f and <.9f)lifting=true;
+                Assert.Less(Vector3.Distance(previous,body),.045f,"frame "+frame);
+                Assert.AreEqual(Vector3.zero,history.FloorTravel(sample,yaw,false));
+                previous=body;
+            }
+            Assert.True(lifting);
+            Assert.AreEqual(trip.Feet,previous);
+        }
+
+        [TestCase("stale")]
+        [TestCase("walking")]
+        [TestCase("hidden")]
+        public void ClosingTheGuideCannotReplayAnUnobservedRise(string reason)
+        {
+            var history=new PassengerMotion();
+            history.Push(reader,0,trip);
+            Assert.That(trip.Use(),Is.EqualTo(Action.Stand));
+            var standing=TokyoPresence.Describe(trip);
+            standing.id=reader.id;
+            standing.sequence=reader.sequence+1;
+            standing.walking=reason=="walking";
+            double time=reason=="stale"?.35:.08;
+            history.Push(standing,time,reason=="hidden"?null:trip);
+            var body=standing.feet;
+            float yaw=standing.yaw;
+            Assert.False(history.StepAtBench(trip,standing,time,ref body,ref yaw,out _));
+            Assert.AreEqual(trip.Feet,body);
+        }
+
+        [Test]
         public void WaveAndStandingApplyImmediatelyEvenWithLateReadingPackets()
         {
             var history=new PassengerMotion();

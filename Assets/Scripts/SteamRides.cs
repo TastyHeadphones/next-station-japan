@@ -754,9 +754,10 @@ namespace Shiosai
             if(!CanAdmitToDirectory(id==0) || directory.Owner!=roomOwner || !directory.Contains(roomOwner))return default;
             ulong user=id==0?directory.Self:directory.Identify(c.address);
             if(user==0 || id!=0 && (user==directory.Self || !directory.Contains(user) || IsIgnored(user)))return default;
-            string name=steam?PassengerName(id==0?SteamFriends.GetPersonaName():
-                SteamFriends.GetFriendPersonaName(new CSteamID(user))):null;
-            return new Introduction{id=id,user=user,name=name};
+            // Admit sends this record to the entire room, including later
+            // arrivals. Meet resolves the display name with the recipient's
+            // own Steam relationship and filter. Only local KCP adds labels.
+            return new Introduction{id=id,user=user};
         }
 
         public void Connected()

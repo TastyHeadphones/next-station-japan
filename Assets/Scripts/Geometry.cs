@@ -62,7 +62,7 @@ namespace Shiosai
             return t;
         }
 
-        internal Mesh FinishMesh(string name)
+        internal Mesh FinishMesh(string name,int[] overlay=null)
         {
             var mesh = new Mesh { name = name };
             if (positions.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
@@ -71,6 +71,11 @@ namespace Shiosai
             mesh.SetColors(colours);
             if(uv!=null){ mesh.SetUVs(0,uv); uv.Clear(); }
             mesh.SetTriangles(triangles,0);
+            if(overlay!=null)
+            {
+                mesh.subMeshCount=2;
+                mesh.SetTriangles(overlay,1);
+            }
             mesh.UploadMeshData(true);
             positions.Clear(); normals.Clear(); colours.Clear(); triangles.Clear();
             return mesh;

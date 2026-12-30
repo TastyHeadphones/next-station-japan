@@ -4,6 +4,12 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Standing with a guide
+
+Sit beside a companion, open the pocket guide and stand up while the guide is still open. Check the other player’s screen. The paper folds away, the seat becomes available and the reader rises into the aisle. In 0.10.9 the previous reading pose could suppress the whole rise.
+
+The [motion tests](../Assets/Tests/EditMode/PassengerMapNetworkTests.cs) sample 73 frames, including a delayed copy of the old reading pose. The old packet cannot reopen the guide. A stale connection, a walking correction or a change of view must not replay a rise the other rider missed. Repeat this with separate Steam accounts in both hosting directions.
+
 ## A seat for two
 
 Open [the nine pairs of pictures](Footing/index.html) in a local browser and choose **Both**. Use the arrows to move between stages. The views come from two clients running on one Mac, with different cameras, languages and capture times. The local copy in `Builds/FootingTest/Review.html` opens the original PNGs.
@@ -49,7 +55,7 @@ The [placement tests](../Assets/Tests/EditMode/CompanionBenchTests.cs) cover bot
 
 ## Two friends joining at once
 
-**0.10.9 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
+**0.10.10 uses protocol 18.** Use matching builds for everyone. The host now assigns each new arrival a standing position on a Tokyo train before sending the welcome. It considers the positions of existing passengers and pending arrivals, first in the host’s car, then in a nearby car if necessary. A small position number travels in the welcome. New arrivals do not receive a list of other riders’ positions in that message.
 
 A provisional position is replaced by the first accepted movement report. A disconnect, stopped session or admission timeout releases the hold. A station change during the wait does not immediately free the spot. The system does not move existing passengers or claim their seats. People can still walk through each other afterwards.
 

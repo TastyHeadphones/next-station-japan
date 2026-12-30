@@ -288,41 +288,20 @@ Shader "Showa/Passenger"
                 return (.14*exp2(-p*p)-.226*exp2(-1.8*(p-1.26)*(p-1.26)))*
                     (1-smoothstep(1,5,footprint/radius));
             }
-            // Project through the folded spectacle plane onto the visible
-            // face. No glass draw call or transparent sorting across heads.
+            // The transparent lenses share the mesh with the rims.
+            // Keep their contact shadow on the skin when looking away.
             float Aperture(float2 p)
             {
                 float2 ratio=abs(p)/_Lenses.yz;
                 float2 edge=pow(min(ratio,2),_Lenses.w);
                 return edge.x+edge.y;
             }
-            float TubeReflection(float3 at,float3 ray,float x,float height,float spacing,float offset)
-            {
-                // The cylinder banks run along Z. Broaden a reflection as
-                // the footprint increases so distant glints cannot flash.
-                float range=max(0,height-at.y);
-                float travel=range/max(.08,ray.y);
-                float2 hit=at.xz+ray.xz*travel;
-                float d=abs(abs(hit.x)-x);
-                float gap=abs(frac((hit.y+offset)/spacing)-.5);
-                float width=.082+travel*.029;
-                float shine=exp2(-d*d/(width*width));
-                return shine*(1-.64*smoothstep(.41,.5,gap))*smoothstep(.08,.23,ray.y)*
-                    (1-smoothstep(5,9,travel));
-            }
-            float3 Spectacles(float3 col,V i,float3 v,float3 key,float deck,float cabin,float fade)
+            float3 RimShadow(float3 col,V i,float3 key,float fade)
             {
                 float3 p=i.local;
                 float side=p.x<0?-1:1;
-                float3 eye=TransformWorldToObjectDir(v);
-                // z = 109 mm - .14 |x| along the front of the frame.
-                float3 plane=float3(.14*side,0,1);
-                float facing=dot(eye,plane);
-                float depth=.109-dot(p,plane);
+                float depth=.109-.14*abs(p.x)-p.z;
                 float2 centre=float2(side*_Lenses.x,.016);
-                float2 uv=p.xy+eye.xy*depth/max(.12,facing)-centre;
-                float edge=Aperture(uv);
-                float opening=(1-smoothstep(.68,.97,edge))*smoothstep(.13,.51,facing);
                 float gate=fade*smoothstep(.028,.063,p.z)*smoothstep(-.002,.002,depth);
 
                 // A narrow contact shadow under the bridge and rims. Aim
@@ -334,33 +313,7 @@ Shader "Showa/Passenger"
                 float bridge=(1-smoothstep(.005,.014,abs(p.x)))*
                     (1-smoothstep(.001,.004,abs(p.y+delta.y-.024)));
                 float shadow=exp2(-band*band*7)*(_Lenses.w>3?.24:.16)+.16*bridge;
-                col*=1-gate*shadow;
-                if(opening<=0)return col;
-
-                // Shallow convex glass. Resolve the actual platform or
-                // carriage row in its moving coordinate system.
-                float3 surface=TransformObjectToWorldDir(plane+float3(uv*11,0));
-                float3 ray=reflect(-v,surface);
-                float tube=0;
-                if(deck>0)
-                {
-                    float3 at=mul(_DeckSpace,float4(i.world,1)).xyz;
-                    if(abs(at.x-_DeckExtent.z)<abs(at.x))at.x-=_DeckExtent.z;
-                    bool paired=abs(_DeckExtent.z)>.1;
-                    tube=deck*TubeReflection(at,mul((float3x3)_DeckSpace,ray),
-                        _DeckExtent.x-(paired?.94:1.31),paired?3.76:_DeckExtent.w-.15,2.7,_DeckExtent.y);
-                }
-                if(cabin>0)
-                {
-                    float3 at=mul(_RiderSpace,float4(i.world,1)).xyz;
-                    tube=lerp(tube,TubeReflection(at,mul((float3x3)_RiderSpace,ray),
-                        .766,2.291,_RiderTubes.x,0),cabin);
-                }
-                float grazing=pow(1-saturate(dot(surface,v)),4);
-                float sheen=.006+.013*saturate(.45+ray.y)+.069*grazing;
-                float bevel=.027*smoothstep(.53,.86,edge);
-                float3 glass=col*float3(.944,.964,.959)+float3(.84,.947,1)*(sheen+bevel+.32*tube);
-                return lerp(col,glass,opening*gate);
+                return col*(1-gate*shadow);
             }
             half4 Frag(V i):SV_Target
             {
@@ -558,7 +511,7 @@ Shader "Showa/Passenger"
                     // shallow S-bend between the broader combed sections.
                     float rear=1-smoothstep(-.082,-.014,i.local.z);
                     float meander=sin(11*t+5*a+.74*ripple);
-                    float comb=a+rear*(.014*meander+.006*sin(17*t+19*a))+.005*sin(19*a+t*8)+.009*sin(7*a-t*11)+.013*ripple;
+                    float comb=a+rear*(.010*meander+.004*sin(17*t+19*a))+.004*sin(19*a+t*8)+.006*sin(7*a-t*11)+.009*ripple;
                     // Offset neighbouring fibres by different amounts along
                     // the arc. Fine hairs cross the wide lock at its ends.
                     float drift=.006*sin(41*a+5*t)+.0028*sin(61*a-13*t);
@@ -567,7 +520,7 @@ Shader "Showa/Passenger"
                     // Follow darker channels from the root into the curl,
                     // breaking up the wide, even reflection on the crown.
                     float furrow=Thread(36*comb+2.5*t)*.55+Thread(83*comb-t*5)*.45;
-                    n=normalize(n+float3(n.z,0,-n.x)*.117*furrow*textureFade);
+                    n=normalize(n+float3(n.z,0,-n.x)*.080*furrow*textureFade);
                     float fibres=.18*Thread(112*comb)+.23*Thread(227*comb+3*t)+.21*Thread(391*comb-6*t);
                     // Resolve the finer, closely spaced filaments only
                     // where the screen footprint can support the contrast.
@@ -593,7 +546,7 @@ Shader "Showa/Passenger"
                     // edge of a dark clump. Keep the silver cut translucent.
                     float ends=1-smoothstep(.03,.54,t);
                     float split=pow(saturate(.5+.5*loose),4)*ends;
-                    c*=max(.19,1+(.81*fibres+clumps-.26*root+.15*tip+.38*loose)*textureFade);
+                    c*=max(.19,1+(.86*fibres+.68*clumps-.20*root+.15*tip+.31*loose)*textureFade);
                     c+=textureFade*split*lerp(float3(.059,.041,.031),float3(.16,.154,.146),silver);
                 }
                 float catchlight=0,faceGloss=.01,tearFilm=0;
@@ -928,7 +881,7 @@ Shader "Showa/Passenger"
                 }
                 float3 col=c*light;
                 if(face && close && _Lenses.x>0 && abs(i.local.y-.016)<.045)
-                    col=Spectacles(col,i,v,key,deckMix,cabinMix,textureFade);
+                    col=RimShadow(col,i,key,textureFade);
                 // Polished leather above the matte sole, with the uppers
                 // darkened beneath the trouser hem.
                 float polish=shoe?smoothstep(-.439,-.425,i.local.y):0;
@@ -960,20 +913,27 @@ Shader "Showa/Passenger"
                     {
                         float a=i.comb.x;
                         float3 along=ddx(i.world)*ddy(a)-ddy(i.world)*ddx(a);
-                        float3 strand=SafeNormalize(along-n*dot(along,n));
+                        // A continuous tangent carries the same highlight
+                        // across adjacent facets. Use the actual comb as
+                        // it turns over the crown and at the parting.
+                        float3 tangent=SafeNormalize(along-n*dot(along,n));
+                        float3 axis=TransformObjectToWorldDir(float3(0,1,0));
+                        float3 upright=axis-n*dot(axis,n);
+                        upright*=dot(upright,tangent)<0?-1:1;
+                        float3 strand=SafeNormalize(tangent+.8*upright);
                         float longitudinal=dot(strand,h);
                         float alignment=saturate(1-longitudinal*longitudinal);
                         // Soft, warm secondary reflection along the bend
                         // of the lock, behind the narrow white highlight.
-                        float band=pow(alignment,28)*smoothstep(.02,.57,dot(n,h));
+                        float band=pow(alignment,20)*smoothstep(.05,.62,dot(n,h));
                         float wave=.72+.15*Thread(39*a-3*i.comb.y)+.17*Thread(112*a)
                             +.24*Thread(347*a-5*i.comb.y)+.19*Thread(711*a+6*i.comb.y);
                         float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
-                        sheen=lerp(sheen,(.56*band+.44*sheen)*wave,valid*textureFade);
+                        sheen=lerp(sheen,(.67*band+.33*sheen)*wave,valid*textureFade);
                         float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
-                    col+=light*(.030+.205*c)*sheen;
+                    col+=light*(.041+.221*c)*sheen;
                 }
                 if(skin)
                 {
@@ -992,11 +952,16 @@ Shader "Showa/Passenger"
                         // of the neck. Leave a soft return over the tendon.
                         float3 p=i.local;
                         float rear=1-smoothstep(-.041,.019,p.z);
-                        float rim=exp2(-abs(p.y-.544)*91);
+                        float front=smoothstep(.002,.061,p.z);
+                        float rim=exp2(-abs(p.y-(.552-.038*front*front))*97);
                         float nape=smoothstep(.556,.616,p.y);
-                        float tendon=abs(p.x)-.024+.19*(p.y-.559);
+                        float tendon=abs(p.x)-.029-.22*(p.y-.559);
                         float groove=exp2(-tendon*tendon*8100);
-                        col*=1-.31*rim+rear*(.074*groove-.39*nape-.074);
+                        col*=1-.28*rim+.062*groove+rear*(-.34*nape-.059);
+                        // Scattered light returns from the shirt. Keep
+                        // the throat out of the hard hair shadow.
+                        col+=c*float3(.068,.051,.043)*(1-nape)*(1-rear);
+                        occlusion=lerp(occlusion,1,.29);
                     }
                 }
                 // Diffuse bounce in overlapping light fabric lifts the

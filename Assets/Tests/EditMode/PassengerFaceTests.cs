@@ -15,6 +15,44 @@ namespace Shiosai.Tests
             public float CombAngle(int vertex) => uv[vertex].x;
         }
 
+        [TestCase(0,false,false)]
+        [TestCase(3,false,true)]
+        [TestCase(1,true,false)]
+        [TestCase(5,true,true)]
+        public void LensesFillBothRimsWithoutBridgingTheNose(int style,bool local,bool round)
+        {
+            var type=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true);
+            var build=type.GetMethod("Build");
+            var lens=(Vector4)type.GetMethod("Lenses").Invoke(null,new object[]{style,local});
+            var head=new Head();
+            var panes=(int[])build.Invoke(null,new object[]{head,style,true,local,false});
+            Assert.AreEqual(2*18*3,panes.Length);
+            var vertices=(List<Vector3>)typeof(Geometry).GetField("positions",
+                BindingFlags.NonPublic|BindingFlags.Instance).GetValue(head);
+            float thickness=round?.00155f:.0027f;
+            float area=0;
+            for(int i=0;i<panes.Length;i+=3)
+            {
+                float side=i<panes.Length/2?-1:1;
+                Vector3 Rim(int k)
+                {
+                    var p=vertices[panes[i+k]];
+                    Assert.Greater(p.x*side,0);
+                    float x=Mathf.Abs(p.x*side-lens.x)/(lens.y-thickness);
+                    float y=Mathf.Abs(p.y-.016f)/(lens.z-thickness);
+                    Assert.AreEqual(1,Mathf.Pow(x,lens.w)+Mathf.Pow(y,lens.w),.0001f);
+                    Assert.AreEqual(.109f-.14f*Mathf.Abs(p.x),p.z,.00001f);
+                    return p;
+                }
+                Vector3 a=Rim(0),b=Rim(1),c=Rim(2);
+                float projected=Vector3.Cross(b-a,c-a).z;
+                Assert.Greater(projected,0,"Folded pane");
+                area+=projected*.5f;
+            }
+            Assert.That(area,Is.InRange(.0023f,.0026f));
+            Assert.IsNull(build.Invoke(null,new object[]{new Head(),style,true,local,true}));
+        }
+
         [Test]
         public void EarCartilageHasAReturnAndOrbitFollowsBothPortraitSheets()
         {

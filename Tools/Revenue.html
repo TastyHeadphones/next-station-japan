@@ -336,9 +336,17 @@ function paidArm(p,x,i){
         (kept>0)!==(gross>returned))return error('Reconcile dollars with orders and full reversals.');
     // A blended checkout average can hide a currency error in just one
     // subset. Compare aggregate cents separately, before tax or store share.
-    // Regional pricing and FX can put a real cohort above US face value.
-    const list=Math.round(price*100), back=Math.round(returned*100);
-    const keptOver=Math.round(gross*100)-back-kept*list, reversedOver=back-reversed*list;
+    // Regional pricing, FX and discounts can move either subset off list.
+    // Use actual receipts for contribution. These gaps are checks only.
+    const list=Math.round(price*100), back=Math.round(returned*100), checkout=Math.round(gross*100);
+    const keptOver=checkout-back-kept*list, reversedOver=back-reversed*list;
+    arm.listTotal=bought*list/100;
+    arm.grossVsList=(keptOver+reversedOver)/100;
+    arm.keptVsList=keptOver/100;
+    arm.reversedVsList=reversedOver/100;
+    arm.keptReceipts=(checkout-back)/100;
+    arm.receiptsPerEligible=arm.keptReceipts/n;
+    if(keptOver||reversedOver)arm.reviewedGap=Number(x['reviewUSD'+i]===true);
     if(keptOver>0||reversedOver>0){
         arm.keptOverList=Math.max(0,keptOver)/100;
         arm.reversedOverList=Math.max(0,reversedOver)/100;
@@ -387,11 +395,14 @@ function paidStudy(p,x={}){
     const stage=nextSpend(p,x,arms);
     const [a,b]=arms;
     const parity=a.margin>0 && b.margin>0?a.margin/b.margin:null;
-    const ready=arms.every(v=>v.state==='complete');
+    const complete=arms.every(v=>v.state==='complete');
+    // A genuine discount can be recorded without certifying its source.
+    // Until it is reconciled, keep the result and CSV descriptive.
+    const ready=complete && arms.every(v=>v.reviewedGap!==0);
     const comparable=ready && x.comparable===true;
     const decision=stage?.error||arms.some(v=>v.state==='invalid')?'invalid':
         arms.every(v=>v.state==='empty')?'empty':
-        !ready?'incomplete':
+        !complete?'incomplete':
         !comparable?'descriptive':
         arms.some(v=>!(v.perKept>0))?'insufficient':
         a.floor>b.ceiling?'baseline':b.floor>a.ceiling?'challenger':'overlap';
@@ -770,10 +781,10 @@ function paidControls(){
         paidFields.map(([key,label,min,step])=>field(key+i,label,min,step)).join('')+
         '<div class="receiptCheck" id="receiptCheck'+i+'" hidden><p id="receiptDetail'+i+'"></p>'+
         '<label class="match"><input type="checkbox" id="reviewUSD'+i+'" aria-describedby="receiptDetail'+i+'"'+
-        (paidInputs['reviewUSD'+i]?' checked':'')+'><span>I verified the order counts, USD amounts and regional prices against the source report.</span></label></div></fieldset>').join('')+
+        (paidInputs['reviewUSD'+i]?' checked':'')+'><span>I reconciled these differences with the source report, including discounts, currency and full refunds.</span></label></div></fieldset>').join('')+
         '<fieldset><legend>Comparison</legend><label class="match"><input id="comparable" type="checkbox"'+
         (paidInputs.comparable?' checked':'')+'><span>Independent groups with comparable markets, exposure, timing and refund follow-up. The comparison was planned in advance.</span></label>'+
-        '<p>Complete both groups first. Editing either group clears this check. Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
+        '<p>Complete both groups and check any differences from US list first. Editing either group clears this check. Leave unchecked for unmatched markets or different promotions.</p></fieldset>';
 }
 function controls(){
     const notes={
@@ -927,7 +938,9 @@ function paidView(){
     const outcomes={
         empty:['No paid evidence','Enter a future audience size to see what it would take to cover costs. Leave unavailable sales data blank.'],
         incomplete:['Awaiting both cohorts','A complete cohort can show its own costs. A price comparison needs both.'],
-        descriptive:['Descriptive only','Check the current groups under Comparison before interpreting a price difference. Who saw each offer matters.'],
+        descriptive:['Descriptive only',arms.some(a=>a.reviewedGap===0)?
+            'Check the differences from US list against the original reports before comparing groups.':
+            'Check the current groups under Comparison before interpreting a price difference. Who saw each offer matters.'],
         insufficient:['No positive comparison','Both groups need a retained buyer and positive contribution per kept copy.'],
         overlap:['No clear difference','The ranges overlap. Keep spending capped and review the sample before acting.'],
         baseline:['$9.99 merits a retest','The baseline leads under these assumptions. Replicate before setting a price.'],
@@ -935,7 +948,7 @@ function paidView(){
     };
     const [title,note]=outcomes[decision];
     const pct=x=>format(x*100,2)+'%';
-    const status=v=>({empty:'No data',incomplete:'Partial',complete:'Ready'})[v.state];
+    const status=v=>v.reviewedGap===0?'Check USD':({empty:'No data',incomplete:'Partial',complete:'Ready'})[v.state];
     const row=(label,fn)=>[label,...arms.map((arm,i)=>arm.state==='complete'?fn(arm,i):'—')];
     const range=(low,high,fn)=>fn(low)+' – '+fn(high);
     const unit=x=>money(x,4);
@@ -951,9 +964,10 @@ function paidView(){
         (compare?panel('What the sample covers',
         '<p>Purchases by eligible wishlisters within 30 days. Only settled orders count. Each price is evaluated separately against the full budget.</p>'+
         grid([row('Gross purchase rate',v=>pct(v.orderRate)),row('Kept copies',v=>format(v.kept)),
+            row('After full refunds',v=>money(v.keptReceipts,2)),row('Receipts per eligible',v=>unit(v.receiptsPerEligible)),
             row('Kept share of eligible',v=>pct(v.keptRate)),row('Contribution per kept copy',v=>v.perKept===null?'Unknown':money(v.perKept,2)),
             row('Confirmed contribution',v=>amount(v.net,2)),row('Other orders needed',v=>qty(v.outside))])+
-        '<p class="small">Confirmed contribution uses observed dollars after refunds, then applies the shared tax, studio share and support costs. Other gross orders use the base model at each list price. No second refund deduction on observed dollars.</p>')+
+        '<p class="small">Receipts are checkout dollars less full refunds. Divide by everyone eligible, including unresolved cases. Contribution deducts tax, store share and support. Only additional orders use the modeled price mix.</p>')+
         panel('Contribution per eligible wishlister',
         '<p>Compare the value generated by equal audiences. This accounts for both conversion and the money left after reversals.</p>'+
         grid([row('Confirmed',v=>unit(v.confirmed)),row('Kept rate range',v=>range(v.low,v.high,pct)),
@@ -1242,13 +1256,16 @@ function draw(event){
         comparison.checked=paidInputs.comparable=study.comparable;
         study.arms.forEach((arm,i)=>{
             const box=el('receiptCheck'+i);
-            box.hidden=arm.keptOverList==null;
+            box.hidden=arm.reviewedGap==null;
             if(box.hidden)return;
-            const excess=[];
-            if(arm.keptOverList)excess.push('kept orders by '+money(arm.keptOverList,2));
-            if(arm.reversedOverList)excess.push('reversed orders by '+money(arm.reversedOverList,2));
-            el('receiptDetail'+i).textContent='Totals exceed the US list value for '+excess.join(' and ')+
-                '. Check for cents entered as dollars, mixed currencies or other products. Regional prices may differ.';
+            const gap=d=>d===0?'at list':money(Math.abs(d),2)+(d>0?' above':' below');
+            const parts=[];
+            if(arm.keptVsList)parts.push('Kept orders '+gap(arm.keptVsList));
+            if(arm.reversedVsList)parts.push('Reversed orders '+gap(arm.reversedVsList));
+            el('receiptDetail'+i).textContent='US list total '+money(arm.listTotal,2)+'. Checkout '+gap(arm.grossVsList)+
+                '. '+parts.join('. ')+'. '+(arm.keptOverList!=null?
+                    'Check for cents entered as dollars or mixed products before exporting.':
+                    'Check regional prices and promotions before comparing.');
         });
         const bad=study.stage?.error||study.arms.find(a=>a.state==='invalid');
         el('problem').hidden=!invalid&&!bad;

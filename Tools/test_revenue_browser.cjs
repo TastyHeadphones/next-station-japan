@@ -292,6 +292,13 @@ async function exercise(){
         'Cannot confirm comparability before entering both cohorts');
     for(const [key,value] of Object.entries(values))input(key,value);
     ok(shows('Descriptive only') && shows('20.00%') && !shows('What if the same rates held?'),'Comparison held');
+    ok(by('comparable').disabled && !by('csv').disabled && shows('$1.7700') && shows('$4.0650') &&
+        by('receiptDetail0').textContent.includes('$247.80 below') &&
+        by('receiptDetail1').textContent.includes('$496.40 below'),'Discounted cohorts stay descriptive');
+    ok(document.documentElement.scrollWidth<=innerWidth+1,'Receipt checks fit');
+    by('reviewUSD0').click();
+    ok(by('comparable').disabled,'One receipt review cannot approve the other');
+    by('reviewUSD1').click();
     by('comparable').click();
     input('reach',25000);
     ok(shows('$12.99 merits a retest') && shows('25,000 eligible wishlisters'),'Conditional price signal');
@@ -299,29 +306,34 @@ async function exercise(){
     by('csv').click();
     const report=await blob.text();
     ok(report.includes('Comparison,status,challenger') && report.includes('$9.99 input,unknown,0') &&
+        report.includes('$9.99 calculation,grossVsList,-247.8') && report.includes('$12.99 calculation,reviewedGap,1') &&
         !report.includes('Archive Club') && !report.includes('conversion,'),'Separate paid evidence export');
     input('eligible1',5000);
     ok(!by('comparable').checked && shows('Descriptive only'),'Changed denominator requires a fresh check');
     by('csv').click();
     const amended=await blob.text();
-    ok(amended.includes('Comparison,status,descriptive') && amended.includes('Comparison,comparable,0'),
+    ok(amended.includes('Comparison,status,descriptive') && amended.includes('Comparison,comparable,0') &&
+        amended.includes('$12.99 calculation,reviewedGap,0') && shows('$0.8130'),
         'Changing the sample clears the prior claim in CSV');
+    by('reviewUSD1').click();
     by('comparable').click();
     ok(shows('$9.99 merits a retest'),'Only a new comparison can reverse the price signal');
     input('eligible1',1000);
     input('bought1',40);input('reversed1',0);input('returned1',0);input('gross1',468);
+    by('reviewUSD1').click();
     by('comparable').click();
-    ok(shows('$9.99 merits a retest') && by('receiptCheck1').hidden,'Ordinary USD totals');
+    ok(shows('$9.99 merits a retest') && !by('receiptCheck1').hidden,'Reconciled discount');
     input('gross1',46800);
     ok(by('csv').disabled && !by('result').innerText && !by('receiptCheck1').hidden &&
-        by('receiptDetail1').textContent.includes('kept orders by $46,280.40'),'No retest for a cents error');
+        by('receiptDetail1').textContent.includes('Kept orders $46,280.40 above'),'No retest for a cents error');
     input('gross1',468);
     ok(!by('comparable').checked && shows('Descriptive only'),'Corrected dollars clear the previous comparison');
+    by('reviewUSD1').click();
     by('comparable').click();
-    ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Corrected amounts need no override');
+    ok(shows('$9.99 merits a retest') && !by('csv').disabled,'Corrected discount can be checked again');
     input('gross1',540);input('returned0',208);
-    ok(!by('receiptCheck0').hidden && by('receiptDetail0').textContent.includes('reversed orders by $8.20') &&
-        by('receiptDetail1').textContent.includes('kept orders by $20.40'),'Check both cohorts separately');
+    ok(!by('receiptCheck0').hidden && by('receiptDetail0').textContent.includes('Reversed orders $8.20 above') &&
+        by('receiptDetail1').textContent.includes('Kept orders $20.40 above'),'Check both cohorts separately');
     tab('paid');
     by('reviewUSD0').click();
     ok(by('csv').disabled && !by('reviewUSD1').checked,'One group cannot approve another');
@@ -339,9 +351,14 @@ async function exercise(){
     input('unknown1',1);
     ok(!by('reviewUSD1').checked && by('reviewUSD0').checked && by('csv').disabled,
         'Source edit invalidates just that review');
+    const atList={...values,gross0:2197.80,returned0:199.80,gross1:4676.40,returned1:129.90};
+    for(const [key,value] of Object.entries(atList))input(key,value);
+    ok(by('receiptCheck0').hidden && by('receiptCheck1').hidden && !by('csv').disabled &&
+        !by('comparable').disabled,'No extra review at exact list');
     for(const [key,value] of Object.entries(values))input(key,value);
-    ok(by('receiptCheck0').hidden && by('receiptCheck1').hidden && !by('csv').disabled,'Reconciled data');
     input('unknown0',420);
+    by('reviewUSD0').click();
+    by('reviewUSD1').click();
     by('comparable').click();
     ok(shows('No clear difference'),'Unresolved outcomes widen range');
     input('unknown0',781);
@@ -350,6 +367,7 @@ async function exercise(){
     input('returned0',0);
     ok(!by('problem').hidden && by('csv').disabled,'Refund mismatch');
     input('returned0',180);
+    by('reviewUSD0').click();
     by('comparable').click();
     input('reach',-1);
     ok(!by('problem').hidden && by('csv').disabled,'Invalid reach');

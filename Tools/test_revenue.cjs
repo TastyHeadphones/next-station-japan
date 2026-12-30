@@ -14,7 +14,7 @@ const group={
     eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
     eligible1:1000,unknown1:0,bought1:360,reversed1:10,gross1:4180,returned1:115
 };
-const cohort={...group,comparable:true,reach:25000};
+const cohort={...group,reviewUSD0:true,reviewUSD1:true,comparable:true,reach:25000};
 // Count unique gross buyers with a failed first attempt. Baseline returns
 // can still consume extra help but cannot generate a second refund.
 const networkRisk={...p,onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};
@@ -182,10 +182,39 @@ assert.equal(paidStudy(p,{...cohort,eligible0:null}).decision,'incomplete');
 assert.equal(paidStudy(p,group).decision,'descriptive');
 assert.equal(study.decision,'challenger');
 assert.equal(study.stage,null);
+// The independent reviews used synthetic discounts. Do not assume their
+// cause or deduct them again. Reconcile kept and reversed buyers separately.
+const unchecked={...group,comparable:true};
+for(const i of [0,1]){
+    const partial={...unchecked,['reviewUSD'+i]:true};
+    assert.equal(paidStudy(p,partial).decision,'descriptive');
+    assert.equal(paidStudy(p,partial).ready,false);
+    assert.equal(paidRows(p,partial).find(r=>r[1]==='comparable')[2],0);
+    assert.equal(paidStudy(p,{...partial,['reviewUSD'+(1-i)]:'true'}).decision,'descriptive');
+}
+assert.equal(paidStudy(p,unchecked).decision,'descriptive');
+for(const [arm,listTotal,grossVsList,keptVsList,reversedVsList,keptReceipts] of [
+    [first,2197.8,-247.8,-228,-19.8,1770],[second,4676.4,-496.4,-481.5,-14.9,4065]
+]){
+    for(const [key,value] of Object.entries({listTotal,grossVsList,keptVsList,reversedVsList,keptReceipts,
+        receiptsPerEligible:keptReceipts/1000,reviewedGap:1})){
+        assert.equal(arm[key],value);
+        assert.equal(paidRows(p,cohort).find(r=>r[0]==='$'+arm.price+' calculation' && r[1]===key)[2],value);
+    }
+}
+assert.equal(paidStudy(p,{...cohort,eligible1:5000}).arms[1].receiptsPerEligible,.813);
+assert.equal(paidStudy(p,unchecked).arms[0].net,first.net);
+assert.equal(paidRows(p,unchecked).find(r=>r[1]==='reviewedGap')[2],0);
+const exactList={...unchecked,gross0:2197.80,returned0:199.80,gross1:4676.40,returned1:129.90};
+assert.equal(paidStudy(p,exactList).ready,true);
+assert.equal(paidStudy(p,exactList).arms[0].reviewedGap,undefined);
+assert.equal(paidStudy(p,{...exactList,gross0:2197.79}).decision,'descriptive');
+assert.equal(paidStudy(p,{...exactList,gross0:2197.79,returned0:199.79}).arms[0].reversedVsList,-.01);
+console.log('Passed signed checkout gaps, discounted receipts and per-eligible reconciliation.');
 // Entering 46,800 cents as $46,800 used to reverse the recommended retest.
 const forty={...cohort,bought1:40,reversed1:0,gross1:468,returned1:0};
 assert.equal(paidStudy(p,forty).decision,'baseline');
-const cents={...forty,gross1:46800};
+const cents={...forty,gross1:46800,reviewUSD1:false};
 assert.equal(paidStudy(p,cents).decision,'invalid');
 assert.equal(paidStudy(p,cents).arms[1].keptOverList,46280.40);
 assert.equal(paidStudy(p,{...cents,reviewUSD0:true}).decision,'invalid');
@@ -195,10 +224,12 @@ assert.throws(()=>paidRows(p,cents),/Reconcile/);
 const atList={...forty,bought0:3,reversed0:1,gross0:29.97,returned0:9.99};
 assert.equal(paidStudy(p,atList).arms[0].state,'complete');
 for(const [returned0,key] of [[9.98,'keptOverList'],[10,'reversedOverList']]){
-    const over={...atList,returned0};
+    const over={...atList,returned0,reviewUSD0:false};
     const flagged=paidStudy(p,over).arms[0];
     assert.equal(flagged.state,'invalid');
     assert.equal(flagged[key],.01);
+    assert.equal(flagged.grossVsList,0);
+    assert.equal(flagged.keptVsList,-flagged.reversedVsList);
     assert.equal(paidStudy(p,{...over,reviewUSD0:true}).arms[0].state,'complete');
 }
 // Real regional prices can exceed the US reference. Acknowledgment should
@@ -1011,6 +1042,7 @@ const comparison=nodes.comparable={checked:false};
 for(const i of [0,1]){
     nodes['reviewUSD'+i]={checked:false};
     nodes['receiptCheck'+i]={};
+    nodes['receiptDetail'+i]={};
 }
 const source={...group,reach:25000,nextCash:4000};
 nodes.controls.querySelector=()=>null;
@@ -1019,6 +1051,10 @@ nodes.controls.querySelectorAll=()=>Object.entries(source).map(([id,v])=>
 const paidForm=require('node:vm').runInNewContext(js+'\n'+ui.split("el('controls').addEventListener")[0]+
     '\npage="paid"; ({draw,exportRows:()=>paidRows(p,paidInputs)})',{document:doc});
 const confirmGroups=()=>{comparison.checked=true;paidForm.draw({target:comparison});};
+function verifySources(){
+    nodes.reviewUSD0.checked=nodes.reviewUSD1.checked=true;
+    paidForm.draw();
+}
 function edit(id,v){
     source[id]=v;
     paidForm.draw({target:{type:'number',closest:()=>id in group?{dataset:{cohort:id.at(-1)}}:null}});
@@ -1026,6 +1062,11 @@ function edit(id,v){
 edit('eligible1',null);
 assert.equal(comparison.disabled,true);
 edit('eligible1',1000);
+assert.equal(comparison.disabled,true);
+assert.match(nodes.receiptDetail0.textContent,/\$247\.80 below/);
+assert.match(nodes.receiptDetail1.textContent,/\$481\.50 below/);
+assert.match(nodes.result.innerHTML,/\$4\.0650/);
+verifySources();
 assert.equal(comparison.disabled,false);
 confirmGroups();
 edit('reach',7500);
@@ -1034,9 +1075,13 @@ assert.equal(comparison.checked,true);
 assert.match(nodes.result.innerHTML,/\$12\.99 merits a retest/);
 edit('eligible1',5000);
 assert.equal(comparison.checked,false);
+assert.equal(comparison.disabled,true);
+assert.equal(nodes.reviewUSD0.checked,true);
+assert.equal(nodes.reviewUSD1.checked,false);
 assert.match(nodes.result.innerHTML,/Descriptive only/);
 assert.equal(metric(paidForm.exportRows(),'Comparison','comparable'),0);
 assert.equal(metric(paidForm.exportRows(),'Comparison','status'),'descriptive');
+verifySources();
 confirmGroups();
 assert.match(nodes.result.innerHTML,/\$9\.99 merits a retest/);
 for(const key of Object.keys(group)){
@@ -1045,6 +1090,9 @@ for(const key of Object.keys(group)){
     assert.equal(comparison.disabled,true,key);
     edit(key,group[key]);
     assert.equal(comparison.checked,false,key);
+    assert.equal(comparison.disabled,true,key);
+    assert.equal(nodes['reviewUSD'+key.at(-1)].checked,false,key);
+    verifySources();
     assert.equal(comparison.disabled,false,key);
 }
 console.log('Passed cohort confirmation, source edits, scenario changes and price reversal checks.');

@@ -56,9 +56,10 @@ trial=pair.change(trial,4,'set','tickets','no');
 assert.equal(model.companions(pair.dump(trial)).ticketHold,true);
 const inputs={eligible0:1000,unknown0:0,bought0:260,reversed0:20,gross0:2000,returned0:150,
     eligible1:1000,unknown1:0,bought1:270,reversed1:10,gross1:3100,returned1:115,
-    nextCash:4000,handling:.4,extra0:1000,extra1:1000,reach:25000,comparable:true};
+    nextCash:4000,handling:.4,extra0:1000,extra1:1000,reach:25000,reviewUSD0:true,reviewUSD1:true,comparable:true};
 const report=paid(inputs),e=model.revenue(report);
 assert.equal(e.status,'challenger');
+assert.equal(model.revenue(paid({...inputs,reviewUSD0:false})).status,'descriptive');
 // An above-list USD total must have an explicit review on its own cohort.
 // Legacy reports with ordinary dollar totals still work without new rows.
 const above=paid({...inputs,returned0:210,reviewUSD0:true});

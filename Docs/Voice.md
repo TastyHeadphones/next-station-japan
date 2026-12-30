@@ -1,6 +1,12 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.9 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.10 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Names on joining and returning
+
+Check two accounts with different local name filters. Invite a third rider, then have that rider disconnect and return. Check what each recipient sees when the rider first appears and again after the roster refreshes. A recipient must never see the host’s unfiltered copy of the rider’s display name.
+
+In 0.10.10, the [Steam introduction](../Assets/Scripts/SteamRides.cs) carries the connection ID and Steam ID. Each recipient resolves the display name locally. This still shares the account ID for verification. The [Mirror round trip](../Assets/Tests/EditMode/SteamArrivalTests.cs) checks the initial greeting and a new connection ID on return. Real Steam filtering still needs the account test above.
 
 ## A guest arrives during a host change
 

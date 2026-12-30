@@ -47,10 +47,11 @@ namespace Shiosai
                 return;
             }
             bool reverse=Array.IndexOf(args,"-nsj-hair")>=0;
-            bool profiles=reverse || Array.IndexOf(args,"-nsj-profiles")>=0;
+            bool glass=Array.IndexOf(args,"-nsj-glass")>=0;
+            bool profiles=glass || reverse || Array.IndexOf(args,"-nsj-profiles")>=0;
             if(profiles || Array.IndexOf(args,"-nsj-greetings")>=0)
             {
-                game.StartCoroutine(game.GreetingViews(args[at+1],profiles,reverse));
+                game.StartCoroutine(game.GreetingViews(args[at+1],profiles,reverse,glass));
                 return;
             }
             if(Array.IndexOf(args,"-nsj-bench")>=0)
@@ -1065,7 +1066,7 @@ namespace Shiosai
             Application.Quit(0);
         }
 
-        IEnumerator GreetingViews(string folder,bool profiles,bool reverse)
+        IEnumerator GreetingViews(string folder,bool profiles,bool reverse,bool glass)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -1089,6 +1090,7 @@ namespace Shiosai
             for(int profile=0;profile<(profiles?12:6);profile++)
             {
                 actor.Outfit(Palette[profile%6],profile%6,profile>=6);
+                if(glass && profile is not (0 or 3 or 7 or 11))continue;
                 int seed=71+profile;
                 double time=1.5;
                 if(Commuter.Focus(time,seed,false,false,0,0).z>0)time+=.32;
@@ -1097,15 +1099,25 @@ namespace Shiosai
                     // Keep the idle animation at the same instant while turning.
                     int angle=reverse?view switch {1=>180,2=>307,_=>133}:
                         profiles?view switch {1=>43,2=>82,_=>0}:0;
+                    // At 82 degrees a swaying bob can hide the entire
+                    // opening. Keep that silhouette in the profile set.
+                    // For the transmission measurement expose a full rim.
+                    if(glass && view==2)angle=60;
                     actor.PoseAt(feet,180+angle,false,false,time,seed,0,!profiles && view==1);
                     if(profiles)
                     {
                         var head=actor.Body.Find("Hips/Jacket/Head");
+                        if(glass && view==0)head.localRotation*=Quaternion.Euler(-13,0,0);
                         // Frame the nape and part from the back. Use the
                         // same eye anchor on either side of the face.
                         var eye=head.TransformPoint(reverse && view!=2?new Vector3(0,.032f,-.083f):
                             new Vector3(0,.018f,.080f));
                         Trip.Pitch=-Mathf.Atan2(eye.y-Trip.Feet.y-1.609f,eye.z-Trip.Feet.z)*Mathf.Rad2Deg;
+                    }
+                    if(glass)
+                    {
+                        yield return LensPair(actor,folder,profile,angle);
+                        continue;
                     }
                     for(int i=0;i<(profiles?6:16);i++)yield return null;
                     yield return end;
@@ -1120,8 +1132,62 @@ namespace Shiosai
                     Debug.Log($"[WindowTest] {key} seed={seed} feet={feet:F3}");
                 }
             }
-            Debug.Log("[WindowTest] PASS-"+(reverse?"Hair ":profiles?"Profiles ":"Greetings ")+Application.version);
+            Debug.Log("[WindowTest] PASS-"+(glass?"Glass ":reverse?"Hair ":profiles?"Profiles ":"Greetings ")+Application.version);
             Application.Quit(0);
+        }
+
+        // Hold both camera and passenger still. Omit the transparent
+        // submesh on the second exposure, keeping the frame and shadow.
+        IEnumerator LensPair(Commuter actor,string folder,int profile,int angle)
+        {
+            string key=$"Glass{profile}-{angle}";
+            var surface=actor.Body.Find("Hips/Jacket/Head").GetComponent<MeshRenderer>();
+            var materials=surface.sharedMaterials;
+            if(materials.Length!=2 || materials[1].shader.name!="Showa/Spectacles")
+                throw new InvalidOperationException("Missing lenses "+key);
+            var props=new MaterialPropertyBlock();
+            surface.GetPropertyBlock(props);
+            var lens=props.GetVector("_Lenses");
+            // A second bare exposure measures the background variation
+            // from screen-space shading. Compare only around the rims.
+            Vector2 Project(float sign)=>View.WorldToScreenPoint(surface.transform.TransformPoint(
+                new Vector3(sign*lens.x,.016f,.109f-.14f*lens.x)));
+            Color32[] first=null,control=null;
+            for(int pass=0;pass<3;pass++)
+            {
+                if(pass==1)surface.sharedMaterials=new[]{materials[0]};
+                for(int i=0;i<8;i++)yield return null;
+                yield return new WaitForEndOfFrame();
+                var image=ScreenCapture.CaptureScreenshotAsTexture();
+                if(!hidden || !Trip.Hub.OnPlatform || Trip.Riding || Trip.Line.Code!="T" ||
+                    image.width!=1920 || image.height!=1080 || Time.timeScale!=0 || Clock!=0 || Video.Quality!=3)
+                    throw new InvalidOperationException("Changed lens view "+key);
+                if(pass!=2)File.WriteAllBytes(Path.Combine(folder,key+(pass==0?"-on.png":"-off.png")),image.EncodeToPNG());
+                var pixels=image.GetPixels32();
+                Destroy(image);
+                if(pass==0){first=pixels;continue;}
+                if(pass==1){control=pixels;continue;}
+                int Difference(Color32 a,Color32 b)=>
+                    Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
+                int changed=0,noise=0,peak=0;
+                Vector2 left=Project(-1),right=Project(1);
+                for(int n=0;n<first.Length;n++)
+                {
+                    var point=new Vector2(n%1920,n/1920);
+                    if((point-left).sqrMagnitude>14400 && (point-right).sqrMagnitude>14400)continue;
+                    int diff=Difference(first[n],control[n]);
+                    if(diff>=8)changed++;
+                    if(Difference(pixels[n],control[n])>=8)noise++;
+                    peak=Math.Max(peak,diff);
+                }
+                if(changed<noise+80)
+                {
+                    Application.Quit(2);
+                    throw new InvalidOperationException($"{key} glass coverage {changed} noise={noise} peak={peak}");
+                }
+                Debug.Log($"[WindowTest] {key} changed={changed} noise={noise} peak={peak}");
+            }
+            surface.sharedMaterials=materials;
         }
 
         // Place only the camera. Choose actual commuters from the ordinary

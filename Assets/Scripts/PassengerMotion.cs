@@ -78,8 +78,11 @@ namespace Shiosai
 
         void UpdateBench(TokyoTrip viewer,Pose next,double now)
         {
+            // Standing can close the pocket guide in the same packet. The
+            // new pose hides the paper before the body rises. Keep the old
+            // seated endpoint for that rise, never a currently open guide.
             if(viewer is not {Shared:true} || !last.riding || !next.riding ||
-                last.reading || next.reading || now-received>=Stale ||
+                next.reading || now-received>=Stale ||
                 !(TokyoPresence.SameTrain(last,next) ||
                   TokyoPresence.AcrossArrival(viewer.Line.Network,last,next,viewer.SyncSeconds)))
             {

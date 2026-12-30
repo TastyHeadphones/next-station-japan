@@ -321,6 +321,36 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
+def publish_glass(folder, log, output):
+    keys = [f"Glass{style}-{angle}" for style in (0, 3, 7, 11) for angle in (0, 43, 60)]
+    frames = [key + suffix for key in keys for suffix in ("-on", "-off")]
+    rows = window.check_records(log, "PASS-Glass")
+    if (len(rows) != len(keys) + 1 or not re.fullmatch(r"\[WindowTest\] PASS-Glass [\w.-]+", rows[-1]) or
+            set(folder.iterdir()) != {folder / (frame + ".png") for frame in frames}):
+        raise RuntimeError("Incomplete spectacle test")
+    measurements = {}
+    for key, row in zip(keys, rows):
+        match = re.fullmatch(rf"\[WindowTest\] {key} changed=(\d+) noise=(\d+) peak=(\d+)", row)
+        if not match:
+            raise RuntimeError("Unexpected spectacle view " + key)
+        changed, noise, peak = map(int, match.groups())
+        # Two discs of radius 120 pixels, centred on the projected rims.
+        if not noise + 80 <= changed <= 2 * 240**2 or not 8 <= peak <= 255:
+            raise RuntimeError("Insufficient or invalid lens signal " + key)
+        measurements[key] = dict(changed=changed, noise=noise, peak=peak)
+    hashes = {key: verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
+              for key in frames}
+    if len(set(hashes.values())) != len(frames):
+        raise RuntimeError("Duplicate spectacle capture")
+    report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  method="Tōzai at Ōtemachi, Ultra. Compare one glazed and two unglazed exposures. "
+                         "Count pixels near the lenses with a change of at least 8 in any RGB channel. "
+                         "The second bare exposure measures variation and is discarded.",
+                  measurements=measurements, sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--captures", required=True, type=Path)
@@ -336,6 +366,7 @@ def main():
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
     scenes.add_argument("--hair", action="store_true", help="Inspect hair and necklines on all twelve profiles")
     scenes.add_argument("--bench-views", action="store_true", help="Inspect twelve seated passengers from two angles")
+    scenes.add_argument("--glass", action="store_true", help="Compare the four spectacle frames with and without glass")
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
     scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--demo-onward", action="store_true", help="Test the same controls in the eight-ticket demo")
@@ -373,6 +404,10 @@ def main():
             marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"
             window.check(app, log, [*options, "-nsj-onward"], marker)
             publish_onward(folder, log, args.captures, demo=args.demo_onward)
+            print(args.captures / "report.json")
+        elif args.glass:
+            window.check(app, log, [*options, "-nsj-glass"], "PASS-Glass")
+            publish_glass(folder, log, args.captures)
             print(args.captures / "report.json")
         elif args.rail:
             window.check(app, log, [*options, "-nsj-rail"], "PASS-Rail")

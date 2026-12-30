@@ -13,6 +13,23 @@ namespace Shiosai
         readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.Handle+1];
         public readonly Material Cloth;
         Material locals;
+        Material lenses;
+        readonly Material[][] headMaterials=new Material[4][];
+
+        // Both lenses use one extra draw on near heads with glasses. Keep
+        // even the one-material arrays so recycled actors lose the glass
+        // slot when changing face or switching to the distant mesh.
+        public Material[] HeadMaterials(bool alternate,bool glass)
+        {
+            int index=(alternate?2:0)+(glass?1:0);
+            if(headMaterials[index]==null)
+            {
+                var cloth=alternate?LocalCloth:Cloth;
+                if(glass && !lenses)lenses=new Material(Resources.Load<Shader>("Showa/Spectacles"));
+                headMaterials[index]=glass?new[]{cloth,lenses}:new[]{cloth};
+            }
+            return headMaterials[index];
+        }
         // Keep the optional face sheet off player avatars, including the
         // portrait studio. One second material serves all six local meshes.
         public Material LocalCloth
@@ -63,6 +80,7 @@ namespace Shiosai
         {
             foreach(var mesh in patterns)if(mesh)Object.Destroy(mesh);
             if(locals)Object.Destroy(locals);
+            if(lenses)Object.Destroy(lenses);
             if(Cloth)Object.Destroy(Cloth);
             if(shadow)Object.Destroy(shadow);
             if(shade)Object.Destroy(shade);
@@ -74,12 +92,13 @@ namespace Shiosai
         {
             if(patterns[style,(int)part])return patterns[style,(int)part];
             var g=new ShowaMesh(Cloth);
+            int[] glass=null;
             int skin=PassengerHead.Skin(style);
             int trousers=style switch {1=>0x665045,2=>0x454543,3=>0x4a4748,4=>0x343338,_=>0x303643};
             switch(part)
             {
-                case Part.Head:PassengerHead.Build(g,style,true);break;
-                case Part.LocalHead:PassengerHead.Build(g,style,true,true);break;
+                case Part.Head:glass=PassengerHead.Build(g,style,true);break;
+                case Part.LocalHead:glass=PassengerHead.Build(g,style,true,true);break;
                 case Part.FarHead:PassengerHead.Build(g,style,true,far:true);break;
                 case Part.FarLocalHead:PassengerHead.Build(g,style,true,true,far:true);break;
                 case Part.Jacket:Jacket(g,style,skin);break;
@@ -104,7 +123,7 @@ namespace Shiosai
                     ReadingArm(g,part==Part.MapLeft?-1:1,skin,style);
                     break;
             }
-            return patterns[style,(int)part]=g.FinishMesh(part+" • "+style);
+            return patterns[style,(int)part]=g.FinishMesh(part+" • "+style,glass);
         }
 
         // Indexed surfaces in millimetres, using the same smooth normals as
@@ -206,6 +225,16 @@ namespace Shiosai
                     {
                         float forward=Mathf.Max(0,z);
                         y-=forward*forward*(form==Form.Collar?31:30);
+                        // Turn the stand up under the ear, tapering to
+                        // the existing opening around the knot. The outer
+                        // fold rolls out over the jacket at the shoulder.
+                        float rise=(1-forward*forward)*Mathf.InverseLerp(512,543,r.h);
+                        y+=rise*(form==Form.Collar?8:6);
+                        if(form==Form.Collar)
+                        {
+                            x*=1+.029f*rise*(i==1?1:.34f);
+                            dye*=1+.055f*rise*(i==1?1:-.6f);
+                        }
                         if(form==Form.Scarf)
                         {
                             y+=x*(5+9*forward);

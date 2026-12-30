@@ -51,6 +51,63 @@ namespace Shiosai.Tests
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
 
+        [Test]
+        public void SteamIntroductionsCarryIdentityButKeepDisplayNamesLocal()
+        {
+            // Boot the host with a simulated directory. ID zero never checks
+            // a remote relationship. Guests use the in-memory block list so
+            // this test needs neither a Steam client nor a live connection.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Steam introductions");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            void Set(string field,object value)=>typeof(Journey).GetField(field,flags).SetValue(game,value);
+            try
+            {
+                Set("directory",room);
+                Set("roomOwner",room.Owner);
+                var flow=(SteamLobbyFlow)typeof(Journey).GetField("room",flags).GetValue(game);
+                flow.Enter(Stage.Connecting,1);
+                Set("steam",true);
+                var host=game.Identity(Socket(0));
+                Set("steam",false);
+                flow.Enter(Stage.Online,2);
+                Set("online",true);
+                room.Members.Add(11);
+                var first=game.Identity(guest);
+                var returning=game.Identity(Socket(7,"11"));
+
+                if(Writer<Introduction>.write==null || Reader<Introduction>.read==null)
+                    typeof(Introduction).Assembly.GetType("Mirror.GeneratedNetworkCode",true)
+                        .GetMethod("InitReadWriters").Invoke(null,null);
+                var output=new NetworkWriter();
+                output.Write(host);
+                output.Write(first);
+                output.Write(returning);
+                var local=returning;
+                local.name=new RideLabels().Join(local.user);
+                output.Write(local);
+                var input=new NetworkReader(output.ToArraySegment());
+                foreach(var expected in new[]{new Introduction{id=0,user=10},new Introduction{id=1,user=11},
+                    new Introduction{id=7,user=11}})
+                {
+                    var received=input.Read<Introduction>();
+                    Assert.AreEqual(expected.id,received.id);
+                    Assert.AreEqual(expected.user,received.user);
+                    Assert.IsNull(received.name);
+                }
+                Assert.AreEqual("P01",input.Read<Introduction>().name,"Local labels still round-trip");
+                Assert.AreEqual(0,input.Remaining);
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("removed")]
         [TestCase("leaving")]
         [TestCase("account lost")]

@@ -337,3 +337,56 @@ class SeatTurnReport(unittest.TestCase):
         self.assertTrue(reel.call_args.kwargs["seat_turn"])
         self.assertEqual(reel.call_args.args[4], Path("ffmpeg"))
         printed.assert_called_once_with(self.out / "SeatTurn.mp4")
+
+
+class SpectacleReport(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.frames, self.log, self.dest = root / "frames", root / "probe.log", root / "report"
+        self.frames.mkdir()
+        self.rows = []
+        for style in (0, 3, 7, 11):
+            for angle in (0, 43, 60):
+                key = f"Glass{style}-{angle}"
+                self.rows.append(f"[WindowTest] {key} changed=230 noise=150 peak=34")
+                for suffix in ("-off.png", "-on.png"):
+                    (self.frames / (key + suffix)).touch()
+        self.rows.append("[WindowTest] PASS-Glass 0.10.10")
+
+    def publish(self, duplicate=False):
+        self.log.write_text("\n".join(self.rows))
+
+        def digest(path, companion, dimensions):
+            self.assertTrue(companion)
+            self.assertEqual(dimensions, (1920, 1080))
+            return "same" if duplicate else path.name
+
+        with patch.object(platforms, "verify_png", side_effect=digest), patch("builtins.print"):
+            platforms.publish_glass(self.frames, self.log, self.dest)
+
+    def test_all_four_pairs_in_front_and_both_oblique_views(self):
+        self.publish()
+        report = json.loads((self.dest / "report.json").read_text())
+        self.assertEqual(len(report["sha256"]), 24)
+        self.assertEqual(len(report["measurements"]), 12)
+        self.assertEqual(report["measurements"]["Glass11-60"]["noise"], 150)
+        self.assertFalse(report["audio"])
+
+    def test_one_view_cannot_borrow_a_stronger_result(self):
+        first = self.rows[0]
+        for field, bad in (("noise=150", "noise=151"), ("peak=34", "peak=256"),
+                           ("Glass0-0", "Glass3-0"), ("peak=34", "peak=7")):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                self.rows[0] = first.replace(field, bad)
+                self.publish()
+        self.assertFalse(self.dest.exists())
+
+    def test_duplicate_or_missing_control_stops_publication(self):
+        with self.assertRaisesRegex(RuntimeError, "Duplicate"):
+            self.publish(duplicate=True)
+        (self.frames / "Glass3-43-off.png").unlink()
+        with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+            self.publish()
+        self.assertFalse(self.dest.exists())

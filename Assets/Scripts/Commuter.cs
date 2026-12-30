@@ -233,13 +233,20 @@ namespace Shiosai
             ?(alternate?Part.FarLocalHead:Part.FarHead)
             :(alternate?Part.LocalHead:Part.Head);
 
+        void FitHead(int profile,bool alternate)
+        {
+            var mesh=Tailor.Get(profile,HeadPart(alternate));
+            meshes[1].sharedMesh=mesh;
+            cloth[1].sharedMaterials=Tailor.HeadMaterials(alternate,mesh.subMeshCount>1);
+        }
+
         // Only scenery crowds opt in. A rider lingering near the threshold
         // should not see the hair silhouette change with every walking step.
         internal void Detail(float distanceSqr)
         {
             if(portrait || (distant?distanceSqr>=6.5f*6.5f:distanceSqr<=8*8))return;
             distant=!distant;
-            meshes[1].sharedMesh=Tailor.Get(style,HeadPart(localFace));
+            FitHead(style,localFace);
             if(distant)
             {
                 face.SetVector(Gaze,Vector4.zero);
@@ -260,12 +267,13 @@ namespace Shiosai
             for(int i=0;i<count;i++)
             {
                 var part=parts[i];
-                if(part==Part.Head)part=HeadPart(alternate);
                 if(part is Part.LeftHand or Part.RightHand)part=HandPart(part,holding);
-                if(profile!=style || part!=parts[i] || part==Part.Head && localFace || (part==Part.RightHand || part==Part.LeftHand) && grip)
+                if(part==Part.Head)
+                {
+                    if(profile!=style || localFace!=alternate)FitHead(profile,alternate);
+                }
+                else if(profile!=style || part!=parts[i] || (part==Part.RightHand || part==Part.LeftHand) && grip)
                     meshes[i].sharedMesh=Tailor.Get(profile,part);
-                if(parts[i]==Part.Head && localFace!=alternate)
-                    cloth[i].sharedMaterial=alternate?Tailor.LocalCloth:Tailor.Cloth;
                 cloth[i].SetPropertyBlock(props);
             }
             cloth[0].GetPropertyBlock(this.jacket);

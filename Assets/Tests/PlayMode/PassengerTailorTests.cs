@@ -184,6 +184,17 @@ namespace Shiosai.Tests
                     }
                     var near=head.sharedMesh;
                     Assert.AreEqual(name,near.name);
+                    int slots=frames==0?1:2;
+                    Assert.AreEqual(slots,near.subMeshCount);
+                    Assert.AreEqual(slots,renderer.sharedMaterials.Length);
+                    if(frames!=0)
+                    {
+                        var lens=renderer.sharedMaterials[1];
+                        Assert.AreEqual("Showa/Spectacles",lens.shader.name);
+                        Assert.IsTrue(lens.shader.isSupported);
+                        Assert.GreaterOrEqual(lens.renderQueue,3000);
+                        Assert.AreEqual(108,near.GetIndexCount(1));
+                    }
                     const int outerLocks=52*6*3;
                     Assert.AreEqual(4754+outerLocks+16*8+frames,near.vertexCount);
                     Assert.Less(near.vertexCount,6000);
@@ -195,6 +206,8 @@ namespace Shiosai.Tests
                     var far=head.sharedMesh;
                     Assert.AreEqual("Far"+name,far.name);
                     Assert.AreEqual(834+frames,far.vertexCount);
+                    Assert.AreEqual(1,far.subMeshCount);
+                    Assert.AreEqual(1,renderer.sharedMaterials.Length);
                     Assert.Less(far.GetIndexCount(0)*3,near.GetIndexCount(0));
                     Assert.IsTrue(far.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0));
                     Assert.IsTrue(far.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal));
@@ -210,6 +223,7 @@ namespace Shiosai.Tests
                     Assert.AreSame(far,head.sharedMesh);
                     Distance(resident,6.49f);
                     Assert.AreSame(near,head.sharedMesh);
+                    Assert.AreEqual(slots,renderer.sharedMaterials.Length);
                     Assert.AreEqual(dims,Lens(renderer));
                     Assert.AreSame(far,Head(other).sharedMesh);
                 }

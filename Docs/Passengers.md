@@ -1,4 +1,37 @@
-# Passengers at Ōtemachi · 0.10.9
+# Passengers at Ōtemachi · 0.10.10
+
+## Under the lights
+
+Try [Under the lights](Optics/index.html) in a local browser. Select **Slide** and drag across the glasses. The first four portraits compare two exposures of the same pose in 0.10.10. Only the glass is removed in the first exposure. **Parting**, **Shirt**, **Bob** and **Reader** compare 0.10.9 and 0.10.10. On the development Mac, `Builds/SpectacleTest/Review.html` also includes the original PNGs and six silent clips.
+
+| Bare frames | Glass in place |
+| --- | --- |
+| ![Wire frames with the glass hidden](Optics/Glass3-0-before.webp) | ![Overhead lights reflected on the two lenses](Optics/Glass3-0-after.webp) |
+| ![The outside of the round rim projects beyond the face](Optics/Glass11-0-before.webp) | ![The platform remains visible through the far rim](Optics/Glass11-0-after.webp) |
+
+| 0.10.9 | 0.10.10 |
+| --- | --- |
+| ![Part above the wire frames](Optics/wave-before.webp) | ![Fine ends falling over the part](Optics/wave-after.webp) |
+| ![Shirt collar below the ear](Optics/collar-before.webp) | ![The collar rises at the back and returns towards the tie](Optics/collar-after.webp) |
+| ![Chestnut hair above the scarf](Optics/chestnut-before.webp) | ![Smoother crown turning in towards the nape](Optics/chestnut-after.webp) |
+
+The [Ogikubo street archive](https://www.kyokai-dori.com/photoalbum/20051018-107.html) dates the [shop portrait](https://www.kyokai-dori.com/photograph/02.jpg), [shoppers](https://www.kyokai-dori.com/photograph/04.jpg) and [street view](https://www.kyokai-dori.com/photograph/08.jpg) to 1980. The shirt stand, the frame against the eyebrow and the hair at the temple are observations from street scenes in Tokyo. The passengers are original characters. The reflections interpret station and carriage lighting. Facial texture and proportions still come from the existing portraits.
+
+* The [frame mesh](../Assets/Scripts/PassengerHead.cs) shares its inner edges with two transparent triangle fans, 18 triangles per lens. The [lens shader](../Assets/Resources/Showa/Spectacles.shader) transmits the scene behind each opening and reflects the banks of lights as the head turns. It uses a curved surface normal over a flat pane. The rim shadow stays on the skin. No prescription distortion is simulated.
+* Only nearby wearers need the extra draw. A single glass material serves all four frames in a scene. A distant crowd mesh has no glass pass. When a passenger changes style or moves closer, the matching set of materials returns. [Play Mode tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) check the switch on all twelve styles.
+* The [hair](../Assets/Scripts/PassengerHead.cs) follows a smoother curve between rows at the crown. The [collar](../Assets/Scripts/PassengerTailor.cs) rises by up to eight millimetres under the ear and rolls towards the shoulder. The ends of the fringe, the neck seam and the movement of heavy cloth still look modelled in some close views.
+
+### Check the glass separately
+
+Run this on the Mac in a desktop session. The temporary player runs offline with audio disabled. Use an empty destination that does not already exist.
+
+```sh
+python3 -B Tools/check_platforms.py --glass --captures Builds/LensTrial
+```
+
+[The test](../Tools/PlatformProbe.cs) holds the platform, clock, passenger and camera fixed for three exposures. It saves the view with glass and the first without it. A second exposure without glass measures variation from screen shading. Near the rims, a change of eight levels in an RGB channel counts as one changed pixel. The test requires the first difference to exceed the control by at least 80 pixels.
+
+All twelve comparisons passed at 1920 × 1080 on Metal. The smallest excess was 644 pixels. The first trial used an 82° body turn. The bob hid most of one pair, leaving a difference of only 41 pixels above the control. The glass test now uses 0°, 43° and 60°. The separate 108-view comparison keeps 82° and the three rear angles. These numbers measure whether the glass affected the picture. They do not measure photorealism.
 
 ## Walking on a moving train
 

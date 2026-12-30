@@ -115,13 +115,20 @@ Enter zero only when verified. The worksheet models one paid copy per eligible p
 
 Enter USD in dollars. For example, if a report lists 46,800 cents for 40 orders, enter **468.00**. Entering 46800 would imply $1,170 per copy. A mistake of this size can reverse the suggested price.
 
-The worksheet checks kept and reversed orders separately. It compares checkout dollars less returns with the US list value of kept copies, and returned dollars with the US list value of reversed copies. If either amount is higher, it shows the excess for that group and pauses results and CSV export. Check the currency, conversion date, counts and product against the original report. Correct errors in the fields. Regional prices can legitimately exceed the US reference. In that case confirm the figures beside that group after checking the source. Editing any of its six fields clears that confirmation.
+The worksheet compares actual checkout dollars with the US list price times confirmed orders. It checks kept copies and full reversals separately, since an excess on one side can hide a shortfall on the other. Each difference is **actual minus US list**, calculated in cents. The US list is a reference. Keep actual checkout amounts and never deduct the difference again.
 
-The CSV records each confirmed exception and both excess amounts in USD. [Study review](../Tools/StudyReview.html) rechecks these amounts. For an older above-list export, verify the original values in Revenue and export again. Ordinary older exports need no new confirmation. This check cannot detect every error, including understated amounts or mistakes that cancel out within one group.
+| Synthetic case | Orders × list | Checkout | Kept gap | Reversed gap | Total gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $9.99 | 220 × $9.99 = $2,197.80 | $1,950 | −$228.00 | −$19.80 | −$247.80 |
+| $12.99 | 360 × $12.99 = $4,676.40 | $4,180 | −$481.50 | −$14.90 | −$496.40 |
+
+The example provides no reason for these gaps. Check the product, order counts, regional prices, discounts, currency conversion date and full refunds against the source report. Correct any errors. Confirm each remaining difference only if you can explain it. A below-list group stays descriptive until checked. An above-list amount in either subset pauses results and CSV export pending verification. A group exactly at list in both subsets needs no extra check.
+
+The paid CSV includes `listTotal`, `grossVsList`, `keptVsList`, `reversedVsList` and, where a gap exists, `reviewedGap` (1 for checked, 0 for unchecked). [Study review](../Tools/StudyReview.html) rechecks above-list excesses and carries the exported comparison status. It cannot establish whether a discount or original report was genuine. For older exports, reopen the source reports in Revenue and verify any differences before relying on the result.
 
 ## Reading a result
 
-**Measured group.** Subtract returned dollars from checkout dollars. Apply the assumed tax removal and studio share once, then deduct support for kept copies. The result estimates contribution from settled transactions. Subtract it from the full budget and divide any remaining shortfall by modeled contribution per additional gross order at that price, rounding up. This is a remaining sales requirement. Do not add modeled first-year sales or converted wishlists on top of the same customers.
+**Measured group.** Subtract returned dollars from checkout dollars. Divide these receipts by everyone eligible, including unresolved cases. In the synthetic example, $4,180 less $115 in refunds gives $4,065, or $4.065 per person at 1,000 eligible and $0.813 at 5,000. For contribution, apply the assumed tax removal and studio share once to those receipts, then deduct support for kept copies. Subtract that contribution from the full budget and divide any remaining shortfall by modeled contribution per additional gross order at that price, rounding up. This is a remaining sales requirement. Do not add modeled first-year sales or converted wishlists on top of the same customers.
 
 **Price comparison.** The main metric is contribution per eligible wishlister, which accounts for unequal audience sizes. Before checking the comparison box, verify independent, disjoint groups, comparable markets, offer exposure, timing, content, discounts, refund follow-up and a planned endpoint. Ordinary before/after price changes can confound timing with demand. Keep those comparisons descriptive. This workflow assumes no access to per-account pricing and does not ask you to change prices or run a store experiment.
 
