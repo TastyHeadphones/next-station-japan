@@ -231,6 +231,16 @@ def inspect_central(stream):
             "maxTurnDegrees": round(max_turn, 4), "elapsedGameSecondsFirstToLast": round(time-first[1], 6)}
 
 
+def publish_tokyo_stills(files, output, report):
+    """Keep both stills from the same validated take, before H.264 encoding."""
+    walk = report["walk"]
+    for key, field, name in (("arcadeFrame", "stillSha256", "Tokyo.jpg"),
+                             ("platformFrame", "platformSha256", "TokyoB5.jpg")):
+        frame = files[walk[key]]
+        report[field] = hashlib.sha256(frame.read_bytes()).hexdigest()
+        shutil.copyfile(frame, output / name)
+
+
 def publish(folder, log, encoder, output, *, central=False):
     name = "Tokyo" if central else "Uncut"
     count = CENTRAL_FRAMES if central else FRAMES
@@ -282,9 +292,9 @@ def publish(folder, log, encoder, output, *, central=False):
     if central:
         report["method"] = ("Tokyo Station, ticket 13 interchange. Scripted walk from B2 via the "
                             "shopping arcade to B5, without boarding or changing the game clock. "
-                            "Fixed time step. The still is the original frame at 16.5 seconds.")
-        report["stillSha256"] = hashlib.sha256(files[ARCADE].read_bytes()).hexdigest()
-        shutil.copyfile(files[ARCADE], output / "Tokyo.jpg")
+                            "Fixed time step. Stills show the arcade and the first frame on "
+                            "the B5 platform after leaving the stairs.")
+        publish_tokyo_stills(files, output, report)
     for item in (movie, trace):
         shutil.copyfile(item, output / item.name)
     (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

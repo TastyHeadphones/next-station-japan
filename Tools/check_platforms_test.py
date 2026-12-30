@@ -11,6 +11,28 @@ else:
     import check_platforms as platforms
 
 
+class StrideReport(unittest.TestCase):
+    def samples(self, side=1):
+        return [f"[WindowTest] Stride {key} {frame} travel={speed*frame/30:.5f} "
+                f"yaw={yaw*side:.2f} pitch={pitch:.2f}"
+                for key, speed, yaw, pitch in ((0, 1.24, 23, 14), (4, .92, -41, 20))
+                for frame in (0, 15, 30, 45, 60, 75, 89)] + ["[WindowTest] PASS-Stride 0.10.29"]
+
+    def test_fixed_lens_from_either_platform_side(self):
+        for side in (-1, 1):
+            self.assertEqual(platforms.check_stride(self.samples(side)), "0.10.29")
+
+    def test_rejects_incomplete_or_mismatched_takes(self):
+        with self.assertRaises(RuntimeError):
+            platforms.check_stride(self.samples()[1:])
+        for index, before, after in ((1, "0.62000", "0.92000"), (9, "-41.00", "41.00"),
+                                     (2, "14.00", "14.01"), (6, "89", "88"), (-1, "Stride", "Glance")):
+            rows = self.samples()
+            rows[index] = rows[index].replace(before, after)
+            with self.assertRaises(RuntimeError):
+                platforms.check_stride(rows)
+
+
 class FixationReport(unittest.TestCase):
     def samples(self):
         return [f"[WindowTest] Close {profile} {frame} {start+frame/30:.5f} seed={71+profile} pitch=-2.3400"

@@ -244,15 +244,18 @@ namespace Shiosai
             if(!Valid(line.Network,peer,now))return false;
             var clock=line.Timetable;
             int sign=peer.direction;
-            double arrival=clock.Arrival(station,sign,now);
-            offset=TokyoTrip.SharedOffset(line,station,sign,(float)(now-arrival),out bool inbound);
-            if(inbound)arrival+=clock.Interval;
             double stamp=peer.arrival;
             if(peer.stop!=station)
             {
                 if(line.Neighbour(peer.stop,sign)!=station)return false;
                 stamp+=clock.Duration(peer.stop,sign);
+                // The station clock is indexed by the next departure. The
+                // approaching train still reports its direction before reversal.
+                if(line.Neighbour(station,sign)<0)sign=-sign;
             }
+            double arrival=clock.Arrival(station,sign,now);
+            offset=TokyoTrip.SharedOffset(line,station,sign,(float)(now-arrival),out bool inbound);
+            if(inbound)arrival+=clock.Interval;
             return Math.Abs(stamp-arrival)<=.05;
         }
 
@@ -385,20 +388,22 @@ namespace Shiosai
             // Single-track view on ordinary platforms. The adjacent service
             // must never inherit a rider from the outgoing train when the
             // timetable switches the displayed consist to the next arrival.
-            if(viewer.Shared && local.route==peer.route && local.direction==peer.direction &&
-                local.riding!=peer.riding && peer.stop<line.Count)
+            if(viewer.Shared && local.route==peer.route && local.riding!=peer.riding && peer.stop<line.Count)
             {
-                if(peer.riding && TokyoTrip.Through(line,viewer.Index))
+                if(peer.riding)
                 {
+                    if(local.direction!=peer.direction && TokyoTrip.Through(line,viewer.Index))return false;
                     if(!DisplayedRun(line,viewer.Index,peer,viewer.SyncSeconds,out float offset) ||
                         Mathf.Abs(offset)>viewer.Half+line.Cars*line.CarLength*.5f)return false;
                     position.z+=offset;
                     return true;
                 }
-                if(!peer.riding && peer.stop==viewer.Index && TokyoTrip.Through(line,viewer.Index) &&
+                if(peer.stop==viewer.Index &&
                     Mathf.Abs(viewer.FromZ)>viewer.Half+line.Cars*line.CarLength*.5f)return false;
-                if(!peer.riding && peer.stop==viewer.Target && TokyoTrip.Through(line,peer.stop))
+                if(peer.stop==viewer.Target)
                 {
+                    int onward=line.Neighbour(peer.stop,local.direction)<0?-local.direction:local.direction;
+                    if(peer.direction!=onward)return false;
                     if(Mathf.Abs(viewer.ToZ)>viewer.LengthAt(viewer.Next)+line.Cars*line.CarLength*.5f)return false;
                     if(Central(n,peer))position=CentralWalk.RiderFrame(line,peer.direction,position);
                     if(West(n,peer))

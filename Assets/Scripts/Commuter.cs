@@ -750,6 +750,17 @@ namespace Shiosai
             // The gaze moves first. A shoulder follows more slowly, then
             // relaxes against the seat. Keep readers bound to their pages.
             float interest=idle?Mathf.Sin(phase*3+(float)(seconds*(.29+.12*settle)%Tau)):0;
+            // Shift the rib cage over the knee that will take the weight.
+            // The opposite hand slides while unloaded, then returns. A
+            // passenger holding something keeps both shoulders available.
+            float shiftHand=0,prop=0;
+            if(seated && !nap && !portrait && !newspaper && mapLine==null)
+            {
+                float handBeat=phase+(float)(seconds*(.51+.13*settle)%Tau);
+                shiftHand=Mathf.Sin(handBeat);
+                float lead=Mathf.Sin(handBeat+.17f);
+                prop=Mathf.Sign(lead)*Mathf.SmoothStep(0,1,(Mathf.Abs(lead)-.64f)/.35f)*(1-wave);
+            }
             float attention=Mathf.SmoothStep(0,1,(interest+.55f)*1.28f);
             float follow=idle?Mathf.SmoothStep(0,1,(interest+.27f)*1.07f):0;
             // Drive this from the same eased arm lift on steps, on the
@@ -797,6 +808,16 @@ namespace Shiosai
             float bank=pivot*4*(1-step);
             tilt+=1.7f*bank-1.12f*stepRoll;
             lean+=.83f*Mathf.Abs(bank)+.51f*stepRoll*stepRoll;
+            // The pelvis leads, then the opposite shoulder comes forward.
+            // Follow the planted shoe through the short double support.
+            float passing=pelvis.y/HipLift*(1-run)*walkReach;
+            float stride=landings.HasValue && !grip && !portrait && !newspaper && mapLine==null
+                ?amount*(1-run)*(1-wave):0;
+            float give=2*passing*swing*stride;
+            float supportSide=stride*sillChin*pelvis.z/.016f;
+            turn+=1.75f*passing*stride+2.2f*prop;
+            tilt+=.85f*give+2.55f*prop-2.1f*supportSide;
+            lean+=.92f*give+2.35f*Mathf.Abs(prop);
             if(Carrying && !seated)
             {
                 // Keep the load over the supporting foot. Lift the empty
@@ -855,8 +876,8 @@ namespace Shiosai
                 // Solve the hands after the lean so they stay on the knees.
                 // A reader's head follows the page, an alert rider keeps
                 // their eyes closer to the horizon.
-                float give=nap?.67f:.37f+.15f*settle;
-                var brace=Quaternion.Euler(seatLoad.x*give,0,seatLoad.y*give);
+                float compliance=nap?.67f:.37f+.15f*settle;
+                var brace=Quaternion.Euler(seatLoad.x*compliance,0,seatLoad.y*compliance);
                 var gaze=torso.localRotation*head.localRotation;
                 torso.localRotation=brace*torso.localRotation;
                 float followLoad=nap?.94f:newspaper || mapLine!=null?.82f:.36f;
@@ -871,11 +892,6 @@ namespace Shiosai
             // Normalized angular speed of the vestibule turn. The shoulders
             // lead the hands into the turn and relax as both feet settle.
             float turning=4*pivot*(1-Mathf.Abs(pivot));
-            // Ease one palm along the knee, then settle before the other
-            // hand moves. Use the rider's own clock, never a pool slot timer.
-            float shiftHand=0;
-            if(seated && !nap && !portrait && !newspaper && mapLine==null)
-                shiftHand=Mathf.Sin(phase+(float)(seconds*(.51+.13*settle)%Tau));
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
@@ -888,6 +904,7 @@ namespace Shiosai
                 float phaseArm=s*swing*(1-.57f*compact);
                 float relax=rest*(.5f+.5f*s*glance);
                 float lift=.026f*raise+.004f*breath-.007f*relax-.0035f*phaseArm;
+                lift+=s*(.007f*prop-.0045f*stride*passing);
                 if(i==1 && Carrying && !seated)lift-=.008f+.002f*phaseArm;
                 arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
                     .007f-.021f*shoulder+.017f*relax+.019f*raise);
@@ -909,6 +926,19 @@ namespace Shiosai
                     // The sleeve is straighter on a slow walk. Soften the
                     // return before the elbow bends into the next reach.
                     elbow+=free*(5.2f*compact-2.8f*phaseArm*phaseArm);
+                    // At the back of the arc the elbow straightens. On
+                    // recovery it folds and the hand passes nearer the
+                    // jacket. The arm beside a case has its own solve.
+                    float back=Mathf.Max(0,phaseArm);
+                    float weight=s*stride*passing;
+                    float tuck=front*front*(3.8f+3.6f*Offset(seed+7*i));
+                    elbow+=4.2f*back*back*free-tuck;
+                    upper+=2.7f*weight-1.25f*give;
+                    roll+=s*(2.28f*tuck-2.6f*back*free);
+                    // Spread the balancing arm over the gap before
+                    // touchdown. Keep both elbows clear of the jamb.
+                    arc+=free*sillChin*(3.3f-1.8f*phaseArm)+1.9f*weight*weight;
+                    cross+=1.35f*tuck;
                 }
                 arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6+cross),s*(9+relax*4+arc));
                 wrists[i].localRotation=Quaternion.Euler(elbow,roll,-s*(7+relax*5));
@@ -958,15 +988,18 @@ namespace Shiosai
                     // the elbow. On the sill the leading palm opens to
                     // balance the next foot, then closes inside the car.
                     float catchLoad=free*sillLoad*(.62f-.38f*phaseArm);
+                    float hover=free*sillChin*(1-sillLoad);
                     float easeGrip=.5f+.5f*Mathf.Sin(phase+s*1.7f);
-                    open+=.29f*catchLoad+.092f*amount*free*easeGrip*(1-phaseArm*phaseArm);
+                    open+=.29f*catchLoad+.092f*amount*free*easeGrip*(1-phaseArm*phaseArm)+.17f*hover;
                     recoil-=.86f*catchLoad;
                     float edge=free*turning*(1-2*step);
                     arms[i].localRotation*=Quaternion.Euler(-s*4.8f*edge-2.9f*catchLoad,
                         -3.4f*edge,s*(2.2f*catchLoad+.65f*Mathf.Abs(edge)));
                     float catchStep=outside*Mathf.Abs(turning)*step*free;
-                    bendHand=Quaternion.Euler(4.8f*recoil-6*brace*free,
-                        s*(2.7f*recoil+8*catchStep),s*(2*recoil-5*brace*free));
+                    float trailing=stride*s*(.7f*passing-.3f*swing);
+                    bendHand=Quaternion.Euler(4.8f*recoil-6*brace*free+4.1f*hover-3*trailing,
+                        s*(2.7f*recoil+8*catchStep+4.5f*trailing),
+                        s*(2*recoil-5*brace*free+4.3f*hover+3*trailing));
                     wrists[i].localRotation*=Quaternion.Euler(free*(1.05f*delayed-4*brace),
                         s*free*(1.2f*delayed+7*brace),-s*free*2*brace);
                 }

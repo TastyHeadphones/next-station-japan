@@ -304,9 +304,6 @@ namespace Shiosai
             var seatedChest=torso.localRotation;
             float lean=motion.Lean;
             var load=motion.Load;
-            torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*Quaternion.Euler(20*lean+load.x,0,0);
-            head.localRotation=Quaternion.Slerp(gaze,head.localRotation,fold)*Quaternion.Euler(-13*lean-.69f*load.x,0,0);
-
             float seat=.535f/scale;
             var ankles=SeatedAnkles(seed,seat-Floor-Sole-Shin);
             float rest=.117f*Fraction(seed*.73205)-.0585f;
@@ -315,6 +312,17 @@ namespace Shiosai
             float travel=.422f/scale;
             float shift=fold*travel;
             bool first=ankles.x<ankles.y;
+            // Commit to the knee above the tucked heel. As the other
+            // hand arrives, square the shoulders before reaching the
+            // cushion. This path also unweights each hand on rising.
+            float handSide=first?-1:1;
+            float press=lean*Mathf.SmoothStep(1,0,(fold-.46f)/.43f)*(1-waving);
+            float roll=handSide*press*(2.15f+.96f*Offset(seed+17));
+            float twist=handSide*lean*(4.3f-6.7f*fold)*(1-waving);
+            torso.localRotation=Quaternion.Slerp(chest,torso.localRotation,fold)*
+                Quaternion.Euler(20*lean+load.x+1.85f*press,twist,-roll);
+            head.localRotation=Quaternion.Slerp(gaze,head.localRotation,fold)*
+                Quaternion.Euler(-13*lean-.69f*load.x-press,-.72f*twist,.63f*roll);
             float leftSet=Mathf.SmoothStep(0,1,(fold-(first?0:.39f))/.38f);
             float rightSet=Mathf.SmoothStep(0,1,(fold-(first?.39f:0))/.38f);
             Foot SetHeel(float before,float after,float u)
@@ -348,19 +356,27 @@ namespace Shiosai
                 Plant(i,i==0?l:r,height,sway,i==0?-toe:toe);
                 var shoulder=arms[i].localPosition;
                 arms[i].localPosition=Vector3.Lerp(i==0?lShoulder:rShoulder,shoulder,fold);
+                bool bearing=(i==0)==first;
+                float reachOut=4*reach*(1-reach)*(i==0?1:1-waving);
+                arms[i].localPosition+=new Vector3((2*i-1)*.006f*reachOut,
+                    .008f*reachOut+(bearing?-.006f:.003f)*press,.018f*reachOut);
                 var arm=Quaternion.Slerp(i==0?left:right,arms[i].localRotation,reach);
                 var wrist=Quaternion.Slerp(i==0?lHand:rHand,wrists[i].localRotation,reach);
                 var shade=pressure[i];
                 float approach=Mathf.SmoothStep(0,1,(fold-lead-.18f)/.47f);
                 float support=i==0?1:Mathf.SmoothStep(1,0,waving*3);
                 float braceArm=shade.w>0?approach*support:0;
-                var bend=Quaternion.identity;
+                // Extend the wrist on the way to the knee. Leave the
+                // palm free to follow the planted leg once it arrives.
+                var bend=Quaternion.Euler(-8*reachOut,(i*2-1)*12*reachOut,0);
+                arm*=Quaternion.Euler(-4*reachOut,0,(2*i-1)*(bearing?3:5)*reachOut);
+                wrist*=Quaternion.Euler(-6*reachOut,0,0);
                 if(braceArm>0)
                 {
                     var planted=BracePalm(i,seatedChest,seatedLeg,shoulder,approach);
                     arm=Quaternion.Slerp(arm,arms[i].localRotation,braceArm);
                     wrist=Quaternion.Slerp(wrist,wrists[i].localRotation,braceArm);
-                    bend=Quaternion.Slerp(Quaternion.identity,planted,braceArm);
+                    bend=Quaternion.Slerp(bend,planted,braceArm);
                 }
                 arms[i].localRotation=arm;
                 wrists[i].localRotation=wrist;
@@ -371,7 +387,7 @@ namespace Shiosai
                 float curl=Mathf.Lerp(i==0?lCurl:rCurl,opening[i],reach);
                 float brace=4*reach*(1-reach)*lean;
                 if(!distant && !newspaper && mapLine==null && !(i==1 && (Carrying || grip)))
-                    curl+=.36f*brace*(i==0?1:1-waving);
+                    curl+=(bearing?.44f:.32f)*brace*(i==0?1:1-waving);
                 ReleaseFingers(i,curl,bend);
                 shade.w*=Mathf.SmoothStep(0,1,(fold-lead-.65f)/.11f);
                 ShadeLap(i,shade);

@@ -464,6 +464,54 @@ namespace Shiosai.Tests
             yield return null;
         }
 
+        [Test]
+        public void ShouldersUnloadOneKneeBeforeThePalmMoves()
+        {
+            var jacket=hips.Find("Jacket");
+            var left=jacket.GetChild(1);
+            var right=jacket.GetChild(2);
+            // Keep the head turned to a fixed side so the independent
+            // forward drift of a neutral passenger does not move the palm.
+            typeof(Commuter).GetMethod("SeatManner",BindingFlags.NonPublic|BindingFlags.Instance)
+                .Invoke(person,new object[]{2});
+            float Difference()=>right.localPosition.y-left.localPosition.y;
+            // The right hand has not yet moved, but the right shoulder
+            // is already rising. On the return only the left hand moves.
+            void Sit(double at)=>person.PoseAt(Vector3.zero,0,true,false,at,0,0);
+            Sit(0);
+            var start=person.RightGrip;
+            var planted=Sole(1);
+            Assert.Less(Mathf.Abs(Difference()),.0001f);
+            Sit(1.53);
+            Assert.Greater(Difference(),.008f);
+            Assert.Less(Vector3.Distance(start,person.RightGrip),.001f);
+            Sit(2.55);
+            Assert.Greater(Difference(),.012f);
+            Assert.Greater(Vector3.Distance(start,person.RightGrip),.016f);
+            Sit(8.2);
+            Assert.Less(Difference(),-.012f);
+            Assert.Less(Vector3.Distance(Sole(1),planted),.0002f);
+            Sit(0);
+            Assert.Less(Vector3.Distance(start,person.RightGrip),.0001f);
+        }
+
+        [Test]
+        public void LooseCuffTurnsInwardOnTheForwardReachAndRelaxesAtRest()
+        {
+            var right=hips.Find("Jacket").GetChild(2).GetChild(0);
+            float Wrist(double t)
+            {
+                person.PoseAt(Vector3.forward*(float)(1.2*t),0,false,true,t,0,1.2f);
+                return Mathf.DeltaAngle(0,right.localEulerAngles.y);
+            }
+            float back=Wrist(0),front=Wrist(.49);
+            Assert.Greater(front-back,4f);
+            Assert.Less(front-back,21f);
+            person.PoseAt(Vector3.zero,0,false,false,.49,0,0);
+            Assert.Less(Quaternion.Angle(right.rotation,HandRotation(right)),.1f);
+            Assert.That(Wrist(.49),Is.EqualTo(front).Within(.001f));
+        }
+
         [UnityTest]
         public IEnumerator SeatedOnlookerAdjustsOnePalmAtATimeAndKeepsBothShoesStill()
         {

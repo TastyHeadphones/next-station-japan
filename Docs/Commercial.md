@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.28 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.29 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** Local 0.10.28 checks are in `Builds/GlanceDemo/` and `Builds/GlanceTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Run the [Tokyo preview study](Wayfinding.md#tokyo-station-clip) with a separate group. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** Local 0.10.29 checks are in `Builds/BalanceDemo/` and `Builds/BalanceTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Run the [Tokyo preview study](Wayfinding.md#tokyo-station-clip) with a separate group. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,17 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.29
+
+agy and Claude reviewed the proposal separately. Both recommended holding the paid launch and keeping Archive Club off. Both picked the freedom to step off a train and walk through another interchange as the strongest reason to pay. They questioned how many riders would come back after the extra eight tickets. Local group tests offer no evidence of demand for online play.
+
+The reviewers had stills and a storyboard, with no play session or motion review. Claude initially missed the screenshots and reviewed them again with explicit filenames. The development Mac has both briefs, the inputs, `agy.md` and `ClaudeFull.md` under `Builds/BalanceTest/Reviews/`.
+
+* **agy** flagged stiff passenger poses. Before committing the budget, observe whether uncoached demo riders finish one journey, start another and understand what they could buy. Keep self-reported interest separate from purchases.
+* **Claude** recommended starting with the two-image Tokyo card. Only the film shows the intermediate signs, including the answer to part of the Shimbashi question. Compare these particular previews using the [40-viewer protocol](Wayfinding.md#tokyo-station-clip). If two people in either group expect a walking transfer in the demo or think they can stay on B2, revise the copy. Do not use the result to forecast sales.
+
+Both reproduced the illustrative 28,741 orders at $9.99 and 21,602 at $12.99 to cover $105,100 including labour. We have no evidence that either volume is attainable. The [renewal sensitivity check](PriceDecision.md#check-the-cost-of-renewals) shows how an extra $0.10 of work per bill plus a 25% reserve turns a projected $8.87 gain into a $5,676.76 loss. Leave recurring billing out of launch plans.
 
 ### Independent reviews for 0.10.28
 

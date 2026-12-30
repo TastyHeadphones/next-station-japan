@@ -1,6 +1,16 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Everyone needs the same 0.10.28 build and launch mode. Standard rides use protocol **19** and the two-person sample uses **32787**. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Everyone needs the same 0.10.29 build and launch mode. Standard rides use protocol **19** and the two-person sample uses **32787**. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Meeting a train at the end of a line
+
+In 0.10.29, riders arriving at a terminal, guests joining that train and people waiting for the return service share one [platform edge](../Assets/Scripts/Tokyo/TokyoTrip.cs). A train leaves towards the station it came from. Starting a shared ride from an ordinary terminal can mirror a solo walker’s position and facing across the train to retain their place on the deck. A seated passenger keeps their seat. The S line at Shinjuku still uses track 5. These are conventions in the simulation.
+
+1. Use a standard private Tokyo group with `-noaudio`. Have A ride M from Shin-ōtsuka (新大塚) towards Ikebukuro (池袋). B should wait at Ikebukuro, near the same car. Have A sit beside a window. As the train brakes, compare both views. The passenger should move with the car and B should stand on the platform outside the doors.
+2. Once stopped, have B choose A’s name in **Travel together**. In a separate run, have a new guest accept the invitation during the stop. Confirm the train has already arrived when they join. Both riders should see the same doors open. Alight while A stays seated, then board again. Check for anyone standing on the track or passing through closed doors.
+3. Leave B at the platform as A departs. After the last car clears the platform neither should see the other. B should see no trace of A in the next arriving train. Repeat in the other direction at Ogikubo, then at Shinjuku on S.
+
+The [Edit Mode cases](../Assets/Tests/EditMode/GroupArrivalTests.cs) compare both ends of every non-circular line, including a packet from immediately before the reversal. [Projection](../Assets/Scripts/Tokyo/GroupRide.cs) checks the arriving service and the portion of train still at the platform. Visibility during approach does not grant voice access. These tests do not verify two Steam clients or actual door rendering.
 
 ## Arriving on foot at Otemachi
 
@@ -20,7 +30,7 @@ The search extends up to 3.66 m from the host or each landing reference point. A
 
 The [placement cases](../Assets/Tests/EditMode/OtemachiMeetTests.cs) simulate 15 pending guests and read their serialized welcomes in reverse order. Additional cases check four bearings that exhaust the first landing search, a completely occupied meeting area and a vacancy after a walker’s position expires. The [compatibility cases](../Assets/Tests/EditMode/SteamLobbyTests.cs) check rejection of protocols 18 and 32786. Neither establishes real Steam delivery order or full-room behaviour. Keep live checks open until observed.
 
-**Mixed builds.** Steam [checks the game version as well as the protocol](../Assets/Scripts/SteamRides.cs), so 0.10.26, 0.10.27 and 0.10.28 cannot join each other through Steam. The local KCP lab checks the world and protocol. All three understand the same meeting point and offset. A 0.10.26 host cannot assign landing positions. A 0.10.27 host searches only around the first landing reference. Guests before 0.10.28 may move onto another walker if the host cannot reserve a place. Use matching builds for comparisons.
+**Mixed builds.** Steam [checks the game version as well as the protocol](../Assets/Scripts/SteamRides.cs), so different releases cannot join each other through Steam. The local KCP lab checks the world and protocol. Builds from 0.10.26 to 0.10.29 understand the same meeting point and offset. A 0.10.26 host cannot assign landing positions. A 0.10.27 host searches only around the first landing reference. Guests before 0.10.28 may move onto another walker if the host cannot reserve a place. Builds before 0.10.29 may see different doors open at a terminal. Use matching builds for comparisons.
 
 ## Messages after removal or recovery
 

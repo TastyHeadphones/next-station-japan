@@ -1,4 +1,21 @@
-# Passengers at Ōtemachi · 0.10.28
+# Passengers at Ōtemachi · 0.10.29
+
+## A change of pace
+
+Open [the silent viewer](Balance/index.html) locally and choose **Walking**. In the first three seconds, passenger 01 walks at 1.24 m/s. The second shot follows passenger 05 at 0.92 m/s. Select **1×** for normal speed or step by one frame. The left side shows 0.10.28 and the right shows 0.10.29. The **Portraits** tab keeps the earlier 0.10.27 head comparison for reference.
+
+| Watch | Where to look |
+| --- | --- |
+| [Walking](Balance/Stride.mp4) | Watch the right elbow open as the arm swings back and fold as the hand comes forward. The cuff rolls in as the hand clears the jacket. The shoulders follow the transfer from one leg to the other. |
+| [Taking a seat](Balance/Sit.mp4) | The knee above the tucked heel takes the weight first. Follow that shoulder, then watch the other hand open before the fingers touch the thigh. |
+| [Standing](Balance/Stand.mp4) | The hands unload in sequence and the elbows clear the coat. The camera follows the same seat motion on both sides. |
+| [Boarding](Balance/Enter.mp4) and [leaving](Balance/Exit.mp4) | Follow the unoccupied hand during the turn and the last step. These two comparisons replay a remote passenger. In the local crowd film, look for the extra reach as the leading foot crosses the gap. |
+
+The [walking rig](../Assets/Scripts/Commuter.cs) drives arm motion from the hips and the current stride. The shoulder over a resting hand takes the load just before the other palm slides. Passengers holding a newspaper, map, case or strap keep their specific grips. The [bench rig](../Assets/Scripts/Tokyo/TokyoBenchMotion.cs) carries the fingers in the frame of the thigh once the palm takes the load. It uses the same curve in reverse if the rider stands during the movement.
+
+These are fictional people. The [1980 Ogikubo street photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) provided visual references for the coats, collars and hair. The poses and timing are animated interpretations. Close-ups still reveal angular hair, stiff fingertips and repeated faces. This build does not reach photorealism.
+
+The staged walking comparison uses the same frame samples, camera angles and distances in both builds. The station clock stays still while the observer tracks the passenger. To record 180 original frames on a Mac, run `python3 -B Tools/check_platforms.py --stride --captures Builds/StrideTrial`. The [capture checks](../Tools/check_platforms.py) compare distances every half-second and at each final frame. The native images, logs and hashes are in `Builds/BalanceTest/Stride/` on the development Mac. Open `Builds/BalanceTest/Review.html` for the longer crowd and carriage films.
 
 ## A glance across the platform
 

@@ -34,13 +34,13 @@ To keep the temporary Unity project and its Library on a particular drive, add `
 
 The [builder](../Tools/local_build.py) copies the saved project files into a temporary folder. It runs Edit Mode and Play Mode with audio disabled and the game offline, then builds and verifies two editions for each platform. The optional `--lab` adds a separate Mac network test player in `Lab/`. Keep it private. No IDs or Steam account are used.
 
-- In `Builds/Trial/Test/` and `Builds/Trial/Demo/`, use **Start-silent.command** or extract the appropriate ZIP in **Packages**. Each edition includes a [Windows QA kit](WindowsQA.md). The kit still needs a real Windows run.
+- In `Builds/Trial/Test/` and `Builds/Trial/Demo/`, use **Start-silent.command** or extract the appropriate ZIP in **Packages**. Each edition includes a [Windows QA kit](WindowsQA.md). For one tester, [export both editions in one ZIP](WindowsQA.md#send-both-editions-together) with `python3 -B Tools/windows_kit.py --full Builds/Trial/Test --demo Builds/Trial/Demo --out Builds/TrialWindowsQA.zip`. Either route still needs real Windows hardware.
 - Check `Logs/` if an editor step stops. Retain a failed run for diagnosis and choose a new output directory to retry. Editing game inputs during the run invalidates it.
 - `LocalBuild.json` appears only after both editions pass verification. It records the project fingerprint, editor version, test counts and archive hashes. Check the archive contents again with `python3 -B Tools/steam_release.py verify --out Builds/Trial/Test/Packages` and repeat for Demo.
 
 ### Check the temporary Unity project
 
-For 0.10.28, compare the local builder’s `LocalBuild.json` with `Builds/GlanceRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/GlanceTest` and `Builds/GlanceDemo` for [Windows checks](WindowsQA.md) and [rollback to Drape](InstallRehearsal.md).
+For 0.10.29, compare the local builder’s `LocalBuild.json` with `Builds/BalanceRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/BalanceTest` and `Builds/BalanceDemo` for [Windows checks](WindowsQA.md) and [rollback to Glance](InstallRehearsal.md).
 
 Before Unity import, both builders check all three journey guides against the product names and version in the project. The commercial `begin` command checks them too. Correct every reported guide and start again from a fresh folder.
 

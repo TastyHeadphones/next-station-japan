@@ -95,6 +95,163 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EveryTurnbackMatchesTheWaitingPlatformAndTheArrivingCarInBothViews()
+        {
+            foreach(var line in network.Lines)
+            foreach(int sign in new[]{-1,1})
+            {
+                if(line.Circular)continue;
+                int end=sign==1?0:line.Count-1;
+                var platform=new TokyoTrip(line,end,sign);
+                var rider=Board(line,end+sign,-sign);
+                Sit(rider);
+                string stop=line.Code+" "+platform.Stop.Name;
+                int edge=rider.ApproachDirection;
+                double at=rider.RunStart+line.Timetable.Duration(rider.Index,-sign);
+                Pose approaching=default;
+                foreach(float phase in new[]{-5f,-.1f,.1f,5f,platform.Dwell+5})
+                {
+                    string where=stop+" at "+phase;
+                    var now=at+phase;
+                    rider.SyncTo(now);
+                    platform.SyncTo(now);
+                    Assert.AreEqual(edge,platform.PlatformDirection,where);
+                    if(phase>=0)Assert.AreEqual(rider.Side,platform.Side,where);
+                    float origin=phase<0?rider.ToZ:rider.FromZ;
+                    Assert.That(platform.TrainZ,Is.EqualTo(-origin).Within(.005f),where);
+                    if(phase==-5)Assert.AreEqual(PlatformCue.Arriving,platform.AtPlatform,where);
+                    if(phase>platform.Dwell)Assert.AreEqual(PlatformCue.Departing,platform.AtPlatform,where);
+                    var seated=TokyoPresence.Describe(rider);
+                    var waiting=TokyoPresence.Describe(platform);
+                    Assert.IsTrue(TokyoPresence.TryProject(platform,seated,out var friend,out _),where);
+                    Assert.Less((friend+Vector3.forward*origin-rider.Feet).magnitude,.005f,where);
+                    Assert.IsTrue(TokyoPresence.TryProject(rider,waiting,out var walker,out _),where);
+                    Assert.Less((walker-Vector3.forward*origin-platform.Feet).magnitude,.005f,where);
+                    if(phase<0)
+                    {
+                        approaching=seated;
+                        Assert.IsFalse(TokyoPresence.Nearby(network,seated,waiting,now),where);
+                    }
+                    else Assert.AreEqual(phase<3,
+                        TokyoPresence.TryProject(platform,approaching,out _,out _),where+" prior packet");
+                }
+            }
+        }
+
+        [TestCase("M","新大塚",-1)]
+        [TestCase("M","南阿佐ケ谷",1)]
+        [TestCase("I","芝公園",-1)]
+        [TestCase("S","新宿三丁目",-1)]
+        [TestCase("G","表参道",1)]
+        public void WelcomeRosterAndTwoWalkersUseOneExitBesideASeatedFriend(
+            string code,string previous,int sign)
+        {
+            var line=network.Line(code);
+            int from=line.Index(previous);
+            Assert.GreaterOrEqual(from,0);
+            var rider=Board(line,from,sign);
+            Sit(rider);
+            var bench=rider.Feet;
+            double now=rider.RunStart+line.Timetable.Duration(from,sign)+5;
+            rider.SyncTo(now);
+            Assert.AreEqual(-sign,rider.Direction);
+            Assert.AreEqual(code=="S"?1:sign,rider.PlatformDirection);
+            var seated=TokyoPresence.Describe(rider);
+            var waiting=new TokyoTrip(line,rider.Index,-sign);
+            waiting.SyncTo(now);
+            Assert.AreEqual(rider.Side,waiting.Side);
+            foreach(bool automatic in new[]{true,false})
+            {
+                var anchor=automatic?RideSession.JoinAnchor(seated):seated;
+                byte slot=0;
+                if(automatic)
+                {
+                    var holds=new WelcomeSpots();
+                    slot=holds.Assign(1,network,anchor,now,1,
+                        new System.Collections.Generic.Dictionary<int,Pose>(),
+                        new System.Collections.Generic.Dictionary<int,float>(),out var meeting);
+                    Assert.AreEqual(anchor,meeting);
+                    Assert.AreNotEqual(0,slot);
+                }
+                var join=new TokyoTrip(line,anchor.stop,anchor.direction);
+                join.SyncTo(now);
+                Assert.IsTrue(join.Rendezvous(now,anchor.arrival));
+                Assert.IsTrue(TokyoPresence.TryMeetAboard(join,anchor,assigned:slot));
+                Assert.AreEqual(rider.Side,join.Side);
+                Assert.AreEqual(Action.Leave,join.Use());
+                var outside=TokyoPresence.Describe(join);
+                Assert.Greater(join.Feet.x*rider.Side,2.6f);
+                foreach(var viewer in new[]{waiting,rider})
+                {
+                    Assert.IsTrue(TokyoPresence.TryProject(viewer,outside,out var place,out _));
+                    Assert.Less((place-join.Feet).magnitude,.001f);
+                }
+                Assert.AreEqual(Action.Board,join.Use());
+                Assert.AreEqual(bench,rider.Feet);
+                Assert.IsTrue(rider.Seated);
+            }
+        }
+
+        [Test]
+        public void TerminalDoesNotBorrowTheFollowingServiceOrShowRidersBeyondThePlatform()
+        {
+            var line=network.Line("M");
+            var inbound=Board(line,1,-1);
+            var waiting=new TokyoTrip(line,0,1);
+            double arrival=inbound.RunStart+line.Timetable.Duration(1,-1);
+            foreach(float phase in new[]{-30f,-5f,waiting.Dwell+5,waiting.Dwell+30})
+            {
+                double now=arrival+phase;
+                inbound.SyncTo(now);
+                waiting.SyncTo(now);
+                var rider=TokyoPresence.Describe(inbound);
+                var platform=TokyoPresence.Describe(waiting);
+                bool overlaps=phase==-5 || phase==waiting.Dwell+5;
+                Assert.AreEqual(overlaps,TokyoPresence.TryProject(waiting,rider,out _,out _));
+                Assert.AreEqual(overlaps,TokyoPresence.TryProject(inbound,platform,out _,out _));
+                Assert.IsFalse(TokyoPresence.Nearby(network,platform,rider,now));
+                if(phase!=-5)continue;
+                rider.arrival+=line.Timetable.Interval;
+                Assert.IsTrue(TokyoPresence.Valid(network,rider,now),"Both trains are on the inbound leg");
+                Assert.IsFalse(TokyoPresence.TryProject(waiting,rider,out _,out _));
+            }
+        }
+
+        [Test]
+        public void StartingASharedTripMirrorsOnlyTheTerminalDeckOnceAndNeverASeat()
+        {
+            var line=network.Line("M");
+            var solo=new TokyoTrip(line,0,1);
+            var aboard=new TokyoTrip(line,0,1);
+            Assert.AreEqual(1,solo.PlatformDirection);
+            var before=solo.Feet;
+            var yaw=solo.Yaw;
+            Assert.AreEqual(Action.Board,aboard.Use());
+            Sit(aboard);
+            var seat=aboard.Feet;
+            var facing=aboard.Yaw;
+            for(int i=0;i<3;i++)
+            {
+                solo.SyncTo(5+i);
+                aboard.SyncTo(5+i);
+                Assert.AreEqual(-1,solo.PlatformDirection);
+                Assert.AreEqual(solo.Side,aboard.Side);
+                Assert.AreEqual(new Vector3(-before.x,before.y,before.z),solo.Feet);
+                Assert.AreEqual(-yaw,solo.Yaw);
+                Assert.AreEqual(seat,aboard.Feet);
+                Assert.AreEqual(facing,aboard.Yaw);
+                Assert.IsTrue(aboard.Seated);
+                solo.LeaveGroup();
+                aboard.LeaveGroup();
+            }
+            var through=new TokyoTrip(line,1,1);
+            before=through.Feet;
+            through.SyncTo(200);
+            Assert.AreEqual(1,through.PlatformDirection);
+            Assert.AreEqual(before,through.Feet);
+        }
+
+        [Test]
         public void EveryThroughPlatformAgreesWithASeatedPassengerApproachingAndDeparting()
         {
             foreach(var line in network.Lines)

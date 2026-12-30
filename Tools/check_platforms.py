@@ -523,10 +523,33 @@ def check_fixations(records):
     return match[1]
 
 
-def publish_glance(folder, log, output):
-    records = window.check_records(log, "PASS-Glance ")
-    version = check_fixations(records)
-    names = {f"{key}-{i:03}.jpg" for key in (1, 6) for i in range(180)}
+def check_stride(records):
+    """Check the tracked distance, speed and lens for both walks."""
+    if len(records) != 15:
+        raise RuntimeError("Expected two three-second tracking shots")
+    match = re.fullmatch(r"\[WindowTest\] PASS-Stride ([\w.-]+)", records[-1])
+    if not match:
+        raise RuntimeError("Missing walk receipt")
+    for index, (profile, speed, yaw, pitch) in enumerate(((0, 1.24, 23, 14), (4, .92, -41, 20))):
+        for offset, frame in enumerate((0, 15, 30, 45, 60, 75, 89)):
+            row = records[index*7+offset]
+            shot = re.fullmatch(rf"\[WindowTest\] Stride {profile} {frame} travel=(\d+\.\d+) "
+                                r"yaw=(-?\d+\.\d+) pitch=(\d+\.\d+)", row)
+            if not shot:
+                raise RuntimeError("Missing or reordered progress sample")
+            distance, heading, angle = map(float, shot.groups())
+            if index == 0 and offset == 0:
+                side = 1 if heading > 0 else -1
+            if abs(distance-frame*speed/30) > .00001 or heading != side*yaw or angle != pitch:
+                raise RuntimeError("Unexpected stride distance or camera")
+    return match[1]
+
+
+def publish_glance(folder, log, output, *, stride=False):
+    records = window.check_records(log, "PASS-Stride " if stride else "PASS-Glance ")
+    version = check_stride(records) if stride else check_fixations(records)
+    profiles, count = ((0, 4), 90) if stride else ((1, 6), 180)
+    names = {f"{key}-{i:03}.jpg" for key in profiles for i in range(count)}
     if set(folder.iterdir()) != {folder / name for name in names}:
         raise RuntimeError("Unexpected close-up exposures")
     hashes = {}
@@ -538,8 +561,9 @@ def publish_glance(folder, log, output):
     if len(set(hashes.values())) != len(names):
         raise RuntimeError("Duplicate close-up frames")
     report = dict(version=version, audio=False, resolution="1920 × 1080", renderer="Metal",
-                  framesPerProfile=180, fps=30, records=records, sha256=hashes,
-                  method="Tōzai platform, Ultra. Staged, fixed idle clock samples at 30 Hz. Profiles 02 and 07.")
+                  framesPerProfile=count, fps=30, records=records, sha256=hashes,
+                  method="Tōzai platform, Ultra. Staged parallel tracking shots of 01 and 05 at 30 Hz."
+                  if stride else "Tōzai platform, Ultra. Staged, fixed idle clock samples at 30 Hz. Profiles 02 and 07.")
     shutil.copytree(folder, output)
     (output / "report.json").write_text(json.dumps(report, indent=2)+"\n")
     return report
@@ -561,6 +585,7 @@ def main():
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--glance", action="store_true", help="Record two close-up passenger sequences at 30 Hz")
+    scenes.add_argument("--stride", action="store_true", help="Track two platform walkers at 30 Hz")
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
     scenes.add_argument("--tailoring", action="store_true", help="Inspect lapels, sleeves and back panels on twelve coats")
     scenes.add_argument("--hair", action="store_true", help="Inspect hair and necklines on all twelve profiles")
@@ -596,9 +621,10 @@ def main():
                    "-nsj-platforms", str(folder)]
         log = work / "presets.log"
         encoder = args.sway or args.door_walk or args.seat_turn or args.reel or args.straps or args.people or args.bench or args.courtesy or args.boarding
-        if args.glance:
-            window.check(app, log, [*options, "-nsj-glance"], "PASS-Glance ")
-            publish_glance(folder, log, args.captures)
+        if args.glance or args.stride:
+            kind = "Stride" if args.stride else "Glance"
+            window.check(app, log, [*options, "-nsj-" + kind.lower()], f"PASS-{kind} ")
+            publish_glance(folder, log, args.captures, stride=args.stride)
             print(args.captures / "report.json")
         elif args.press:
             window.check(app, log, [*options, "-nsj-press"], "PASS-Press")

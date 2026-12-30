@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-stride")>=0)
+            {
+                game.StartCoroutine(game.StrideViews(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-press")>=0)
             {
                 game.StartCoroutine(game.PeopleReel(args[at+1],true,true));
@@ -1490,6 +1495,61 @@ namespace Shiosai
                 }
             }
             Debug.Log("[WindowTest] PASS-BenchViews "+Application.version);
+            Application.Quit(0);
+        }
+
+        IEnumerator StrideViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.crowd=0;
+            settings.angleStep=-3;
+            ApplyVideo(settings);
+            Visit("T","大手町");
+            hidden=true;
+            ThirdPerson=false;
+            var origin=Trip.Feet;
+            var actor=new Commuter(transform,Palette[0],0);
+            var end=new WaitForEndOfFrame();
+            foreach(int profile in new[]{0,4})
+            {
+                bool close=profile==4;
+                actor.Outfit(Palette[profile],profile,false);
+                float speed=close?.92f:1.24f;
+                float range=close?1.34f:2.72f;
+                Trip.Yaw=(close?-41:23)*Mathf.Sign(origin.x);
+                Trip.Pitch=close?20:14;
+                // Move the observer in parallel, keeping the same focal
+                // distance. Do not attach the lens to the moving skeleton.
+                var offset=Quaternion.Euler(0,Trip.Yaw,0)*Vector3.forward*range;
+                for(int j=-4;j<90;j++)
+                {
+                    double t=Math.Max(j,0)/30.0;
+                    float travel=(float)t*speed;
+                    var feet=origin+Vector3.forward*(2.8f-travel);
+                    Trip.Feet=feet-offset;
+                    actor.PoseAt(feet,180,false,true,t,profile+71,speed);
+                    yield return null;
+                    yield return end;
+                    if(j<0)continue;
+                    if(!Silent || online || !hidden || !Trip.Hub.OnPlatform || Trip.Riding ||
+                        Trip.Line.Code!="T" || Video.Quality!=3 || Clock!=0 || Time.timeScale!=0 ||
+                        Screen.width!=1920 || Screen.height!=1080 || (Trip.Feet+offset-feet).sqrMagnitude>.00001f)
+                        throw new InvalidOperationException("Changed tracking view");
+                    var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,$"{profile}-{j:D3}.jpg"),shot.EncodeToJPG(97));
+                    Destroy(shot);
+                    if(j%15==0 || j==89)
+                        Debug.Log(FormattableString.Invariant($"[WindowTest] Stride {profile} {j} travel={travel:F5} yaw={Trip.Yaw:F2} pitch={Trip.Pitch:F2}"));
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Stride "+Application.version);
             Application.Quit(0);
         }
 

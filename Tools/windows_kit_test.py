@@ -1,0 +1,176 @@
+"""Offline paired-kit checks. No player, Windows registry or child processes."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+import zipfile
+
+if __package__:
+    from . import windows_kit as kit
+else:
+    import windows_kit as kit
+
+
+class WindowsKit(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.full, self.demo = (self.home / p for p in ("Test", "Demo"))
+        self.out = self.home / "Pair.zip"
+        self.root = self.home / "Test user (A&B)"
+        self.record = self.home / "LocalBuild.json"
+        build = dict(version="0.10.29", editor="6000.7.0f1", tests={"EditMode": {"passed": 4}},
+                     zipSha256={})
+        for folder, edition in ((self.full, "local"), (self.demo, "demo")):
+            packages = folder / "Packages"
+            packages.mkdir(parents=True)
+            verification = folder / "Verification"
+            verification.mkdir()
+            name = kit.release.archive_name(kit.qa.WIN, edition == "demo")
+            archive = packages / name
+            archive.write_bytes(edition.encode())
+            sha = kit.release.checksum(archive)
+            build["zipSha256"][edition] = {name: sha}
+            (packages / "extra-not-for-tester.txt").write_text("private")
+            (packages / "manifest.json").write_text(json.dumps(dict(
+                version=build["version"], edition=edition, tests=build["tests"])))
+            report = dict(mode="package-only", passed=True, stage="complete", version=build["version"],
+                          engine=build["editor"], archive=name, edition=edition, zipSha256=sha,
+                          packageVerified=True, manifestSha256=kit.release.checksum(packages / "manifest.json"),
+                          gameplaySha256=sha)
+            (verification / "WindowsPackage.json").write_text(json.dumps(report))
+        self.record.write_text(json.dumps(build))
+
+        def install(folder, tmp, sha, checked):
+            # The real native-player checks have dedicated check_windows_test cases.
+            checked.update(manifestSha256=kit.release.checksum(folder / "manifest.json"))
+        mocks = contextlib.ExitStack()
+        self.addCleanup(mocks.close)
+        self.enter = mocks.enter_context
+        self.install = self.enter(patch.object(kit.qa, "install", side_effect=install))
+        self.guest = self.enter(patch.object(kit.qa, "guest", return_value=(0, set(), 0)))
+        self.single = kit.qa.main
+        self.runner = self.enter(patch.object(kit.qa, "main", return_value=0))
+        self.enter(patch.object(kit.sys, "platform", "win32"))
+        self.enter(contextlib.redirect_stdout(io.StringIO()))
+
+    def prepare(self):
+        sha = kit.pack(self.full, self.demo, self.out)
+        self.assertEqual(sha, kit.release.checksum(self.out))
+        with zipfile.ZipFile(self.out) as z:
+            z.extractall(self.root)
+            self.assertEqual(set(z.namelist()), {
+                "Start here.txt", "Kit.json", "Tools/check_windows.py", "Tools/steam_release.py",
+                "Tools/windows_kit.py", "Full/manifest.json", "Demo/manifest.json",
+                "Full/Next-Station-Japan-Windows-x64.zip", "Demo/Next-Station-Japan-Demo-Windows-x64.zip"})
+
+    def test_both_edition_pins_and_separate_reports_in_path_with_spaces(self):
+        self.prepare()
+        kit.play(self.root)
+        self.assertEqual(self.runner.call_count, 2)
+        for (role, edition), call in zip(kit.EDITIONS, self.runner.call_args_list):
+            archive = self.root / role / kit.release.archive_name(kit.qa.WIN, edition == "demo")
+            self.assertEqual(call.args[0], ["--packages", str(self.root / role), "--play",
+                "--sha256", kit.release.checksum(archive), "--report", str(self.root / (role + "-WindowsQA.json"))])
+
+    def test_relocated_record_and_repeat_export_identical(self):
+        self.prepare()
+        self.record.rename(self.full / "Verification" / self.record.name)
+        other = self.home / "other.zip"
+        self.assertEqual(kit.pack(self.full, self.demo, other), kit.release.checksum(self.out))
+        with self.assertRaises(kit.release.Invalid):
+            kit.pack(self.full, self.demo, self.out)
+
+    def test_all_four_simulated_rides_produce_independently_reviewable_reports(self):
+        self.prepare()
+        originals = {role: json.loads((folder / "Verification/WindowsPackage.json").read_bytes())
+                     for role, folder in (("Full", self.full), ("Demo", self.demo))}
+
+        def install(folder, tmp, sha, checked):
+            saved = originals[folder.name]
+            self.assertEqual(sha, saved["zipSha256"])
+            for field in ("engine", "edition", "version", "archive", "zipSha256", "gameplaySha256",
+                          "manifestSha256", "packageVerified"):
+                checked[field] = saved[field]
+            return tmp / "simulated"
+
+        self.runner.side_effect = self.single
+        self.install.side_effect = install
+        launch = self.enter(patch.object(kit.qa, "launch", side_effect=lambda exe, log, engine, stage:
+                                        stage.update(exitCode=0, renderer="Direct3D 11")))
+        self.enter(patch.object(kit.sys, "getwindowsversion", return_value=SimpleNamespace(build=22631), create=True))
+        empty = (0, set(), 0)
+        self.guest.side_effect = [empty, empty] + [empty, (1, {"M"}, 0), (2, {"M", "T"}, 0)] * 2
+        kit.play(self.root)
+        self.assertEqual(launch.call_count, 4)
+        for role in originals:
+            report = self.root / (role + "-WindowsQA.json")
+            self.assertEqual(kit.qa.review(report, originals[role]), kit.release.checksum(report))
+        with self.assertRaises(kit.release.Invalid):
+            kit.qa.review(self.root / "Full-WindowsQA.json", originals["Demo"])
+
+    def test_mixed_builds_or_swapped_products_rejected(self):
+        with self.assertRaises(kit.release.Invalid):
+            kit.pack(self.demo, self.full, self.out)
+        build = json.loads(self.record.read_text())
+        name = kit.release.archive_name(kit.qa.WIN, True)
+        build["zipSha256"]["demo"][name] = "a" * 64
+        self.record.write_text(json.dumps(build))
+        with self.assertRaises(kit.release.Invalid):
+            kit.pack(self.full, self.demo, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_changed_file_during_export_cannot_leave_partial_zip(self):
+        (self.demo / "Packages" / kit.release.archive_name(kit.qa.WIN, True)).write_bytes(b"new demo")
+        with self.assertRaisesRegex(kit.release.Invalid, "during export"):
+            kit.pack(self.full, self.demo, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_corrupt_second_package_or_script_stops_before_first_play(self):
+        self.prepare()
+        for name in ("Demo/manifest.json", "Demo/Next-Station-Japan-Demo-Windows-x64.zip",
+                     "Tools/steam_release.py", "Tools/check_windows.py", "Tools/windows_kit.py"):
+            path = self.root / name
+            original = path.read_bytes()
+            path.write_bytes(b"changed")
+            with self.assertRaises(kit.release.Invalid):
+                kit.play(self.root)
+            path.write_bytes(original)
+        self.runner.assert_not_called()
+        self.guest.assert_not_called()
+
+    def test_prior_report_or_occupied_demo_save_prevents_both_runs(self):
+        self.prepare()
+        report = self.root / "Demo-WindowsQA.json"
+        report.write_text("earlier")
+        with self.assertRaises(kit.release.Invalid):
+            kit.play(self.root)
+        self.assertEqual(report.read_text(), "earlier")
+        report.unlink()
+        self.guest.side_effect = [(0, set(), 0), (0, set(), 1)]
+        with self.assertRaisesRegex(kit.release.Invalid, "Demo already"):
+            kit.play(self.root)
+        self.runner.assert_not_called()
+
+    def test_stop_if_first_edition_fails(self):
+        self.prepare()
+        self.runner.return_value = 1
+        with self.assertRaisesRegex(kit.release.Invalid, "Full rides failed"):
+            kit.play(self.root)
+        self.runner.assert_called_once()
+
+    def test_play_is_opt_in_and_requires_windows(self):
+        self.prepare()
+        self.runner.assert_not_called()
+        with patch.object(kit.sys, "platform", "darwin"), self.assertRaisesRegex(kit.release.Invalid, "Windows PC"):
+            kit.play(self.root)
+        self.runner.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

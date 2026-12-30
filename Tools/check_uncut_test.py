@@ -1,6 +1,9 @@
 """Offline checks for walk continuity. Never opens a player or a media device."""
+import hashlib
 import io
 import math
+from pathlib import Path
+import tempfile
 import unittest
 
 if __package__:
@@ -132,6 +135,22 @@ def central_sample():
 
 
 class TokyoTests(unittest.TestCase):
+    def test_platform_card_follows_the_walk_receipt_and_keeps_both_originals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            files = {i: folder / f"{i:04d}.jpg" for i in (495, 1695, 1696, 1697)}
+            for i, p in files.items():
+                p.write_bytes(str(i).encode())
+            report = {"walk": uncut.inspect_central(central_sample())}
+            for index in (1696, 1697):
+                report["walk"]["platformFrame"] = index
+                uncut.publish_tokyo_stills(files, folder, report)
+                for name, key, frame in (("Tokyo.jpg", "stillSha256", 495),
+                                         ("TokyoB5.jpg", "platformSha256", index)):
+                    data = (folder / name).read_bytes()
+                    self.assertEqual(data, files[frame].read_bytes())
+                    self.assertEqual(hashlib.sha256(data).hexdigest(), report[key])
+
     def test_real_route_in_both_frames(self):
         result = uncut.inspect_central(central_sample())
         self.assertEqual(result["platformFrame"], 1696)

@@ -34,6 +34,36 @@ img,video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;backgrou
 .route h2{font-size:1.04rem;letter-spacing:0;line-height:1.38}.route p{line-height:1.45;margin:.5rem 0 0}.rail{height:4px;background:linear-gradient(90deg,#2489a6 50%,#c54137 50%);margin:.68rem 0}.route+.route .rail{background:linear-gradient(90deg,#c54137 50%,#395888 50%)}
 @media(max-width:825px){.layout,.spread{grid-template-columns:1fr;gap:0}.spread{gap:14px}.routes{display:grid;grid-template-columns:1fr 1fr}.route+.route{border-top:0;border-left:2px dashed #bdbaae}.view main{max-width:760px}}
 @media(max-width:565px){.routes{display:block}.route+.route{border-top:2px dashed #bdbaae;border-left:0}.view .mast{position:sticky;top:0;background:#14282f;padding:5px 0;gap:5px}.brand{font-size:.72rem}.view button{padding:7px 11px}.route .meta{margin-bottom:.3rem}.row button{flex:1 1 110px}button,select{padding:9px 10px}}
+/* Keep copy and visual order identical across the two follow-up previews. */
+.comparison{display:grid;gap:clamp(12px,2vh,20px);align-items:center}
+body:has(.comparison) main{padding-top:clamp(10px,2vh,25px)}
+#edition{display:flex;align-items:center;gap:22px;border-top:1px solid #608089;padding-top:14px}
+#edition strong{display:block;flex:none;color:var(--gold);letter-spacing:.012em}
+#edition span{display:block;color:var(--paper);font-size:.94rem}
+#edition p{max-width:48em;line-height:1.42}
+.comparison #picture{place-self:center;width:100%}
+.comparison video{margin:auto}
+/* Same approximate media area on desktop. The card uses two 16:9 frames.
+   Their combined pixel area equals a film 1/√2 as wide as the pair. */
+@media(min-width:641px){
+    .comparison #picture{width:min(100%,126vh)}
+    .comparison video{width:calc((100% - 10px)*.707107)}
+}
+.diptych{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.comparison .routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.comparison .route{padding:12px 19px}
+.comparison .route+.route{border:none;border-left:2px dashed #bdbaae}
+.comparison .meta{margin:0 0 3px}.comparison h2{margin:0}
+.comparison .rail{margin:7px 0 5px}.comparison .route p{font-size:.95rem;margin:0}
+@media(max-width:640px){
+    #edition{display:block;padding-top:8px}
+    #edition strong{display:flex;gap:2px 10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:.35rem}
+    #edition p{font-size:.95rem}
+    .diptych,.comparison .routes{grid-template-columns:1fr}
+    .comparison .route+.route{border:none;border-top:2px dashed #bdbaae}
+    .comparison .route{padding:12px}
+    .view:has(.comparison) .mast{margin-bottom:6px;position:sticky;top:0;background:#14282f}
+}
 @media print{.private,button,details,.mast{display:none}.box{border:0}body{background:white}}
 </style>
 <script defer src="TokyoStudyModel.js"></script>

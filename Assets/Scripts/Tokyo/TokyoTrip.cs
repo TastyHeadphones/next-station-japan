@@ -72,6 +72,7 @@ namespace Shiosai
         // old train is moving away. Use the active track's actual footprint
         // and signed displacement, including a reversed platform view.
         PlatformCue PassingTrain=>Mathf.Abs(TrainZ)>Half+Line.Cars*Line.CarLength*.5f?PlatformCue.Wait:
+            Shared && !Through(Line,Index)?(Time-Dwell>Wait*.5f?PlatformCue.Arriving:PlatformCue.Departing):
             TrainZ*Direction>0 || TrainZ==0 && Time-Dwell<Wait*.5f?PlatformCue.Departing:PlatformCue.Arriving;
         public PlatformCue AtPlatform=>Riding || InPassage?PlatformCue.None:
             Moving?PassingTrain:Closing?PlatformCue.Closing:!Boarding?PlatformCue.Opening:
@@ -175,6 +176,7 @@ namespace Shiosai
                     Feet=p;
                     Yaw=bearing;
                     Pitch=2;
+                    if(Shared)AlignTurnback();
                     return true;
                 }
             }
@@ -198,10 +200,8 @@ namespace Shiosai
         internal float DoorsAt(float time) => DoorsAt(time,Dwell);
         internal float OffsetAt(float time,int direction)
         {
-            // At a through stop, a passenger looking down the track sees the
-            // same braking and departure curve as a friend inside the car.
-            // Turnbacks have no preceding leg on this bearing.
-            if(Shared && Through(Line,Index))return SharedOffset(Line,Index,direction,time,out _);
+            // The platform and the passenger inside the car share a curve.
+            if(Shared && Line.Neighbour(Index,direction)>=0)return SharedOffset(Line,Index,direction,time,out _);
             float t=Mathf.Max(0,time-Dwell);
             float part=Mathf.Min(t,Wait-t);
             return direction*(t<Wait*.5f?1:-1)*(.475f*part*part);
@@ -225,7 +225,9 @@ namespace Shiosai
         {
             float interval=(float)line.Timetable.Interval,dwell=DwellAt(line.Stops[station]);
             incoming=phase>(interval+dwell)*.5f;
-            int step=incoming?-direction:direction;
+            // At a turnback the arriving car comes from the same neighbour
+            // as the departing car goes to. Both offsets have the same sign.
+            int step=incoming && line.Neighbour(station,-direction)>=0?-direction:direction;
             float elapsed=incoming?interval-phase:phase-dwell;
             float distance=line.Metres(station,line.Neighbour(station,step));
             return step*DistanceAt(line,elapsed,distance);
@@ -270,11 +272,26 @@ namespace Shiosai
             Speed=0;
         }
 
+        // A through rider keeps the edge they arrived on when the train
+        // reverses. Direct visitors and late joins must open those same doors.
+        // The S train already crosses to its departure edge before Shinjuku.
+        void AlignTurnback()
+        {
+            if(PlatformDirection!=Direction || West!=null || Line.Neighbour(Index,-Direction)>=0)return;
+            PlatformDirection=-Direction;
+            // Keep an existing walker in the same place on the mirrored deck.
+            // Car coordinates, including the side of a bench, never reverse.
+            if(Riding)return;
+            Feet.x=-Feet.x;
+            Yaw=-Yaw;
+        }
+
         // An online passenger waiting on the platform sees the latest service.
         // A boarded passenger keeps their own run even on legs longer than one headway.
         public void SyncTo(double now,float dt=0)
         {
             if(!double.IsFinite(now))return;
+            AlignTurnback();
             Shared=true;
             lastSync=now;
             if(!Riding)

@@ -1,4 +1,4 @@
-# Next Station Japan 0.10.28 · Publisher checklist
+# Next Station Japan 0.10.29 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
@@ -6,16 +6,18 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#a-glance-across-the-platform). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#a-change-of-pace). Arrange [two native Windows runs per edition](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
-| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01028) against real costs. Complete the store, privacy, moderation and platform reviews. |
+| Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01029) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
 
-Open [A glance across the platform](Glance/index.html) locally. Select **Gaze** to see the new brow and jaw movement. Choose **Scarf → Lean** or **Leaving → Sill** for the passenger in motion. On the development Mac, `Builds/GlanceTest/Review.html` also has [continuous walks](TozaiWalk.md) at Ōtemachi and Tokyo. Start silently with `Start-silent.command` in `Builds/GlanceTest` or `Builds/GlanceDemo`. See the [0.10.28 checks](#local-build-01028).
+Open [A change of pace](Balance/index.html) locally. Watch **Walking → Cuff** and **Sitting → Lean**, then compare the step over the sill in both directions. On the development Mac, `Builds/BalanceTest/Review.html` includes the [continuous walks](TozaiWalk.md) at Ōtemachi and Tokyo. Start silently offline with `Start-silent.command` in `Builds/BalanceTest` or `Builds/BalanceDemo`. See the [0.10.29 checks](#local-build-01029).
 
 <details>
 <summary>Earlier silent viewers and development builds</summary>
+
+Open [A glance across the platform](Glance/index.html) locally. Select **Gaze** to see the new brow and jaw movement. Choose **Scarf → Lean** or **Leaving → Sill** for the passenger in motion. On the development Mac, `Builds/GlanceTest/Review.html` also has [continuous walks](TozaiWalk.md) at Ōtemachi and Tokyo. Start silently with `Start-silent.command` in `Builds/GlanceTest` or `Builds/GlanceDemo`. See the [0.10.28 checks](#local-build-01028).
 
 Open [Through the train doors](Drape/index.html) locally. Select **Scarf → Lean** for the movement at the bench and **Leaving → Sill** for the passenger stepping onto the platform. Use **Tickets** to check the first and returning journeys in ten languages. On the development Mac open `Builds/DrapeTest/Review.html` for the [79-second Tōzai ride](TozaiWalk.md) and original frames. Launch silently with `Start-silent.command` in `Builds/DrapeTest` or `Builds/DrapeDemo`. See the [0.10.27 checks](#local-build-01027).
 
@@ -105,15 +107,16 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/GlanceTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/GlanceDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/BalanceTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/BalanceDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
-| 0.10.28 [passenger comparison](Glance/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01028) | `Builds/GlanceTest/Review.html`, `Builds/GlanceTest/FirstTrip/`, `Builds/GlanceDemo/FirstTrip/` and `Builds/GlanceTest/Reviews/` |
-| 0.10.28 local checks, artwork and rehearsal | `Builds/GlanceTest/Verification/`, `Builds/GlanceDemo/Verification/`, `Builds/GlanceTest/StoreKit/` and `Builds/GlanceRehearsal/Preview.json` |
-| [Tokyo preview study](../Tools/TokyoStudy.html) | [40-viewer plan](Wayfinding.md#tokyo-station-clip), `Builds/GlanceTest/Study/index.html` and `Builds/GlanceTest/Tokyo/` |
+| 0.10.29 [passenger comparison](Balance/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01029) | `Builds/BalanceTest/Review.html`, `Builds/BalanceTest/FirstTrip/`, `Builds/BalanceDemo/FirstTrip/` and `Builds/BalanceTest/Reviews/` |
+| 0.10.29 local checks, artwork and rehearsal | `Builds/BalanceTest/Verification/`, `Builds/BalanceDemo/Verification/`, `Builds/BalanceTest/StoreKit/` and `Builds/BalanceRehearsal/Preview.json` |
+| [Tokyo preview study](../Tools/TokyoStudy.html) | [40-viewer plan](Wayfinding.md#tokyo-station-clip), `Builds/BalanceTest/Study/index.html` and `Builds/BalanceTest/Tokyo/` |
+| [Windows bundle for both editions](WindowsQA.md#send-both-editions-together) | `Builds/BalanceWindowsQA.zip` |
 | [Beyond the demo](../Tools/DemoStudy.html) | [How to record 12 new riders’ answers](Commercial.md#check-whether-the-extra-interchanges-matter) |
 
 <details>
@@ -121,6 +124,9 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Item | Location relative to the repository |
 | --- | --- |
+| 0.10.28 [passenger comparison](Glance/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01028) | `Builds/GlanceTest/Review.html`, `Builds/GlanceTest/FirstTrip/`, `Builds/GlanceDemo/FirstTrip/` and `Builds/GlanceTest/Reviews/` |
+| 0.10.28 local checks, artwork and rehearsal | `Builds/GlanceTest/Verification/`, `Builds/GlanceDemo/Verification/`, `Builds/GlanceTest/StoreKit/` and `Builds/GlanceRehearsal/Preview.json` |
+| [Tokyo preview study](../Tools/TokyoStudy.html) | [40-viewer plan](Wayfinding.md#tokyo-station-clip), `Builds/GlanceTest/Study/index.html` and `Builds/GlanceTest/Tokyo/` |
 | 0.10.27 [passenger comparison](Drape/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01027) | `Builds/DrapeTest/Review.html`, `Builds/DrapeTest/FirstTrip/`, `Builds/DrapeDemo/FirstTrip/` and `Builds/DrapeTest/Reviews/` |
 | 0.10.27 local checks, artwork and rehearsal | `Builds/DrapeTest/Verification/`, `Builds/DrapeDemo/Verification/`, `Builds/DrapeTest/StoreKit/` and `Builds/DrapeRehearsal/Preview.json` |
 | 0.10.26 [passenger comparison](Contour/index.html), [ticket task](Wayfinding.md#coming-back-after-ticket-01) and [independent reviews](Commercial.md#independent-reviews-for-01026) | `Builds/ContourTest/Review.html`, `Builds/ContourTest/FirstTrip/`, `Builds/ContourDemo/FirstTrip/` and `Builds/ContourTest/Reviews/` |
@@ -238,7 +244,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/GlanceTest/WindowsQA/` or `Builds/GlanceDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/BalanceTest/WindowsQA/` or `Builds/BalanceDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -296,6 +302,19 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 
 ## What the tests establish
 
+### Local build 0.10.29
+
+* Unity 6000.7.0f1 passed 1,481 Edit Mode and 103 Play Mode tests. All 390 Python tests and 13 Node test scripts passed. Fifteen offline browser suites passed at four widths each.
+* [A change of pace](Passengers.md#a-change-of-pace) compares two walking speeds, four shorter movements and 36 portrait views. The walking shots matched over 360 original images. Both viewers passed at 1,366, 860, 375 and 320 pixels. Five longer films decoded through 2,130 frames. Both [continuous walks](TozaiWalk.md) decoded in full without audio. The fixed camera timing cannot establish performance on a target machine.
+* An early test caught passengers cutting short a bow. Restoring the weight shift fixed the bow and kept the walking hand on its intended path. Another test caught a cuff that barely turned on the forward swing. The revised motion passed all 23 focused tests. See `Builds/BalanceTest/Verification/BeforeBow/` and `BeforeWrist/` for the earlier failures.
+* The walk covered 768.59 m in 5,244 steps across all four lines. Each edition has 40 title and ticket views in ten languages. The demo also has 112 arrival and 75 album views. The [Tokyo preview study](Wayfinding.md#tokyo-station-clip) uses two stills from the same recording. There are no human results yet.
+* Tokyo and Shiosai each filled with a host and 15 guests over loopback, refused a seventeenth participant and reopened a place after a departure. The shared journey, private pair and two host-loss exercises passed. A waiting passenger can now [meet a train as it reverses](Voice.md#meeting-a-train-at-the-end-of-a-line) on the same platform as the rider.
+* Both extracted Mac players passed ad hoc signature checks and started silently with Metal. [Update, rollback and recovery](InstallRehearsal.md) passed against 0.10.28 on both platform file sets. The [Windows kits](WindowsQA.md) passed inspection and correctly rejected package checks as proof of gameplay.
+* An interruption after compilation required resuming packaging from the retained binaries. Six Steam rehearsal players and three Windows depot previews passed offline checks against the same source fingerprint as the local editions. Production checks rejected the rehearsal IDs. Real payments, invitations, Steam relays and uploads remain untested.
+
+<details>
+<summary>Earlier test results and limitations</summary>
+
 ### Local build 0.10.28
 
 * Unity 6000.7.0f1 passed 1,473 Edit Mode and 101 Play Mode tests. All 378 Python tests and 13 Node test scripts passed. Fifteen offline browser suites passed at four widths each.
@@ -305,9 +324,6 @@ Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices
 * Both extracted Mac players passed ad hoc signature checks and started silently with Metal. [Update, rollback and recovery](InstallRehearsal.md) passed against 0.10.27 for both editions and operating systems. The [Windows kits](WindowsQA.md) passed package inspection and rejected those reports as proof of native gameplay.
 * Six Steam rehearsal players and three Windows depot previews passed offline. The rehearsal and local builds share a source fingerprint. The production check rejected rehearsal IDs. No real payments, invitations, Steam relays or uploads were tested.
 * An early Play Mode run caught a 5.87 mm shift in the hairline between detail levels. Holding the part in place restored the existing 5 mm limit. Packaging then caught stale versions on three guides. Both builds ran again from clean copies with the corrected guides. Future runs [check all three editions](../Tools/steam_release.py) before import. See `Builds/GlanceTest/Verification/BeforeHairline/` and `GuideMismatch/` for the earlier failures.
-
-<details>
-<summary>Earlier test results and limitations</summary>
 
 ### Local build 0.10.27
 
@@ -762,10 +778,12 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 
 ## Independent commercial reviews
 
-[Read the independent 0.10.28 assessments](Commercial.md#independent-reviews-for-01028). Both recommend testing solo play and keeping subscriptions off. The [Tokyo Station comparison](Wayfinding.md#tokyo-station-clip) checks whether viewers can explain what the full game adds. Use a separate study for $9.99 and $12.99. Neither price has been validated.
+[Read the independent 0.10.29 assessments](Commercial.md#independent-reviews-for-01029). Both reviewers saw value in walkable transfers. Confirm whether players come back after earning their first stamp. Check the [two-image Tokyo card and film](Wayfinding.md#tokyo-station-clip) for confusion about the demo. Keep subscriptions disabled. Neither trial price has been validated.
 
 <details>
 <summary>Previous commercial reviews</summary>
+
+[Read the independent 0.10.28 assessments](Commercial.md#independent-reviews-for-01028). Both recommend testing solo play and keeping subscriptions off. The [Tokyo Station comparison](Wayfinding.md#tokyo-station-clip) checks whether viewers can explain what the full game adds. Use a separate study for $9.99 and $12.99. Neither price has been validated.
 
 [Read the separate 0.10.27 assessments](Commercial.md#independent-reviews-for-01027). Both reviewers advise keeping the demo intact and subscriptions off. Test whether players can describe a reason to buy using [Beyond the demo](../Tools/DemoStudy.html). Use a separate study for $9.99 versus $12.99. Neither price has been validated.
 
