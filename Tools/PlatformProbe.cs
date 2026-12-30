@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-wall")>=0)
+            {
+                game.StartCoroutine(game.TrackWall(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-straps")>=0)
             {
                 game.StartCoroutine(game.StrapReel(args[at+1]));
@@ -40,6 +45,48 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Stand on the public side of the lip opposite the stopped train.
+        // The first view resolves the courses. The second tests their fade
+        // and the reflected fluorescent streak at an oblique angle.
+        IEnumerator TrackWall(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1; Season=2; Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.crowd=0;
+            ApplyVideo(settings);
+            Visit("T","大手町");
+            hidden=true;
+            ThirdPerson=false;
+            var deck=OtemachiPlan.Find("T",1);
+            foreach(var (name,z,angle,pitch) in new[]{("Sign",-15.45f,72f,1f),("Lamps",-22f,21f,4f)})
+            {
+                float x=Trip.Side*(deck.Width*.5f-1.13f);
+                if(deck.Blocked(x,z,.235f))throw new InvalidOperationException("Track wall viewpoint obstructed");
+                var site=deck.World(x,z);
+                Trip.Feet=Trip.Hub.Track(site);
+                Trip.Yaw=Trip.Side*angle;
+                Trip.Pitch=pitch;
+                for(int i=0;i<24;i++)yield return null;
+                yield return new WaitForEndOfFrame();
+                if(!Trip.Hub.OnPlatform || Trip.Line.Code!="T" || Trip.Riding || !hidden ||
+                   Vector3.Distance(Trip.Hub.Position,site)>.001f || !Video.Equals(settings) ||
+                   Screen.width!=1920 || Screen.height!=1080 || Clock!=0 || Time.timeScale!=0)
+                    throw new InvalidOperationException("Expected stationary Tōzai platform");
+                var image=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder,name+".png"),image.EncodeToPNG());
+                Destroy(image);
+                Debug.Log($"[WindowTest] {name} site={site:F3} eye={View.transform.position:F3} angles={View.transform.eulerAngles:F3}");
+            }
+            Debug.Log("[WindowTest] PASS-Wall "+Application.version);
+            Application.Quit(0);
         }
 
         // Observe a closed hand against the rendered hoop during a real

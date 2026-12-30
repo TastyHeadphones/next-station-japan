@@ -222,11 +222,14 @@ Shader "Showa/Passenger"
                 {
                     // Follow the sculpted part and sweep from root to crown.
                     float a=i.comb.x,t=i.comb.y;
-                    float comb=a+.008*sin(19*a+t*8)+.005*sin(7*a-t*11);
-                    float fibres=.19*Thread(112*comb)+.155*Thread(227*comb+3*t)+.12*Thread(391*comb-6*t);
-                    float clumps=.14*Thread(49*comb-t*2)+.095*Thread(73*comb+3*t);
-                    float root=1-smoothstep(.01,.19,t);
-                    c*=1+(fibres+clumps-.26*root)*textureFade;
+                    float comb=a+.012*sin(19*a+t*8)+.016*sin(7*a-t*11);
+                    float fibres=.21*Thread(112*comb)+.16*Thread(227*comb+3*t)+.12*Thread(391*comb-6*t);
+                    float clumps=.18*Thread(31*comb-t*2)+.12*Thread(57*comb+3*t);
+                    // Finer strands continue below the root and catch light
+                    // over the temple. Avoid a black line across the fringe.
+                    float tip=1-smoothstep(-.074,0,t);
+                    float root=(1-tip)*(1-smoothstep(.01,.19,t));
+                    c*=1+(fibres+clumps-.22*root+.11*tip)*textureFade;
                 }
                 float catchlight=0,faceGloss=.01;
                 if(face)
@@ -264,7 +267,9 @@ Shader "Showa/Passenger"
                     float fringe=smoothstep(.033,.068,p.y+.26*abs(p.x));
                     float temple=smoothstep(.045,.084,abs(p.x))*smoothstep(-.054,.028,p.y);
                     float2 socket=eye*float2(41,74);
-                    float shade=.35*fringe+.22*temple+.19*exp2(-dot(socket,socket));
+                    // The actual hairline casts a baked contact shadow on
+                    // the skin beyond the atlas. Ease into it at the temples.
+                    float shade=.22*fringe+.15*temple+.19*exp2(-dot(socket,socket));
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
                     c*=1-.36*jaw;
                 }
@@ -405,12 +410,16 @@ Shader "Showa/Passenger"
                         float3 strand=SafeNormalize(along-n*dot(along,n));
                         float longitudinal=dot(strand,h);
                         float alignment=saturate(1-longitudinal*longitudinal);
-                        float band=pow(alignment,33)*smoothstep(.02,.57,dot(n,h));
-                        float wave=.54+.25*Thread(39*a-3*i.comb.y)+.19*Thread(112*a);
+                        // Soft, warm secondary reflection along the bend
+                        // of the lock, behind the narrow white highlight.
+                        float band=pow(alignment,42)*smoothstep(.02,.57,dot(n,h));
+                        float wave=.62+.27*Thread(39*a-3*i.comb.y)+.19*Thread(112*a);
                         float valid=saturate(dot(strand,strand))*(1-smoothstep(.12,.4,fwidth(a)));
                         sheen=lerp(sheen,band*wave,valid*textureFade);
+                        float glow=pow(alignment,9)*saturate(k+.35)*valid*textureFade;
+                        col+=light*glow*wave*c*float3(.22,.156,.094);
                     }
-                    col+=light*(.014+.24*c)*sheen;
+                    col+=light*(.022+.28*c)*sheen;
                 }
                 if(skin)
                 {

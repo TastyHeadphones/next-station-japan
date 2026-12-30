@@ -343,6 +343,10 @@ namespace Shiosai
                 Strip(Ceiling*.5f,Ceiling+.056f,.074f,.15f,level==1?0xe2d7bf:0xcbd8d4,Porcelain);
                 Strip(.104f,.208f,0,.067f,0x625449,Steel);
                 Strip(.228f,.029f,-.031f,.019f,Nickel,Bright);
+                // A course of darker ceramic above the metal skirting. Keep
+                // the face behind the poster cases and service panels.
+                Strip(.335f,.184f,-.006f,.018f,level==1?0xb4a389:0x92aaa5,Porcelain);
+                Strip(.434f,.014f,-.009f,.022f,level==1?0x80624d:0x486d72,Enamel);
                 Strip(2.223f,.119f,-.01f,.021f,level==1?0x8c6848:0x407a84,Enamel);
                 Strip(2.322f,.026f,-.018f,.014f,Nickel,Bright);
                 Strip(3.032f,.149f,-.037f,.082f,0x72675c,Steel);
@@ -379,6 +383,7 @@ namespace Shiosai
                 Wall(new(p.x,0,z[j]),w,0);
                 Wall(new(p.x,0,z[j-1]),w,180);
             }
+            PassageFittings(g,level);
             foreach(Vector3 gate in Gates)
             {
                 if(Mathf.Abs(gate.y-Floor(level))>.02f)continue;

@@ -416,7 +416,10 @@ namespace Shiosai
                 }
                 if(!d.Pair||behind)
                 {
-                    g.Box(s*(outer+.08f),(h-1.3f)*.5f,0,.16f,h+1.3f,l*2,wall,Porcelain);
+                    // The 1966 photograph across the Tōzai tracks shows small
+                    // glazed rectangles in running bond, not the upright hall tiles.
+                    g.Box(s*(outer+.08f),(h-1.3f)*.5f,0,.16f,h+1.3f,l*2,wall,
+                        d.Code=="T"?RunningBond:Porcelain);
                     g.Box(s*(outer-.021f),.144f,0,.047f,.288f,l*2,0x634d3d,Steel);
                     g.Box(s*(outer-.026f),2.748f,0,.056f,.17f,l*2,trim,Enamel);
                     g.Box(s*(outer-.035f),2.866f,0,.039f,.032f,l*2,Nickel,Bright);

@@ -11,6 +11,40 @@ namespace Shiosai.Tests
         {
             public Head() => uv=new();
             public float AtlasRow(int vertex) => (1-uv[vertex].y)*1024;
+            public float CombHeight(int vertex) => uv[vertex].y;
+        }
+
+        [Test]
+        public void OnlyCloseHairUsesTaperedTipsAndEveryTipMeetsItsLock()
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var vertices=typeof(Geometry).GetField("positions",flags);
+            var colour=typeof(Geometry).GetField("colours",flags);
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            foreach(bool far in new[]{false,true})
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,style,true,local,far});
+                var p=(List<Vector3>)vertices.GetValue(head);
+                var c=(List<Color32>)colour.GetValue(head);
+                int tips=0;
+                for(int i=0;i<p.Count;i++)
+                {
+                    if(head.CombHeight(i)>=0)continue;
+                    // Four vertices span a tip. A negative comb height
+                    // blends to zero at the wider, attached root section.
+                    Assert.AreEqual(40,c[i].a);
+                    Assert.AreEqual(40,c[i+4].a);
+                    Assert.AreEqual(0f,head.CombHeight(i+4));
+                    Assert.Less(Vector3.Distance(p[i],p[i+4]),.03f);
+                    if(tips%4==0)
+                        Assert.Less(Vector3.Distance(p[i],p[i+3]),.2f*Vector3.Distance(p[i+4],p[i+7]));
+                    tips++;
+                }
+                Assert.AreEqual(far?0:104*4,tips,$"profile {style}, local={local}, far={far}");
+            }
         }
 
         [Test]

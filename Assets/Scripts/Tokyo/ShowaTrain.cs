@@ -43,6 +43,7 @@ namespace Shiosai
             (seat,lining,wall,divider,posterOffset)=line.Code switch {
                 "C"=>(0x8d414a,Veneer,0xd3a676,0xb58455,1),
                 "I"=>(0x235858,Ivory,0xc3d2c6,0x97afa1,3),
+                "M" or "Mb"=>(0x8c3134,Ivory,0xe4ccc2,0xc7a9a0,0),
                 "T"=>(0x274f72,Ivory,0xdedacd,0xb9b5a4,2),
                 _=>(line.Small?0x8c3134:0x274f72,Ivory,0xe0d7c1,0xd3c4a3,0)
             };
@@ -74,12 +75,16 @@ namespace Shiosai
                 {
                     float z=line.Door(n)+part*.327f,x=s*1.379f;
                     g.CoachPanel(line,x,.518f,z,.049f,1.024f,.647f,paint);
-                    g.Box(x-s*.033f,.518f,z,.023f,1.023f,.635f,0xd2c7af,Ivory);
+                    int leaf=line.Code switch
+                    {
+                        "M" or "Mb"=>0xdac1b6,"I"=>0xbccabe,"T"=>0xd7d3c5,"C"=>0xc9aa8b,_=>0xd2c7af
+                    };
+                    g.Box(x-s*.033f,.518f,z,.023f,1.023f,.635f,leaf,Ivory);
                     g.Box(x-s*.046f,.106f,z,.009f,.175f,.619f,0x8f8b80,Steel);
                     g.Box(x-s*.051f,.193f,z,.004f,.009f,.612f,Aluminium,Bright);
                     g.CoachPanel(line,x+s*.031f,.686f,z,.018f,.166f,.645f,belt,true);
                     g.CoachPanel(line,x,1.962f,z,.054f,.168f,.64f,paint);
-                    g.Box(x-s*.037f,1.962f,z,.022f,.168f,.642f,Cream,Ivory);
+                    g.Box(x-s*.037f,1.962f,z,.022f,.168f,.642f,leaf,Ivory);
                     for(int j=-1;j<=1;j+=2)
                     {
                         g.Box(x,1.45f,z+j*.283f,.064f,.875f,.076f,Aluminium,Steel);
@@ -144,19 +149,14 @@ namespace Shiosai
                     float z=(start+end)*.5f, span=end-start;
                     Bay(s,z,span,a==0||a==line.Doors,a);
                 }
-                for(int j=0;j<8;j++)
-                {
-                    float z=(j-3.5f)*d/8;
-                    g.Box(s*.766f,2.346f,z,.207f,.069f,d/8-.037f,0xbfbba7,Steel);
-                    g.Tube(s*.766f,2.291f,z,d/8-.17f,.042f,0xfff7dc,Lamp);
-                    g.Box(s*.68f,2.315f,z,.018f,.09f,d/8-.1f,0xc9c5b9,Steel);
-                }
-                for(int j=0;j<4;j++)
-                {
-                    float z=(j-1.5f)*d/4;
-                    g.Box(s*.31f,2.389f,z,.235f,.047f,.87f,Aluminium,Steel);
-                    for(int n=-6;n<=6;n++)g.Box(s*.31f,2.356f,z+n*.056f,.216f,.014f,.024f,Black);
-                }
+                for(int j=0;j<8;j++)g.Fluorescent(s*.766f,(j-3.5f)*d/8,d/8);
+                for(int j=0;j<4;j++)g.Ventilator(s*.31f,(j-1.5f)*d/4,line.Code=="I");
+                // The panels seat behind the reflector. Shadow line on the
+                // folded edge and a narrow bead between transverse sheets.
+                g.Box(s*.594f,2.392f,0,.016f,.012f,d,0xb9b39f,Steel);
+                g.Box(s*.607f,2.391f,0,.012f,.014f,d,Cream,Ivory);
+                for(int j=1;j<=7;j++)
+                    g.Box(0,2.394f,s*d*j/16,1.17f,.006f,.014f,0xbab4a1,Steel);
                 for(int j=-1;j<=1;j+=2)
                 {
                     g.Box(s*.889f,1.142f,j*d*.494f,.93f,2.29f,.061f,wall,lining);
@@ -284,12 +284,13 @@ namespace Shiosai
                 g.Box(0,2.317f,rail,1.074f,.029f,.018f,Aluminium,Bright);
                 g.Box(0,2.007f,rail,1.036f,.012f,.013f,Nickel,Bright);
             }
-            if(line.Small)for(int k=-1;k<=1;k++)CeilingFan(k*d*.34f);
+            if(line.Small||line.Code=="C")for(int k=-1;k<=1;k++)CeilingFan(k*d*.34f);
         }
 
         void CeilingFan(float z)
         {
             var centre=new Vector3(0,2.235f,z);
+            g.Rod(centre+Vector3.up*.147f,centre+Vector3.up*.165f,.127f,0xc0bda7,Steel,16,.151f);
             g.Rod(centre,centre+Vector3.up*.16f,.084f,0x777765,Steel,12,.106f);
             g.Hoop(centre,.249f,.007f,0xa9ac98,Bright,true);
             g.Hoop(centre-Vector3.up*.056f,.208f,.004f,Aluminium,Bright,true);
@@ -459,6 +460,18 @@ namespace Shiosai
                     g.Box(x+s*.067f,1.427f,m+k*(stride/2-.107f),.018f,.924f,.017f,Nickel,Bright);
                 }
                 g.Box(x,1.477f,m,.145f,.041f,stride-.188f,Aluminium,Bright);
+                // The catch turns over a dark, inset meeting rail. Its inner
+                // lip and the felt-lined sash runners stand clear of the glass.
+                g.Box(s*1.355f,1.468f,m,.027f,.031f,stride-.219f,0x484843,Rubber);
+                g.Box(s*1.34f,1.485f,m,.021f,.024f,stride-.218f,0xc9c9be,Bright);
+                for(int k=-1;k<=1;k+=2)
+                {
+                    float runner=m+k*(stride*.5f-.11f);
+                    g.Box(s*1.332f,1.43f,runner,.028f,.943f,.024f,0x49473e,Rubber);
+                    g.Box(s*1.313f,1.43f,runner-k*.008f,.016f,.952f,.022f,Aluminium,Bright);
+                }
+                g.Box(s*1.321f,1.907f,m,.066f,.059f,stride-.172f,wall,lining);
+                g.Box(s*1.293f,1.877f,m,.018f,.013f,stride-.188f,Nickel,Steel);
                 g.Box(x-s*.075f,1.501f,m,.065f,.044f,.162f,Nickel,Bright);
                 g.Box(x-s*.111f,1.502f,m,.014f,.019f,.093f,0x554f45,Enamel);
                 g.Box(x-s*.123f,1.516f,m,.035f,.012f,.098f,Aluminium,Bright);
@@ -472,6 +485,9 @@ namespace Shiosai
             Upholstery(s,z,span,straps,Cushion,8,new(890,431));
             Upholstery(s,z,span,straps,Backrest,6,new(1221,694));
             g.Box(s*.701f,.338f,z,.014f,.028f,span-.109f,0x463d38,Steel);
+            g.Box(s*.697f,.067f,z,.015f,.088f,span-.11f,0x534e44,Steel);
+            g.Box(s*.688f,.099f,z,.008f,.013f,span-.112f,Aluminium,Bright);
+            g.Box(s*.704f,.025f,z,.038f,.023f,span-.091f,0x342f29,Rubber);
             for(int r=0;r<3;r++)
                 g.Box(s*.698f,.122f+r*.041f,z,.01f,.014f,span-.268f,0x413e37,Steel);
             for(int k=-1;k<=1;k+=2)
@@ -528,7 +544,7 @@ namespace Shiosai
             for(int k=0;k<straps;k++)
             {
                 float b=StrapZ(z,span,straps,k);
-                g.Handhold(s*.65f,b,playerTrain);
+                g.Handhold(s*.65f,b,playerTrain,line.Code);
             }
             if(!end)
             {

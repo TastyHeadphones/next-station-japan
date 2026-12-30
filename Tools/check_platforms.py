@@ -112,6 +112,26 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
+def publish_wall(app, folder, log, options, output):
+    records = window.check(app, log, [*options, "-nsj-wall"], "PASS-Wall")
+    names = ("Sign", "Lamps")
+    if (len(records) != 3 or set(folder.iterdir()) != {folder / (name + ".png") for name in names}
+            or not re.fullmatch(r"\[WindowTest\] PASS-Wall [\w.-]+", records[-1])):
+        raise RuntimeError("Incomplete Tōzai wall captures")
+    views, digest = {}, {}
+    for name, row in zip(names, records):
+        if not row.startswith("[WindowTest] " + name + " site="):
+            raise RuntimeError("Wrong Tōzai viewpoint")
+        views[name] = row.split(" site=")[1]
+        digest[name] = verify_png(folder / (name + ".png"), companion=True, dimensions=(1920, 1080))
+    if len(set(digest.values())) != 2:
+        raise RuntimeError("Duplicate Tōzai wall capture")
+    report = dict(version=records[-1].split()[-1], views=views, sha256=digest,
+                  method="Tōzai track wall, first person, Ultra, 1920 × 1080, silent stationary Mac player.")
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def publish_reel(app, folder, log, options, encoder, output, *, straps=False):
     """A muted visual QA reel. The capture step does not measure real-time frame rate."""
     frames, mode = (480, "Straps") if straps else (780, "Reel")
@@ -148,6 +168,7 @@ def main():
     scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
     scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
+    scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
     scenes.add_argument("--saloon", action="store_true", help="Capture the aisle and a bench on each of the four lines")
     scenes.add_argument("--livery", action="store_true", help="Compare the paintwork and window line of each train")
     scenes.add_argument("--edge", action="store_true", help="Look across each platform edge and along the ceiling")
@@ -170,6 +191,9 @@ def main():
         if args.reel or args.straps:
             publish_reel(app, folder, log, options, args.reel or args.straps, args.captures, straps=bool(args.straps))
             print(args.captures / ("Straps.mp4" if args.straps else "Otemachi.mp4"))
+        elif args.wall:
+            publish_wall(app, folder, log, options, args.captures)
+            print(args.captures / "report.json")
         elif args.walkers or args.saloon or args.edge or args.livery:
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)

@@ -224,6 +224,8 @@ Shader "Showa/Station and rolling stock"
             if(shell)f=14;
             bool veneer=f==49;
             if(veneer)f=18;
+            bool bond=f==54;
+            if(bond)f=31;
             float3 axis=_Interchange+_Riverside+_CarBody>0?i.localN:n;
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
@@ -294,6 +296,34 @@ Shader "Showa/Station and rolling stock"
                         roughness=saturate(roughness+.12+.15*matte+.085*abrasion);
                         polishMask*=(.74-.28*matte)*(1-.28*abrasion);
                     }
+                }
+            }
+            else if(bond)
+            {
+                // Tōzai track wall. Filter each joint with the continuous
+                // footprint, before staggering every other course by 1/2.
+                float2 cell=uv/float2(.158,.081);
+                float2 fw=max(fwidth(cell),.0001);
+                cell.x+=frac(floor(cell.y)*.5);
+                float2 halfJoint=float2(.013,.025);
+                float2 edge=frac(cell+.5)-.5;
+                float2 coverage=min(saturate((halfJoint-abs(edge))/fw+.5),2*halfJoint/fw);
+                coverage=lerp(coverage,2*halfJoint,smoothstep(.28,.88,fw));
+                float face=(1-coverage.x)*(1-coverage.y);
+                float clear=1-smoothstep(.16,.76,max(fw.x,fw.y));
+                float batch=(hash(floor(cell))-.5)*clear;
+                float warm=hash(floor(cell)+11.4)-.5;
+                c*=lerp(float3(.42,.4,.36),float3(.98,.986,.953),face)
+                    +batch*.32+warm*clear*float3(.064,.012,-.038);
+                float wear=saturate(1.1-.36*grit+.28*batch);
+                glaze=face*wear;
+                gloss=lerp(.035,.395,glaze);
+                roughness=lerp(.68,.16,glaze);
+                if(_ShowaDetail>=2)
+                {
+                    float2 bevel=exp2(-abs(edge)*float2(37,19));
+                    tangent.xy=face*clear*((frac(cell)-.5)*.031+float2(batch,warm)*.028
+                        -sign(edge)*bevel*.22);
                 }
             }
             else if(f==11||f==31)
@@ -740,13 +770,33 @@ Shader "Showa/Station and rolling stock"
             float l=station*tube*saturate((p.y+1.38)*.86);
             l*=.94+.11*n.y-.086*cos(localZ*1.16)*bands(deck,1.4);
             float car=.63+.078*cos(i.relative.z*1.62);
+            float3 coachLight=float3(1.1,1.01,.84);
             if(_CarBody>.5 && _ShowaDetail>=2)
             {
-                float height=max(.035,2.29-cabin.y);
+                // Two runs of eight tubes per carriage. A finite line subtends
+                // a smaller angle near the end walls. Model the dark sockets
+                // close to the fittings without printing stripes on the floor.
+                float pitch=max(.1,(_Showa.w-.27)/8);
+                float gap=abs(frac(cabin.z/pitch+.5)-.5)*pitch;
+                float h=2.291-cabin.y;
+                float height=max(.035,h);
                 float2 distances=float2(cabin.x-.766,cabin.x+.766);
-                float2 diffusion=rsqrt(.16+height*height+distances*distances);
-                float2 facing=saturate((height*i.localN.y-distances*i.localN.x)*diffusion);
-                car=(.477+dot(diffusion,.11+.18*facing))*(.92+.08*cos(cabin.z*2.84));
+                float2 diffusion=rsqrt(.109+h*h+distances*distances);
+                float2 facing=saturate((h*axis.y-distances*axis.x)*diffusion);
+                float endLight=saturate((pitch*4-abs(cabin.z))/(.34+height));
+                float2 proximity=diffusion*diffusion;
+                float2 socket=1-.56*saturate(.14*proximity)*bands(gap,9);
+                float direct=dot(diffusion*socket,.097+.306*facing);
+                car=.349+direct*(.65+.35*endLight);
+                // The curved lining above the rack receives reflected light
+                // from both the tubes and their cream housings.
+                float roof=saturate(-axis.y)*smoothstep(2.08,2.36,cabin.y);
+                car+=roof*(.18+.55*bands(abs(cabin.x)-.766,5.2)*(.63+.37*smoothstep(.02,.16,gap)));
+                float wall=smoothstep(1.08,1.34,abs(cabin.x));
+                float rack=wall*bands(cabin.y-1.835,5.7);
+                car*=1-.39*rack;
+                float cool=saturate(.32+.37*cabin.y-.27*wall+.08*cos(cabin.z*.77));
+                coachLight=lerp(float3(1.117,.982,.813),float3(.99,1.054,1.026),cool);
             }
             car*=.86+.20*n.y+.19*saturate(p.y*.65);
             car+=.16*bands(abs(p.x)-.76,1.75)*smoothstep(.12,1.95,p.y);
@@ -759,10 +809,10 @@ Shader "Showa/Station and rolling stock"
             {
                 // Most of the light on the pale laminate and window frames
                 // arrives directly from the tubes. Occlude the fill alone.
-                float indirect=f==18?.24:f==17?.38:.62;
+                float indirect=_ShowaDetail>=2?.64:f==18?.24:f==17?.38:.62;
                 ambientOcclusion=lerp(ambientOcclusion,1,inside*(1-indirect));
             }
-            float3 colourTemp=lerp(float3(.935,1.06,1.025),float3(1.1,1.01,.84),inside);
+            float3 colourTemp=lerp(float3(.935,1.06,1.025),coachLight,inside);
             float tunnel=.015+.025*bands(fmod(abs(i.relative.z),12)-6,1.4);
             float3 fill=colourTemp*lerp(tunnel+l,car,inside);
             Light sun=GetMainLight(TransformWorldToShadowCoord(i.p));
@@ -985,6 +1035,27 @@ Shader "Showa/Station and rolling stock"
                     light=(tubeWhite*(incident+fill+wash)+warm)*variation;
                     if(_ShowaDetail>=2)
                     {
+                        // Bright reflector, darker soffit between fittings and
+                        // a low warm return from the floor. Use the room map,
+                        // including the lowered lamps in the B2 underpass.
+                        float apron=smoothstep(.028,.74,field.a);
+                        float upper=smoothstep(.54,2.28,height);
+                        float reflected=side*(1-upper)*exp2(-.75*height*height);
+                        float recess=down*high*(1-apron);
+                        light*=.846+.31*saturate(energy*2.36)+.087*apron-.134*recess;
+                        light+=tubeWhite*apron*down*.32;
+                        light+=float3(.058,.04,.022)*reflected;
+                        // An island's open track well absorbs most of the
+                        // spill below the platform lip, especially under cars.
+                        float track=platform*smoothstep(halfDeck-.04,halfDeck+.38,abs(q.x));
+                        light*=1-.55*track*(1-smoothstep(-.5,.34,height));
+                        if(bond)
+                        {
+                            // The wall across the Tōzai tracks sees a strip of
+                            // light beyond the deck edge. Its base faces the
+                            // dark well. Avoid a uniform wash at that distance.
+                            light+=tubeWhite*(.041+.107*upper);
+                        }
                         if(f==29 && localNormal.y<-.7)
                         {
                             // Pressed metal panels. Filter fine perforations and panel
@@ -1063,9 +1134,21 @@ Shader "Showa/Station and rolling stock"
                             float grazing=1-smoothstep(.035,.34,d.y);
                             float4 blur=SAMPLE_TEXTURE2D_LOD(_TubeMap,sampler_ContactMap,
                                 saturate(uvHit),1.1+grazing*1.9+roughness);
-                            float reflected=lerp(projected.a,blur.a,.24+.69*grazing);
-                            float spec=reflected*fade.x*fade.y*smoothstep(.036,.18,d.y);
+                            float image=lerp(projected.a,blur.a,.24+.69*grazing);
+                            float spec=image*fade.x*fade.y*smoothstep(.036,.18,d.y);
                             polish=.023+.11*rim+glaze*(.06*energy+spec*(1.9+3.6*rim));
+                            if(bond)
+                            {
+                                // Distance from the reflected ray to the long
+                                // axis of the nearer fluorescent fitting. Keep
+                                // the thin core and a rough, broader shoulder.
+                                float across=max(.001,-sign(q.x)*d.x);
+                                float miss=((topY-q.y)*across-(abs(q.x)-lampX)*d.y)
+                                    /max(.125,length(d.xy));
+                                float streak=softBand(miss,.056+.12*roughness)+.21*softBand(miss,.36);
+                                float reach=saturate((_PlatformSection.z-abs(intercept.z))*.67);
+                                polish+=streak*reach*saturate(d.y*12)*glaze*(.64+.93*rim);
+                            }
                         }
                         if(f==31 || f==14)polish+=.18*pow(saturate(dot(localNormal,source)),12);
                     }
