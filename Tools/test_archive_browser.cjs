@@ -108,6 +108,19 @@ async function exercise(){
     click('annual');click('approve');click('settle','28 Feb 2029');
     click('close','Renewal cancelled');click('end','Archive service closed');
     click('reset','Choose how to travel');
+    for(const reversal of ['refund','chargeback']){
+        const label=reversal==='refund'?'Refund confirmed':'Chargeback recorded';
+        click('annual');click('approve');click('settle');click('close','31 Jan 2029');
+        ok(!find('resume')&&!find('renew')&&find('end'),'Closure removed paid time or enabled renewal');
+        click(reversal,label);
+        ok(text().includes('Archive service closed')&&text().includes('O1 · $29.99')&&/reversal confirmed/i.test(text()),
+            'Missing closure, order or reversal information');
+        for(const key of ['monthly','annual','base','compare','resume','refund','chargeback','end'])
+            ok(!find(key),'Unexpected option after final reversal '+key);
+        click('guest','Family member');
+        ok(!document.body.textContent.includes('O1')&&!document.body.textContent.includes(label),'Reversal leaked to borrower');
+        click('owner',label);click('offline','unavailable');click('online',label);click('reset');
+    }
     if(innerWidth>600){
         click('monthly');click('approve');click('settle');click('end');click('wait');click('cancel');click('late');
         document.getElementById('ledger').open=true;

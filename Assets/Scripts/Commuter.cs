@@ -60,6 +60,8 @@ namespace Shiosai
         readonly MeshRenderer[] hands=new MeshRenderer[2],sleeves=new MeshRenderer[2];
         readonly MaterialPropertyBlock sleeve=new();
         static readonly int Elbow=Shader.PropertyToID("_Elbow");
+        static readonly int ArmBasis=Shader.PropertyToID("_ArmBasis");
+        static readonly int ArmRoot=Shader.PropertyToID("_ArmRoot");
         static readonly int YokeL=Shader.PropertyToID("_YokeL");
         static readonly int YokeR=Shader.PropertyToID("_YokeR");
         readonly float[] opening=new float[2];
@@ -1056,12 +1058,18 @@ namespace Shiosai
                 Vector3 lower=wrists[i].localRotation*Vector3.down;
                 Quaternion swing=Quaternion.FromToRotation(Vector3.down,lower);
                 sleeve.SetVector(Elbow,new Vector4(swing.x,swing.y,swing.z,swing.w));
-                sleeves[i].SetPropertyBlock(sleeve);
-
                 float side=i*2-1;
-                var shoulder=arms[i].localPosition-new Vector3(.193f*side,.421f,.007f);
-                var upper=arms[i].localRotation*Vector3.down;
+                var root=arms[i].localPosition;
+                var basis=arms[i].localRotation;
+                var shoulder=root-new Vector3(.193f*side,.421f,.007f);
+                var upper=basis*Vector3.down;
                 float lift=Mathf.Clamp01((upper.y+1)*.78f);
+                // The sleeve cap and the coat meet at a different angle
+                // every step. Shade the two in the same space until the
+                // arm reaches overhead and clears the shoulder pad.
+                sleeve.SetVector(ArmBasis,new Vector4(basis.x,basis.y,basis.z,basis.w));
+                sleeve.SetVector(ArmRoot,new Vector4(root.x,root.y,root.z,1-lift));
+                sleeves[i].SetPropertyBlock(sleeve);
                 // Ease out the top of the armhole as the arm lifts. Keep
                 // the centre front, lapels and back of the neck anchored.
                 jacket.SetVector(i==0?YokeL:YokeR,new Vector4(shoulder.x+.012f*upper.x,

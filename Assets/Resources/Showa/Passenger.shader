@@ -7,6 +7,8 @@ Shader "Showa/Passenger"
         [HideInInspector] _Pattern("Cloth cut",Float)=0
         [HideInInspector] _Lenses("Spectacle lenses",Vector)=(0,0,0,0)
         [HideInInspector] _Elbow("Forearm swing",Vector)=(0,0,0,0)
+        [HideInInspector] _ArmBasis("Upper arm in jacket space",Vector)=(0,0,0,1)
+        [HideInInspector] _ArmRoot("Armhole centre and contact",Vector)=(0,0,0,0)
         [HideInInspector] _YokeL("Left shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _YokeR("Right shoulder",Vector)=(0,0,0,0)
         [HideInInspector] _Hem("Thigh clearance",Vector)=(0,0,0,0)
@@ -36,6 +38,7 @@ Shader "Showa/Passenger"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Flexion, _PalmShade, _Lenses, _Elbow, _YokeL, _YokeR;
+        float4 _ArmBasis, _ArmRoot;
         float4 _Jacket, _Ankle, _Rows, _Hem, _Gaze, _Locks, _Orbit, _Neck;
         float _Studio, _Pattern, _OpenHand, _SkinRed;
         CBUFFER_END
@@ -50,6 +53,17 @@ Shader "Showa/Passenger"
         float3 Swing(float4 q,float3 v)
         {
             return v+2*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+        }
+        // Give overlapping pieces of wool a continuous roll over the
+        // shoulder pad. Work in jacket space so the highlight crosses
+        // the set-in seam without swivelling with the elbow.
+        float3 ShoulderRoll(float3 p,float3 n,float contact)
+        {
+            float u=abs(p.x);
+            float blend=smoothstep(.15,.215,u)*smoothstep(.336,.41,p.y)
+                       *(1-smoothstep(.45,.486,p.y));
+            float3 roll=float3(sign(p.x)*(u-.163),max(0,p.y-.397)*1.43,(p.z-.006)*1.23);
+            return SafeNormalize(lerp(n,SafeNormalize(roll),.91*blend*contact));
         }
         void BendSleeve(inout float3 p,inout float3 n)
         {
@@ -86,7 +100,16 @@ Shader "Showa/Passenger"
             int finish=(int)round(channel*255);
             if(finish==9)
             {
-                if(_Elbow.w>0)BendSleeve(p,n);
+                if(_Elbow.w>0)
+                {
+                    if(p.y>-.145 && _ArmRoot.w>0)
+                    {
+                        float3 cap=_ArmRoot.xyz+Swing(_ArmBasis,p);
+                        float3 roll=ShoulderRoll(cap,Swing(_ArmBasis,n),_ArmRoot.w);
+                        n=Swing(float4(-_ArmBasis.xyz,_ArmBasis.w),roll);
+                    }
+                    BendSleeve(p,n);
+                }
                 else if(p.y>.265 && abs(p.x)>.10)
                 {
                     float4 pull=p.x<0?_YokeL:_YokeR;
@@ -94,6 +117,7 @@ Shader "Showa/Passenger"
                     float high=smoothstep(.265,.443,p.y);
                     p+=pull.xyz*(span*high);
                     n=SafeNormalize(n-float3(sign(p.x)*pull.y,0,pull.z)*span*high*4);
+                    n=ShoulderRoll(p,n,1-pull.w);
                 }
             }
             if(finish==8 && _OpenHand>0 && abs(uv.x)>=1)

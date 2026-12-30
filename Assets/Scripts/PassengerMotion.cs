@@ -91,6 +91,17 @@ namespace Shiosai
 
         static bool Still(Pose p)=>p.riding && !p.walking && !p.reading;
 
+        // Walking is drawn 100 ms behind the wire. An action starting at
+        // the most recent packet would skip the final part of that stride.
+        // Only carry a short walking segment into an already verified action.
+        bool Approach(double now,out Pose from)
+        {
+            from=last;
+            if(count<2 || now-received>=Stale)return false;
+            from=Sample(last,now);
+            return from.walking && (from.feet-last.feet).sqrMagnitude<=.35f*.35f;
+        }
+
         bool ResumeBench(TokyoTrip viewer,Pose next,double now)
         {
             // A fresh packet ends the stall. Never extrapolate a stale
@@ -149,7 +160,13 @@ namespace Shiosai
             confirmedBend=settled && !bench.Active && Still(next) && TokyoPresence.SameTrain(last,next);
             benchOrigin=last;
             AdvanceBench(now);
-            bench.BeginPeer(last,next);
+            var start=last;
+            if(next.seat==1 && !bench.Active && Approach(now,out var approach) &&
+                line.Car(approach.feet.z)==line.Car(next.feet.z) &&
+                Mathf.Abs(approach.feet.z-next.feet.z)<=.35f && Mathf.Abs(approach.feet.x)<=.62f &&
+                TokyoPresence.Valid(network,approach,viewer.SyncSeconds) &&
+                TokyoPresence.TryProject(viewer,approach,out _,out _))start=approach;
+            bench.BeginPeer(start,next);
             awaitingFirstDraw=true;
             benchAt=now;
             benchUntil=now+bench.Duration+MaxBenchPause;
@@ -239,10 +256,25 @@ namespace Shiosai
             riverAxis=river?KandaWalk.Axis(line.Code):0;
             var gap=river?outside-rider.feet:platform-train;
             offset=next.riding?gap:-gap;
+            beforeDoor=last;
+            if(Approach(now,out var from) &&
+                (next.riding?TokyoPresence.OnPlatform(network,from):TokyoPresence.Valid(network,from,viewer.SyncSeconds)) &&
+                TokyoPresence.TryProject(viewer,from,out var projected,out _))
+            {
+                var start=river?(next.riding?KandaWalk.Track(line.Code,rider.direction,from.feet):from.feet):
+                    end+projected-(next.riding?train:platform);
+                float across=start.x*side;
+                if(Mathf.Abs(start.y)<=.01f && (next.riding?
+                    across is >=1.93f and <=4.23f && Mathf.Abs(start.z-door)<=1.38f:
+                    across>=-.66f && Mathf.Abs(start.z-door)<=1.22f))
+                {
+                    offset=start-end;
+                    beforeDoor=from;
+                }
+            }
             var via=new Vector3(side*(next.riding?1.91f:1.13f),0,door)-end;
             doorWalk=new DoorWalk(offset,via,Vector3.zero);
             duration=Mathf.Min(doorWalk.Seconds,Mathf.Max(.42f,dwell-phase-2.11f));
-            beforeDoor=last;
             landing=next.feet;
             began=now;
         }
@@ -319,10 +351,10 @@ namespace Shiosai
                 if(gap>=Stale || last.seat>=0 || pose.seat>=0 || last.riding!=pose.riding ||
                    (last.feet-pose.feet).sqrMagnitude>reach*reach || !SameFloor(pose,visibleIn))
                 {
-                    count=0;
                     ResetFooting();
                     CancelDoor();
                     if(gap<Stale)BeginDoor(visibleIn,pose,now);
+                    count=0;
                 }
                 else if(gap<2*Tick)
                 {

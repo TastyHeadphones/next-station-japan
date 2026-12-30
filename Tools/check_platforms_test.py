@@ -540,18 +540,19 @@ class SeatedLoadReport(unittest.TestCase):
 
 
 class DoorWalkReport(unittest.TestCase):
-    def test_both_crossings_require_their_own_opening_and_a_stable_start(self):
+    def test_both_crossings_require_their_own_opening_and_buffered_stride(self):
         rows = [
-            "[WindowTest] DoorWalk 0 board=True step=False opening=0 feet=(2.180, 0.000, -8.777)",
+            "[WindowTest] DoorWalk 0 board=True step=False opening=0 feet=(2.180, 0.000, -8.857)",
             "[WindowTest] DoorWalk 14 board=True step=True opening=0 feet=(2.180, 0.000, -8.777)",
             "[WindowTest] DoorWalk 119 board=True step=False opening=14 feet=(0.280, 0.000, -7.667)",
-            "[WindowTest] DoorWalk 120 board=False step=False opening=0 feet=(0.430, 0.000, -8.777)",
+            "[WindowTest] DoorWalk 120 board=False step=False opening=0 feet=(0.430, 0.000, -8.857)",
             "[WindowTest] DoorWalk 134 board=False step=True opening=0 feet=(0.430, 0.000, -8.777)",
             "[WindowTest] DoorWalk 239 board=False step=False opening=13 feet=(2.770, 0.000, -7.667)",
-            "[WindowTest] PASS-DoorWalk 0.10.11 240",
+            "[WindowTest] PASS-DoorWalk 0.10.22 240",
         ]
         platforms.check_door_walk(rows)
         for index, source, replacement in [(1, "2.180", "2.140"), (2, "opening=14", "opening=4"),
+                                           (1, "-8.777", "-8.697"), (4, "-8.777", "-8.857"),
                                            (4, "step=True", "step=False"), (5, "2.770", "0.280"),
                                            (5, "-7.667", "-7.967"), (5, "239", "119")]:
             bad = rows.copy()

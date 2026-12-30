@@ -40,7 +40,7 @@ function passenger(v){
     if(v.dismissed)return heading('Base game only')+'<p>No subscription or upcoming club charge. Your travel and journal stay available.</p>'+actions(button('compare','Compare options'));
     if(v.status==='borrower')return heading('Family member view')+'<p>This scenario assumes access to a shared copy of the base game. The owner’s archive agreement stays with the owner. Billing records and controls are private.</p>'+actions(button('owner','Return to owner'))+note('Family access is a prototype assumption. Actual package eligibility needs confirmation.');
     if(v.status==='offline')return heading('Archive unavailable offline')+'<p>We cannot check the agreement while disconnected. Going offline does not cancel a renewal. Reconnect to check status before taking any action.</p>'+actions(button('online','Simulate reconnect',true));
-    if(v.status==='closed')return heading('Archive service closed')+'<p>All example terms have ended. Signups and renewals are closed. Your journeys and permanent extras stay separate.</p>';
+    if(v.status==='closed'&&!v.reversal)return heading('Archive service closed')+'<p>All example terms have ended. Signups and renewals are closed. Your journeys and permanent extras stay separate.</p>';
     if(v.status==='awaiting approval')return review(v);
     if(v.status==='awaiting settlement'){
         const title=v.cancelled?'Renewal stopped · checking payment':
@@ -59,18 +59,19 @@ function passenger(v){
     const delayed=v.paidAt && v.paidAt!==v.reportedAt;
     const payment=delayed?[['Payment date',when(v.paidAt)],['Report received',when(v.reportedAt)]]:
         v.paidAt?[['Last confirmed payment',when(v.paidAt)]]:[];
-    if(v.status==='reversed'){
-        const title=scenario.events.findLast(e=>e.order===v.settledOrder && (e.kind==='chargeback'||e.kind==='refund')).kind==='chargeback'?'Chargeback recorded':'Refund confirmed';
+    if(v.reversal){
+        const title=v.reversal.kind==='chargeback'?'Chargeback recorded':'Refund confirmed';
         const status=v.renewal===null?'Unconfirmed':v.renewal?'Still active':'Off';
-        const info=v.renewal===null?'A reversal alone does not confirm cancellation. Check the agreement in Steam before choosing another plan.':
+        const info=v.closed?'Archive service closed. Signups and renewals remain off. Your base game and journal are unchanged.':
+            v.renewal===null?'A reversal alone does not confirm cancellation. Check the agreement in Steam before choosing another plan.':
             v.renewal?'The agreement still renews. Cancel in Steam to prevent another charge.':
             'Renewal is confirmed off. Resolve any dispute with Steam Support before considering another agreement.';
         const options=v.renewal===null?button('desk','Check renewal status ↓'):
             v.renewal?button('cancel','Cancel renewal',true):
             button('base','Stay with base',true)+button('compare','Review other options');
-        return heading(title)+'<p>Access to the reversed term ended immediately. '+info+'</p>'+
+        return heading(title)+'<p>The reversed term no longer gives archive access. '+info+'</p>'+
             ticket([['Reversed term',nameOf(v.plan)],['Order',v.charge.order+' · '+money(v.charge.cents)],
-                ...payment,['Renewal',status]])+actions(options);
+                ...payment,['Reversal confirmed',when(v.reversal.at)],['Renewal',status]])+(v.closed?'':actions(options));
     }
     if(v.status==='no agreement')return compare();
     const verify=v.status==='verify renewal';
@@ -109,6 +110,8 @@ function guidance(v){
         return ['Reconcile the outstanding charge','Resolve the existing payment even after cancellation or closure. A delayed report confirms the earlier payment date. Never initiate another charge.'];
     if(v.priorReversal)return ['Check the newer order','The old reversal does not settle this renewal. Confirm payment separately from the agreement status.'];
     if(v.status==='verify renewal')return ['Check future billing','The receipt confirms only the paid dates shown. Verify the agreement separately before offering another plan.'];
+    if(v.closed && v.reversal)return ['Closure · order reversed','The full reversal affects this order only. No further charge or new agreement.'];
+    if(v.closed && v.archive)return ['Closing with paid time','Honor the paid term unless a full refund or chargeback is confirmed. Closure alone does not refund it.'];
     if(v.closed)return ['Closure','No new agreements or renewals. Honor all remaining paid time.'];
     if(v.dismissed)return ['No club enrollment','No charge is due. Never suggest a subscription to fix a base-game problem.'];
     if(v.archive)return v.renewal?

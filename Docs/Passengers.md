@@ -1,4 +1,18 @@
-# Passengers at Ōtemachi · 0.10.21
+# Passengers at Ōtemachi · 0.10.22
+
+## The final stride
+
+Open the [silent viewer](Wool/index.html) locally. Start with [Sitting](Wool/Seat.mp4) and pause on **Rise**. The light used to break sharply across the rounded sleeve. The jacket and sleeve now share the same lighting over the shoulder as the arm swings. The effect fades as the arm reaches up. [Stairs](Wool/Stairs.mp4) uses the same camera and body angles as the previous version at twelve sampled moments. [Boarding](Wool/Door.mp4) shows the same coat from behind, where the difference is subtle. These are local game captures. The two halves compare jacket shading.
+
+**Portraits** shows twelve fictional adults looking ahead, at 43° and at 82°. The [1980 Ogikubo collection](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes [a side view at an optician’s](https://www.kyokai-dori.com/photograph/02.jpg) and [pedestrians in coats](https://www.kyokai-dori.com/photograph/05.jpg). The pictures help check the silhouette from ear to collar and how the coat slopes into the upper arm. The photographs come from another Tokyo neighbourhood. No pixels or identities were transferred. The faces and hair in this build use the existing artwork. Temple edges, ears, stripe alignment and stiff collars still give away the models.
+
+### Watching a companion
+
+When a rider sits down, boards or gets out, the observer normally sees walking 100 ms behind the latest packet. Switching straight to that packet could skip the last half step. The observer now continues from the visible position and heading when the gap is at most 35 cm and both locations pass the platform, doorway or carriage checks. Seat ownership and the actual passenger position still follow the server.
+
+* In the two-packet tests, a 26 cm step and 24° turn previously left 13 cm and 12° to travel. The revised start matches the sampled position within 1 mm and the angle within 0.001°. Tests cover boarding and alighting at Ōtemachi and Ōchanomizu, both sides of a Marunouchi bench and a larger correction that skips smoothing.
+* On the development Mac choose **Clips → Peer replay** in `Builds/WoolTest/Review.html`. It sends a 16 cm step and 24° turn just before boarding and alighting at Ōtemachi. At 15 packets per second, the first crossing frame is 8 cm and 12° into that step. The camera records 30 frames per second. Each shot ends at the confirmed position. The replay is local and does not test internet latency.
+* To repeat the doorway check, use `python3 -B Tools/check_platforms.py --door-walk "$(command -v ffmpeg)" --captures Builds/PeerReplay` from a fresh checkout on the Mac. The lab uses a muted offline player and a fixed camera.
 
 ## Four steps to the landing
 

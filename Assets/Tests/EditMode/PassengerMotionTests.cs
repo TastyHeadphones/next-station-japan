@@ -19,6 +19,47 @@ namespace Shiosai.Tests
             return pose;
         }
 
+        [TestCase("M","大手町",1)] [TestCase("T","大手町",-1)]
+        [TestCase("JB","御茶ノ水",1)] [TestCase("JC","御茶ノ水",-1)]
+        public void WalkingIntoAnOpenDoorKeepsTheBufferedFootingAndTurn(string code,string station,int sign)
+        {
+            var net=new TokyoNetwork(false);
+            var line=net.Line(code);
+            var trip=new TokyoTrip(line,line.Index(station),sign);
+            var viewer=new TokyoTrip(line,trip.Index,sign);
+            double clock=line.Timetable.Arrival(trip.Index,sign,4500)+5;
+            trip.SyncTo(clock);
+            viewer.SyncTo(clock);
+            float z=line.DoorNear(trip.Feet.z);
+            foreach(bool boarding in new[]{true,false})
+            {
+                var buffer=new PassengerMotion();
+                trip.Feet=new((boarding?3.04f:0)*trip.Side,0,z);
+                var a=Packet(trip,1);
+                trip.Feet.x+=(boarding?-.26f:.26f)*trip.Side;
+                trip.Yaw+=24;
+                var b=Packet(trip,2);
+                a.walking=b.walking=true;
+                Assert.True(TokyoPresence.Valid(net,a,clock));
+                Assert.True(TokyoPresence.Valid(net,b,clock));
+                buffer.Push(a,0,viewer);
+                buffer.Push(b,Tick,viewer);
+                var walking=buffer.Sample(b,2*Tick);
+                Assert.AreEqual(.13f,Vector3.Distance(b.feet,walking.feet),.0001f);
+                Assert.True(TokyoPresence.TryProject(viewer,walking,out var from,out var facing));
+                Assert.AreEqual(boarding?Action.Board:Action.Leave,trip.Use());
+                var end=Packet(trip,3);
+                buffer.Push(end,2*Tick,viewer);
+                var copy=buffer.Sample(end,2*Tick);
+                Assert.AreEqual(end.feet,copy.feet);
+                Assert.AreEqual(boarding,copy.riding);
+                Assert.True(TokyoPresence.TryProject(viewer,copy,out var body,out var yaw));
+                Assert.True(buffer.StepThroughDoor(viewer,2*Tick,ref body,ref yaw));
+                Assert.Less(Vector3.Distance(from,body),.001f);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(facing,yaw)),.001f);
+            }
+        }
+
         [TestCase("T",1)] [TestCase("M",-1)]
         [TestCase("C",-1)] [TestCase("I",1)]
         public void OffCentreStepsMatchTheLocalCrossingInBothDirections(string code,int direction)
@@ -77,6 +118,35 @@ namespace Shiosai.Tests
             }
             Assert.Fail("No free seat on "+code);
             return null;
+        }
+
+        [TestCase(1,.26f,true)] [TestCase(-1,.26f,true)] [TestCase(1,.8f,false)]
+        public void LoweringStartsAtTheDrawnStrideButNeverCarriesALargeCorrection(int side,float step,bool smooth)
+        {
+            var trip=Aisle("M",side);
+            var buffer=new PassengerMotion();
+            var b=Packet(trip,2);
+            var a=b;
+            a.sequence=1;
+            a.feet.x-=side*step;
+            a.yaw-=24;
+            a.walking=b.walking=true;
+            buffer.Push(a,0,trip);
+            buffer.Push(b,Tick,trip);
+            var walking=buffer.Sample(b,2*Tick);
+            Assert.AreEqual(step*.5f,Vector3.Distance(b.feet,walking.feet),.0001f);
+            var start=smooth?walking:b;
+            Assert.AreEqual(Action.Sit,trip.Use());
+            var seat=Packet(trip,3);
+            buffer.Push(seat,2*Tick,trip);
+            var copy=buffer.Sample(seat,2*Tick);
+            Assert.AreEqual(seat.feet,copy.feet);
+            Assert.AreEqual(1,copy.seat);
+            var body=copy.feet;
+            float yaw=copy.yaw;
+            Assert.True(buffer.StepAtBench(trip,copy,2*Tick,ref body,ref yaw,out _));
+            Assert.Less(Vector3.Distance(start.feet,body),.0001f);
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(start.yaw,yaw)),.001f);
         }
 
         [TestCase("M",1)] [TestCase("T",-1)] [TestCase("C",1)] [TestCase("I",-1)]

@@ -43,6 +43,41 @@ namespace Shiosai.Tests
         void Walk(float metres,double time,float blend=1,float facing=0)
             =>along.Invoke(person,new object[]{Vector3.forward*metres,0f,time,0,metres,1.2f,blend,facing});
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SleeveLightingUsesTheFinalUpperArmOnBothSides(bool seated)
+        {
+            var cloth=new MaterialPropertyBlock();
+            var jacket=hips.Find("Jacket");
+            for(int k=0;k<=12;k++)
+            {
+                if(seated)person.PoseAt(Vector3.zero,35,true,false,.1*k,3,0);
+                else Walk(k*.12f,.1*k);
+                int arms=0;
+                foreach(Transform arm in jacket)
+                {
+                    if(arm.name!="Sleeve")continue;
+                    arms++;
+                    arm.GetComponent<MeshRenderer>().GetPropertyBlock(cloth);
+                    var root=cloth.GetVector("_ArmRoot");
+                    var q=cloth.GetVector("_ArmBasis");
+                    var rotation=new Quaternion(q.x,q.y,q.z,q.w);
+                    Assert.That(Quaternion.Angle(rotation,arm.localRotation),Is.LessThan(.1f));
+                    var cap=new Vector3(.035f,-.021f,.038f);
+                    var sample=(Vector3)root+rotation*cap;
+                    Assert.Less(Vector3.Distance(sample,jacket.InverseTransformPoint(arm.TransformPoint(cap))),.0001f);
+                    var pull=PullForSide(arm.localPosition.x);
+                    Assert.AreEqual(1-pull.w,root.w,.0001f);
+                }
+                Assert.AreEqual(2,arms);
+            }
+            Vector4 PullForSide(float x)
+            {
+                jacket.GetComponent<MeshRenderer>().GetPropertyBlock(cloth);
+                return cloth.GetVector(x<0?"_YokeL":"_YokeR");
+            }
+        }
+
         Vector3 Sole(int leg,float z=.069f)
         {
             var shin=hips.GetChild(leg+1).Find("Shin");

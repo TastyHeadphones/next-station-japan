@@ -330,6 +330,39 @@ step('end','closed');
 assert.throws(()=>test.act('annual'),/Unavailable/);
 console.log('Passed calendar boundaries, plan changes, opt-out, family isolation, service recovery and closure.');
 
+// A confirmed reversal during wind-down must be distinct from expiry.
+// Cover an existing annual term and a monthly renewal reported after closure.
+for(const plan of ['annual','monthly'])for(const kind of ['refund','chargeback']){
+    const run=new ArchiveScenario();
+    for(const action of [plan,'approve','settle'])run.act(action);
+    if(plan==='monthly')for(const action of ['end','wait','close','late'])run.act(action);
+    else for(const action of ['cancel','close'])run.act(action);
+    const before=run.snapshot();
+    assert.ok(before.closed && before.archive && before.paidThrough>run.at && !before.reversal);
+    assert.equal(before.renewal,false);
+    const after=run.act(kind);
+    assert.deepEqual(after.reversal,{kind,at:run.at});
+    assert.equal(after.status,'closed');
+    assert.equal(after.paidThrough,null);
+    assert.equal(after.settledOrder,before.charge.order);
+    assert.ok(after.baseGame && after.journal && !after.multiplayerPaywall);
+    assert.ok(!after.archive && !after.canEnroll && !after.renewal);
+    for(const action of ['renew','resume','annual','monthly','refund','chargeback','end'])
+        assert.throws(()=>run.act(action),/Unavailable/);
+    for(const action of ['guest','offline']){
+        const hidden=run.act(action);
+        assert.ok(!hidden.reversal && !hidden.charge && !hidden.archive);
+        assert.deepEqual(run.act(action==='guest'?'owner':'online'),after);
+    }
+    // A late duplicate cannot change the original report time or restore service.
+    const retry={...run.events.at(-1),seq:run.events.length+1,at:before.paidThrough};
+    const receipt={...before.charge,seq:retry.seq+1,at:before.paidThrough};
+    const replayed=replay('fixture',[...run.events,retry,receipt],before.paidThrough,true);
+    assert.deepEqual(replayed.reversal,after.reversal);
+    assert.ok(!replayed.archive && !replayed.canEnroll && !replayed.renewal);
+}
+console.log('Passed full reversals during wind-down, delayed renewals, duplicate reports and owner privacy.');
+
 for(const action of ['cancel','close']){
     const run=new ArchiveScenario();
     for(const act of ['monthly','approve','settle','end','wait'])run.act(act);

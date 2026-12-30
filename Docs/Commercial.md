@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.21 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.22 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.21 packages in `Builds/CrossingDemo/Packages/` and `Builds/CrossingTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.22 packages in `Builds/WoolDemo/Packages/` and `Builds/WoolTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.22
+
+agy and Claude independently inspected the same three paired stills and three portraits, then the listing and offer. Each received the cost scenario. Neither watched animation or made a purchase. Inputs and original responses are in `Builds/WoolTest/Reviews/`. [Inspect the captures](Wool/index.html) and compare their readings.
+
+* agy preferred the revised shoulder on the stairs and bench. It saw little difference from behind at the door. Claude could not distinguish the two versions and raised possible contact problems with the bench and door frame. A still cannot establish a collision. Both singled out the hard edges of the hair.
+* agy considered $9.99 a plausible ceiling. Claude preferred it as a starting point. Both doubted the case for recurring charges. The same people and clothes appear in both editions, so improving them cannot establish the value of the upgrade. The four additional walks need to earn that distinction.
+* Both suggested a 30-day demand test. agy proposed 3,000 organic wishlists and a 20% demo-to-wishlist threshold. Claude illustrated a 50,000-wishlist target. Neither is a validated benchmark. At 50,000 wishlists, relying on that group alone would require about 57.5% to buy at $9.99 or 43.2% at $12.99 to meet the illustrative order counts. At 3,000 even one purchase per wishlist falls short. Track other sources separately and avoid counting a customer twice. Keep the budget provisional until there is paid evidence.
+
+Continue with the free demo and a single proposed purchase. Keep recurring payments and paid add-ons disabled. No Steam offer, page, enrollment or transaction has been created.
 
 ### Independent reviews for 0.10.21
 
@@ -1187,6 +1197,8 @@ In the calculator the club opens after the base year, to its 9,200 retained owne
 ### Offline QA
 
 Open [ArchiveClub.html](../Tools/ArchiveClub.html) directly from a local checkout, with [ArchiveClub.js](../Tools/ArchiveClub.js) and [ArchiveModel.js](../Tools/ArchiveModel.js) beside it. The passenger view and support desk show two perspectives on the same fictional account. The page simulates reports in memory, makes no service calls, takes no personal or payment details and forgets the session on reload. **Start over** resets the entire scenario, including the owner’s history, in every view.
+
+In the offline simulator, close the service with time left on an active plan. The paid term runs to its end unless a full refund or chargeback is confirmed for that order. Check the support view for the original order and first confirmation time. Repeat the same reversal. Renewal must remain disabled and the journal accessible. Inspect the borrower and offline screens for leaked order details. This tests access after a reversal, without deciding refund eligibility, proration or processing payments.
 
 Use the following rehearsal to check comprehension with a passenger and a support tester. Ask the passenger to predict the next payment, access and cancellation outcome before the tester changes a report. Record misunderstandings separately from stated purchase interest. These fictional actions cannot establish demand or authorize real billing.
 

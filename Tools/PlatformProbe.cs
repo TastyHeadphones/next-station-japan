@@ -590,7 +590,7 @@ namespace Shiosai
                 observer.SyncTo(clock);
                 float z=line.DoorNear(rider.Feet.z);
                 if(!board && rider.Use()!=Action.Board)throw new InvalidOperationException("No train");
-                rider.Feet=new Vector3((board?2.18f:.43f)*rider.Side,0,z-1.11f);
+                rider.Feet=new Vector3((board?2.18f:.43f)*rider.Side,0,z-1.19f);
                 rider.Yaw=board?-rider.Side*12:rider.Side*20;
                 var pose=TokyoPresence.Describe(rider);
                 pose.id=11;
@@ -606,18 +606,29 @@ namespace Shiosai
                 for(int i=-8;i<120;i++)
                 {
                     double now=(i+8)/30d;
+                    // One final 15 Hz walking packet. At the next packet
+                    // the observer is only halfway through this 16 cm step.
+                    if(i==12)
+                    {
+                        rider.Feet.z+=.16f;
+                        rider.Yaw+=24;
+                    }
                     if(i==14 && rider.Use()!=(board?Action.Board:Action.Leave))
                         throw new InvalidOperationException("Missing action");
                     if(i%2==0)
                     {
                         pose=TokyoPresence.Describe(rider);
                         pose.id=11;pose.sequence=(uint)(i+10);
+                        pose.walking=i==12;
                         motion.Push(pose,now,observer);
                     }
                     var sample=motion.Sample(pose,now);
                     if(!TokyoPresence.TryProject(observer,sample,out var at,out float yaw))
                         throw new InvalidOperationException("Invisible passenger");
                     bool walking=motion.StepThroughDoor(observer,now,ref at,ref yaw);
+                    if(i==14 && (Mathf.Abs(at.z-z+1.11f)>.001f ||
+                        Mathf.Abs(Mathf.DeltaAngle((board?-rider.Side*12:rider.Side*20)+12,yaw))>.01f))
+                        throw new InvalidOperationException("Skipped approach at "+at+" yaw="+yaw);
                     if(i==14 && !walking || i>=110 && walking || sample.riding!=rider.Riding ||
                        Vector3.Distance(at,previous)>.091f)
                         throw new InvalidOperationException("Discontinuous step at "+i+" "+at+" from "+previous);
@@ -627,7 +638,7 @@ namespace Shiosai
                         inDoor++;
                     }
                     previous=at;
-                    sample.walking=walking;
+                    sample.walking|=walking;
                     model.InSaloon(sample.riding);
                     model.PosePeer(line.Network,sample,at,yaw,motion.FloorTravel(sample,yaw,walking));
                     yield return null;

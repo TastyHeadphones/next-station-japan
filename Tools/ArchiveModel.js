@@ -169,6 +169,9 @@ function replay(account, events, serverAsOf, online) {
             if (current?.order===order && !current.revoked) {
                 holdDue(at);
                 current.revoked=true;
+                // Keep the first confirmation even when service closure
+                // takes precedence over "reversed" in the overall status.
+                current.reversal={kind:e.kind,at:e.at};
                 // Reversing this purchase says nothing about the agreement.
                 // Preserve an earlier confirmed cancellation, otherwise wait.
                 if(current.renewal)current.renewal=null;
@@ -215,6 +218,7 @@ function replay(account, events, serverAsOf, online) {
         current.failed&&current.renewal?'payment failed':'expired';
     const renewal=closed||!current?false:current.renewal;
     return {...base, archive:active, status, renewal,closed,
+        ...(current?.revoked?{reversal:current.reversal}:{}),
         canEnroll:!closed && !active && renewal===false,
         settledOrder:current?.order??null,paidAt:current?.paidAt??null,reportedAt:current?.reportedAt??null,
         plan:current?.plan??null, paidThrough:current&&!current.revoked?current.until:null};
@@ -280,8 +284,10 @@ class ArchiveScenario {
             return out;
         }
         if(v.archive){
-            out.push('end');
-            if(!v.closed)out.push(v.renewal?'cancel':'resume','refund','chargeback');
+            // Closure prevents new charges. It does not prevent a final
+            // reversal report against a term we are still honoring.
+            out.push('end','refund','chargeback');
+            if(!v.closed)out.push(v.renewal?'cancel':'resume');
         }
         if(v.renewal){
             if(v.status==='payment failed')out.push('recover','cancel');
@@ -338,7 +344,8 @@ class ArchiveScenario {
                 report={kind:action,...(v.pendingOrder?{order:v.pendingOrder}:{})};
                 break;
             case 'fail': if(v.archive)at=v.paidThrough;report={kind:'failed'};break;
-            case 'refund': case 'chargeback': report={kind:action,order:v.charge.order};break;
+            case 'refund': case 'chargeback':
+                report={kind:action,agreement:v.charge.agreement,order:v.charge.order};break;
             default: report={kind:action};
         }
         if(report){

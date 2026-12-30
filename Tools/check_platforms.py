@@ -351,12 +351,12 @@ def check_door_walk(records):
             opening, x, z = map(float, sample.groups())
             if i == 0:
                 start = (x, z)
-            if i < 2 and (opening or start != (x, z)):
-                raise RuntimeError("Changed start at DoorWalk handoff")
+            if i < 2 and (opening or start[0] != x or abs(z-start[1]-.08*i) > .002):
+                raise RuntimeError("Skipped the buffered stride at DoorWalk handoff")
             if i == 2:
                 a, b = ((2.18, .28), (.43, 2.77))[shot]
                 if (not 8 <= opening < 105 or abs(abs(start[0])-a) > .001 or abs(abs(x)-b) > .001
-                        or x*start[0] <= 0 or abs(z-start[1]-1.11) > .002):
+                        or x*start[0] <= 0 or abs(z-start[1]-1.19) > .002):
                     raise RuntimeError("Missing DoorWalk crossing")
 
 
