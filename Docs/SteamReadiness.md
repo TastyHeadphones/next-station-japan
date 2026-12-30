@@ -25,6 +25,15 @@ Assign one number per physical machine (1–32), separate numbers for authorized
 
 The page checks the slot pattern and platform coverage for each pass. It cannot tell whether two numbers represent separate people or networks. [Loopback testing](RoomTest.md) and simulated membership do not verify these checks. Voice testing belongs on separately authorized hardware only.
 
+## Recheck multiplayer evidence in 0.9.6
+
+Four checks now require more evidence. A complete 0.9.5 scorecard for the **same Steam build** reopens at 15/19 for Playtest or 22/26 for the base game. **History** and the printed report keep the earlier observations. Repeat the four checks with fresh references. For a different Steam build, start a new scorecard. If a required outcome could not be observed, record **Blocked**.
+
+- **Invites & visibility** now requires three independent accounts and machines. A hosts B. C hosts a separate group and invites B. Follow the [switching procedure](Voice.md#switching-groups-in-084). A question mark before accepting does not establish that the vacancy check failed. Separately [block an identified inviter](Voice.md#late-invitation-details-in-085). The offer must close when the game sees the block and stay closed after unblocking. Check a fresh invitation.
+- **Relay & interruption** requires [relay with POP](Voice.md#verify-the-steam-route-with-sound-off) at both ends, with each account hosting in turn. Confirm movement and fresh companion consent after reconnect. Test a short network interruption, sleep and a longer outage separately. Confirm the passenger can continue the ticket solo after timeout without a late join. Leave ambiguous route evidence open.
+- **Moderation & consent** requires two paired guests and a host witness. Try mute, block and disabling text separately. Each must end directions on both screens. Undoing it must leave the link off until both agree again. A [block](Companions.md#visibility-and-blocking) also clears the old location, ticket offer and meeting shortcut for the blocker. The other guest’s last pose can persist up to four seconds. Check both directions for fresh updates after unblocking.
+- **Voice privacy** now records permission and focus, communication filters, floor separation and distance separately. Follow the [separate procedure](#voice-privacy-across-floors) on authorized hardware. A silent run cannot pass this check.
+
 ## Launch, invites and full rooms
 
 Launch, invites and capacity require individual scenario confirmations. Older backups retain their evidence in **History**. A previous pass without these confirmations needs a new review and evidence reference.
@@ -36,7 +45,7 @@ Launch, invites and capacity require individual scenario confirmations. Older ba
 
 ## Moderation and host migration
 
-For both products, use a private standard ride through Steam with `-noaudio` and at least two networks. The two-person sample cannot exercise these scenarios. In 0.8.0 these three checks require separate confirmations. Earlier passes remain in **History** and count as unreviewed until retested with fresh evidence. A previously complete 19-check Playtest file reopens at 16 passes. A complete 26-check base game file reopens at 23.
+For both products, use a private standard ride through Steam with `-noaudio` and at least two networks. The two-person sample cannot exercise these scenarios. These three checks have required separate confirmations since 0.8.0. Prior passes without those confirmations remain in **History** and require a retest.
 
 - **Moderation & consent** requires three accounts. Verify chat off, one-way mute and a two-way block that survives reconnect. Unblock and check the unaffected witness. [Change the roster](Voice.md#when-the-passenger-list-changes) during a pending action. Neither a replacement guest nor the same account returning to the row should receive it. Remove a guest and confirm that retries and changing host cannot defeat removal.
 - **Planned handoff** requires three accounts. Use **Manage → Make host**. Only the elected host should have management controls. The former host remains a guest. Repeat with an entrant still awaiting admission and verify they cannot take over. Check seats, group privacy, mute and exclusion history, fresh consent for voice and companion guidance, and [new relay observations](Voice.md#verify-the-steam-route-with-sound-off).

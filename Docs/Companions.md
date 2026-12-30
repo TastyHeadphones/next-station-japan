@@ -4,6 +4,20 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Wait at the destination in 0.9.6
+
+Try **ticket 02** together. Start at Tokyo, change at Ōtemachi and ride the same Chiyoda train to **日比谷 Hibiya**. [Pair up](#find-each-other) before the final stop. Each person needs their own active ticket. The train leaves on schedule.
+
+1. **First person off** — Step clear of the door and wait on the platform. **Companion aboard** means your friend is still on that train. Stay out of the way of boarding passengers.
+2. **Still on board** — Look for **Companion on platform**. Stand up if seated, approach an open door and use **E** or **A** to get off. Each passenger earns their own ticket stamp by finishing the journey.
+3. **Both outside** — Look for **Both on the platform** or **Arrival photo** below your companion’s name. Face your friend and take an [optional postcard](Postcards.md#arrival-photo) with **C** or a click of the left stick. Skip the picture and keep walking if you prefer.
+
+The [arrival check](../Assets/Scripts/CompanionDeparture.cs) uses the position updates already shared during the ride. Each screen must see its partner leave the same final train on the same ticket. The photo opportunity lasts up to **45 seconds from seeing that exit**. The two screens can differ if an update is delayed or missed. Meeting someone who took a later train, restarting the ticket or pairing again does not recreate the moment. Neither the prompt nor the picture is required for a stamp.
+
+![Aki sees the arrival camera shortcut while Ren steps out of the rapid at Kanda](Portraits/stamp-host.jpg)
+
+In this two-player test of ticket 11, the host got off first at Kanda. Ren saw the reminder to get off before leaving the train. The host’s camera shortcut appeared as Ren moved across the threshold. [Compare the resulting prints](Postcards.md#arrival-photo).
+
 ## Keep ticket 02
 
 Suppose you’re on the Marunouchi platform at Ōtemachi with ticket 02 to Hibiya. You select Ren at Tokyo in **Travel together**. Ren switches to another journey before you confirm the move.
@@ -121,7 +135,7 @@ Ride one stop from Tokyo toward **Ikebukuro**. The first leg says **Change at**.
 
 **Your ticket has no transfer deadline.** The train countdown returns when you reach the right track. The ×10 beside the station clock refers to the simulated time of day. Each second of the countdown is a real second.
 
-While you share this ticket, look under your companion’s name in either layout. **Both on the platform** means neither of you has boarded. When one steps inside, that person sees **Companion on platform**. The other sees **Companion on this train** while the train is still at their door. Wait for **On the same train** on both screens. If you miss the train, follow the meeting instructions.
+Before boarding, look under your companion’s name in either layout. **Both on the platform** means neither of you has boarded. When one steps inside, that person sees **Companion on platform**. The other sees **Companion on this train** while the train is still at their door. Wait for **On the same train** on both screens. If you miss the train, follow the meeting instructions. At [the final stop](#wait-at-the-destination-in-096) the same platform message can confirm you both got off.
 
 **Read the green arrow from your current view.** In this picture P02 is ahead and to the right. Look through the right-hand window for the blue jacket. Read the status under the name to check who is aboard. If you boarded first and can still use the door, **Back to platform (optional)** lets you rejoin your companion. You can also wait inside. The prompt disappears when the door is no longer usable.
 
@@ -229,7 +243,7 @@ The two-player rehearsal uses actual Mirror connections over KCP on one Mac. Bot
 
 The second pairing reverses the roles. The guest opens 13 and changes to 11 while the host is reading. Both processes verify that the original trip survives the change, that cancellation works and that explicit confirmation places two independent ticket holders near the same door. They wait for a real opening on the shared timetable. The host boards first. The guest sees the host aboard before boarding. Both check the service and current ticket. The 31 captures include eleven pairs of views and nine more translations of the English ticket.
 
-Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player its own empty journal and captures four more pairs. It checks alighting, crossing the island on foot, the shared rapid and the two separate receipts. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
+Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a longer run. The tool adds the [second leg](../Tools/PairTripProbe.cs) to a temporary copy of the test assembly, gives each player an empty journal and saves five more pairs of views plus nine translated prompts. The 50 images include the walk across the island, the shared rapid, separate receipts and both arrival prints. The probe checks that turning away removes the green seal and that each journal reloads with one stamp. The checks use the normal ride clock and collision routines. Allow several minutes for scheduled departures. No user profile is reset. Do not pass this option to a commercial build.
 
 ### Watch a friend board in 0.8.8
 

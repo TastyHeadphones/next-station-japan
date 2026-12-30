@@ -1,6 +1,23 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.9.5 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.9.6 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## Late Steam replies in 0.9.6
+
+If **Connection timed out** appears on a first join, check that your solo ticket is still active. Ask for a fresh invitation or search again. **Try again** for a full room requires a timely refusal. A late message cannot admit you or open that retry window.
+
+The [lobby checks](../Assets/Scripts/SteamLobbyPolicy.cs) apply a separate deadline to each step. A reply must arrive and be processed **before** its deadline, even if the game resumes with replies queued.
+
+| Step | Time available | Check after the deadline |
+| --- | --- | --- |
+| Create or join a lobby | 16 seconds per request | No new connection starts. Release any late membership unless the current ride or a fresh attempt still needs it. |
+| Search public rides | 22 seconds | A stale list cannot replace the results of a new search. The separate listing refresh before joining still has ten seconds. |
+| Wait for the first host | 12 seconds | A late owner cannot start the first connection. A first-time guest cannot become host. |
+| Connect to the game host | 28 seconds per attempt | A late welcome or full notice cannot change the outcome. A late disconnect cannot restart a first join. |
+
+For a passenger already admitted, [recovery](../Assets/Scripts/RideRecovery.cs) allows two retries. The first waits two seconds and the second five. Each allows up to twelve more seconds for an eligible host to become ready. A host first seen at or after that cutoff cannot start another connection. If recovery ends, expect **Connection lost. Continuing offline.**
+
+**Check on Steam with sound off.** Use `-noaudio` on both machines. Have a developer verify a delayed reply against the deadline on the waiting machine, then repeat with an on-time reply. Check the host roster for a stranded place, retry the same room and confirm the players can see each other move only after fresh admission. Repeat during a [host change](#test-a-host-departure-during-reconnect). The [lobby tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) and [first-owner tests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) simulate boundary times. Leave live callback ordering and membership cleanup unverified until observed on Steam.
 
 ## Messages arriving together in 0.9.4
 

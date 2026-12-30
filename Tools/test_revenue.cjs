@@ -397,6 +397,59 @@ assert.equal(noJoin.requiredStarts,6741);
 assert.equal(noJoin.requiredOwners,null);
 assert.equal(noJoin.lastMonth,24);
 
+// Full-term coverage alone cannot pay for the first two months. The first
+// receipt under a one-month delay follows both months' cash obligations.
+close(funding.selected.joinPercentNeeded,100*6741/9200);
+close(funding.noRenewals.joinPercentNeeded,100*16249/9200);
+close(funding.noRenewals.targetOpeningCash,23185.5046875);
+const enough={...p,clubOwners:337050};
+const thresholdCash=archiveFunding(enough).selected;
+assert.equal(thresholdCash.starts,6741);
+assert.equal(thresholdCash.joinPercentNeeded,2);
+close(thresholdCash.afterReserve,8.8725669137);
+assert.equal(thresholdCash.peakMonth,2);
+assert.equal(thresholdCash.targetPeakMonth,2);
+close(thresholdCash.openingCash,22869.70171875);
+close(thresholdCash.targetOpeningCash,thresholdCash.openingCash);
+assert.equal(thresholdCash.ledger[0].received,0);
+close(thresholdCash.ledger[1].received,club(enough).ledger[0].billed);
+close(thresholdCash.openingCash,thresholdCash.ledger[0].cashDue+thresholdCash.ledger[1].cashDue);
+close(archiveFunding({...enough,lag:0}).selected.openingCash,20751.39375);
+close(archiveFunding({...enough,lag:2}).selected.openingCash,25096.392328125);
+// Never double-refund the manual count or let it alter the base, DLC or
+// separate paid-evidence exporter. An explicit zero is not a blank input.
+assert.equal(club({...enough,returns:100}).starts,6741);
+assert.equal(club({...p,returns:100}).starts,0);
+assert.equal(club({...p,clubOwners:0}).starts,0);
+assert.equal(archiveFunding({...p,clubOwners:0}).selected.joinPercentNeeded,null);
+assert.deepEqual(base(enough),base(p));
+assert.deepEqual(pack(enough),pack(p));
+assert.deepEqual(paidRows(enough,group),paidRows(p,group));
+for(const bad of [-1,'3',1.2,NaN,Infinity]){
+    assert.throws(()=>archiveFunding({...p,clubOwners:bad}),/eligible paid owners/);
+    assert.throws(()=>archiveFunding({...p,lag:bad}),/payout lag/);
+}
+assert.throws(()=>archiveFunding({...p,lag:13}),/payout lag/);
+// Stress both payout edges, the 11-month service tail, complete collection
+// loss and a final-month payment whose proceeds arrive after shutdown.
+for(const lag of [0,1,12])for(const opts of [p,enough,{...p,loss:100},
+        {...direct,clubOwners:12,join:100,renew:100,service:.5,setup:30},
+        {...direct,clubOwners:12,join:100,annual:0,churn:0,fixed:1}]){
+    for(const row of Object.values(archiveFunding({...opts,lag}))){
+        close(row.ledger.reduce((sum,r)=>sum+r.received,0)+row.uncollected,row.netBillings);
+        close(row.ledger.at(-1).balance+row.uncollected,row.afterReserve);
+        close(row.ledger.reduce((sum,r)=>sum+r.cashDue,0),row.totalCost*1.25);
+        close(row.openingCash,Math.max(0,...row.ledger.map(r=>-r.beforeReceipt)));
+        if(!lag)assert.equal(row.uncollected,0);
+    }
+}
+const bridge=archiveFunding({...direct,clubOwners:12,join:100,annual:0,churn:0,fixed:1}).selected;
+close(bridge.uncollected,12);
+assert.equal(bridge.peakMonth,3);
+close(bridge.openingCash,2.75);
+assert.equal(archiveFunding(thin).selected.targetOpeningCash,null);
+assert.equal(archiveFunding({...direct,join:0}).selected.openingCash,0);
+
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
 for(const field of ['per','fundingEquivalent','breakEvenEquivalent','breakEvenOwners','fundingGap','reserve',
@@ -427,6 +480,16 @@ assert.equal(metric(report,'Club funding selected','afterReserve'),-82071.687056
 assert.equal(metric(report,'Club funding no renewals','requiredOwners'),812450);
 assert.equal(metric(report,'Club funding no renewals','churn'),100);
 assert.equal(metric(report,'Club funding no renewals','renew'),0);
+assert.equal(metric(report,assumptions,'clubOwnersManual'),0);
+assert.equal(metric(report,assumptions,'clubOwners'),9200);
+assert.equal(metric(report,assumptions,'lag'),1);
+assert.equal(metric(csvRows(enough),assumptions,'clubOwnersManual'),1);
+assert.equal(metric(report,'Club funding selected','targetOpeningCash'),22869.701719);
+assert.equal(metric(report,'Club funding selected','joinPercentNeeded'),73.271739);
+assert.equal(metric(report,'Club funding no renewals','peakMonth'),24);
+assert.equal(metric(csvRows(thin),'Club funding selected','targetOpeningCash'),'Unreachable');
+assert.equal(report.find(r=>r[0]===1).at(-2),0);
+assert.equal(report.find(r=>r[0]===2).at(-2),+c.ledger[0].billed.toFixed(6));
 assert.equal(metric(csvRows(thin),'Club funding selected','requiredStarts'),'Unreachable');
 assert.equal(metric(report,'Wind-down at 4172 starts','surplus'),-13207.861433);
 assert.equal(report.filter(row=>typeof row[0]==='number').length,35);

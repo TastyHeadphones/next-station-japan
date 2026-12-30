@@ -71,6 +71,29 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void BlinksVaryBetweenSlotsWithoutSplittingAtTheClockBoundary()
+        {
+            int start=-1,previous=-1,count=0,min=1000,max=0;
+            for(int i=0;i<60*60;i++)
+            {
+                var eye=Focus(95341+i/60d,91,false,false,0,0);
+                if(eye.z>0 && start<0)start=i;
+                if(eye.z!=0 || start<0)continue;
+                if(start>0)Assert.That(i-start,Is.InRange(10,16));
+                if(previous>=0)
+                {
+                    min=Mathf.Min(min,start-previous);
+                    max=Mathf.Max(max,start-previous);
+                }
+                previous=start;
+                start=-1;
+                count++;
+            }
+            Assert.That(count,Is.InRange(10,21));
+            Assert.Greater(max-min,50);
+        }
+
+        [Test]
         public void ReadersScanThePageAndSleepersKeepTheirEyesClosed()
         {
             float left=1,right=-1;

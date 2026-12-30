@@ -26,6 +26,7 @@ namespace Shiosai
             if(directory==null || online || room.State==Stage.Connecting)return;
             if(!RideScope.Current.CanJoin(TokyoLobby)){Fail("incompatible");return;}
             double now=Time.unscaledTimeAsDouble;
+            if(room.RecoveryExpired(now)){Fail("timeout");return;}
             bool first=room.State==Stage.WaitingOwner;
             bool idle=net.mode==NetworkManagerMode.Offline && !NetworkClient.active && !NetworkServer.active;
             ulong owner;
@@ -71,8 +72,8 @@ namespace Shiosai
 
         internal bool AcceptWelcome(Welcome message)
         {
-            if(!RideScope.Current.CanJoin(TokyoLobby) || leaving || pendingRemoval || fullNotice || room.State!=Stage.Connecting ||
-                (message.anchor.route!=0)!=TokyoLobby)return false;
+            if(!RideScope.Current.CanJoin(TokyoLobby) || leaving || pendingRemoval || fullNotice ||
+                !room.CanAdmit(Time.unscaledTimeAsDouble) || (message.anchor.route!=0)!=TokyoLobby)return false;
             if(message.user==0 || message.host==0 || (message.id==0)!=(message.host==message.user) ||
                 (message.id==0)!=NetworkServer.active)return false;
             if(TokyoLobby && !TokyoPresence.Valid(Network1980,message.anchor,
@@ -101,15 +102,19 @@ namespace Shiosai
 
         void BeginRecovery()
         {
+            double now=Time.unscaledTimeAsDouble;
+            // A rejected late Welcome can synchronously disconnect. Leave the
+            // first dial due for TickNetwork rather than starting an election.
+            if(!joinedOnce && room.State==Stage.Connecting && room.Due(now))return;
             // If the first socket closed during a handoff, wait for Steam to
             // identify the successor. Do not clear or synchronize a solo trip.
             if(!joinedOnce && steam && InLobby && !pendingRemoval && !fullNotice &&
-                room.AwaitFirstOwner(directory,Time.unscaledTimeAsDouble))return;
+                room.AwaitFirstOwner(directory,now))return;
             online=false;
             DismissInvitation();
             ClearPeers();
             if(Page is Page.Chat or Page.Signals)Show(Page.Ride);
-            if(pendingRemoval || directory==null || !joinedOnce || !room.Recover(Time.unscaledTimeAsDouble))
+            if(pendingRemoval || directory==null || !joinedOnce || !room.Recover(now))
             {
                 pendingRemoval=true;
                 return;

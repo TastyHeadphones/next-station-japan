@@ -718,6 +718,40 @@ namespace Shiosai.Tests
             Assert.That(flow.Current(Stage.Idle,fresh),Is.False);
         }
 
+        [TestCase(Stage.Creating,16)]
+        [TestCase(Stage.Joining,16)]
+        [TestCase(Stage.Browsing,22)]
+        public void QueuedSteamResultMustBeatTheDeadlineEvenBeforeTheNextTimeoutTick(Stage stage,int budget)
+        {
+            var flow=new SteamLobbyFlow();
+            int call=flow.Enter(stage,4);
+            double deadline=4+budget;
+            Assert.IsTrue(flow.CanComplete(stage,call,deadline-.001));
+            Assert.IsTrue(flow.Current(stage,call),"The callback runs before timeout cleanup.");
+            Assert.IsFalse(flow.CanComplete(stage,call,deadline));
+            Assert.IsFalse(flow.CanComplete(stage,call,deadline+60));
+            Assert.IsTrue(flow.Due(deadline),"Keep the normal timeout notification pending.");
+            flow.Enter(Stage.Idle,deadline);
+            int retry=flow.Enter(stage,deadline+1);
+            Assert.IsFalse(flow.CanComplete(stage,call,deadline+2));
+            Assert.IsTrue(flow.CanComplete(stage,retry,deadline+2));
+        }
+
+        [Test]
+        public void ExpiredJoinStillReleasesItsMembershipOnceWithoutStartingAnotherDial()
+        {
+            var flow=new SteamLobbyFlow();
+            int call=flow.Enter(Stage.Joining,0);
+            // Steam reports a successful entry after resume, while the
+            // pending lobby ID still matches. Joined defers the leave.
+            Assert.IsFalse(flow.CanComplete(Stage.Joining,call,24));
+            Assert.IsFalse(flow.ShouldLeaveLateJoin(42,0,42));
+            Assert.IsTrue(flow.Due(24));
+            flow.Enter(Stage.Idle,24);
+            Assert.AreEqual(42UL,flow.ReleaseLateJoin(0));
+            Assert.AreEqual(0UL,flow.ReleaseLateJoin(0));
+        }
+
         [Test]
         public void OwnerMigrationHasTwoDelayedAttemptsAndResetsOnlyAfterWelcome()
         {

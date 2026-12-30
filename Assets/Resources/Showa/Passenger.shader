@@ -70,7 +70,12 @@ Shader "Showa/Passenger"
             {
                 float2 globe=float2(abs(p.x)-.032,p.y-.018);
                 float edge=1-smoothstep(.012,.021,abs(globe.x));
-                float w=_Gaze.z*edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
+                float lid=edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
+                float w=_Gaze.z*lid;
+                // The upper lid tracks the iris on a downward glance.
+                // Anchor the lower lid and corners. Leave a full blink
+                // independent of where the rider was looking.
+                p.y-=.00175*saturate(-_Gaze.y)*smoothstep(-.003,.005,globe.y)*lid*(1-_Gaze.z);
                 // Ease the corneal apex backwards under the closing lid.
                 float2 arc=globe*float2(93,177);
                 p.z+=w*(.0007-.00265*exp2(-dot(arc,arc)));
@@ -226,6 +231,13 @@ Shader "Showa/Passenger"
                     if(finish==9)
                     {
                         float2 p=i.local.xy;
+                        // Pressed cloth puckers slightly where it meets
+                        // the sleeve. Follow the slope of each shoulder.
+                        float seam=abs(p.x)-.177+.37*(p.y-.439)-.13*i.local.z;
+                        float cap=smoothstep(.34,.431,p.y)*(1-smoothstep(.468,.503,p.y));
+                        float stitch=exp2(-seam*seam*420000);
+                        float lip=exp2(-(seam+.003)*(seam+.003)*251000);
+                        c*=1+cap*textureFade*(.102*lip-.24*stitch);
                         // Thin chalk stripes follow the panels around the chest.
                         float across=(abs(p.x)+.13*i.local.z-.068*p.y);
                         float stripe=pow(saturate(.5+.5*Thread(451*across)),7);

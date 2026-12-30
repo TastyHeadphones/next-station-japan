@@ -16,7 +16,21 @@ When the icon changes to **C / L3**, press **C** or click the left stick to save
 
 ![Two passengers aboard the local at Suidōbashi. A green seal shows two heads in a coach window beside the red station mark.](BenchPortrait.png)
 
-The [green seal](../Assets/Scripts/Tokyo/StationStamps.cs) records that the shared view was active at the shutter. It has no passenger names or chat. The print can show both avatars and the location. It stays on your device until you choose to share it. The red postmark identifies the place where the photo was taken. Neither seal earns the transfer stamp at the destination.
+The [green seal](../Assets/Scripts/Tokyo/StationStamps.cs) marks the shared bench view or an eligible arrival photo. It has no passenger names or chat. The print can show both avatars and the location. It stays on your device until you choose to share it. The red postmark identifies the place where the photo was taken. Neither seal earns the transfer stamp at the destination.
+
+## Arrival photo
+
+| Looking back from the platform | Facing the other passenger |
+| --- | --- |
+| ![Aki photographs Ren leaving the train](Portraits/arrival-host.jpg) | ![Ren photographs Aki at Kanda](Portraits/arrival-guest.jpg) |
+
+Both views come from the same local journey in 0.9.6. The red seal shows the station. The green seal indicates that the camera framed a companion. The journal count stays at one.
+
+In a shared Tokyo ride, [finish the same ticket together](Companions.md#wait-at-the-destination-in-096). Once both of you are on the destination platform, face your companion. Leave a few steps between you and keep their head and chest near the centre. Choose a clear sightline past pillars and other passengers. Watch for **Arrival photo** and the camera icon. Press **C** or click the **left stick** to take the print. Your friend can wave with **G** or the left bumper.
+
+You have up to **45 seconds** from the moment your game sees your companion get off the final train. You can take the picture in first person. Only your friend needs to be in the frame. The [camera](../Assets/Scripts/PostcardCamera.cs) checks the framing and pairing again just before capturing the picture. Turning away or stopping sharing can leave you with the ordinary red postmark alone. The green seal checks framing, so it can still appear if someone steps between you.
+
+No picture is automatic or sent to the other passenger. Each person can save a local copy. If the cue never appears, check that the map is closed, you are both still on that platform and the companion signal is fresh. A missed exit update can prevent the seal. You can still use the ordinary shutter.
 
 ## What gets printed
 
@@ -36,6 +50,8 @@ The view is a centred 16:9 crop inside a 1920 × 1280 PNG. A lower-resolution di
 - A print can take a few megabytes. Allow the current exposure to finish before taking another or quitting. Move or delete files in the operating system, then reopen the album. The game ignores other filenames and unfinished writes. A missing or damaged print can be skipped. If a save fails, check free space and folder permissions.
 
 ## Verification
+
+For the arrival check, have two people alternate who gets off first. Compare each rider’s print while facing the other with one facing away. The second should keep only the normal postmark. Repeat after 45 seconds, after stopping sharing and with a later train. Check a narrow and a wide display because the printed crop changes. Verify both journal stamps independently, including a run without taking any pictures.
 
 The [Mac probe](../Tools/PostcardProbe.cs) exercises the print path in a separate player with Steam and sound disabled. From the repository run the command below with an unused destination.
 

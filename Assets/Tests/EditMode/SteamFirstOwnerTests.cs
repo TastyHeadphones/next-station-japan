@@ -70,6 +70,49 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void EntryAfterTheJoinDeadlineCannotBeginAnotherOwnerWindow()
+        {
+            flow.Enter(Stage.Idle,2);
+            flow.Enter(Stage.Joining,3);
+            lobby.Listening.Add(lobby.Owner);
+            Assert.IsFalse(flow.AwaitFirstOwner(lobby,19));
+            Assert.AreEqual(Stage.Joining,flow.State);
+            Assert.IsTrue(flow.Due(19));
+            Poll(19,State.Unavailable);
+            Assert.IsEmpty(lobby.Queries);
+        }
+
+        [Test]
+        public void LateWelcomeAndItsDisconnectCannotRestartAnExpiredFirstDial()
+        {
+            FirstDial();
+            Assert.IsTrue(flow.CanAdmit(28.999));
+            Assert.IsFalse(flow.CanAdmit(29));
+            Assert.IsFalse(flow.CanAdmit(59));
+            Assert.IsFalse(flow.AwaitFirstOwner(lobby,59));
+            Assert.AreEqual(Stage.Connecting,flow.State);
+            Assert.IsTrue(flow.Due(59));
+            Assert.AreEqual(0,flow.Retries);
+        }
+
+        [Test]
+        public void ReadyOwnerCannotReopenAnExpiredRecoveryWindow()
+        {
+            FirstDial();
+            flow.Enter(Stage.Online,2);
+            Assert.IsFalse(flow.CanAdmit(2));
+            Assert.IsTrue(flow.Recover(3));
+            Assert.IsFalse(flow.RecoveryExpired(16.999));
+            Assert.IsTrue(flow.WaitForOwner(16.999));
+            Assert.IsTrue(flow.Due(17));
+            Assert.IsTrue(flow.RecoveryExpired(17));
+            Assert.IsTrue(flow.RecoveryExpired(90));
+            Assert.IsFalse(flow.WaitForOwner(90));
+            flow.Enter(Stage.Idle,90);
+            Assert.IsFalse(flow.RecoveryExpired(90));
+        }
+
+        [Test]
         public void RosterDepartureBeforeElectionDuringReconnectUsesTheRemainingRetry()
         {
             Reconnect();

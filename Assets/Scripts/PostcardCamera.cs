@@ -28,7 +28,7 @@ namespace Shiosai
         Postcard printer;
         bool TakingPicture=>exposing && shutterFrame==Time.frameCount;
         public bool Printing=>exposing || development!=null;
-        public Postmark Caption()=>InTokyo?Postmark.Tokyo(Trip,LocalTime,BenchPortrait):
+        public Postmark Caption()=>InTokyo?Postmark.Tokyo(Trip,LocalTime,BenchPortrait,ArrivalPortrait):
             Postmark.Shiosai(Rider.Station,Rider.Riding,Train,LocalTime);
 
         void CameraTick(Gamepad pad)
@@ -71,6 +71,9 @@ namespace Shiosai
                 exposing=false;
                 yield break;
             }
+            // The camera can turn, or sharing can end, after the button
+            // press. Do not grant a seal for a view lost before readback.
+            if(label.Together && !Caption().Together)label=Caption();
             RenderTexture full=null,window=null;
             var active=RenderTexture.active;
             try

@@ -1,8 +1,29 @@
-# Passengers at Ōtemachi · 0.9.5
+# Passengers at Ōtemachi · 0.9.6
+
+## Eye movement and the turn into the train
+
+[Open the comparison](Portraits/index.html) in a local checkout. On the development Mac, open `Builds/ArrivalTest/Passengers.html` or the silent film `Builds/ArrivalTest/People/Otemachi.mp4`. The left side is 0.9.5 and the right side is 0.9.6. The last ten seconds show the current seat action from two angles. Use **Full frame** to check the other people in the scene.
+
+| Tōzai, 0.9.5 | Tōzai, 0.9.6 |
+| --- | --- |
+| ![Brown bob and green jacket](Portraits/T4.jpg) | ![Shortened ends and a lower turn at the temple](Portraits/ArrivalT4.jpg) |
+| ![Wire frames on the platform](Portraits/T3.jpg) | ![Silver fringe, wire frames and shoulder seam](Portraits/ArrivalT3.jpg) |
+
+The [Ogikubo photographs from 1980](https://www.kyokai-dori.com/photoalbum/20051018-107.html) informed the hair and facial details. Compare the [uneven ends across the brow](https://www.kyokai-dori.com/photograph/08.jpg) and [hair around glasses](https://www.kyokai-dori.com/photograph/02.jpg). The heavier locks now finish closer to the rest of the cut, with a longer curve into the cheek. A narrow shadow and lighter pressed edge mark the shoulder seam. These are original models. No portrait from the archive appears in the game. The hair still reads as sections in close view, especially in silhouette.
+
+| Film time | What to check |
+| --- | --- |
+| 0–6 s | [Tōzai](Portraits/Arrival0126.jpg). Follow the eyes and shoulder. Each person blinks at varying intervals, with a quick close and a slower recovery. |
+| 6–12 s | [Marunouchi](Portraits/Arrival0347.jpg). As the rider turns inside the doors, the eyes dip first. They return to the aisle before the chin rises and the feet settle. |
+| 12–18 s | [Chiyoda](Portraits/Arrival0450.jpg). The reader now moves her head through a smaller arc above the paper. The upper lids lower slightly when the eyes look down. |
+| 18–24 s | [Mita](Portraits/Arrival0605.jpg). The folded guide has its own pose. Check the hands against the guide as the train moves. |
+| 24–34 s | Chiyoda. Check the bend and return to the aisle in third person and through the rider’s eyes. |
+
+The [eye tests](../Assets/Tests/EditMode/PassengerLensTests.cs) sample a minute of blinks. The [turn test](../Assets/Tests/PlayMode/CommuterGaitTests.cs) checks eye and head movement in both directions. These are authored motions. Still photographs informed appearance and posture. They cannot establish movement timing. The two 720-frame recordings use matching camera positions and rail times at the start and end of each segment. The local gallery and movie contain game captures only.
 
 ## Faces of Ōtemachi
 
-[Compare six portraits and four moments on the journey](Portraits/index.html) from a local checkout. Select **04** for grey hair above wire frames or **05** for a short bob. Use the arrow keys to switch views and **Full frame** to see the shoulders. Open either image to inspect the original framing.
+Open [Faces of Ōtemachi](Portraits/index.html) in a local checkout and select **See the earlier comparison** to inspect 0.9.5. Select **04** for grey hair above wire frames or **05** for a short bob. Use the arrow keys to switch views and **Full frame** to see the shoulders. Open either image to inspect the original framing.
 
 | Tōzai, 0.9.3 | Tōzai, 0.9.5 |
 | --- | --- |

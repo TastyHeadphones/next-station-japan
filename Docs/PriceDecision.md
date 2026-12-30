@@ -86,13 +86,23 @@ Only separated ranges with positive observed contribution per kept copy in both 
 
 ## Archive Club funding
 
-**Keep billing disabled.** Select **Archive Club** in the [offline calculator](../Tools/Revenue.html) to compare the selected renewal rates with everyone cancelling before a second charge. Both start with the same hypothetical audience. Cancellation preserves the paid month or year. The model retains the 24-month operating budget and covers any remaining prepaid service after billing ends. Even a small number of annual renewals can extend fixed costs through month 35, so zero renewals can mean a smaller cash shortfall.
+**Keep billing disabled.** Open [Archive Club](../Tools/Revenue.html#club) to compare the selected renewal rates with everyone cancelling before a second charge. Both start with the same audience. Cancellation preserves the paid month or year. The model retains the 24-month operating budget and covers any remaining prepaid service after billing ends. Even a small number of annual renewals can extend fixed costs through month 35, so zero renewals can mean a smaller cash shortfall.
+
+**Choose the denominator.** Leave **Eligible paid owners** blank for the Base game estimate of gross orders less reversed units. If you have a reconciled count of distinct eligible premium owners at the start of the offer, enter it directly. Exclude reversed purchases, free access and duplicate owners. Zero means nobody is eligible. This entry replaces the estimate for the club alone. It never adds study participants or refunds the same orders twice. Club billing losses reduce the modeled receipts after churn while service costs continue in full. Try 0% for lossless collection or enter a separate stress for refunds and uncollected charges. Avoid charging the same failure to churn and losses.
 
 The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
 
-| Illustrative case at 2% joining | Last operating month | Shortfall at 184 starts | Starts needed with contingency | Retained owners needed |
-|---|---:|---:|---:|---:|
-| 10% monthly churn, 55% annual renewal | 35 | $82,071.69 | 6,741 | 337,050 |
-| No renewals | 24 | $63,028.10 | 16,249 | 812,450 |
+| Illustrative case at 2% joining | Last operating month | Shortfall at 184 starts | Starts needed with contingency | Minimum joining from 9,200 | Owners needed at 2% |
+|---|---:|---:|---:|---:|---:|
+| 10% monthly churn, 55% annual renewal | 35 | $82,071.69 | 6,741 | 73.3% | 337,050 |
+| No renewals | 24 | $63,028.10 | 16,249 | Over 100% | 812,450 |
 
-The original 5,187-start break-even figure leaves the reserve unfunded. Simply increasing that count by 25% still misses the service costs of the extra members. Export the scenario CSV to keep both calculations. These thresholds establish neither demand nor cash runway. Verify repeat use, funding timing, rights, operating capacity and platform approval separately.
+The original 5,187-start break-even figure leaves the reserve unfunded. Simply increasing that count by 25% still misses the service costs of the extra members. Divide whole starts needed by eligible owners, then round up to the next selectable 0.1 percentage point. The example assumes 5% billing losses. All figures are illustrative.
+
+### Can the studio pay before the first payout?
+
+Set **Eligible paid owners** to **337050** and keep the other examples. The selected case delivers 6,741 starts and ends with just **$8.87** after the reserve. It still requires **$22,870 in opening cash** by month 2. A two-month payout delay increases the requirement to **$25,097** by month 3. At the no-renewal target of 16,249 starts the one-month delay requires **$23,186** by month 2, assuming enough owners to reach that target.
+
+The one-month delay is an editable planning assumption. Pay setup in month 1. At the start of each month pay operating costs and set aside that month's contingency. Receive each month's net billings once, at the end of the month plus the selected delay. With zero delay the first receipt still follows the first expenses. Annual cash arrives once per term. The largest cumulative deficit before a receipt is the opening cash requirement, rounded up to whole dollars. It already covers any permanent shortfall. **Do not add the final loss again.**
+
+Export the scenario CSV to audit the selected rates month by month. Starting at zero, subtract `cashDue` to get `beforeReceipt`, then add `received` to get `balance`. The closing balance plus `uncollected` payouts after service ends equals the result after contingency within rounding. No base-game cash is automatically available to finance the club. Check real payout timing, uncommitted funds, taxes, chargeback timing, delivery capacity, repeat use, rights and platform approval separately. Neither the target nor this cash stress establishes demand.

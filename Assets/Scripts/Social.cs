@@ -263,6 +263,7 @@ namespace Shiosai
             // A fresh packet can arrive after a long frame before SendPose
             // has had its chance to close the previous playback stream.
             if(p.Voice!=null && !RidePrivacyPolicy.FreshVoicePosition(p.SeenAt,Time.unscaledTime))p.StopVoice();
+            SeeArrival(p,pose);
             p.SeenAt=Time.unscaledTime;
             p.Pose=pose; p.Seen=true;
             if(pairPreview?.Rider==p)CheckPairPreview();

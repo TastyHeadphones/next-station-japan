@@ -72,6 +72,35 @@ async function exercise(){
     ok(full.includes('Service through final term,breakEven,5187') && full.split('\r\n').at(-1).startsWith('35,'),'Export through final term');
     ok(full.includes('Club funding selected,requiredStarts,6741') &&
         full.includes('Club funding no renewals,requiredOwners,812450'),'Funding export');
+    ok(by('clubOwners').value==='' && shows('73.3%') && shows('Over 100%') &&
+        shows('$22,870 · M2') && shows('$23,186 · M2'),'Retained base and peak cash at each target');
+    input('clubOwners',0);
+    ok(shows('No owners') && shows('0.0 expected paid starts'),'Zero is distinct from a blank owner count');
+    input('clubOwners',6740.5);
+    ok(!by('problem').hidden && by('csv').disabled,'Whole paid owners only');
+    input('clubOwners',337050);
+    ok(shows('$8.87 left') && shows('$22,870 in opening cash') && shows('337,050 entered owners'),
+        'Small full-term surplus does not fund early bills');
+    input('returns',100);
+    ok(shows('$8.87 left'),'Manual owner count already excludes reversals');
+    input('returns',8);
+    input('lag',0);
+    ok(shows('$20,752 · M1'),'Immediate month-end receipts');
+    input('lag',2);
+    ok(shows('$25,097 · M3'),'Two months payout delay');
+    input('lag',1.5);
+    ok(by('csv').disabled,'Whole payout months only');
+    input('lag',1);
+    by('csv').click();
+    const bridge=await blob.text();
+    ok(bridge.includes('clubOwnersManual,1') && bridge.includes('Club funding selected,openingCash,22869.701719') &&
+        bridge.includes('cashDue,beforeReceipt,received,balance'),'Auditable cash timeline');
+    tab('base');
+    ok(shows('9,200 copies kept'),'Club owner override does not change base-game projections');
+    tab('club');
+    ok(by('clubOwners').value==='337050','Owner entry persists across tabs');
+    input('clubOwners','');
+    ok(shows('9,200 modeled owners') && shows('73.3%'),'Return to the base estimate');
     input('join',0);
     ok(shows('Unreachable') && !shows('812,450'),'No qualifying owner pool without paid starts');
     input('join',2);

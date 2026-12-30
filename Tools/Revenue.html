@@ -142,6 +142,7 @@ const groups={
         ["packCost","All-in production ($)",1800,0,1000000,1]
     ]],
     club:["Recurring · disabled",[
+        ["clubOwners","Eligible paid owners (optional)",null,0,100000000,1],
         ["join","Owners joining in year 1 (%)",2,0,100,.1],
         ["month","Monthly list ($)",2.99,.01,1000,.01],
         ["year","Annual list ($)",29.99,.01,10000,.01],
@@ -151,6 +152,7 @@ const groups={
         ["loss","Billing losses (%)",5,0,100,.1]
     ]],
     clubCost:["Delivery and service",[
+        ["lag","Payout lag (months)",1,0,12,1],
         ["setup","One-time setup ($)",15000,0,10000000,1],
         ["fixed","Monthly fixed costs ($)",1500,0,1000000,1],
         ["service","Per member-month ($)",.18,0,1000,.01]
@@ -346,7 +348,13 @@ function pack(p){
 // Equal new cohorts in months 1–12. Annual access runs twelve months per paid term.
 // Loss is a revenue haircut. Service is still costed in full for active months.
 function clubNet(p){return p.regional/100*(1-p.loss/100)*(1-p.tax/100)*p.share/100}
-function club(p,starts=base(p).owners*p.join/100){
+function ownerPool(p){
+    if(p.clubOwners==null)return base(p).owners;
+    if(!Number.isSafeInteger(p.clubOwners)||p.clubOwners<0||p.clubOwners>1e8)
+        throw new RangeError('Enter a whole number of eligible paid owners.');
+    return p.clubOwners;
+}
+function club(p,starts=ownerPool(p)*p.join/100){
     const net=clubNet(p);
     const monthly=starts*(1-p.annual/100)/12, annual=starts*p.annual/1200;
     const ledger=[];
@@ -417,17 +425,43 @@ function ownersNeeded(starts,join){
 // additional start carries service costs, so marking up the break-even
 // subscriber count alone understates the required audience.
 const archiveContingency=25;
+// An operating expense and its reserve are due at the start of the
+// month. Lag zero still means payment at the END of the billing month.
+// Only cash on hand before each expense can cover it. Annual prepayments
+// arrive once, and deferred earned amounts never enter the cash account.
+function archiveCash(p,c,w){
+    const lag=p.lag??1;
+    if(!Number.isInteger(lag)||lag<0||lag>12)throw new RangeError('Invalid payout lag.');
+    let balance=0,openingCash=0,peakMonth=0;
+    const ledger=[...c.ledger,...w.ledger].map(({m,costs})=>{
+        const cashDue=costs*(1+archiveContingency/100);
+        const beforeReceipt=balance-cashDue;
+        if(-beforeReceipt>openingCash){openingCash=-beforeReceipt;peakMonth=m;}
+        const received=c.ledger[m-1-lag]?.billed??0;
+        balance=beforeReceipt+received;
+        return {cashDue,beforeReceipt,received,balance};
+    });
+    // Any later payouts can only improve the balance after delivery ends.
+    const uncollected=c.ledger.slice(Math.max(0,w.lastMonth-lag)).reduce((v,r)=>v+r.billed,0);
+    return {openingCash,peakMonth,uncollected,ledger};
+}
 function archiveFunding(p){
-    const owners=base(p).owners,starts=owners*p.join/100;
+    const owners=ownerPool(p),starts=owners*p.join/100;
     function scenario(s){
         const c=club(s,starts), w=windDown(s,c),factor=1+archiveContingency/100;
         const requiredStarts=windDownBreakEven({...s,setup:s.setup*factor,
             fixed:s.fixed*factor,service:s.service*factor});
         const reserve=w.totalCost*archiveContingency/100;
+        const actual=archiveCash(s,c,w);
+        const target=requiredStarts===null?null:club(s,requiredStarts);
+        const atTarget=target && archiveCash(s,target,windDown(s,target));
+        const joinPercentNeeded=requiredStarts===0?0:
+            requiredStarts===null||owners===0?null:requiredStarts*100/owners;
         return {owners,starts,churn:s.churn,renew:s.renew,lastMonth:w.lastMonth,
             netBillings:c.billed,totalCost:w.totalCost,contingencyPercent:archiveContingency,
             reserve,afterReserve:c.billed-w.totalCost-reserve,requiredStarts,
-            requiredOwners:ownersNeeded(requiredStarts,s.join)};
+            requiredOwners:ownersNeeded(requiredStarts,s.join),joinPercentNeeded,
+            ...actual,targetOpeningCash:atTarget?.openingCash??null,targetPeakMonth:atTarget?.peakMonth??null};
     }
     // Cancellation prevents another charge. It does not reverse an earlier
     // purchase or shorten a prepaid year of access.
@@ -448,7 +482,8 @@ function csvRows(p){
         for(const [k,v] of Object.entries(obj))if(!Array.isArray(v))
             rows.push([section,k,v===null?'Unreachable':fullPrecision?v:+v.toFixed(6)]);
     }
-    record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null)});
+    record('Assumptions USD and percent',{...p,refundValue:refundRate(p),refundValueLinked:Number(p.refundValue==null),
+        clubOwners:ownerPool(p),clubOwnersManual:Number(p.clubOwners!=null)});
     record('Base year 1',base(p));
     record('Supporter Pack',pack(p),true);
     const c=club(p),w=windDown(p,c),final=windDownBreakEven(p);
@@ -458,8 +493,10 @@ function csvRows(p){
     record('Club funding selected',funding.selected);
     record('Club funding no renewals',funding.noRenewals);
     for(const row of scenarios(p,c))record('Wind-down at '+row.starts+' starts',row);
-    rows.push([],Object.keys(c.ledger[0]));
-    for(const row of [...c.ledger,...w.ledger])rows.push(Object.values(row).map(v=>+v.toFixed(6)));
+    const cash=funding.selected.ledger;
+    rows.push([],[...Object.keys(c.ledger[0]),...Object.keys(cash[0])]);
+    for(const row of [...c.ledger,...w.ledger])
+        rows.push([...Object.values(row),...Object.values(cash[row.m-1])].map(v=>+v.toFixed(6)));
     return rows;
 }
 </script>
@@ -473,7 +510,7 @@ const pc=n=>format(n,1)+'%';
 const rate=(orders,owners)=>orders===null?'No break-even':orders===0?'0%':owners===0?'No owners':pc(100*orders/owners);
 const amount=(n,d=0)=>'<span style="font-weight:680;color:var(--'+(n<0?'red':'jade')+')">'+money(n,d)+'</span>';
 const sections={base:['game','shared','costs','demand'],pack:['extra','shared','game'],club:['club','clubCost','shared','game']};
-let p=defaults(),page=globalThis.location?.hash==='#paid'?'paid':'base',paidInputs={};
+let p=defaults(),page=globalThis.location?.hash==='#paid'?'paid':globalThis.location?.hash==='#club'?'club':'base',paidInputs={};
 function paidControls(){
     const field=(id,label,min,step=1)=>'<label><span>'+label+'</span><input type="number" id="'+id+
         '" min="'+min+'" step="'+step+'" max="'+(step===1?1e8:1e11)+'" value="'+(paidInputs[id]??'')+'"></label>';
@@ -502,16 +539,16 @@ function controls(){
         costs:'Include launch assets, QA, localization, marketing and ongoing support overhead here. Value owner time separately.',
         demand:'Use purchases from launch wishlists within 30 days. Add no extra orders for those buyers.',
         extra:'Attach rate is a share of kept base orders over the first 12 months after the pack launches. Include art, review, support and labor in costs.',
-        club:'All starts occur evenly across the first 12 months. No further signups in year 2. Loss is a haircut to collections after churn. Avoid counting failures twice.',
-        clubCost:'Include billing service, content production, curation, customer support, regional review and taxes paid by the studio where relevant.'
+        club:'Leave owners blank to use the Base game estimate. Or enter an exact eligible owner count after refunds. Do not subtract refunds again. Starts are spread across year 1. Billing losses apply to club receipts after churn.',
+        clubCost:'Include content, curation, support and billing. The payout delay is an editable stress assumption. Zero means cash arrives at the end of the billing month.'
     };
     el('controls').classList.toggle('evidence',page==='paid');
     el('controls').innerHTML=page==='paid'?paidControls():sections[page].map(g=>{
         const [title,fields]=groups[g];
         return '<fieldset><legend>'+title+'</legend>'+fields.map(([k,label,,min,max,step])=>{
             const refund=k==='refundValue', linked=refund && p.refundValue==null;
-            return '<label>'+label+'<input required type="number" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+
-                '" value="'+(refund?refundRate(p):p[k])+'"'+(linked?' disabled':'')+'></label>'+
+            return '<label>'+label+'<input '+(k==='clubOwners'?'placeholder="Base"':'required')+' type="number" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+
+                '" value="'+(refund?refundRate(p):p[k]??'')+'"'+(linked?' disabled':'')+'></label>'+
                 (refund?'<label class="match"><input type="checkbox" id="linkRefunds"'+(linked?' checked':'')+'>Match the reversed order rate</label>':'');
         }).join('')+
             '<p>'+notes[g]+'</p></fieldset>';
@@ -696,12 +733,24 @@ function obligations(c,w){
             ' in fixed expenses and '+money(w.variableCost,2)+' in variable costs. The remaining '+money(w.remainingEarned,2)+
             ' of earned value comes from prior payments. No new cash arrives.':'The selected cohort has no paid terms left to serve.')+'</p>');
 }
+function minimumJoin(v){
+    if(v.requiredStarts===null)return 'Unreachable';
+    if(v.requiredStarts===0)return '0%';
+    if(!v.owners)return 'No owners';
+    // Round up to the first usable 0.1% input after counting whole starts.
+    const steps=v.joinPercentNeeded*10;
+    const rounded=Math.ceil(steps-8*Number.EPSILON*steps);
+    return rounded>1000?'Over 100%':pc(rounded/10);
+}
 function fundingPanel({selected,noRenewals}){
     const pair=(label,fn)=>[label,fn(selected),fn(noRenewals)];
     const count=n=>n===null?'Unreachable':format(n);
+    const peak=(value,month)=>value===null?'Unreachable':!value?'$0':
+        money(Math.ceil(value))+' · M'+month;
     return panel('Can the club cover costs plus '+archiveContingency+'%?',
         '<p>Both cases start with '+format(selected.starts,1)+' memberships from '+format(selected.owners)+
-        ' retained owners. Set aside '+archiveContingency+'% of setup, fixed and per-member costs through the last paid term.</p>'+
+        (p.clubOwners==null?' retained owners estimated in Base game.':' eligible paid owners entered for the club only.')+
+        ' Set aside '+archiveContingency+'% of setup, fixed and per-member costs through the last paid term.</p>'+
         '<div class="decision">'+table(['Through final term','Selected rates','No renewals'],[
             pair('Last operating month',v=>v.lastMonth),
             pair('Net billings',v=>money(v.netBillings,2)),
@@ -709,26 +758,37 @@ function fundingPanel({selected,noRenewals}){
             pair('Contingency',v=>money(v.reserve,2)),
             pair('After contingency',v=>amount(v.afterReserve,2)),
             pair('Paid starts needed',v=>count(v.requiredStarts)),
+            pair('Minimum share joining',minimumJoin),
             pair('Owners at '+pc(p.join)+' joining',v=>count(v.requiredOwners)),
             pair('Additional owners needed',v=>v.requiredOwners===null?'Unreachable':
                 count(Math.max(0,Math.ceil(v.requiredOwners-v.owners))))
         ])+'</div>'+
-        '<p class="small">With no renewals, everyone cancels before the second charge. Each monthly buyer still receives one month and each annual buyer a year. The 24-month operating budget remains. Even a few annual renewals can extend fixed costs, so zero renewals need not cause the largest loss.</p>'+
-        '<p class="obligations">This is a funding target. Verify cash timing, repeat use, delivery capacity, rights and platform approval separately. <a href="../Docs/PriceDecision.md#archive-club-funding">Check the calculation</a>.</p>');
+        '<p class="small">The minimum share rounds up to the next selectable 0.1%. With no renewals, everyone cancels before a second charge. Buyers keep their paid month or year. The 24-month budget remains. Even a few annual renewals can extend fixed costs.</p>')+
+        panel('How much cash must be available at launch?',
+        '<p>Pay costs and reserve at the start of each month. In this stress test the first payout arrives at the end of month '+(p.lag+1)+
+        '. The table gives the largest shortfall, rounded up to whole dollars, and the first month it occurs.</p>'+
+        '<div class="decision">'+table(['Opening cash','Selected rates','No renewals'],[
+            pair('At '+pc(p.join)+' joining',v=>peak(v.openingCash,v.peakMonth)),
+            pair('At paid starts needed',v=>peak(v.targetOpeningCash,v.targetPeakMonth)),
+            pair('Payouts after service ends',v=>money(v.uncollected,2))
+        ])+'</div>'+
+        '<p class="small">The second row assumes enough owners to reach each target. Later payouts use the selected join rate. Opening cash includes any lasting shortfall. Do not add the loss twice or count annual payments again when earned.</p>'+
+        '<p class="obligations">No base-game proceeds are assumed available. Check actual payout dates, uncommitted cash, repeat use, delivery capacity, rights and platform approval. <a href="../Docs/PriceDecision.md#archive-club-funding">Check the calculation</a>.</p>');
 }
-function recurring(a){
+function recurring(){
     const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);
     const funding=archiveFunding(p);
     const discount=1-p.year/(12*p.month);
     const coverage=threshold===null?'No positive contribution per start over the first 24 months.':
         threshold===0?'There is no fixed budget to recover.':
-        a.owners===0?'No retained owners are available to join.':
-        'Breaking even at month 24 requires '+rate(threshold,a.owners)+' of the owner pool.'+
-        (threshold>a.owners?' This cannot be reached with the current pool.':'');
+        funding.selected.owners===0?'No retained owners are available to join.':
+        'Breaking even at month 24 requires '+rate(threshold,funding.selected.owners)+' of the owner pool.'+
+        (threshold>funding.selected.owners?' This cannot be reached with the current pool.':'');
     return summary('Archive Club · Disabled · 24-month result',money(c.surplus),
-        'Separate feasibility test with '+format(c.starts)+' expected paid starts from '+format(a.owners)+' owners. No checkout is enabled. '+
-        (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2)+' after all paid terms and contingency.':
-        'Review the full service obligation and contingency below.'),
+        'Separate feasibility test with '+format(c.starts,1)+' expected paid starts from '+format(funding.selected.owners)+
+        (p.clubOwners==null?' modeled owners.':' entered owners.')+' No checkout is enabled. '+
+        (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2):money(funding.selected.afterReserve,2)+' left')+
+        ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.',
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
         fundingPanel(funding)+
         obligations(c,w)+
@@ -793,7 +853,7 @@ function draw(event){
         el('result').innerHTML='';
         return;
     }
-    el('controls').querySelectorAll('input[type=number]').forEach(node=>p[node.id]=node.valueAsNumber);
+    el('controls').querySelectorAll('input[type=number]').forEach(node=>p[node.id]=node.value===''?null:node.valueAsNumber);
     if(linked)p.refundValue=null;
     el('result').innerHTML=({base:core,pack:supporter,club:recurring})[page](base(p));
 }

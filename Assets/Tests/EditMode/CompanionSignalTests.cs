@@ -78,6 +78,99 @@ namespace Shiosai.Tests
             game.CurrentTicket.Observe(trip);
         }
 
+        // Match See's pre-publication ordering without a remote renderer:
+        // the last onboard packet must still be fresh at the exit packet.
+        void ReceiveArrival(Pose next)
+        {
+            typeof(Journey).GetMethod("SeeArrival",Private).Invoke(game,new[]{host,(object)next});
+            Peer("Pose",next);
+            Peer("Seen",true);
+            Age(0);
+        }
+
+        Pose ArriveAtKanda()
+        {
+            Use(Action.Board);
+            trip.SyncTo(start+route.First.Timetable.Duration(route.Origin,route.FirstDirection)+4);
+            game.CurrentTicket.Observe(trip);
+            Use(Action.Leave);
+            trip.Yaw=-90;
+            for(int i=0;i<36;i++)
+            {
+                trip.Walk(Vector2.up,.2f);
+                game.CurrentTicket.Observe(trip);
+            }
+            Assert.AreEqual(TransferPhase.BoardSecond,game.CurrentTicket.Phase);
+            var clock=route.Second.Timetable;
+            double departure=clock.Offset(trip.Index,trip.Direction)+clock.Interval*5;
+            trip.SyncTo(departure+5);
+            game.CurrentTicket.Observe(trip);
+            Use(Action.Board);
+            double now=departure+clock.Duration(route.SecondHub,route.SecondDirection)+4;
+            Set("Clock",now);
+            trip.SyncTo(now);
+            game.CurrentTicket.Observe(trip);
+            Assert.AreEqual(TransferPhase.LeaveSecond,game.CurrentTicket.Phase);
+            Assert.AreEqual("神田",trip.Stop.Name);
+            var aboard=TokyoPresence.Describe(trip);
+            aboard.ticket=(byte)route.Ordinal;
+            ReceiveArrival(aboard);
+            var other=new TokyoTrip(route.Second,route.Destination,trip.Direction);
+            other.SyncTo(now);
+            Assert.AreEqual(Action.Board,other.Use());
+            Assert.AreEqual(Action.Leave,other.Use());
+            return TokyoPresence.Describe(other);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ArrivalRequiresBothExitsAndCannotResumeFromAStalePlatformPacket(bool friendFirst)
+        {
+            var exit=ArriveAtKanda();
+            if(friendFirst)
+            {
+                ReceiveArrival(exit);
+                Assert.AreEqual(DepartureCue.GetOff,game.Connection);
+                Assert.AreEqual("pairOutside",game.CompanionStatusKey);
+                Use(Action.Leave);
+            }
+            else
+            {
+                Use(Action.Leave);
+                Assert.AreEqual("pairRiding",game.CompanionStatusKey);
+                ReceiveArrival(exit);
+            }
+            Assert.AreEqual(TransferPhase.Complete,game.CurrentTicket.Phase);
+            Assert.AreEqual("pairReady",game.CompanionStatusKey);
+            Assert.IsFalse(game.ArrivalPortrait,"The hidden model cannot be in a photo.");
+            ReceiveArrival(exit);
+            Assert.AreEqual("pairReady",game.CompanionStatusKey);
+            Age(1.6f);
+            Assert.IsTrue(game.CompanionSignalLost);
+            Assert.IsNull(game.CompanionStatusKey);
+            ReceiveArrival(exit);
+            Assert.IsFalse(game.CompanionSignalLost);
+            Assert.IsNull(game.CompanionStatusKey,"A platform update cannot replay the earlier exit.");
+        }
+
+        [Test]
+        public void ReboardingAfterTheStampCannotReuseTheArrival()
+        {
+            var exit=ArriveAtKanda();
+            Use(Action.Leave);
+            ReceiveArrival(exit);
+            Assert.AreEqual("pairReady",game.CompanionStatusKey);
+            var observe=typeof(Journey).GetMethod("ObserveTicket",Private);
+            foreach(var action in new[]{Action.Board,Action.Leave})
+            {
+                Assert.AreEqual(action,trip.Use());
+                observe.Invoke(game,null);
+                Assert.IsNull(game.CompanionStatusKey);
+                Assert.AreEqual(DepartureCue.None,game.Connection);
+                Assert.AreEqual(TransferPhase.Complete,game.CurrentTicket.Phase);
+            }
+        }
+
         [Test]
         public void ExpireAtTheExactCutoffOnBothClocks()
         {

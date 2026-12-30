@@ -97,15 +97,15 @@ namespace Shiosai
             float boardY=y+81;
             if(status!=null)
             {
-                int colour=status is "pairReady" or "pairAboard" or "pairOnTrain" or "pairBench" or "pairSeated"?Mint:
+                int colour=status is "pairReady" or "pairAboard" or "pairOnTrain" or "pairBench" or "pairSeated" or "pairPhoto"?Mint:
                     status is "pairWalking" or "pairRiding"?Linen:Brass;
                 Box(x,boardY,321,37,Charcoal,.95f,5);
                 Box(x,boardY+6,4,25,colour);
-                if(status=="pairSeated" && inspect<=0 && !ReadingMap && !HasInvitation && !Recovering)
+                if((status=="pairPhoto" || status=="pairSeated" && inspect<=0) && !ReadingMap && !HasInvitation && !Recovering)
                 {
                     // The viewfinder follows the actual camera, including
                     // the temporary return to first person while zoomed in.
-                    bool framed=BenchPortrait;
+                    bool framed=status=="pairPhoto" || BenchPortrait;
                     Center(L(status),x+7,boardY,207,37,16,colour);
                     float u=x+219,v=boardY+12;
                     Box(u,v,19,14,Mint,1,2);

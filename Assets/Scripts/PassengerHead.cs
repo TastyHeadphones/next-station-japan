@@ -368,7 +368,7 @@ namespace Shiosai
                         1=>62-12*s+7*part+3*Mathf.Sin(9*a),
                         2=>81+9*s*s-4*Falloff(s/.29f),
                         3=>83+14*s*s-6*s+9*part-7*Falloff((s-.16f)/.42f),
-                        4=>76-12*s+9*part-13*Falloff((s+.24f)/.41f),
+                        4=>72-14*s+6*part-8*Falloff((s+.24f)/.55f),
                         5=>86-12*Falloff(s/.34f)+6*part,
                         6=>82-11*s+6*part+5*s*s,
                         7=>74+12*s+11*part-10*Falloff((s+.31f)/.51f),
@@ -381,7 +381,7 @@ namespace Shiosai
                     // A shallow break in the outline at the part, away
                     // from the heavier sweep on the other side of the brow.
                     float wavelet=Mathf.Sin(5*a+phase+1.1f*Mathf.Sin(3*a-phase));
-                    brow+=front*((cropped?1.5f:3.4f)*wavelet+3.5f*crease-2*wave);
+                    brow+=front*((cropped?1.5f:longCut?1.9f:3.4f)*wavelet+3.5f*crease-2*wave);
                     if(cropped)brow=Mathf.Min(98,brow);
                     float nape=shape.nape+10*s*s+wave*(longCut?5:2);
                     float side=longCut?shape.nape+12+wave*6:31+wave*3;
@@ -403,7 +403,7 @@ namespace Shiosai
                     if(cut==7 && s>0){side=26;burn=-14;}
                     // Leave the top of the ear exposed on short cuts. Fade
                     // the sideburn into the temple before it meets the part.
-                    float temple=Mathf.SmoothStep(0,1,(c-.28f)/.46f);
+                    float temple=Mathf.SmoothStep(0,1,(c-.28f)/(longCut?.52f:.46f));
                     if(!longCut)temple+=temple*(1-temple)*(.36f+.22f*s*shape.comb);
                     float root=c<0?Mathf.Lerp(side,nape,Mathf.SmoothStep(0,1,-c*1.45f)):
                         c<.28f?Mathf.Lerp(side,burn,Mathf.SmoothStep(0,1,c/.28f)):
@@ -503,6 +503,11 @@ namespace Shiosai
                     g.PassengerLocal(start+r*count+j),offset);
                 // Leave the brow and the upper rim of the glasses clear.
                 var root=At(1);
+                // At the forehead the heavier strands lie almost flat.
+                // Break the outline with scattered fine ends, swept to
+                // one side with the cut, instead of a row of peaks.
+                float bang=Mathf.SmoothStep(0,1,(root.z-45)/36);
+                length*=1-bang*(fine?.11f:.56f);
                 if(root.z>60 && Mathf.Abs(root.x)<65)
                     length=Mathf.Min(length,Mathf.Max(.5f,root.y-47));
                 for(int n=0;n<=4;n++)
@@ -519,7 +524,7 @@ namespace Shiosai
                     float drift=rake*.39f-.95f*shape.comb+.12f*Mathf.Sin(seed);
                     // Carry the tip across the brow with the rest of its
                     // section. The wider locks turn in under the fringe.
-                    if(n==0)centre+=tangent*(drift*1.6f);
+                    if(n==0)centre+=tangent*(drift*(1.6f+3.4f*bang));
                     centre+=normal*(n==4?-1.8f:n==0?(fine?1.1f:-1.4f):n==1?1.55f:.28f)
                         +tangent*(end*length*drift+curl*sweep)-Vector3.up*(end*length);
                     float spread=breadth*(n switch {0=>.032f,1=>.39f,2=>1,3=>.88f,_=>.3f});

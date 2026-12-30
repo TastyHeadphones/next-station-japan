@@ -39,6 +39,7 @@ reject('isolation',{seats:'W1/A1/N1 W1/A1/N1'});
 reject('load',{seats:alias(16)});
 reject('loss',{seats:alias(3)});
 reject('voice',{seats:alias(2)});
+reject('invites',{seats:alias(2)});
 const windows=m.start({...candidate,targets:'windows'});
 reject('install',{},windows);
 add(windows,'relay',{seats:alias(2,false)});
@@ -76,12 +77,15 @@ add(copyBlocked,'demoCopy',{reference:'QA-18',resolved:true});
 assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
 assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
 const live={
-    chat:['consent','roster','removal'],
+    invites:['cross','ticket','stay','switch','sender'],
+    relay:['route','recovery','fallback'],
+    chat:['consent','roster','removal','sharing','location'],
+    voice:['permission','filters','levels','range'],
     handoff:['authority','privacy','consent'],
     loss:['election','retry','exclusion','fallback']
 };
 for(const d of [clean,playtest]){
-    for(const id of ['solo','load','invites',...Object.keys(live)]){
+    for(const id of ['solo','load',...Object.keys(live)]){
         assert.throws(()=>m.append(d,observation(id)));
         const passed=add(d,id);
         assert.deepEqual(m.restore(m.backup(passed)),passed);
@@ -96,6 +100,7 @@ for(const d of [clean,playtest]){
         }
         reject(id,{state:'blocked',proof:record.proof},d);
         delete record.proof;
+        if(id==='invites')record.seats=alias(2);
         const old=m.restore(JSON.stringify(passed));
         assert.equal(old.entries.length,1);
         assert.ok(m.report(old).pending.some(row=>row.id===id));
@@ -103,8 +108,35 @@ for(const d of [clean,playtest]){
     }
     // A previously complete scorecard cannot clear the current live Steam checks.
     const complete=m.report(d).pending.reduce((data,q)=>add(data,q.id),d);
+    // The exact prior layouts are historical only. Unrelated scenario
+    // confirmations, including the host-election sequence, stay current.
+    const lastVersion=JSON.parse(m.backup(complete));
+    const prior={invites:{cross:true,ticket:true},chat:{consent:true,roster:true,removal:true}};
+    for(const row of lastVersion.entries){
+        if(row.id==='invites')row.seats=alias(2);
+        if(prior[row.id]){
+            row.proof=prior[row.id];
+            reject(row.id,{proof:row.proof},d);
+            const bad={...row,proof:{...row.proof,[Object.keys(row.proof)[0]]:false}};
+            assert.throws(()=>m.restore(JSON.stringify({...lastVersion,entries:[bad]})));
+        }
+        if(row.id==='relay'||row.id==='voice')delete row.proof;
+    }
+    let oldFile=m.restore(JSON.stringify(lastVersion));
+    assert.deepEqual(m.restore(m.backup(oldFile)),lastVersion);
+    const revised=['invites','relay','chat','voice'];
+    assert.deepEqual(m.report(oldFile).pending.map(q=>q.id),revised);
+    for(const id of revised){
+        reject(id,{reference:'QA-17'},oldFile);
+        oldFile=add(oldFile,id,{reference:'NEW-8'});
+    }
+    assert.equal(m.report(m.restore(m.backup(oldFile))).pending.length,0);
+    const lostSeat=JSON.parse(m.backup(complete));
+    lostSeat.entries.find(r=>r.id==='invites').seats=alias(2);
+    assert.throws(()=>m.restore(JSON.stringify(lostSeat)));
     const legacy=JSON.parse(m.backup(complete));
     for(const row of legacy.entries)if(live[row.id])delete row.proof;
+    legacy.entries.find(r=>r.id==='invites').seats=alias(2);
     let restored=m.restore(JSON.stringify(legacy));
     assert.equal(restored.entries.length,m.report(d).total);
     assert.deepEqual(m.report(restored).pending.map(q=>q.id),Object.keys(live));
@@ -161,7 +193,7 @@ for(const bad of ['{','null', ' '.repeat(m.maxBytes+1), '{"__proto__":{}}',
     JSON.stringify({...full,candidate:{...candidate,build:8}}),JSON.stringify({...full,version:'other'}),
     JSON.stringify({...full,passed:true}),JSON.stringify({...full,entries:Array(1001).fill(full.entries[0])}),
     JSON.stringify({...full,entries:[{...full.entries[1],reference:'<svg onload=>'}]})])assert.throws(()=>m.restore(bad));
-console.log('Passed readiness rules, platform-specific stamp copying, isolation, moderation, host migration, thresholds, retests and legacy restore.');
+console.log('Passed readiness rules, stamp copying, isolation, group switching, relay recovery, companion and voice privacy, host migration, thresholds, retests and legacy restore.');
 
 // Optional browser exercise. The file is copied to a temporary folder with
 // synthetic input only. Use a separate, muted, offline Chromium process.
@@ -192,7 +224,10 @@ async function exercise(){
     el('entry').close();
     log();select('state','pass');el('reference').value='qa-42';el('seats').value='W1/A1/N1 M2/A1/N2';
     ok(!el('review').checkValidity(),'Requires human review');
-    el('confirmed').checked=true;el('review').requestSubmit();
+    el('confirmed').checked=true;
+    ok(!el('review').checkValidity(),'Requires relay and recovery observations');
+    for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
+    el('review').requestSubmit();
     ok(el('entry').open&&el('entryError').textContent,'Wrong setup');
     ok(el('entry').scrollWidth<=el('entry').clientWidth,'Dialog width');
     el('seats').value='W1/A1/N1 M2/A2/N2';el('review').requestSubmit();
@@ -232,7 +267,7 @@ async function exercise(){
     for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
     el('review').requestSubmit();ok(el('decision').textContent.includes('1 / 19'),'Reviewed Playtest admission');
     ok(JSON.parse(await save()).entries[0].proof.denied,'Exported admission evidence');
-    for(const [id,expected] of [['chat',3],['handoff',3],['loss',4]]){
+    for(const [id,expected] of [['chat',5],['handoff',3],['loss',4],['invites',5],['voice',4]]){
         document.querySelector('#list [data-check="'+id+'"]').click();select('state','pass');
         const boxes=[...el('scenarios').querySelectorAll('input:required')];
         ok(boxes.length===expected&&el('entry').scrollWidth<=el('entry').clientWidth,id+' scenarios fit');
@@ -245,14 +280,20 @@ async function exercise(){
     const liveBackup=JSON.parse(await save());
     ok(liveBackup.entries[1].proof.roster&&liveBackup.entries[2].proof.authority&&liveBackup.entries[3].proof.election,
         'Exported live scenarios');
-    ok(el('decision').textContent.includes('4 / 19')&&el('printout').textContent.includes('2 / 2'),'Printed election evidence');
+    ok(el('decision').textContent.includes('6 / 19')&&el('printout').textContent.includes('2 / 2')&&
+        el('printout').textContent.includes('B switched to C')&&el('printout').textContent.includes('ended guidance'),'Printed live evidence');
     click('restore');delete liveBackup.entries[3].proof.election;
     await upload(JSON.stringify(liveBackup));ok(el('apply').disabled,'Partial host loss record rejected');
     for(const row of liveBackup.entries.slice(1))delete row.proof;
+    liveBackup.entries[1].proof={consent:true,roster:true,removal:true};
+    liveBackup.entries[4].proof={cross:true,ticket:true};
+    liveBackup.entries[4].seats='W1/A1/N1 W2/A2/N2';
     await upload(JSON.stringify(liveBackup));
     ok(!el('apply').disabled&&el('preview').textContent.includes('18 outstanding checks'),'Legacy live checks reopened');
     el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
-    ok(el('decision').textContent.includes('1 / 19')&&el('printout').textContent.includes('Earlier criteria only'),
+    ok(el('decision').textContent.includes('1 / 19')&&el('printout').textContent.includes('Earlier criteria only')&&
+        el('printout').textContent.includes('A pending action did not affect')&&
+        !el('printout').textContent.includes('ended guidance')&&!el('printout').textContent.includes('B switched to C'),
         'Legacy evidence retained without live signoff');
     click('restore');await upload(backup);el('agree').checked=true;el('confirmReplace').requestSubmit();
     ok(performance.getEntriesByType('resource').every(r=>r.name.startsWith('file:')),'Local only');

@@ -9,11 +9,11 @@ const SteamReadiness = (() => {
         [0,'package','Private distribution','owner','Match signed packages to the source and build. Verify launch options, package grants, update and rollback plan. Exclude sample IDs, local QA flags and the network lab.'],
         [0,'install','Clean Steam install','install','Launch from a clean library on each target. Exercise controller and display changes, update and rollback. Verify Windows identity and any advertised Mac notarization.'],
         [0,'solo','Offline launch & recovery','install','Launch the installed base game without Steam or internet. Finish a solo journey with Cloud disabled and lobbies unavailable. Restart and check local progress on every target.'],
-        [1,'invites','Invites & visibility','pair','Accept and decline across Tokyo and Shiosai, both from a cold start and while playing. Check private visibility, incompatible builds, overlay and solo ticket retention.'],
+        [1,'invites','Invites & visibility','three','Test cold and in-game invites, private visibility, incompatible builds and the overlay. A hosts B. C hosts a second private ride and invites B. Check both groups after each choice.'],
         [1,'relay','Relay & interruption','pair','Verify the actual relay path and swap host roles. Interrupt connectivity and sleep one machine. Check timeouts, reconnect and return to solo.'],
         [1,'train','Shared journey','three','Join a moving service, contest one seat, compare doors and meet across lines. Try both loop directions and different entrances at Ōtemachi.'],
         [1,'ticket','Ticket & identity','pair','Preview, decline, then opt in at the origin. Miss a train, recover and finish separately. Verify appearances at the gates and separate stamps after restart.'],
-        [1,'chat','Moderation & consent','three','Test chat off, mute, block, removal and unblock with an unaffected witness. Change the passenger list during a pending action, including a return by the same account.'],
+        [1,'chat','Moderation & consent','three','Pair two guests as travel companions. Keep the host as a witness. Try mute, block and chat off separately. Change the roster during a pending action, including a return by the same account.'],
         [1,'voice','Voice privacy','three','Use separate authorized audio hardware. Verify default off, opt-in, permission denial, focus loss, mute and bilateral blocks. Test both directions between Ōtemachi B2 and the B3 platform and stopped train. Expect silence across a 3 m height gap. On the same open transfer stairs at Tokyo or Shinjuku, speech can continue below 12 m. Exclude recordings.'],
         [1,'handoff','Planned handoff','three','Transfer through Manage. Verify the old host stays, exactly one owner is ready, invitations stay private, seats persist and mutes and exclusions survive.'],
         [1,'loss','Unexpected host loss','four','Force a host exit in motion, then lose the successor during the first reconnect. Have a developer verify the Steam owner and roster sequence. Mark Blocked if the race cannot be observed. Check camera, seat, moderation and solo fallback.'],
@@ -54,12 +54,28 @@ const SteamReadiness = (() => {
         };
         if(id==='invites')return {
             cross:'Tokyo → Shiosai and Shiosai → Tokyo invitations led to the intended world only after acceptance.',
-            ticket:'Declining, expiry and failed admission each left an existing solo transfer ticket intact.'
+            ticket:'Declining, expiry and failed admission each left an existing solo transfer ticket intact.',
+            stay:'B stayed with A after cancelling during Connecting, even after a late reply. B also stayed when the destination was full or space could not be confirmed.',
+            switch:'With space confirmed, B switched to C and could move. A no longer saw B in the group.',
+            sender:'Blocking a known inviter closed the offer. Unblocking did not revive it. A fresh invitation still worked.'
+        };
+        if(id==='relay')return {
+            route:'Both endpoints confirmed relay with POP on a live Steam connection in both hosting directions.',
+            recovery:'Riders reconnected and could move after a short interruption. We also checked recovery from sleep. Pairing again required fresh consent.',
+            fallback:'A prolonged outage returned the rider to solo travel with the active ticket intact. No stale join followed.'
         };
         if(id==='chat')return {
             consent:'Chat off and one-way mute worked. Blocking stopped contact both ways, including after reconnect. Unblocking left the witness unaffected.',
             roster:'A pending action did not affect a replacement or a returning guest in the same row. New guests inherited no filters.',
-            removal:'A removed guest could not regain access by retrying or through a host change.'
+            removal:'A removed guest could not regain access by retrying or through a host change.',
+            sharing:'Mute, block and chat off each ended guidance on both screens. Undoing each required a fresh invitation and acceptance to pair again.',
+            location:'Blocking cleared the old location, ticket offer and meeting shortcut. Live updates stopped both ways. Unblocking required a fresh position.'
+        };
+        if(id==='voice')return {
+            permission:'Default off, one-sided opt-in and permission denial kept voice silent. After focus loss a held key could not resume capture.',
+            filters:'Mute stopped incoming speech. Block stopped both directions. Reconnect and host changes required fresh opt-in.',
+            levels:'No speech crossed from B2 to the B3 platform or stationary train, or back. Riders on a shared open staircase could talk within range.',
+            range:'Speech stopped at 12 m. Returning within range allowed new speech without replaying queued audio.'
         };
         if(id==='handoff')return {
             authority:'Only the elected host could manage the ride. The former host stayed as a guest. A first-time guest awaiting admission could not take over.',
@@ -85,6 +101,15 @@ const SteamReadiness = (() => {
             detail:'Require Steam initialization, matching App ID and subscribed Playtest access at launch. Verify denied launches, then disconnect an admitted tester and complete a solo trip on each target.'}:check;
     }
     const scope=c=>[c.type,c.app,c.build,c.targets].join('/');
+    // Preserve the two previous proof layouts in history. A partial current
+    // result must match an actual older layout to be readable even as history.
+    const previous={invites:['cross','ticket'],chat:['consent','roster','removal']};
+    function earlier(r,c){
+        if(r.state!=='pass')return false;
+        if(!Object.hasOwn(r,'proof'))return Object.keys(criteria(r.id,c)).length>0;
+        const fields=previous[r.id];
+        return !!(fields&&r.proof&&Object.keys(r.proof).length===fields.length&&fields.every(k=>Object.hasOwn(r.proof,k)));
+    }
     const requireThat=(condition,message)=>{if(!condition)throw Error(message);};
     function keys(obj,names){
         requireThat(obj && typeof obj==='object' && !Array.isArray(obj) &&
@@ -163,9 +188,9 @@ const SteamReadiness = (() => {
             const check=checks.find(item=>item.id===r.id);
             requireThat(check&&['pass','fail','blocked'].includes(r.state),'Unknown check or result.');
             requireThat(check.stage!==2||data.candidate.type==='game','Playtest evidence cannot sign off a paid build.');
-            const pass=r.state==='pass',last=latest.get(r.id);
+            const pass=r.state==='pass',last=latest.get(r.id),old=earlier(r,data.candidate);
             if(Object.hasOwn(r,'proof')){
-                const required=Object.keys(criteria(r.id,data.candidate));
+                const required=old?previous[r.id]:Object.keys(criteria(r.id,data.candidate));
                 requireThat(pass&&required.length>0,'Only revised passing checks take scenario confirmations.');
                 keys(r.proof,required);
                 requireThat(required.every(k=>r.proof[k]===true),'Verify each scenario before recording a pass.');
@@ -179,7 +204,7 @@ const SteamReadiness = (() => {
             requireThat(r.confirmed===true,'Confirm the evidence and its scope.');
             requireThat(r.resolved===Boolean(pass&&last&&last.state!=='pass'),'Confirm a retest resolved the previous failure or blocker.');
             requireThat(!last||!pass||!result.entries.some(e=>e.id===r.id&&e.reference===r.reference),'Use a new evidence reference for the retest.');
-            seats(check.kind,data.candidate,r.seats,devices,pass);
+            seats(old&&r.id==='invites'?'pair':check.kind,data.candidate,r.seats,devices,pass);
             if(isCount(check.kind)&&r.state!=='blocked'){
                 requireThat(number(r.total)&&r.total<=1000000&&Number.isInteger(r.success)&&r.success>=0&&r.success<=r.total,'Enter valid whole counts with a positive total up to one million.');
                 const minimum=check.kind==='joinCount'?98:30;
@@ -191,8 +216,7 @@ const SteamReadiness = (() => {
     }
     function append(data,r){
         requireThat(data.candidate,'Select a candidate first.');
-        if(r.state==='pass'&&Object.keys(criteria(r.id,data.candidate)).length)
-            requireThat(Object.hasOwn(r,'proof'),'Verify each scenario before recording a pass.');
+        requireThat(!earlier(r,data.candidate),'Verify each scenario before recording a pass.');
         return replay({...data,entries:[...data.entries,{scope:scope(data.candidate),...r}]});
     }
     function report(data){
@@ -201,7 +225,7 @@ const SteamReadiness = (() => {
         for(const row of entries){
             if(row.state!=='pass'&&latest.get('defects')?.state==='pass')latest.delete('defects');
             // Retain old evidence in history without upgrading an earlier attestation.
-            if(row.state==='pass'&&!row.proof&&Object.keys(criteria(row.id,candidate)).length)latest.delete(row.id);
+            if(earlier(row,candidate))latest.delete(row.id);
             else latest.set(row.id,row);
         }
         const groups=stages.map((title,index)=>{
@@ -221,7 +245,7 @@ const SteamReadiness = (() => {
         try{data=JSON.parse(text);}catch{throw Error('Invalid JSON. Choose an exported scorecard.');}
         return replay(data);
     }
-    return {checks,stages,empty,start,append,restore,report,criteria,backup:data=>JSON.stringify(replay(data)),maxBytes,
+    return {checks,stages,empty,start,append,restore,report,criteria,earlier,backup:data=>JSON.stringify(replay(data)),maxBytes,
             isCount,usesSeats,instructions,today};
 })();
 if(typeof module!=='undefined')module.exports=SteamReadiness;
@@ -238,11 +262,12 @@ if(typeof document!=='undefined')(() => {
     const observations=n=>n+(n===1?' observation':' observations');
     const history=q=>data.entries.filter(r=>r.id===q.id);
     function summary(r){
+        const proof=api.criteria(r.id,data.candidate);
         return r.date+' · '+outcomes[r.state]+' · '+r.reference+(r.resolved?' · Retested':'')+
             (r.total!==null?' · '+r.success+' of '+r.total+' ('+(100*r.success/r.total).toFixed(2)+'%)':'')+
             (r.seats?' · '+r.seats:'')+
-            (r.proof?' · '+Object.values(api.criteria(r.id,data.candidate)).join(' '):
-                r.state==='pass'&&Object.keys(api.criteria(r.id,data.candidate)).length?' · Earlier criteria only':'');
+            (api.earlier(r,data.candidate)?' · Earlier criteria only':'')+
+            (r.proof?' · '+Object.keys(proof).filter(key=>r.proof[key]).map(key=>proof[key]).join(' '):'');
     }
     function log(q){
         const rows=history(q);
@@ -317,7 +342,7 @@ if(typeof document!=='undefined')(() => {
         $('date').max=$('date').value=api.today();
         $('stations').hidden=!api.usesSeats(current.kind);$('seatRule').textContent=api.instructions(current.kind,data.candidate);
         $('seats').placeholder=current.kind==='copy'?'W1/A1/N1 W1/A2/N1'+(data.candidate.targets==='both'?' M2/A1/N1 M2/A2/N1':''):
-            'W1/A1/N1 '+(data.candidate.targets==='both'?'M':'W')+'2/A2/N2';
+            'W1/A1/N1 '+(data.candidate.targets==='both'?'M':'W')+'2/A2/N2'+(current.kind==='three'?' W3/A3/N1':'');
         $('denom').textContent=current.kind==='joinCount'?'Eligible attempts':'Eligible testers';
         $('numer').textContent=current.kind==='joinCount'?'Successful joins':'Returned within 7 days';
         choices();$('entry').showModal();

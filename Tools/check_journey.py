@@ -96,7 +96,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     if bench:
         phases += ("bench-walk", "bench-near", "bench-joined", "bench-seated", "portrait")
     if complete:
-        phases = phases + FINISH_VIEWS
+        phases = phases + FINISH_VIEWS + ("arrival",)
     if missed:
         phases += ("open", "missed", "waiting")
     expected = {f"{phase}-{role}.png" for phase in phases for role in ("host", "guest")}
@@ -104,6 +104,8 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
         expected.update(f"second-hall-{code}-host.png" for code in TICKET_LANGUAGES)
     if companion:
         expected.update(f"ticket-{code}-host.png" for code in TICKET_LANGUAGES)
+    if complete:
+        expected.update(f"arrival-{code}-host.png" for code in TICKET_LANGUAGES)
     if bench:
         expected.update(("meet-host.png", "moved-host.png"))
         expected.update(f"moved-{code}-host.png" for code in TICKET_LANGUAGES)
@@ -116,7 +118,7 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     native = companion or case == "sample"
     dimensions = (1280, 720) if case == "sample" else None
     digests = {name: verify_png(source / name, native,
-                                dimensions=(1920, 1280) if name.startswith("portrait-") else dimensions)
+                                dimensions=(1920, 1280) if name in ("portrait-host.png", "portrait-guest.png", "arrival-host.png", "arrival-guest.png") else dimensions)
                for name in sorted(expected)}
     if len(set(digests.values())) != len(expected):
         raise RuntimeError(f"Duplicate {case} view, check rendering")
@@ -567,6 +569,15 @@ def verify_opening(steps, views=False):
     return arrivals
 
 
+def verify_final_photo(steps, role):
+    expected = {"doors": "aboard", "print": "JC 神田 2 seals", "away": "ordinary"}
+    expected.update({"outside": "pairRiding", "languages": "10"} if role == "host" else {"inside": "GetOff"})
+    for stage, value in expected.items():
+        key = f"{role}.final.{stage}"
+        if steps.get(key, {}).get("value") != value:
+            raise RuntimeError(f"Missing or inconsistent arrival photo evidence at {key}")
+
+
 def verify_companion(steps, complete=False, missed=False):
     if missed:
         complete = True
@@ -625,6 +636,7 @@ def verify_companion(steps, complete=False, missed=False):
                 key = f"{role}.finish.{phase}"
                 if steps.get(key, {}).get("value") != value:
                     raise RuntimeError(f"Missing or inconsistent completed journey at {key}")
+            verify_final_photo(steps, role)
             if steps.get(f"{role}.journal", {}).get("value") != "11 x 1":
                 raise RuntimeError(f"Missing individual journal for {role}")
 

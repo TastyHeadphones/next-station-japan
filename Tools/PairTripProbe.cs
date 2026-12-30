@@ -125,7 +125,28 @@ namespace Shiosai.NetworkLab
                 Trip.Yaw=Trip.Side*90;
                 yield return Until(()=>Trip.Stop.Name==station && game.CurrentTicket.Phase==phase &&
                     Trip.Prompt==Action.Leave,"doors at "+station,200);
+                if(phase==TransferPhase.LeaveSecond)
+                {
+                    // Alight in sequence so both sides have to interpret
+                    // the final change from an active ticket to the platform.
+                    Mark(role+".final.doors","aboard");
+                    yield return Until(()=>Marked(other+".final.doors"),"both at the last stop",7);
+                    if(!host)
+                    {
+                        yield return Until(()=>game.CompanionStatusKey=="pairOutside" &&
+                            game.Connection==DepartureCue.GetOff,"companion just stepped off",6);
+                        Check(Trip.Riding && !game.ArrivalPortrait && !game.Caption().Together,
+                            "no early arrival photograph");
+                        Mark("guest.final.inside","GetOff");
+                        yield return Until(()=>Marked("host.final.outside"),"companion waiting",6);
+                    }
+                }
                 Check(Trip.Use()==Action.Leave,"alight at "+station);
+                if(phase==TransferPhase.LeaveSecond && host)
+                {
+                    yield return Until(()=>game.CompanionStatusKey=="pairRiding","waiting on platform",5);
+                    Mark("host.final.outside","pairRiding");
+                }
                 yield return null;
             }
 
@@ -279,7 +300,44 @@ namespace Shiosai.NetworkLab
             yield return Checkpoint("rapid",TransferPhase.RideSecond,"JC","御茶ノ水");
             yield return ExitAt("神田",TransferPhase.LeaveSecond);
             Trip.Yaw=host?175:5;
+            yield return Until(()=>game.ArrivalPortrait && game.CompanionStatusKey=="pairPhoto",
+                "both off at Kanda, companion in view",9);
             yield return Checkpoint("stamp",TransferPhase.Complete,"JC","神田");
+            // Both clients just encoded their full-size screen. Check the
+            // live viewfinder again after those synchronous readbacks. Never
+            // reuse the eligibility observed before the checkpoint.
+            bool ReadyToPrint()=>game.ArrivalPortrait && game.CompanionStatusKey=="pairPhoto" &&
+                game.Caption().Together && !game.Printing;
+            if(!ReadyToPrint())
+                Debug.Log("Arrival viewfinder • "+role+" "+game.CompanionStatusKey+
+                    " visible="+game.CompanionVisible+" stale="+game.CompanionSignalLost+
+                    " yaw="+Trip.Yaw+" printing="+game.Printing);
+            yield return Until(ReadyToPrint,"live arrival viewfinder after readback",4);
+            yield return PairPrint(true);
+            Mark(role+".final.print","JC 神田 2 seals");
+            yield return Until(()=>Marked(other+".final.print"),"both arrival prints",14);
+            if(host)
+            {
+                var language=typeof(Words).GetProperty("Current");
+                var original=language.GetValue(game.Text);
+                try
+                {
+                    for(int i=1;i<Words.Codes.Length;i++)
+                    {
+                        language.SetValue(game.Text,i);
+                        yield return CompanionView("arrival-"+Words.Codes[i],Page.Ride);
+                        Check(game.ArrivalPortrait,"framing holds while changing language");
+                    }
+                }
+                finally{language.SetValue(game.Text,original);}
+                Mark("host.final.languages","10");
+            }
+            yield return Until(()=>Marked("host.final.languages"),"arrival translations",22);
+            Trip.Yaw+=180;
+            yield return Until(()=>!game.ArrivalPortrait && game.CompanionStatusKey=="pairReady" &&
+                !game.Caption().Together,"no companion seal after turning away",4);
+            Mark(role+".final.away","ordinary");
+            yield return Until(()=>Marked(other+".final.away"),"both finish",6);
             Check(!journal.Stamp(ticket) && journal.TicketCount==1,"no duplicate stamp");
             string key="TestTicket11."+role;
             var reloaded=new TravelJournal(game.Network1980);

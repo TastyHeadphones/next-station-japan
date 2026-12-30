@@ -32,6 +32,71 @@ namespace Shiosai.Tests
             return p;
         }
 
+        [Test]
+        public void ArrivalPrintRequiresBothLandmarksInsideThePrintedCrop()
+        {
+            var head=new Vector3(.5f,.8f,3);
+            var chest=new Vector3(.5f,.4f,3);
+            const float wide=16f/9;
+            Assert.IsTrue(CompanionDeparture.Framed(head,chest,wide));
+            Assert.IsFalse(CompanionDeparture.Framed(head,chest,1),"The square view loses its upper edge.");
+            Assert.IsTrue(CompanionDeparture.Framed(head,chest+Vector3.right*.34f,wide));
+            Assert.IsFalse(CompanionDeparture.Framed(head,chest+Vector3.right*.34f,32f/9));
+            Assert.IsFalse(CompanionDeparture.Framed(head-Vector3.right*.41f,chest,wide));
+            Assert.IsFalse(CompanionDeparture.Framed(head,chest-Vector3.up*.32f,wide));
+            foreach(float z in new[]{-1f,.75f,12.01f,float.NaN})
+            {
+                var outside=new Vector3(.5f,.5f,z);
+                Assert.IsFalse(CompanionDeparture.Framed(outside,chest,wide));
+                Assert.IsFalse(CompanionDeparture.Framed(head,outside,wide));
+            }
+            foreach(float aspect in new[]{0f,-1f,float.NaN,float.PositiveInfinity})
+                Assert.IsFalse(CompanionDeparture.Framed(head,chest,aspect));
+        }
+
+        [TestCase(2)] // Hibiya
+        [TestCase(7)] // Mita, where the train reverses
+        public void OnlyTheTicketedServiceAndItsDestinationExitCanConfirmArrival(int ordinal)
+        {
+            var t=TransferTickets.All(new TokyoNetwork(false))[ordinal-1];
+            var line=t.Second;
+            int sign=t.SecondDirection,previous=t.Destination-sign;
+            var train=new TokyoTrip(line,previous,sign);
+            var clock=line.Timetable;
+            double start=clock.Offset(previous,sign)+5*clock.Interval;
+            train.SyncTo(start+5);
+            Assert.AreEqual(Action.Board,train.Use());
+            double at=start+clock.Duration(previous,sign);
+            train.SyncTo(at-.2);
+            var incoming=View(t,train);
+            double now=at+2.5; // Open doors, previous onboard packet still credible.
+            train.SyncTo(now);
+            Assert.AreEqual(t.Destination,train.Index);
+            var aboard=View(t,train);
+            Assert.AreEqual(Action.Leave,train.Use());
+            var exit=TokyoPresence.Describe(train);
+            Assert.IsTrue(CompanionDeparture.SawExit(t,aboard,incoming,exit,now));
+            Assert.IsTrue(CompanionDeparture.SawExit(t,exit,aboard,exit,now));
+            Assert.IsFalse(CompanionDeparture.SawExit(t,exit,incoming,exit,at+4));
+            Assert.IsFalse(CompanionDeparture.SawExit(t,exit,aboard,exit,exit.arrival+train.Dwell));
+            var wrong=aboard;
+            wrong.ticket=1;
+            Assert.IsFalse(CompanionDeparture.SawExit(t,exit,wrong,exit,now));
+            wrong=exit;
+            wrong.ticket=(byte)ordinal;
+            Assert.IsFalse(CompanionDeparture.SawExit(t,exit,aboard,wrong,now));
+            wrong=exit;
+            wrong.feet.y=4;
+            Assert.IsFalse(CompanionDeparture.SawExit(t,exit,aboard,wrong,now));
+            wrong=exit;
+            wrong.direction*=-1;
+            Assert.IsFalse(CompanionDeparture.SawExit(t,wrong,aboard,wrong,now));
+            wrong=exit;
+            wrong.arrival-=clock.Interval;
+            Assert.IsFalse(CompanionDeparture.SawExit(t,wrong,aboard,exit,now),
+                "A passenger travelling one service behind cannot claim this exit.");
+        }
+
         static void Exercise(TransferTicket t,bool missed)
         {
             var a=new TokyoTrip(t.First,t.Origin,t.FirstDirection);

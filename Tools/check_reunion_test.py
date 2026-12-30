@@ -76,6 +76,12 @@ def companion_report():
         def mark(t, name, value):
             steps[f"{role}.{name}"] = {"seconds": t, "value": value}
 
+        mark(518.01, "final.doors", "aboard")
+        mark(518.10, "final.outside" if host else "final.inside", "pairRiding" if host else "GetOff")
+        mark(518.24, "final.print", "JC 神田 2 seals")
+        if host:
+            mark(518.28, "final.languages", "10")
+        mark(518.32, "final.away", "ordinary")
         mark(1.28 if host else 2.68, "ready", "0" if host else "-18349271")
         mark(12.43, "privacy.hidden", "hidden meet=0 tickets=1")
         mark(12.81, "privacy.restored", "visible tickets=2")
@@ -124,32 +130,41 @@ class ReunionReports(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             journey.verify_reunion(steps)
 
+    def test_arrival_requires_both_prints_frames_and_turn_away(self):
+        for key in ("host.final.print", "guest.final.print", "host.final.languages",
+                    "guest.final.inside", "host.final.outside", "guest.final.away", "host.final.away"):
+            steps = companion_report()
+            steps[key]["value"] = "ordinary print"
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "arrival photo"):
+                journey.verify_companion(steps, complete=True)
+
     def test_missed_capture_inventory_and_distinct_hashes(self):
         def chunk(kind, payload):
             return struct.pack(">I",len(payload))+kind+payload+struct.pack(">I",zlib.crc32(kind+payload))
-        def png(i):
-            raw = (b"\0"+bytes((i,10,20))*640)*360
-            return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",640,360,8,2,0,0,0))
+        def png(i, print_size=False):
+            w, h = (1920, 1280) if print_size else (640, 360)
+            raw = (b"\0"+bytes((i,10,20))*w)*h
+            return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))
                     +chunk(b"IDAT",zlib.compress(raw,1))+chunk(b"IEND",b""))
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             views = root/"views"
             views.mkdir()
-            phases = (*journey.COMPANION_VIEWS, *journey.FINISH_VIEWS, "open", "missed", "waiting")
+            phases = (*journey.COMPANION_VIEWS, *journey.FINISH_VIEWS, "arrival", "open", "missed", "waiting")
             names = {f"{phase}-{role}.png" for phase in phases for role in ("host","guest")}
             for code in "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split():
                 if code != "en":
-                    names.update((f"ticket-{code}-host.png", f"wait-{code}-host.png"))
+                    names.update((f"ticket-{code}-host.png", f"wait-{code}-host.png", f"arrival-{code}-host.png"))
                 if code != "ja":
                     names.add(f"wait-{code}-guest.png")
             names.update(("pass-host.png", "ready-host.png"))
             for i, name in enumerate(sorted(names)):
-                (views/name).write_bytes(png(i))
+                (views/name).write_bytes(png(i,name in ("arrival-host.png","arrival-guest.png")))
             hashes = journey.save_views(root, root/"out", "companion", missed=True)
-            self.assertEqual(len(set(hashes.values())),65)
+            self.assertEqual(len(set(hashes.values())),76)
             self.assertEqual(set(hashes),names)
             (views/"ready-host.png").rename(views/"ready-guest.png")
-            with self.assertRaisesRegex(RuntimeError,"65"):
+            with self.assertRaisesRegex(RuntimeError,"76"):
                 journey.save_views(root,root/"bad","companion",missed=True)
             (views/"ready-guest.png").rename(views/"ready-host.png")
             guest = views/"wait-en-guest.png"
@@ -157,14 +172,14 @@ class ReunionReports(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"Duplicate"):
                 journey.save_views(root,root/"bad","companion",missed=True)
             guest.unlink()
-            with self.assertRaisesRegex(RuntimeError,"65"):
+            with self.assertRaisesRegex(RuntimeError,"76"):
                 journey.save_views(root,root/"bad","companion",missed=True)
-            # The ordinary --complete path still takes the same 39 frames.
+            # The ordinary --complete path includes 50 frames.
             for path in views.iterdir():
                 if path.name.startswith(("pass-", "ready-", "open-", "missed-", "wait-", "waiting-")):
                     path.unlink()
             ordinary = journey.save_views(root, root/"ordinary", "companion", complete=True)
-            self.assertEqual(len(ordinary),39)
+            self.assertEqual(len(ordinary),50)
 
     def test_earlier_rapid_is_declined_and_prompt_restored_for_the_next(self):
         for key, value in (("pass", "WaitHere track=4 board=shown pass=1"),

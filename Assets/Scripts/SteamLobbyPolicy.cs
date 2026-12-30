@@ -523,6 +523,12 @@ namespace Shiosai
         public bool Due(double now)=>Pending && now>=Deadline;
         public bool Current(Stage stage,int generation)=>State==stage && Generation==generation;
 
+        // On resume, Steam and Mirror can deliver queued results before the
+        // frame's timeout check. A matching generation alone is insufficient.
+        public bool CanComplete(Stage stage,int generation,double now)=>
+            Current(stage,generation) && Pending && double.IsFinite(now) && now<Deadline;
+        public bool CanAdmit(double now)=>CanComplete(Stage.Connecting,Generation,now);
+
         // Steam can remove a host from the roster before publishing the new
         // owner, even during a reconnect. The caller still applies the normal
         // first-join handoff limit or the existing passenger's retry budget.
@@ -586,7 +592,7 @@ namespace Shiosai
 
         public bool AwaitFirstOwner(IRideDirectory directory,double now)
         {
-            if(directory==null || !double.IsFinite(now))return false;
+            if(directory==null || !double.IsFinite(now) || Due(now))return false;
             if(State==Stage.Joining)firstLobby=directory;
             else if(State==Stage.Connecting && directory==firstLobby && firstOwner!=0 && previousOwner==0)
             {
@@ -628,9 +634,13 @@ namespace Shiosai
             return Readiness.Waiting;
         }
 
+        // A ready owner first observed after the election window expired
+        // cannot start a new dial either.
+        public bool RecoveryExpired(double now)=>State==Stage.Recovering && now>=ownerDeadline;
+
         public bool WaitForOwner(double now)
         {
-            if(!Due(now) || State!=Stage.Recovering || now>=ownerDeadline)return false;
+            if(!Due(now) || State!=Stage.Recovering || RecoveryExpired(now))return false;
             Deadline=Math.Min(ownerDeadline,now+.25);
             return true;
         }

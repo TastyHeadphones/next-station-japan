@@ -696,11 +696,12 @@ namespace Shiosai.NetworkLab
                 !game.CanSitBeside && !game.NearbySeat(out _),"standing clear",false);
         }
 
-        IEnumerator PairPrint()
+        IEnumerator PairPrint(bool arrival=false)
         {
             // The two disposable players share a preferences domain. Give
             // each process a temporary roll without flushing preferences.
-            Check(NativeCompanion && game.BenchPortrait && game.Caption().Together && !game.Printing,
+            bool Framed()=>arrival?game.ArrivalPortrait:game.BenchPortrait;
+            Check(NativeCompanion && Framed() && game.Caption().Together && !game.Printing,
                 "paired portrait at the shutter");
             var key=System.Guid.NewGuid().ToString("N");
             var roll=new PostcardRoll(Application.persistentDataPath,key);
@@ -718,8 +719,8 @@ namespace Shiosai.NetworkLab
                 Check(game.Printing,"shutter opened");
                 yield return Until(()=>!game.Printing,"postcard developed",10);
                 var names=roll.Index();
-                Check(names.Length==1 && game.BenchPortrait && game.Page==Page.Ride,"one local postcard");
-                var file=Path.Combine(Filename("views"),"portrait-"+role+".png");
+                Check(names.Length==1 && Framed() && game.Page==Page.Ride,"one local postcard");
+                var file=Path.Combine(Filename("views"),(arrival?"arrival-":"portrait-")+role+".png");
                 var png=roll.Read(names[0]);
                 var print=new Texture2D(2,2);
                 try

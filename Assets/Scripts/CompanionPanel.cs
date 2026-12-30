@@ -60,6 +60,7 @@ namespace Shiosai
 
         void ResetCompanion()
         {
+            arrival=default;
             companion.Clear();
             pairPreview=null;
             companionChoice=confirmMeet=null;
@@ -70,6 +71,7 @@ namespace Shiosai
 
         void RevokeCompanion(Peer p)
         {
+            if(arrival.rider==p)arrival=default;
             if(companionChoice==p)companionChoice=null;
             if(confirmMeet==p)confirmMeet=null;
             companionCard.Forget(p);

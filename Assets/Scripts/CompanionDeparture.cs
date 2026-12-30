@@ -28,6 +28,41 @@ namespace Shiosai
             (cue is NextService or ApproachDoor) &&
             (!stationClock || cue==NextService && nextService);
 
+        // A destination photo is local to the camera. A zero ticket in a
+        // platform packet alone is never evidence of arriving together.
+        public static bool SawExit(TransferTicket route,Pose me,Pose train,Pose platform,double now)
+        {
+            if(route==null || !train.riding || train.ticket!=route.Ordinal ||
+               platform.riding || platform.ticket!=0 || platform.stop!=route.Destination ||
+               TokyoPresence.Line(route.First.Network,platform)!=route.Second ||
+               !TokyoPresence.OnPlatform(route.First.Network,platform) ||
+               !TokyoPresence.SameTrain(me,platform))return false;
+            var line=route.Second;
+            int direction=line.Neighbour(route.Destination,route.SecondDirection)<0?
+                -route.SecondDirection:route.SecondDirection;
+            if(platform.direction!=direction || !TokyoPresence.Valid(line.Network,train,now))return false;
+            // A final onboard packet might still identify the previous stop.
+            // Match its timetable to this exact arrival, including turnbacks.
+            var atStop=platform;
+            atStop.feet=Vector3.zero;
+            atStop.riding=true;
+            return now>=platform.arrival && now-platform.arrival<TokyoTrip.DwellAt(line.Stops[platform.stop]) &&
+                (TokyoPresence.SameTrain(train,platform) ||
+                 TokyoPresence.AcrossArrival(line.Network,train,atStop,now));
+        }
+
+        // The printed area is a centre crop, even on ultrawide screens.
+        // Require both head and chest to be in front of the camera and
+        // comfortably inside that crop. Leave room above the hair.
+        public static bool Framed(Vector3 head,Vector3 chest,float aspect)
+        {
+            if(!(aspect>0) || !float.IsFinite(aspect))return false;
+            float w=.4f*Mathf.Min(1,16/(9*aspect)),h=.41f*Mathf.Min(1,aspect*9/16);
+            bool Inside(Vector3 v)=>v.z>.75f && v.z<=12 &&
+                Mathf.Abs(v.x-.5f)<w && Mathf.Abs(v.y-.5f)<h;
+            return Inside(head) && Inside(chest);
+        }
+
         enum Where { Unknown, Start, FirstTrain, Changing, Onward, SecondTrain }
         static Where Locate(TransferTicket route,Pose p,double now)
         {
@@ -172,6 +207,48 @@ namespace Shiosai
 
     public sealed partial class Journey
     {
+        // Keep a short-lived reference to the exact admission and ticket.
+        // Re-selecting a route or consenting again never renews this photo.
+        (Peer rider,TransferRun run,uint token,double until) arrival;
+
+        void SeeArrival(Peer p,Pose next)
+        {
+            if(p!=Partner)return;
+            if(!InTokyo || !Trip.Shared || !CompanionAllowed(p) || !CompanionFresh(p) ||
+               companion.State!=CompanionState.Paired || (Trip.Riding && CurrentTicket?.Phase==TransferPhase.Complete) ||
+               CurrentTicket?.Phase is not (TransferPhase.LeaveSecond or TransferPhase.Complete))
+            {arrival=default;return;}
+            if(next.riding || next.ticket!=0 || !TokyoPresence.OnPlatform(Network1980,next))
+            {arrival=default;return;}
+            if(!TokyoPresence.SameDestination(p.Pose,next))arrival=default;
+            if(CompanionDeparture.SawExit(CurrentTicket.Ticket,TokyoPresence.Describe(Trip),p.Pose,next,RailTime))
+                arrival=(p,CurrentTicket,companion.Token,Time.unscaledTimeAsDouble+45);
+        }
+
+        bool WithArrivingPeer(Peer p)
+        {
+            if(Trip.Riding && CurrentTicket?.Phase!=TransferPhase.LeaveSecond)return false;
+            var me=TokyoPresence.Describe(Trip);
+            me.riding=false;
+            return p!=null && p==arrival.rider && CurrentTicket==arrival.run &&
+                companion.Token==arrival.token && Time.unscaledTimeAsDouble<arrival.until &&
+                TokyoPresence.SameDestination(me,p.Pose);
+        }
+
+        public bool ArrivalPortrait
+        {
+            get
+            {
+                if(!InTokyo || !Trip.Shared || Page!=Page.Ride || CrossingDoor || ViewingPlan ||
+                    CurrentTicket?.Phase!=TransferPhase.Complete || Trip.Riding || !CompanionVisible ||
+                    !WithArrivingPeer(Partner) || !TokyoPresence.OnPlatform(Network1980,TokyoPresence.Describe(Trip)))
+                    return false;
+                var feet=Partner.Display;
+                return CompanionDeparture.Framed(View.WorldToViewportPoint(feet+Vector3.up*1.78f),
+                    View.WorldToViewportPoint(feet+Vector3.up*1.24f),View.aspect);
+            }
+        }
+
         // The boarding cue, platform and countdown share one consent
         // boundary. Nothing persists after a ticket or pairing ends.
         bool ConnectionPeer(out Pose pose)
@@ -188,6 +265,21 @@ namespace Shiosai
         DepartureCue ReadConnection(out string status)
         {
             status=null;
+            var p=Partner;
+            if(InTokyo && Trip.Shared && companion.State==CompanionState.Paired && CompanionAllowed(p) &&
+                CompanionFresh(p) && CurrentTicket?.Phase is TransferPhase.Complete or TransferPhase.LeaveSecond)
+            {
+                if(WithArrivingPeer(p))
+                {
+                    if(Trip.Riding){status="pairOutside";return GetOff;}
+                    if(TokyoPresence.OnPlatform(Network1980,TokyoPresence.Describe(Trip)))
+                        status=ArrivalPortrait?"pairPhoto":"pairReady";
+                    return None;
+                }
+                if(!Trip.Riding && p.Pose.riding && p.Pose.ticket==CurrentTicket.Ticket.Ordinal &&
+                   TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),p.Pose) && !Trip.Moving)
+                {status="pairRiding";return None;}
+            }
             return ConnectionPeer(out var pose)?CompanionDeparture.Read(Trip,CurrentTicket,pose,out status):None;
         }
 

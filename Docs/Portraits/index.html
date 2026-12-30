@@ -40,17 +40,18 @@ video{background:var(--ink);max-height:74vh}
 @media(max-width:780px){#frames{grid-template-columns:1fr}button{font-size:.84rem;padding:8px 11px}nav{gap:4px}.row{margin-top:10px}main{margin-top:12px}figcaption{font-size:.83rem}}
 </style>
 <main>
-<header><span><b lang="ja">大手町</b> Ōtemachi　/　October 1980</span><span>Next Station Japan　·　0.9.5</span></header>
+<header><span><b lang="ja">大手町</b> Ōtemachi　/　October 1980</span><span>Next Station Japan　·　0.9.6</span></header>
 <h1>Faces of Ōtemachi</h1>
-<p>Follow a passenger from the platform to a seat, or study the six portraits on the Tōzai Line. Use the arrow keys to change views.</p>
+<p>Study six faces on the Tōzai Line and follow the movement of passengers across all four lines. Use the arrow keys to change views.</p>
 <div class="row">
 <nav aria-label="Passenger or journey"></nav>
 <nav aria-label="Framing"><button id="detail" aria-pressed="true">Closer look</button><button id="full" aria-pressed="false">Full frame</button></nav>
 </div>
+<div class="links"><a id="archive" href="?previous">See the earlier comparison</a></div>
 <p id="note" aria-live="polite"></p>
 <div id="frames" class="detail">
-<figure><figcaption>Earlier build <span>0.9.3</span></figcaption><a><img alt=""></a></figure>
-<figure><figcaption>New build <span>0.9.5</span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption>Earlier build <span>0.9.5</span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption>New build <span>0.9.6</span></figcaption><a><img alt=""></a></figure>
 </div>
 <aside>
 <small>Open an image for the full 1920 × 1080 frame. All views come from Unity on Ultra. The portraits use the same camera and gesture timing. The four journey views use matching points in two scripted rides. The <a href="https://www.kyokai-dori.com/photoalbum/20051018-107.html">1980 Ogikubo photographs</a> informed these fictional passengers.</small>
@@ -59,17 +60,25 @@ video{background:var(--ink);max-height:74vh}
 <h2>A ride in 34 seconds</h2>
 <p>Compare the two rides, then watch the player take a seat on Chiyoda. The last ten seconds show the new build from two angles.</p>
 <video muted controls playsinline preload="none" aria-label="Silent comparison of walking, boarding and sitting at Ōtemachi"></video>
-<div class="links"><a href="People/Otemachi.mp4">Open film</a><a href="People/People.mp4">Current ride</a><a href="Bench/Bench.mp4">Seat action</a><a href="Grip/Straps.mp4">Hand straps</a><a href="Seats/bench-seated-host.png">Two players</a><a href="Seats/moved-ja-host.png">Keep ticket 02</a></div>
+<div class="links"><a href="People/Otemachi.mp4">Open film</a><a href="People/People.mp4">Current ride</a><a href="Bench/Bench.mp4">Seat action</a><a href="Grip/Straps.mp4">Hand straps</a><a href="Review.html">Journey to Kanda</a></div>
 <h2>Local test builds</h2>
-<p>Open <b>Start-silent.command</b> in SweepTest or SweepDemo on this Mac. The offline demo is solo. Steam is disabled in both editions.</p>
+<p>Open <b>Start-silent.command</b> in ArrivalTest or ArrivalDemo on this Mac. The offline demo is solo. Steam is disabled in both editions.</p>
 <div class="links"><b>Full game</b><a href="Packages/Next-Station-Japan-macOS.zip">Apple silicon</a><a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows x64</a><a href="Packages/SHA256SUMS">Checksums</a></div>
-<div class="links"><b>Free demo</b><a href="../SweepDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a><a href="../SweepDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a><a href="../SweepDemo/Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Free demo</b><a href="../ArrivalDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a><a href="../ArrivalDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a><a href="../ArrivalDemo/Packages/SHA256SUMS">Checksums</a></div>
 </section>
 <footer><span lang="ja">東西線　丸ノ内線　千代田線　三田線</span><a id="journey" href="../Passengers.md">Passenger notes</a></footer>
 </main>
 <script>
-const local=location.pathname.endsWith('/Review.html');
+const local=location.pathname.endsWith('/Passengers.html');
+const earlier=!local && new URLSearchParams(location.search).has('previous');
+const archive=document.getElementById('archive');
+if(earlier){
+    document.querySelector('header span:last-child').textContent='Next Station Japan　·　0.9.5';
+    document.querySelector('figure+figure span').textContent='0.9.5';
+    archive.textContent='Compare with 0.9.6';
+}
 if(local){
+    archive.textContent='See the arrival postcards at Kanda';
     const film=document.querySelector('video');
     film.poster='People/0126.jpg';
     film.src='People/Otemachi.mp4';
@@ -105,16 +114,23 @@ function show(index){
     const [name,key,origin,scale,note]=views[index];
     frame.style.setProperty('--origin',origin);
     frame.style.setProperty('--scale',scale);
-    document.getElementById('note').textContent=note;
+    const cues={
+        T3:'Look at the strip of grey hair just above the wire frames and the seam near the sleeve.',
+        T4:'Follow the shorter tips across the brow and the line of the bob where it turns toward the cheek.',
+        '0347':'At the end of the turn the passenger looks up again. In the film, watch the eyes and chin during seconds 10–12.',
+        '0450':'Compare the angle of the reader’s chin and the direction of her gaze over the newspaper.'
+    };
+    document.getElementById('note').textContent=earlier?note:(cues[key]||note);
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
     const portrait=key.startsWith('T');
-    frame.querySelector('span').textContent=portrait?'0.9.3':'0.9.4';
+    frame.querySelector('span').textContent=earlier?(portrait?'0.9.3':'0.9.4'):'0.9.5';
+    archive.href=(local?'Review.html#arrival':(earlier?'index.html':'?previous')+'#'+key);
     frame.querySelectorAll('img').forEach((img,i)=>{
         let src;
-        if(portrait){
-            if(local)src=(i?'':'../GreetingTest/')+'Greetings/'+key+'-idle.png';
-            else src=i?key+'.jpg':'../Greetings/'+key+'-idle.jpg';
-        }else src=(local?(i?'People/':'Before/People/'):(i?'':'Old'))+key+'.jpg';
+        if(local)src=(i?'':'../SweepTest/')+(portrait?'Greetings/'+key+'-idle.png':'People/'+key+'.jpg');
+        else if(!earlier)src=(i?'Arrival':'')+key+'.jpg';
+        else if(portrait)src=i?key+'.jpg':'../Greetings/'+key+'-idle.jpg';
+        else src=(i?'':'Old')+key+'.jpg';
         img.parentElement.href=img.src=src;
         img.alt=(portrait?'Portrait ':'')+name+' at Ōtemachi, '+(i?'new':'earlier')+' build';
     });

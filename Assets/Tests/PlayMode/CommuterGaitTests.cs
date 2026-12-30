@@ -155,6 +155,30 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator VestibuleGlanceLeadsTheChinAndClearsInBothDirections()
+        {
+            var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);
+            var head=hips.Find("Jacket/Head");
+            Vector2 At(float pivot)
+            {
+                turn.Invoke(person,new object[]{Vector3.zero,0f,8.2,2,pivot,0f});
+                return new(Gaze(person).y,Mathf.DeltaAngle(0,head.localEulerAngles.x));
+            }
+            var start=At(0);
+            foreach(int sign in new[]{1,-1})
+            {
+                var early=At(sign*.17f);
+                var late=At(sign*.72f);
+                Assert.Less(early.x,start.x-.4f);
+                Assert.Greater(At(sign*.36f).y,early.y+2);
+                Assert.AreEqual(start.x,late.x,.001f);
+                Assert.Greater(late.y,start.y+1);
+                Assert.Less(Vector2.Distance(At(sign),start),.001f);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator VestibuleTurnLeavesTheFreeHandBehindThenReleasesIt()
         {
             var turn=typeof(Commuter).GetMethod("PoseTurn",BindingFlags.NonPublic|BindingFlags.Instance);

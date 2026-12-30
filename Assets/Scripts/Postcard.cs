@@ -20,7 +20,7 @@ namespace Shiosai
             Together=together;
         }
 
-        public static Postmark Tokyo(TokyoTrip trip,string time,bool portrait=false)
+        public static Postmark Tokyo(TokyoTrip trip,string time,bool portrait=false,bool arrival=false)
         {
             var l=trip.Line;
             bool running=trip.Moving && trip.Riding && trip.Target>=0;
@@ -32,7 +32,7 @@ namespace Shiosai
             };
             return new(s.Name+(running?" → "+trip.Next.Name:""),
                 s.Roman+(running?" → "+trip.Next.Roman:""),l.Name,l.Roman,l.Colour,time,plate,
-                portrait && trip.Shared && trip.Riding && trip.Seated);
+                trip.Shared && (trip.Riding?portrait && trip.Seated:arrival));
         }
 
         public static Postmark Shiosai(int station,bool aboard,Line.State train,string time)

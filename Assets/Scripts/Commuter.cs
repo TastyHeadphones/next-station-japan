@@ -266,8 +266,13 @@ namespace Shiosai
             if(nap)return new(0,0,1,0);
             double phase=seconds+6.7*Offset(seed+3);
             double period=3.12+1.97*Offset(seed+7);
-            float t=Fraction(phase/period)*(float)period;
-            float blink=Mathf.SmoothStep(0,1,t/.063f)*(1-Mathf.SmoothStep(0,1,(t-.089f)/.126f));
+            // Each time slot has room on either side of the blink. Vary
+            // onset and recovery independently without storing per-frame
+            // state or discontinuities at the slot boundary.
+            double slot=System.Math.Floor(phase/period);
+            float t=(float)(phase-slot*period)-.32f-1.39f*Fraction(slot*.754877666+seed*.287);
+            float reopen=.098f+.069f*Fraction(slot*.56984029+seed*.361);
+            float blink=Mathf.SmoothStep(0,1,t/.063f)*(1-Mathf.SmoothStep(0,1,(t-.089f)/reopen));
             // Hold each fixation, then shift in 85 ms. On paper, scan
             // four positions along a line before returning to its start.
             double span=reading?.36:1.23+.68*Offset(seed);
@@ -543,8 +548,13 @@ namespace Shiosai
             // bench and in the aisle. No new timers to carry between roles.
             float greeting=wave>0 && !portrait && !nap && !newspaper && mapLine==null ?
                 Mathf.SmoothStep(0,1,wave)*(.82f+.14f*Offset(seed+5)+.035f*breath):0;
+            // Check the floor early in the vestibule turn. The eyes lift
+            // to the aisle before the chin and the final foot have caught up.
+            float step=Mathf.Abs(pivot);
+            float checkFloor=Mathf.SmoothStep(0,1,step*6)*Mathf.SmoothStep(1,0,(step-.23f)*2.1f);
+            float nod=Mathf.SmoothStep(0,1,step*3)*Mathf.SmoothStep(1,0,(step-.35f)*1.6f);
             Eyes(seconds,seed,newspaper || mapLine!=null,nap,
-                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f,greeting);
+                idle?sideLook*attention*.68f:look*.28f+lookAcross*.006f,stairs?.64f:.05f+.54f*checkFloor,greeting);
             if(nap)
             {
                 lean=12+5*follow+.9f*glance;
@@ -560,11 +570,13 @@ namespace Shiosai
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
-                1.1f*breath+rest*(!portrait && seed%3==1?5:0),
+                1.1f*breath+rest*(!portrait && seed%3==1?5:0)+5.3f*nod,
                 look*(portrait?2:seated?15:14-amount*8)-turn*.86f+lookAcross*.94f,
                 1.2f*breath-tilt*.62f);
             if(mapLine!=null)
                 head.localRotation=Quaternion.Euler(18+breath,look*5,-1.3f);
+            else if(seated && newspaper)
+                head.localRotation=Quaternion.Euler(15+breath+2*glance,look*3-turn*.6f,-tilt*.62f);
             else if(nap)
                 head.localRotation=Quaternion.Euler(23+5*attention+1.6f*breath,6+breath,6+2*follow);
             else if(idle)

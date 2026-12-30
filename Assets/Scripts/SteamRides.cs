@@ -490,7 +490,9 @@ namespace Shiosai
                 steamCallbacks.Remove(result);
                 result.Dispose();
                 if(!steamAccount.Check())return;
-                complete(data,failed,room.Current(stage,generation));
+                // Still dispatch expired results as stale. A successful
+                // JoinLobby or CreateLobby may need to release membership.
+                complete(data,failed,room.CanComplete(stage,generation,Time.unscaledTimeAsDouble));
             });
             steamCallbacks.Add(result);
             if(stage==Stage.Browsing)activeSearch=result;
@@ -665,7 +667,7 @@ namespace Shiosai
         // Queue the refusal so StopClient runs outside Mirror's receive callback.
         internal void RoomAtCapacity()
         {
-            if(!leaving && room.State==Stage.Connecting && !pendingRemoval)fullNotice=true;
+            if(!leaving && !pendingRemoval && room.CanAdmit(Time.unscaledTimeAsDouble))fullNotice=true;
         }
 
         void Fail(string reason)

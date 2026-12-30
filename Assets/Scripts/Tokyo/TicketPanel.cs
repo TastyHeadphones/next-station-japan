@@ -39,6 +39,7 @@ namespace Shiosai
 
         public void ClearTicket()
         {
+            arrival=default;
             CurrentTicket=null;
             Fare=null;
             if(city!=null)city.WindowTime=-1;
@@ -56,6 +57,11 @@ namespace Shiosai
 
         void ObserveTicket()
         {
+            // A completed ticket remains available to the journal even
+            // after boarding another service. End the photo on departure.
+            if(arrival.rider!=null && (!WithArrivingPeer(Partner) ||
+               (!Trip.Riding && !TokyoPresence.OnPlatform(Network1980,TokyoPresence.Describe(Trip)))))
+                arrival=default;
             if(!TicketActive || !CurrentTicket.Observe(Trip))return;
             if(journal.Stamp(CurrentTicket))StoreJournal();
             receiptUntil=Time.unscaledTime+9;
