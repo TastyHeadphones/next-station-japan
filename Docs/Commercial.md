@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.22 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.23 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.22 packages in `Builds/WoolDemo/Packages/` and `Builds/WoolTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.23 packages in `Builds/RootsDemo/Packages/` and `Builds/RootsTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,16 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.23
+
+agy and Claude separately reviewed six paired stills, the store copy, the offer and the budget scenario. See `Builds/RootsTest/Reviews/` on the development Mac for the inputs, answers and left/right key. These are model reviews. Neither reviewer played the game, judged animation from video or bought a copy.
+
+* agy favoured the new profiles in B, C, D and F. It called A even because of a pale patch near the glasses. Claude favoured the new profiles in A, C, D and F and called B roughly even. Both tied E, the frontal view. Both noticed hard hair edges despite the improved ear join. [Inspect the profiles](Roots/index.html).
+* Both recommended testing the additional walkable interchanges as the reason to buy. agy suggested measuring organic interest after the demo. Claude suggested testing the Tokyo walk at two prices. Use the existing [price study](Wayfinding.md#solo-price-study) and a clearly labelled hypothetical offer. A pretend checkout could mislead players. Clicks alone cannot establish demand.
+* The [wishlist calculator](PriceDecision.md#launch-wishlists) still leaves a $77,673.74 gap at $9.99 or $68,608.79 at $12.99 if 7,500 of 50,000 wishlisters buy. In response to Claude’s concern about price sensitivity, the [price comparison](../Tools/Revenue.html#launchPrices) now accepts an independent purchase rate at $12.99. Matching 15% at $9.99 requires roughly 11.27% at $12.99 under these assumptions. Count each buyer once. At 7.5% conversion, an additional wishlist costing $0.30 would lose money under the $9.99 assumptions. Do not commit the illustrative $105,100 budget on this evidence.
+
+Both questioned the value of monthly archive access. Keep the demo free, the proposed full purchase one-time and Archive Club disabled. No payments or public offers were made.
 
 ### Independent reviews for 0.10.22
 

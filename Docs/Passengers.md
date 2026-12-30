@@ -1,4 +1,16 @@
-# Passengers at Ōtemachi · 0.10.22
+# Passengers at Ōtemachi · 0.10.23
+
+## Passenger profiles
+
+Open [Passenger profiles](Roots/index.html) locally. Start at **82°** with passenger 10. Drag the divider over the cheek and ear. Choose **Earlier** or **Now** for an unobstructed view. Try the same comparison with glasses and with a dark bob. The gallery pairs 36 views of twelve fictional passengers with [the previous release](Wool/index.html). Keep the two folders together when copying the gallery.
+
+The [1980 Ogikubo album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) shows [a frame running back toward the ear](https://www.kyokai-dori.com/photograph/02.jpg) and [a side view in a shop](https://www.kyokai-dori.com/photograph/10.jpg). These were useful for comparing how much of the temple shows between a fringe and the ear, where short hairs end and how the head sits above a collar. The pictures are from another part of Tokyo. No person or photographic texture was copied from them.
+
+Light now falls more evenly across the front and base of the ear. The rim keeps its own shading. Hair tips at the temple taper in colour and end at different heights and angles. The close model uses the existing face textures, wardrobe and strand count. An earlier attempt exceeded the 6,000-vertex limit with glasses. The revised version stays under it.
+
+[Moving camera](Roots/Turn.mp4) shows three 90-frame arcs at 30 fps. In this lab comparison the earlier side substitutes the 0.10.22 passenger head and shader. Both sides use the same poses in the 0.10.23 player, with 21 paired camera and head samples. This makes it easier to spot dark seams without comparing two different steps or blinks. **Clips** in `Builds/RootsTest/Review.html` adds walking, sitting, boarding and the doorway replay. Choose **Turning** and jump to **Blue · sit** or **Yellow · rise** to follow the feet on opposite sides of the aisle. Use **Peer replay** to pause on the approach and step forward one frame at a time. Each clip offers quarter, half and normal speed. Movement timing is unchanged in this revision.
+
+The models still have hard edges around some fringes and uneven colour under the hair near the glasses. From the front the change is slight. See [two independent readings](Commercial.md#independent-reviews-for-01023) of the paired stills.
 
 ## The final stride
 

@@ -42,7 +42,7 @@ namespace Shiosai
         readonly List<NetworkConnectionToClient> arrivals=new(SteamArrivalQueue.Slots);
         IDisposable activeSearch;
         bool steam,localTest,leaving,TokyoLobby,privateRide,joinedOnce;
-        bool pendingRemoval,fullNotice;
+        bool pendingRemoval,fullNotice,invitationClosed;
         ulong? invitedBy; // null for public/local admission, zero for senderless Steam launches
         bool? offeredWorld,invitedWorld;
         readonly RideRetry retryRide=new();
@@ -169,13 +169,22 @@ namespace Shiosai
                 m=>{if(InLobby && m.m_ulSteamIDLobby==lobby.m_SteamID)pendingRemoval=true;}));
             steamCallbacks.Add(Steamworks.Callback<LobbyChatUpdate_t>.Create(LobbyChanged));
             steamCallbacks.Add(Steamworks.Callback<SteamNetConnectionStatusChangedCallback_t>.Create(ObserveSteamRoute));
-            steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(m=>{
-                if(InLobby && m.m_ulSteamIDLobby==RoomId)checkOwnerAt=0;
-                invitePreview.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
-                inviteCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
-                listingCheck.Observe(m.m_ulSteamIDLobby,m.m_ulSteamIDMember,m.m_bSuccess!=0);
-            }));
+            steamCallbacks.Add(Steamworks.Callback<LobbyDataUpdate_t>.Create(LobbyDataChanged));
 #endif
+        }
+
+        void LobbyDataChanged(LobbyDataUpdate_t update)
+        {
+            ulong id=update.m_ulSteamIDLobby,member=update.m_ulSteamIDMember;
+            bool success=update.m_bSuccess!=0;
+            if(InLobby && id==RoomId)checkOwnerAt=0;
+            // Between preview and Accept neither metadata request is active.
+            // A failed lobby update still invalidates the displayed offer.
+            if(HasInvitation && id==invited.m_SteamID && !inviteCheck.Pending &&
+                !success && (member==id || member==0))invitationClosed=true;
+            invitePreview.Observe(id,member,success);
+            inviteCheck.Observe(id,member,success);
+            listingCheck.Observe(id,member,success);
         }
 
         // Persist merged values without re-entering Save() or StoreJournal().
@@ -257,7 +266,7 @@ namespace Shiosai
 
         void OfferSteamLaunch()
         {
-            if(SampleTrip.Solo || !steam || HasInvitation)return;
+            if(SampleTrip.Solo || !steam)return;
             int bytes=SteamApps.GetLaunchCommandLine(out string command,1024);
             if(bytes<=0 || bytes>=1023)return;
             ulong id=SteamLobbyPolicy.LaunchLobby(command);
@@ -384,7 +393,14 @@ namespace Shiosai
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
             if(SampleTrip.Solo || !steam || !target.IsValid() || !target.IsLobby())return;
-            double now=Time.unscaledTimeAsDouble;
+            if(!BeginInvitationPreview(target,friend,Time.unscaledTimeAsDouble))return;
+            if(SteamMatchmaking.RequestLobbyData(target))return;
+            invitePreview.Clear();
+            ShowInviteProblem("unavailable",friend.m_SteamID);
+        }
+
+        bool BeginInvitationPreview(CSteamID target,CSteamID friend,double now)
+        {
             ulong id=target.m_SteamID,sender=friend.m_SteamID;
             if(sender!=0)
             {
@@ -394,13 +410,28 @@ namespace Shiosai
                 if(SteamInvitePreview.SuppliesSender(invited.m_SteamID,inviter.m_SteamID,id,sender))inviter=friend;
                 if(SteamInvitePreview.SuppliesSender(InLobby?RoomId:joining.m_SteamID,invitedBy,id,sender))invitedBy=sender;
                 retryRide.Identify(id,sender);
-                if(RejectBlockedOffer(id,sender,now))return;
+                if(RejectBlockedOffer(id,sender,now))return false;
             }
-            if(!room.CanOfferInvitation || HasInvitation || target==lobby ||
-                !invitePreview.Begin(id,sender,now,status=="roomFull"?retryRide:null))return;
-            if(SteamMatchmaking.RequestLobbyData(target))return;
-            invitePreview.Clear();
-            ShowInviteProblem("unavailable",friend.m_SteamID);
+            if(!room.CanOfferInvitation || target==lobby || pendingRemoval)return false;
+            // Steam can deliver the next invitation in the same callback batch
+            // as a closure or block, before TickNetwork can retire the old one.
+            RetireInvitation(now);
+            if(HasInvitation && inviteCheck.Failed(now))DismissInvitation();
+            if(HasInvitation)return false;
+            if(invitePreview.Pending)RejectBlockedOffer(invitePreview.Target,invitePreview.Sender,now);
+            return invitePreview.Begin(id,sender,now,status=="roomFull"?retryRide:null);
+        }
+
+        void RetireInvitation(double now)
+        {
+            if(!HasInvitation)return;
+            if(RejectBlockedOffer(invited.m_SteamID,inviter.m_SteamID,now))DismissInvitation();
+            else if(!inviteCheck.Pending && (invitationClosed || now>=invitationUntil))
+            {
+                bool closed=invitationClosed;
+                DismissInvitation();
+                if(closed)invitePreview.Report("rideClosed",now,false);
+            }
         }
 
         void ShowInviteProblem(string reason,ulong sender)
@@ -445,6 +476,7 @@ namespace Shiosai
         void DismissInvitation()
         {
             inviteInput.Dismiss();
+            invitationClosed=false;
             invited=inviter=CSteamID.Nil;
             offeredWorld=null;
             invitePreview.Clear();
@@ -456,7 +488,7 @@ namespace Shiosai
             CSteamID target=invited;
             double now=Time.unscaledTimeAsDouble;
             if(SampleTrip.Solo || !HasInvitation || RejectBlockedOffer(target.m_SteamID,inviter.m_SteamID,now) ||
-                !accept || now>=invitationUntil)
+                !accept || invitationClosed || now>=invitationUntil)
             {DismissInvitation();return;}
             if(inviteCheck.Pending)return;
             // A lobby can change while the offer is on screen. Refresh before
@@ -1027,10 +1059,9 @@ namespace Shiosai
             if(directory!=null && (online || room.State==Stage.Connecting) && now>=checkOwnerAt)CheckMembership(now);
             if(steam && refreshSteamText)RefreshSteamText(SteamFriends.GetFriendPersonaName,Filter);
             if(listingCheck.Pending)CheckListing(now);
-            if(HasInvitation && RejectBlockedOffer(invited.m_SteamID,inviter.m_SteamID,now))DismissInvitation();
+            RetireInvitation(now);
             if(invitePreview.Pending)CheckPreview(now);
             if(inviteCheck.Pending)CheckInvitation(now);
-            else if(HasInvitation && now>=invitationUntil)AnswerInvite(false);
             if(room.State==Stage.Recovering && NetworkServer.active)StopTransport();
             if(room.Due(now))
             {

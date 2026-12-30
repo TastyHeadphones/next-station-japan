@@ -7,7 +7,7 @@ const js = html.match(/<script id="model">([^]*?)<\/script>/)[1];
 const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, ownersNeeded, csvRows} =
     require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
-const {priceCases}=require('node:vm').runInNewContext(js+'\n({priceCases})',{});
+const {priceCases,launchAudience,launchPrices}=require('node:vm').runInNewContext(js+'\n({priceCases,launchAudience,launchPrices})',{});
 // Test the current decision first. Keep the original high-price examples
 // explicit below so earlier closure, pack and refund figures remain reproducible.
 const pilot=defaults();
@@ -887,6 +887,85 @@ console.log('Passed fixed notice overlap, one-time exit costs, peak cash and los
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+// Review examples are launch balances ONLY for this sensitivity. An organic
+// increase or a demo-to-wishlist percentage is not a sale.
+const launch={...pilot,wishlists:50000,wishlistCost:.30};
+const launchCase=launchAudience(launch);
+const smallLaunch=launchAudience({...pilot,wishlists:3000}).selected;
+assert.equal(smallLaunch.grossOrders,450);
+close(smallLaunch.gap,103454.4241888);
+const atLaunch=launchCase.selected;
+assert.equal(atLaunch.grossOrders,7500);
+close(atLaunch.contribution,27426.26352);
+close(atLaunch.gap,77673.73648);
+assert.equal(atLaunch.outsideOrders,21241);
+close(atLaunch.afterAcquisition,.2485252704);
+assert.equal(atLaunch.extraWishlists,312539);
+close(atLaunch.extraCost,93761.70);
+const downside=launchCase.half;
+assert.equal(downside.percent,7.5);
+close(downside.afterAcquisition,-.0257373648);
+assert.equal(downside.extraWishlists,null);
+assert.equal(downside.extraCost,null);
+assert.equal(launchAudience({...launch,wishlistCost:.55}).selected.extraWishlists,null);
+close(launchAudience({...launch,price:12.99}).selected.gap,68608.79248);
+// Never cap the isolated launch audience at the separate year projection.
+assert.deepEqual(launchAudience({...launch,orders:0}),launchCase);
+assert.deepEqual(base(launch),base({...launch,wishlistCost:0}));
+assert.deepEqual(paidRows(launch,{}),paidRows({...launch,wishlistCost:0},{}));
+assert.equal(launchAudience({...launch,conversion:0}).selected.extraWishlists,null);
+assert.equal(launchAudience({...launch,returns:100}).selected.outsideOrders,null);
+assert.equal(launchAudience({...launch,share:0}).selected.extraCost,null);
+assert.equal(launchAudience({...launch,conversion:100,wishlistCost:1000}).selected.extraWishlists,0);
+assert.equal(launchAudience({...launch,wishlists:0}).selected.outsideOrders,28741);
+// A ten-cent margin before acquisition earns exactly three cents at 30%.
+const launchParity={...launch,price:.10,regional:100,discount:0,tax:0,share:100,returns:0,
+    support:0,cash:5,time:0,wishlists:0,conversion:30,wishlistCost:.03};
+assert.equal(launchAudience(launchParity).selected.extraWishlists,null);
+assert.equal(launchAudience({...launchParity,wishlistCost:.02}).selected.extraWishlists,500);
+assert.equal(launchAudience({...launchParity,conversion:50,wishlists:100}).selected.extraCost,0);
+for(const cost of [0,.03,.24,.30,.54])for(const price of [9.99,12.99]){
+    const v=launchAudience({...launch,price,wishlistCost:cost}).selected;
+    assert.ok(v.extraWishlists*v.afterAcquisition>=v.gap);
+    assert.ok((v.extraWishlists-1)*v.afterAcquisition<v.gap);
+}
+for(const bad of [{wishlistCost:-1},{wishlists:1.2},{conversion:101}])
+    assert.throws(()=>launchAudience({...launch,...bad}),/wishlist/);
+const projected=csvRows(launch);
+assert.equal(metric(projected,'Wishlist scenario 30 days','extraWishlists'),312539);
+assert.equal(metric(projected,'Wishlist scenario half conversion','extraCost'),'Unreachable');
+console.log('Passed launch interest, conversion stress, acquisition costs, independent annual volume and CSV.');
+// A higher contribution per order may still bring in less from the same list.
+const priceStress=launchPrices(launch);
+assert.equal(priceStress.challenger.percent,7.5);
+close(priceStress.difference,-9180.65976);
+assert.equal(priceStress.matchOrders,5637);
+close(priceStress.matchPercent,11.273782940028072);
+const marginHigh=base({...pilot,price:12.99}).contribution;
+assert.ok(5636*marginHigh<atLaunch.contribution&&5637*marginHigh>=atLaunch.contribution);
+const priceTrial=challengerRate=>launchPrices({...launch,challengerRate});
+assert.ok(priceTrial(11.27).difference<0&&priceTrial(11.28).difference>0);
+assert.equal(priceTrial(priceStress.matchPercent).difference,0);
+close(priceTrial(10).difference,-3098.79184);
+close(priceTrial(12).difference,1766.702496);
+assert.equal(priceTrial(0).challenger.grossOrders,0);
+assert.equal(priceTrial(100).challenger.grossOrders,50000);
+assert.deepEqual(launchPrices({...launch,price:19.99,orders:42}),priceStress);
+assert.deepEqual(launchPrices({...launch,wishlistCost:99}),priceStress);
+for(const edit of [{returns:100},{conversion:0},{wishlists:0},{share:0}]){
+    const none=launchPrices({...launch,...edit});
+    assert.equal(none.matchPercent,null);
+    assert.equal(none.matchOrders,null);
+}
+for(const challengerRate of [-1,101,NaN])assert.throws(()=>priceTrial(challengerRate),/wishlist/);
+assert.deepEqual(paidRows(launch,{}),paidRows({...launch,challengerRate:10},{}));
+assert.equal(metric(projected,'Launch comparison vs $9.99','matchOrders'),5637);
+assert.equal(metric(projected,'Launch comparison $12.99','percent'),7.5);
+assert.equal(metric(projected,'Assumptions USD and percent','challengerHalfDefault'),1);
+const alternatePrice=csvRows({...launch,challengerRate:10});
+assert.equal(metric(alternatePrice,'Assumptions USD and percent','challengerHalfDefault'),0);
+close(metric(alternatePrice,'Launch comparison vs $9.99','difference'),-3098.79184);
+console.log('Passed price-dependent launch rates, contribution parity, observed-order isolation and export.');
 // Staggered starts are not simultaneous customers.
 const upkeep=archiveUpkeep(p);
 assert.equal(upkeep.peakMonth,12);

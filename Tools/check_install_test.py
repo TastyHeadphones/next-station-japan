@@ -3,6 +3,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 
 if __package__:
     from . import check_install as check
@@ -50,6 +51,51 @@ class InstallTests(unittest.TestCase):
                            ("depots", {"Windows": "95322"}), ("version", "0.5.9"), ("version", "0.5.8")):
             with self.subTest(key=key), self.assertRaises(Invalid):
                 check.compatible(old, dict(new, **{key: value}))
+
+    def test_remote_only_recovery_needs_no_local_seed_and_preserves_original_files(self):
+        tokens = ["M", "T", "C", "I", "G", "JO", "S", "@O", "@P", "@Tfirst"]
+        journal = ",".join(tokens)
+        progress = (set(tokens), set(tokens))
+        saves = self.root / "first device"
+        saves.mkdir()
+        (saves / check.JOURNAL).write_bytes(journal.encode())
+        (saves / check.PASSPORT).write_bytes(struct.pack("<ii", 7, 9))
+        (saves / "TokyoJournal1").write_bytes(b"must stay here")
+        before = check.inventory(saves)
+
+        def restore(toolchain, data, folder, phase, edition):
+            self.assertEqual((phase, edition), ("recover", "steam"))
+            self.assertEqual({p.name for p in folder.iterdir()}, {check.JOURNAL, check.PASSPORT})
+            self.assertEqual((folder / check.JOURNAL).read_bytes(), journal.encode())
+            (folder / "TokyoJournal1").write_text(journal)
+            (folder / "Stamps").write_text("7")
+            (folder / "Journeys").write_text("9")
+            if damage == "write-remote":
+                (folder / check.JOURNAL).write_text(",".join(reversed(tokens)))
+            elif damage == "lose-stamps":
+                (folder / "Stamps").write_text("0")
+            elif damage == "lose-journeys":
+                (folder / "Journeys").write_text("8")
+            elif damage == "miss-paper":
+                (folder / "TokyoJournal1").write_text(journal.replace(",@P", ""))
+            return (tokens, 0, "Current", "M" if damage == "preseed" else "", journal)
+
+        with patch.object(check, "probe", side_effect=restore):
+            damage = None
+            proof = check.recover_profile(None, None, saves, progress, "steam")
+            self.assertTrue(proof["paperInLocalExport"])
+            self.assertEqual(proof["tokens"], len(tokens))
+            self.assertEqual(proof["remoteWrites"], 0)
+            for damage in ("write-remote", "lose-stamps", "lose-journeys", "miss-paper", "preseed"):
+                with self.subTest(damage=damage), self.assertRaises(Invalid):
+                    check.recover_profile(None, None, saves, progress, "steam")
+        self.assertEqual(before, check.inventory(saves))
+        self.assertEqual(list(self.root.iterdir()), [saves])
+
+    def test_demo_cannot_claim_remote_only_recovery(self):
+        for edition in ("demo", "steam-demo"):
+            with self.subTest(edition=edition), self.assertRaisesRegex(Invalid, "offline demo"):
+                check.recover_profile(None, None, self.root, None, edition)
 
     def test_roundtrip_deletes_only_retired_files_and_keeps_user_notes(self):
         old, new, target = [self.root / name for name in ("old", "new", "東京 Library")]

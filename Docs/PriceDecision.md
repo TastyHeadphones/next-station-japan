@@ -23,6 +23,28 @@ Open [Paid evidence](../Tools/Revenue.html#paid) offline. **Leave the cohorts bl
 
 These are hypothetical orders under the example costs and mix. The scenario CSV reports `matchOrders` against the entered volume at $9.99, even if you select another price. Multiply that volume by the $9.99 contribution per order, divide by the alternative’s contribution, then round up once. Zero volume or a nonpositive margin leaves no useful comparison. Matching the 10,000-order example still leaves about $68,532 uncovered. Validate both demand and cost recovery before committing to a higher price.
 
+## Launch wishlists
+
+Use **Demand check** in [Base game](../Tools/Revenue.html#launchAudience) before funding more promotion. The 0.10.22 reviews proposed different tests. agy suggested 3,000 organic additions in 30 days and a 20% demo-to-wishlist rate. Claude suggested testing a 50,000-wishlist goal against purchase economics. These are proposals. Keep the [ten-week study](../Tools/Playtest.html) separate.
+
+1. Record the main game's launch balance or a scenario before new spending. A month's net change can differ from this balance. Leave attribution unknown if you cannot establish which first-time demo players added the game. Dividing all store additions by demo plays mixes audiences.
+2. Enter the share of that balance expected to **buy** within 30 days, before refunds. The 20% interest proposal cannot supply this rate. Half the selected rate tests downside without claiming a confidence interval.
+3. Compare contributions against the full $105,100 example budget. At 15%, the following **hypothetical launch balances** illustrate how many orders would still have to come from other buyers or later purchases.
+
+| Launch balance | Price | Gross orders | Contribution | Gap | Other orders |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3,000 | $9.99 | 450 | $1,645.58 | $103,454.42 | 28,291 |
+| 50,000 | $9.99 | 7,500 | $27,426.26 | $77,673.74 | 21,241 |
+| 50,000 | $12.99 | 7,500 | $36,491.21 | $68,608.79 | 14,102 |
+
+**How much could conversion fall at $12.99?** The table holds the rate fixed to isolate price. In the [separate price test](../Tools/Revenue.html#launchPrices), **Buy within 30 days** applies to $9.99. Enter an independent $12.99 purchase rate in **Price test only** or leave it blank to stress half the rate. Zero means nobody buys. This comparison stays separate from the selected base price and paid evidence.
+
+Multiply the $9.99 rate by its contribution per order and divide by the $12.99 contribution per order, using unrounded margins. Matching 15% at $9.99 takes about **11.2738% at $12.99** or at least **5,637 gross orders** from the same 50,000 people. At 10%, the higher price contributes $3,098.79 less. At 12%, it contributes $1,766.70 more but still leaves $75,907.03 uncovered. The **Launch comparison** CSV rows hold acquisition spending constant and assume the same audience, regional mix, discounts and reversal rates. None of these conversion rates has been observed.
+
+**An alternative to finding other orders.** Multiply unrounded contribution per gross order by the purchase rate, then subtract new spend per net additional wishlist. Include only costs outside the budget and additions beyond expected organic growth. Divide the gap by the remaining value and round up to whole extra wishlists. At $9.99 with 50,000 already reached, $0.30 per addition leaves $0.2485 each at 15%. Closing the gap this way would require 312,539 more at $93,761.70. At 7.5% each loses $0.0257. Hold spend if the downside consumes the margin or the required audience is implausible.
+
+This assumes comparable price mix, steady cost at scale and additional sales that would otherwise never occur. If the campaign only shifts the timing of existing purchases, it loses its entire cost. The two **Wishlist scenario** CSV sections stand alone. Never add them to the year-one projection or paid evidence. Under **Base year 1**, `wishes` counts the subset of projected annual orders attributed to launch wishlists. This subset cannot exceed annual orders. The separate launch scenarios use the entire launch balance even when those estimates disagree.
+
 ## Failed joins
 
 Use **Failed joins** on the [Base game](../Tools/Revenue.html) tab before deciding whether to promote multiplayer at launch. The four direct inputs and two optional friend inputs start at zero. This sensitivity leaves the main forecast, paid cohorts, surveys and optional products unchanged. The original forecast should exclude the **additional** failures being tested. If it already includes comparable support and returns, model only a further deterioration.

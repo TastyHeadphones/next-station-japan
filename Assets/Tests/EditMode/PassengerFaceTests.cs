@@ -500,6 +500,32 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EarReturnSharesTempleLightingWithoutFlatteningTheExposedRim(bool local)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            for(int style=0;style<6;style++)
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,style,true,local,false});
+                List<T> Mesh<T>(string field)=>(List<T>)typeof(Geometry).GetField(field,flags).GetValue(head);
+                var n=Mesh<Vector3>("normals");
+                var c=Mesh<Color32>("colours");
+                int ear=c.FindIndex(q=>q.a==Geometry.Cabin);
+                foreach(int side in new[]{-1,1})
+                {
+                    int rim=ear+(side==1?81+8:0)+48;
+                    Assert.Greater(n[rim].x*side,.32f);
+                    Assert.Greater(n[rim+16].x*side,.92f);
+                    int rear=rim-side*8;
+                    Assert.Less(n[rear+16].x*side,.65f);
+                    Assert.Greater(Vector3.Angle(n[rim+16],n[rear+16]),45f);
+                }
+            }
+        }
+
         [Test]
         public void LowerLipKeepsTheScaleAboveTheMouthOnBothAtlasesAndBothMeshes()
         {

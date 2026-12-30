@@ -23,6 +23,49 @@ async function exercise(){
     const anchors=await blob.text();
     ok(anchors.includes('Base price $9.99,breakEven,28741')&&anchors.includes('Base price $12.99,matchOrders,7516'),
         'Export scenario thresholds separately from evidence');
+    const launchShows=text=>by('launchAudience').innerText.includes(text);
+    input('wishlists',3000);
+    ok(launchShows('450.0')&&launchShows('$103,454.42'),'Interest only with 3,000 launch wishlists');
+    input('wishlists',50000);input('wishlistCost',.30);
+    ok(launchShows('21,241')&&launchShows('$77,673.74')&&launchShows('312,539')&&launchShows('$93,761.70')&&
+        launchShows('−$0.0257')&&launchShows('Unreachable'),'Campaign with conversion downside');
+    ok(launchShows('11.2738%')&&launchShows('5,637 gross orders')&&launchShows('−$9,180.66')&&
+        by('challengerRate').value==='','Half conversion stress and price match');
+    for(const box of by('launchAudience').querySelectorAll('.rows,th,td'))
+        ok(box.scrollWidth<=box.clientWidth+1,'Wishlist check overflows at '+innerWidth);
+    input('challengerRate',101);
+    ok(by('csv').disabled&&!by('launchAudience'),'Prevent impossible price scenario');
+    input('challengerRate',0);
+    ok(launchShows('−$27,426.26'),'Zero conversion at $12.99 is a valid scenario');
+    input('challengerRate',12);
+    ok(launchShows('$1,766.70')&&launchShows('$75,907.03'),'Higher price contributes more but remains short');
+    input('challengerRate',10);
+    ok(launchShows('−$3,098.79')&&launchShows('$80,772.53'),'Lower conversion can outweigh price');
+    input('orders',0);
+    ok(launchShows('7,500.0')&&launchShows('exceeds first-year orders')&&launchShows('$77,673.74'),
+        'First-year projection does not silently cap launch reach');
+    by('csv').click();
+    const audienceCsv=await blob.text();
+    ok(audienceCsv.includes('Wishlist scenario 30 days,extraWishlists,312539')&&
+        audienceCsv.includes('Wishlist scenario half conversion,extraCost,Unreachable'),'Acquisition scenario export');
+    ok(audienceCsv.includes('Launch comparison $12.99,percent,10')&&
+        audienceCsv.includes('Launch comparison vs $9.99,matchOrders,5637'),'Price response scenario export');
+    tab('paid');by('csv').click();
+    ok(shows('No paid evidence')&&!/wishlistCost|challengerRate|Launch comparison/.test(await blob.text()),'No paid observations inferred');
+    tab('base');input('price',12.99);
+    ok(by('challengerRate').value==='10'&&launchShows('−$3,098.79'),'Price test independent of selected list');
+    input('challengerRate','');
+    ok(launchShows('−$9,180.66'),'Clear to restore half conversion');
+    ok(launchShows('$68,608.79')&&launchShows('$47,886.30'),'Separate price sensitivity');
+    input('wishlistCost',-1);
+    ok(by('csv').disabled&&!by('launchAudience'),'Reject negative acquisition cost');
+    input('wishlistCost',.55);input('price',9.99);
+    ok(launchShows('leaves nothing')&&launchShows('−$0.0015'),'Spend consumes all margin');
+    input('conversion',0);
+    ok(launchShows('28,741')&&launchShows('No break-even')&&!launchShows('Infinity'),'No purchases');
+    ok(launchShows('positive audience')&&!launchShows('gross orders.'),'No matching target without baseline orders');
+    by('reset').click();
+    ok(by('wishlistCost').value==='0'&&by('wishlists').value==='8000','Clear extra spend');
     input('price',14.99);
     const joinShows=text=>by('joinStress').innerText.includes(text);
     const joinInputs={onlineShare:25,joinFailure:20,joinReturns:30,joinSupport:3};

@@ -10,6 +10,106 @@ namespace Shiosai.Tests
     {
         const string Flag="+connect_lobby";
 
+        [TestCase("preview","blocked",true)]
+        [TestCase("preview","closed",true)]
+        [TestCase("preview","expired",true)]
+        [TestCase("card","blocked",true)]
+        [TestCase("card","closed",true)]
+        [TestCase("card","expired",true)]
+        [TestCase("checking","blocked",true)]
+        [TestCase("checking","closed",true)]
+        [TestCase("checking","expired",true)]
+        [TestCase("preview","live",false)]
+        [TestCase("card","live",false)]
+        [TestCase("checking","live",false)]
+        public void AnotherFriendCanOfferOnlyAfterTheOldInvitationEnds(string stage,string reason,bool replace)
+        {
+            // Run the callback decisions in a single batch before TickNetwork.
+            // Stop immediately before the native RequestLobbyData call.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Same frame invitations");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            object Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            void UpdateLobby(ulong room,ulong member,bool success)=>Call("LobbyDataChanged",
+                new LobbyDataUpdate_t{m_ulSteamIDLobby=room,m_ulSteamIDMember=member,m_bSuccess=(byte)(success?1:0)});
+            try
+            {
+                typeof(Journey).GetProperty("Page").SetValue(game,Page.Together);
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                var preview=(SteamInvitePreview)Field("invitePreview").GetValue(game);
+                var check=(SteamInviteCheck)Field("inviteCheck").GetValue(game);
+                var flow=(SteamLobbyFlow)Field("room").GetValue(game);
+                if(stage=="preview")Assert.True(preview.Begin(41,73,1));
+                else Call("PresentInvitation",new CSteamID(41),new CSteamID(73),true,1d);
+                if(stage=="checking")check.Begin(41,1);
+                Field("online").SetValue(game,true);
+                Field("lobby").SetValue(game,new CSteamID(30));
+                flow.Enter(SteamLobbyFlow.Stage.Online,1);
+                // Neither a different room nor a member status is a closure.
+                UpdateLobby(42,42,false);
+                UpdateLobby(41,73,false);
+                if(reason=="closed")UpdateLobby(41,0,false);
+                if(reason=="blocked")((List<ulong>)Field("blockedUsers").GetValue(game)).Add(73);
+                UpdateLobby(41,41,true);
+                double now=reason=="expired"?(stage=="card"?91:11):2;
+                Assert.AreEqual(replace,Call("BeginInvitationPreview",new CSteamID(42),new CSteamID(74),now));
+                Assert.AreEqual(SteamLobbyFlow.Stage.Online,flow.State);
+                Assert.IsTrue(game.Online);
+                Assert.AreEqual(new CSteamID(30),Field("lobby").GetValue(game));
+                Assert.AreEqual(CSteamID.Nil,Field("joining").GetValue(game));
+                if(!replace)
+                {
+                    Assert.AreEqual(stage=="checking",check.Pending);
+                    if(stage=="preview")Assert.AreEqual(73UL,preview.Sender);
+                    else Assert.AreEqual(new CSteamID(73),Field("inviter").GetValue(game));
+                    return;
+                }
+                Assert.IsFalse(check.Pending,"Acceptance never follows a replacement.");
+                Assert.AreEqual(CSteamID.Nil,Field("invited").GetValue(game));
+                Assert.AreEqual(74UL,preview.Sender);
+                Assert.AreEqual(42UL,preview.Target);
+                UpdateLobby(41,41,true);
+                Assert.IsFalse(preview.Resolve(now+.1,_=>true,out _,out _));
+                UpdateLobby(42,42,true);
+                Assert.IsTrue(preview.Resolve(now+.2,id=>id==42,out var world,out var problem));
+                Assert.AreEqual(true,world);
+                Assert.IsNull(problem);
+                if(reason=="blocked")Assert.IsFalse(preview.Begin(41,0,now+1),"Keep the anonymous echo guard.");
+            }
+            finally {Object.DestroyImmediate(root);}
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AClosedOfferRetiresWithoutASecondClickOrAJoin(bool blocked)
+        {
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Closed Steam room");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            FieldInfo Field(string name)=>typeof(Journey).GetField(name,flags);
+            void Call(string name,params object[] args)=>typeof(Journey).GetMethod(name,flags).Invoke(game,args);
+            try
+            {
+                typeof(Journey).GetProperty("Page").SetValue(game,Page.Together);
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                double now=Time.unscaledTimeAsDouble;
+                Call("PresentInvitation",new CSteamID(41),new CSteamID(73),false,now);
+                Call("LobbyDataChanged",new LobbyDataUpdate_t{m_ulSteamIDLobby=41,m_ulSteamIDMember=41});
+                if(blocked)((List<ulong>)Field("blockedUsers").GetValue(game)).Add(73);
+                Call("TickNetwork");
+                Assert.AreEqual(CSteamID.Nil,Field("invited").GetValue(game));
+                Assert.AreEqual(CSteamID.Nil,Field("joining").GetValue(game));
+                Assert.AreEqual(Page.Together,game.Page);
+                var preview=(SteamInvitePreview)Field("invitePreview").GetValue(game);
+                Assert.AreEqual(blocked?null:"rideClosed",preview.Notice(now+1));
+                Assert.IsNull(preview.Notice(now+7));
+            }
+            finally {Object.DestroyImmediate(root);}
+        }
+
         [TestCase("offered")]
         [TestCase("checking")]
         [TestCase("reply queued")]

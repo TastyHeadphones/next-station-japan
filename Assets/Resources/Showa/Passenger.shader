@@ -722,6 +722,17 @@ Shader "Showa/Passenger"
                     float scalp=sideCut*(1-smoothstep(-.027,.204,t))*gaps;
                     c=lerp(c,_SkinRed*float3(.58,.305,.185),scalp*textureFade*(.315+.19*silver));
                     float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
+                    // At the boundary small bundles separate, exposing
+                    // different amounts of scalp. Sample in comb space,
+                    // so that the pattern follows the head during a turn.
+                    float border=1-smoothstep(.008,.134,abs(t));
+                    float patch=saturate(.53+.29*furrow+.26*loose+.34*fine+.27*tuft);
+                    float rootLight=temples*border*textureFade*
+                        smoothstep(-.018,.034,i.local.y)*(1-smoothstep(.063,.098,i.local.y))*
+                        smoothstep(-.038,.017,i.local.z);
+                    float3 undercoat=_SkinRed*float3(.54,.239,.128);
+                    c=lerp(c,undercoat,rootLight*(.24+.65*patch));
+                    breaks=max(breaks,rootLight*patch*.66);
                     float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
                     float contrast=.86*fibres+.38*clumps+.12*section+.34*fine+.23*loose;
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);

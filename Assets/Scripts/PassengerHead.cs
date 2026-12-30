@@ -119,6 +119,24 @@ namespace Shiosai
                 normals[i]=normals[i].normalized;
             }
         }
+
+        // The tucked return of the ear intersects the side of the face.
+        // Match the temple's lighting along that attachment only. The
+        // exposed rim at the back keeps its own normal and casts a shadow.
+        internal void AttachPinna(int first,int side)
+        {
+            for(int i=0;i<16;i++)
+            {
+                int rim=first+48+i;
+                Vector3 p=positions[rim];
+                float forward=Mathf.SmoothStep(0,1,(p.z+12)/27);
+                float lobe=Mathf.SmoothStep(0,1,(-p.y-14)/13);
+                float weight=Mathf.Max(forward,.75f*lobe);
+                var skin=new Vector3(side,.005f*(p.y+8),.007f*(p.z+4)).normalized;
+                normals[rim]=Vector3.Lerp(normals[rim].normalized,skin,.49f*weight);
+                normals[rim+16]=Vector3.Lerp(normals[rim+16].normalized,skin,.21f+.71f*weight);
+            }
+        }
     }
 
     // Six player profiles with a second set of local commuter faces. No textures, objects or materials are created
@@ -428,7 +446,7 @@ namespace Shiosai
                     float attachment=Falloff((u+.97f)/.36f);
                     float x=79*width+size*(depth+swing*back-(r==4?5f:.35f)*attachment-2.8f*lobe*lobe);
                     float z=1+size*(depth*.26f-back-1.8f*tragus+2*root);
-                    float tint=r switch {0=>.245f,1=>.027f,2=>.27f,3=>.043f,_=>.255f};
+                    float tint=r switch {0=>.245f,1=>.027f,2=>.27f,3=>.043f,_=>.32f-.092f*attachment};
                     int colour=Mix(skin,0x84382c,tint*(1-.72f*attachment)+.16f*fork);
                     colour=Mix(colour,0xf5a683,.24f*lobe+.13f*root+.24f*tragus);
                     int id=Point(side*x,-4+size*30*v,z,colour);
@@ -440,6 +458,7 @@ namespace Shiosai
             int centre=Point(side*(79*width+.55f*size),-4-5*size,1+4.8f*size,Mix(skin,0x602a21,.66f));
             g.PassengerUV(centre,new(.403f,.4175f));
             for(int j=0;j<count;j++)g.PassengerTriangle(centre,start+(j+1)%count,start+j);
+            g.AttachPinna(start,side);
         }
 
         void Ear(int side)
@@ -580,7 +599,14 @@ namespace Shiosai
                     float root=c<0?Mathf.Lerp(side,nape,Mathf.SmoothStep(0,1,-c*1.45f)):
                         c<corner?Mathf.Lerp(side,burn,Mathf.SmoothStep(0,1,c/corner)):
                         Mathf.Lerp(burn,brow,temple);
-                    if(!far)root+=(1.4f*Mathf.Sin(17*a+phase)+.88f*Mathf.Cos(29*a-phase))*(cropped?.5f:1);
+                    if(!far)
+                    {
+                        root+=(1.4f*Mathf.Sin(17*a+phase)+.88f*Mathf.Cos(29*a-phase))*(cropped?.5f:1);
+                        // Stagger the ends over each temple. The roots of
+                        // the shorter tufts below follow this same outline.
+                        float clumps=Falloff((c-.42f)/.61f);
+                        root+=clumps*(2.24f*Mathf.Sin(37*a+phase)+1.62f*Mathf.Cos(23*a-2*phase));
+                    }
                     // Some short groups lift away from the brow. Keep
                     // the part and the temples in place at both distances.
                     if(c>.53f)
@@ -760,7 +786,20 @@ namespace Shiosai
                         // sections turn at different rates along the comb.
                         float flick=distance*(drift+.22f*Mathf.Sin(phase2*2.7f));
                         if(n==1)flick+=bang*reach*(.13f*Mathf.Sin(phase2)+.105f*shape.comb);
+                        // Taper the thinner lock down over the ear and
+                        // curl its neighbour back against the temple. Vary
+                        // the split without adding a layer of extra cards.
+                        float roots=Falloff((Mathf.Cos(a)-.34f)/.58f);
+                        float direction=Mathf.Sin(a);
+                        float twist=(thin?1.1f:-.66f)+.55f*Mathf.Sin(phase2);
+                        float tilt=roots*direction*twist;
+                        if(n<2)
+                        {
+                            flick-=tilt*distance*.27f;
+                            distance*=1+roots*(thin?.24f:-.21f);
+                        }
                         float clearance=n switch {0=>thin?1.36f:.38f,1=>2.1f,2=>1.45f,_=>.25f};
+                        if(n==1)clearance+=roots*(thin?.9f:.26f);
                         var centre=edge+tangent*(fan+flick+curl*sweep)-Vector3.up*distance
                             +normal*clearance+radial*(bang*(.42f*distance+(n==1?3.15f:n==0?1.14f:0)));
                         float radius=(thin?.45f:1.05f)*(1+.25f*Mathf.Cos(phase2*2.3f))

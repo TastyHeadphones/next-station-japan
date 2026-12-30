@@ -301,6 +301,7 @@ namespace Shiosai
             // A different identified friend may still offer the same room.
             if(retry!=null && retry.Invited && retry.Target==target && retry.Available(now) &&
                 (sender==0 || sender==retry.Sender))return false;
+            if(check.Failed(now))Clear();
             if(Pending)
             {
                 // Prioritize an actual overlay invitation over a URL. Reuse
@@ -377,6 +378,8 @@ namespace Shiosai
         double deadline,recheckAt;
         int rechecks;
         bool? refreshed;
+
+        internal bool Failed(double now)=>Pending && (refreshed==false || now>=deadline);
 
         public void Begin(ulong target,double now)
         {

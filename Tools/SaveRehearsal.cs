@@ -14,10 +14,11 @@ sealed class SaveRehearsal : IProgressStore
     public uint App {get {return 90000;}}
     public bool Available {get {return true;}}
     readonly Dictionary<string,byte[]> files=new Dictionary<string,byte[]>();
+    int writes;
     public bool Exists(string name){return files.ContainsKey(name);}
     public int Size(string name){return Exists(name)?files[name].Length:0;}
     public int Read(string name,byte[] data){files[name].CopyTo(data,0);return data.Length;}
-    public bool Write(string name,byte[] data){files[name]=data;return true;}
+    public bool Write(string name,byte[] data){writes++;files[name]=data;return true;}
 
     static void Check(bool ok,string step)
     {
@@ -80,6 +81,7 @@ sealed class SaveRehearsal : IProgressStore
         Directory.SetCurrentDirectory(args[1]);
         int slot=book.LoadLocal(i=>File.Exists(Local(i))?File.ReadAllText(Local(i)):null);
         string prior=book.Export();
+        bool recover=phase=="recover";
         if(phase=="clean")
         {
             book.Merge("M,@O,@T"+book.Tickets[0].Id);
@@ -89,8 +91,16 @@ sealed class SaveRehearsal : IProgressStore
         }
         else
         {
-            rider.Stamps=int.Parse(File.ReadAllText("Stamps"));
-            rider.Journeys=int.Parse(File.ReadAllText("Journeys"));
+            if(recover)
+            {
+                Check(!TokyoNetwork.Demo && slot==0 && prior=="" &&
+                    !File.Exists("Stamps") && !File.Exists("Journeys"),"expected fresh non-demo profile");
+            }
+            else
+            {
+                rider.Stamps=int.Parse(File.ReadAllText("Stamps"));
+                rider.Journeys=int.Parse(File.ReadAllText("Journeys"));
+            }
             store.files[pass]=File.ReadAllBytes(pass);
             store.files[journal]=File.ReadAllBytes(journal);
             if(phase=="update")
@@ -109,10 +119,20 @@ sealed class SaveRehearsal : IProgressStore
             }
             else throw new InvalidDataException("unexpected save target");
         };
-        persist(pass);persist(journal);
+        // On a replacement PC the merge itself must populate preferences.
+        // A pre-seeded local export would conceal missing persistence calls.
+        if(!recover){persist(pass);persist(journal);}
+        store.writes=0;
         var sync=new CloudProgress(store,store.User,store.App,persist,null);
         sync.Tick(rider,book,2);
         Check(sync.Passport==ProgressSyncState.Current,"passport reconciliation failed");
+        if(recover)
+        {
+            Check(store.writes==0,"recovery wrote to remote storage");
+            var reopened=new TravelJournal(network);
+            Check(reopened.LoadLocal(i=>File.Exists(Local(i))?File.ReadAllText(Local(i)):null)==0 &&
+                  reopened.Export()==book.Export(),"recovered journal did not survive reopen");
+        }
         File.WriteAllBytes(pass,store.files[pass]);
         File.WriteAllBytes(journal,store.files[journal]);
         Console.WriteLine("SAVE|"+string.Join(",",codes)+"|"+slot+"|"+sync.Journal+"|"+prior+"|"+book.Export());

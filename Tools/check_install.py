@@ -155,7 +155,7 @@ def check_save(phase, saves, result, previous, demo):
     if opaque:
         require((saves / "TokyoJournal1").read_bytes() == remote, "Unknown rollback tokens overwritten")
     marks, count = {"clean": (3, 7), "update": (7, 8), "rollback": (7, 9), "restore": (7, 9),
-                    "reinstall": (7, 9)}[phase]
+                    "reinstall": (7, 9), "recover": (7, 9)}[phase]
     require((saves / PASSPORT).read_bytes() == struct.pack("<ii", marks, count) and
             int((saves / "Stamps").read_text()) == marks and int((saves / "Journeys").read_text()) == count,
             "Passport lost stamps or journeys on " + phase)
@@ -163,6 +163,22 @@ def check_save(phase, saves, result, previous, demo):
                                          "paperInLocalExport": "@P" in expected,
                                          "paperInCloudFixture": "@P" in remote.decode("ascii").split(","),
                                          "syntheticSync": state, "stampBits": marks, "journeys": count}
+
+
+def recover_profile(toolchain, data, saves, progress, edition):
+    """Exercise the installed code on a fresh PC with only simulated remote data."""
+    require(edition in ("local", "steam", "steam-playtest"), "The offline demo has no Cloud profile")
+    with tempfile.TemporaryDirectory(dir=saves.parent) as tmp:
+        fresh = Path(tmp)
+        remote = {name: (saves / name).read_bytes() for name in (PASSPORT, JOURNAL)}
+        for name, contents in remote.items():
+            (fresh / name).write_bytes(contents)
+        result = probe(toolchain, data, fresh, "recover", edition)
+        require(all((fresh / name).read_bytes() == contents for name, contents in remote.items()),
+                "Fresh profile recovery changed the remote files")
+        require(set(result[0]) == progress[1], "Changed catalog during fresh profile recovery")
+        _, record = check_save("recover", fresh, result, (progress[0], set()), False)
+        return dict(record, remoteWrites=0)
 
 
 def rehearse(old, new, toolchain, selected=None):
@@ -196,14 +212,20 @@ def rehearse(old, new, toolchain, selected=None):
                     note = (release.checksum(target / NOTE), (target / NOTE).stat().st_mode & 0o111)
                 expected = {**after, NOTE: note}
                 require(inventory(target) == expected, f"{platform} installed files differ after {phase}")
-                result = probe(toolchain, release.player_data(target, platform), saves, phase, report["edition"])
+                data = release.player_data(target, platform)
+                result = probe(toolchain, data, saves, phase, report["edition"])
                 progress, record = check_save(phase, saves, result, progress, demo)
                 snapshot = {p.name: release.checksum(p) for p in saves.iterdir()}
                 require(snapshots.setdefault(phase, snapshot) == snapshot,
                         "Windows and Mac produced different save bytes on " + phase)
                 steps.append(dict(phase=phase, version=versions[index], files=changes, save=record))
+                if phase == "reinstall" and not demo:
+                    steps[-1]["remoteOnlyRecovery"] = recover_profile(
+                        toolchain, data, saves, progress, report["edition"])
                 before = after
                 print(platform, phase, versions[index], changes, record, flush=True)
+                if "remoteOnlyRecovery" in steps[-1]:
+                    print(platform, "remoteOnlyRecovery", steps[-1]["remoteOnlyRecovery"], flush=True)
             report["platforms"][platform] = steps
     return report
 

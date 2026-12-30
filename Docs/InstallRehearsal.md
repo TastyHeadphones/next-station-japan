@@ -2,6 +2,14 @@
 
 Use [check_install.py](../Tools/check_install.py) before a Steam branch change. It installs two [verified packages](SteamDeployment.md) in a temporary library and exercises the packaged save routines after each version change. It never starts the game, Unity Editor or Steam. The only persistent output is an optional JSON report. **Use only trusted builds.** The console probe runs managed code from both packages with the current user's permissions.
 
+## Recover a fresh profile
+
+For 0.10.23 use `Builds/WoolTest/Packages` as the previous full game and `Builds/RootsTest/Packages` as the current one. For the demo use `WoolDemo` and `RootsDemo`. The development Mac keeps both reports under `Builds/RootsTest/Verification/` as `Test.json` and `Demo.json`.
+
+After the clean reinstall, the full game probe opens a blank profile with only two simulated remote files. It checks the result through the packaged save routines, reopens the local copy and rejects any write to remote storage. Look for `remoteOnlyRecovery` on the last step for both file sets. The offline demo skips this check. Real Steam Cloud setup, account isolation, conflicts and sync on another machine still require entitled accounts.
+
+## Earlier update checks
+
 Rehearse **0.8.7 → 0.8.8 → 0.8.7 → 0.8.8** followed by a clean reinstall of 0.8.8. Use separate synthetic journals for the full game and demo. On a Mac, the check runs the packaged managed code from both Windows x64 and Apple silicon file sets. The [native Windows rides](WindowsQA.md) remain a separate check.
 
 The 0.8.8 file checks passed all 20 steps on the development Mac. Both editions retained their separate test journals through rollback, restore and clean install. See `Builds/CursorTest/Verification/Test.json` for the full game and `Demo.json` in the same folder for the demo. Require both platform file sets in each report. From update onward look for the paper ticket in both stores. Expect one fewer entry at update because the test earns Chiyoda during rollback. From rollback onward require the counts below, writable slot 0, nine journeys and three seaside stamps. The table gives separate output filenames for reruns.
