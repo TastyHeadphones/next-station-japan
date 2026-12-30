@@ -1,8 +1,10 @@
-# Next Station Japan 0.10.12 · Publisher checklist
+# Next Station Japan 0.10.13 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
+
+For 0.10.13, open `Builds/HerringboneTest/Review.html`. Choose **Check** or **Herringbone**, then **Compare**. Try **Back** to inspect the collar. Expand the silent recordings for **At the doors**, **Turning** and **Sitting**. Use the included `Start-silent.command` on the development Mac to play offline.
 
 For 0.10.12, open `Builds/PortraitLightTest/Review.html`. Use **Slide** for the portraits, then compare **Walking**, **Turning** and **Boarding** at half speed. The full and demo title captures are in their respective `FirstTrip/` folders. To play silently use the included `Start-silent.command` or `Start-silent.cmd` launcher.
 
@@ -60,12 +62,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/PortraitLightTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/PortraitLightDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/HerringboneTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/HerringboneDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.10.13 [passengers](Passengers.md#autumn-on-the-tōzai-line) and seven silent recordings | `Builds/HerringboneTest/Review.html` |
+| 0.10.13 tests, builds and [Windows kits](WindowsQA.md) | `Builds/HerringboneTest/Verification/` and `Builds/HerringboneDemo/Verification/` |
+| 0.10.13 [commercial reviews](Commercial.md#independent-reviews-for-01013) | `Builds/HerringboneTest/Reviews/` |
 | 0.10.12 [passengers](Passengers.md#a-passing-glance) and seven silent recordings | `Builds/PortraitLightTest/Review.html` |
 | 0.10.12 tests, builds and [Windows kits](WindowsQA.md) | `Builds/PortraitLightTest/Verification/` and `Builds/PortraitLightDemo/Verification/` |
 | 0.10.12 [commercial reviews](Commercial.md#independent-reviews-for-01012) | `Builds/PortraitLightTest/Reviews/` |
@@ -169,7 +174,7 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/PortraitLightTest/WindowsQA/` or `Builds/PortraitLightDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/HerringboneTest/WindowsQA/` or `Builds/HerringboneDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -224,6 +229,13 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.10.13
+
+* Unity 6000.7.0f1 passed 1,275 Edit Mode and 91 Play Mode tests. All 323 Python tests and ten JavaScript test scripts passed. Both fonts covered 1,504 characters. The [two versions of the gallery](Passengers.md#autumn-on-the-tōzai-line) and the [operating cost worksheet](PriceDecision.md#monthly-upkeep) were checked at 1,366, 860, 375 and 320 pixels. The seven recordings cover 3,330 frames per version. The [17-second cut](Tailoring/Passenger.mp4) has no audio track.
+* The second player’s [missed seat movement](Passengers.md#when-a-friend-takes-a-seat) was reproduced on 0.10.12. Both players saw the movement in 0.10.13 with four forced pauses, including one lasting 1.67 seconds. The delay test used 70 ms one way, 20 ms jitter and one dropped packet in 25. These are controlled local tests. [Readiness after losing ownership](Voice.md#when-the-old-host-returns) needs a second check with Steam accounts.
+* Both local 16-person rides rejected the extra guest, then accepted that guest after a departure. The full ride, private sample, two host-loss trials, Akasaka-mitsuke and Ōchanomizu used Mac loopback.
+* Full and demo packages are for local evaluation. The extracted Apple silicon players were checked with sound off. Windows play, publisher signing, Steam invitations and real purchases remain unverified. The offline Steam rehearsal uses placeholder IDs. Nothing was uploaded to Steam.
 
 ### Local build 0.10.12
 
@@ -544,6 +556,8 @@ The network lab completed 14 route and connection scenarios plus the impaired be
 - The local tools passed **77 packaging tests, 16 pair sample checks, 11 capacity tests, 22 loopback relay tests, 12 missed-connection checks, 6 installer checks, 17 platform and carriage image checks, 7 floor comparison tests, 5 station guide tests, 6 continuous walk checks, 5 HUD report checks and 23 Windows QA tool tests**. The revenue, study, readiness and entitlement suites also passed. The [Steam checklist](SteamReadiness.md) starts with 19 checks for a Playtest and adds seven for the paid game. Each product needs its own test record. The entitlement tool simulates an agreement lifecycle. Its offline browser rehearsal passed on Chromium at four widths from 320 to 1280 pixels. The model tests include 9,000 simulated transitions. The separate playtest study also passed its local import, metric, isolation and browser checks at the same four widths. It starts empty. A release would require an actual supported, authorized service and further testing.
 
 ## Independent commercial reviews
+
+[The 0.10.13 reviews](Commercial.md#independent-reviews-for-01013) compare the monthly cost of a recurring archive with a single purchase. Keep the subscription off. Track refunds and retained purchases separately from stated interest.
 
 [The 0.10.12 reviews](Commercial.md#independent-reviews-for-01012) ask whether the first ticket helps a player without crowding out free exploration. Use a separate group for that comparison. Neither review provides real sales or retention data.
 

@@ -470,11 +470,13 @@ function club(p,starts=ownerPool(p)*p.join/100){
     const net=clubNet(p);
     const monthly=starts*(1-p.annual/100)/12, annual=starts*p.annual/1200;
     const ledger=[];
-    let current=0,activeYear=0,deferred=0;
+    let current=0,deferred=0;
     for(let m=1;m<=24;m++){
         current=current*(1-p.churn/100)+(m<=12?monthly:0);
         const newYear=annual*(m<=12?1:p.renew/100);
-        activeYear+=newYear-(m>12?annual:0);
+        // Count unexpired initial and renewed cohorts directly. Subtracting
+        // floats repeatedly can leave phantom annual members after all cancel.
+        const activeYear=annual*(m<=12?m:24-m+(m-12)*p.renew/100);
         const active=current+activeYear;
         const billed=(current*p.month+newYear*p.year)*net;
         const earned=(current*p.month+activeYear*p.year/12)*net;
@@ -557,10 +559,27 @@ function archiveTerms(p,c=club(p)){
             if(margin(cents/100)<=0)cents++;
             positiveList=cents/100;
         }
+        const earnedPerMonth=p[key]*net/months;
+        const activeNeeded=factor=>wholeStarts(p.fixed*factor,earnedPerMonth,earnedPerMonth-p.service*factor);
         return {months,payments,netPerTerm:p[key]*net,serviceWithReserve:service,
+            earnedPerMonth,activeAtCost:activeNeeded(1),activeWithReserve:activeNeeded(1+archiveContingency/100),
             contribution,totalContribution:payments*contribution,positiveList};
     }
     return {monthly:term('month',1,'monthlyBilled'),annual:term('year',12,'annualBilled')};
+}
+// Starts arrive in cohorts. Only accounts with a current paid term
+// contribute to upkeep, including prepaid access after billing stops.
+function archiveUpkeep(p,c=club(p),w=windDown(p,c)){
+    const rows=[...c.ledger,...w.ledger];
+    const result=r=>{
+        const cost=(p.fixed+r.variable)*(1+archiveContingency/100);
+        return orderResult(r.earned-cost,r.earned+cost);
+    };
+    const peak=rows.reduce((a,b)=>b.active>a.active?b:a);
+    return {peakMonth:peak.active?peak.m:0,peakActive:peak.active,peakEarned:peak.earned,
+        peakResult:result(peak),active24:c.ledger[23].active,
+        monthsCovered:rows.filter(r=>result(r)>=0).length,operatingMonths:rows.length,
+        operatingResult:rows.reduce((sum,r)=>sum+result(r),0)};
 }
 // An operating expense and its reserve are due at the start of the
 // month. Lag zero still means payment at the END of the billing month.
@@ -737,6 +756,7 @@ function csvRows(p){
     const plans=archiveTerms(p,c);
     record('Club monthly terms',plans.monthly,true);
     record('Club annual terms',plans.annual,true);
+    record('Club operating coverage',archiveUpkeep(p,c,w),true);
     record('Service through final term',{...w,breakEven:final,ownersNeeded:ownersNeeded(final,p.join)});
     const funding=archiveFunding(p);
     record('Club funding selected',funding.selected);
@@ -1193,6 +1213,7 @@ function recurring(){
     const c=club(p),threshold=clubBreakEven(p),w=windDown(p,c);
     const funding=archiveFunding(p);
     const plans=archiveTerms(p,c);
+    const upkeep=archiveUpkeep(p,c,w);
     const monthly=plans.monthly.contribution<=0,annual=plans.annual.contribution<=0;
     const warning=monthly||annual?' <strong>'+(monthly&&annual?'Both':annual?'Annual':'Monthly')+
         ' terms would leave nothing for fixed costs or lose money.</strong> <a style="color:var(--gold)" href="#termExposure">Check each plan</a>.':'';
@@ -1209,6 +1230,17 @@ function recurring(){
         (funding.selected.afterReserve<0?'Short '+money(-funding.selected.afterReserve,2):money(funding.selected.afterReserve,2)+' left')+
         ' after all paid terms and contingency. Allow '+money(Math.ceil(funding.selected.openingCash))+' in opening cash.'+warning,
         [['First 12 months',money(c.y1)],['Second 12 months',money(c.y2)],['Starts for 24 months',qty(threshold)]])+
+        panel('Can active members pay for monthly upkeep?',
+        '<p>'+(upkeep.peakMonth?'Membership peaks at <strong>'+format(upkeep.peakActive,1)+' active in M'+upkeep.peakMonth+
+            '</strong>. That month earns '+money(upkeep.peakEarned,2)+' and leaves '+amount(upkeep.peakResult,2)+
+            ' after upkeep and reserve. By M24, '+format(upkeep.active24,1)+' remain active.':
+            'No members start in this scenario.')+' Earnings cover operations with reserve in <strong>'+
+            upkeep.monthsCovered+' of '+upkeep.operatingMonths+' months</strong>.</p>'+
+        '<div class="decision">'+table(['One plan only','Monthly','Annual'],[
+            termRow('Earned per active month',v=>money(v.earnedPerMonth,4)),
+            termRow('Active needed at cost',v=>qty(v.activeAtCost)),
+            termRow('With 25% reserve',v=>qty(v.activeWithReserve))
+        ])+'</div><p class="small">Each column assumes everyone uses that plan. Divide monthly overhead by earnings per active member less service cost. Reserve adds 25% to both costs. Annual payments earn one twelfth each month until paid access ends, even after cancellation. These thresholds exclude setup and payout timing. <a href="../Docs/PriceDecision.md#monthly-upkeep">Check the example</a>.</p>')+
         commonPanel(funding)+fundingPanel(funding)+
         closurePanel(archiveClosure(p,c))+
         obligations(c,w)+

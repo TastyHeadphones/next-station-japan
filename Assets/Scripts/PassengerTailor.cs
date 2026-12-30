@@ -606,8 +606,20 @@ namespace Shiosai
                     }
                     if(k==0 || k==across)shade*=finish==Poplin?.94f:.83f;
                     else if(k==(side<0?1:across-1))shade*=1.04f;
+                    // The coat is cut down at the front of the neck.
+                    // Drop the top collar by the same amount as the shell
+                    // so the ends meet the shoulder in a rear view.
+                    if(finish==Wool && roll>=5)
+                        y-=19*Mathf.InverseLerp(466,512,y);
+                    if(finish==Poplin || finish==Silk && scarf)
+                        y-=12*Mathf.InverseLerp(467,507,y);
                     int c=Shade(colour,shade);
                     int p=g.PassengerPoint(new(x,y,z),c,finish);
+                    // Signed panel code in UV.y, millimetres from the
+                    // outer edge in UV.x. Follow the real notch, including
+                    // the sloped corners and the longer double-breasted cut.
+                    if(finish==Wool && roll>=5)
+                        g.PassengerUV(p,new((1-u)*(row.r-row.l),-2));
                     if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
                 // Turn the long edges back under the raised cloth. Use a
@@ -618,7 +630,22 @@ namespace Shiosai
                 {
                     var p=g.PassengerLocal(first+i*(across+1)+edge);
                     int a=g.PassengerPoint(p,Shade(colour,.76f),finish);
-                    g.PassengerPoint(p-Vector3.forward*Mathf.Clamp(rows[i].lift,2,7),Shade(colour,.59f),finish);
+                    var backing=p-Vector3.forward*Mathf.Clamp(rows[i].lift,2,7);
+                    if(finish==Wool)
+                    {
+                        backing.z-=6;
+                        backing.y-=11*Mathf.InverseLerp(435,493,p.y);
+                    }
+                    else if(finish==Poplin || finish==Silk && scarf)
+                        backing.y-=14*Mathf.InverseLerp(458,494,p.y);
+                    g.PassengerPoint(backing,Shade(colour,.59f),finish);
+                    if(finish==Wool)
+                    {
+                        // The underside follows the same grain, without
+                        // any surface stitching in the return.
+                        g.PassengerUV(a,new(0,-2));
+                        g.PassengerUV(a+1,new(0,-2));
+                    }
                     if(i==0)continue;
                     if(edge==0)Join(g,a-2,a-1,a+1,a);
                     else Join(g,a,a+1,a-1,a-2);

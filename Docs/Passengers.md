@@ -1,4 +1,31 @@
-# Passengers at Ōtemachi · 0.10.12
+# Passengers at Ōtemachi · 0.10.13
+
+## Autumn on the Tōzai Line
+
+[Watch the 17-second silent cut](Tailoring/Passenger.mp4) or open [the fabric comparison](Tailoring/index.html) in a local browser. Choose a coat and an angle, then drag **Compare** across the lapel. **Full frame** opens the original camera view. On the development Mac, `Builds/HerringboneTest/Review.html` adds a second colour per coat and seven silent recordings with frame controls for both builds.
+
+| Ōtemachi | 0.10.12 | 0.10.13 |
+| --- | --- | --- |
+| Weave above the breast pocket | ![Earlier cream coat](Tailoring/Face5-32-before.webp) | ![Herringbone and diagonal lapel](Tailoring/Face5-32-after.webp) |
+| Check at the notch | ![Earlier ochre jacket](Tailoring/Face2-0-before.webp) | ![Smaller check around the notch](Tailoring/Face2-0-after.webp) |
+| Back of the collar | ![Gap looking down into the neck](Tailoring/Face0-156-before.webp) | ![Collar seated on the shoulder](Tailoring/Face0-156-after.webp) |
+
+The [Ogikubo shopping street album from 1980](https://www.kyokai-dori.com/photoalbum/20051018-107.html) shows [hair, glasses and collars](https://www.kyokai-dori.com/photograph/02.jpg), [checked outerwear](https://www.kyokai-dori.com/photograph/04.jpg) and [a patterned shirt](https://www.kyokai-dori.com/photograph/07.jpg). These views guided the scale of the patterns and how much collar to show. The people and fabric designs are fictional. The pictures cannot establish what a particular passenger wore at Ōtemachi in October.
+
+The [coat mesh](../Assets/Scripts/PassengerTailor.cs) now carries a distance from the lapel edge. The [fabric shader](../Assets/Resources/Showa/Passenger.shader) follows that edge around the notch, turns the weave with the lapel and fades fine lines with distance. The collar now returns toward the neck. All six cuts were photographed in Unity at 0°, 32° and 156° in two colours per build. The first colour is shown here. The models still have angular faces and shoulders, repeated folds and visible joins. This pass retains the previous face and hair artwork.
+
+### When a friend takes a seat
+
+We reproduced the previous build’s missing bend using an instrumented two-player ride. The guest stopped drawing frames for 0.733 seconds and then saw a fully seated passenger in all 121 samples. In 0.10.13, [remote motion](../Assets/Scripts/PassengerMotion.cs) can resume after a short stall if the passenger was stationary in two recent updates and a fresh position confirms the same train and a valid movement. A paused movement can hold its last visible pose for up to 100 ms while queued messages arrive. A gap of two seconds ends recovery. No seats change hands during this visual correction.
+
+| Observer and interrupted movement | Measured gap | Hip height during movement |
+| --- | ---: | ---: |
+| Guest before sitting | 0.731 s | 0.715 m |
+| Host midway down | 1.500 s | 0.714 m |
+| Guest before standing | 1.667 s | 0.574 m |
+| Host midway up | 0.707 s | 0.595 m |
+
+Both passengers ended standing clear of the bench. To repeat, use [the network lab](../Tools/check_journey.py) with a lab player and `--case companion --bench --bench-stalls`. The forced pauses occur only in the test observer. See `Builds/HerringboneTest/Verification/BenchStalls.json` and `prior.log` on the development Mac. The silent preview shows the ordinary animations. Walking and boarding use the previous movement curves. Slow machines and live networks still need separate tests.
 
 ## A passing glance
 

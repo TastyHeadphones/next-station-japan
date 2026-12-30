@@ -367,7 +367,7 @@ Shader "Showa/Passenger"
                 bool hair=finish==40;
                 bool shirt=finish==46;
                 bool silk=finish==47;
-                bool lapel=finish==9 && c.x<.84 && i.local.y>.16;
+                bool lapel=finish==9 && i.comb.y< -1.5;
                 if(finish==9)c*=_Jacket.rgb;
                 float dist=distance(i.world,_WorldSpaceCameraPos);
                 bool close=(_ShowaDetail>0||_Studio>0)&&dist<6;
@@ -409,7 +409,12 @@ Shader "Showa/Passenger"
                         float throat=1-smoothstep(.008,.029,abs(u-.019-.092*(.465-y)));
                         float roll=smoothstep(.398,.48,y)*(1-smoothstep(.47,.53,y));
                         float pull=Thread((u+.32*y)*202)*exp2(-abs(y-.417)*14);
-                        c*=1+textureFade*(.054*pull-.22*throat*roll);
+                        float scarf=_Pattern==1||_Pattern==4?1:0;
+                        float tieWidth=.015+.012*saturate((.46-y)*8);
+                        float underKnot=exp2(-abs(u-tieWidth)*129)*(1-scarf);
+                        float chest=smoothstep(.17,.28,y)*(1-smoothstep(.42,.50,y));
+                        float placket=FoldLight(u-.018,.004);
+                        c*=1+textureFade*(.071*pull-.22*throat*roll+chest*(placket-.43*underKnot));
                     }
                 }
                 if(fabric && close)
@@ -479,14 +484,49 @@ Shader "Showa/Passenger"
                             float vent=FoldLight(p.x+.002*_Hem.w,.003)*(1-smoothstep(-.13,-.061,i.local.z));
                             c*=1+textureFade*(front*(.87*load+sideLift*foldOver)+.84*vent);
                         }
-                        // Thin chalk stripes follow the panels around the chest.
-                        float across=(abs(p.x)+.13*i.local.z-.068*p.y);
-                        float stripe=pow(saturate(.5+.5*Thread(451*across)),7);
-                        if(_Pattern==0 || _Pattern==3)c+=float3(.022,.024,.027)*textureFade*stripe;
-                        if(_Pattern==2)
+                        // Cut the front and sleeve along the bolt and the
+                        // revers on the bias. Leave the original dye visible
+                        // between fibres, including on the palest jacket.
+                        float across=p.x+.14*i.local.z-.044*p.y;
+                        float along=p.y-.095*i.local.z+.014*p.x;
+                        if(lapel)
                         {
-                            float crossThread=Thread(p.y*154);
-                            c*=1+textureFade*(.074*Thread(across*154)+.058*crossThread);
+                            across=u*.81-.59*p.y;
+                            along=u*.59+.81*p.y;
+                        }
+                        float nap=Thread(across*1860+along*1130);
+                        if(_Pattern==0 || _Pattern==3)
+                        {
+                            // Two weights of chalk stripe with a thin shadow
+                            // on one side. Fine yarn breaks up the highlight.
+                            float phase=across*(_Pattern==0?468:356);
+                            float chalk=pow(saturate(.5+.5*Thread(phase)),10);
+                            float mate=pow(saturate(.5+.5*Thread(phase-.94)),13);
+                            c*=1+textureFade*(.045*nap-.077*mate);
+                            c+=float3(.022,.024,.026)*textureFade*(chalk*(1+.31*nap)+.39*mate);
+                        }
+                        else if(_Pattern==2)
+                        {
+                            // Unequal bands of wool over a small tattersall
+                            // check. Separate the fine and coarse repeats.
+                            float2 grid=float2(across,along)*160;
+                            float2 field=float2(Thread(grid.x),Thread(grid.y));
+                            float2 bars=pow(saturate(.5+.5*field),8);
+                            float tick=Thread(4*grid.x)+Thread(4*grid.y);
+                            c*=1+textureFade*(.054*(field.x+field.y)+.047*tick+.052*nap-
+                                float3(.22,.29,.32)*(bars.x+bars.y));
+                        }
+                        else
+                        {
+                            // Each return of the twill slopes the opposite
+                            // way. Fade the chevron before the yarn aliases.
+                            float lane=across*91;
+                            float tooth=abs(frac(lane)-.5)*2;
+                            float reverse=Thread(along*1550+tooth*8.5);
+                            float block=Thread(lane*6.283);
+                            float fade=1-smoothstep(.10,.39,fwidth(lane));
+                            float wool=_Pattern==5?.20:.13;
+                            c*=1+textureFade*fade*(wool*reverse+.043*block+.033*nap);
                         }
                         float bend=p.y+.44*p.x-.16*i.local.z;
                         float elbow=1-smoothstep(.012,.092,abs(p.y+.265));
@@ -497,8 +537,11 @@ Shader "Showa/Passenger"
                         c*=1+((.095*crease-.32*tensionShade)*elbow-.17*cuff)*textureFade;
                         if(lapel)
                         {
-                            float edge=abs(p.x)-lerp(.002,.079,saturate((p.y-.164)/.236));
-                            c*=1.055-.24*(1-smoothstep(.001,.006,abs(edge-.003)));
+                            float edge=.001*i.comb.x;
+                            float tacking=exp2(-pow(abs(edge-.004)*920,2));
+                            float cord=FoldLight(edge-.0016,.0016);
+                            float thread=Thread(1310*p.y+520*u);
+                            c*=1+textureFade*(.035+cord-.28*exp2(-edge*470)+tacking*(.17*thread-.16));
                         }
                     }
                 }

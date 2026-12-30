@@ -18,12 +18,18 @@ namespace Shiosai.Tests
             public ulong Owner {get;set;}=10;
             public readonly HashSet<ulong> Members=new(){10};
             public readonly List<bool> Readiness=new();
+            public readonly HashSet<ulong> Listening=new();
             public ulong Override;
             public bool Contains(ulong user)=>Members.Contains(user);
             public ulong Identify(string address)=>Override!=0?Override:ulong.TryParse(address,out var user)?user:0;
             public string Address(ulong user)=>user.ToString();
-            public bool Ready(ulong user)=>true;
-            public void SetReady(bool ready)=>Readiness.Add(ready);
+            public bool Ready(ulong user)=>Listening.Contains(user);
+            public void SetReady(bool ready)
+            {
+                Readiness.Add(ready);
+                if(ready)Listening.Add(Self);
+                else Listening.Remove(Self);
+            }
             public bool Transfer(ulong user)=>false;
         }
 
@@ -51,6 +57,77 @@ namespace Shiosai.Tests
 
         Result Poll(NetworkConnectionToClient client,double now=11,ulong lobby=500)=>
             queue.Poll(client,room,lobby,removed,blocked.Contains,now);
+
+        [TestCase("owner changed",true)]
+        [TestCase("transport lost",true)]
+        [TestCase("ordinary guest",false)]
+        [TestCase("member left",false)]
+        [TestCase("account lost",false)]
+        public void RecoveryRetiresOnlyTheFormerHostsOwnListener(string eventName,bool withdraw)
+        {
+            // Use the real disconnect and roster-driven shutdown paths with
+            // an offline directory. The host may win the next election too.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("Steam host succession");
+            root.SetActive(false);
+            var game=root.AddComponent<Journey>();
+            void Set(string key,object value)=>typeof(Journey).GetField(key,flags).SetValue(game,value);
+            void Call(string name)=>typeof(Journey).GetMethod(name,flags).Invoke(game,null);
+            try
+            {
+                typeof(Journey).GetProperty("Silent").SetValue(game,true);
+                room.Members.Add(11);
+                room.Listening.Add(10);
+                ulong profile=eventName=="ordinary guest"?11UL:10UL;
+                Set("steamAccount",new SteamAccountGate(profile,1,()=>(eventName=="account lost"?12UL:profile,1U)));
+                Set("directory",room);
+                Set("roomOwner",room.Owner);
+                Set("lobby",new Steamworks.CSteamID(500));
+                Set("steam",true);
+                Set("online",true);
+                Set("joinedOnce",true);
+                var flow=(SteamLobbyFlow)typeof(Journey).GetField("room",flags).GetValue(game);
+                flow.Enter(Stage.Online,0);
+                if(eventName=="owner changed")
+                {
+                    room.Owner=11;
+                    Call("RetryConnection");
+                }
+                else
+                {
+                    if(eventName=="ordinary guest")room.Self=11;
+                    if(eventName=="member left")room.Members.Remove(10);
+                    game.Disconnected();
+                }
+                Call("StopTransport");
+                Assert.AreEqual(withdraw?1:0,room.Readiness.Count);
+                Assert.AreEqual(!withdraw,room.Ready(10));
+                if(!withdraw)return;
+                Assert.AreEqual(Stage.Recovering,flow.State);
+                Assert.AreEqual(1,flow.Retries);
+
+                // A new guest must wait for the re-elected host to publish
+                // a listening socket instead of dialing the retired one.
+                room.Self=11;
+                room.Owner=10;
+                var arrival=new SteamLobbyFlow();
+                arrival.Enter(Stage.Joining,0);
+                Assert.IsTrue(arrival.AwaitFirstOwner(room,1));
+                Assert.AreEqual(SteamLobbyFlow.Readiness.Waiting,
+                    arrival.FirstOwner(room,1,true,blocked.Contains,out _));
+                room.Listening.Add(10);
+                Assert.AreEqual(SteamLobbyFlow.Readiness.Ready,
+                    arrival.FirstOwner(room,1.25,true,blocked.Contains,out ulong host));
+                Assert.AreEqual(10UL,host);
+            }
+            finally
+            {
+                Set("steam",false);
+                Set("online",false);
+                Set("directory",null);
+                Object.DestroyImmediate(root);
+            }
+        }
 
         [TestCase("replacement")]
         [TestCase("initial host")]

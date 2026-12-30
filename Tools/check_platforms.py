@@ -177,7 +177,7 @@ def publish_rail(folder, log, output):
 
 
 def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False, greetings=False, profiles=False,
-                  bench_views=False, hair=False):
+                  bench_views=False, hair=False, tailoring=False):
     lines = log.read_text(errors="replace").splitlines()
     views = [line for line in lines if line.startswith("[WindowTest]")]
     keys = [line + str(sample) for line in LINES for sample in (0, 1)]
@@ -185,9 +185,9 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     if greetings:
         mode = "Greetings"
         keys = [f"T{profile}-{stage}" for profile in range(6) for stage in ("idle", "wave")]
-    if profiles or hair:
-        mode = "Hair" if hair else "Profiles"
-        angles = (133, 180, 307) if hair else (0, 43, 82)
+    if profiles or hair or tailoring:
+        mode = "Tailoring" if tailoring else "Hair" if hair else "Profiles"
+        angles = (0, 32, 156) if tailoring else (133, 180, 307) if hair else (0, 43, 82)
         keys = [f"Face{profile}-{angle}" for profile in range(12) for angle in angles]
     if bench_views:
         mode = "BenchViews"
@@ -201,7 +201,7 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
         label = "doors=" + ("3" if key[0] == "M" else "4") + " eye=" if saloon else "commuter="
         if greetings:
             label = f"seed={71 + int(key[1])} feet="
-        if profiles or hair:
+        if profiles or hair or tailoring:
             label = f"seed={71 + int(key[4:].split('-')[0])} feet="
         if edge or livery:
             label = ("livery=" if livery else "edge=") + ("-1" if key[0] == "M" else "1") + " eye="
@@ -219,7 +219,7 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
         hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
     if len(set(hashes.values())) != len(keys):
         raise RuntimeError("Duplicate " + mode + " view")
-    if (profiles or hair) and len({row.split(" feet=")[-1] for row in views[:-1]}) != 1:
+    if (profiles or hair or tailoring) and len({row.split(" feet=")[-1] for row in views[:-1]}) != 1:
         raise RuntimeError("Passenger moved between profile views")
     report = {"version": views[-1].split()[-1], "resolution": "1920 × 1080", "renderer": "Metal",
               "method": "Ultra with Busy crowds, first person at 50 degrees, stopped simulation, no HUD.",
@@ -239,6 +239,10 @@ def publish_views(folder, log, output, *, saloon=False, edge=False, livery=False
     if profiles:
         report["method"] = ("Ultra, Tōzai platform at Ōtemachi. Twelve passengers at a fixed idle instant. "
                             "Body turns by 0, 43 and 82 degrees. Pitch follows eye height.")
+    if tailoring:
+        report["audio"] = False
+        report["method"] = ("Ultra, Tōzai platform at Ōtemachi. Two colours for each of six cuts. "
+                            "Body turns by 0, 32 and 156 degrees. Pitch follows the jacket.")
     if hair:
         report["audio"] = False
         report["method"] = ("Ultra, Tōzai platform at Ōtemachi. Twelve passengers at a fixed idle instant. "
@@ -411,6 +415,7 @@ def main():
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--profiles", action="store_true", help="Compare both portrait sheets from three angles")
+    scenes.add_argument("--tailoring", action="store_true", help="Inspect lapels, sleeves and back panels on twelve coats")
     scenes.add_argument("--hair", action="store_true", help="Inspect hair and necklines on all twelve profiles")
     scenes.add_argument("--bench-views", action="store_true", help="Inspect twelve seated passengers from two angles")
     scenes.add_argument("--glass", action="store_true", help="Compare the four spectacle frames with and without glass")
@@ -472,19 +477,22 @@ def main():
             publish_wall(app, folder, log, options, args.captures)
             print(args.captures / "report.json")
         elif (args.walkers or args.saloon or args.edge or args.livery or args.greetings or
-              args.profiles or args.hair or args.bench_views):
+              args.profiles or args.hair or args.tailoring or args.bench_views):
             mode = "Livery" if args.livery else "Edge" if args.edge else "Saloon" if args.saloon else "Walkers"
             if args.greetings:
                 mode = "Greetings"
             if args.profiles:
                 mode = "Profiles"
+            if args.tailoring:
+                mode = "Tailoring"
             if args.hair:
                 mode = "Hair"
             if args.bench_views:
                 mode = "BenchViews"
             window.check(app, log, [*options, "-nsj-" + mode.lower()], "PASS-" + mode)
             publish_views(folder, log, args.captures, saloon=args.saloon, edge=args.edge, livery=args.livery,
-                          greetings=args.greetings, profiles=args.profiles, bench_views=args.bench_views, hair=args.hair)
+                          greetings=args.greetings, profiles=args.profiles, bench_views=args.bench_views, hair=args.hair,
+                          tailoring=args.tailoring)
             print(args.captures / "report.json")
         else:
             window.check(app, log, options, "PASS-Platforms")

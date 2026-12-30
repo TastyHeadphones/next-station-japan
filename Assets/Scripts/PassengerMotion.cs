@@ -32,7 +32,10 @@ namespace Shiosai
         int riverAxis;
         double began;
         TokyoBenchMotion bench;
-        double benchAt;
+        Pose benchOrigin;
+        double benchAt,benchUntil,holdUntil;
+        bool settled,confirmedBend;
+        const double MaxBenchPause=2;
         Vector3 previousFooting,doorFooting;
         Quaternion doorRotation;
         bool measured,onStep;
@@ -67,14 +70,42 @@ namespace Shiosai
             beforeDoor=default;
         }
 
-        public void CancelBench()=>bench=default;
+        public void CancelBench()
+        {
+            bench=default;
+            settled=confirmedBend=false;
+            holdUntil=0;
+        }
         public void Clear(){count=0;CancelDoor();CancelBench();ResetFooting();}
 
         void AdvanceBench(double now)
         {
             if(!bench.Active)return;
-            bench.Advance((float)(now-benchAt));
+            // A suspended frame isn't a second of visible motion. Charge
+            // at most one short step, including all packets in that frame.
+            // Don't accumulate an unbounded delay under repeated stalls.
+            if(now>benchUntil){CancelBench();return;}
+            bench.Advance((float)Math.Min(.1,now-benchAt));
             benchAt=now;
+        }
+
+        static bool Still(Pose p)=>p.riding && !p.walking && !p.reading;
+
+        bool ResumeBench(TokyoTrip viewer,Pose next,double now)
+        {
+            // A fresh packet ends the stall. Never extrapolate a stale
+            // pose, resurrect a cancelled action or bridge a train change.
+            if(now-received>=MaxBenchPause || !Still(next) ||
+               !TokyoPresence.SameTrain(last,next))return false;
+            if(last.seat!=next.seat)return settled && !bench.Active;
+            if(!confirmedBend || !TokyoPresence.SameTrain(benchOrigin,next))return false;
+            // For an interrupted action recheck the original endpoint too.
+            // The unchanged destination is checked again below.
+            var network=viewer.Line.Network;
+            return TokyoPresence.Valid(network,benchOrigin,viewer.SyncSeconds) &&
+                TokyoPresence.Valid(network,next,viewer.SyncSeconds) &&
+                TokyoPresence.TryProject(viewer,benchOrigin,out _,out _) &&
+                TokyoPresence.TryProject(viewer,next,out _,out _);
         }
 
         void UpdateBench(TokyoTrip viewer,Pose next,double now)
@@ -83,18 +114,21 @@ namespace Shiosai
             // new pose hides the paper before the body rises. Keep the old
             // seated endpoint for that rise, never a currently open guide.
             if(viewer is not {Shared:true} || !last.riding || !next.riding ||
-                next.reading || now-received>=Stale ||
+                next.reading || (holdUntil>0 && now>holdUntil) ||
+                (now-received>=Stale && !ResumeBench(viewer,next,now)) ||
                 !(TokyoPresence.SameTrain(last,next) ||
                   TokyoPresence.AcrossArrival(viewer.Line.Network,last,next,viewer.SyncSeconds)))
             {
                 CancelBench();
                 return;
             }
+            holdUntil=0;
             if(last.seat==next.seat)
             {
                 // Seated heartbeats reset the walk buffer, not the bend.
                 // A correction or a first walking step takes priority.
                 if((next.feet-last.feet).sqrMagnitude>.000001f || next.walking)CancelBench();
+                else AdvanceBench(now);
                 return;
             }
             var network=viewer.Line.Network;
@@ -112,9 +146,12 @@ namespace Shiosai
                 CancelBench();
                 return;
             }
+            confirmedBend=settled && !bench.Active && Still(next) && TokyoPresence.SameTrain(last,next);
+            benchOrigin=last;
             AdvanceBench(now);
             bench.BeginPeer(last,next);
             benchAt=now;
+            benchUntil=now+bench.Duration+MaxBenchPause;
         }
 
         // Keep both seat authority and voice eligibility on the latest packet.
@@ -125,15 +162,32 @@ namespace Shiosai
             motion=default;
             if(!bench.Active)return false;
             if(viewer is not {Shared:true} || !double.IsFinite(now) || now<benchAt || now<received ||
-               now-received>=Stale || sample.id!=last.id || sample.sequence!=last.sequence ||
+               sample.id!=last.id || sample.sequence!=last.sequence ||
                !TokyoPresence.TryProject(viewer,last,out _,out _))
             {
                 CancelBench();
                 return false;
             }
-            AdvanceBench(now);
-            if(!bench.Active)return false;
-            bench.PeerFacing(sample.yaw);
+            if(now-received>=Stale)
+            {
+                // After a suspended frame the host can render before Mirror
+                // drains its queue. Hold the last visible phase for up to
+                // 100 ms. Only a fresh matching packet may advance it.
+                // Continuous renders during a network outage still cancel.
+                if(holdUntil==0 && confirmedBend && bench.Elapsed>0 && now-benchAt>=Stale)
+                    holdUntil=System.Math.Min(now+.1,benchUntil);
+                if(holdUntil==0 || now>holdUntil || now-received>=MaxBenchPause)
+                {
+                    CancelBench();
+                    return false;
+                }
+            }
+            else
+            {
+                AdvanceBench(now);
+                if(!bench.Active)return false;
+                bench.PeerFacing(sample.yaw);
+            }
             float angle=Mathf.DeltaAngle(sample.yaw,yaw);
             position+=Quaternion.Euler(0,angle,0)*(bench.Position-sample.feet);
             yaw=bench.Facing+angle;
@@ -227,6 +281,11 @@ namespace Shiosai
                 if(!RideSession.Newer(pose.sequence,last.sequence) || now<received)return;
                 double gap=now-received;
                 if(bench.Active || last.seat!=pose.seat)UpdateBench(visibleIn,pose,now);
+                // Recovery requires two consecutive stationary snapshots
+                // before the action. A single sighting is not an anchor.
+                settled=visibleIn is {Shared:true} && gap<Stale && Still(last) && Still(pose) &&
+                    last.seat==pose.seat && TokyoPresence.SameTrain(last,pose) &&
+                    (last.feet-pose.feet).sqrMagnitude<=.000001f;
                 // Allow for running, stairs and a lost update. Larger changes
                 // are jumps, even when both ends are in the same station.
                 float reach=Mathf.Clamp(.5f+7*(float)gap,1.25f,2.25f);

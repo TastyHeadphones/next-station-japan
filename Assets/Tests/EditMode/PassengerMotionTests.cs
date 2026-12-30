@@ -124,6 +124,154 @@ namespace Shiosai.Tests
             }
         }
 
+        [TestCase("drain")] [TestCase("timeout")] [TestCase("hidden")]
+        [TestCase("moved")] [TestCase("network only")] [TestCase("too long")]
+        public void HostCanRenderBeforeItsQueueDrainsAfterALongFrame(string reason)
+        {
+            var trip=Aisle("M",1);
+            var buffer=new PassengerMotion();
+            var before=Packet(trip,1);
+            buffer.Push(before,0,trip);
+            before.sequence++;
+            buffer.Push(before,Tick,trip);
+            Assert.AreEqual(Action.Sit,trip.Use());
+            var peer=Packet(trip,3);
+            double start=Tick*2;
+            buffer.Push(peer,start,trip);
+            float Draw(double t)
+            {
+                var body=peer.feet;
+                var sample=buffer.Sample(peer,t);
+                float yaw=peer.yaw;
+                return buffer.StepAtBench(trip,sample,t,ref body,ref yaw,out var motion)?motion.Elapsed:-1;
+            }
+            Assert.AreEqual(0,Draw(start));
+            Assert.AreEqual(.05f,Draw(start+.05),.0001f);
+            if(reason=="network only")
+            {
+                for(int j=1;j<7;j++)Assert.Greater(Draw(start+.05*j),0);
+                Assert.Less(Draw(start+.36),0);
+                return;
+            }
+            if(reason=="too long")
+            {
+                Assert.Less(Draw(start+2.1),0);
+                return;
+            }
+            double resumed=start+1.464;
+            Assert.AreEqual(.05f,Draw(resumed),.0001f);
+            Assert.AreEqual(.05f,Draw(resumed+.04),.0001f);
+            if(reason=="hidden")buffer.CancelBench();
+            if(reason=="moved")peer.feet.z+=.64f;
+            if(reason=="timeout")Assert.Less(Draw(resumed+.11),0);
+            double arrival=resumed+(reason=="timeout"?.12:.06);
+            peer.sequence++;
+            buffer.Push(peer,arrival,trip);
+            if(reason=="drain")
+            {
+                Assert.AreEqual(.15f,Draw(arrival),.0001f);
+                Assert.AreEqual(.20f,Draw(arrival+.05),.0001f);
+            }
+            else Assert.Less(Draw(arrival),0);
+        }
+
+        [TestCase(true,.692,0)] [TestCase(false,1.661,0)]
+        [TestCase(true,1.464,18)] [TestCase(false,.692,6)]
+        public void StationarySeatChangeSurvivesAStalledObserverAndBacklog(bool sit,double gap,int stallFrame)
+        {
+            var trip=Aisle("M",1);
+            if(!sit)Assert.AreEqual(Action.Sit,trip.Use());
+            var buffer=new PassengerMotion();
+            var before=Packet(trip,1);
+            buffer.Push(before,0,trip);
+            before.sequence++;
+            buffer.Push(before,Tick,trip);
+            Assert.AreEqual(sit?Action.Sit:Action.Stand,trip.Use());
+            var peer=Packet(trip,3);
+            double now=Tick;
+            bool bent=false;
+            float previous=0;
+            for(int frame=0;frame<=90;frame++)
+            {
+                now+=frame==stallFrame?gap:1d/60;
+                // A backlog can drain entirely in one receiver frame.
+                int packets=frame==stallFrame?12:frame%4==0?1:0;
+                for(int i=0;i<packets;i++)
+                {
+                    peer.sequence++;
+                    buffer.Push(peer,now,trip);
+                }
+                var pose=buffer.Sample(peer,now);
+                Assert.AreEqual(sit?1:-1,pose.seat);
+                Assert.AreEqual(peer.feet,pose.feet);
+                var body=pose.feet;
+                float yaw=pose.yaw;
+                bool active=buffer.StepAtBench(trip,pose,now,ref body,ref yaw,out var motion);
+                if(frame==0)Assert.Less(Vector3.Distance(before.feet,body),.0001f);
+                if(frame==stallFrame)
+                {
+                    Assert.True(active);
+                    Assert.That(motion.Elapsed-previous,Is.InRange(0f,.10001f));
+                }
+                if(active && motion.Fold is >.35f and <.75f)bent=true;
+                previous=motion.Elapsed;
+                if(frame==90)
+                {
+                    Assert.False(active);
+                    Assert.AreEqual(peer.feet,body);
+                }
+            }
+            Assert.True(bent);
+        }
+
+        [TestCase("one packet")] [TestCase("walking")] [TestCase("drifting")]
+        [TestCase("hidden")] [TestCase("expired")] [TestCase("different service")]
+        [TestCase("another car")] [TestCase("reading")] [TestCase("off target")]
+        [TestCase("cancelled")] [TestCase("correction")] [TestCase("no fresh packet")]
+        public void DelayedSeatsNeverAnimateAnUnconfirmedOrSupersededAction(string reason)
+        {
+            var trip=Aisle("M",1);
+            var buffer=new PassengerMotion();
+            var before=Packet(trip,1);
+            if(reason=="walking")before.walking=true;
+            buffer.Push(before,0,trip);
+            before.sequence++;
+            if(reason=="drifting")before.feet.z+=.04f;
+            if(reason!="one packet")buffer.Push(before,Tick,trip);
+            if(reason=="cancelled")buffer.CancelBench();
+            Assert.AreEqual(Action.Sit,trip.Use());
+            var peer=Packet(trip,3);
+            double now=Tick+(reason=="expired"?4:.692);
+            switch(reason)
+            {
+                case "different service":peer.arrival+=120;break;
+                case "another car":peer.feet.z+=trip.Line.CarLength;break;
+                case "off target":peer.feet.z+=.5f;break;
+                case "reading":peer.reading=true;break;
+            }
+            buffer.Push(peer,now,reason=="hidden"?null:trip);
+            var body=peer.feet;
+            float yaw=peer.yaw;
+            if(reason is "correction" or "no fresh packet")
+            {
+                Assert.True(buffer.StepAtBench(trip,peer,now,ref body,ref yaw,out _));
+                now+=.692;
+                body=peer.feet;
+                if(reason=="correction")
+                {
+                    peer.feet.z+=.64f;
+                    peer.sequence++;
+                    buffer.Push(peer,now,trip);
+                    body=peer.feet;
+                }
+            }
+            Assert.False(buffer.StepAtBench(trip,peer,now,ref body,ref yaw,out _));
+            Assert.AreEqual(peer.feet,body);
+            peer.sequence++;
+            buffer.Push(peer,now+Tick,trip);
+            Assert.False(buffer.StepAtBench(trip,peer,now+Tick,ref body,ref yaw,out _));
+        }
+
         [TestCase("reverse")] [TestCase("lost")] [TestCase("hidden")]
         [TestCase("disabled")] [TestCase("walking")] [TestCase("out-of-order")]
         [TestCase("map")] [TestCase("another seat")] [TestCase("new peer")]

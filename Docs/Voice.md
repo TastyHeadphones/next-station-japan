@@ -1,6 +1,10 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.12 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.10.13 builds with protocol 18 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+
+## When the old host returns
+
+With three accounts in a private test, interrupt the host’s transport while keeping its lobby membership. Confirm the old host withdraws its own ready flag. Repeat with an ownership change that arrives before the disconnect. Elect the former host again. No client should try the old listener before the new one starts and advertises readiness. Check the removed-account case separately. A departed member should make no lobby write. [The local tests](../Assets/Tests/EditMode/SteamArrivalTests.cs) cover these decisions. Steam callback order and propagation still need testing with real accounts.
 
 ## When the next host cannot listen
 

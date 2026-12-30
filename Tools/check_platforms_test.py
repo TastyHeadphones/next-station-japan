@@ -250,7 +250,8 @@ class ProfilesReport(unittest.TestCase):
             return "same" if repeat else p.name
         with patch.object(platforms, "verify_png", side_effect=digest):
             platforms.publish_views(self.frames, self.log, self.out,
-                                    profiles=self.mode == "Profiles", hair=self.mode == "Hair")
+                                    profiles=self.mode == "Profiles", hair=self.mode == "Hair",
+                                    tailoring=self.mode == "Tailoring")
 
     def test_angles_from_both_sheets(self):
         self.publish(self.text)
@@ -266,6 +267,16 @@ class ProfilesReport(unittest.TestCase):
             self.assertFalse(self.out.exists())
         with self.assertRaisesRegex(RuntimeError, "Duplicate"):
             self.publish(self.text, repeat=True)
+
+
+class TailoringReport(ProfilesReport):
+    mode, angles = "Tailoring", (0, 32, 156)
+
+    def test_coat_report_requires_the_dedicated_camera(self):
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Tailoring"):
+            self.publish(self.text.replace("PASS-Tailoring", "PASS-Profiles"))
+        with self.assertRaisesRegex(RuntimeError, "Bad camera key"):
+            self.publish(self.text.replace("Face0-32", "Face0-43"))
 
 
 class HairReport(ProfilesReport):

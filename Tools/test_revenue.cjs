@@ -8,7 +8,7 @@ const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDow
     require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
 const p = defaults();
-const {paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms})',{});
+const {paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms,archiveUpkeep}=require('node:vm').runInNewContext(js+'\n({paidStudy,paidRows,score,archiveFunding,archiveClosure,archiveTerms,archiveUpkeep})',{});
 // Synthetic fixtures stay in tests. No example enters the evidence form.
 const group={
     eligible0:1000,unknown0:0,bought0:220,reversed0:20,gross0:1950,returned0:180,
@@ -861,6 +861,42 @@ console.log('Passed fixed notice overlap, one-time exit costs, peak cash and los
 
 const report=csvRows(p);
 const metric=(rows,section,key)=>rows.find(r=>r[0]===section&&r[1]===key)[2];
+// Staggered starts are not simultaneous customers.
+const upkeep=archiveUpkeep(p);
+assert.equal(upkeep.peakMonth,12);
+close(upkeep.peakActive,128.520603304685);
+close(upkeep.peakEarned,177.029601536854);
+close(upkeep.peakResult,-1726.8875342067);
+close(upkeep.active24,48.606255741475);
+assert.equal(upkeep.monthsCovered,0);
+assert.equal(archiveUpkeep({...p,clubOwners:337050}).monthsCovered,21);
+for(const [name,cost,reserve] of [['monthly',1169,1515],['annual',1438,1879]]){
+    const term=archiveTerms(p)[name];
+    assert.equal(term.activeAtCost,cost);
+    assert.equal(term.activeWithReserve,reserve);
+    for(const [target,factor] of [[cost,1],[reserve,1.25]]){
+        const margin=term.netPerTerm/term.months-p.service*factor;
+        assert.ok(target*margin>=p.fixed*factor && (target-1)*margin<p.fixed*factor);
+    }
+    assert.equal(metric(report,'Club '+name+' terms','activeWithReserve'),reserve);
+}
+// One annual signup per month in M1–12. $1 earned per active month,
+// $0.50 variable and $5 fixed with contingency, so ten cover upkeep.
+// Cancellation leaves M10–14 covered, including two months with no bills.
+const simpleTerms={...direct,clubOwners:12,join:100,fixed:4,service:.4,setup:10000};
+assert.equal(archiveTerms(simpleTerms).annual.activeWithReserve,10);
+assert.equal(archiveUpkeep(simpleTerms).monthsCovered,5);
+assert.equal(archiveUpkeep(simpleTerms).active24,0);
+assert.equal(archiveUpkeep({...simpleTerms,renew:100}).monthsCovered,17);
+assert.equal(archiveUpkeep({...simpleTerms,annual:0,churn:100}).monthsCovered,0);
+assert.equal(archiveUpkeep({...p,clubOwners:0}).peakMonth,0);
+assert.equal(archiveTerms({...simpleTerms,service:.8}).monthly.activeWithReserve,null);
+assert.equal(archiveTerms({...simpleTerms,service:.8}).annual.activeWithReserve,null);
+assert.equal(archiveTerms({...simpleTerms,fixed:0}).annual.activeWithReserve,0);
+assert.equal(metric(report,'Club operating coverage','peakActive'),upkeep.peakActive);
+assert.equal(metric(report,'Club operating coverage','monthsCovered'),0);
+assert.equal(metric(csvRows({...p,loss:100}),'Club annual terms','activeAtCost'),'Unreachable');
+console.log('Passed active-member thresholds, monthly upkeep, canceled annual coverage and exports.');
 // A viable blended forecast can hide one plan consuming the other plan's
 // contribution. Each twelve-month charge includes all later delivery.
 const mixedPlans={...p,clubOwners:3500000,service:1};
@@ -886,6 +922,9 @@ for(const opts of [p,mixedPlans,{...p,clubOwners:0},{...p,loss:100},
     {...p,churn:100,renew:0},{...p,annual:0,churn:0},{...p,annual:100,renew:100}]){
     const {monthly:m,annual:y}=archiveTerms(opts);
     const f=archiveFunding(opts).selected;
+    const operating=archiveUpkeep(opts);
+    assert.equal(operating.operatingMonths,f.lastMonth);
+    close(operating.operatingResult-1.25*opts.setup,f.afterReserve);
     close(m.payments*m.netPerTerm+y.payments*y.netPerTerm,f.netBillings);
     close(m.totalContribution+y.totalContribution-1.25*(opts.setup+f.lastMonth*opts.fixed),f.afterReserve);
 }
@@ -1020,6 +1059,18 @@ app.draw();
 assert.match(nodes.result.innerHTML,/5,187 paid starts/);
 assert.match(nodes.result.innerHTML,/259,350 retained owners/);
 assert.match(nodes.result.innerHTML,/−\$13,207.86/);
+fields.orders.value='10000';
+fields.returns.value='8';
+app.draw();
+assert.match(nodes.result.innerHTML,/128\.5 active in M12/);
+assert.match(nodes.result.innerHTML,/\$177\.03/);
+assert.match(nodes.result.innerHTML,/0 of 35 months/);
+assert.match(nodes.result.innerHTML,/1,515.*1,879/);
+app.p.clubOwners=0;
+app.draw();
+assert.match(nodes.result.innerHTML,/No members start/);
+assert.doesNotMatch(nodes.result.innerHTML,/active in M0/);
+app.p.clubOwners=null;
 app.p.renew=0;
 app.draw();
 assert.match(nodes.result.innerHTML,/No renewed annual terms/);

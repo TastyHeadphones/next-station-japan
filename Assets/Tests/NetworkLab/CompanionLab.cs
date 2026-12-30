@@ -784,10 +784,10 @@ namespace Shiosai.NetworkLab
                 game.CurrentTicket.Phase==TransferPhase.RideFirst,"same service");
             Check(TokyoPresence.Valid(game.Network1980,Partner(),game.RailTime),"valid partner service");
             yield return Barrier("aboard",true);
-            if(bench)yield return ShareBench(id,Partner);
+            if(bench)yield return ShareBench(id,Partner,System.Array.IndexOf(args,"-nsj-bench-stalls")>=0);
         }
 
-        IEnumerator ShareBench(int id,System.Func<Pose> partner)
+        IEnumerator ShareBench(int id,System.Func<Pose> partner,bool stalls)
         {
             bool host=role=="host";
             string other=host?"guest":"host";
@@ -824,6 +824,30 @@ namespace Shiosai.NetworkLab
                     distance=Vector3.Distance(model.Body.position,game.World(current));
                     if(distance>.015f && distance<1.04f)inTransit++;
                     return height>.56f && height<.74f && distance>.015f && distance<1.04f;
+                }
+                // Replay the three long frames seen in the 0.10.12 lab.
+                // Only the observing process pauses. The partner keeps
+                // sending ordinary packets. On the guest, miss the initial
+                // change. On the host, interrupt a movement already visible.
+                if(stalls)
+                {
+                    float start=Time.realtimeSinceStartup;
+                    if(host)
+                    {
+                        while(inTransit<2)
+                        {
+                            Check(!Moving() && Time.realtimeSinceStartup-start<4,"observe start before bench stall");
+                            if(inTransit<2)yield return null;
+                        }
+                    }
+                    int hold=host?(down?1464:692):(down?692:1661);
+                    int prior=inTransit;
+                    double before=Time.realtimeSinceStartupAsDouble;
+                    System.Threading.Thread.Sleep(hold);
+                    yield return null;
+                    float elapsed=(float)(Time.realtimeSinceStartupAsDouble-before);
+                    Mark(role+".bench.stall."+(down?"lower":"rise"),
+                        string.Format(Invariant,"{0} {1:F4} {2:F4} {3}",hold,elapsed,Time.unscaledDeltaTime,prior));
                 }
                 float end=Time.realtimeSinceStartup+4;
                 while(!Moving())

@@ -165,6 +165,27 @@ class BenchTests(unittest.TestCase):
             data[role+".bench.rise"] = {"seconds": 103.9 if role=="host" else 103.8, "value": ".66 .76"}
         return data
 
+    def test_both_peers_must_pause_at_the_expected_point_then_see_motion(self):
+        data = self.record()
+        for role, step, ms in (("guest", "lower", 692), ("host", "lower", 1464),
+                               ("guest", "rise", 1661), ("host", "rise", 692)):
+            key = f"{role}.bench.stall.{step}"
+            data[key] = dict(seconds=data[f"{role}.bench.{step}"]["seconds"],
+                             value=f"{ms} {ms/1000} {ms/1000} {2 if role == 'host' else 0}")
+        journey.verify_bench(data, stalls=True)
+        key = "host.bench.stall.lower"
+        for bad in ("692 1.46 1.47 2", "1464 0.1 1.47 2", "1464 1.47 0.1 2", "1464 1.47 nan 2",
+                    "1464 1.47 1.47 0", "1464 2.5 2.5 2", "1464 1.47 1.47"):
+            with self.subTest(bad=bad), self.assertRaises(RuntimeError):
+                journey.verify_bench({**data, key: dict(seconds=data[key]["seconds"], value=bad)}, stalls=True)
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench({**data, key: dict(seconds=999, value=data[key]["value"])}, stalls=True)
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(self.record(), stalls=True)
+        del data["guest.bench.rise"]
+        with self.assertRaises(RuntimeError):
+            journey.verify_bench(data, stalls=True)
+
     def test_both_riders_receive_only_their_permitted_gestures(self):
         for views in (True, False):
             for key in list(self.record(views)):

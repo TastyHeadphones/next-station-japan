@@ -150,6 +150,19 @@ Only separated ranges with positive observed contribution per kept copy in both 
 
 The [commercial plan](Commercial.md#feasibility-and-operating-limits) calls for a 25% contingency on **all costs**. Subtract 1.25 times setup, fixed overhead and active member costs from net billings. Count annual payments once. To find the required starts, divide buffered setup and overhead by net receipts per start less 1.25 times service cost per start. Round up. A nonpositive margin makes the target unreachable.
 
+### Monthly upkeep
+
+**Year-one starts accumulate over time.** The 184 illustrative starts arrive across twelve months. Some monthly members leave before the last group joins. At the default mix the peak is 128.52 active members in month 12, earning $177.03. After overhead, service and reserve that month is $1,726.89 short. By month 24 only 48.61 remain active. Fractional members represent expectations.
+
+| If everyone chose one plan | Earned per active month | Active needed at cost | With 25% reserve |
+| --- | ---: | ---: | ---: |
+| Monthly | $1.4634 | 1,169 | 1,515 |
+| Annual | $1.2232 | 1,438 | 1,879 |
+
+Divide $1,500 by the unrounded earnings per active member less $0.18 in service. With contingency, use $1,875 and $0.225 respectively. Round the resulting headcount up. Dividing overhead by monthly receipts alone gives 1,025 but leaves service costs unpaid. A cancelled annual membership earns one twelfth of the prepaid amount each month until expiry.
+
+The actual mix covers operating costs with reserve in **0 of 35 months** under these assumptions. With 337,050 eligible owners, it covers 21 of 35 despite the small overall surplus. The CSV’s **Club operating coverage** uses earned revenue. Subtract setup plus its reserve from `operatingResult` to recover the selected full-term result. Check opening cash separately.
+
 ### Check each plan
 
 Before relying on a combined surplus, check **Does each plan pay for its own service?** Apply the regional, billing loss, tax and studio share assumptions to a single payment. Deduct one month of variable service for monthly access or twelve for annual access, including the 25% reserve. A zero or negative contribution means that plan puts nothing toward setup or fixed costs. This check applies even when the selected mix has no buyers for that plan.

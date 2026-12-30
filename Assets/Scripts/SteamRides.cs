@@ -811,9 +811,20 @@ namespace Shiosai
 
         public void RemovedByHost()=>pendingRemoval=true;
 
+        void WithdrawListener()
+        {
+            // Readiness belongs to the Steam member, not to the election.
+            // The lobby may already have a different owner. Clear our own
+            // old advertisement before another election can pick us again.
+            if(steam && InLobby && steamAccount?.Check()==true &&
+                CanAdmitToDirectory(false) && directory.Contains(roomOwner))
+                directory.SetReady(false);
+        }
+
         public void Disconnected()
         {
             if(leaving || fullNotice || (room.State!=Stage.Online && room.State!=Stage.Connecting))return;
+            WithdrawListener();
             BeginRecovery();
         }
 
@@ -985,6 +996,9 @@ namespace Shiosai
 
         void StopTransport()
         {
+            // A roster change can initiate recovery without a disconnect
+            // callback. StopHost callbacks below are suppressed by leaving.
+            WithdrawListener();
             leaving=true;
             if(net)
             {

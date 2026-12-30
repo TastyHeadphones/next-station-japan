@@ -7,6 +7,48 @@ namespace Shiosai.Tests
 {
     public sealed class PassengerShoulderTests
     {
+        sealed class Facing : Geometry
+        {
+            public Facing()=>uv=new();
+            public Vector2 Grain(int index)=>uv[index];
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        public void CoatFacingsMeasureFromTheOuterEdgeOnBothSides(int style)
+        {
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var g=new Facing();
+            typeof(Geometry).Assembly.GetType("Shiosai.PassengerTailor",true)
+                .GetMethod("Jacket",BindingFlags.NonPublic|BindingFlags.Static)
+                .Invoke(null,new object[]{g,style,0xca9066});
+            var vertices=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(g);
+            var colours=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(g);
+            var triangles=(List<int>)typeof(Geometry).GetField("triangles",flags).GetValue(g);
+            int left=0,right=0;
+            for(int j=0;j<triangles.Count;j+=3)
+            {
+                int a=triangles[j];
+                if(g.Grain(a).y!=-2)continue;
+                for(int side=0;side<3;side++)
+                {
+                    int v=triangles[j+side];
+                    Assert.AreEqual(9,colours[v].a);
+                    Assert.AreEqual(-2,g.Grain(v).y);
+                    Assert.That(g.Grain(v).x,Is.InRange(0f,120f));
+                    if(g.Grain(v).x<=0)continue;
+                    if(vertices[v].x<0)left++;
+                    if(vertices[v].x>0)right++;
+                    int w=triangles[j+(side+1)%3];
+                    if(Mathf.Abs(vertices[v].y-vertices[w].y)>.00001f)continue;
+                    float edge=1000*Mathf.Abs(vertices[v].x)+g.Grain(v).x;
+                    Assert.AreEqual(edge,1000*Mathf.Abs(vertices[w].x)+g.Grain(w).x,.001f);
+                }
+            }
+            Assert.Greater(left,300);
+            Assert.Greater(right,300);
+        }
+
         // Inspect the actual indexed cloth before its CPU copy is released.
         sealed class Cloth
         {
