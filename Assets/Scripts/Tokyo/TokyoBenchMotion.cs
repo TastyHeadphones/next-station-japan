@@ -8,7 +8,7 @@ namespace Shiosai
     {
         TokyoTrip owner;
         Vector3 seat,aisle,correction,oldEye,oldTarget;
-        float standingYaw,turnCorrection,initial,orbit;
+        float standingYaw,turnCorrection,initial,orbit,lastTurn,plantTurn;
         Vector2 loadCorrection;
         Quaternion oldLook;
         bool sitting,shoulder,orbitKnown;
@@ -23,7 +23,17 @@ namespace Shiosai
         float Side=>Mathf.Sign(seat.x);
         Vector3 Mark=>new(.566f*Side,0,seat.z);
         float AisleYaw=>sitting||owner==null?standingYaw:owner.Yaw;
-        internal float Turn=>Mathf.DeltaAngle(AisleYaw,-90*Side);
+        internal float Turn
+        {
+            get
+            {
+                float direct=Mathf.DeltaAngle(AisleYaw,-90*Side);
+                // At lift-off choose the short turn. Once a shoe comes off
+                // the floor, panning past the opposite bearing must not
+                // switch the whole body to the other side of the arc.
+                return sitting || Step>=1?direct:lastTurn+Mathf.DeltaAngle(lastTurn,direct);
+            }
+        }
         internal float Beats {get;private set;}
         internal float Lead {get;private set;}
         public float Fold=>Mathf.SmoothStep(0,1,(Phase-.43f)/.53f);
@@ -38,13 +48,17 @@ namespace Shiosai
                 float contact=sitting?Mathf.SmoothStep(0,1,(Phase-.80f)/.14f)*
                     Mathf.SmoothStep(1,0,(Phase-.94f)/.06f):0;
                 float brace=sitting?-2.1f*Lean*Fold:6.8f*Lean*Fold;
+                // Bring the shoulders over the knees before the pelvis
+                // leaves the cushion, easing into the main forward bend.
+                if(!sitting)brace+=6.4f*Mathf.SmoothStep(0,1,(1-Phase)/.104f)*
+                    Mathf.SmoothStep(0,1,(Phase-.67f)/.22f);
                 float blend=Mathf.SmoothStep(1,0,Elapsed/.12f)*Release;
                 if(!sitting)blend*=Mathf.SmoothStep(0,1,(Phase-.43f)/Mathf.Max(.0001f,initial-.43f));
                 return new Vector2(brace+1.9f*contact,.009f*contact)+loadCorrection*blend;
             }
         }
         public float Step=>Approach;
-        public float Facing=>Mathf.LerpAngle(AisleYaw,-90*Side,Ready)+turnCorrection*Release;
+        public float Facing=>AisleYaw+Turn*Ready+turnCorrection*Release;
         public Vector3 Position
         {
             get
@@ -54,7 +68,8 @@ namespace Shiosai
                 return Vector3.Lerp(Vector3.Lerp(aisle,Mark,Ready),seat,Fold)+correction*Release;
             }
         }
-        public Vector3 Target=>Position+new Vector3(-Side*.18f*Lean,Mathf.Lerp(1.609f,1.198f,Fold)-.047f*Lean,0);
+        public Vector3 Target=>Position+new Vector3(-Side*(.18f*Lean+.008f*Load.x),
+            Mathf.Lerp(1.609f,1.198f,Fold)-.047f*Lean,0);
 
         public void Begin(TokyoTrip trip,Vector3 before,float yaw,bool thirdPerson,Vector3 eye,Quaternion view)
             =>Begin(trip,trip.Seated,before,trip.Feet,yaw,thirdPerson,eye,view);
@@ -67,7 +82,10 @@ namespace Shiosai
 
         internal void PeerFacing(float yaw)
         {
-            if(!sitting)standingYaw=yaw;
+            if(sitting)return;
+            standingYaw=yaw;
+            lastTurn=Turn;
+            if(Step>=1)plantTurn=lastTurn;
         }
 
         void Begin(TokyoTrip trip,bool sit,Vector3 before,Vector3 after,float yaw,bool thirdPerson,
@@ -87,6 +105,7 @@ namespace Shiosai
             seat=nextSeat;
             aisle=sitting?before:after;
             standingYaw=yaw;
+            lastTurn=plantTurn=Mathf.DeltaAngle(yaw,-90*Side);
             // Backing out into the aisle or turning all the way around
             // needs another pair of short steps. Keep the order stable
             // throughout the movement, even while looking around.
@@ -111,7 +130,10 @@ namespace Shiosai
         internal Vector3 Landing(float at,float side,float rest,float scale,out float angle)
         {
             float t=Mathf.SmoothStep(0,1,at);
-            angle=Turn*(t-Ready);
+            // Intermediate stance marks retain the heading chosen when the
+            // rider stood up. Only the last step aims at the live aisle view.
+            float turn=Turn;
+            angle=turn*(t-Ready)+(at>0 && at<1?(turn-plantTurn)*(1-t):0);
             var offset=Quaternion.Euler(0,-Facing,0)*((Mark-aisle)*((t-Ready)/scale));
             return offset+Quaternion.Euler(0,angle,0)*new Vector3(.09f*side,0,rest*side);
         }
@@ -120,7 +142,15 @@ namespace Shiosai
             trip.Riding && trip.Seated==sitting && shoulder==thirdPerson &&
             (trip.Feet-(sitting?seat:aisle)).sqrMagnitude<.000001f;
 
-        public void Advance(float dt)=>Elapsed=Mathf.Min(Duration,Elapsed+Mathf.Max(dt,0));
+        public void Advance(float dt)
+        {
+            if(!sitting)
+            {
+                lastTurn=Turn;
+                if(Step>=1)plantTurn=lastTurn;
+            }
+            Elapsed=Mathf.Min(Duration,Elapsed+Mathf.Max(dt,0));
+        }
 
         public void Frame(ref Vector3 eye,ref Quaternion view,Vector3 destination)
         {

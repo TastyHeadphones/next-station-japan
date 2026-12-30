@@ -36,6 +36,64 @@ namespace Shiosai.Tests
 
         [TestCase(-1)]
         [TestCase(1)]
+        public void RisingMovesTheChestForwardBeforeTheHipsLeaveTheCushion(int side)
+        {
+            var t=Board(side);
+            Assert.AreEqual(Action.Sit,t.Use());
+            var seated=t.Feet;
+            var motion=new TokyoBenchMotion();
+            Change(ref motion,t,false,seated+Vector3.up*1.198f,Quaternion.identity);
+            var start=motion.Target;
+            motion.Advance(motion.Duration*.038f);
+            Assert.AreEqual(1,motion.Fold);
+            Assert.Less(Vector3.Distance(seated,motion.Position),.0001f);
+            Assert.That(motion.Load.x,Is.InRange(1.8f,2.1f));
+            Assert.AreEqual(0,motion.Load.y);
+            Assert.That(side*(start.x-motion.Target.x),Is.InRange(.014f,.017f));
+            motion.Advance(motion.Duration*.07f);
+            Assert.That(motion.Fold,Is.InRange(.94f,.97f));
+            Assert.Greater(motion.Load.x,6);
+            motion.Advance(motion.Duration);
+            Assert.AreEqual(Vector2.zero,motion.Load);
+            Assert.Less(Vector3.Distance(t.Feet+Vector3.up*1.609f,motion.Target),.0001f);
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void PanningAcrossTheSeatBackDuringRiseDoesNotFlipOrDragTheSupportShoe(int side)
+        {
+            var t=Board(side);
+            Assert.AreEqual(Action.Sit,t.Use());
+            t.Yaw=side*87;
+            var motion=new TokyoBenchMotion();
+            Change(ref motion,t,true,default,Quaternion.identity);
+            motion.Advance(motion.Duration*.755f);
+            var landing=typeof(TokyoBenchMotion).GetMethod("Landing",
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+            var toe=Vector3.zero;
+            float heading=motion.Facing;
+            for(int i=0;i<=12;i++)
+            {
+                t.Yaw=side*(87+i*.5f);
+                motion.Advance(motion.Duration*.001f);
+                Assert.That(motion.Step,Is.InRange(.51f,.58f));
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(heading,motion.Facing)),2);
+                heading=motion.Facing;
+                // Second stance of the four-step exit. Transform a point
+                // at the toe as well as the offset of the planted ankle.
+                object[] args={.625f,(float)side,.03f,1f,0f};
+                var ankle=(Vector3)landing.Invoke(motion,args);
+                var point=motion.Position+Quaternion.Euler(0,heading,0)*ankle+
+                    Quaternion.Euler(0,heading+(float)args[4]+side*8,0)*Vector3.forward*.215f;
+                if(i==0)toe=point;
+                Assert.Less(Vector3.Distance(point,toe),.0001f);
+            }
+            motion.Advance(motion.Duration);
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(t.Yaw,motion.Facing)),.001f);
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
         public void LookingDownHalfwayThroughARiseKeepsTheSameOrbit(int side)
         {
             var t=Board(side);

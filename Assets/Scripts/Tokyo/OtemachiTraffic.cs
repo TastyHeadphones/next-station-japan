@@ -17,23 +17,25 @@ namespace Shiosai
             public readonly Surface Ground;
             public readonly float Yaw,Speed,Along,Riser,Span;
             public readonly float CadenceSpeed,Look,Pivot,BoardStep;
+            public readonly bool Alighting;
             internal Walker(Vector3 site,float yaw,float speed,float along,float riser,Surface ground,
-                            float cadenceSpeed=0,float look=0,float pivot=0,float boardStep=0,float span=0)
+                            float cadenceSpeed=0,float look=0,float pivot=0,float boardStep=0,float span=0,bool alighting=false)
             {
                 Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;Span=span;
-                CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;BoardStep=boardStep;
+                CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;BoardStep=boardStep;Alighting=alighting;
             }
         }
 
         readonly struct Leg
         {
             public readonly Vector3 Start,End;
-            public readonly float Yaw,Speed,Length,Riser;
+            public readonly float Yaw,Speed,Length,Riser,DistanceBefore;
             public readonly double Begin,Until;
             public readonly Surface Ground;
-            public Leg(Vector3 start,Vector3 end,float speed,double begin,Surface ground)
+            public Leg(Vector3 start,Vector3 end,float speed,double begin,Surface ground,float distanceBefore)
             {
                 Start=start;End=end;Speed=speed;Begin=begin;Ground=ground;
+                DistanceBefore=distanceBefore;
                 Vector3 dir=end-start;
                 dir.y=0;
                 Length=dir.magnitude;
@@ -55,7 +57,8 @@ namespace Shiosai
             {
                 if((cursor-target).sqrMagnitude<.00001f)return;
                 float speed=surface switch {Surface.Steps=>.68f,Surface.Belt=>.48f,_=>pace};
-                legs.Add(new Leg(cursor,target,speed,legs.Count==0?0:Period,surface));
+                float before=legs.Count==0?0:legs[^1].DistanceBefore+legs[^1].Length;
+                legs.Add(new Leg(cursor,target,speed,legs.Count==0?0:Period,surface,before));
                 cursor=target;
             }
             public void Hall(float x,float z,int level=1)=>To(new(x,Floor(level),z));
@@ -99,9 +102,11 @@ namespace Shiosai
                 To(new(Crossing+sign*Shoulder,0,z),Surface.Steps);
             }
 
-            public Walker At(double time,bool loop=true)
+            public Walker At(double time,bool loop=true,float effort=1)
             {
-                double t=time%Period;
+                // A rounded final deceleration sample belongs to the queue,
+                // never back in the carriage at the start of the open path.
+                double t=loop?time%Period:Math.Clamp(time,0,Period);
                 if(t<0)t+=Period;
                 int lo=0,hi=legs.Count-1;
                 while(lo<hi)
@@ -121,6 +126,11 @@ namespace Shiosai
                     yaw+=Mathf.DeltaAngle(yaw,legs[lo==0?legs.Count-1:lo-1].Yaw)*(.5f-.5f*metres/turn);
                 if(leg.Length-metres<turn && (loop || lo!=legs.Count-1))
                     yaw+=Mathf.DeltaAngle(yaw,legs[(lo+1)%legs.Count].Yaw)*(.5f-.5f*(leg.Length-metres)/turn);
+                // Keep one stride phase through the turn out of the door.
+                // Stair treads still use distance from their own landing.
+                if(!loop && leg.Ground==Surface.Floor)
+                    return new(site,yaw,leg.Speed*effort,leg.DistanceBefore+metres,0,leg.Ground,
+                        leg.Speed,span:leg.Length,alighting:true);
                 return new(site,yaw,leg.Speed,metres,leg.Riser,leg.Ground,span:leg.Length);
             }
         }

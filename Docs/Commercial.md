@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.23 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.24 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.23 packages in `Builds/RootsDemo/Packages/` and `Builds/RootsTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** Local 0.10.24 checks are in `Builds/PaceDemo/` and `Builds/PaceTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,17 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.24
+
+agy and Claude separately examined seven English stills, the listing draft, the offer and a budget excerpt ending at the failed joins heading. Their inputs and responses are in `Builds/PaceTest/Reviews/`. Neither played the game. Both understood that **A** opens the highlighted Shinjuku example, **Y** opens ticket 11 and **3** opens [Tokyo on ticket 13](Pace/en-transfer3.webp). A separate [controller](Pace/en-preview.webp) and [keyboard](Pace/en-keyboard.webp) check used virtual inputs in ten languages. It verified all four examples and a return to the platform without changing the trip or stamps. See `Builds/PaceDemo/Onward/report.json`. No new player has demonstrated unaided discovery.
+
+* **agy** questioned the arrows beside “Enlarge row” and the depth implied by 29 services. It proposed a tracked store link, 500 or more demo players and a 20% attributed wishlist rate with a gain among preview viewers. People who choose to open a preview may already be more interested. Keep the offline demo free of tracking.
+* **Claude** flagged the shared local save. Copying selected stamps requires the same computer and login. Postcards and journey totals stay behind. It proposed randomly showing at least 200 completers the illustrated or text-only guide, then checking seven-day reminder intent at $12.99 for a five-point gain and at least 11.3% interest. That percentage cannot substitute for purchase conversion. Neither proposed test has run.
+
+Both preferred $12.99 and opposed recurring charges. Keep both one-time prices in the study. At 50,000 wishlists, matching 15% at $9.99 requires about **11.2738% of all wishlisters** at $12.99. At 10% the higher price contributes $3,098.79 less. [Check the sensitivity](PriceDecision.md#launch-wishlists). Neither review justifies the budget.
+
+Both questioned whether a same-platform change feels like enough extra content. First observe whether riders independently open any extra walk and distinguish ticket 11 from the deeper Tokyo transfer. Count all finishers, including those who ignore the guide. Keep price questions separate. Verify rights and organic demand before funding promotion. No add-on revenue is assumed.
 
 ### Independent reviews for 0.10.23
 

@@ -287,14 +287,14 @@ namespace Shiosai
                 string stamps=journal.Export();
 #if NSJ_OTEMACHI_DEMO
                 var foot=t.Feet;
-                void CheckPreview(string code,int selected,bool pad,bool example=false)
+                void CheckPreview(string code,int selected,bool pad,int row=-1)
                 {
                     if(Page!=Page.Tickets || !ArrivalPreview || Journey11Page!=4 || !Journey11Details ||
-                       Journey11Pad!=pad || menuPad.Active || Journey11Alternate || enlargedRow!=(example?2:-1) ||
-                       example && (Journey11Focus!=2 || TransferExample(enlargedRow).number!=11) ||
+                       Journey11Pad!=pad || menuPad.Active || Journey11Alternate || enlargedRow!=row ||
+                       row>=0 && (Journey11Focus!=row || TransferExample(row).number!=7+2*row) ||
                        chosenTicket!=selected || confirmTrip || Trip!=t || t.Riding || TicketActive || CurrentTicket!=run ||
                        journal.Export()!=stamps || PlayerPrefs.GetString(journalKey)!=stamps)
-                        throw new InvalidOperationException($"Invalid arrival guide {code} pad={pad} example={example} "+
+                        throw new InvalidOperationException($"Invalid arrival guide {code} pad={pad} expected={row} "+
                             $"page={Page} preview={ArrivalPreview} guide={Journey11Page} details={Journey11Details} "+
                             $"controller={Journey11Pad} row={enlargedRow} selected={chosenTicket}");
                 }
@@ -383,18 +383,36 @@ namespace Shiosai
                         yield return Capture(code+"-preview");
                         CheckPreview(code,selectedBefore,true);
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.North);
-                        CheckPreview(code,selectedBefore,true,true);
+                        CheckPreview(code,selectedBefore,true,2);
                         yield return Capture(code+"-example");
-                        CheckPreview(code,selectedBefore,true,true);
+                        CheckPreview(code,selectedBefore,true,2);
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.East);
                         CheckPreview(code,selectedBefore,true);
+                        foreach(int row in new[]{3,4,1,2})
+                        {
+                            yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown);
+                            if(Journey11Focus!=row)throw new InvalidOperationException($"Lost focus at {row} in {code}");
+                            yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.South);
+                            CheckPreview(code,selectedBefore,true,row);
+                            if(row!=2)yield return Capture(code+"-transfer"+row);
+                            yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.East);
+                            CheckPreview(code,selectedBefore,true);
+                        }
                         yield return Face(UnityEngine.InputSystem.LowLevel.GamepadButton.East);
                         CheckReturn(code,selectedBefore,browsedBefore);
                         yield return Tap(Key.P);
                         yield return Tap(Key.Enter);
                         CheckPreview(code,selectedBefore,false);
+                        yield return Capture(code+"-keyboard");
+                        for(int row=1;row<=4;row++)
+                        {
+                            yield return Tap((Key)((int)Key.Digit1+row-1));
+                            CheckPreview(code,selectedBefore,false,row);
+                            yield return Tap(Key.Escape);
+                            CheckPreview(code,selectedBefore,false);
+                        }
                         yield return Tap(Key.P);
-                        CheckPreview(code,selectedBefore,false,true);
+                        CheckPreview(code,selectedBefore,false,2);
                         yield return Tap(Key.Escape);
                         CheckPreview(code,selectedBefore,false);
                         yield return Tap(Key.Escape);

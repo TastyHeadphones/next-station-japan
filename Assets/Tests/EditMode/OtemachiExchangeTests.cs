@@ -5,6 +5,65 @@ namespace Shiosai.Tests
 {
     public sealed class OtemachiExchangeTests
     {
+        [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
+        public void AlightersEaseOutOfTheVestibuleAndIntoTheQueueWithoutRestartingTheirStride(string code)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            const int hz=120;
+            foreach(int direction in new[]{-1,1})
+            for(int lane=0;lane<4;lane++)
+            {
+                var route=new OtemachiTraffic.Exchange(line,direction,lane);
+                double interval=line.Timetable.Interval;
+                float pace=lane<2?1.27f:1.42f;
+                string where=$"{code} direction {direction} lane {lane}";
+                Assert.Greater(route.AlightAt,2.3,where);
+                var waiting=route.At(route.AlightAt-.01,interval,0);
+                var first=route.At(route.AlightAt,interval,0);
+                Assert.AreEqual(0,first.Speed,where);
+                Assert.AreEqual(waiting.Site,first.Site,where);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(first.Yaw,waiting.Yaw)),.001f,where);
+                // The new weight shift cannot delay the actual sill crossing
+                // or move an alighter into the nearer waiting group.
+                double original=2.75+lane*.74+(direction==1?0:.42);
+                var overGap=route.At(original+.87/pace,interval,0);
+                Assert.AreEqual(.87f,Vector3.Distance(overGap.Site,waiting.Site),.0001f,where);
+                Assert.AreEqual(pace,overGap.Speed,where);
+                foreach(bool stop in new[]{false,true})
+                {
+                    // Include the first right-angle turn after the door and
+                    // the last short return leg on a Marunouchi platform.
+                    double start=stop?route.QueueAt-1:route.AlightAt;
+                    var prior=route.At(start,interval,0);
+                    int frames=(stop?1:3)*hz;
+                    for(int frame=1;frame<=frames;frame++)
+                    {
+                        double now=frame==frames && stop?route.QueueAt:start+(double)frame/hz;
+                        var p=route.At(now,interval,0);
+                        if(Mathf.Abs(p.Speed-prior.Speed)>.044f)
+                            Assert.Fail($"Instant change of gait at {now:F4} in {where}");
+                        if(!stop || frame<frames)
+                        {
+                            float advance=(p.Speed+prior.Speed)*.5f/hz;
+                            if(!p.Alighting || p.CadenceSpeed!=pace || Mathf.Abs(p.Along-prior.Along-advance)>.00005f)
+                                Assert.Fail($"Footfall discontinuity at {now:F4} in {where}");
+                        }
+                        else
+                        {
+                            Assert.IsFalse(p.Alighting,where);
+                            Assert.AreEqual(0,p.Speed,where);
+                            Assert.Less(Vector3.Distance(p.Site,prior.Site),.0001f,where);
+                            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(p.Yaw,prior.Yaw)),.001f,where);
+                        }
+                        prior=p;
+                    }
+                }
+                var board=route.At(interval+route.BoardAt+.5,interval,0);
+                Assert.IsFalse(board.Alighting,where);
+                Assert.Greater(board.BoardStep,0,where);
+            }
+        }
+
         [TestCase("M",1)] [TestCase("M",-1)]
         [TestCase("T",1)] [TestCase("T",-1)]
         [TestCase("C",1)] [TestCase("C",-1)]

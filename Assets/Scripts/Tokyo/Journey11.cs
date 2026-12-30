@@ -62,10 +62,27 @@ namespace Shiosai
             Write(L("journeyArrival"),x+74,y+26,span-85,26,16,Mint);
         }
 
-        void ArrivalExample()
+        // The four controls use rows 1–4 of printed side A. Row zero is
+        // Ōtemachi, already available in the demo, and means no focus here.
+        public static Rect ArrivalRow(int row)
         {
-            // Ticket 11 on side A. Only the printed examples are available.
-            enlargedRow=Journey11Focus=Journey11ExampleRow;
+            if(row<1 || row>4)throw new System.ArgumentOutOfRangeException(nameof(row));
+            return new Rect(24,436+(row-1)*47,928,44);
+        }
+
+        public static int ArrivalRowFocus(int row,int direction)
+        {
+            if((uint)row>4)throw new System.ArgumentOutOfRangeException(nameof(row));
+            if(direction is not (-1 or 1))throw new System.ArgumentOutOfRangeException(nameof(direction));
+            if(row==0)return direction>0?1:4;
+            return 1+(row+direction+3)%4;
+        }
+
+        void ArrivalExample(int row=Journey11ExampleRow)
+        {
+            if(!ArrivalPreview || !Journey11Details || Journey11Alternate || enlargedRow>=0 ||
+               row<1 || row>4 || !CanPreviewJourney11)return;
+            enlargedRow=Journey11Focus=row;
             menuPad.ClearActions();
             GUIFocusReset();
         }
@@ -198,6 +215,16 @@ namespace Shiosai
             if(ArrivalPreview && enlargedRow<0)
             {
                 if(Press(Key.P) || ticketY)ArrivalExample();
+                else if(ticketStep.y!=0)Journey11Focus=ArrivalRowFocus(Journey11Focus,-ticketStep.y);
+                else if(ticketConfirm)
+                {
+                    // A carried into a fresh leaflet has no selected action.
+                    // Give the first row focus before accepting a fresh press.
+                    if(Journey11Focus==0)Journey11Focus=1;
+                    else ArrivalExample(Journey11Focus);
+                }
+                else for(int row=1;row<=4;row++)
+                    if(Press((Key)((int)Key.Digit1+row-1))){ArrivalExample(row);break;}
                 return;
             }
             if(Press(Key.D) || ticketY)ToggleJourney11Details();
@@ -284,7 +311,7 @@ namespace Shiosai
             {
                 if(enlargedRow>=0){Journey11Enlarged(x,y);return;}
                 Write(L("journeyDetails"),x+24,y+6,670,59,30,ink,true);
-                Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
+                if(!ArrivalPreview)Right("昭 和  55 年  10 月",x+723,y+13,229,45,19,muted);
                 Journey11Guide(x,y);
                 return;
             }
@@ -478,7 +505,7 @@ namespace Shiosai
             _=>throw new System.ArgumentOutOfRangeException(nameof(ticket))
         };
 
-        void WalkDiagram(float x,float mid,int number,int first,int second,float size)
+        void WalkDiagram(float x,float mid,int number,int first,int second,float size,bool compact=false)
         {
             const int ink=0x293536;
             void Mark(float left,float top,float w,float h,int c,float radius=0)=>
@@ -489,7 +516,10 @@ namespace Shiosai
             float At(int floor)=>(floor-high-depth*.5f)*step;
             // Level runs and short risers join the two service colours.
             // A longer central run distinguishes the west plaza at Shinjuku.
-            float span=number is 9 or 10?22:34;
+            // Shorten only the horizontal run beside the four small prints.
+            // Preserve the step count, vertical relief and station dots.
+            float startX=compact?9:17,endX=compact?75:125;
+            float span=number is 9 or 10?(compact?15:22):(compact?23:34);
             void Flight(float left,int from,int to)
             {
                 int n=Mathf.Abs(to-from);
@@ -502,16 +532,16 @@ namespace Shiosai
                     if(i<n)Mark(u+dx-1,top-1+(sign<0?-step:0),2,step+2,ink);
                 }
             }
-            Flight(17,start,high);
-            Mark(17+span,At(high)-1,108-2*span,2,ink);
-            Flight(125-span,high,end);
+            Flight(startX,start,high);
+            Mark(startX+span,At(high)-1,endX-startX-2*span,2,ink);
+            Flight(endX-span,high,end);
             void Dot(float center,int floor,int colour)
             {
                 Mark(center-6,At(floor)-6,12,12,colour,6);
                 Mark(center-3,At(floor)-3,6,6,Paper,3);
             }
-            Dot(17,start,first);
-            Dot(125,end,second);
+            Dot(startX,start,first);
+            Dot(endX,end,second);
         }
 
         void PrintWalk(float x,float y,int number,int first,int second,string cue)
@@ -556,6 +586,19 @@ namespace Shiosai
             Box(u-1,v-4,2,8,Linen);
         }
 
+        void EnlargeLabel(float x,float y,bool hover,string keys)
+        {
+            const int ink=0x293536;
+            Box(x+710,y+15,242,40,hover?Rust:ink,1,4);
+            if(Journey11Pad)Center("↑ ↓",x+715,y+15,65,40,23,Brass);
+            else
+            {
+                Box(x+717,y+21,59,28,Brass,1,3);
+                Center(keys,x+717,y+21,59,28,18,ink);
+            }
+            Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
+        }
+
         void Journey11Transfers(float x,float y)
         {
             // Register the button on every IMGUI pass, including mouse down.
@@ -576,17 +619,7 @@ namespace Shiosai
             if(Event.current.type!=EventType.Repaint)return;
             const int ink=0x293536, muted=0x454034, rule=0xd9c9a8;
             Write(L("journeyTransfers"),x+24,y+6,670,59,30,ink,true);
-            Box(x+710,y+15,242,40,overEnlarge?Rust:ink,1,4);
-            if(Journey11Pad)
-            {
-                Center("↑ ↓",x+715,y+15,65,40,23,Brass);
-            }
-            else
-            {
-                Box(x+717,y+21,59,28,Brass,1,3);
-                Center("1–5",x+717,y+21,59,28,18,ink);
-            }
-            Center(L("journeyEnlarge"),x+782,y+15,161,40,19,Linen);
+            EnlargeLabel(x,y,overEnlarge,"1–5");
             // Printed sides use underlined type, distinct from face buttons.
             Center(L("tickets"),x+993,y+2,246,33,19,muted);
             Center("A",x+1060,y+32,40,30,19,Journey11Alternate?muted:ink);
@@ -753,21 +786,44 @@ namespace Shiosai
 
             // Side A, omitting the demo's Ōtemachi. The diagrams and walking
             // cues describe a specific change, not every route through a hub.
+            bool overEnlarge=false;
             if(leaflet)
             {
+                var enlarge=R(x+710,y+15,242,40);
+                overEnlarge=enlarge.Contains(MenuPointer);
+                if(MenuButton(enlarge,GUIContent.none,GUIStyle.none)){ArrivalExample(1);return;}
+                EnlargeLabel(x,y,overEnlarge,"1–4");
                 Heading(355,"journeyTransfers");
                 Write(L("journeyWalk"),x+47,y+395,894,34,20,ink);
             }
             else Heading(306,"journeyWalk");
-            float rowHeight=leaflet?47:34;
             for(int i=1;i<=4;i++)
             {
                 var t=TransferExample(i);
-                float top=y+(leaflet?436:346)+(i-1)*rowHeight;
-                float h=rowHeight-3;
-                Box(x+24,top,928,h,0xebe2cb,1,3);
-                Write(Name(t.hub),x+37,top,181,h,20,ink,true);
-                WalkDiagram(x+218,top+h*.5f,t.number,t.firstInk,t.secondInk,.95f);
+                Rect row=leaflet?ArrivalRow(i):new Rect(24,346+(i-1)*34,928,31);
+                float top=y+row.y,h=row.height;
+                bool focused=false;
+                if(leaflet)
+                {
+                    var area=R(x+row.x,top,row.width,h);
+                    if(MenuButton(area,GUIContent.none,GUIStyle.none)){ArrivalExample(i);return;}
+                    focused=Journey11Pad?Journey11Focus==i:area.Contains(MenuPointer) || overEnlarge && i==1;
+                }
+                Box(x+row.x,top,row.width,h,focused?Brass:0xebe2cb,1,3);
+                if(leaflet)
+                {
+                    if(focused)Box(x+24,top,4,h,ink,1,2);
+                    if(!Journey11Pad)
+                    {
+                        Box(x+31,top+7,29,30,focused?Rust:ink,1,4);
+                        Center(i.ToString(),x+31,top+7,29,30,19,focused?Linen:Brass);
+                    }
+                    else if(focused)PreviewFace("A",x+30,top+6,32);
+                    else Box(x+41,top+18,8,8,0xb3a88e,1,4);
+                    InkStamp(t.number-1,x+64,top+4,36,Rust);
+                }
+                Write(Name(t.hub),x+(leaflet?104:37),top,181,h,20,ink,true);
+                WalkDiagram(x+(leaflet?285:218),top+h*.5f,t.number,t.firstInk,t.secondInk,leaflet?.87f:.95f,leaflet);
                 Write(L(TransferOverviewTip(i)),x+360,top,582,h,19,ink);
             }
             Write(L("journeyThrough"),x+37,y+(leaflet?626:482),905,30,19,muted);

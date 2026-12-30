@@ -17,7 +17,8 @@ namespace Shiosai
             const float Start=.42f,Stop=.55f,Pace=1.18f,WaitOffset=1.16f,PivotTime=1.48f;
             public readonly int Direction;
             public readonly float Door;
-            public double QueueAt=>alight+path.Period;
+            public double AlightAt=>alight-Start*.5f;
+            public double QueueAt=>alight+path.Period+Stop*.5f;
             public double InsideAt=>entry+walkTime;
             public double BoardAt=>entry;
 
@@ -148,9 +149,18 @@ namespace Shiosai
             // a negative time the person is still inside the approaching car.
             public Walker At(double seconds,double interval,float offset)
             {
-                if(seconds<alight || seconds>=interval+InsideAt+PivotTime)
+                if(seconds<AlightAt || seconds>=interval+InsideAt+PivotTime)
                     return new(aboard+axis*offset,towardTrain+180,0,0,0,Surface.Floor);
-                if(seconds<QueueAt)return path.At(seconds-alight,false);
+                if(seconds<QueueAt)
+                {
+                    // Centre the ramps on the old start and stop instants.
+                    // The first step begins after the doors open. Across the
+                    // sill and past the waiting group the timetable is unchanged.
+                    float elapsed=(float)(seconds-AlightAt),left=(float)(QueueAt-seconds);
+                    if(elapsed<Start)return path.At(Ramp(elapsed,Start),false,Mathf.SmoothStep(0,1,elapsed/Start));
+                    if(left<Stop)return path.At(path.Period-Ramp(left,Stop),false,Mathf.SmoothStep(0,1,left/Stop));
+                    return path.At(seconds-alight,false);
+                }
                 if(seconds<interval+entry-.7)return new(queue,towardTrain,0,0,0,Surface.Floor);
                 return Board((float)(seconds-interval-entry));
             }

@@ -223,7 +223,7 @@ namespace Shiosai
                     person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser,state.Span);
                 else if(state.Pivot!=0)
                     person.PoseTurn(point,yaw,clock,id,state.Pivot,state.Look);
-                else if(door!=null && state.CadenceSpeed>0)
+                else if(door!=null && state.CadenceSpeed>0 && !state.Alighting)
                     person.PoseBoarding(point,yaw,clock,id,door,state);
                 else if(state.CadenceSpeed>0)
                     person.PoseAlong(point,yaw,clock,id,state.Along,state.CadenceSpeed,

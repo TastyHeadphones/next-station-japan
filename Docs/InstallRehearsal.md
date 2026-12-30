@@ -4,9 +4,11 @@ Use [check_install.py](../Tools/check_install.py) before a Steam branch change. 
 
 ## Recover a fresh profile
 
-For 0.10.23 use `Builds/WoolTest/Packages` as the previous full game and `Builds/RootsTest/Packages` as the current one. For the demo use `WoolDemo` and `RootsDemo`. The development Mac keeps both reports under `Builds/RootsTest/Verification/` as `Test.json` and `Demo.json`.
+The **0.10.23 → 0.10.24 → 0.10.23 → 0.10.24** check used the Roots and Pace packages. The development Mac completed all five stages for both editions on the Windows and Mac file sets. In `Builds/PaceTest/Verification/`, `Test.json` records 47 journal entries and `Demo.json` records 14 after reinstall. Both retained nine journeys and all three seaside stamps.
 
-After the clean reinstall, the full game probe opens a blank profile with only two simulated remote files. It checks the result through the packaged save routines, reopens the local copy and rejects any write to remote storage. Look for `remoteOnlyRecovery` on the last step for both file sets. The offline demo skips this check. Real Steam Cloud setup, account isolation, conflicts and sync on another machine still require entitled accounts.
+After the clean reinstall, the full game probe opens a blank profile with only two simulated remote files. It checks the result through the packaged save routines, reopens the local copy and rejects any write to remote storage. Both file sets recovered all 47 entries with zero simulated writes. Check `remoteOnlyRecovery` on the last step. The offline demo skips this check. Real Steam Cloud setup, account isolation, conflicts and sync on another machine still require entitled accounts.
+
+After a demo update, use an existing transfer stamp to open the ticket book. Finish a demo ticket again to [test the four arrival rows](WindowsQA.md#try-all-four-rows-on-the-arrival-platform). Compare with the ticket 11 shortcut in 0.10.23. Reopening the leaflet after another update must leave collected stamps unchanged.
 
 ## Earlier update checks
 
@@ -57,14 +59,14 @@ From the repository root on macOS, for example, run
 
 ```sh
 python3 -B Tools/check_install_test.py
-python3 -B Tools/check_install.py --previous Builds/ThresholdTest/Packages --current Builds/CursorTest/Packages --report Builds/FullUpdate-088.json
-python3 -B Tools/check_install.py --previous Builds/ThresholdDemo/Packages --current Builds/CursorDemo/Packages --report Builds/DemoUpdate-088.json
+python3 -B Tools/check_install.py --previous Builds/RootsTest/Packages --current Builds/PaceTest/Packages --report Builds/FullUpdate-01024.json
+python3 -B Tools/check_install.py --previous Builds/RootsDemo/Packages --current Builds/PaceDemo/Packages --report Builds/DemoUpdate-01024.json
 ```
 
 On Windows use two Windows-only packages produced with `--windows-only`. A Mac app contains a colon in its executable name, which Windows cannot store directly. For example, in PowerShell use
 
 ```powershell
-py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-087.json
+py -3 -B Tools/check_install.py --previous Builds/Previous/Preview --current Builds/Candidate/Preview --report Builds/WindowsUpdate-01024.json
 ```
 
 Python 3.9 or later and the pinned editor's standalone Mono tools are needed. If automatic discovery fails, pass `--mono-home PATH` pointing to the `MonoBleedingEdge` directory with `bin/mono` or `bin/mono.exe`, `lib/mono/4.5/mcs.exe` and `lib/mono/4.5/Facades/netstandard.dll`. On macOS these tools live under `Unity.app/Contents/Resources/Scripting`. The destination of `--report` must be a new file outside both packages. By default all packaged depots run. Use `--platform Windows` or `--platform macOS` to narrow the rehearsal after both packages pass full verification.

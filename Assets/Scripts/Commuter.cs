@@ -609,8 +609,12 @@ namespace Shiosai
             }
             Vector4? feet=amount>0 && !seated && pivot==0
                 ?new Vector4(ls.x-pelvis.x,pelvis.x-rs.x,-ls.y,rs.y):null;
+            // A short shuffle in the queue needs much less counter-rotation
+            // than an open stride. Use the same nominal distance as the feet,
+            // so slowing to a stop doesn't change the phase of the arms.
+            float reach=feet.HasValue?Mathf.SmoothStep(0,1,(length-.69f)/.76f):1;
             Animate(seated,seconds,seed,sway,height,left,right,amount,swing,wave,false,run,facing,pelvis,pivot,feet,
-                seatLoad:seatLoad);
+                seatLoad:seatLoad,walkReach:reach);
         }
 
         // Position.y follows the continuous walking ramp. Each stone tread
@@ -666,7 +670,7 @@ namespace Shiosai
         void Animate(bool seated,double seconds,int seed,float sway,float height,Foot left,Foot right,
                      float amount,float swing,float wave,bool stairs,float run,float facing,Vector3 pelvis=default,float pivot=0,Vector4? landings=null,
                      float sillLook=0,float sillLoad=0,float sillChin=0,Vector2 seatLoad=default,
-                     float stairLoad=0,float stepGaze=0)
+                     float stairLoad=0,float stepGaze=0,float walkReach=1)
         {
             float phase=Tau*Offset(seed);
             float breath=Mathf.Sin(phase+(float)(seconds*1.85%Tau));
@@ -713,7 +717,8 @@ namespace Shiosai
             }
             float tracking=portrait || newspaper || mapLine!=null || (manner!=Attitude.Neutral && seated)
                 ?0:Follow(seconds,seed)*(1-sillLook)*attend;
-            float turn=swing*(6+3*settle+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
+            float compact=(1-walkReach)*(1-run);
+            float turn=swing*(1-.46f*compact)*(6+3*settle+4*run)+rest*look*(portrait?1:4)+lookAcross*.34f;
             float lean=seated?Mathf.Lerp(4,13,settle):stairs?7:1.75f+amount*(1+3*settle)+run*9;
             float tilt=seated?glance*1.8f:sway*58+rest*glance*1.9f;
             bool idle=seated && !newspaper && mapLine==null && manner!=Attitude.Neutral;
@@ -856,17 +861,35 @@ namespace Shiosai
                 float raise=i==1?wave:0;
                 // Round the shoulder forward on the reach and ease it back
                 // on the return. Each shoulder also lifts with a greeting.
-                float phaseArm=s*swing;
+                // The shoulder still counters the pelvis on a short
+                // stride, even when the hand hardly leaves the coat.
+                float shoulder=s*swing*(1-.16f*compact);
+                float phaseArm=s*swing*(1-.57f*compact);
                 float relax=rest*(.5f+.5f*s*glance);
                 float lift=.026f*raise+.004f*breath-.007f*relax-.0035f*phaseArm;
                 if(i==1 && Carrying && !seated)lift-=.008f+.002f*phaseArm;
                 arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
-                    .007f-.021f*phaseArm+.017f*relax+.019f*raise);
+                    .007f-.021f*shoulder+.017f*relax+.019f*raise);
                 float upper=2-5.8f*sillLoad+phaseArm*(17+5*settle+13*run)+9*relax+run*19+s*(1.8f*followThrough-4*turning);
                 float elbow=-17-6*amount+8*phaseArm-24*relax-54*run-4*s*pelvis.y/HipLift;
                 elbow+=s*(9+2*settle)*followThrough-4*Mathf.Abs(turning);
                 float roll=s*(3*phaseArm+4*turning);
-                arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6),s*(9+relax*4));
+                // Clear the jacket while the hand passes the hip. As it
+                // comes forward, the forearm crosses in toward the centre.
+                // The hand on a case or strap has its own fixed target.
+                float arc=0,cross=0;
+                if(landings.HasValue && !grip && !newspaper && mapLine==null && !(i==1 && Carrying))
+                {
+                    float free=amount*(1-run)*(1-raise);
+                    float pass=free*(1-swing*swing);
+                    float front=Mathf.Max(0,-phaseArm)*free;
+                    arc=(1.6f+.8f*settle)*pass-1.35f*front;
+                    cross=front*(3.7f+3.2f*settle);
+                    // The sleeve is straighter on a slow walk. Soften the
+                    // return before the elbow bends into the next reach.
+                    elbow+=free*(5.2f*compact-2.8f*phaseArm*phaseArm);
+                }
+                arms[i].localRotation=Quaternion.Euler(upper,-s*(4+run*6+cross),s*(9+relax*4+arc));
                 wrists[i].localRotation=Quaternion.Euler(elbow,roll,-s*(7+relax*5));
                 legs[i].localPosition=joint*s;
                 float toeOut=stairs || landings.HasValue?0:seated?3+8*Offset(seed+i+2):8-amount*5;

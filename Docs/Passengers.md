@@ -1,4 +1,23 @@
-# Passengers at Ōtemachi · 0.10.23
+# Passengers at Ōtemachi · 0.10.24
+
+## Keeping pace
+
+Open [the comparison](Pace/index.html) locally. At **Sleeve**, watch the blue jacket at the hip. At **Brisk walk**, compare the green sleeve. A shorter stride now reduces the swing of the free arm while the shoulder still moves against the hips. The forearm swings slightly out to clear the coat, then inward in front of the body. A hand carrying a case or holding a strap keeps its assigned position.
+
+The [1980 Ogikubo photographs](https://www.kyokai-dori.com/photoalbum/20051018-107.html) show [how coats hang on pedestrians](https://www.kyokai-dori.com/photograph/05.jpg) and [a close view of glasses and hair](https://www.kyokai-dori.com/photograph/02.jpg). This street is elsewhere in Tokyo. The pictures provide visual references for fictional adults. They cannot establish gait speed, station layout or an individual passenger’s appearance at Ōtemachi. This pass retains the [0.10.23 heads](#passenger-profiles) and wardrobe. Hair edges, fingers and the fit of the jacket around the seated hip remain visible limitations.
+
+| Staged walk | Earlier right hand travel | Current right hand travel |
+| --- | ---: | ---: |
+| Queue at 0.54 m/s | 53.4 cm | 30.9 cm |
+| Brisk walk at 1.36 m/s | 59.9 cm | 52.9 cm |
+
+Each distance is the range of the hand’s forward coordinate relative to the body over three seconds. The [walking](Pace/Walk.mp4) and [alighting](Pace/Exit.mp4) comparisons use a single staged commuter in a test scene. The left side uses the previous movement code in the same 0.10.24 player. All 270 camera samples matched at the recorded precision. Both walks have matching body origins. These measurements show a change in the animation. They do not measure how human it looks.
+
+**Alighting.** The rider starts moving 0.21 seconds earlier and builds speed over 0.42 seconds. In the filmed example the largest change of speed between successive 30 fps frames fell from 1.27 to 0.15 m/s. The rider still reaches the platform edge at the scheduled time. Steps follow distance through the turns and the last 0.55 seconds ease into the queue. The boarding path is unchanged. The lab checks both directions and all four doors on each of the four lines.
+
+**[Sitting and standing](Pace/Rise.mp4).** The rider inclines up to another 6.4 degrees before rising. Panning through the back of the bench used to reverse the body turn mid-step. It now follows the same side until the foot lands. In the separate first and third person checks, the lateral camera position changed by 2–5 mm during the weight shift. All four sampled endpoints match the previous build.
+
+On the development Mac, open **Portraits** in `Builds/PaceTest/Review.html`. Each of the twelve passengers has three platform views and two seated views. Select an image to inspect the original 1080p frame. Choose **Clips** to see the regular station crowds, all four boarding sequences, the player taking a seat and a simulated companion moving through the doors. The paired captures, lab script and measurements are in `Study` and `Verification` beside that file.
 
 ## Passenger profiles
 

@@ -422,6 +422,50 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void AShortStrideHasLessArmTravelWithoutChangingTheLandingPhase()
+        {
+            float Sweep(float speed)
+            {
+                // Outfit and seed zero. Sample each entire gait cycle rather
+                // than comparing the hands at unequal points in the stride.
+                float low=float.MaxValue,high=float.MinValue;
+                for(int i=0;i<=100;i++)
+                {
+                    double seconds=i*.01*(.61+.46*speed)*.94/speed;
+                    person.PoseAt(Vector3.zero,0,false,true,seconds,0,speed);
+                    float z=person.RightGrip.z;
+                    low=Mathf.Min(low,z);
+                    high=Mathf.Max(high,z);
+                    if(i==20 || i==70)
+                        Assert.That(Sole(i==20?1:0).y,Is.EqualTo(0).Within(.0001f));
+                }
+                return high-low;
+            }
+            float slow=Sweep(.47f),easy=Sweep(1.12f),brisk=Sweep(1.52f);
+            Assert.That(slow,Is.GreaterThan(.16f));
+            Assert.That(easy,Is.GreaterThan(slow+.065f));
+            Assert.That(brisk,Is.GreaterThan(easy+.065f));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void PassingHandSwingsWideThenCrossesInFrontOfTheCoat(int hand)
+        {
+            var coat=hips.Find("Jacket");
+            var forearm=coat.GetChild(hand+1).GetChild(0);
+            float Width(float metres)
+            {
+                Walk(metres,metres/1.2);
+                return Mathf.Abs(coat.InverseTransformPoint(forearm.TransformPoint(.34f*Vector3.down)).x);
+            }
+            float extension=Width(hand==0?.032f:.578f);
+            float passing=Width(hand==0?.307f:.851f);
+            Assert.That(passing,Is.GreaterThan(extension+.029f));
+            Assert.That(passing,Is.LessThan(.37f));
+            Assert.That(Width(hand==0?.032f:.578f),Is.EqualTo(extension).Within(.0001f));
+        }
+
+        [Test]
         public void DistanceSamplingMatchesConstantSpeedAndReturnsToStanding()
         {
             for(int i=0;i<=60;i++)

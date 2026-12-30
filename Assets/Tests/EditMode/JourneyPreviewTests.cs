@@ -621,6 +621,49 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void ArrivalLeafletTargetsOpenOnlyPrintedExamplesOfTheFourExtraInterchanges()
+        {
+            string[] stations={"新宿|Shinjuku","御茶ノ水|Ochanomizu","東京|Tokyo","赤坂見附|Akasaka-mitsuke"};
+            var demo=TransferTickets.All(new TokyoNetwork(true)).Select(t=>t.Ordinal).ToArray();
+            for(int digit=1;digit<=4;digit++)
+            {
+                var area=Journey.ArrivalRow(digit);
+                var printed=Journey.TransferExample(digit);
+                Assert.AreEqual(stations[digit-1],printed.hub);
+                Assert.AreEqual(7+2*digit,printed.number);
+                CollectionAssert.DoesNotContain(demo,printed.number);
+                Assert.That(printed.number,Is.LessThanOrEqualTo(TransferTickets.Total),"existing stamp");
+                foreach(int x in new[]{45,82,180,320,940})
+                    Assert.IsTrue(area.Contains(new Vector2(x,area.center.y)),"key, stamp, station, walk and cue");
+                Assert.That(area.yMin,Is.GreaterThan(429),"walking overview");
+                Assert.That(area.yMax,Is.LessThan(626),"through-service note");
+                Assert.That(area.xMax,Is.LessThan(974),"stamp-copy stub");
+                if(digit>1)Assert.IsFalse(area.Overlaps(Journey.ArrivalRow(digit-1)));
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.ArrivalRow(0));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.ArrivalRow(5));
+        }
+
+        [Test]
+        public void ArrivalFocusCanStartAtEitherEndAndWrapWithoutEnteringTheDemoRow()
+        {
+            foreach(int direction in new[]{-1,1})
+            {
+                int focus=0;
+                for(int i=0;i<8;i++)
+                {
+                    focus=Journey.ArrivalRowFocus(focus,direction);
+                    Assert.AreEqual(direction>0?1+i%4:4-i%4,focus);
+                }
+            }
+            Assert.AreEqual(13,Journey.TransferExample(
+                Journey.ArrivalRowFocus(Journey.ArrivalRowFocus(0,-1),-1)).number);
+            Assert.AreEqual(11,Journey.TransferExample(Journey.Journey11ExampleRow).number);
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.ArrivalRowFocus(5,-1));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>Journey.ArrivalRowFocus(0,0));
+        }
+
+        [Test]
         public void LeafletIllustratesOneWalkPerAdditionalInterchangeOnly()
         {
             string Hub(TransferTicket t)=>t.First.Stops[t.FirstHub].Name;

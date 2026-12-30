@@ -181,7 +181,7 @@ def publish_signs(folder, log, output, *, demo=False):
 def publish_onward(folder, log, output, *, demo=False):
     """Check receipt, platform and controller-selected ticket for each language."""
     rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
-    phases = ("stamp", "platform", "preview", "example", "book") if demo else ("stamp", "platform", "book")
+    phases = ("stamp", "platform", "preview", "example", "transfer3", "transfer4", "transfer1", "keyboard", "book") if demo else ("stamp", "platform", "book")
     keys = [f"{code}-{phase}" for code in LOCALES for phase in phases]
     keys += [f"Case{i}-{j}" for i in range(4) for j in range(3)]
     edition = "DemoOnward" if demo else "Onward"
@@ -198,7 +198,8 @@ def publish_onward(folder, log, output, *, demo=False):
                          "stride positions and a close view of each handle.", sha256=hashes)
     if demo:
         report["method"] += (" Before opening the book, virtual RB and Y show the full-game preview and "
-                             "ticket 11 example. B returns to the guide and platform. P and Escape repeat "
+                             "ticket 11. D-pad and A visit all four examples. B returns to the guide and platform. "
+                             "Keys 1–4, P and Escape repeat "
                              "the check on a virtual keyboard. A and Enter have no travel action. "
                              "The selected ticket, trip, position and saved stamps stay unchanged.")
     shutil.copytree(folder, output)
