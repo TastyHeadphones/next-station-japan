@@ -20,10 +20,10 @@ Allow 20 real minutes. Give no directions. At the Tokyo stamp read the next line
 
 Report 01 finishes out of 40. Divide each event below by all finishers. Mark yes, no or unknown.
 
-- Opened Transfer tickets unaided. Note K, controller menu or other path.
+- Opened Transfer tickets unaided. Note K, D-pad ↑, controller menu or other path. Record whether the stamp had disappeared.
 - Started 02 voluntarily. A highlighted card alone counts as neither starting nor boarding.
 - Boarded 02 toward Ikebukuro. Separate another ticket, repeating 01 and boarding the visible Ogikubo train.
-- Spontaneously confused the stamp with save transfer, treated the countdown as a deadline or struggled with B.
+- Spontaneously confused the stamp with save transfer, treated the countdown as a deadline expected the shortcut to start 02, pressed A to dismiss the stamp and boarded instead, or struggled with B. Only record an interpretation if the participant says it. Do not prompt them.
 
 ## Stop checks
 

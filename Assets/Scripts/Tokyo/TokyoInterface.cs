@@ -195,9 +195,12 @@ namespace Shiosai
                 if(!online)
                 {
                     Box(26,bottom,space,46,Charcoal,.83f,4);
-                    Center("M   "+L("atlas")+"      "+(pad?"C / L3":"C")+"   "+L(Printing?"printing":"album")+
+                    if(pad && NextRideAvailable)
+                        Center("SELECT   "+L("atlas")+"      L3   "+L(Printing?"printing":"album")+"      B   "+L("menu"),37,bottom,space-22,46,16,Linen,false);
+                    else Center("M   "+L("atlas")+"      "+(pad?"C / L3":"C")+"   "+L(Printing?"printing":"album")+
                         "      ESC   "+L("menu"),37,bottom,space-22,46,16,Linen,false);
                 }
+                if(NextRideAvailable){NextRideShortcut(width-26-space,bottom,space,pad);return;}
                 string keys=t.Hub!=null && !t.Riding && !recording?(pad?"N / D-pad ↓":"N")+"   "+L("holdPlan"):
                     t.Seated?(pad?"B / D-pad ↑":"B")+"   "+L("holdMap"):"TAB   "+L("camera");
                 if(reverse)keys+="      R   "+L("reverse");
@@ -212,6 +215,7 @@ namespace Shiosai
             Box(26,bottom,572,46,Charcoal,.83f,4);
             Center("WASD  "+L("move")+"      TAB  "+L("camera")+"      M  "+L("atlas")+"      H  HUD      ESC  "+L("menu"),37,bottom,550,46,16,Linen,false);
             CameraHint(606,bottom,192,46,false);
+            if(NextRideAvailable){NextRideShortcut(width-445,bottom,419,pad);return;}
             string right=(SharedClock || walking?"J   "+L("journal"):"F   "+L("advance"))+(reverse?"       R   "+L("reverse"):"");
             Box(width-445,bottom,419,46,Charcoal,.83f,4);
             Center(right,width-433,bottom,395,46,16,Linen,false);
@@ -253,7 +257,7 @@ namespace Shiosai
             int h=CompactHud?76:94;
             Box(26,26,352,h,Charcoal,.88f,5);
             Box(26,26,7,h,l.Colour);
-            string heading=t.Moving && t.Riding?L("next")+"   /   "+Route(l):
+            string heading=ShowingReceipt?L("complete")+"   /   "+Route(l):t.Moving && t.Riding?L("next")+"   /   "+Route(l):
                 Route(l)+"    →    "+Towards(l,t.Index,t.Direction);
             Write(heading,47,CompactHud?30:36,314,30,16,Brass,true);
             Write(stop.Name+"   "+stop.Roman,46,CompactHud?52:62,317,45,CompactHud?23:25,Linen,true);
@@ -264,15 +268,20 @@ namespace Shiosai
             int clockY=CompactHud?28:34;
             Write(LocalTime,width-222,clockY,63,39,21,Linen,true);
             Write("×"+DayRate,width-156,clockY,29,39,13,Fog,true);
-            Right(t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-125,clockY,85,39,16,Fog);
-            Write(L(t.Moving?"arr":"dep"),width-219,lower,112,32,16,Linen);
-            Right(Seconds(t.Remaining),width-107,lower,63,32,17,Brass);
-            if(!t.Moving)
+            Right(ShowingReceipt?L("time"):t.Riding?Mathf.RoundToInt(t.Speed*3.6f)+" km/h":L(t.Moving?"nextTrain":"thisTrain"),width-125,clockY,85,39,16,Fog);
+            if(ShowingReceipt)
+                Center(L("noTimeLimit"),width-227,lower,191,32,17,Mint);
+            else
             {
-                // Show the full stop shrinking to zero, including when
-                // successive stations have the same scheduled dwell.
-                Box(width-225,20+h,187,3,Dim,.42f);
-                Box(width-225,20+h,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
+                Write(L(t.Moving?"arr":"dep"),width-219,lower,112,32,16,Linen);
+                Right(Seconds(t.Remaining),width-107,lower,63,32,17,Brass);
+                if(!t.Moving)
+                {
+                    // Show the full stop shrinking to zero, including when
+                    // successive stations have the same scheduled dwell.
+                    Box(width-225,20+h,187,3,Dim,.42f);
+                    Box(width-225,20+h,187*Mathf.Clamp01(t.Remaining/t.Dwell),3,t.Remaining<5?0xff9068:Brass);
+                }
             }
             Center("•",width/2-13,height/2-15,26,31,15);
             var act=CrossingDoor?Action.None:t.Prompt;
@@ -309,7 +318,14 @@ namespace Shiosai
                 }
                 prompt=null;
             }
-            if(act==Action.Board && receiptUntil>Time.unscaledTime)prompt=null;
+            if(act==Action.Board && NextRideAvailable)
+            {
+                // The arrival train can be headed away from the next ticket.
+                // Name the actual service beside its action once the stamp fades.
+                if(ShowingReceipt)prompt=null;
+                else if(prompt!=null && !OfferingWalk)
+                    prompt=L("board")+"  →  "+Towards(l,t.Index,t.Direction);
+            }
             if(prompt!=null && !(Fare?.Phase==CounterJourney.Step.Stamped && reveal>Time.unscaledTime && act==Action.Board))
             {
                 float x=width*.5f-144,y=height-(CompactHud?82:158);
@@ -319,7 +335,7 @@ namespace Shiosai
                 Center(prompt,x+50,y,229,56,19,Linen);
             }
             if(noticeUntil>Time.unscaledTime)Banner(L(notice));
-            else if(t.Closing && TicketPlatform!=PlatformCue.Closing)Banner(L("closing"));
+            else if(!ShowingReceipt && t.Closing && TicketPlatform!=PlatformCue.Closing)Banner(L("closing"));
             else if(t.Riding && t.Moving && t.Remaining<9)Banner(string.Format(L("arrival"),Call(t.Next)));
             else if(t.Riding && t.Moving && t.Time<t.Dwell+7)Banner(string.Format(L("depart"),Call(t.Next)));
         }

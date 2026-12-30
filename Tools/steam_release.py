@@ -36,6 +36,7 @@ WIN, MAC = "Windows", "macOS"
 MAC_EXECUTABLE = "Next Station: Japan"
 MAC_NATIVE = ("MacOS/" + MAC_EXECUTABLE, "PlugIns/steam_api.bundle/Contents/MacOS/libsteam_api.dylib",
               "Frameworks/UnityPlayer.dylib", "Frameworks/libmonobdwgc-2.0.dylib",
+              "Frameworks/libmono-native.dylib", "Frameworks/libMonoPosixHelper.dylib",
               "PlugIns/lib_burst_generated.bundle")
 # SteamRides and FizzySteamworks NextClient/NextServer/NextCommon use these
 # after initialization. An SDK mix-up can pass startup and fail at the lobby
@@ -549,6 +550,7 @@ def check_mac_image(path):
                 and 8 * count <= length <= size - 32, problem)
         cursor, end = base + 32, base + 32 + length
         text = link = identity = mac = False
+        player_links = []
         exports, text_size = None, 0
         for _ in range(count):
             require(cursor + 8 <= end, problem)
@@ -575,15 +577,26 @@ def check_mac_image(path):
                 mac = span >= 24 and struct.unpack_from("<I", image, cursor + 8)[0] == 1
             elif main and command == 0x80000028:  # LC_MAIN
                 identity = span >= 24 and 0 < struct.unpack_from("<Q", image, cursor + 8)[0] < size
-            elif not main and command == 0x0d:  # LC_ID_DYLIB
+            elif command == (0x0c if main else 0x0d):  # LC_LOAD_DYLIB or LC_ID_DYLIB
                 require(span >= 24, problem)
                 offset = struct.unpack_from("<I", image, cursor + 8)[0]
                 require(24 <= offset < span, problem)
-                name = image[cursor+offset:cursor+span].split(b"\0", 1)[0].split(b"/")[-1]
-                # Burst embeds a generated temporary filename in its install name.
-                identity = name.endswith(b".bundle") if path.suffix == ".bundle" else name == path.name.encode()
+                install, terminator, _ = image[cursor+offset:cursor+span].partition(b"\0")
+                require(install and terminator, problem)
+                name = install.split(b"/")[-1]
+                if main:
+                    if name == b"UnityPlayer.dylib":
+                        player_links.append(install)
+                else:
+                    # Burst embeds a generated temporary filename in its install name.
+                    identity = name.endswith(b".bundle") if path.suffix == ".bundle" else name == path.name.encode()
             cursor += span
         require(cursor == end and text and link and mac and identity, problem)
+        if main:
+            # The launcher must find the shipped engine after the app moves
+            # from the build machine to the customer's Steam library.
+            require(player_links == [b"@executable_path/../Frameworks/UnityPlayer.dylib"],
+                    f"Mac launcher must load the bundled UnityPlayer.dylib in {path}")
         if path.name == "libsteam_api.dylib":
             check_mac_steam_exports(exports or b"", text_size, path)
 

@@ -289,6 +289,10 @@ namespace Shiosai
                 Speed=Moving?Mathf.Min(17,Mathf.Min(time,Wait-time)*.95f):0;
                 return;
             }
+            // A late join first synchronizes the platform, where the nearest
+            // train may already be many metres away. Once aboard, the car is
+            // the origin even when rendezvous skips the entire dwell.
+            TrainZ=0;
             service??=Line.Timetable.Arrival(Index,Direction,now);
             // Cap catch-up work after system sleep. A stale ride can resume at a platform.
             for(int i=0;i<128;i++)

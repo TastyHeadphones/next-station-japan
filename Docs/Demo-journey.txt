@@ -1,4 +1,4 @@
-Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.2
+Next Station: Japan   /   Ōtemachi offline demo   /   October 1980   /   0.10.3
 
 Extract the whole folder and keep Licenses with the game. Open Next Station
 Japan and choose Start journey. This demo is for solo play. It includes

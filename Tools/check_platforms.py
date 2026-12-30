@@ -81,6 +81,26 @@ def publish(folder, log, output):
     (output / "index.html").write_text(page)
 
 
+def publish_onward(folder, log, output):
+    """Check receipt, platform and controller-selected ticket for each language."""
+    rows = [line[13:] for line in log.read_text(errors="replace").splitlines() if line.startswith("[WindowTest] ")]
+    locales = ("en", "zh-Hans", "ru", "es-ES", "pt-BR", "de", "fr", "ja", "pl", "ko")
+    keys = [f"{code}-{phase}" for code in locales for phase in ("stamp", "platform", "book")]
+    keys += [f"Case{i}-{j}" for i in range(4) for j in range(3)]
+    if (rows[:-1] != ["Carriage " + k for k in keys] or not re.fullmatch(r"PASS-Onward [\w.-]+", rows[-1])
+            or set(folder.iterdir()) != {folder / (k + ".png") for k in keys}):
+        raise RuntimeError("Incomplete next-ticket or briefcase sequence")
+    hashes = {k: verify_png(folder / (k + ".png"), companion=True, dimensions=(1920, 1080)) for k in keys}
+    if len(set(hashes.values())) != len(keys):
+        raise RuntimeError("Repeated next-ticket or briefcase image")
+    report = dict(version=rows[-1].split()[-1], resolution="1920 × 1080", renderer="Metal", audio=False,
+                  method="Ticket 01 completed at Tokyo. Original receipt, simulated expiry, D-pad Up opens "
+                         "ticket 02 on the same platform. Four staged walkers at Tōzai Ōtemachi, two "
+                         "stride positions and a close view of each handle.", sha256=hashes)
+    shutil.copytree(folder, output)
+    (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def publish_rail(folder, log, output):
     """Keep the four motion checks and the corresponding in-game frames together."""
     records = [s[13:] for s in log.read_text(errors="replace").splitlines() if s.startswith("[WindowTest] ")]
@@ -240,6 +260,7 @@ def main():
     scenes.add_argument("--walkers", action="store_true", help="Capture two commuters per line at Ultra")
     scenes.add_argument("--greetings", action="store_true", help="Compare all six passenger profiles at rest and waving")
     scenes.add_argument("--rail", action="store_true", help="Compare three crowd settings and track both hands in motion")
+    scenes.add_argument("--onward", action="store_true", help="Test the next-trip shortcut in ten languages and inspect luggage")
     scenes.add_argument("--boarding", type=Path, metavar="FFMPEG", help="Follow the queue and sill crossing on all four Ōtemachi platforms")
     scenes.add_argument("--courtesy", type=Path, metavar="FFMPEG", help="Record six waves and bows on the Tōzai platform")
     scenes.add_argument("--wall", action="store_true", help="Inspect the Tōzai track wall at two angles")
@@ -268,6 +289,10 @@ def main():
                          courtesy=bool(args.courtesy), boarding=bool(args.boarding))
             print(args.captures / ("Boarding.mp4" if args.boarding else "Courtesy.mp4" if args.courtesy else "Bench.mp4" if args.bench else "People.mp4" if args.people else
                                    "Straps.mp4" if args.straps else "Otemachi.mp4"))
+        elif args.onward:
+            window.check(app, log, [*options, "-nsj-onward"], "PASS-Onward")
+            publish_onward(folder, log, args.captures)
+            print(args.captures / "report.json")
         elif args.rail:
             window.check(app, log, [*options, "-nsj-rail"], "PASS-Rail")
             publish_rail(folder, log, args.captures)

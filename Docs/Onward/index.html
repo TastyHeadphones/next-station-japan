@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The next train · Next Station Japan</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173739;--line:#9ca9a2;--jade:#007667;--paper:#fbf7ed;--pale:#e8e8da;--blue:#07789a;--gold:#f3c346}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.48 system-ui,sans-serif}
+main{width:min(94%,1500px);margin:16px auto}
+header,footer,nav,.bar,figcaption,.links,.line{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px}
+header,footer,figcaption,.bar{justify-content:space-between}
+header{border-bottom:3px solid;padding-bottom:12px;font-weight:730}
+header b{background:var(--ink);color:white;padding:5px 12px;border-left:8px solid #11b4cd;margin-right:14px}
+h1,h2{font:600 clamp(2rem,4.5vw,4.3rem)/1.07 Georgia,serif;letter-spacing:-.04em;margin:18px 0 9px}
+h2{font-size:clamp(1.5rem,2.8vw,2.2rem);margin:0 0 8px}
+p{margin:7px 0 16px}
+button,select{font:650 .95rem/1.45 system-ui,sans-serif;background:var(--paper);color:var(--ink);border:1px solid #7c918d;padding:8px 15px;border-radius:3px;cursor:pointer}
+button:hover,select:hover{background:var(--pale)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white;box-shadow:inset 0 -4px var(--gold)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ba482b;outline-offset:3px}
+nav{gap:4px}
+.label,small,footer,figcaption{font-size:.89rem;font-weight:650}
+.label{color:var(--jade);min-width:6.6rem}
+.line{margin:7px 0}
+#select{background:var(--pale);padding:10px 13px}
+figure{margin:0}
+figcaption{padding:8px 14px;color:white;background:var(--ink);border-left:7px solid var(--gold)}
+figure+figure figcaption{border-color:#27bfc6}
+figure a{display:block;background:#c4cac3;overflow:hidden;cursor:zoom-in}
+img,video{width:100%;aspect-ratio:16/9;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#zoom{min-width:8.5rem}
+#pairnote{font-size:1.04rem}
+#source{font-weight:500}
+figure a:focus-visible{outline-offset:-3px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+#tools button{font-size:.86rem}
+#tools #zoom{margin-left:0}
+.label{min-width:7.1rem}
+#select{border-left:4px solid #007667}
+#part{color:var(--jade)}
+
+.bar{gap:8px;margin:11px 0}
+#pairnote{max-width:84ch;font-weight:560;flex:1 1 420px}
+#pairnote p{margin:0}
+a{color:#055d78;text-underline-offset:3px}
+#prev,#next{min-width:90px}
+#part{min-width:4rem;text-align:center;font-variant-numeric:tabular-nums}
+#zoom{margin-left:auto}
+.detail img{transform:scale(var(--zoom));transform-origin:var(--origin)}
+article,section,footer{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+article{display:grid;grid-template-columns:minmax(320px,1.75fr) minmax(276px,1fr);gap:20px}
+video{background:var(--ink)}
+.links{gap:6px 16px;margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:850px){.grid,article{grid-template-columns:1fr}h1{margin-top:12px}.line{gap:5px}.label{flex:1 1 100%}button,select{font-size:.83rem;padding:8px 10px}.bar{margin:8px 0}figcaption,small,header,.label{font-size:.82rem}.grid{gap:8px}#prev,#next{min-width:72px}#select{padding:8px}header b{padding:3px 8px;margin-right:7px}main{margin:10px auto}figure{min-width:0}}
+#slide{display:flex;align-items:center;gap:12px;background:#e8e8da;font-weight:650;padding:8px 15px}
+#slide input{flex:1 1 140px;min-width:60px;accent-color:#067663;height:30px;cursor:ew-resize}
+.grid.compare{grid-template-columns:1fr;position:relative;max-width:1050px;margin:auto}
+.grid.compare figure{grid-area:1/1}
+.grid.compare figcaption{display:none}
+.grid.compare figure+figure{clip-path:inset(0 0 0 var(--split,50%))}
+.grid.compare::after{content:"";position:absolute;left:var(--split,50%);top:0;bottom:0;width:2px;pointer-events:none;background:#fff8db;box-shadow:0 0 4px #1e383c}
+#slide:not([hidden]){max-width:1050px;margin:auto}
+@media(max-width:580px){#tools{margin:0}#tools button{font-size:.8rem}#tools #zoom{min-width:6rem}}
+#screen{min-width:0}
+.filmstrip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;background:#e8e8da;padding:8px}
+.filmstrip button{font-size:.87rem;padding:7px 9px}
+#clock{font:600 .88rem ui-monospace,monospace;padding:0 3px}
+@media(max-width:580px){.filmstrip{justify-content:center}.filmstrip button{padding:6px}.filmstrip #older{flex-basis:100%}}
+#films{margin-top:0;gap:4px}
+#films button{font-size:.87rem;padding:7px 10px}
+#slide input{accent-color:var(--jade)}
+@media(max-width:580px){#tools button{padding:7px 8px}.bar{margin:10px 0}#tools #zoom{min-width:0}}
+#languages{font-size:.88rem;margin-left:auto}
+#languages select{font-size:.88rem;padding:8px}
+#languages span{margin-right:6px}
+#select nav button[aria-pressed=true]{box-shadow:inset 0 -4px #ec8e53}
+#select{border-color:#bf502e}
+#select nav button{min-width:7.2rem}
+@media(max-width:530px){#languages{margin-left:0}#select nav button{min-width:0}}
+</style>
+<main>
+<header><span><b lang="ja">大手町</b>October 1980</span><small>Next Station Japan　/　0.10.3</small></header>
+<h1>The next train</h1>
+<p>Watch a briefcase swing through a step at Ōtemachi, then follow a passenger from their first stamp at Tokyo to a second trip.</p>
+<div id="select">
+<div class="line"><span class="label">On the platform</span><nav aria-label="Briefcases in motion"></nav></div>
+<div class="line"><span class="label">Portraits</span><nav aria-label="Matched views across two versions"></nav></div>
+<div class="line"><span class="label">After a ride</span><nav aria-label="The first transfer"></nav>
+<label id="languages" hidden><span>Game text</span>
+<select id="language" aria-label="Game text for controller screens">
+<option value="en">English</option><option value="zh-Hans">简体中文</option><option value="ru">Русский</option><option value="es-ES">Español</option><option value="pt-BR">Português (BR)</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option><option value="pl">Polski</option><option value="ko">한국어</option></select></label></div>
+</div>
+<div class="bar">
+<div id="pairnote" aria-live="polite"><p></p></div>
+<div id="tools"><button id="overlay" aria-pressed="false">Slide to compare</button><button id="handle" aria-pressed="false">View handle</button><button id="zoom" aria-pressed="false">Closer look</button></div>
+</div>
+<label hidden id="slide"><span id="low">First step</span> <input type="range" aria-label="Amount of the first frame shown" value="50" min="0" max="100"> <span id="high">Second step</span></label>
+<div class="grid">
+<figure><figcaption><span></span><span></span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption><span></span><span></span></figcaption><a><img alt=""></a></figure>
+</div>
+<div class="bar">
+<div class="line"><button id="prev">← Back</button><small id="part"></small><button id="next">Next →</button></div>
+<small id="source"></small>
+</div>
+<article hidden id="play">
+<div id="screen"><div id="films" class="links" role="group" aria-label="Silent films"></div><video controls muted playsinline preload="none" aria-label="Passenger movement at Ōtemachi"></video>
+<div class="filmstrip"><button id="older" aria-pressed="false">Show 0.10.2</button>
+<button id="back" aria-label="Previous frame">−1 frame</button>
+<output id="clock" aria-live="off"></output>
+<button id="ahead" aria-label="Next frame">+1 frame</button>
+</div></div>
+<div>
+<h2 id="title"></h2><p id="film"></p>
+<div class="links"><button id="cue">Back to scene</button><button id="slow" aria-pressed="false">Half speed</button><a id="open">Open film</a></div>
+<p>Switch versions at the same instant or step through the silent film one frame at a time. Each second contains 30 frames.</p>
+</div>
+</article>
+<section>
+<h2>Which train goes to Hibiya?</h2>
+<p>At Tokyo the train you just left is going to <b>Ogikubo</b>. Board it with <b>E</b> or <b>A</b> if you want to keep exploring. For ticket 02, let it go. Your stamp is safe.</p>
+<p>Press <b>K</b> or <b>D-pad ↑</b> to see the ticket book. Choose <b>Start journey</b> to reach the first platform. Ride toward <b>Ikebukuro</b>, walk through Ōtemachi and take the Chiyoda Line to Hibiya. You can leave the book without starting anything.</p>
+<p>Each platform pair uses the same staged passenger at two points in the walk. The portraits use the same camera, gesture and light across releases. These are fictional characters rendered in Unity. Use ← and → to browse, or open an image at full size.</p>
+<div id="related" class="links"><a href="../Passengers.md">Photos and animation</a><a href="../Companions.md">Meet a friend</a><a href="../SaloonLife/index.html">Carriage crowds</a><a href="../SecondRide.md">Playtest guide</a></div>
+</section>
+<section hidden id="builds">
+<h2>Local editions</h2>
+<p>On this Mac, open <b>Start-silent.command</b> inside TransferTest or TransferDemo. Both editions have Steam disabled. The demo is for one passenger.</p>
+<div class="links"><b>Full test</b><a href="Packages/Next-Station-Japan-macOS.zip">Apple silicon</a><a href="Packages/Next-Station-Japan-Windows-x64.zip">Windows x64</a><a href="Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Demo</b><a href="../TransferDemo/Packages/Next-Station-Japan-Demo-macOS.zip">Apple silicon</a><a href="../TransferDemo/Packages/Next-Station-Japan-Demo-Windows-x64.zip">Windows x64</a><a href="../TransferDemo/Packages/SHA256SUMS">Checksums</a></div>
+<div class="links"><b>Publisher</b><a href="Verification/Journey.json">Journey report</a><a href="../../Tools/Revenue.html">Subscription comparison</a><a href="../../Docs/Launch.md">Release checklist</a></div>
+</section>
+<footer><span lang="ja">日本橋　大手町　東京</span><span>Unity · Apple silicon · Silent</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const q=s=>document.querySelector(s);
+const movie=q('video'), local=location.pathname.endsWith('/Review.html');
+const movies=[
+ ['Courtesy/Courtesy.mp4','A wave and a bow','Six greetings on the Tōzai Line. Each four-second take follows the eyes and fingers as the hand lifts and the shoulders sink into a bow.'],
+ ['People/People.mp4','Along the platform','Watch the shoulder lead the free hand as a passenger walks past. The film continues through the doors and into two carriages.'],
+ ['Boarding/Boarding.mp4','Over the sill','Four six-second views follow the transfer of weight through the door on Tōzai, Marunouchi, Chiyoda and Mita.'],
+ ['Seat/Bench.mp4','On the Chiyoda Line','The shoulder view follows the passenger sitting and rising. Five seconds in, the same action repeats in first person.']
+];
+movies.push(['Straps/Straps.mp4','Under the hand straps','Mita accelerates out of the station. At eight seconds, the camera changes to the Chiyoda arrival. Watch the elbow while the hand follows the ring.']);
+const scenes=[
+ ['case0','Blue jacket','Look at the hand above the brass fastenings. It follows the handle as the case changes angle.'],
+ ['case1','Red scarf','The shoulder above the case drops slightly. Compare the cuff and the outer edge of the sleeve.'],
+ ['case2','Short hair','As the leg comes through, the wrist turns so the handle stays inside the fingers.'],
+ ['case3','Pinstripes','Watch the lapel, the rise of the jacket over the leg and the crease above the shoe.'],
+ ['T0','Dark frames','The hair at the part breaks into smaller groups. Compare the lit shoulder below the collar.'],
+ ['T1','Bob','Watch the ends of the fringe just above the eyebrow.'],
+ ['T2','Short cut','Compare the fine hair at the temples and the light at the shoulder.'],
+ ['T3','Silver hair','Look at the short hairs over the brow and the highlights along the part.'],
+ ['key','Keyboard','The K shortcut now names the next destination. You can wait on the platform.'],
+ ['stamp','Controller','A stamp for ticket 01 appears above the platform. The shortcut at lower right opens the book.'],
+ ['platform','After the stamp','D-pad ↑ still opens the book. A boards the current train to Ogikubo.'],
+ ['book','Ticket 02','Ticket 02 heads back toward Ōtemachi. Start journey takes you to its departure platform.']
+];
+const boxes=[...document.querySelectorAll('figure')],grid=q('.grid');
+let current=0,detail=false,handle=false,cue=0,slow=false,selected=1;
+const buttons=scenes.map(([id,label],i)=>{
+ const b=document.createElement('button');
+ b.textContent=label;
+ b.onclick=()=>show(i);
+ document.querySelectorAll('nav')[Math.floor(i/4)].append(b);
+ return b;
+});
+function magnify(){
+ grid.classList.toggle('detail',detail);
+ grid.style.setProperty('--zoom',current<4?2.35:current<8?2.2:1.72);
+ grid.style.setProperty('--origin',current<4?'50% 69%':current<8?'53% 49%':current===11?'50% 82%':'93% 99%');
+ $('zoom').setAttribute('aria-pressed',String(detail));
+ $('zoom').textContent=detail?'Full frame':'Closer look';
+}
+$('zoom').onclick=()=>{detail=!detail;magnify()};
+$('handle').onclick=()=>{handle=!handle;show(current)};
+$('language').onchange=()=>show(current);
+const clips=['Greeting','Walking','Boarding','Sitting','Holding on'].map((name,i)=>{
+ const b=document.createElement('button');
+ b.textContent=name;
+ b.onclick=()=>chooseFilm(i);
+ $('films').append(b);
+ return b;
+});
+function chooseFilm(i){
+ selected=i;
+ clips.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ const [,title,info]=movies[i];
+ $('title').textContent=title;
+ $('film').textContent=info;
+ cue=[4,3,8,.9,0][i];
+ loadFilm(cue);
+}
+let old=false,position=0;
+function loadFilm(at){
+ movie.pause();
+ const file=(old?'Previous/':'')+movies[selected][0];
+ $('open').href=file;
+ $('older').textContent=old?'Show 0.10.3':'Show 0.10.2';
+ $('older').setAttribute('aria-pressed',String(old));
+ position=at;
+ if(movie.getAttribute('src')!==file){
+  movie.preload='metadata';
+  movie.src=file;
+ }else restore();
+}
+function restore(){
+ if(movie.readyState>=1)movie.currentTime=position;
+ movie.playbackRate=slow?.5:1;
+}
+function frame(){return Math.min(Math.round(movie.duration*30)-1,Math.floor(movie.currentTime*30+.0001))}
+function tick(){
+ if(Number.isFinite(movie.duration))$('clock').textContent=(old?'0.10.2':'0.10.3')+' · '+String(frame()+1).padStart(3,'0')+'/'+Math.round(movie.duration*30);
+}
+$('older').onclick=()=>{
+ if(!Number.isFinite(movie.duration))return;
+ const at=(frame()+.35)/30;
+ old=!old;
+ loadFilm(at);
+};
+function step(by){
+ if(!Number.isFinite(movie.duration))return;
+ movie.pause();
+ const target=Math.max(0,Math.min(Math.round(movie.duration*30)-1,frame()+by));
+ movie.currentTime=(target+.35)/30;
+}
+$('back').onclick=()=>step(-1);
+$('ahead').onclick=()=>step(1);
+movie.addEventListener('timeupdate',tick);
+movie.addEventListener('seeked',tick);
+function seek(){
+ movie.pause();
+ if(movie.readyState>=1)movie.currentTime=cue;
+ movie.playbackRate=slow?.5:1;
+}
+movie.addEventListener('loadedmetadata',restore);
+$('slow').onclick=()=>{slow=!slow;movie.playbackRate=slow?.5:1;$('slow').setAttribute('aria-pressed',String(slow))};
+$('cue').onclick=seek;
+if(local){
+ $('builds').hidden=$('play').hidden=false;
+ chooseFilm(1);
+ for(const a of $('related').querySelectorAll('a'))a.href=a.getAttribute('href').replace('../','../../Docs/');
+}
+function compare(enabled){
+ grid.classList.toggle('compare',enabled);
+ $('overlay').setAttribute('aria-pressed',String(enabled));
+ $('overlay').textContent=enabled?'Side by side':'Slide to compare';
+ $('slide').hidden=!enabled;
+}
+$('overlay').onclick=()=>compare(!grid.classList.contains('compare'));
+q('#slide input').oninput=e=>grid.style.setProperty('--split',e.target.value+'%');
+function show(i){
+ current=i;
+ const [key,label,note]=scenes[i];
+ const bag=i<4,portrait=i>=4&&i<8,close=bag&&handle;
+ const code=local?$('language').value:'en';
+ const pair=!close&&i!==10;
+ $('overlay').hidden=!pair;
+ $('handle').hidden=!bag;
+ $('languages').hidden=!local||i<9;
+ if(!pair)compare(false);
+ buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(j===i)));
+ $('handle').setAttribute('aria-pressed',String(handle));
+ $('handle').textContent=handle?'View stride':'View handle';
+ magnify();
+ $('part').textContent=(i+1)+' / '+scenes.length;
+ q('#pairnote p').textContent=close?'The same pose from closer in. The fingertips wrap around the straight handle.':note;
+ $('source').textContent=i<8?'大手町　·　Tōzai':'東京　·　Marunouchi';
+ const titles=bag?['First step',close?'Handle':'Second step']:i===10?['Stamp earned','Back on the platform']:['0.10.2','0.10.3'];
+ $('low').textContent=titles[0];$('high').textContent=titles[1];
+ const file=(dir,id)=>local?dir+'/'+id+'.png':id+'.jpg';
+ const old=id=>local?'Before/'+id+'.png':'../SaloonLife/'+id+'.jpg';
+ const view=id=>file('Onward',code+'-'+id);
+ const paths=bag?[file('Onward','Case'+i+'-0'),file('Onward','Case'+i+(close?'-2':'-1'))]:
+    portrait?[file('Frames',key+'-before'),file('Frames',key+'-now')]:
+    i===8?[old('Receipt'),local?'Carriage/Receipt.png':'Keyboard.jpg']:
+    i===9?[old('Pad'),view('stamp')]:i===10?[view('stamp'),view('platform')]:[old('Book'),view('book')];
+ boxes.forEach((box,j)=>{
+  const [l,r]=box.querySelectorAll('figcaption span');
+  l.textContent=titles[j];r.textContent=label+(i>=9&&(j||i===10)?' · '+code:'');
+  const img=box.querySelector('img');
+  img.alt=titles[j]+' · '+label+' · '+q('#pairnote p').textContent;
+  box.querySelector('a').href=img.src=paths[j];
+ });
+ if(local)movie.pause();
+ history.replaceState(null,'','#'+key);
+}
+const move=delta=>show((current+scenes.length+delta)%scenes.length);
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+document.addEventListener('keydown',e=>{
+    if(['SELECT','VIDEO','INPUT'].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    move(e.key==='ArrowLeft'?-1:1);
+    buttons[current].focus({preventScroll:true});
+});
+const first=scenes.findIndex(s=>s[0]===location.hash.slice(1));
+show(first<0?1:first);
+</script>
+</html>

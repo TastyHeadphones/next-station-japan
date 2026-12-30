@@ -83,6 +83,38 @@ namespace Shiosai
             return completed%n+1;
         }
 
+        // The arrival train and the next ticket are independent. Preserve
+        // the rider’s choice after browsing, without moving them or their peer.
+        public bool NextRideAvailable=>InTokyo && CurrentTicket?.Phase==Complete &&
+            Trip is {Riding:false,InPassage:false} && Trip.Line==CurrentTicket.Ticket.Second &&
+            Trip.Index==CurrentTicket.Ticket.Destination && !CarryingFare && Fare?.Phase!=CounterJourney.Step.Stamped;
+        bool ShowingReceipt=>NextRideAvailable && receiptUntil>Time.unscaledTime;
+        int SuggestedOrdinal=>browsedCompletion?chosenTicket+1:
+            FollowingTicket(journal,CurrentTicket.Ticket.Ordinal,SharedClock);
+
+        bool OpenNextTicket(Gamepad pad)
+        {
+            if(pad?.dpad.up.wasPressedThisFrame!=true || !NextRideAvailable)return false;
+            Show(Page.Tickets);
+            Journey11Pad=true;
+            Cursor.visible=false;
+            // Returning the D-pad and walking stick to neutral comes first.
+            ticketDirections.Step(Vector2.zero,Vector2.up,Time.unscaledTime,true);
+            return true;
+        }
+
+        void NextRideShortcut(float left,float bottom,float space,bool pad)
+        {
+            var next=journal.Tickets[SuggestedOrdinal-1];
+            Box(left,bottom,space,46,Linen,.97f,4);
+            float key=pad?72:36;
+            Box(left+7,bottom+7,key,32,Rust,1,4);
+            Center(pad?"D-pad ↑":"K",left+7,bottom+7,key,32,17,Linen);
+            Write(L("ticketAnother"),left+key+17,bottom,space-key-191,46,17,Charcoal,true);
+            Right(Serial(next.Ordinal)+"  "+Call(next.Second.Stops[next.Destination]),
+                  left+space-172,bottom,160,46,17,Rust);
+        }
+
         void PrepareTickets()
         {
             ticketBack=Page;
@@ -94,7 +126,7 @@ namespace Shiosai
                 // ticket, until the next trip. Starting still requires input.
                 if(!browsedCompletion)
                 {
-                    chosenTicket=FollowingTicket(journal,CurrentTicket.Ticket.Ordinal,SharedClock)-1;
+                    chosenTicket=SuggestedOrdinal-1;
                     browsedCompletion=true;
                 }
             }
@@ -298,7 +330,7 @@ namespace Shiosai
                 Center(Serial(other.Ordinal)+(count>12?" ":"  ")+other.First.Code+"›"+other.Second.Code,x+1,z+73,w-2,33,count>10?13:16,active?ink:Linen);
                 if(!confirmTrip && MenuButton(rect,GUIContent.none,GUIStyle.none))chosenTicket=i;
             }
-            string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):"";
+            string hint=confirmTrip?L("ticketReplace"):online?L("ticketGroup"):NextRideAvailable?L("ticketFresh"):"";
             Write(hint,a,b+565,1056,39,18,confirmTrip?Brass:Fog,true);
             if(Journey11Pad && !confirmTrip)
             {
@@ -326,7 +358,7 @@ namespace Shiosai
             if(Event.current.type!=EventType.Repaint || CurrentTicket==null || recording)return;
             var run=CurrentTicket;
             var t=run.Ticket;
-            if(receiptUntil>Time.unscaledTime)
+            if(ShowingReceipt)
             {
                 // Stay inside the nameplate exclusion and below the station
                 // banner. This is a hint only. The platform stays interactive.
@@ -334,21 +366,13 @@ namespace Shiosai
                 Box(a,121,486,104,Linen,.97f,5);
                 InkStamp(t.Ordinal-1,a+9,129,88,Rust);
                 Box(a+101,131,1,84,Rust,.3f);
-                Write(L("complete")+"   /   "+Serial(t.Ordinal)+"   済",a+110,124,269,28,17,Rust,true);
+                Write(L("ticketStamped")+"   /   "+Serial(t.Ordinal),a+110,124,269,28,17,Rust,true);
                 Box(a+390,128,84,24,Charcoal,1,4);
                 Center(journal.TicketCount+" / "+journal.Tickets.Length,a+392,128,80,24,16,Linen);
                 Write(t.Second.Stops[t.Destination].Name+"   "+t.Second.Stops[t.Destination].Roman,
                     a+110,152,364,34,23,Charcoal,true);
                 Box(a+110,187,364,1,Charcoal,.26f);
-                Box(a+110,194,25,24,Charcoal,1,4);
-                Center("K",a+110,194,25,24,16,Linen);
-                if(Gamepad.current!=null)
-                {
-                    Center("/",a+135,193,14,26,15,Charcoal);
-                    PreviewFace("B",a+149,193,26);
-                    Write(L("menu")+" → "+L("tickets"),a+180,189,294,33,16,Charcoal,true);
-                }
-                else Write(L("tickets"),a+144,189,330,33,17,Charcoal,true);
+                Write(L("ticketPass"),a+110,189,364,33,18,Charcoal,true);
                 return;
             }
             if(!TicketActive || noticeUntil>Time.unscaledTime)return;

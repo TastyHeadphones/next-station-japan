@@ -55,3 +55,31 @@ class CarriageReport(unittest.TestCase):
         (self.source / "C-face.png").unlink()
         with self.assertRaisesRegex(RuntimeError, "Incomplete"):
             self.run_report(self.text)
+
+
+class OnwardReport(unittest.TestCase):
+    def test_controller_sequence_needs_all_languages_and_distinct_views(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            log, images, output = root / "player.log", root / "images", root / "output"
+            images.mkdir()
+            keys = [f"{code}-{phase}" for code in "en zh-Hans ru es-ES pt-BR de fr ja pl ko".split()
+                    for phase in ("stamp", "platform", "book")]
+            keys += [f"Case{index}-{step}" for index in range(4) for step in range(3)]
+            for key in keys:
+                (images / (key + ".png")).touch()
+            lines = [f"[WindowTest] Carriage {k}" for k in keys] + ["[WindowTest] PASS-Onward 0.10.3"]
+            for bad in (lines[:-1], lines[:7] + lines[8:], [lines[1], lines[0]] + lines[2:]):
+                log.write_text("\n".join(bad))
+                with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                    platforms.publish_onward(images, log, output)
+            log.write_text("\n".join(lines))
+            with patch.object(platforms, "verify_png", return_value="identical"):
+                with self.assertRaisesRegex(RuntimeError, "Repeated"):
+                    platforms.publish_onward(images, log, output)
+            self.assertFalse(output.exists())
+            with patch.object(platforms, "verify_png", side_effect=lambda p, **kw: p.name):
+                platforms.publish_onward(images, log, output)
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual(len(report["sha256"]), 42)
+            self.assertEqual(report["version"], "0.10.3")

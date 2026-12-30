@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.2 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.3 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.10.2 packages in `Builds/MorningRideDemo/Packages/` and `Builds/MorningRideTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.10.3 packages in `Builds/TransferDemo/Packages/` and `Builds/TransferTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,18 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.3
+
+[Compare the controller screens](Onward/index.html#stamp) or [open ticket 02](Onward/index.html#book). After 01, **View tickets** stays on the platform when the stamp fades. Pressing **K** or **D-pad ↑** opens the book. **Start journey** takes the player to the first platform for their chosen route. In this example the next trip is Tokyo → Ōtemachi → Hibiya.
+
+| First nine seconds | After the stamp fades |
+| --- | --- |
+| ![Stamp for ticket 01 with the next destination at lower right](Onward/en-stamp.jpg) | ![The central action boards the Ogikubo train while the lower right action opens the book](Onward/en-platform.jpg) |
+
+agy and Claude reviewed the same four images and commercial assumptions independently. Both noticed a player might board the departing train instead of choosing another journey. The revised boarding prompt names Ogikubo. The shortcut says **View tickets** in all ten languages. Each reviewer then saw the revised English screens separately. Both correctly distinguished the two actions and both still flagged the returning countdown. agy also flagged the combination of keyboard and controller controls and the platform signage. Claude highlighted the habit of pressing A to confirm as the stamp clears. The evidence is in `Builds/TransferTest/Reviews/` and `Reviews/Final/` within the same build. These are reviews of images from the full build. Actual reactions to the demo remain unknown.
+
+Both advised holding sales and subscriptions. Each identified a commercial risk in requiring two purchases to travel with a friend. agy noted the gap between the illustrative 10,000 orders and the 21,602 to 28,741 needed to break even. Claude also questioned whether the proposed archive pack could repay its own costs. Keep co-op in the base purchase. Leave recurring billing off and defer any extra pack. Observe the [unaided second ride](SecondRide.md), then test $9.99 against $12.99 in the [240-person solo study](Wayfinding.md#solo-price-study) before testing pairs or paid extras. Neither review establishes demand.
 
 ### Independent reviews for 0.10.2
 

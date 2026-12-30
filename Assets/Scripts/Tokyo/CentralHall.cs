@@ -338,11 +338,7 @@ namespace Shiosai
                 float yaw=p.Yaw+Body.eulerAngles.y;
                 c.PoseAt(Body.TransformPoint(p.Feet),yaw,false,p.Speed>0,
                     p.Speed>0?p.StrideTime:seconds,103+i*31,p.Speed);
-                if(c.Carrying)
-                {
-                    float lean=p.Speed>0?Mathf.Sin((float)(p.StrideTime*6.3)+i)*3:0;
-                    bags[i].SetPositionAndRotation(c.RightGrip,Quaternion.Euler(0,yaw+90,lean));
-                }
+                if(c.Carrying)c.CarryCase(bags[i]);
             }
         }
     }

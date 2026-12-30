@@ -1,4 +1,28 @@
-# Passengers at Ōtemachi · 0.10.2
+# Passengers at Ōtemachi · 0.10.3
+
+## Carrying a briefcase
+
+Watch the right sleeve in [The next train](Onward/index.html#case1). **View handle** brings the hand into view. **Closer look** enlarges it. On the development Mac, open `Builds/TransferTest/Review.html` for the five silent films. Try pausing **Boarding** just as a passenger turns through a door. During **Sitting**, follow the jacket hem where the thigh rises.
+
+| Tōzai platform | The grip at the same point in the walk |
+| --- | --- |
+| ![Passenger with a red scarf walking past an open train](Onward/Case1-0.jpg) | ![The cuff stops above the knuckles and fingers curl around a leather handle](Onward/Case1-2.jpg) |
+
+The bag used to swing on its own timer. Now the shoulder carrying the weight hangs lower, the elbow moves less and the case follows the wrist as a foot lands. The swing shortens on stairs and settles as the passenger stops. Fingers wrap around a straight leather handle. The free hand retains its own movement. The jacket pulls towards the fastening as the hem lifts. A pressed crease runs down the front of each trouser leg and the cloth bunches above the shoe.
+
+| Silver hair in 0.10.2 | Same person, light and gesture in 0.10.3 |
+| --- | --- |
+| ![Earlier fringe and temple](Onward/T3-before.jpg) | ![Split locks with fine fibres along the fringe](Onward/T3-now.jpg) |
+
+In the [1980 photographs from Ogikubo](https://www.kyokai-dori.com/photoalbum/20051018-107.html), compare [the hairline and wire frames](https://www.kyokai-dori.com/photograph/02.jpg), [a wrist resting over a bag](https://www.kyokai-dori.com/photograph/04.jpg) and [light and dark coats, bags and cases on the shopping street](https://www.kyokai-dori.com/photograph/08.jpg). These are period references from another Tokyo neighbourhood. They informed the finer roots along the forehead, crossing fibres at the tips, tailoring and hand placement. The twelve faces remain fictional. The photographs stay out of the build. The gait and cloth movement are animated estimates. The hair, skin and joints still show their 3D construction up close.
+
+[Play Mode tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample all six cuts of clothing, repeated steps at two clock times, turns, stairs, stops and returning an empty hand to the crowd. Both ends of the handle had to stay within 0.1 mm of the wrist targets. This measures the attachment. Individual points of contact with the skin still need visual review.
+
+```sh
+python3 -B Tools/check_platforms.py --onward --captures Builds/OnwardCheck
+```
+
+The [capture run](../Tools/PlatformProbe.cs) creates twelve platform images of four staged walkers plus thirty views of the ticket flow in ten languages. **First step** and **Second step** show the same walker in motion. The portraits compare game versions. The local review includes 2,940 silent frames per build for comparison at matched times.
 
 ## Under the straps
 

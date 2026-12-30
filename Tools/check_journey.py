@@ -140,6 +140,34 @@ def save_views(root, destination, case="platform", complete=False, missed=False,
     return digests
 
 
+def verify_meetings(steps):
+    """Reject an older lab executable which only checked the shared timetable."""
+    def value(name):
+        row = steps.get(name)
+        if not isinstance(row, dict) or not isinstance(row.get("value"), str):
+            raise RuntimeError(f"Missing meeting result {name}")
+        return row["value"]
+
+    # The player enforces strict bounds on unrounded positions. Its evidence
+    # is printed to two decimal places, so include the rounded endpoints.
+    for mode in ("welcome", "roster"):
+        event = "guest.landing." + mode
+        result = re.fullmatch(r"M y=4\.00 gap=(\d+\.\d\d)", value(event))
+        if not result or not .60 <= float(result[1]) <= 1.10:
+            raise RuntimeError(f"Invalid upper landing position in {event}")
+    for role in ("late", "guest"):
+        event = role + ".vestibule"
+        pattern = r"gap=(\d+\.\d\d) screen=(\d+\.\d\d),(\d+\.\d\d)"
+        if role == "guest":
+            pattern += r" visitor=(\d+\.\d\d)"
+        result = re.fullmatch(pattern, value(event))
+        if not result or not (.79 <= float(result[1]) <= 3 and
+                              all(.42 <= float(v) <= .58 for v in result.groups()[1:3])):
+            raise RuntimeError(f"Host out of view or reach in {event}")
+        if role == "guest" and float(result[4]) < .58:
+            raise RuntimeError("Overlapping visitors in moving train")
+
+
 def verify_reader(steps):
     """Require the guest's remote renderer observations from the three-player lab."""
     expected = {
@@ -1170,6 +1198,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 done = all(f"{role}.passed" in steps for role in riders)
                 if done and case == "journey":
                     verify_reader(steps)
+                    verify_meetings(steps)
                 if done and case == "west":
                     required = {"plaza.pair", "west.rebased", "gate.pair", "west.platform", "west.arrived"}
                     if required.difference(steps):

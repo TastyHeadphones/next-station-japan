@@ -52,6 +52,93 @@ namespace Shiosai.Tests
         }
 
         [UnityTest]
+        public IEnumerator BriefcaseFollowsTheGripThroughStepsStopsAndPooling()
+        {
+            yield return SceneManager.LoadSceneAsync("Shiosai");
+            yield return null;
+            var root=new GameObject("Luggage");
+            try
+            {
+                var rider=new Commuter(root.transform,0x382F31,0);
+                var item=new GameObject("Handle").transform;
+                item.SetParent(rider.Body,false);
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+                var carrying=typeof(Commuter).GetProperty("Carrying",flags);
+                var align=typeof(Commuter).GetMethod("CarryCase",flags);
+                var walk=typeof(Commuter).GetMethod("PoseAlong",flags);
+                var turn=typeof(Commuter).GetMethod("PoseTurn",flags);
+                var hand=System.Array.Find(rider.Body.GetComponentsInChildren<MeshFilter>(),m=>m.name=="RightHand");
+                var left=System.Array.Find(rider.Body.GetComponentsInChildren<MeshFilter>(),m=>m.name=="LeftHand");
+                var start=new Vector3(4,0,-33);
+                void Check()
+                {
+                    align.Invoke(rider,new object[]{item});
+                    Assert.Less(Vector3.Distance(rider.RightGrip,item.position),.0001f);
+                    Assert.Greater(Vector3.Dot(item.right,hand.transform.forward),.9999f);
+                    Assert.Greater(Vector3.Dot(item.up,Vector3.up),.99f);
+                    // The handle pitches with the wrist, within six degrees.
+                    Assert.Less(Mathf.Abs(item.right.y),.105f);
+                    foreach(float end in new[]{-.052f,.052f})
+                        Assert.Less(Vector3.Distance(item.TransformPoint(end,0,0),
+                            hand.transform.TransformPoint(0,-.34f,end)),.0001f);
+                    // Neither bottom corner touches the platform or crosses
+                    // the centreline through the passenger's legs.
+                    foreach(int side in new[]{-1,1})
+                    {
+                        var corner=item.TransformPoint(side*.21f,-.374f,0);
+                        Assert.Greater(corner.y,.06f);
+                        Assert.Greater(rider.Body.InverseTransformPoint(corner).x,.16f);
+                    }
+                }
+                for(int style=0;style<6;style++)
+                {
+                    rider.Dress(0x382F31,style);
+                    var bare=hand.sharedMesh;
+                    var empty=left.sharedMesh;
+                    carrying.SetValue(rider,true);
+                    var fitted=hand.sharedMesh;
+                    Assert.AreEqual("Handle • "+style,fitted.name);
+                    Assert.AreSame(empty,left.sharedMesh);
+                    float min=0,max=0;
+                    for(int i=0;i<=60;i++)
+                    {
+                        float t=i/30f;
+                        walk.Invoke(rider,new object[]{start,53f,(double)t,style,t,1.24f,1f,0f});
+                        Check();
+                        float tilt=Vector3.Dot(item.up,rider.Body.forward);
+                        min=Mathf.Min(min,tilt);max=Mathf.Max(max,tilt);
+                        if(i%5==0)
+                        {
+                            var q=item.localRotation;
+                            walk.Invoke(rider,new object[]{start,53f,(double)t+51,style,t,1.24f,1f,0f});
+                            Check();
+                            Assert.Greater(Mathf.Abs(Quaternion.Dot(item.localRotation,q)),.99999f);
+                        }
+                    }
+                    Assert.Less(min,-.035f);
+                    Assert.Greater(max,.035f);
+                    for(int i=-10;i<=10;i++)
+                    {
+                        turn.Invoke(rider,new object[]{start,i*9f,5.7,style,i*.1f,0f});
+                        Check();
+                        rider.PoseOnSteps(start,12,3.7,style,(i+10)*.08f,.33f,.16f);
+                        Check();
+                    }
+                    walk.Invoke(rider,new object[]{start,0f,13.0,style,.8f,1.24f,0f,0f});
+                    Check();
+                    Assert.Less(Vector3.Distance(item.up,Vector3.up),.0001f);
+                    carrying.SetValue(rider,false);
+                    Assert.AreSame(bare,hand.sharedMesh);
+                    carrying.SetValue(rider,true);
+                    Assert.AreSame(fitted,hand.sharedMesh);
+                    carrying.SetValue(rider,false);
+                }
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally {Object.Destroy(root);}
+        }
+
+        [UnityTest]
         public IEnumerator DistantResidentsShareLighterHeadsAndKeepTheirFacesAndGlasses()
         {
             yield return SceneManager.LoadSceneAsync("Shiosai");

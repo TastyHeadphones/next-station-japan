@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Shiosai
@@ -112,6 +113,62 @@ namespace Shiosai
         // down the aisle is fine. A different departure at that stop is not.
         public static bool SameDestination(Pose a,Pose b)=>a.riding==b.riding &&
             (a.riding?SameTrain(a,b):a.route==b.route && a.stop==b.stop && a.direction==b.direction);
+
+        // Run this on a newly rendezvoused trip, before committing a move.
+        // Welcome carries only the host's navigation anchor. A roster meeting
+        // may also use fresh positions already shared with this passenger.
+        public static bool TryMeetAboard(TokyoTrip guest,Pose target,IReadOnlyList<Pose> nearby=null)
+        {
+            if(guest is not {Shared:true,Riding:true,Seated:false} || !target.riding)return false;
+            var line=guest.Line;
+            var me=Describe(guest);
+            bool Here(Pose p)=>p.riding && (SameTrain(me,p) ||
+                AcrossArrival(line.Network,me,p,guest.SyncSeconds));
+            if(!Here(target) || !Valid(line.Network,target,guest.SyncSeconds))return false;
+            int car=line.Car(target.feet.z);
+            float centre=line.Centre(car);
+            float best=float.PositiveInfinity;
+            Vector3 place=default;
+            // Stay inside the door bay, away from the seats and standing
+            // commuters. Either platform edge remains within reach on arrival.
+            for(int door=0;door<line.Doors;door++)
+            for(int x=-1;x<=1;x++)
+            for(int z=-1;z<=1;z++)
+            {
+                var spot=new Vector3(x*.62f,0,centre+line.Door(door)+z*.62f);
+                var delta=target.feet-spot;
+                float gap=delta.magnitude;
+                if(gap<.59f)continue;
+                float cost=Mathf.Abs(gap-1.7f)+Mathf.Abs(spot.x)*.12f;
+                // Only use shoulder spacing when a full gathering in a
+                // two-door car leaves no roomier spot anywhere in this car.
+                if(gap<.8f)cost+=line.CarLength+2;
+                if(cost>=best)continue;
+                bool obscured=false;
+                for(int i=0;i<(nearby?.Count??0);i++)
+                {
+                    var p=nearby[i];
+                    if(!Here(p))continue;
+                    var offset=p.feet-spot;
+                    if(offset.sqrMagnitude<.59f*.59f){cost=float.PositiveInfinity;break;}
+                    // Prefer a clear view of the person we came to meet.
+                    float along=Vector3.Dot(offset,delta)/delta.sqrMagnitude;
+                    if(along>0 && along<.95f && (offset-delta*along).sqrMagnitude<.32f*.32f)obscured=true;
+                }
+                if(obscured)cost+=2;
+                if(cost<best){place=spot;best=cost;}
+            }
+            if(!float.IsFinite(best))return false;
+            var look=target.feet-place;
+            guest.Feet=place;
+            guest.Yaw=Mathf.Atan2(look.x,look.z)*Mathf.Rad2Deg;
+            // A sanitized anchor doesn't transmit a seat claim. Match the
+            // lower eye level along the bench by the position alone.
+            bool atBench=Mathf.Abs(target.feet.x)>.9f &&
+                Mathf.Abs(target.feet.z-line.DoorNear(target.feet.z))>1.12f;
+            guest.Pitch=Mathf.Atan2(atBench?.46f:.09f,look.magnitude)*Mathf.Rad2Deg;
+            return true;
+        }
 
         // Arrival changes the run stamp and sometimes the direction, but never
         // the carriage coordinates. Two packets can straddle that instant only
@@ -415,9 +472,12 @@ namespace Shiosai
                 // A pose may still be valid for display in the timetable's
                 // grace interval when that train can no longer be joined.
                 if(!t.Rendezvous(now,anchor.arrival) || !t.Riding)return false;
-                // Join standing near a door. A late join never inherits an occupied seat.
-                t.Feet.z=line.DoorNear(anchor.feet.z);
-                t.Feet.x=anchor.feet.x>=0?-.41f:.41f;
+                List<Pose> nearby=null;
+                foreach(var peer in peers.Values)
+                    if(peer.Seen && !peer.Blocked && peer.Pose.riding &&
+                        CompanionLink.Fresh(peer.SeenAt,Time.unscaledTime,true))
+                        (nearby??=new List<Pose>(peers.Count)).Add(peer.Pose);
+                if(!TokyoPresence.TryMeetAboard(t,anchor,nearby))return false;
             }
             else if(t.Transfer==null && !t.TryMeetPlatform(anchor) ||
                 t.Hub!=null && !OtemachiWalk.TryMeet(t,anchor) ||

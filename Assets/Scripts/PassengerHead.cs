@@ -540,7 +540,7 @@ namespace Shiosai
                 float length=(fine?17:9)*(.74f+.38f*group+.23f*Mathf.Cos(seed));
                 if(cropped)length*=.53f;
                 float breadth=(fine?1.01f:4.35f)+.47f*Mathf.Cos(seed*2.3f);
-                float depth=(fine?1.4f:2.9f)+.54f*Mathf.Sin(seed*1.7f);
+                float depth=(fine?1.28f:2.15f)+.47f*Mathf.Sin(seed*1.7f);
                 float curl=(cropped?1.8f:longCut?7:5)*(.61f*group-.78f*shape.comb);
                 float strand=Mathf.Repeat(a+Mathf.PI,Tau);
                 Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+i),
@@ -566,7 +566,7 @@ namespace Shiosai
                     var along=(At(row+1)-At(Mathf.Max(1,row-1))).normalized;
                     var tangent=new Vector3(centre.z+8,0,-centre.x).normalized;
                     var normal=Vector3.Cross(tangent,along).normalized;
-                    float end=n==0?(fine?1:.79f):n==1?(fine?.47f:.21f):0;
+                    float end=n==0?(fine?1:.51f):n==1?(fine?.37f:.12f):0;
                     // Tips curl back into the temple. Bend a group of
                     // neighbouring locks together instead of a row of spikes.
                     float sweep=n switch {0=>-.46f,1=>.22f,2=>1,3=>.68f,_=>0};
@@ -587,7 +587,10 @@ namespace Shiosai
                     for(int k=0;k<4;k++)
                     {
                         float u=k/1.5f-1;
-                        float inset=(1-u*u)*depth*(n==0?.07f:n==1?.38f:n==4?.24f:1);
+                        // Round the exposed edge over its neighbour. This avoids a
+                        // straight bright cut across the tips at grazing angles.
+                        float inset=(1-u*u)*depth*(n==0?.05f:n==1?.26f:n==4?.24f:1);
+                        if(n==1)inset-=u*u*.78f*bang;
                         int tint=Mix(hair,0x110e0f,.28f*u*u+.16f*end);
                         tint=Mix(tint,style==3?0xe9dfcf:0xa4856c,value*(1-u*u)*(style==3?.34f:.15f));
                         int id=g.PassengerPoint(centre+tangent*(u*spread)+normal*inset,tint,Strand);
@@ -615,7 +618,9 @@ namespace Shiosai
             for(int f=0;f<16;f++)
             {
                 float seed=2.39996f*f+cut*1.69f;
-                float slot=(f/2-3.5f)*3.8f+1.08f*(f%2)+.83f*Mathf.Sin(seed);
+                // Mix pairs that cross near the temple with narrower,
+                // denser groups at the parting above the eyes.
+                float slot=(f/2-3.5f)*3.4f+.73f*(f%2)+.89f*Mathf.Sin(seed);
                 int index=Mathf.FloorToInt(slot);
                 int a=(index+count)%count,b=(a+1)%count;
                 Vector3 At(int r)=>Vector3.Lerp(g.PassengerLocal(start+r*count+a),
@@ -626,10 +631,10 @@ namespace Shiosai
                 float angle=slot*Tau/count;
                 float direction=Mathf.Clamp(2.6f*Mathf.Sin(angle-shape.part),-1,1);
                 float rake=.45f*direction-.84f*shape.comb;
-                float curl=1.85f*Mathf.Sin(seed*.72f);
+                float curl=3.35f*Mathf.Sin(seed*.72f);
                 float drop=(cropped?7:10)*(1+.34f*Mathf.Cos(seed)+.22f*(f%2));
                 drop=Mathf.Min(drop,Mathf.Max(.7f,root.y-42));
-                float width=.52f+.17f*Mathf.Sin(3*seed);
+                float width=.59f+.22f*Mathf.Sin(3*seed);
                 int shade=Mix(hair,style==3?0xddd8cf:0x977660,.13f+.09f*Mathf.Sin(seed));
                 for(int j=0;j<4;j++)
                 {

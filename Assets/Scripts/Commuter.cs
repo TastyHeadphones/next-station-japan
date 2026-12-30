@@ -8,7 +8,32 @@ namespace Shiosai
     public sealed partial class Commuter
     {
         public readonly Transform Body;
-        internal bool Carrying;
+        bool carrying;
+        internal bool Carrying
+        {
+            get=>carrying;
+            set
+            {
+                if(carrying==value)return;
+                carrying=value;
+                // A pool slot can change bags without changing its suit.
+                // Refit just the hand, including on the return to empty.
+                var handPart=HandPart(Part.RightHand,grip);
+                hands[1].GetComponent<MeshFilter>().sharedMesh=Tailor.Get(style,handPart);
+                ReleaseFingers(1,0);
+            }
+        }
+
+        // The handle is aligned with the tunnel through the fingertips.
+        // Preserve gravity around that axis. The case lags the hand when
+        // the passenger plants a foot or turns in the vestibule.
+        internal void CarryCase(Transform item)
+        {
+            var axis=wrists[1].forward;
+            var vertical=Vector3.ProjectOnPlane(Vector3.up,axis).normalized;
+            var orientation=Quaternion.LookRotation(Vector3.Cross(axis,vertical),vertical);
+            item.SetPositionAndRotation(RightGrip,orientation);
+        }
         public Vector3 RightGrip=>wrists[1].TransformPoint(new Vector3(0,-.34f,0));
         readonly Transform hips,torso,head,contact;
         readonly Transform[] arms=new Transform[2],wrists=new Transform[2],legs=new Transform[2],calves=new Transform[2];
@@ -192,7 +217,7 @@ namespace Shiosai
 
         Part HandPart(Part hand,bool holding)=>mapLine!=null
             ?(hand==Part.LeftHand?Part.MapLeft:Part.MapRight)
-            :!holding?hand:leftStrap
+            :!holding?(Carrying && hand==Part.RightHand?Part.Handle:hand):leftStrap
                 ?(hand==Part.LeftHand?Part.LeftGrip:hand)
                 :(hand==Part.RightHand?Part.Grip:hand);
 
@@ -636,6 +661,13 @@ namespace Shiosai
             lean+=(seated?8:15)*bend;
             turn*=1-.86f*bend;
             tilt*=1-.8f*bend;
+            if(Carrying && !seated)
+            {
+                // Keep the load over the supporting foot. Lift the empty
+                // shoulder slightly as the loaded one takes the weight.
+                tilt-=1.25f+.45f*settle;
+                turn-=swing*1.15f;
+            }
             torso.localRotation=Quaternion.Euler(lean+breath*.48f,turn,tilt);
             // The head steadies the gaze while the shoulders counter-rotate.
             head.localRotation=Quaternion.Euler((seated?7-6*glance:stairs?6:-1-run*8)+
@@ -687,6 +719,7 @@ namespace Shiosai
                 float phaseArm=s*swing;
                 float relax=rest*(.5f+.5f*s*glance);
                 float lift=.026f*raise+.004f*breath-.007f*relax-.0035f*phaseArm;
+                if(i==1 && Carrying && !seated)lift-=.008f+.002f*phaseArm;
                 arms[i].localPosition=new(s*(.192f+.008f*amount),.421f+lift,
                     .007f-.021f*phaseArm+.017f*relax+.019f*raise);
                 float upper=2+phaseArm*(17+5*settle+13*run)+9*relax+run*19+s*(1.8f*followThrough-4*turning);
@@ -757,10 +790,19 @@ namespace Shiosai
                 }
                 if(Carrying && i==1 && !seated && wave==0)
                 {
-                    // The weighted arm stays outside the passing thigh and
-                    // swings less than the free arm. Keep the handle upright.
-                    arms[i].localRotation=Quaternion.Euler(1+swing*7,0,9);
-                    wrists[i].localRotation=Quaternion.Euler(-9+swing*2,0,-6);
+                    // Reconstruct the swing from gait phase, including the
+                    // deceleration at a door. No separate wall-clock bob or
+                    // cached velocity when a pooled walker comes back.
+                    float lag=.76f*swing+.34f*followThrough;
+                    float reach=stairs?.54f:1;
+                    float away=2.5f*Mathf.Abs(turning)+.6f*amount;
+                    arms[i].localRotation=Quaternion.Euler(2+7*lag*reach,-2*turning,10+away);
+                    wrists[i].localRotation=Quaternion.Euler(-8+1.8f*followThrough,0,-6);
+                    // Align the handle with the walk and keep the wrist
+                    // within a few degrees of level even on a flight.
+                    float pendulum=reach*(-3.1f*swing-2.7f*followThrough)+2.1f*turning;
+                    var axis=Body.rotation*(Quaternion.Euler(-pendulum,2*lag-5*turning,0)*Vector3.forward);
+                    wrists[i].rotation=Quaternion.FromToRotation(wrists[i].forward,axis)*wrists[i].rotation;
                 }
                 legs[i].localPosition=joint*s;
                 float toeOut=stairs || landings.HasValue?0:seated?3+8*Offset(seed+i+2):8-amount*5;

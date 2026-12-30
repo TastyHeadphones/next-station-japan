@@ -1759,6 +1759,7 @@ class ReleaseChecks(unittest.TestCase):
             load += struct.pack("<III12x", 0x32, 24, 1)
             if main:
                 load += struct.pack("<IIQQ", 0x80000028, 24, 384, 0)
+                load += struct.pack("<III12x64s", 12, 88, 24, b"@executable_path/../Frameworks/UnityPlayer.dylib")
             else:
                 name = b"/tmp/generated.bundle" if path.suffix == ".bundle" else b"@loader_path/" + path.name.encode()
                 load += struct.pack("<III12x64s", 13, 88, 24, name)
@@ -1776,7 +1777,7 @@ class ReleaseChecks(unittest.TestCase):
                 trie += leaf*len(symbols)
                 load = bytearray(load) + struct.pack("<II32xII", 0x80000022, 48, 512, len(trie))
                 struct.pack_into("<Q", load, 72+48, len(trie))
-            header = struct.pack("<6I8x", 0xfeedfacf, 0x100000c, 0, 2 if main else 6, 4+bool(trie), len(load))
+            header = struct.pack("<6I8x", 0xfeedfacf, 0x100000c, 0, 2 if main else 6, 4+main+bool(trie), len(load))
             image = (header + load).ljust(512, b"\0") + (trie or bytes(128))
             if path.name == "libsteam_api.dylib":
                 # Universal plug-in, Intel first, then Apple silicon.
@@ -1787,6 +1788,43 @@ class ReleaseChecks(unittest.TestCase):
             path.write_bytes(image)
             if main:
                 path.chmod(0o755)
+
+    def test_mac_launcher_loads_the_engine_in_the_relocated_app(self):
+        self.mac_metadata(self.root)
+        player = self.root / "Contents/MacOS/Next Station: Japan"
+        original = player.read_bytes()
+        target = b"@executable_path/../Frameworks/UnityPlayer.dylib"
+        command = original.index(target) - 24
+        # A stale absolute path can work on the builder where the editor is
+        # installed. An unrelated copy of the correct name is not a load.
+        for edit in ("absolute", "missing", "weak", "offset", "unterminated"):
+            changed = bytearray(original)
+            if edit == "absolute":
+                struct.pack_into("<64s", changed, command+24, b"/Applications/Unity/Frameworks/UnityPlayer.dylib")
+                changed[512:512+len(target)] = target
+            elif edit in ("missing", "weak"):
+                struct.pack_into("<I", changed, command, 0x1b if edit == "missing" else 0x80000018)
+            elif edit == "offset":
+                struct.pack_into("<I", changed, command+8, 88)
+            else:
+                changed[command+24:command+88] = target.rjust(64, b"/")
+            player.write_bytes(changed)
+            with self.subTest(edit=edit), self.assertRaisesRegex(release.Invalid, "arm64|bundled UnityPlayer"):
+                release.check_mac_payload(self.root, "0.4.1", "6000.7.0f1")
+
+    def test_mac_mono_helpers_are_required_and_not_interchangeable(self):
+        self.mac_metadata(self.root)
+        lib = self.root / "Contents/Frameworks"
+        for name in ("libmono-native.dylib", "libMonoPosixHelper.dylib"):
+            path = lib / name
+            image = path.read_bytes()
+            path.unlink()
+            with self.subTest(missing=name), self.assertRaisesRegex(release.Invalid, "Missing"):
+                release.check_mac_payload(self.root, "0.4.1", "6000.7.0f1")
+            shutil.copyfile(lib / "libmonobdwgc-2.0.dylib", path)
+            with self.subTest(swapped=name), self.assertRaisesRegex(release.Invalid, "arm64"):
+                release.check_mac_payload(self.root, "0.4.1", "6000.7.0f1")
+            path.write_bytes(image)
 
     def test_mac_steam_exports_must_resolve_inside_the_apple_silicon_slice(self):
         self.mac_metadata(self.root)
@@ -1867,6 +1905,12 @@ class ReleaseChecks(unittest.TestCase):
             self.mac_metadata(app)
             repack()
             release.review_preview(out)
+            launcher = app / "Contents/MacOS/Next Station: Japan"
+            original = launcher.read_bytes()
+            launcher.write_bytes(original.replace(b"../Frameworks/UnityPlayer", b"../OldRuntime/UnityPlayer"))
+            repack()
+            with self.assertRaisesRegex(release.Invalid, "bundled UnityPlayer"):
+                release.review_preview(out)
             (app / "Contents/MacOS/Next Station: Japan").unlink()
             repack()
             with self.assertRaisesRegex(release.Invalid, "Missing.*Next Station"):

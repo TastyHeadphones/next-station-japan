@@ -25,9 +25,10 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
-            if(Array.IndexOf(args,"-nsj-rail")>=0)
+            bool onward=Array.IndexOf(args,"-nsj-onward")>=0;
+            if(onward || Array.IndexOf(args,"-nsj-rail")>=0)
             {
-                game.StartCoroutine(game.RailViews(args[at+1]));
+                game.StartCoroutine(game.RailViews(args[at+1],onward));
                 return;
             }
             if(Array.IndexOf(args,"-nsj-courtesy")>=0)
@@ -79,7 +80,7 @@ namespace Shiosai
 
         // Compare the same seats and real strap anchors at each crowd level.
         // The receipt uses an in-memory ticket book in the isolated player.
-        IEnumerator RailViews(string folder)
+        IEnumerator RailViews(string folder,bool onward)
         {
             yield return new WaitForSecondsRealtime(1);
             if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
@@ -141,6 +142,84 @@ namespace Shiosai
             yield return null;
             if(run.Phase!=TransferPhase.Complete || Page!=Page.Ride || t.Stop.Name!="東京" || journal.TicketCount!=1)
                 throw new InvalidOperationException("Ticket receipt");
+            if(onward)
+            {
+                // Keep the original trip and the world visible. Set the
+                // receipt expiry explicitly when crossing the boundary so
+                // the run is independent of the PNG encoding speed.
+                Time.timeScale=0;
+                var language=typeof(Words).GetProperty("Current");
+                var controller=InputSystem.AddDevice<Gamepad>();
+                controller.MakeCurrent();
+                try
+                {
+                    for(int i=0;i<Words.Codes.Length;i++)
+                    {
+                        language.SetValue(Text,i);
+                        receiptUntil=Time.unscaledTime+9;
+                        string code=Words.Codes[i];
+                        if(!ShowingReceipt)throw new InvalidOperationException("Missing receipt "+code);
+                        yield return Capture(code+"-stamp");
+                        receiptUntil=0;
+                        if(ShowingReceipt || !NextRideAvailable)throw new InvalidOperationException("Lost shortcut");
+                        yield return Capture(code+"-platform");
+                        InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState()
+                            .WithButton(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadUp));
+                        InputSystem.Update();
+                        if(!OpenNextTicket(controller))throw new InvalidOperationException("D-pad "+code);
+                        InputSystem.QueueStateEvent(controller,new UnityEngine.InputSystem.LowLevel.GamepadState());
+                        InputSystem.Update();
+                        yield return Capture(code+"-book");
+                        if(!Journey11Pad || Page!=Page.Tickets || chosenTicket!=1 ||
+                            TicketActive || Trip!=t || Trip.Riding || journal.TicketCount!=1)
+                            throw new InvalidOperationException("Unexpected trip start "+code);
+                        Show(Page.Ride);
+                    }
+                }
+                finally
+                {
+                    language.SetValue(Text,0);
+                    InputSystem.RemoveDevice(controller);
+                }
+
+                // Pose one ordinary walker at the same height and distance.
+                // Reuse the real bag mesh and game material on this platform.
+                ClearTicket();
+                Visit("T","大手町");
+                hidden=true;
+                ThirdPerson=false;
+                Trip.Yaw=0;
+                Trip.Pitch=19;
+                for(int i=0;i<6;i++)yield return null;
+                MeshFilter source=null;
+                foreach(var candidate in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
+                    if(candidate.name=="通勤鞄" && candidate.sharedMesh){source=candidate;break;}
+                if(!source)throw new InvalidOperationException("Missing commuter case");
+                var rider=new Commuter(transform,Palette[0],0);
+                var item=new GameObject("Case").transform;
+                item.SetParent(rider.Body,false);
+                item.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
+                item.gameObject.AddComponent<MeshRenderer>().sharedMaterial=source.GetComponent<MeshRenderer>().sharedMaterial;
+                var feet=Trip.Feet+new Vector3(.18f,0,2.16f);
+                for(int i=0;i<4;i++)
+                {
+                    rider.Dress(Palette[i],i);
+                    rider.Carrying=true;
+                    for(int j=0;j<3;j++)
+                    {
+                        Trip.Pitch=j==2?37:19;
+                        var mark=j==2?Trip.Feet+new Vector3(.19f,0,1.18f):feet;
+                        rider.PoseAlong(mark,119,2.3,26,j==1?.86f:.28f,1.25f,1);
+                        rider.CarryCase(item);
+                        yield return Capture($"Case{i}-{j}");
+                        if(Vector3.Distance(item.position,rider.RightGrip)>.0001f)
+                            throw new InvalidOperationException("Case handle slipped");
+                    }
+                }
+                Debug.Log("[WindowTest] PASS-Onward "+Application.version);
+                Application.Quit(0);
+                yield break;
+            }
             yield return Capture("Receipt");
             var pad=InputSystem.AddDevice<Gamepad>();
             try {yield return Capture("Pad");}

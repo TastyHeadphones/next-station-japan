@@ -586,6 +586,7 @@ namespace Shiosai.NetworkLab
             yield return Until(()=>Trip.Moving && Trip.Travel>15,"departure",52);
             Mark("moving",Trip.RunStart.ToString("R",Invariant));
             yield return Await("caught");
+            yield return Await("guest.vestibule");
             Check(game.PeerCount==2 && Trip.Seated,"late guest joined");
             session.Remove(int.Parse(Value("late.ready"),Invariant));
             yield return Await("removed");
@@ -636,6 +637,13 @@ namespace Shiosai.NetworkLab
             Mark("guest.reading","M 0 3 4 8");
             yield return Until(()=>ReaderState(true,false),"host folded the map");
             Mark("guest.folded","seated");
+            yield return Until(()=>Marked("caught"),"late passenger arrived",70);
+            int late=int.Parse(Value("late.ready"),Invariant);
+            Pose visitor=default;
+            yield return Until(()=>OnThisTrain(late,out visitor) && visitor.seat<0 &&
+                OnThisTrain(0,out var host) && host.seat==1,"all three in the same car");
+            Check(game.MeetPeer(0),"roster meeting on moving train");
+            yield return CheckVestibule("guest",visitor);
             yield return Until(()=>Marked("pair") && game.PeerCount==1,"still paired",70);
         }
 
@@ -680,11 +688,52 @@ namespace Shiosai.NetworkLab
             return true;
         }
 
+        bool OnThisTrain(int id,out Pose pose)
+        {
+            pose=default;
+            var peers=(IDictionary)typeof(Journey).GetField("peers",PrivateField).GetValue(game);
+            var peer=peers[id];
+            if(peer==null || !game.Online || !Trip.Shared || !Trip.Riding || !Trip.Moving)return false;
+            var type=peer.GetType();
+            pose=(Pose)type.GetField("Pose").GetValue(peer);
+            var model=(Commuter)type.GetField("Model").GetValue(peer);
+            return pose.id==id && pose.riding && TokyoPresence.SameTrain(TokyoPresence.Describe(Trip),pose) &&
+                Trip.Line.Car(pose.feet.z)==Trip.Line.Car(Trip.Feet.z) &&
+                Time.unscaledTime-(float)type.GetField("SeenAt").GetValue(peer)<1.5f &&
+                (bool)type.GetField("Visible").GetValue(peer) && model!=null && model.Body &&
+                model.Body.gameObject.activeInHierarchy && Vector3.Distance(model.Body.position,pose.feet)<.02f;
+        }
+
+        IEnumerator CheckVestibule(string who,Pose? visitor=null)
+        {
+            Check(Trip.TrainZ==0,who+" riding with platform offset "+Trip.TrainZ+" m");
+            Vector3 screen=default;
+            float gap=0;
+            bool FacingHost()
+            {
+                if(!OnThisTrain(0,out var host) || host.seat!=1 || Trip.Seated || Trip.DoorGap>.64f)return false;
+                gap=Vector3.Distance(host.feet,Trip.Feet);
+                screen=game.View.WorldToViewportPoint(host.feet+Vector3.up*1.15f);
+                return gap is >.79f and <3 && screen.z>0 &&
+                    Mathf.Abs(screen.x-.5f)<.08f && Mathf.Abs(screen.y-.5f)<.08f;
+            }
+            yield return Until(FacingHost,"seated host in view on moving train",5);
+            string evidence=string.Format(Invariant,"gap={0:F2} screen={1:F2},{2:F2}",gap,screen.x,screen.y);
+            if(visitor.HasValue)
+            {
+                float apart=Vector3.Distance(Trip.Feet,visitor.Value.feet);
+                Check(apart>.58f,"same friend without overlapping the late rider");
+                evidence+=" visitor="+apart.ToString("F2",Invariant);
+            }
+            Mark(who+".vestibule",evidence);
+        }
+
         IEnumerator Late()
         {
             yield return Until(()=>game.PeerCount==2 && Trip.Riding && Trip.Moving,"join in motion");
             double offset=Trip.RunStart-double.Parse(Value("moving"),Invariant);
             Check(Math.Abs(offset)<.05 && Trip.Travel>0 && !Trip.Seated && Trip.Next.Name=="東京","same service");
+            yield return CheckVestibule("late");
             Mark("caught",Trip.Travel.ToString("F1",Invariant)+" m");
             yield return Until(()=>!game.Online && game.PeerCount==0 && !Trip.Shared,"removed");
             float t=Trip.Time;

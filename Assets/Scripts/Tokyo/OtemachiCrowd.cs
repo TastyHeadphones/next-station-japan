@@ -230,14 +230,7 @@ namespace Shiosai
                         state.Speed/state.CadenceSpeed,state.Look);
                 else
                     person.PoseAt(point,yaw,false,state.Speed>0 && state.Ground!=OtemachiTraffic.Surface.Belt,clock,id,state.Speed);
-                if(cases[k] && cases[k].gameObject.activeSelf)
-                {
-                    float swing=state.Speed==0 || state.Ground==OtemachiTraffic.Surface.Belt?0:
-                        state.CadenceSpeed>0?Mathf.Sin(state.BoardStep*Mathf.PI)*3*(state.Speed/state.CadenceSpeed):
-                        Mathf.Sin((float)(clock*6.5%6.283185)+id)*4;
-                    var orientation=Quaternion.Euler(0,yaw+90,0)*Quaternion.Euler(0,0,swing);
-                    cases[k].SetPositionAndRotation(person.RightGrip,orientation);
-                }
+                if(person.Carrying)person.CarryCase(cases[k]);
             }
         }
     }

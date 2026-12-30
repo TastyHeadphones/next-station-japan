@@ -2,6 +2,8 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace Shiosai.Tests
@@ -25,6 +27,10 @@ namespace Shiosai.Tests
             string temp="TicketTests."+System.Guid.NewGuid().ToString("N")+".";
             string key=temp+"TokyoJournal1";
             var previous=prefix.GetValue(game);
+            var settings=InputSystem.settings;
+            var focus=settings.backgroundBehavior;
+            var input=settings.editorInputBehaviorInPlayMode;
+            Gamepad pad=null;
             try
             {
                 prefix.SetValue(game,temp);
@@ -95,7 +101,19 @@ namespace Shiosai.Tests
                 Assert.That(game.Page,Is.EqualTo(Page.Ride),"A stamp must never open the menu");
                 Assert.That((float)typeof(Journey).GetField("receiptUntil",flags).GetValue(game),
                     Is.GreaterThan(Time.unscaledTime));
-                game.Show(Page.Tickets);
+                Assert.That(game.NextRideAvailable);
+                typeof(Journey).GetField("receiptUntil",flags).SetValue(game,0f);
+                yield return null;
+                Assert.That(game.NextRideAvailable,"Ticket access outlasts the receipt");
+                settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                pad=InputSystem.AddDevice<Gamepad>();
+                pad.MakeCurrent();
+                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadUp));
+                yield return null;
+                yield return null;
+                Assert.That(game.Page,Is.EqualTo(Page.Tickets),"D-pad Up opens the book without starting a ride");
+                InputSystem.QueueStateEvent(pad,new GamepadState());
                 yield return null;
                 Assert.That(selection.GetValue(game),Is.EqualTo(1),"Ticket 02 starts here at Tokyo");
                 Assert.That(game.CurrentTicket,Is.SameAs(run));
@@ -113,12 +131,16 @@ namespace Shiosai.Tests
                 Assert.That(game.CurrentTicket,Is.SameAs(run));
                 Assert.That(PlayerPrefs.GetString(key),Is.EqualTo("@Tnihombashi-tokyo"));
                 game.StartTicket(2);
+                Assert.That(game.NextRideAvailable,Is.False);
                 game.Visit("T","木場");
                 Assert.That(game.TicketActive,Is.False);
                 game.Home();
             }
             finally
             {
+                if(pad!=null)InputSystem.RemoveDevice(pad);
+                settings.editorInputBehaviorInPlayMode=input;
+                settings.backgroundBehavior=focus;
                 prefix.SetValue(game,previous);
                 PlayerPrefs.DeleteKey(key);
                 PlayerPrefs.Save();

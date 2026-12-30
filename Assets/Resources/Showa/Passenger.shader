@@ -266,6 +266,16 @@ Shader "Showa/Passenger"
             {
                 return sin(phase)*(1-smoothstep(.8,3.05,fwidth(phase)));
             }
+            // A pressed cloth ridge casts a narrow return shadow beside a
+            // broader highlight. The derivative keeps it stable at oblique
+            // angles, including the reflection and a moving shoulder camera.
+            float FoldLight(float axis,float radius)
+            {
+                float footprint=fwidth(axis);
+                float p=axis/max(radius,footprint*.58);
+                return (.14*exp2(-p*p)-.226*exp2(-1.8*(p-1.26)*(p-1.26)))*
+                    (1-smoothstep(1,5,footprint/radius));
+            }
             // Project through the folded spectacle plane onto the visible
             // face. No glass draw call or transparent sorting across heads.
             float Aperture(float2 p)
@@ -445,6 +455,21 @@ Shader "Showa/Passenger"
                     float yarn=.052*Thread((uv.x-uv.y*.76)*512)+.026*Thread((uv.y+uv.x*.46)*731);
                     float grain=dot(weave,float3(.19,.4,.12))-.089;
                     c*=1+(.73*grain+yarn)*textureFade;
+                    if(finish==7)
+                    {
+                        // The pressed leg breaks at the knee and again
+                        // above the shoe. The front catches the tube light
+                        // while the cloth on the outside forms a dark welt.
+                        float3 p=i.local;
+                        float side=abs(p.x);
+                        float dart=abs(p.z)-.003+.015*p.y;
+                        float crease=FoldLight(p.x+.003*sin(13*p.y),.0038);
+                        float welt=FoldLight(dart,.0026)*smoothstep(.042,.063,side);
+                        float heel=p.y+.334-.12*p.x+.13*p.z;
+                        float gather=FoldLight(heel,.009)+.76*FoldLight(-heel-.022+.29*p.x,.006);
+                        float press=smoothstep(.023,.071,p.z);
+                        c*=1+textureFade*(.94*crease*press+.8*welt+.83*gather);
+                    }
                     if(finish==9)
                     {
                         float2 p=i.local.xy;
@@ -465,6 +490,21 @@ Shader "Showa/Passenger"
                         float returnShade=exp2(-lapelEdge*lapelEdge*6900)*smoothstep(.206,.338,p.y)*
                             (1-smoothstep(.39,.482,p.y));
                         c*=1+textureFade*(slack*.147*fold-(lapel?0:.34)*returnShade);
+                        // Diagonal tension folds run from the fastening
+                        // towards the side seam. The rising thigh compresses
+                        // its side of the coat as a walker steps or sits.
+                        if(_Elbow.w==0)
+                        {
+                            float sideLift=saturate((_Hem.x+_Hem.y*clamp(p.x*9,-1,1))*8);
+                            float offset=p.y-.166+.018*_Hem.w*sign(p.x);
+                            float pull=offset+.35*u-.088*sideLift*(1-u*3.5);
+                            float load=FoldLight(pull,.009)+.74*FoldLight(-offset+.48*u,.007);
+                            float hip=p.y-.014-.077*sideLift+.17*u;
+                            float foldOver=FoldLight(hip,.013)+.7*FoldLight(-hip+.044-.23*u,.009);
+                            float front=smoothstep(.018,.115,i.local.z)*smoothstep(.012,.11,u);
+                            float vent=FoldLight(p.x+.002*_Hem.w,.003)*(1-smoothstep(-.13,-.061,i.local.z));
+                            c*=1+textureFade*(front*(.87*load+sideLift*foldOver)+.84*vent);
+                        }
                         // Thin chalk stripes follow the panels around the chest.
                         float across=(abs(p.x)+.13*i.local.z-.068*p.y);
                         float stripe=pow(saturate(.5+.5*Thread(451*across)),7);
@@ -494,6 +534,11 @@ Shader "Showa/Passenger"
                     float a=i.comb.x,t=i.comb.y;
                     float ripple=sin(4*a+9*t+.7*sin(17*a-3*t));
                     float comb=a+.005*sin(19*a+t*8)+.009*sin(7*a-t*11)+.013*ripple;
+                    // Offset neighbouring fibres by different amounts along
+                    // the arc. Fine hairs cross the wide lock at its ends.
+                    float drift=.006*sin(41*a+5*t)+.0028*sin(61*a-13*t);
+                    float wisps=comb+drift+.035*sin(6*a)*t;
+                    float loose=.5*Thread(267*wisps+10*t)+.5*Thread(504*wisps-14*t);
                     // Follow darker channels from the root into the curl,
                     // breaking up the wide, even reflection on the crown.
                     float furrow=Thread(36*comb+2.5*t)*.55+Thread(83*comb-t*5)*.45;
@@ -514,7 +559,12 @@ Shader "Showa/Passenger"
                     // over the temple. Avoid a black line across the fringe.
                     float tip=1-smoothstep(-.074,0,t);
                     float root=(1-tip)*(1-smoothstep(.01,.19,t));
-                    c*=max(.19,1+(fibres+clumps-.23*root+.11*tip)*textureFade);
+                    // A few finer threads pick up reflected light at the
+                    // edge of a dark clump. Keep the silver cut translucent.
+                    float ends=1-smoothstep(.03,.54,t);
+                    float split=pow(saturate(.5+.5*loose),4)*ends;
+                    c*=max(.19,1+(.81*fibres+clumps-.26*root+.15*tip+.38*loose)*textureFade);
+                    c+=textureFade*split*lerp(float3(.059,.041,.031),float3(.16,.154,.146),silver);
                 }
                 float catchlight=0,faceGloss=.01;
                 if(face)
@@ -556,6 +606,15 @@ Shader "Showa/Passenger"
                     // keeps the effect consistent across complexions.
                     float contact=saturate(1-c.r/max(.001,_SkinRed));
                     contact*=smoothstep(.036,.058,p.y)*smoothstep(.03,.067,p.z);
+                    if(close)
+                    {
+                        // Scattered roots over the brow and short sideburns
+                        // inherit this cut's contact mask. Never darken eyes.
+                        float u=p.x+.38*p.y+.002*sin(105*p.x+23*p.y);
+                        float roots=.55*Thread(1980*u)+.45*Thread(3360*u+64*p.y);
+                        float feather=smoothstep(.025,.19,contact)*(1-smoothstep(.19,.3,contact));
+                        contact+=.145*textureFade*feather*pow(saturate(.52+.48*roots),3);
+                    }
                     map*=1-contact*float3(.65,.77,.84);
                     c=lerp(c,map*float3(1.072,1.042,1.004),opacity);
                     // The nose and the lip catch narrow highlights. Let

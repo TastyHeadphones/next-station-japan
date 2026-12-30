@@ -458,7 +458,7 @@ namespace Shiosai.Tests
         }
 
         [Test]
-        public void ReceiptAndControllerMenuPathFitInAllLanguages()
+        public void ReceiptAndNextTicketShortcutFitInAllLanguages()
         {
             var bold=Resources.Load<Font>("Shiosai800");
             var style=new GUIStyle {font=bold,wordWrap=false};
@@ -467,20 +467,20 @@ namespace Shiosai.Tests
                 style.fontSize=size;
                 Assert.That(style.CalcSize(new GUIContent(label)).x,Is.LessThanOrEqualTo(width),label);
             }
-            var tickets=Translations("tickets");
-            var menus=Translations("menu");
-            var complete=Translations("complete");
-            for(int i=0;i<tickets.Length;i++)
-            {
-                Fits(complete[i]+"   /   16   済",16,269);
-                Fits(tickets[i],17,330);
-                Fits(menus[i]+" → "+tickets[i],15,294);
-            }
+            foreach(var label in Translations("ticketStamped"))Fits(label+"   /   16",16,269);
+            foreach(var label in Translations("ticketPass"))Fits(label,17,364);
+            foreach(var label in Translations("ticketFresh"))Fits(label,17,1056);
+            foreach(var label in Translations("noTimeLimit"))Fits(label,16,191);
+            // Narrowest 1330-unit canvas, with the larger controller badge.
+            foreach(var label in Translations("ticketAnother"))Fits(label,15,138);
+            Fits("D-pad ↑",16,72);
             Fits("16 / 16",16,80);
             foreach(var ticket in TransferTickets.All(new TokyoNetwork(false)))
             {
                 var stop=ticket.Second.Stops[ticket.Destination];
                 Fits(stop.Name+"   "+stop.Roman,21,364);
+                Fits("16  "+stop.Name,15,160);
+                Fits("16  "+stop.Roman,15,160);
             }
         }
 

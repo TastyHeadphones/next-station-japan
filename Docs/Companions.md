@@ -4,6 +4,14 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
+## Meeting on a moving train
+
+In **0.10.3**, join a friend who has already boarded, or choose **Meet** from the roster. You arrive standing in a doorway area in their car, looking towards them even if they are seated. Their seat stays theirs. The game prefers a view from about 1.7 metres away. A roster meeting also checks recent positions of other passengers. When many people arrive together the first welcome only knows about the host. Two guests can still choose the same spot.
+
+The [three-player test](../Assets/Tests/NetworkLab/NetworkJourney.cs) caught a real error. The arriving train’s old offset placed the host’s body about 61 metres from their seat on the guest’s screen. Synchronizing a ride now clears that offset. The repeat trip on one Mac placed the late visitor 1.62 metres from the seated host and the other guest 1.94 metres away, with 0.88 metres between visitors. Both saw the host in the centre of the screen. The host then removed the late visitor and the pair continued to Tokyo.
+
+See `Builds/TransferTest/Verification/Journey.json`, the [carriage tests](../Assets/Tests/EditMode/AboardMeetTests.cs) and the [report checks](../Tools/check_meetings_test.py). This was local network play. Live Steam joins still need separate accounts and networks.
+
 ## Meeting on the landing
 
 At a regular platform, a new arrival or a player choosing **Meet** now tries to join their friend on the same floor and track side. A safe walkable route of about a metre must separate them. On a staircase the new rider stands on the same flight. The arrival side still matters after a terminal train turns around.

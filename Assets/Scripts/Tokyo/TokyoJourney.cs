@@ -97,6 +97,7 @@ namespace Shiosai
 
         void CityInput(Gamepad pad,float dt)
         {
+            if(OpenNextTicket(pad))return;
             if(Press(Key.M)||pad?.selectButton.wasPressedThisFrame==true){OpenAtlas();return;}
             if(Press(Key.H))hidden=!hidden;
             if(!CrossingDoor && (Press(Key.Tab)||pad?.buttonNorth.wasPressedThisFrame==true))ThirdPerson=!ThirdPerson;

@@ -8,9 +8,9 @@ namespace Shiosai
     internal sealed class PassengerTailor
     {
         public const int Styles=6;
-        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight, LeftGrip }
+        public enum Part { Jacket, Head, Sleeve, LeftHand, RightHand, Leg, Shin, Grip, LocalHead, FarHead, FarLocalHead, MapLeft, MapRight, LeftGrip, Handle }
         const int Wool=9, Poplin=46, Silk=47, Buttons=0x342820;
-        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.LeftGrip+1];
+        readonly Mesh[,] patterns=new Mesh[Styles,(int)Part.Handle+1];
         public readonly Material Cloth;
         Material locals;
         // Keep the optional face sheet off player avatars, including the
@@ -89,6 +89,10 @@ namespace Shiosai
                     break;
                 case Part.Leg:Trousers(g,trousers,style);break;
                 case Part.Shin:Shin(g,trousers,style);break;
+                case Part.Handle:
+                    Cuff(g,1,style);
+                    Grip(g,HandTone(skin),true);
+                    break;
                 case Part.Grip:case Part.LeftGrip:
                     Arm(g,1,skin,style,true);
                     if(part==Part.LeftGrip)g.MirrorPalm();
@@ -944,7 +948,7 @@ namespace Shiosai
             g.PassengerFinish(first);
         }
 
-        static void Grip(Geometry g,int skin)
+        static void Grip(Geometry g,int skin,bool straight=false)
         {
             // Shift the heel of the hand out to +X, leaving the centre of
             // the strap at (0,-340,0). The thumb opposes the first two pads.
@@ -968,11 +972,14 @@ namespace Shiosai
                 float end=i switch {0=>227,1=>248,2=>239,_=>212};
                 // Let each knuckle follow the 68 mm hoop. The inside pad
                 // rests on the 9 mm tube while the outside bends round it.
-                float y=-340-z*z/136;
+                // The leather handle is straight and slightly thicker than
+                // the hanging ring. Spread the outer pads instead of burying
+                // the last two fingers in the handle.
+                float y=straight?-340:-340-z*z/136;
                 Section Arc(float degrees,float radius,float width)
                 {
                     float a=degrees*Mathf.Deg2Rad;
-                    float r=9.4f+Mathf.Max(7.7f,radius*size);
+                    float r=(straight?11.1f:9.4f)+Mathf.Max(7.7f,radius*size);
                     return new(y-r*Mathf.Sin(a),radius*size,width*size,z,r*Mathf.Cos(a));
                 }
                 Finger(g,skin,1,false,true,new(-322,11*size,10*size,z,21),
