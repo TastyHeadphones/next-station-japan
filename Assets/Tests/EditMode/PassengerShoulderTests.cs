@@ -13,6 +13,7 @@ namespace Shiosai.Tests
             readonly List<Vector3> vertices;
             readonly List<int> triangles;
             readonly List<Color32> colours;
+            public int Count=>vertices.Count;
 
             public Cloth(string part,params object[] parameters)
             {
@@ -25,6 +26,27 @@ namespace Shiosai.Tests
                 vertices=(List<Vector3>)typeof(Geometry).GetField("positions",flags).GetValue(g);
                 triangles=(List<int>)typeof(Geometry).GetField("triangles",flags).GetValue(g);
                 colours=(List<Color32>)typeof(Geometry).GetField("colours",flags).GetValue(g);
+            }
+
+            // Read the outermost layer of the actual pattern at a fixed
+            // point on the chest. All distances returned here are in mm.
+            public float Front(int finish,float x,float y)
+            {
+                var sample=new Vector2(x,y);
+                float front=float.NegativeInfinity;
+                static float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
+                for(int j=0;j<triangles.Count;j+=3)
+                {
+                    if(colours[triangles[j]].a!=finish)continue;
+                    Vector3 a=vertices[triangles[j]]*1000,b=vertices[triangles[j+1]]*1000,c=vertices[triangles[j+2]]*1000;
+                    Vector2 u=b-a,v=c-a,delta=sample-(Vector2)a;
+                    float area=Cross(u,v);
+                    if(Mathf.Abs(area)<.0001f)continue;
+                    float s=Cross(delta,v)/area,t=Cross(u,delta)/area;
+                    if(s<-.0001f||t<-.0001f||s+t>1.0001f)continue;
+                    front=Mathf.Max(front,a.z+(b.z-a.z)*s+(c.z-a.z)*t);
+                }
+                return front;
             }
 
             // Outermost intersection of the garment and a horizontal plane.
@@ -43,6 +65,41 @@ namespace Shiosai.Tests
                     result=Mathf.Max(result,side*x);
                 }
                 return result;
+            }
+        }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(5)]
+        public void TieDimpleIsModelledInTheSilkAndClearsTheShirt(int style)
+        {
+            var jacket=new Cloth("Jacket",style,0xca9066);
+            float dimple=jacket.Front(47,0,464);
+            Assert.That(dimple-jacket.Front(46,0,464),Is.InRange(2f,10f));
+            foreach(int side in new[]{-1,1})
+                Assert.That(jacket.Front(47,side*6,464)-dimple,Is.InRange(.7f,4f));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void TailoredLayersFitTheBodyBudgetWithEitherHandPose(int style)
+        {
+            const int skin=0xca9066,cloth=0x384351;
+            int jacket=new Cloth("Jacket",style,skin).Count;
+            int limb=new Cloth("Sleeve",style).Count+new Cloth("Shin",cloth,style).Count+
+                new Cloth("Trousers",cloth,style).Count;
+            int left=new Cloth("Arm",-1,skin,style,false).Count;
+            foreach(bool gripping in new[]{false,true})
+            {
+                var right=new Cloth("Arm",1,skin,style,gripping);
+                Assert.That(jacket+limb*2+left+right.Count,Is.LessThan(10000));
+                Assert.That(right.Front(9,0,-52)-right.Front(9,0,-67),Is.InRange(4f,10f),
+                    "A shallow fold of wool over the inside of the elbow");
             }
         }
 

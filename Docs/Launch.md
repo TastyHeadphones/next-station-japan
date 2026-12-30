@@ -1,10 +1,10 @@
-# Next Station Japan 0.8.9 · Publisher checklist
+# Next Station Japan 0.9.0 · Publisher checklist
 
 **Use the local builds for evaluation. Hold the paid release.** No real Steam application, depots, customer payments or test accounts are configured. There is no evidence of buyer demand yet. The first commercial decision is whether people enjoy the four-line transfer enough to come back.
 
 ## What's available locally
 
-Open `Builds/FluorTest/Review.html` to compare [the lighting, train fittings, passengers and passages](OtemachiLight/README.md), watch the silent clips or download a local build. To rebuild both editions from source, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `CursorTest` and `ThresholdTest` links below document 0.8.8 and 0.8.7.
+Open `Builds/FootfallTest/Review.html` to compare the [passenger animations](Passengers.md#boarding-at-ōtemachi-in-090) at normal or reduced speed. It also links to the graphics comparison and both editions. To rebuild, see [Local builds](SteamDeployment.md#build-both-local-editions). The older `FluorTest`, `CursorTest` and `ThresholdTest` links below preserve the earlier checks.
 
 Start either local edition with its silent launcher. Press **K** and pick ticket **02**. At Ōtemachi hold **N** or **D-pad Down** to [see the transfer](Otemachi.md#carry-the-station-map). Follow Chiyoda track 5 toward Yoyogi-uehara. Ride past Nijūbashimae and get off at Hibiya. Choose **Settings → Ride HUD (Tokyo)** to compare Compact and Full. In **Settings → Graphics** choose a preset or tune reflections, crowd size, field of view and other settings.
 
@@ -24,12 +24,15 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 
 | Local edition | Apple silicon ZIP | Windows x64 ZIP |
 | --- | --- | --- |
-| Full QA in `Builds/FluorTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
-| Offline demo in `Builds/FluorDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
+| Full QA in `Builds/FootfallTest/Packages/` | `Next-Station-Japan-macOS.zip` | `Next-Station-Japan-Windows-x64.zip` |
+| Offline demo in `Builds/FootfallDemo/Packages/` | `Next-Station-Japan-Demo-macOS.zip` | `Next-Station-Japan-Demo-Windows-x64.zip` |
 
 | Item | Location relative to the repository |
 | --- | --- |
 | English and Japanese service guide | [Search the 29 services](../Tools/Services.html) · [How to verify](#verify-the-service-guide) |
+| 0.9.0 passenger films, stills and packages | `Builds/FootfallTest/Review.html` |
+| 0.9.0 [independent reviews](Commercial.md#independent-reviews-of-090) | `Builds/FootfallTest/Reviews/` |
+| 0.9.0 build, startup, upgrades and rollbacks | `Builds/FootfallTest/Verification/` |
 | 0.8.9 local gallery and packages | `Builds/FluorTest/Review.html` |
 | 0.8.9 build, startup, upgrades and rollbacks | `Builds/FluorTest/Verification/` |
 | 0.8.8 local gallery and packages | `Builds/CursorTest/Review.html` |
@@ -56,12 +59,12 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 | Ticket 02 local Mac rehearsal | `Builds/ThresholdTest/Private/Read first.txt` and `Builds/ThresholdTest/Verification/sample.json` |
 | Ticket 02 walk and both journals | `Builds/ThresholdTest/Verification/Whole.json` |
 | 0.7.0 silent video of the track 5 transfer and boarding | `Builds/ArrowTest/Track5.mp4` · 1080p at 30 fps, 24 seconds with cuts |
-| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/FluorTest/Presets/index.html` |
+| Ōtemachi graphics comparison | [Method](Otemachi.md#compare-the-four-platforms) and `Builds/FootfallTest/Presets/index.html` |
 | Missed train, both players | [Route](Companions.md#if-one-of-you-misses-the-train) and `Builds/SignalTest/Verification/Reunion.json` |
 | Observation plan for new pairs | [Instructions](Reunion.md) and [offline worksheet](../Tools/Reunion.html) |
 | 0.6.0 silent Ōtemachi trip, 24 seconds | `Builds/CounterTest/Window.mp4` |
 | 0.5.8 silent postcard film, 24 seconds | `Builds/PostcardTest/Postcards.mp4` |
-| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/FluorTest/WindowsQA/` or `Builds/FluorDemo/WindowsQA/` |
+| Portable Windows tests | [Instructions](WindowsQA.md) and `Builds/FootfallTest/WindowsQA/` or `Builds/FootfallDemo/WindowsQA/` |
 | Compare approved studies locally | [Study review](../Tools/StudyReview.html) and [preregistration guide](StudyReview.md) |
 | 0.5.7 silent departure, 24 seconds | `Builds/FocusTest/Focus.mp4` |
 | 0.8.8 upgrade and rollback | [Rehearsal](InstallRehearsal.md) and `Builds/CursorTest/Verification/Test.json` and `Demo.json` |
@@ -116,6 +119,12 @@ Try [the ascent and the evening paper](Motion.md). Press **Tab** for third perso
 Build outputs stay outside Git. Extract the entire ZIP to play. Keep the notices and guides with the player. The commercial builder has a separate validation path. Never send a QA ZIP or a sample ID build to customers. See the [Steam deployment guide](SteamDeployment.md) and [separate demo workflow](DemoDeployment.md) for reproducible commands, IDs, package contents, platform signing and SteamPipe testing.
 
 ## What the tests establish
+
+### Local build 0.9.0
+
+The isolated Unity suites passed 994 Edit Mode and 59 Play Mode cases. The new [passenger film](Passengers.md#compare-two-versions-in-motion) follows a queue, a turn inside the train, walking and seated passengers. The 0.8.9 and 0.9.0 captures use matching cameras and timetable positions. The [new regression tests](../Assets/Tests/EditMode/CommuterBalanceTests.cs) verify that the supporting foot stays planted through both directions of a turn.
+
+Both editions built for Apple silicon and Windows x64. Verification covers silent Mac startup and Windows package contents. Windows execution and live Steam tests still require separate validation. Multiplayer evidence below comes from earlier builds.
 
 ### Local build 0.8.9
 

@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-people")>=0)
+            {
+                game.StartCoroutine(game.PeopleReel(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-wall")>=0)
             {
                 game.StartCoroutine(game.TrackWall(args[at+1]));
@@ -45,6 +50,86 @@ namespace Shiosai
                 Array.IndexOf(args,"-nsj-saloon")>=0?game.SaloonViews(args[at+1]):
                 Array.IndexOf(args,"-nsj-walkers")>=0?
                 game.PlatformWalkers(args[at+1]):game.PlatformViews(args[at+1]));
+        }
+
+        // Four six-second windows in the normal timetable. Only the observer
+        // is scripted. The boarding passenger is drawn from the live pool.
+        IEnumerator PeopleReel(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.captureFramerate=30;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;
+            settings.crowd=1;
+            settings.angleStep=-2;
+            ApplyVideo(settings);
+            var end=new WaitForEndOfFrame();
+            int number=0;
+            foreach(string line in new[]{"T","M","C","I"})
+            {
+                Visit(line,"大手町");
+                hidden=true;
+                ThirdPerson=false;
+                bool bench=line=="C" || line=="I";
+                if(bench)
+                {
+                    if(Trip.Use()!=Action.Board)throw new InvalidOperationException("No coach");
+                    int car=Trip.Line.Car(Trip.Feet.z);
+                    var seat=TokyoPassengers.Seat(Trip.Line,car,line=="C"?2:0);
+                    Trip.Feet=new(-.17f*Mathf.Sign(seat.x),0,seat.z-.96f);
+                    Trip.Yaw=Mathf.Sign(seat.x)*54;
+                    Trip.Pitch=18;
+                }
+                else if(line=="M")
+                {
+                    var door=new OtemachiTraffic.Exchange(Trip.Line,1,0);
+                    float advance=10-Trip.Time;
+                    Trip.Advance(advance);
+                    Clock+=advance;
+                    Trip.Feet=new(-2.73f,0,door.Door-2.58f);
+                    Trip.Yaw=7;
+                    Trip.Pitch=12;
+                }
+                else
+                {
+                    Trip.Feet=Trip.Hub.Track(OtemachiPlan.Find(line,1).World(-.77f,6.25f));
+                    Trip.Yaw=-7;
+                    Trip.Pitch=9;
+                }
+                for(int i=-12;i<180;i++)
+                {
+                    float f=Mathf.Max(0,i)/180f;
+                    if(line=="T")Trip.Yaw=-7-66*Mathf.SmoothStep(0,1,(f-.55f)*2.4f);
+                    if(line=="M")
+                    {
+                        // Follow from the platform so the door jamb clears
+                        // the passenger's feet during the turn in the car.
+                        Trip.Yaw=0;
+                        if(i>=35 && i<111)Trip.Walk(Vector2.up,.032f);
+                        Trip.Yaw=7+77*Mathf.SmoothStep(0,1,(f-.25f)*2.65f);
+                    }
+                    if(bench)Trip.Pitch=25-10*Mathf.SmoothStep(0,1,f);
+                    yield return null;
+                    yield return end;
+                    if(i<0)continue;
+                    if(!hidden || Screen.width!=1920 || Screen.height!=1080 ||
+                       !Silent || online || ThirdPerson || Trip.Riding!=bench || !Trip.Boarding ||
+                       Trip.Line.Code!=line || Video.Quality!=3 || Video.CrowdLimit!=36)
+                        throw new InvalidOperationException("Unexpected viewpoint in passenger reel");
+                    var image=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder,number.ToString("D4")+".jpg"),image.EncodeToJPG(97));
+                    Destroy(image);
+                    if(i==0 || i==179)Debug.Log(FormattableString.Invariant(
+                        $"[WindowTest] People {number} {line} eye={View.transform.position:F3} time={Trip.Time:F3}"));
+                    number++;
+                }
+            }
+            Debug.Log($"[WindowTest] PASS-People {Application.version} {number}");
+            Application.Quit(0);
         }
 
         // Stand on the public side of the lip opposite the stopped train.

@@ -1,8 +1,10 @@
-# 大手町  Ōtemachi on foot · 0.8.9
+# 大手町  Ōtemachi on foot · 0.9.0
 
 **October 1980 is the date portrayed.** No complete set of photographs and plans dated to that month could be verified. The reconstruction draws on a September 1977 passage survey and a December 1978 wayfinding study. A second account of pedestrian movements in December 1978 provides a check on the west end of the Tōzai Line. The screenshots show the playable Unity model. The source notes below distinguish the evidence from the reconstruction.
 
-**New in 0.8.9** · [Walk from the Tōzai lamps to a Chiyoda carriage](OtemachiLight/README.md). See how the 1966 track wall, a 1971 train interior and two photographs from 1980 informed the work. The notes distinguish Ōtemachi from the comparison stations.
+**New in 0.9.0** · [Watch passengers board a Marunouchi train and read on Chiyoda](Passengers.md#boarding-at-ōtemachi-in-090). Compare the movement of their shoes, shoulders and eyes in the silent films.
+
+**Lighting in 0.8.9** · [Walk from the Tōzai lamps to a Chiyoda carriage](OtemachiLight/README.md). See how the 1966 track wall, a 1971 train interior and two photographs from 1980 informed the work. The notes distinguish Ōtemachi from the comparison stations.
 
 ![The central Chiyoda stairs and escalator with directions to the other three lines](OtemachiChiyoda.png)
 

@@ -1,4 +1,49 @@
-# Passengers at Ōtemachi · 0.8.7
+# Passengers at Ōtemachi · 0.9.0
+
+## Boarding at Ōtemachi in 0.9.0
+
+Stand on Marunouchi track 1, a little to one side of a middle door. Wait for the arriving passengers to clear. The waiting commuter looks towards the opening, walks along the edge and turns into the doorway. Inside, watch each shoe as the passenger turns to face the platform. The supporting foot stays in place while the other foot comes around.
+
+[Open the approach](OtemachiPeople/0267.jpg) · [Open the settled stance](OtemachiPeople/0347.jpg)
+
+![A passenger turns towards the platform inside a Marunouchi train](OtemachiPeople/0347.jpg)
+
+The [door route](../Assets/Scripts/Tokyo/OtemachiExchange.cs) uses two straight sections joined by an arc. The curve fits on the platform side. The traveller starts and stops gradually. Distance along that path determines leg movement, including when two players view a commuter from different positions. The final turn takes four short steps over 1.48 seconds. This change concerns the Ōtemachi background crowd. Player controls, seats and train schedules are unchanged.
+
+### Dress and faces
+
+![A commuter in a tan jacket passes a Tōzai train](OtemachiPeople/0126.jpg)
+
+The [Shinjuku History Museum rush-hour photograph of 27 October 1980](https://www.regasu-shinjuku.or.jp/photodb/det.html?data_id=9062) shows dark jackets and contrasting collars. Another [Shinjuku photograph from 10 November 1980](https://www.regasu-shinjuku.or.jp/photodb/det.html?data_id=9121) helped with lapel widths and trouser fullness. The [1980 photographs near Ogikubo Station](https://www.kyokai-dori.com/photoalbum/20051018-107.html) give closer views of faces, ear coverage, fringes and the hairline at the neck. Compare [the swept style](https://www.kyokai-dori.com/photograph/04.jpg), [rounded sides](https://www.kyokai-dori.com/photograph/07.jpg) and [shorter temples](https://www.kyokai-dori.com/photograph/10.jpg).
+
+These are comparisons from elsewhere in Tokyo. The people, colours, measurements and movements are artistic reconstructions. The game retains its [original fictional face textures](#generated-texture-prompt). No faces were extracted from the photographs. Each of twelve profiles now has its own cheek, jaw, eyelid and brow geometry. Look near the lower eyelid for a narrow reflection and at the hair around the ear for the difference between a close cut and a fuller bob. Hair still has a solid silhouette and close views can reveal the arm joints and stiff fingers.
+
+### Walking and sitting
+
+On Tōzai, watch the hips shift over the supporting foot while the opposite shoulder moves forward. The coat hem now lifts with the thigh. The trouser leg briefly showed through the jacket in an early capture, especially on frames 83 and 84. The corrected version clears the hem in those same views.
+
+![Two seated commuters beside the Ōtemachi sign on Chiyoda](OtemachiPeople/0369.jpg)
+
+Across the aisle on Chiyoda, a passenger reads a guide beside another looking towards the door. Their ankle positions vary with their stance. The gaze shifts first and the shoulders follow. The [pose code](../Assets/Scripts/Commuter.cs) also handles the quieter movements of resting riders. These are seated poses and gestures. The action of lowering the player onto a bench still changes directly to the seated state.
+
+### Compare two versions in motion
+
+On the development Mac, open `Builds/FootfallTest/Review.html`. Choose a line, pause and switch between 0.8.9 and 0.9.0. Step one frame at a time or watch at quarter speed. Both 24-second films use the same camera path, timetable and Ultra settings. The animated poses change, so different silhouettes at the same instant are expected.
+
+| Seconds | View | What to look for |
+| --- | --- | --- |
+| 0–6 | Tōzai | Foot placement, shoulder motion, jacket hem and hairline |
+| 6–12 | Marunouchi | Approach, threshold, braking and turn |
+| 12–18 | Chiyoda | Posture and head movement on the red bench |
+| 18–24 | Mita | Elbows, hands, folded guide and gaze |
+
+To reproduce the film on Mac, supply a local FFmpeg executable and a fresh output directory.
+
+```sh
+python3 -B Tools/check_platforms.py --people "$(command -v ffmpeg)" --captures Builds/PassengerFilm
+```
+
+The [probe](../Tools/PlatformProbe.cs) records the silent offline player. It checks the graphics setting, passenger density, station, open doors and riding state. It records 720 frames at a fixed time step. This is a motion check, not a performance measurement. The [door tests](../Assets/Tests/EditMode/OtemachiExchangeTests.cs) cover all 32 combinations of line, direction and lane. The [stance tests](../Assets/Tests/EditMode/CommuterBalanceTests.cs) check shoe position and weight transfer.
 
 ## Passing commuters in 0.8.7
 

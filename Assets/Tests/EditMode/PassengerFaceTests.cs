@@ -15,6 +15,66 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void SculptedLidsLeaveTheCorneaInPlaceAtBothDetailLevels()
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var vertices=typeof(Geometry).GetField("positions",flags);
+            var colour=typeof(Geometry).GetField("colours",flags);
+            for(int style=0;style<6;style++)
+            foreach(bool local in new[]{false,true})
+            {
+                var iris=new Vector3[2];
+                foreach(bool far in new[]{false,true})
+                {
+                    var head=new Head();
+                    build.Invoke(null,new object[]{head,style,true,local,far});
+                    var p=(List<Vector3>)vertices.GetValue(head);
+                    var c=(List<Color32>)colour.GetValue(head);
+                    foreach(int side in new[]{-1,1})
+                    {
+                        // Find the physical surface under the shader's
+                        // blink centre, excluding glasses and hair.
+                        Vector3 At(float y)
+                        {
+                            float best=.003f;
+                            Vector3 result=default;
+                            for(int i=0;i<p.Count;i++)
+                            {
+                                if(c[i].a!=43 || p[i].z<.075f)continue;
+                                float d=Vector2.Distance(new(p[i].x,p[i].y),new(side*.032f,y));
+                                if(d<best){best=d;result=p[i];}
+                            }
+                            Assert.That(result.z,Is.GreaterThan(.075f));
+                            return result;
+                        }
+                        int eye=side<0?0:1;
+                        var centre=At(.018f);
+                        if(far)
+                        {
+                            Assert.Less(Vector3.Distance(iris[eye],centre),.0001f);
+                            continue;
+                        }
+                        iris[eye]=centre;
+                        Assert.Less(Mathf.Abs(centre.y-.018f),.0003f);
+                        var upper=At(.021f);
+                        var lower=At(.015f);
+                        Assert.That(upper.z-At(.024f).z,Is.InRange(.001f,.004f));
+                        var fold=At(.012f);
+                        Assert.That(lower.z-fold.z,Is.InRange(.0004f,.003f));
+                        // High cheeks bring the lower rim almost flush with
+                        // the cornea. Measure projection from the fold and
+                        // still require the globe to stand proud of the rim.
+                        Assert.That(centre.z-fold.z,Is.InRange(.0007f,.0015f));
+                        Assert.That(centre.z-lower.z,Is.GreaterThan(0f).And.LessThan(.001f));
+                        Assert.Less(lower.y,centre.y);
+                        Assert.Greater(upper.y,centre.y);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void OnlyCloseHairUsesTaperedTipsAndEveryTipMeetsItsLock()
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");

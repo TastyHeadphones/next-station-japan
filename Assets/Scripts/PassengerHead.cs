@@ -142,17 +142,28 @@ namespace Shiosai
         static readonly int[] FarSections={0,1,2,3,5,8,12,13,15,16,18,19,23,27,28,30,31,32,33,34};
         static readonly float[] FarFractions={0,10,20,32,44,58,72,77,80};
 
+        // Hand-shaped profiles in the order of the two portrait sheets.
+        // Scale of the jaw, projection of the nose, cheekbones, eyelid
+        // fold, angle between the corners of the eye and load on one brow.
+        static readonly (float jaw,float nose,float cheek,float lid,float slant,float arch)[] Features={
+            (1.01f,1,4.2f,1.1f,.9f,-1.4f),(.88f,.84f,5.6f,1.35f,1.2f,.7f),
+            (1.07f,.92f,6.1f,.78f,-.6f,1.2f),(.99f,1.12f,3.3f,1.48f,-1.25f,.94f),
+            (.93f,.91f,5.4f,1.24f,.6f,-.95f),(.965f,1,5.1f,.85f,.82f,1.4f),
+            (.956f,1.05f,5.8f,.73f,1.12f,1.05f),(.92f,.96f,4.7f,1.3f,-.45f,-1.2f),
+            (1.025f,.88f,6.2f,.91f,.49f,-.65f),(1.042f,1.04f,4.3f,1.06f,-.92f,-1.35f),
+            (.894f,.87f,5.9f,1.4f,.8f,.83f),(.986f,1.11f,4.1f,1.19f,-.65f,-.92f)
+        };
+
         void Sculpt()
         {
-            float jaw=style switch {0=>1.01f,1=>.88f,2=>1.07f,3=>.99f,4=>.93f,_=>.965f};
-            float nose=style switch {1=>.84f,2=>.92f,3=>1.12f,4=>.91f,_=>1};
+            var f=Features[style+(local?6:0)];
             var fractions=far?FarFractions:Fractions;
             int half=fractions.Length-1,rear=far?8:10,stride=half*2+rear;
             int rows=far?FarSections.Length:Sections.Length;
             for(int r=0;r<rows;r++)
             {
                 var row=Sections[far?FarSections[r]:r];
-                float y=row.y,w=row.w*width*Mathf.Lerp(1,jaw,Mathf.Clamp01((-y-24)/50));
+                float y=row.y,w=row.w*width*Mathf.Lerp(1,f.jaw,Mathf.Clamp01((-y-24)/50));
                 for(int i=-half;i<=half;i++)
                 {
                     float u=fractions[Mathf.Abs(i)]/80,x=w*u;
@@ -167,10 +178,15 @@ namespace Shiosai
                     float fold=Falloff((x-22+(y+31)*.44f)/7)*Falloff((y+35)/25);
                     float chin=Falloff(x/28)*Falloff((y+80)/19);
                     float upper=Falloff((x-5)/5)*Falloff((y+32)/10);
-                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*nose*Falloff(x/(y>0?14:16))
-                        +wing*9+cheek*(style==3?3:5)+brow*2.7f+chin*(style is 2 or 5?4:1)
+                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(y>0?14:16))
+                        +wing*9+cheek*f.cheek+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
+                    // Undercut the wings of the nose, recess each nostril
+                    // and keep the septum proud above the philtrum.
+                    float nostril=Falloff((x-9)/6)*Falloff((y+23)/5);
+                    z-=nostril*3.7f+Falloff((x-17)/5)*Falloff((y+18)/10)*2;
+                    z+=Falloff(x/6)*(1.7f*Falloff((y+25)/6)-1.1f*Falloff((y+35)/8));
                     // Shallow lower roll, paired peaks of the upper lip and
                     // recessed corners. The texture follows the slight tilt.
                     float lips=Falloff(x/(style is 1 or 3?29:26));
@@ -178,7 +194,22 @@ namespace Shiosai
                     float peak=Falloff((x-6)/8);
                     z+=lips*((style is 1 or 4?1.85f:1.46f)*Falloff((y+53)/6)
                         +(1.64f+.62f*peak)*Falloff((y+45)/5)-.6f*Falloff((y+49)/3))-corner*1.25f;
-                    z+=Falloff((x-eyeX)/17)*Falloff((y-18)/8)*3.6f;
+                    // Lay the dense rings over a convex globe. Rotate its
+                    // tangent away from the cheek, then drape a heavier
+                    // upper lid, a crease and a shallower lower lid over it.
+                    // The centre still samples the original iris landmark.
+                    float dx=x-eyeX,dy=y-18;
+                    float orbit=Falloff(dx/21);
+                    float opening=Falloff(dx/16);
+                    float inner=Falloff((dx+12)/6)*Falloff(dy/6);
+                    float globe=opening*Falloff(dy/9);
+                    float lid=Falloff((dy-3)/3.8f),crease=Falloff((dy-6)/3.4f);
+                    float lower=Falloff((dy+4)/3.6f);
+                    z+=globe*5.15f+.65f*Falloff(dx/8)*Falloff(dy/3.6f);
+                    z+=orbit*Falloff(dy/11)*(.18f*dx+.62f)-1.4f*inner;
+                    z+=opening*(f.lid*(1.05f*lid-.67f*crease)+.94f*lower);
+                    z+=orbit*Falloff((dy+8)/3.8f)*(style==3?1.73f:.63f);
+                    float eyeLift=orbit*Falloff(dy/13)*(f.slant*dx/6+.45f*(lid-lower));
                     int c=Mix(skin,0x713b2e,.26f*u*u+.4f*socket+.24f*temple+.21f*hollow
                         +.33f*Falloff((y+26)/7)*Falloff(x/23)+fold*(style==3?.29f:.14f)
                         +.26f*Falloff((y+61)/8)*Falloff(x/21));
@@ -190,7 +221,7 @@ namespace Shiosai
                     if(style is 0 or 2 or 5)c=Mix(c,0x544a47,.21f*Falloff((y+69)/39));
                     float tilt=style switch {1=>.82f,3=>-.71f,4=>1.04f,_=>.55f};
                     float lift=corner*((local?-1:1)*Mathf.Sign(i)*tilt+(style==3?-.7f:.34f));
-                    FacePoint(i<0?-x:x,y,z,c,lift);
+                    FacePoint(i<0?-x:x,y,z,c,lift+eyeLift+brow*Mathf.Sign(i)*f.arch);
                 }
                 for(int i=1;i<rear;i++)
                 {
@@ -284,12 +315,12 @@ namespace Shiosai
         // are in mm, the part and comb angles in radians from the forehead.
         // Near and distant heads use the same sweep, temple and neck profile.
         static readonly (float crest,float nape,float body,float part,float comb,float curl,float lift)[] Cuts={
-            (143,-53, 5, .58f, .81f,1.6f,13), (146,-98,11,-.21f,-.29f,1.8f, 6),
-            (134,-34, 2, .23f, .12f, .8f, 3), (137,-49, 3,-.56f,-.63f,1.1f, 8),
-            (149,-91,13, .26f, .45f,4.3f, 8), (149,-59, 6,-.33f,-.15f,2.6f,14),
-            (137,-39, 4,-.42f,-.45f,1.2f, 6), (143,-78,11, .47f, .54f,3.8f,11),
-            (145,-64, 7,-.55f,-.83f,2.3f,10), (134,-38, 2, .62f, .48f, .8f, 4),
-            (141,-99, 9,-.08f,-.12f,1.4f, 5), (142,-54, 6, .33f, .57f,2.2f, 8)
+            (146,-53, 5, .58f, .81f,1.6f,15), (146,-97,11,-.21f,-.29f,1.8f, 6),
+            (132,-31, 2, .23f, .12f, .8f, 3), (137,-49, 3,-.56f,-.63f,1.1f, 8),
+            (155,-91,13, .26f, .45f,4.3f, 8), (153,-59, 6,-.33f,-.15f,2.6f,15),
+            (139,-39, 4,-.42f,-.45f,1.2f, 6), (147,-78,11, .47f, .54f,3.8f,11),
+            (148,-64, 7,-.55f,-.83f,2.3f,10), (134,-38, 2, .62f, .48f, .8f, 4),
+            (141,-99, 9,-.08f,-.12f,1.4f, 5), (150,-54, 8, .33f, .57f,2.2f,12)
         };
 
         void Hair()
@@ -337,6 +368,19 @@ namespace Shiosai
                     float nape=shape.nape+10*s*s+wave*(longCut?5:2);
                     float side=longCut?shape.nape+12+wave*6:31+wave*3;
                     float burn=longCut?side+29:cropped?20:4+4*wavelet;
+                    // Short, square temples, a long feathered side and
+                    // level ends on a rolled-under bob have different hems.
+                    if(cut==10)
+                    {
+                        nape=-88+4*wave;
+                        side=-81+3*wave;
+                        burn=side+12;
+                    }
+                    if(cut is 5 or 8 or 11)
+                    {
+                        side=4+8*wave;
+                        burn=-15+6*wavelet;
+                    }
                     // One side of the short wave is tucked behind the ear.
                     if(cut==7 && s>0){side=26;burn=-14;}
                     // Leave the top of the ear exposed on short cuts. Fade
@@ -366,6 +410,22 @@ namespace Shiosai
                     if(!far)body+=.88f*Mathf.Sin(23*a+phase+2*t)+.51f*Mathf.Cos(37*a-4*t);
                     body+=(row==0?-12:row==1?-3:row==2?1:3)+lift*(5*bank-4*crease);
                     if(longCut && y<0)body-=16*Mathf.Pow(y/100,2);
+                    // Shape whole sections around the ear and nape. Keep
+                    // these waves coarse enough for the distant silhouette.
+                    float sides=s*s;
+                    float back=Mathf.Clamp01(-c*1.8f);
+                    float overEar=Falloff((y-29)/86)*sides;
+                    float turned=Falloff((y+40)/58)*(sides+.69f*back);
+                    float cuff=Falloff((y+85)/32);
+                    body+=cut switch {
+                        1=>7*overEar+10*cuff*(sides+back),
+                        4=>9*overEar+5*turned+lift*5*Mathf.Sin(6*a+13*t),
+                        7=>overEar*(7-6*s)+turned*(4-3*s),
+                        10=>4*overEar+12*turned-8*cuff,
+                        2 or 9=>-3*overEar+3*lift*back,
+                        5 or 8 or 11=>overEar*(6+4*bend)+7*lift*back,
+                        _=>3*lift*back-1.5f*overEar
+                    };
                     // Draw the roots in to meet the forehead instead of
                     // leaving a rigid ledge at the edge of the fringe.
                     body-=(longCut?7:4)*front*front*Falloff(t/.29f);
@@ -375,6 +435,15 @@ namespace Shiosai
                     if(z>0)z*=1+.23f*Mathf.Pow(Mathf.Sin(q),2);
                     if(y<12 && !longCut)z*=Mathf.Lerp(.79f,1,(y+51)/63);
                     float roll=shape.lift*Falloff((t-.39f)/.41f)*bank;
+                    if(cut is 0 or 5 or 8 or 11)
+                    {
+                        // Sweep a high forelock away from the part before
+                        // it rejoins the crown, with a short turn at its tip.
+                        float quiff=Falloff((t-.28f)/.29f)*bank;
+                        roll+=6*quiff;
+                        x-=Mathf.Sign(shape.part)*11*quiff;
+                        z+=6*quiff;
+                    }
                     y+=roll-4.5f*crease*lift;
                     z+=roll*.56f;
                     float shade=(.19f+.095f*wave+.07f*ridge+.45f*crease)*(1-t);

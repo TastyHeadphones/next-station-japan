@@ -42,10 +42,13 @@ Shader "Showa/Passenger"
             // same deformation. The fitting-room atlas stays open-eyed.
             if(abs(finish*255-43)<.4 && _Studio<.5 && p.z>.048 && p.y>.0 && p.y<.036)
             {
-                float edge=1-smoothstep(.012,.021,abs(abs(p.x)-.032));
+                float2 globe=float2(abs(p.x)-.032,p.y-.018);
+                float edge=1-smoothstep(.012,.021,abs(globe.x));
                 float w=_Gaze.z*edge*(1-smoothstep(.008,.017,abs(p.y-.018)));
+                // Ease the corneal apex backwards under the closing lid.
+                float2 arc=globe*float2(93,177);
+                p.z+=w*(.0007-.00265*exp2(-dot(arc,arc)));
                 p.y=lerp(p.y,.016,w*.995);
-                p.z+=w*.0007;
             }
             if((_Hem.x!=0 || _Hem.y!=0) && p.y<.128)
             {
@@ -250,8 +253,13 @@ Shader "Showa/Passenger"
                         float mask=(1-smoothstep(.19,1,dot(r,r)))*(1-_Gaze.z)*textureFade;
                         float2 shift=_Gaze.xy*float2(.00225,.00146);
                         uv+=shift*float2(2,-3)*mask;
-                        float2 d=(eye-shift-float2(-.0016,.0014))*float2(590,1030);
-                        catchlight=exp2(-dot(d,d))*mask;
+                        // A short bar of tube light on the wet cornea, then
+                        // a much weaker reflection along the lower eyelid.
+                        float2 d=(eye-shift-float2(-.0016,.0014))*float2(464,1710);
+                        float lid=eye.y+.0039-.0024*r.x*r.x;
+                        float wetEdge=1-smoothstep(.00015,.00094+fwidth(lid),abs(lid));
+                        catchlight=exp2(-dot(d,d))*mask+
+                            .14*wetEdge*saturate(1-r.x*r.x)*textureFade*(1-_Gaze.z);
                     }
                     // Keep the small pigment variations of the original
                     // atlas up close. Return to normal mips with distance.
@@ -270,8 +278,18 @@ Shader "Showa/Passenger"
                     // The actual hairline casts a baked contact shadow on
                     // the skin beyond the atlas. Ease into it at the temples.
                     float shade=.22*fringe+.15*temple+.19*exp2(-dot(socket,socket));
+                    if(close)
+                    {
+                        // Thin shadow from the upper lid and soft occlusion
+                        // in the new nostril recesses and below the lower lip.
+                        float2 wing=float2(abs(p.x)-.009,p.y+.023)*float2(192,269);
+                        float2 fold=float2(p.x,p.y+.061)*float2(67,188);
+                        float2 lash=(eye-float2(0,.004))*float2(91,367);
+                        shade+=textureFade*(.32*exp2(-dot(wing,wing))+.18*exp2(-dot(fold,fold))
+                            +.2*exp2(-dot(lash,lash))*(1-_Gaze.z));
+                    }
                     c*=1-float3(.9,1,1.04)*shade*smoothstep(.006,.046,p.z);
-                    c*=1-.36*jaw;
+                    c*=1-.28*jaw;
                 }
                 if(skin && close)
                 {
@@ -382,7 +400,15 @@ Shader "Showa/Passenger"
                     occlusion=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     #endif
                 }
-                if(face)light=lerp(light,(_Studio>.5?float3(.99,.965,.95):float3(.82,.81,.77)),_Studio>.5?.25:.11);
+                if(face)
+                {
+                    // Skin scatters warm light into the shadow side of the
+                    // face. Preserve contrast around the brow and jaw.
+                    float3 fillColour=float3(.88,.796,.733);
+                    light=lerp(light,(_Studio>.5?float3(.99,.965,.95):fillColour),_Studio>.5?.25:.12);
+                    float soft=textureFade*saturate(.55-.5*k)*smoothstep(-.107,-.025,i.local.y);
+                    light+=soft*float3(.098,.048,.036);
+                }
                 float3 col=c*light;
                 // Polished leather above the matte sole, with the uppers
                 // darkened beneath the trouser hem.
@@ -390,6 +416,14 @@ Shader "Showa/Passenger"
                 if(shoe)col*=.72+.28*smoothstep(.045,.13,i.local.z);
                 float gleam=finish==3?.39:eyes?.069:fabric?.008:face?faceGloss:skin?.024:hair?.004:silk?.038:shirt?.009:.018+.113*polish;
                 col+=(spec*gleam+rim*(fabric?.017:hair?.009:face?.016:skin?.035:.039)+.38*catchlight)*light;
+                if(fabric && close)
+                {
+                    // Broad grazing sheen on brushed wool. The nap changes
+                    // direction where the lapel turns and the elbow folds.
+                    float grazing=1-saturate(dot(v,n));
+                    float nap=grazing*grazing*(.27+.73*saturate(.28+k));
+                    col+=light*(.017+sqrt(max(c,0))*.096)*nap*textureFade*(lapel?1.28:1);
+                }
                 // The projecting chin cuts the strip light off at the
                 // collar. Carry the penumbra down the shirt and lapels.
                 if(i.local.y>.33 && i.local.y<.61 && _Studio<.5)

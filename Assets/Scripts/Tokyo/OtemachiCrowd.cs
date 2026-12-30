@@ -205,6 +205,11 @@ namespace Shiosai
                 float yaw=state.Yaw-bearing;
                 if(state.Ground==OtemachiTraffic.Surface.Steps)
                     person.PoseOnSteps(point,yaw,clock,id,state.Along,OtemachiPlan.StepLength,state.Riser);
+                else if(state.Pivot!=0)
+                    person.PoseTurn(point,yaw,clock,id,state.Pivot,state.Look);
+                else if(state.CadenceSpeed>0)
+                    person.PoseAlong(point,yaw,clock,id,state.Along,state.CadenceSpeed,
+                        state.Speed/state.CadenceSpeed,state.Look);
                 else
                     person.PoseAt(point,yaw,false,state.Speed>0 && state.Ground!=OtemachiTraffic.Surface.Belt,clock,id,state.Speed);
                 if(cases[k] && cases[k].gameObject.activeSelf)

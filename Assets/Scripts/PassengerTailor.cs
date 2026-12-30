@@ -111,7 +111,30 @@ namespace Shiosai
             g.PassengerTriangle(a,b,c);g.PassengerTriangle(a,c,d);
         }
 
-        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve }
+        // Cross section of a fold under tension. The little ridge of slack
+        // cloth sits to one side of the hollow, tapering at both ends.
+        static float Pucker(float d,float width)
+        {
+            float u=d/width;
+            float ridge=Mathf.Max(0,1-Mathf.Abs(u-.88f)*.76f);
+            float dip=Mathf.Max(0,1-Mathf.Abs(u));
+            return ridge*ridge*.79f-dip*dip;
+        }
+
+        // Displacement in mm. The lapels, pocket flaps and buttons are cut
+        // from the same surface so they follow the pull at the fastening.
+        static float Drape(float across,float y)
+        {
+            float u=Mathf.Abs(across);
+            float bias=y+across*13;
+            float tension=Mathf.SmoothStep(0,1,(u-.08f)*3)*Mathf.SmoothStep(1,0,(u-.74f)*4);
+            float upper=Pucker(bias-147-136*u,34);
+            float lower=Pucker(bias-150+49*u,20);
+            float underarm=Pucker(y-246-97*u+across*7,30);
+            return tension*(5.9f*upper+4.6f*lower+4.3f*underarm*u);
+        }
+
+        enum Form { Plain, Crease, Last, Palm, Coat, Collar, Scarf, Sleeve, Forearm }
         static void Cut(Geometry g,int col,int finish,int n,Form form,params Section[] rings)
         {
             int first=g.PassengerStart;
@@ -137,6 +160,20 @@ namespace Shiosai
                         {
                             z+=.052f*waist*fold;
                             dye*=1-.19f*waist*fold;
+                            // A sloping fold below each shoulder blade opens
+                            // out at the armhole. Leave the vent and spine flat.
+                            float u=Mathf.Abs(x);
+                            float slack=Mathf.SmoothStep(0,1,(u-.08f)*2.9f)*(1-u*u);
+                            float drag=slack*(Pucker(y-203-u*155+11*x,43)*6.8f+
+                                Pucker(y-120-u*54-14*x,29)*6.2f);
+                            z-=drag/r.d;
+                            dye*=1+.024f*drag;
+                        }
+                        else
+                        {
+                            float tension=Drape(x,y);
+                            z+=tension/r.d;
+                            dye*=1+.023f*tension;
                         }
                         float hem=Mathf.Clamp01((81-y)/156);
                         y+=hem*(9*x*x+Mathf.Max(z,0)*34*Mathf.Pow(1-Mathf.Abs(x),6));
@@ -174,12 +211,35 @@ namespace Shiosai
                         z+=.049f*fold;
                         x*=1+.014f*Mathf.Cos(4*a+y*.016f)*Mathf.Clamp01(-y/92);
                         dye*=1+.049f*fold;
+                        float pull=Pucker(y+153+39*x-19*z,25)*Mathf.Clamp01((-y-70)/55);
+                        z+=.055f*pull*z;
+                        dye*=1+.092f*pull;
+                    }
+                    if(form==Form.Forearm)
+                    {
+                        // Fabric compresses against the bent elbow and falls
+                        // diagonally towards the cuff. Preserve the button line.
+                        float gather=Pucker(y+60-29*x+12*z,20);
+                        float fall=Pucker(y+119+26*x-21*z,35);
+                        float relief=(gather+.72f*fall)*Mathf.Clamp01((-y-18)/36);
+                        z*=1+.064f*relief;
+                        dye*=1+.12f*relief;
+                        if(i>=rings.Length-2)dye*=.75f;
                     }
                     if(form==Form.Crease)
                     {
                         // A pressed ridge down the front and back of each leg.
                         if(j==0 || j==n/2){z*=1.064f;dye=1.075f;}
                         else if(Mathf.Abs(x)<.4f){z*=.955f;dye=.94f;}
+                        // Keep the pressed front sharp while the knee gathers
+                        // at the back and the trouser hem breaks over the shoe.
+                        bool thigh=rings[0].h>60;
+                        float wrinkle=thigh
+                            ?Pucker(y+116-19*z+25*x,27)+Pucker(y+367+21*x,23)*(.5f-.5f*z)
+                            :Pucker(y+39+21*x,21)*(.5f-.5f*z)+Pucker(y+321-19*x+12*z,19);
+                        z*=1+.049f*wrinkle;
+                        x*=1+.027f*wrinkle;
+                        dye*=1+.119f*wrinkle;
                     }
                     if(form==Form.Last)
                     {
@@ -263,7 +323,7 @@ namespace Shiosai
             Cut(g,White,Wool,20,Form.Sleeve,
                 new(31,10,14),new(28,21,26),new(21,32+f,39),new(10,42+f,55),
                 new(-5,49+f,63),new(-28,54+f,68),new(-63,54+f,67),
-                new(-112,52+f,64,-2,0,-5),new(-151,52+f,62,-3,0,-10),
+                new(-112,52+f,64,-2,0,-5),new(-132,52+f,63,-2,0,-7),new(-151,52+f,62,-3,0,-10),
                 new(-172,55+f,64,-3,0,-9),new(-183,52+f,61,-4,0,-6),
                 new(-204,51+f,60,-4,0,4),new(-214,54+f,63,-2,0,7),
                 new(-222,54+f,62,-1,0,6),new(-232,51+f,57,0,0,5),
@@ -319,10 +379,28 @@ namespace Shiosai
             }
             else for(int i=0;i<4;i++)
             {
-                float z=.094f+.014f*i,h=-.363f-.006f*i;
+                // Crossed laces arch over the instep and tuck into the shoe.
+                // Share each section along the cord instead of capping rods.
                 for(int s=-1;s<=1;s+=2)
-                    g.Rod(new(-.025f,h+.002f*s,z-.006f*s),new(.025f,h-.002f*s,z+.006f*s),
-                        .0019f,Shade(hide,1.66f),0,5);
+                {
+                    int start=g.PassengerStart;
+                    for(int k=-2;k<=2;k++)
+                    {
+                        float u=k*.5f;
+                        float z=94+14*i+6*s*u;
+                        float y=-361.5f-(z-94)*.383f-6*u*u+s*1.65f;
+                        for(int j=0;j<5;j++)
+                        {
+                            float a=j*2*Mathf.PI/5;
+                            int p=g.PassengerPoint(new(26*u,y+1.85f*Mathf.Cos(a),z+1.85f*Mathf.Sin(a)),
+                                Shade(hide,1.66f),0);
+                            if(k==-2)continue;
+                            if(j>0)Join(g,p-6,p-5,p,p-1);
+                            if(j==4)Join(g,p-5,p-9,p-4,p);
+                        }
+                    }
+                    g.PassengerFinish(start);
+                }
             }
         }
 
@@ -346,8 +424,8 @@ namespace Shiosai
                 new(526,69,76),new(511,119,94),new(495,162+pad,103),new(481,193+pad,110),
                 new(467,219+pad,116,1),new(452,230+pad,119,3),new(439,235+pad,121,4),
                 new(423,236+pad,123,4),new(398,222+pad,130,6),new(378,202+pad,135,7),
-                new(349,196,139,9),new(313,189,139,9),new(269,182,134,8),
-                new(210,waist+4,124,4),new(165,waist,120,1),
+                new(349,196,139,9),new(313,189,139,9),new(291,186,137,9),new(269,182,134,8),
+                new(239,waist+8,129,6),new(210,waist+4,124,4),new(186,waist+1,121,2),new(165,waist,120,1),
                 new(143,waist+3,123,0,0,6),new(131,waist+6,126,1,0,8),
                 new(117,waist+2,123,2,0,5),new(96,waist+7,130,1),
                 new(37,191,144),new(-33,199,153),new(-65,201,155),
@@ -377,7 +455,7 @@ namespace Shiosai
                 var a=coat[j-1];var b=coat[j];
                 float t=Mathf.InverseLerp(a.h,b.h,y);
                 float r=x/Mathf.Lerp(a.w,b.w,t);
-                return Mathf.Lerp(a.z,b.z,t)+Mathf.Lerp(a.d,b.d,t)*Mathf.Sqrt(Mathf.Max(.13f,1-r*r));
+                return Mathf.Lerp(a.z,b.z,t)+Mathf.Lerp(a.d,b.d,t)*Mathf.Sqrt(Mathf.Max(.13f,1-r*r))+Drape(r,y);
             }
 
             // Loft each panel around the chest, rolling the edge under and
@@ -391,13 +469,40 @@ namespace Shiosai
                     float u=side<0?1-k/(float)across:k/(float)across;
                     var row=rows[i];
                     float x=side*Mathf.Lerp(row.l,row.r,u),y=row.h+row.lean*(u-.5f);
-                    float z=Front(x,y)+row.lift+roll*4*u*(1-u);
+                    // Set the tie on the bias. All stripes and the knot-end
+                    // dimple use the same pattern as the silk underneath.
+                    if(finish==Silk && !scarf)
+                        x+=(style==3?-1:1)*Mathf.Clamp01((468-y)/104)*Mathf.Clamp01((y-202)/115)*3.2f;
+                    float fullness=4*u*(1-u);
+                    float z=Front(x,y)+row.lift+roll*fullness;
+                    float shade=1;
+                    if(finish==Silk && scarf)
+                    {
+                        float flute=Mathf.Sin(u*10+1.2f+y*.028f)*fullness;
+                        z+=flute*3.2f;
+                        shade+=flute*.16f;
+                    }
+                    else if(finish==Silk)
+                    {
+                        float dimple=Mathf.Clamp01(1-Mathf.Abs(y-465)/49);
+                        float channel=Mathf.Pow(fullness,13)*dimple;
+                        z-=3.7f*channel;
+                        shade-=.24f*channel;
+                    }
+                    else if(finish==Wool && roll>=5)
+                    {
+                        // The revers curls away from the shirt along the
+                        // inner break line, rolling out flat at the notch.
+                        float curl=Mathf.SmoothStep(0,1,(439-y)/85)*Mathf.SmoothStep(0,1,(y-163)/82);
+                        z+=curl*fullness*(1-u)*8;
+                        shade+=curl*(.065f-.16f*u);
+                    }
                     if(finish==Poplin && roll<3)
                     {
                         float tuck=Mathf.Clamp01(1-Mathf.Abs(y-320)/155);
                         z+=tuck*(1.4f*Mathf.Sin(.22f*x+y*.033f)+1.1f*Mathf.Sin(.11f*x-y*.04f));
                     }
-                    int c=Shade(colour,k==0||k==across?(finish==Poplin?.94f:.83f):k==across-1?1.04f:1);
+                    int c=Shade(colour,shade*(k==0||k==across?(finish==Poplin?.94f:.83f):k==across-1?1.04f:1));
                     int p=g.PassengerPoint(new(x,y,z),c,finish);
                     if(k!=0 && i!=0)Join(g,p-1,p,p-across-1,p-across-2);
                 }
@@ -426,12 +531,22 @@ namespace Shiosai
             {
                 int point=style switch {2=>159,3=>149,4=>129,5=>123,_=>141};
                 // Separate top collar and notched revers.
-                Panel(s,0xe9e6e1,Wool,10,7,new(439,85,111,10,1),new(428,80,point,10,6),
-                    new(409,76,point-6,11),new(373,65,point-18,11),new(349,57,point-27,11),
+                int peak=style==3?18:0;
+                Panel(s,0xe9e6e1,Wool,10,7,new(439,85,111,10,1),new(428+peak*.25f,80,point,10,6+peak),
+                    new(409,76,point-6,11),new(388,70,point-12,11),new(373,65,point-18,11),new(349,57,point-27,11),
                     new(315,46,point-39,10),new(269,31,79,9),new(216,11,47,8),
                     new(174,0,19,7),new(157,0,6,6));
                 Panel(s,White,Wool,8,6,new(512,65,78,2),new(494,72,101,5),
                     new(461,76,129,9),new(445,77,134,12,-7),new(434,79,108,12,9),new(415,79,81,12));
+                if(!scarf && s==-1)
+                {
+                    // Bound lapel buttonhole, following the angle of the notch.
+                    float centre=point-29;
+                    Panel(s,0xa39d96,Wool,4,3,new(407,centre-13,centre+13,16.4f,7),
+                        new(401,centre-13,centre+13,16.4f,7));
+                    Panel(s,0x524f48,Wool,4,3,new(405,centre-11,centre+11,17.2f,6),
+                        new(403,centre-11,centre+11,17.2f,6));
+                }
                 // Shirt collar points have a raised roll and a shadowed underside.
                 if(!scarf)
                 {
@@ -464,6 +579,7 @@ namespace Shiosai
                     new(434,-51,2,23),new(396,-59,-1,19),new(363,-50,-10,17,19),
                     new(352,-47,-16,15,22));
                 Panel(fall,trim,Silk,10,10,new(377,-54,-6,20,16),new(373,-53,-7,20,16));
+                Panel(fall,trim,Silk,10,10,new(371,-53,-7,20,17),new(369,-52,-8,20,17));
                 // A narrow oblique fold runs under the knot and over the blouse.
                 Panel(fall,Shade(accent,.87f),Silk,8,6,new(509,-56,-42,2,1),
                     new(493,-58,5,17,-10),new(481,-26,17,24,-7),new(468,0,9,16));
@@ -475,7 +591,7 @@ namespace Shiosai
             {
                 int w=style==5?21:style==2?32:27;
                 Panel(1,accent,Silk,10,5,new(488,-14,15,14),new(464,-14,14,10),
-                    new(425,-18,18,9),new(375,-22,22,9),new(343,-w+2,w-2,9),
+                    new(447,-16,16,9),new(425,-18,18,9),new(375,-22,22,9),new(343,-w+2,w-2,9),
                     new(315,-w,w,9),new(269,-w,w,9),new(216,-13,14,9),new(179,-4,5,8));
                 // The diagonal stripe, narrow double stripe and tie bar vary
                 // among the four shirt-and-tie profiles.
@@ -509,7 +625,11 @@ namespace Shiosai
                 var a=coat[i];var b=coat[i+1];
                 if(a.h>165)continue;
                 float seam=style==3?42:17;
-                Panel(1,0xc4c1bc,Wool,2,1,new(a.h,seam,seam+3,4),new(b.h,seam,seam+3,4));
+                // The two front panels curve up towards the opening. Stop
+                // the stitched overlap inside the higher of their hems.
+                float end=style==3?-64:-49;
+                if(a.h>end)
+                    Panel(1,0xc4c1bc,Wool,2,1,new(a.h,seam,seam+3,4),new(Mathf.Max(b.h,end),seam,seam+3,4));
                 float bottom=b.h<0?7:2;
                 g.Face(new(-.002f,b.h*.001f,(b.z-b.d-3)*.001f),new(-.002f,a.h*.001f,(a.z-a.d-3)*.001f),
                     new(bottom*.001f,a.h*.001f,(a.z-a.d-3)*.001f),new(bottom*.001f,b.h*.001f,(b.z-b.d-3)*.001f),0xc6c1bb,Wool);
@@ -526,10 +646,11 @@ namespace Shiosai
 
         static void Arm(Geometry g,int s,int skin,int style,bool gripping=false)
         {
-            Cut(g,White,Wool,18,Form.Plain,
+            Cut(g,White,Wool,18,Form.Forearm,
                 new(45,17,21),new(24,44,47),new(-6,52,57),new(-25,53,60,1,0,7),
                 new(-36,52,59,1,0,7),new(-50,54,62,1,0,4),new(-69,53,60,0,0,-4),
-                new(-112,53,59),new(-174,48,54),new(-199,48,53,0,0,3),
+                new(-91,52,58,0,0,-6),new(-112,53,59),new(-139,50,56,0,0,6),
+                new(-174,48,54),new(-199,48,53,0,0,3),
                 new(-224,50,55),new(-235,50,55),new(-239,48,52),new(-241,38,39));
             int shirt=Shirt(style);
             Cut(g,shirt,Fabric,16,Form.Plain,new(-229,40,43),new(-241,43,46),

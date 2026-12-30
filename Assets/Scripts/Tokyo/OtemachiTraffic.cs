@@ -16,8 +16,13 @@ namespace Shiosai
             public readonly Vector3 Site;
             public readonly Surface Ground;
             public readonly float Yaw,Speed,Along,Riser;
-            internal Walker(Vector3 site,float yaw,float speed,float along,float riser,Surface ground)
-            {Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;}
+            public readonly float CadenceSpeed,Look,Pivot;
+            internal Walker(Vector3 site,float yaw,float speed,float along,float riser,Surface ground,
+                            float cadenceSpeed=0,float look=0,float pivot=0)
+            {
+                Site=site;Yaw=yaw;Speed=speed;Along=along;Riser=riser;Ground=ground;
+                CadenceSpeed=cadenceSpeed;Look=look;Pivot=pivot;
+            }
         }
 
         readonly struct Leg
@@ -94,7 +99,7 @@ namespace Shiosai
                 To(new(Crossing+sign*Shoulder,0,z),Surface.Steps);
             }
 
-            public Walker At(double time)
+            public Walker At(double time,bool loop=true)
             {
                 double t=time%Period;
                 if(t<0)t+=Period;
@@ -112,9 +117,9 @@ namespace Shiosai
                 // through a wall. Shorten the blend on very short segments.
                 float turn=Mathf.Min(.43f,leg.Length*.5f);
                 float yaw=leg.Yaw;
-                if(metres<turn)
+                if(metres<turn && (loop || lo!=0))
                     yaw+=Mathf.DeltaAngle(yaw,legs[lo==0?legs.Count-1:lo-1].Yaw)*(.5f-.5f*metres/turn);
-                if(leg.Length-metres<turn)
+                if(leg.Length-metres<turn && (loop || lo!=legs.Count-1))
                     yaw+=Mathf.DeltaAngle(yaw,legs[(lo+1)%legs.Count].Yaw)*(.5f-.5f*(leg.Length-metres)/turn);
                 return new(site,yaw,leg.Speed,metres,leg.Riser,leg.Ground);
             }

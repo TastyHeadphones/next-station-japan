@@ -5,6 +5,37 @@ namespace Shiosai.Tests
 {
     public sealed class OtemachiExchangeTests
     {
+        [TestCase("M")] [TestCase("T")] [TestCase("C")] [TestCase("I")]
+        public void BoardersAccelerateFromRestAndClearTheDoorBeforeTurning(string code)
+        {
+            var line=new TokyoNetwork(true).Line(code);
+            const double interval=126;
+            foreach(int direction in new[]{-1,1})
+            for(int lane=0;lane<4;lane++)
+            {
+                var route=new OtemachiTraffic.Exchange(line,direction,lane);
+                var last=route.At(interval+route.BoardAt-.8,interval,0);
+                float distance=0,peak=0;
+                for(double t=route.BoardAt-.8;t<route.InsideAt+1.6;t+=1.0/60)
+                {
+                    var p=route.At(interval+t,interval,0);
+                    var ds=Vector3.Distance(last.Site,p.Site);
+                    distance+=ds;
+                    peak=Mathf.Max(peak,p.Speed);
+                    if(Mathf.Abs(Mathf.DeltaAngle(last.Yaw,p.Yaw))>4.1f || Mathf.Abs(p.Speed-last.Speed)>.08f)
+                        Assert.Fail($"Discontinuity in lane {lane} at {t:F3}");
+                    if(p.CadenceSpeed>0 && Mathf.Abs(distance-p.Along)>.001f)
+                        Assert.Fail($"Stride drift at {t:F3}");
+                    if(t>route.InsideAt+.02 && (ds>.0001f || p.Speed!=0))
+                        Assert.Fail("Turn drifted outside its stance");
+                    last=p;
+                }
+                Assert.That(peak,Is.InRange(1.1f,1.3f));
+                Assert.That(distance,Is.InRange(2.6f,3.1f));
+                Assert.That(last.Pivot,Is.Zero);
+            }
+        }
+
         [TestCase("M",1)] [TestCase("M",-1)]
         [TestCase("T",1)] [TestCase("T",-1)]
         [TestCase("C",1)] [TestCase("C",-1)]
