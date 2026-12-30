@@ -34,6 +34,7 @@ namespace Shiosai
         readonly SteamInvitePreview invitePreview=new();
         readonly SteamInviteCheck inviteCheck=new();
         readonly SteamInviteCheck listingCheck=new();
+        readonly SteamPublicCount publicCount=new();
         readonly List<CSteamID> matches=new();
         readonly List<IDisposable> steamCallbacks=new();
         readonly List<NetworkConnectionToClient> revoked=new();
@@ -277,10 +278,11 @@ namespace Shiosai
         {
             // Keep the route label tied to the passenger's selection.
             bool tokyo=offered??TokyoLobby;
-            int count=SteamMatchmaking.GetNumLobbyMembers(id);
+            int count=PreviewCount(id,!offered.HasValue);
+            string used=count>0?count.ToString(CultureInfo.InvariantCulture):"?";
             // Give rooms a short identifier without publishing personas or account IDs.
             string code=(id.m_SteamID&0xffff).ToString("X4",CultureInfo.InvariantCulture);
-            return RideModeLabel(tokyo)+"    "+code+"    "+count+"/"+SteamLobbyPolicy.Capacity;
+            return RideModeLabel(tokyo)+"    "+code+"    "+used+"/"+SteamLobbyPolicy.Capacity;
         }
 
         bool? InvitationWorld(CSteamID id)=>SteamLobbyPolicy.InviteMode(
@@ -424,7 +426,7 @@ namespace Shiosai
                 return;
             }
             CSteamID target=invited;
-            problem??=SteamInviteCheck.InvitationProblem(offeredWorld,online,Listing(target.m_SteamID));
+            problem??=SteamInviteCheck.InvitationProblem(offeredWorld,online,Listing(target,false));
             if(problem!=null){KeepCurrentRide(problem);return;}
             bool? accepted=offeredWorld;
             ulong sender=inviter.m_SteamID;
@@ -517,10 +519,18 @@ namespace Shiosai
             bool ok=SteamMatchmaking.SetLobbyData(lobby,"line",SteamLobbyPolicy.Tag)
                 && SteamMatchmaking.SetLobbyData(lobby,"build",BuildTag)
                 && SteamMatchmaking.SetLobbyData(lobby,"mode",SteamLobbyPolicy.Mode(TokyoLobby));
+            publicCount.Begin(joinedOnce,privateRide,joinedOnce?
+                SteamMatchmaking.GetLobbyData(lobby,SteamPublicCount.Key):null);
+            // Try before opening search. A missed tally can be retried
+            // without closing the room or interrupting a host handoff.
+            if(ok && publicCount.Active)RefreshPublicCount();
             if(ok && !joinedOnce && !privateRide && !SampleTrip.Active)
                 ok=SteamMatchmaking.SetLobbyType(lobby,ELobbyType.k_ELobbyTypePublic);
             return ok && SteamMatchmaking.SetLobbyJoinable(lobby,true);
         }
+
+        void RefreshPublicCount()=>publicCount.Update(SteamMatchmaking.GetNumLobbyMembers(lobby),
+            value=>SteamMatchmaking.SetLobbyData(lobby,SteamPublicCount.Key,value));
 
         bool Compatible(CSteamID id,out bool tokyo)=>SteamLobbyPolicy.Compatible(
             SteamMatchmaking.GetLobbyData(id,"line"),SteamMatchmaking.GetLobbyData(id,"build"),BuildTag,
@@ -550,7 +560,7 @@ namespace Shiosai
             for(int i=0;i<result.m_nLobbiesMatching && matches.Count<4;i++)
             {
                 CSteamID id=SteamMatchmaking.GetLobbyByIndex(i);
-                if(id.IsValid() && id.IsLobby() && SteamInviteCheck.ListingProblem(TokyoLobby,Listing(id.m_SteamID))==null)
+                if(id.IsValid() && id.IsLobby() && SteamInviteCheck.ListingProblem(TokyoLobby,PublicListing(id.m_SteamID))==null)
                     matches.Add(id);
             }
             status=matches.Count>0?null:"empty";
@@ -563,11 +573,19 @@ namespace Shiosai
             else RefreshListing(id);
         }
 
-        (bool? world,int limit,int count) Listing(ulong target)
+        int PreviewCount(CSteamID id,bool publicSearch)
         {
-            var id=new CSteamID(target);
-            return (InvitationWorld(id),SteamMatchmaking.GetLobbyMemberLimit(id),SteamMatchmaking.GetNumLobbyMembers(id));
+            int count=SteamMatchmaking.GetNumLobbyMembers(id);
+            // An existing group must not be abandoned on the strength of
+            // a host-supplied number. Invitations always use Steam's count.
+            string hint=publicSearch && count==0?SteamMatchmaking.GetLobbyData(id,SteamPublicCount.Key):null;
+            return SteamPublicCount.Read(publicSearch,count,hint);
         }
+
+        (bool? world,int limit,int count) Listing(CSteamID id,bool publicSearch)=>
+            (InvitationWorld(id),SteamMatchmaking.GetLobbyMemberLimit(id),PreviewCount(id,publicSearch));
+
+        (bool? world,int limit,int count) PublicListing(ulong target)=>Listing(new CSteamID(target),true);
 
         void RefreshListing(CSteamID target)
         {
@@ -587,7 +605,7 @@ namespace Shiosai
             if(room.State!=Stage.CheckingListing){listingCheck.Clear();return;}
             if(Page!=Page.Together || !SteamUser.BLoggedOn()){Fail("unavailable");return;}
             var target=new CSteamID(listingCheck.Target);
-            if(!listingCheck.ResolveListing(now,TokyoLobby,Listing,out var problem))return;
+            if(!listingCheck.ResolveListing(now,TokyoLobby,PublicListing,out var problem))return;
             if(problem!=null)
             {
                 // Keep the ordinary retry card without entering a full lobby.
@@ -802,7 +820,12 @@ namespace Shiosai
             // Disconnects and admission can change Mirror's live collection.
             foreach(var client in arrivals)net.RetryAdmission(client);
             arrivals.Clear();
-            if(steam)net.RefreshSteamRoster(directory,now);
+            if(steam)
+            {
+                net.RefreshSteamRoster(directory,now);
+                // Missed writes are retried on the next membership poll.
+                if(Hosting && publicCount.Active)RefreshPublicCount();
+            }
         }
 
         // Do not attach the in-memory journey to a different account or let

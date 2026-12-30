@@ -16,17 +16,21 @@ The first-person reading view fits the sheet to the screen. The original view re
 
 ## Holding a strap in 0.8.2
 
-At Ōtemachi, board a middle car on the Mita Line. Look down the aisle as the train pulls away. On the right, the grey-haired man’s coat partly hides a passenger reading the newspaper. Watch the man’s shoulders turn as the strap swings. His right hand follows the loop while his weight settles over one leg.
+The [0.8.2 reviews](Commercial.md#independent-reviews-of-082) identified a problem with the placement rule. Standing passengers had room for their feet but could hide a seated reader from view. The earlier comparisons remain in `Builds/LumenTest/Review.html`.
 
-![Rear view of a grey-haired passenger holding a strap beside a newspaper reader on the right of the Mita car](MitaAisle.png)
+## Holding a strap in 0.8.3
 
-On Chiyoda, look for the woman in the russet scarf on the left. A reader sits behind her. Compare the angle of her shoes and the position of her free hand with the man on Mita. Across the four lines, riders use five stances. One foot stays ahead of the other as the hips shift. Some riders glance across the aisle, others look up toward the signs. The left arm hangs loose, bends near a pocket or rests across the front of the jacket.
+At Ōtemachi, board a middle car on the Mita Line. Look down the aisle as the train pulls away. On the left, a grey-haired man holds the loop. Across the aisle, another passenger reads the newspaper. Watch the man’s shoulders turn as the strap swings. His right hand follows the loop while his weight settles over one leg.
 
-![A woman in a russet scarf stands on the left of the Chiyoda aisle with a reader seated behind her](ChiyodaAisle.png)
+![Standing Mita passenger on the left, newspaper reader seated on the right](MitaAisle.png)
+
+On Chiyoda, look for the woman facing down the aisle on the right. Both passengers on the left bench are visible. Compare the angle of her shoes and the position of her free hand with the man on Mita. Across the four lines, riders use five stances. One foot stays ahead of the other as the hips shift. Some riders glance across the aisle, others look up toward the signs. The left arm hangs loose, bends near a pocket or rests across the front of the jacket.
+
+![A woman in a russet scarf holds the strap opposite two seated Chiyoda passengers](ChiyodaAisle.png)
 
 On the Marunouchi, Tōzai, Chiyoda and Mita lines, **Settings → Graphics → Station crowds** also controls how many cars have a standing passenger. Busy allows one in each interior car. Light and Normal spread them farther apart. Off removes them and leaves the seated passengers in place. [Standing passengers](../Assets/Scripts/Tokyo/TokyoPassengers.cs) keep clear of the doors and disappear when a player moves into their space. They never claim a seat. Holding a strap is an animation for background passengers only.
 
-Between two doors, the game first looks for a free strap beside a bench already in use. If neither side has room beside a seated rider, it can use a clear spot by an empty bench. The placement check keeps the standing position more than 1.48 m along the car from a door centre and at least 86 cm along the bench from a seated background rider on the same side. These distances refer to body positions. A coat or sleeve can still obscure another passenger from some angles.
+The game compares straps on both sides of the car. It favours more space along the bench and checks sightlines to seated passengers from the two nearest doorways. Each stance stays more than 1.48 m from either door centre and at least 1.10 m along the bench from a seated background passenger on the same side. A passenger can still disappear behind another from some angles. The choice stays fixed as you turn or walk past. The result is reused until the car, line or crowd setting changes.
 
 ### Light in the aisle
 
@@ -36,9 +40,9 @@ Set **Surface detail** to High or Ultra and look at the folds of a coat beside t
 
 The earlier brief and [independent reviews](Commercial.md#independent-reviews-of-081) cover the 0.8.1 stills. Those reviewers saw the foreground passenger facing down the aisle before the changes to stance and lighting. The revised views need a fresh review in motion.
 
-The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car shares a bench area with a seated rider across Light, Normal and Busy settings. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
+The [placement tests](../Assets/Tests/EditMode/TokyoPassengerTests.cs) check door and seat clearance across all four lines. They also check that a standing passenger in the sampled central car occupies a clear section across Light, Normal and Busy settings. The tests project seat positions from the two door centres to check visibility. They do not check every sleeve or every possible viewing angle. The [pose tests](../Assets/Tests/PlayMode/PassengerTailorTests.cs) sample both sides of the car, tracking heels, toes, weight shifts, gaze, hand position and grip alignment. They also check that the original player head and hand return when the background pose is removed.
 
-For the 0.8.2 motion review, use `Builds/LumenTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
+For the 0.8.3 motion review, use `Builds/VistaTest/Straps/Straps.mp4` and its accompanying `report.json` on the development Mac. Check the fingertips, cuffs and shoe contact as the train pulls away and slows down. The grip measurement tracks one point in the palm. It cannot detect every overlap between a finger and the tube.
 
 To record a fresh study on macOS with Unity and FFmpeg installed, give [the capture tool](../Tools/check_platforms.py) a new output directory.
 

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Steamworks;
 
 namespace Shiosai
@@ -10,7 +11,7 @@ namespace Shiosai
         DemoStampPlan demoOffer;
         bool reviewingDemo;
         string demoNotice,demoRecipient;
-        int reviewFrame,demoMask,copiedCount;
+        int reviewFrame,demoMask,copiedCount,demoFocus,demoKeyFrame;
         DemoStampPlan demoChoice;
 
         // A delayed cloud read can add a ticket or a seaside stamp mid-review.
@@ -32,6 +33,38 @@ namespace Shiosai
             menuPad.ClearActions();
         }
 
+        void ResetDemoSelection()
+        {
+            // A demo save may contain several people's progress, even when
+            // only one stamp remains. No previous review grants permission.
+            demoMask=0;
+            demoChoice=null;
+            demoFocus=-1;
+        }
+
+        void DemoStampKey(int direction,bool vertical=false)
+        {
+            if(!reviewingDemo || !ReviewStillCurrent())return;
+            if(direction==0 && demoFocus>=0)ToggleDemoStamp(demoFocus);
+            else demoFocus=demoOffer.MoveFocus(demoFocus,direction,vertical);
+            menuPad.ClearActions();
+        }
+
+        void DemoStampKeys()
+        {
+            // OnGUI may lay out the same frame several times. Consume a key
+            // edge once, and never select on the frame that opens the card.
+            if(Event.current.type!=EventType.Layout || demoKeyFrame==Time.frameCount ||
+               Time.frameCount<=reviewFrame || !Application.isFocused || overlayActive ||
+               GUIUtility.hotControl!=0)return;
+            demoKeyFrame=Time.frameCount;
+            if(Press(Key.Tab))DemoStampKey(Down(Key.LeftShift)||Down(Key.RightShift)?-1:1);
+            else if(Press(Key.LeftArrow))DemoStampKey(-1);
+            else if(Press(Key.RightArrow))DemoStampKey(1);
+            else if(Press(Key.UpArrow))DemoStampKey(-1,true);
+            else if(Press(Key.DownArrow))DemoStampKey(1,true);
+            else if(Press(Key.Space))DemoStampKey(0);
+        }
 
         // No source lookup in the demo, multiplayer lab, Playtest, a sample,
         // a Steam test profile, an ongoing trip or a lobby. On Steam, require
@@ -66,7 +99,7 @@ namespace Shiosai
         void SetDemoOffer(bool open)
         {
             reviewingDemo=false;
-            demoChoice=null;
+            ResetDemoSelection();
             demoNotice=demoRecipient=null;
             demoOffer=open?ReadDemoOffer():null;
         }
@@ -77,8 +110,7 @@ namespace Shiosai
             demoOffer=ReadDemoOffer();
             if(demoOffer==null)return;
             demoRecipient=steam?PassengerName(SteamFriends.GetPersonaName()):L("demoImportOffline");
-            demoMask=demoOffer.All;
-            demoChoice=demoOffer;
+            ResetDemoSelection();
             reviewFrame=Time.frameCount;
             reviewingDemo=true;
             menuPad.ClearActions();
@@ -88,7 +120,7 @@ namespace Shiosai
         void CancelDemoReview()
         {
             reviewingDemo=false;
-            demoChoice=null;
+            ResetDemoSelection();
             demoRecipient=null;
             menuPad.ClearActions();
             GUIFocusReset();
@@ -140,6 +172,7 @@ namespace Shiosai
         void DemoReviewPanel()
         {
             if(!ReviewStillCurrent())return;
+            DemoStampKeys();
             float x=(width-1004)*.5f,y=(height-730)*.5f;
             const int Ink=0x293536,Tan=0xe8dbc0,Teal=0x11665b;
             var plan=demoOffer;
@@ -169,6 +202,7 @@ namespace Shiosai
                     float a=x+314+slot*70,b=top+5;
                     Rect area=R(a,b,63,43);
                     bool over=area.Contains(MenuPointer);
+                    if(demoFocus==index)Box(a-3,b-3,69,49,Rust,1,7);
                     Box(a,b,63,43,selected?Teal:0xb4a583,1,5);
                     if(!selected)Box(a+2,b+2,59,39,Linen,1,4);
                     if(over)Box(a+6,b+38,51,3,selected?Brass:Rust);
@@ -188,7 +222,11 @@ namespace Shiosai
                         Box(check+10,b+17,10,10,Linen,1,1);
                     }
                     if(!single)Center(item.Label,a+22,b,36,43,20,selected?Paper:Ink);
-                    if(MenuButton(area,GUIContent.none,GUIStyle.none))ToggleDemoStamp(index);
+                    if(MenuButton(area,GUIContent.none,GUIStyle.none))
+                    {
+                        demoFocus=-1;
+                        ToggleDemoStamp(index);
+                    }
                     slot++;index++;
                 }
                 if(slot==0)Write("—",x+332,top,75,52,19,0x837f72);
@@ -202,6 +240,11 @@ namespace Shiosai
                 Right(count==0?"—":"+ "+count,x+868,top,74,52,21,count==0?0x837f72:Teal);
             }
             for(int i=0;i<64;i++)Box(x+24+i*15,y+528,8,2,0xb4a68b);
+            if(!menuPad.Active || demoFocus>=0)
+            {
+                Box(x+426,y+513,152,30,Linen);
+                Center("Tab   →   Space",x+430,y+513,144,30,16,Ink);
+            }
             Explanation(L(steam?"demoImportWarn":"demoImportLocal"),x+45,y+541,914,77,0x752820);
             if(TicketButton(L("cancel"),x,y+660,354,64,false,"‹")){CancelDemoReview();return;}
             if(demoChoice==null)

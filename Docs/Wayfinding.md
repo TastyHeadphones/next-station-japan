@@ -124,6 +124,8 @@ Use six consenting pairs who have never used the game. Keep these participants s
 3. Ask who else can see the stamps and what happens if they play on a second computer. An expectation that the offline journal will sync counts as a mistake. Explain how sharing works after both answers. Erase only the disposable test data.
 4. Count at most one affected pair per session. Stop as soon as two pairs would copy a mark from the other rider or expect offline sync. Clear the initial selection, revise the warning and repeat on a fresh group. Record unknowns and issues even below this threshold. Six pairs cannot establish a population error rate.
 
+For 0.8.3 repeat the exercise with fresh participants. The [new review screen](DemoStamps.md) starts empty. Record whether player two can select an individual mark, whether they know which journal receives it and whether they can cancel without copying. Keep the stop threshold of two affected pairs. If reached, revise the explanation and interaction, then retest with new players.
+
 ### Reading the offer in 0.8.1
 
 The [two screenshot reviews](Commercial.md#independent-reviews-of-081) raised a specific risk. Riders may assume every full-game save works like the shared offline guest shown in the pictures. Keep the [unassisted guide check](#guide-and-guest-journal-in-080) unchanged. For a separate wording check, recruit ten consenting newcomers who will take no part in the navigation, discovery or price studies. Seeing these pictures gives away the controls.

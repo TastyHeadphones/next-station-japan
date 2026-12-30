@@ -1,6 +1,6 @@
 # Next Station: Japan · Steam store draft
 
-English copy for the full game, based on the 0.8.2 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
+English copy for the full game, based on the 0.8.3 project. The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). No Steam listing, demo release or price is confirmed here.
 
 ## Short description
 
@@ -70,7 +70,7 @@ Hold any **Sit together** claim until [two people try it through Steam](SteamPla
 
 ## Private preview of the solo game
 
-Open the [service guide](../Tools/Services.html) to check any service and its stops against the two editions. The opening [Mita platform image](MitaPlatform.png) is a 1920 × 1080 capture from the Mac player. Both independent reviewers chose it over the other three exteriors. The guide is a local prototype in English and Japanese. Its journal section describes the demo and the offline guest on one computer. Keep Steam account behaviour separate until two-account tests pass.
+Open the [service guide](../Tools/Services.html) to check any service and its stops against the two editions. The opening [Mita platform image](MitaPlatform.png) is a 1920 × 1080 capture from the Mac player. Both [0.8.2 reviewers](Commercial.md#independent-reviews-of-082) chose the Mita doorway view for the store. Check the framing again with a continuous ride before selecting the final image. The guide is a local prototype in English and Japanese. Its journal section describes the demo and the offline guest on one computer. Keep Steam account behaviour separate until two-account tests pass.
 
 Open the [five-interchange guide](../Tools/Transfers.html) locally. Switch between English and Japanese or choose a station to preview the walk. The four additional transfers are Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already reaches some of those stations by train. Only the full build offers the corresponding on-foot transfers. Shiosai is separate from the Tokyo count.
 
@@ -86,13 +86,13 @@ Start with the demo button on the full game's page. Associate a separate demo Ap
 
 **Keep the offer clear.** The free offline demo has four Tokyo subway services, eight transfer tickets and the fictional Shiosai ride. The full game includes those eight tickets plus eight more. The [29 Tokyo services](Tokyo1980.md#coverage) include 12 subway services with two branches and 17 other rail services. Local and rapid trains count separately even where they share stations. Shiosai is separate.
 
-> You can copy selected stamps from the demo. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Check the recipient and select only stamps you earned. Everyone with that computer login shares the **Offline guest** journal. It stays on this computer and never syncs. The demo keeps its originals. All sixteen transfer tickets and the seaside ride are playable solo.
+> You can copy selected stamps from the demo. Use the same login on the same computer. From the full game's title screen, open **Travel journal → Copy demo stamps**. Nothing starts checked. Check the recipient, select only stamps you earned and choose **Copy stamps**. Everyone with that computer login shares the **Offline guest** journal. It stays on this computer and never syncs. The demo keeps its originals. All sixteen transfer tickets and the seaside ride are playable solo.
 
 The demo uses a [separate local profile](DemoStamps.md) shared by everyone under the same OS login. The copy excludes journey totals and trips in progress. Before publishing this wording, check both installation orders and [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy).
 
 After the first transfer stamp, the demo’s [four-page preview](WindowsQA.md#check-the-demo-preview) shows three stages of ticket 11 and a two-sided guide. **Turn to side B** changes the examples for the same five stations. Across both sides the guide shows tickets 01 and 02 from the demo and all eight full-game additions, 09–16. Ōtemachi is playable on foot in both editions. The full game adds walking transfers at Shinjuku, Ochanomizu, Tokyo and Akasaka-mitsuke. The demo already serves Tokyo Station by train. **What’s included?** opens a [separate five-stop example](TicketDetails.png) showing why the local and rapid count separately.
 
-Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, check the 0.8.2 guide and details in `Builds/LumenTest/Cards/` and **Select stamps to copy** in `Builds/LumenTest/Import/` when available. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
+Ticket 11 and online invitations are unavailable in the demo. Use playable demo scenes for its store screenshots. Before submission, check the 0.8.3 guide and details in `Builds/VistaTest/Cards/` and **Select stamps to copy** in `Builds/VistaTest/Import/` when available. The earlier `Builds/LumenTest/Import/` images show the 0.8.2 default with all marks checked. Use fresh images for the new opt-in step. Review every language and [observe first-time riders](Wayfinding.md#guide-and-guest-journal-in-080). The 51 Mac captures under `Builds/DetailTest/Cards/` document the older 0.7.6 offer. Screenshots alone cannot establish customer understanding or Steam access.
 
 ## Publisher worksheet
 

@@ -2,14 +2,14 @@
 
 **In the full game, open Travel journal from the title screen. Choose Copy demo stamps or press I.** This option appears when the offline demo on this computer has marks your current profile lacks. Close the demo first. Use the same computer login for both games.
 
-![Six additions offered to the offline profile, including a paper ticket and two seaside stamps](DemoStamps.png)
+![Six missing stamps offered to the offline profile, including a paper ticket and two seaside stamps](DemoStamps.png)
 
 ## Choose what to keep
 
 1. On **Select stamps to copy**, check the recipient above the list. Everyone using this computer login shares the demo and a separate full-game **Offline guest · This computer only** journal. The guest journal never syncs, even if you later sign in to Steam. If the recipient is a Steam account, check the displayed name. Copy only your own stamps.
-2. The green checks start on. Click a mark to exclude it or click again to restore it. With a controller, move the menu pointer and press **A**. A dash means that row adds nothing.
-3. Check the number on **Copy stamps**. Use **Cancel** or **Esc** to leave everything as it was. Choose **Copy stamps** or press **Enter/Return** to add the selection. With every mark unchecked, **Select at least one stamp** replaces the action.
-4. Check the journal. Reopen **Copy demo stamps** for any marks you skipped. Once you have them all, the option disappears until you earn another eligible stamp in the demo.
+2. **Every box starts empty each time you open the list.** Click a stamp to add a green check or click again to remove it. With a controller, move the pointer and press **A**. With a keyboard, press **Tab** to outline a stamp, then **Space** to toggle its check. **Shift+Tab** moves back. Left and right move through the list. Up and down skip empty rows. The outline alone adds nothing.
+3. Check the number on **Copy stamps**. A dash means that row adds nothing. With no checks, **Select at least one stamp** replaces the action and pressing **Enter** does nothing. Choose **Copy stamps** or press **Enter/Return** to add the checked items. **Cancel**, **Esc** or controller **B** discards your selection without changing either journal.
+4. Check the journal. Reopen **Copy demo stamps** for any marks you skipped. Even if only one stamp remains, you must check it before copying. Once you have them all, the option disappears until you earn another eligible stamp in the demo.
 
 ![Only the paper souvenir and Shiosai station 03 selected, leaving the service count at two](DemoSelected.png)
 
@@ -47,7 +47,7 @@ If the Steam account changes or the game can no longer verify it, use **Quit**. 
 On an Apple silicon Mac with the [project editor](../ProjectSettings/ProjectVersion.txt), choose a new destination and run the following command from the checkout.
 
 ```sh
-python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-080
+python3 -B Tools/check_demo_import.py --captures /tmp/nsj-demo-stamps-check
 ```
 
 The [runner](../Tools/check_demo_import.py) gives the two editions a shared temporary application identity. It checks the identity, disables audio and launches offline. The [probe](../Tools/DemoImportProbe.cs) creates synthetic saves inside this temporary profile. It runs five processes in order.
@@ -55,13 +55,15 @@ The [runner](../Tools/check_demo_import.py) gives the two editions a shared temp
 | Launch | Evidence |
 | --- | --- |
 | Demo | Writes two service marks, a transfer, the walk, paper souvenir and two seaside stamps. |
-| Full game | Creates prior progress, preserves a future-format slot and cancels the copy at 1440 × 1080. |
-| Full game | Checks that cancellation persisted. Opens all ten translations at 1920 × 1080. Tries an empty selection, then copies two marks followed by the remaining four. |
+| Full game | Creates prior progress, preserves a future-format slot, tries confirming without a check and cancels a selected walk at 1440 × 1080. |
+| Full game | Checks that cancellation persisted. Opens all ten translations at 1920 × 1080. In each, tries confirming an empty selection, checks one item and cancels. Exercises keyboard navigation, checks and clears an item, then copies two marks. Verifies that the four remaining stamps start unchecked before explicitly selecting them. |
 | Full game | Restores all additions and checks for a duplicate offer. |
 | Demo | Verifies the original journal, station stamps and journey count. |
 
-For 0.8.2, check the 19 captures against their hashes in `Builds/LumenTest/Import/report.json` once generated. Inspect all ten translations of **Select stamps to copy**. Confirm that the guest warning identifies who shares the save and rules out syncing. Compare the remaining marks after each copy.
+Check the 19 captures against the hashes in the destination’s `report.json`. Inspect each language’s opening view for empty boxes, an unchanged service count and the guest warning about shared local progress. In `Empty.png` only the keyboard outline should remain after clearing a check. Compare `Selected.png` (two checked), `Partial.png` (journal after copying two) and `Remaining.png` (the other four explicitly checked on a new visit).
 
-The 0.8.2 run in `Builds/LumenTest/Import` passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`.
+The five launches in 0.8.3 passed. See `Builds/VistaTest/Import/report.json` on the development Mac. All ten language checks started with no stamps selected. Cancel, empty confirmation, keyboard toggling and a second review after copying two marks all passed.
 
-The probe invokes the game’s own review, selection, confirmation and save methods. It does not physically click the controls or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) simulate changes to the recipient and failed preference writes. Repeat with a controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.
+Earlier captures show the former defaults. The 0.8.2 run in `Builds/LumenTest/Import` passed all five launches and verified 19 images. The 0.7.6 run in `Builds/DetailTest/Import` contains 19 captures. All 19 matched the hashes in `report.json`. The earlier 0.7.5 set is in `Builds/StampTest/Import`.
+
+The probe invokes the game’s review, navigation, selection, confirmation and save methods. It does not send device input or reproduce a live Cloud update. [Separate tests](../Assets/Tests/EditMode/DemoStampTests.cs) cover all 17 positions, single remaining marks, recipient changes and failed preference writes. Repeat with a keyboard, controller and mouse, verify the [Windows editions](WindowsQA.md#copy-demo-stamps-by-hand) and test [two Steam accounts on each target](SteamReadiness.md#demo-stamp-copy) before promising the feature to customers.

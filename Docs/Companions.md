@@ -4,9 +4,9 @@ Two people can agree to see each other’s direction and distance during a group
 
 ![Looking down the Tokyo platform toward a companion in a yellow jacket](TravelCompanion.jpg)
 
-## A first trip for two in 0.8.2
+## A first trip for two in 0.8.3
 
-**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.2 trial, use the same build and launch mode on both machines. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
+**Join the same ride first.** Both players need access to the same game or Playtest. A Steam invitation lets you join a group. A separate companion request lets you share directions. You can ride together without pairing. For a 0.8.3 Steam trial, use the same authorized build and launch mode on both machines. The local QA packages in `Builds/VistaTest` and `Builds/VistaDemo` cannot establish a Steam session. If the [Steam account changes](Cloud.md), quit and restart from the intended account’s library before arranging a new ride.
 
 1. **Host** — Open **Travel together**, choose **Tokyo 1980** if offered and select **Host private ride**. Choose **Invite friends**. If you’re on the platform, use **Esc → Travel together** to find it.
 2. **Guest** — Wait for that invitation. Accept in Steam, check the ride in the game and choose **Accept invitation**. If you see **Private trip for two** on the title screen, the full group reads **2 / 2**.
@@ -196,7 +196,9 @@ Add `--complete` to the [Mac command](../Tools/check_companion_window.py) for a 
 
 ### Postcards in 0.7.4
 
-For the 0.8.2 repeat, compare the 41 views and prints in `Builds/LumenTest/Bench` with the hashes in `Builds/LumenTest/Verification/Bench.json`. Check both riders’ shutter prompts, both saved cards and the return to standing.
+The 41 views and prints in `Builds/VistaTest/Bench` match the hashes in `Builds/VistaTest/Verification/Bench.json` for 0.8.3. The separate impaired run dropped 130 packets from guest to host and 132 on the return path. Check both riders’ shutter prompts, both saved cards and the return to standing. Use the separate headless `BenchImpaired.json` to verify seating under simulated delay and loss. A [real Steam trial](SteamPlaytest.md#try-sitting-together) still needs two people on separate machines.
+
+All 41 images in `Builds/LumenTest/Bench` match the 0.8.2 hashes in `Builds/LumenTest/Verification/Bench.json`. The separate 0.8.2 `BenchImpaired.json` records 132 dropped packets in each direction on the local relay. Both riders reported adjacent seats 64 cm apart and returned to standing.
 
 The separate 0.8.1 headless run in `Builds/GripTest/Verification/BenchImpaired.json` checked seating without rendering the cards. Both riders agreed on adjacent seats 64 cm apart and stood again. The local relay used 70 ms one-way delay and 20 ms jitter. It dropped 131 guest-to-host and 132 host-to-guest packets. The previous 0.8.0 run under `Builds/AutumnTest/Verification/` dropped 132 and 133 respectively. Neither used Steam.
 

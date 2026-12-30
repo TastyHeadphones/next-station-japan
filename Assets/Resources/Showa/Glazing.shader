@@ -119,9 +119,15 @@ Shader "Showa/Laminated glass"
                 float dirt=(.5+.5*sin(i.local.y*137+i.local.z*4.1))*sash;
                 // Retain a weak dark silhouette under the secondary image.
                 // Otherwise the highlights on skin read as isolated hands.
-                float veil=.034*(1-smoothstep(.008,.109,luminance));
+                float oblique=smoothstep(.105,.38,edge);
+                float veil=(.034+.048*oblique)*(1-smoothstep(.008,.109,luminance));
                 float a=both+(1-both)*(.132+.066*edge+.064*sash+veil);
-                float3 body=reflected*float3(.8,.925,.98)*both/(1+lerp(1.35,.32,edge)*luminance);
+                // At a shallow angle the platform signs and fluorescent
+                // strips must still read in front of the lit interior. Keep
+                // the response smooth near the edge of the reflection pass.
+                float response=both+(1-both)*.26*oblique;
+                float3 body=reflected*float3(.9,.966,.99)*response/(1+lerp(1.35,.48,edge)*luminance);
+                a+=(1-a)*.095*oblique;
                 body+=float3(.003,.005,.006)*(.75+.48*edge+.48*dirt);
                 tint=lerp(tint,body/a,_PlatformAmount);
                 alpha=lerp(alpha,a,_PlatformAmount);

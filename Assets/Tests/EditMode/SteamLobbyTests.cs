@@ -332,6 +332,90 @@ namespace Shiosai.Tests
 
         [TestCase(true)]
         [TestCase(false)]
+        public void NonMemberCanFindAndRecheckAPublicRideWithoutTheSteamRoster(bool tokyo)
+        {
+            int capacity=SteamLobbyPolicy.Capacity;
+            var owner=new SteamPublicCount();
+            owner.Begin(false,false,null);
+            string hint=null;
+            bool Write(string text){hint=text;return true;}
+            Assert.IsTrue(owner.Update(1,Write));
+            Assert.AreEqual("1",hint);
+            (bool? world,int limit,int count) Listing(ulong id)=>
+                (tokyo,capacity,SteamPublicCount.Read(true,0,hint));
+            Assert.IsNull(SteamInviteCheck.ListingProblem(tokyo,Listing(41)));
+            // A search result does not hold the last place. A subsequent
+            // refresh can report full and then a vacancy on retry.
+            var check=new SteamInviteCheck();
+            check.Begin(41,0);
+            Assert.IsTrue(owner.Update(capacity,Write));
+            Assert.IsFalse(check.ResolveListing(1,tokyo,Listing,out _));
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveListing(2,tokyo,Listing,out var problem));
+            Assert.AreEqual("roomFull",problem);
+            check.Begin(41,3);
+            Assert.IsTrue(owner.Update(capacity-1,Write));
+            check.Observe(41,41,true);
+            Assert.IsTrue(check.ResolveListing(4,tokyo,Listing,out problem));
+            Assert.IsNull(problem);
+            Assert.AreEqual("incompatible",SteamInviteCheck.ListingProblem(!tokyo,Listing(41)));
+            Assert.AreEqual("incompatible",SteamInviteCheck.ListingProblem(tokyo,(tokyo,0,Listing(41).count)));
+        }
+
+        [Test]
+        public void AdvertisedOccupancyNeverOverridesSteamOrPermitsAnInvitationSwitch()
+        {
+            int capacity=SteamLobbyPolicy.Capacity;
+            int Read(int direct)=>SteamPublicCount.Read(true,direct,"1");
+            Assert.AreEqual("roomFull",SteamInviteCheck.ListingProblem(true,(true,capacity,Read(capacity))));
+            Assert.AreEqual("incompatible",SteamInviteCheck.ListingProblem(true,(true,capacity,Read(capacity+1))));
+            Assert.AreEqual("unavailable",SteamInviteCheck.ListingProblem(true,(true,capacity,Read(-1))));
+            int unknown=SteamPublicCount.Read(false,0,"1");
+            Assert.Zero(unknown);
+            Assert.AreEqual("unavailable",SteamInviteCheck.InvitationProblem(true,true,(true,capacity,unknown)));
+            Assert.IsFalse(SteamLobbyPolicy.Compatible(SteamLobbyPolicy.Tag,"test","test","tokyo-1980",
+                capacity,0,out _),"Admission still needs actual members.");
+        }
+
+        [Test]
+        public void InvalidOrMissingPublicCountCannotCreateAVacancy()
+        {
+            foreach(var text in new[]{null,"","0","01"," 1","-1","1\0","１","17","999","1/16"})
+            {
+                int count=SteamPublicCount.Read(true,0,text);
+                Assert.Zero(count,text);
+                Assert.AreEqual("unavailable",SteamInviteCheck.ListingProblem(true,(true,16,count)));
+            }
+        }
+
+        [Test]
+        public void PublicTallyRetriesMissedWritesAndSurvivesOnlyAPublicHandoff()
+        {
+            var owner=new SteamPublicCount();
+            var sent=new System.Collections.Generic.List<string>();
+            bool Publish(string text){sent.Add(text);return sent.Count!=1;}
+            owner.Begin(false,false,null);
+            Assert.IsTrue(owner.Active);
+            Assert.IsFalse(owner.Update(0,Publish));
+            Assert.IsFalse(owner.Update(17,Publish));
+            Assert.IsFalse(owner.Update(1,Publish));
+            Assert.IsTrue(owner.Update(1,Publish));
+            Assert.IsTrue(owner.Update(1,Publish));
+            Assert.IsTrue(owner.Update(2,Publish));
+            owner.Begin(true,true,"2"); // successor last hosted a private ride
+            Assert.IsTrue(owner.Active);
+            Assert.IsTrue(owner.Update(2,Publish));
+            owner.Begin(true,false,null);
+            Assert.IsFalse(owner.Active);
+            owner.Update(1,Publish);
+            owner.Begin(false,true,"2");
+            Assert.IsFalse(owner.Active);
+            owner.Update(1,Publish);
+            CollectionAssert.AreEqual(new[]{"1","1","2","2"},sent);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
         public void PublicSelectionWaitsForTheChosenRoomAndReadsMetadataOnlyOnce(bool tokyo)
         {
             var check=new SteamInviteCheck();

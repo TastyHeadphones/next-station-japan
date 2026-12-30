@@ -49,7 +49,7 @@ namespace Shiosai.Tests
         [TestCase("T")]
         [TestCase("C")]
         [TestCase("I")]
-        public void CentralStrapSharesAnOccupiedBenchWithoutChangingAnySeats(string code)
+        public void CentralStrapKeepsSeatedRidersVisibleWithoutChangingTheirPlaces(string code)
         {
             var line=network.Line(code);
             var strap=passengers.GetMethod("Strap",Static);
@@ -74,15 +74,51 @@ namespace Shiosai.Tests
                     if(z<line.Centre(car)+line.Door(i))return i-1;
                 return -1;
             }
-            bool occupied=false;
+            Assert.That(Bay(feet.z),Is.InRange(0,line.Doors-2));
             for(int i=0;i<riders;i++)
             {
                 Assert.AreEqual(seated[i],Place(line,car,i));
-                if(feet.x*seated[i].x<0 || Bay(feet.z)!=Bay(seated[i].z))continue;
-                Assert.GreaterOrEqual(Mathf.Abs(feet.z-seated[i].z),.86f);
-                occupied=true;
+                if(feet.x*seated[i].x<0)continue;
+                Assert.GreaterOrEqual(Mathf.Abs(feet.z-seated[i].z),1.1f);
+                Assert.AreNotEqual(Bay(feet.z),Bay(seated[i].z),code+" reader obscured by strap rider");
             }
-            Assert.IsTrue(occupied,code+" rider standing beside a completely empty bench");
+        }
+
+        [TestCase("M")]
+        [TestCase("T")]
+        [TestCase("C")]
+        [TestCase("I")]
+        public void BothDoorwaysHaveAClearViewOfReadersInTheStandingRidersBay(string code)
+        {
+            var line=network.Line(code);
+            var strap=passengers.GetMethod("Strap",Static);
+            var stance=passengers.GetMethod("Stance",Static);
+            for(int car=1;car<line.Cars-1;car++)
+            {
+                object[] args={line,car,36,null};
+                Assert.IsTrue((bool)strap.Invoke(null,args));
+                var feet=(Vector3)stance.Invoke(null,new object[]{args[3]});
+                int riders=(int)count.Invoke(null,new object[]{line,car});
+                for(int i=0;i<riders;i++)
+                {
+                    Vector3 seat=Place(line,car,i);
+                    if(seat.x*feet.x<0)continue;
+                    Assert.GreaterOrEqual(Mathf.Abs(feet.z-seat.z),1.1f);
+                    for(int j=1;j<line.Doors;j++)
+                    {
+                        float a=line.Centre(car)+line.Door(j-1),b=line.Centre(car)+line.Door(j);
+                        if(feet.z<a || feet.z>b || seat.z<a || seat.z>b)continue;
+                        // Project the seated head onto the standing passenger's
+                        // cross-section from both door centres.
+                        foreach(float door in new[]{a,b})
+                        {
+                            float t=(feet.z-door)/(seat.z-door);
+                            if(t>1)continue;
+                            Assert.GreaterOrEqual(Mathf.Abs(seat.x*t-feet.x),.38f,$"{code}, car {car}, seat {i}");
+                        }
+                    }
+                }
+            }
         }
 
         [TestCase("M")]

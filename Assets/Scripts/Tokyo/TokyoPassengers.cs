@@ -11,6 +11,9 @@ namespace Shiosai
 
         readonly Commuter[] standing=new Commuter[VisibleCars];
         readonly Transform parent;
+        // The pool recycles slots as the player walks through the train.
+        // Resolve sightlines on a change of car, line or crowd setting only.
+        readonly (TokyoLine line,int car,int limit,Vector3 pivot)[] positions=new (TokyoLine,int,int,Vector3)[VisibleCars];
         static readonly int[] colours={0x343948,0x875848,0x2b3036,0x62493b,0xb19972,0x2b3d43,0x3d3936,0x485151};
         // The pool recycles four cars. Key clothes and reading material to the
         // actual coach, including when viewed from the other Akasaka platform.
@@ -28,7 +31,15 @@ namespace Shiosai
             int newspaper=(guide+count-1)%count;
             person.ReadMap(rider==guide?line:null);
             person.ReadPaper(count>2 && rider==newspaper);
-            person.SeatManner(profile+car+rider/2);
+            // Turn each end of a bench towards the centre of the coach.
+            // A reader or a passenger resting their eyes keeps that posture.
+            int manner=profile+car+rider/2;
+            if(manner%3!=0 && line.Code is "M" or "T" or "C" or "I")
+            {
+                var seat=Seat(line,car,rider);
+                manner=(seat.z-line.Centre(car))*seat.x>0?1:2;
+            }
+            person.SeatManner(manner);
         }
         public TokyoPassengers(Transform root)
         {
@@ -151,42 +162,47 @@ namespace Shiosai
             int distance=Mathf.Abs(car*2+1-line.Cars)/2;
             if(distance%(limit>=36?1:limit>=24?2:3)!=0)return false;
             int riders=Count(line,car);
-            // Prefer the free end of a bench already in use. Retain the
-            // nearest clear hoop if neither side has a suitable neighbour.
+            // Look down each bay from its two vestibules. Standing near an
+            // occupied bench can obscure a reader even with clear foot space.
+            // Keep the spot fixed when the player turns or walks past.
+            float best=float.NegativeInfinity;
+            float centre=line.Centre(car);
             for(int n=0;n<line.Doors-1;n++)
             {
                 int first=line.Code=="T"?1:car%2==0 || distance==0?0:line.Doors-2;
                 int bay=(first+n)%(line.Doors-1);
-                float start=line.Door(bay)+.7f,end=line.Door(bay+1)-.7f;
-                int hooks=ShowaTrain.Straps(end-start);
+                float start=line.Door(bay),end=line.Door(bay+1);
+                float span=end-start-1.4f;
+                int hooks=ShowaTrain.Straps(span);
                 for(int j=0;j<2;j++)
                 {
                     int side=(car+j+(line.Code=="I"?0:1))%2==0?-1:1;
-                    for(int k=0;k<5;k++)
+                    for(int k=0;k<hooks;k++)
                     {
-                        int hook=hooks/2+(k%2==0?k/2:-(k+1)/2);
-                        float z=line.Centre(car)+ShowaTrain.StrapZ((start+end)*.5f,end-start,hooks,hook);
+                        float z=centre+ShowaTrain.StrapZ((start+end)*.5f,span,hooks,k);
                         var place=new Vector3(side*.65f,2,z);
-                        float feet=Stance(place).z;
-                        if(Mathf.Abs(line.DoorNear(feet)-feet)<=1.48f)continue;
-                        bool clear=true,company=false;
+                        float feet=Stance(place).z-centre;
+                        float space=Mathf.Min(feet-start,end-feet);
+                        if(space<=1.48f)continue;
+                        float margin=2.25f,shadow=0;
                         for(int i=0;i<riders;i++)
                         {
-                            Vector3 seated=Seat(line,car,i);
-                            if(seated.x*side<0)continue;
-                            if(Mathf.Abs(seated.z-feet)<.86f){clear=false;break;}
-                            float local=seated.z-line.Centre(car);
-                            if(local>start && local<end)company=true;
+                            var seat=Seat(line,car,i);
+                            if(seat.x*side<0)continue;
+                            float along=seat.z-centre;
+                            margin=Mathf.Min(margin,Mathf.Abs(along-feet));
+                            if(along<=start || along>=end)continue;
+                            float door=along>feet?start:end;
+                            float ray=Mathf.Abs(seat.x)*(feet-door)/(along-door);
+                            shadow+=Mathf.Max(0,.38f-Mathf.Abs(ray-.45f));
                         }
-                        if(!clear)continue;
-                        if(company){pivot=place;return true;}
-                        if(pivot.y==0)pivot=place;
-                        break;
+                        if(margin<1.1f)continue;
+                        float score=margin+space*.18f-4*shadow;
+                        if(score>best+.001f){best=score;pivot=place;}
                     }
                 }
-                if(pivot.y>0)return true;
             }
-            return false;
+            return pivot.y>0;
         }
 
         internal static Vector3 Stance(Vector3 pivot)
@@ -209,7 +225,14 @@ namespace Shiosai
         void Stand(TokyoTrip trip,int car,int slot,int limit,double clock)
         {
             var person=standing[slot];
-            if(Strap(trip.Line,car,limit,out var pivot))
+            ref var plan=ref positions[slot];
+            if(plan.line!=trip.Line || plan.car!=car || plan.limit!=limit)
+            {
+                Strap(trip.Line,car,limit,out var place);
+                plan=(trip.Line,car,limit,place);
+            }
+            var pivot=plan.pivot;
+            if(pivot.y>0)
             {
                 pivot.z+=trip.TrainZ;
                 var feet=Stance(pivot);

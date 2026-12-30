@@ -77,6 +77,11 @@ namespace Shiosai
                     journal.TicketCount==(copied?2:1) && Rider.Stamps==mask && Rider.Journeys==4,
                     "live journal or passenger");
             }
+            void CheckEmpty(string reason)
+            {
+                Check(reviewingDemo && demoOffer!=null && demoMask==0 &&
+                    demoChoice==null && demoFocus==-1,"preselection on "+reason);
+            }
             IEnumerator Capture(string name,bool prompt=false)
             {
                 yield return null;
@@ -137,11 +142,17 @@ namespace Shiosai
                 else if(stage=="cancel")
                 {
                     ReviewDemoStamps();
+                    CheckEmpty("first open");
                     yield return Capture("en-Confirm-4x3",true);
+                    ConfirmDemoStamps();
+                    CheckEmpty("empty confirmation");
+                    ToggleDemoStamp(2);
+                    Check(demoChoice?.Count==1 && demoChoice.Walk,"walk not selected");
                     CheckFull(false);
                     Back();
                     yield return null;
-                    Check(Page==Page.Journal && !reviewingDemo && demoOffer!=null,"cancel lost offer");
+                    Check(Page==Page.Journal && !reviewingDemo && demoOffer!=null &&
+                        demoMask==0 && demoChoice==null,"cancel retained selection or lost offer");
                     CheckFull(false);
                 }
                 else
@@ -153,30 +164,52 @@ namespace Shiosai
                         Text.Choose(i);
                         // The offline profile label is resolved on review entry.
                         ReviewDemoStamps();
+                        CheckEmpty(Words.Codes[i]);
                         Check(demoRecipient==L("demoImportOffline"),"profile language");
                         foreach(string key in new[]{"demoImport","demoImportTitle","demoImportBody","demoImportWarn",
                             "demoImportAccept","demoImportDone","demoImportFailed","demoImportProfile",
-                            "demoImportOffline","demoImportShared"})
+                            "demoImportOffline","demoImportShared","demoImportTip","demoImportNone",
+                            "demoImportServices","demoImportPaper","demoImportNew","demoImportLocal"})
                             Check(L(key)!=key && !string.IsNullOrWhiteSpace(L(key)),"missing label "+key);
                         yield return Capture(Words.Codes[i]+"-Confirm",true);
+                        ConfirmDemoStamps();
+                        CheckEmpty("empty in "+Words.Codes[i]);
                         CheckFull(false);
+                        // Cancel a populated selection on every pass. The next
+                        // opening must never inherit any of these choices.
+                        ToggleDemoStamp(i%demoOffer.Count);
+                        Check(demoChoice?.Count==1,"toggle before cancellation");
                         Back();
                         yield return null;
-                        Check(!reviewingDemo && Page==Page.Journal,"review cancel");
+                        Check(!reviewingDemo && Page==Page.Journal && demoChoice==null && demoMask==0,
+                            "review cancel");
+                        CheckFull(false);
                     }
                     Text.Choose(0);
                     ReviewDemoStamps();
+                    CheckEmpty("after all translations");
                     yield return null;
                     yield return new WaitForEndOfFrame();
-                    // Clear every item and verify the empty action is inert.
-                    for(int i=0;i<demoOffer.Count;i++)ToggleDemoStamp(i);
+                    // Shift+Tab focuses the last item. Space twice clears
+                    // it again. The visible outline distinguishes this
+                    // capture from the unfocused English opening state.
+                    DemoStampKey(-1);
+                    Check(demoFocus==5 && demoChoice==null,"moving focus selected a stamp");
+                    DemoStampKey(0);
+                    Check(demoChoice?.Count==1 && demoChoice.AddedBits==4,"keyboard selection");
+                    DemoStampKey(0);
                     ConfirmDemoStamps();
                     CheckFull(false);
-                    Check(reviewingDemo && demoChoice==null,"empty selection saved");
+                    Check(reviewingDemo && demoChoice==null && demoMask==0 && demoFocus==5,
+                          "empty selection saved");
                     yield return Capture("Empty",true);
                     // Copy the paper ticket and the third seaside stamp only.
-                    ToggleDemoStamp(3);
-                    ToggleDemoStamp(5);
+                    DemoStampKey(-1,true);
+                    Check(demoFocus==3,"previous nonempty row");
+                    DemoStampKey(0);
+                    DemoStampKey(1,true);
+                    DemoStampKey(1);
+                    DemoStampKey(0);
                     Check(demoChoice.Count==2 && demoChoice.Paper && demoChoice.AddedBits==4 &&
                           !demoChoice.Walk && demoChoice.Tickets=="" && demoChoice.Lines=="","subset preview");
                     yield return Capture("Selected",true);
@@ -187,6 +220,14 @@ namespace Shiosai
                           PlayerPrefs.GetString(journalKey)==journal.Export(),"selective save");
                     yield return Capture("Partial");
                     ReviewDemoStamps();
+                    CheckEmpty("after partial copy");
+                    yield return null;
+                    ConfirmDemoStamps();
+                    CheckEmpty("remaining marks");
+                    Check(demoOffer.Count==4 && !demoOffer.Paper && demoOffer.AddedBits==1 &&
+                          journal.Export()=="C,JB,@P,@Tsuidobashi-kanda" && Rider.Stamps==6,
+                          "partial selection changed on reopening");
+                    for(int i=0;i<demoOffer.Count;i++)ToggleDemoStamp(i);
                     Check(demoChoice.Count==4 && !demoChoice.Paper && demoChoice.AddedBits==1,
                           "second offer repeated the first");
                     yield return Capture("Remaining",true);

@@ -109,7 +109,9 @@ def verify(work):
     return {"version": version, "renderer": "Metal", "offline": True, "audio": False,
             "stages": list(STAGES), "confirmations": ["en", *TICKET_LANGUAGES],
             "checks": ["demo save", "cancel persisted", "merge with overlapping stamps",
-                       "no empty copy", "individual selection", "remaining stamps only",
+                       "default empty in ten languages", "cancel discards previous choices",
+                       "no empty copy", "keyboard focus and toggle", "individual selection",
+                       "remaining stamps require fresh consent",
                        "keep future slot", "keep full journey count", "no repeat offer",
                        "full save restored", "original demo unchanged"],
             "sha256": hashes}

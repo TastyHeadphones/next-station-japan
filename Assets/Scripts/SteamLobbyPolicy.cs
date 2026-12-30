@@ -162,6 +162,49 @@ namespace Shiosai
             weather>=0 && weather<4 && hour>=0 && hour<4 && season>=0 && season<4;
     }
 
+    // Steam may not expose roster size to a non-member. A public owner
+    // advertises only the number of occupied lobby slots, never identities.
+    // This hint cannot authorize entry or replace the post-join roster.
+    public sealed class SteamPublicCount
+    {
+        public const string Key="nsj-riders";
+        int published;
+        public bool Active {get;private set;}
+
+        public static int Read(bool publicSearch,int direct,string hint)
+        {
+            // Preserve even an invalid or full live result for the normal
+            // capacity check. Only zero means that no count was supplied.
+            if(!publicSearch || SampleTrip.Active || direct!=0)return direct;
+            if(string.IsNullOrEmpty(hint) || hint.Length>2 || hint[0]=='0')return 0;
+            int count=0;
+            foreach(char digit in hint)
+            {
+                if(digit<'0' || digit>'9')return 0;
+                count=count*10+digit-'0';
+            }
+            return count<=SteamLobbyPolicy.Capacity?count:0;
+        }
+
+        public void Begin(bool recovering,bool privateRide,string inherited)
+        {
+            // A successor's own last hosting preference is unrelated to the
+            // room they inherited. Only continue an existing public tally.
+            Active=!SampleTrip.Active && (recovering?Read(true,0,inherited)>0:!privateRide);
+            published=0;
+        }
+
+        public bool Update(int count,Func<string,bool> write)
+        {
+            if(!Active)return true;
+            if(count<1 || count>SteamLobbyPolicy.Capacity)return false;
+            if(count==published)return true;
+            if(!write(count.ToString(CultureInfo.InvariantCulture)))return false;
+            published=count;
+            return true;
+        }
+    }
+
     // Launch parameters do not authenticate a sender. A request in flight
     // must not replace the current screen, cancel a search or join a lobby.
     public sealed class SteamInvitePreview

@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.8.2 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.8.3 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into a reconstructed October 1980 Ōtemachi and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** The development Mac has separate 0.8.2 packages in `Builds/LumenDemo/Packages/` and `Builds/LumenTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** The development Mac has separate 0.8.3 packages in `Builds/VistaDemo/Packages/` and `Builds/VistaTest/Packages/`. Both manifests have an empty Steam App ID and no depots. Use the demo for the [unaided pilot](Wayfinding.md) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -19,6 +19,26 @@
 These prices are hypotheses. Lead with the game alone. No premium edition, day-one DLC, additional account, rotating shop, collectible scarcity, battle pass, prepaid season pass, paid trial or pay-to-win mechanics. The train tickets inside the simulation use fictional trip money.
 
 **Player choice in both editions.** In Settings → My passenger, choose one of six adult profiles and one of six jacket colours. Rotate the portrait, switch between close-up and full length, and preview standing, walking, waving or sitting. Apply saves the choice locally. Cancel keeps the previous look. The [passenger panel](../Assets/Scripts/PassengerPanel.cs) includes every combination without a purchase. These are six fixed looks with colour choices. Avoid promising individual face editing, a full save transfer or online rides in the demo.
+
+### Independent reviews of 0.8.3
+
+**Test $9.99 for a single purchase. Keep recurring billing off and defer additional products.** agy and Claude reviewed the same 32 numbered stills separately. Each saw four interior pairs and two exterior pairs with build labels hidden and the order varied. Four other images came from the continuous walk. Neither reviewer played the game or watched the movie. The complete inputs, prompt and responses are under `Builds/VistaTest/Reviews/` on the development Mac.
+
+| Scene | 0.8.2 → 0.8.3 | agy | Claude |
+| --- | --- | --- | --- |
+| Marunouchi | 11 → 12 | 12, readers visible | 12, less staring and greater depth |
+| Chiyoda | 14 → 13 | 13, clear sightline and grip | 13, seated rider visible |
+| Mita | 16 → 15 | 15, more natural posture | 15, paper visible and convincing grip |
+| Tōzai | 17 → 18 | Tie, one distant obstruction trades places with another | Tie, little change in front |
+| Tōzai glass | 27 → 22 | Sees a pale streak in 22 | Tie, blurred reflection |
+| Marunouchi glass | 28 → 21 | More sheen in 21, still cloudy | Tie, both too faint |
+
+Both flagged stiff figures and faces. agy preferred [31, the arriving train](TozaiWalk.png) for the store. Claude preferred [23, the Mita platform](MitaPlatform.png). Show players the [whole approach](TozaiWalk.md) and a ride before asking about the value of the extra services. agy wanted to see boarding and riding. Claude could not tell from the sequence how the two trains relate. The ×10 label beside the time of day also raised a question. The boarding countdown and walk use game seconds.
+
+**What players might misunderstand.** Both distinguished riding through Tokyo from changing trains there, and described the demo and full game consistently in English and Japanese. Both recognized the shared journal risk and the two marks selected in image 10. Only agy explicitly recorded zero selected in image 09. The game cannot identify who earned a mark under a shared login. Repeat the [shared-computer exercise](Wayfinding.md#two-riders-sharing-one-login-in-082) using the new empty selection. Report any mistaken copies separately from earlier builds.
+
+**What to measure.** Both thought the extra walking interchanges and services needed a clearer demonstration. They agreed on the first price to test and on holding expansions. Their 40-person studies use different rules. For a small exploratory test, use agy’s 45-minute version with first-time players before showing the price. Stop and revise if fewer than 24 of 40 finish two tickets unaided or fewer than 12 of 40 express willingness to buy at $9.99. Claude proposed 30 minutes, five comprehension questions and a separate cutoff of ten definite buyers for considering expansion work. Do not combine samples or choose a rule after seeing the answers. Keep exploratory participants out of the [price comparison](Wayfinding.md#solo-price-study). Neither screen preferences nor declared intent establish sales, recurring demand or a viable budget.
+
 
 ### Independent reviews of 0.8.2
 

@@ -27,6 +27,27 @@ namespace Shiosai
         public bool CurrentFor(TravelJournal target,int stamps)=>
             target==original && target.MarkCount==markCount && stamps==PriorBits;
 
+        // Only missing stamps have controls. Tab walks them in reading order,
+        // while vertical arrows skip empty rows and keep the nearest column.
+        public int MoveFocus(int index,int direction,bool vertical)
+        {
+            int step=direction<0?-1:1;
+            if((uint)index>=(uint)Count)return step<0?Count-1:0;
+            if(!vertical)return (index+step+Count)%Count;
+            int row=Marks[index].Row,first=index;
+            while(first>0 && Marks[first-1].Row==row)first--;
+            int next=index;
+            do
+            {
+                next=(next+step+Count)%Count;
+                if(next==index)return index;
+            }while(Marks[next].Row==row);
+            int target=Marks[next].Row;
+            while(next>0 && Marks[next-1].Row==target)next--;
+            for(int n=0;n<index-first && next+1<Count && Marks[next+1].Row==target;n++)next++;
+            return next;
+        }
+
         // Each choice refers to this preview only. Rebuild from its allowlist
         // rather than interpreting a caller-supplied code as a new stamp.
         public DemoStampPlan Selected(TravelJournal target,int mask)

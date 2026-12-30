@@ -87,6 +87,8 @@ On ticket 02, stepping off the Marunouchi train starts the walk. The arrow point
 
 ## Walk the interchange
 
+[Watch the continuous walk](TozaiWalk.md) from the Tōzai gates to track 4. The recording checks the stair descent and the moment the boarding prompt appears.
+
 At the B1 junction, a single suspended housing carries different directions on each face. The [sign tests](../Assets/Tests/EditMode/OtemachiGuideTests.cs) check both sides against the playable paths. Metal service panels and framed diagrams of the four routes break up the advertisements. Their exact placement is an interpretation. At High and Ultra the reflected lights soften over areas of worn floor polish.
 
 Choose **Start journey** or open **Travel journal → Ōtemachi on foot** to collect a stamp for reaching all four platforms in one walk. From the red Marunouchi train, hold **W** to walk toward the Tokyo end, up the stairs and between the ticket boxes. Turn right into the passage. The signs use open coloured circles, Japanese line names and English labels. Look for the red 現在地 marker on the wall diagrams. **H** hides the interface. **Shift** lets you walk faster.
@@ -177,7 +179,7 @@ In the 0.6.3 Mac trial all eight sampled jacket and face areas changed more than
 
 ### Outside the carriages
 
-In 0.8.2, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
+In 0.8.3, stand near the train on your track and turn slowly toward its windows. With High or Ultra reflections you should see the actual columns and passers-by in the glass. Step back or turn parallel to the car to see the effect fade. Compare the rounded rubber seals, brushed metal and the red paint in the [matched views and silent film](Coachwork.md#watch-in-motion).
 
 ### Inside the carriages
 
@@ -212,7 +214,7 @@ python3 -B Tools/platform_pixels.py --edge Builds/DetailTest/Before Builds/Detai
 
 ![Chiyoda at High, with the green train, transfer signs and escalator reflected in the platform floor](ChiyodaStudy.jpg)
 
-Open `Builds/LumenTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
+Open `Builds/VistaTest/Presets/index.html` in this checkout. Choose a platform and drag the divider to compare two quality presets. **Floor detail** magnifies the same area on both sides. Each PNG link opens the original frame. The gallery works offline.
 
 - **Floor reflections** holds the other controls at High. Look for the red train in the Marunouchi floor and the three transfer signs on Chiyoda. Reflections off still leaves a highlight from each light fitting.
 - **Surface detail** starts at High with Reflections off. Only the detail control changes between Low and Balanced. Look under the ceiling tubes and around the columns.
@@ -235,6 +237,19 @@ Run this from a local Mac checkout using new output paths. The probe builds in a
 ```sh
 python3 -B Tools/check_mac_window.py --timings Frames.json --menus Menus --report Window.log
 ```
+
+**0.8.3 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
+
+| Preset | Marunouchi platform | Chiyoda passage | Marunouchi window | Yamanote in rain |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 2.50 / 4.64 | 1.58 / 3.39 | 0.89 / 1.59 | 0.92 / 2.67 |
+| Balanced | 5.35 / 8.66 | 2.94 / 5.40 | 1.58 / 3.27 | 1.52 / 3.73 |
+| High | 7.85 / 12.18 | 3.74 / 7.35 | 2.12 / 4.68 | 1.96 / 4.52 |
+| Ultra | 10.66 / 15.74 | 5.19 / 9.20 | 3.91 / 7.96 | 3.64 / 6.73 |
+
+Try Balanced reflections first if the platform slows down. That retains the live cabin view when riding. The short samples in `Builds/VistaTest/Verification/Timings.json` include the whole preset and other activity on this machine. Compare them with a visible, extended session on the intended hardware before setting defaults or minimum specifications. In the separate [settings test](CameraControls.png), timeout and cancellation restored 1280 × 720, then confirmation kept the 1024 × 576 window and 74° field of view through a restart.
+
+**Second 0.8.3 run.** The first sample overlapped package verification. With that task complete, a separate 1,920-interval run in `TimingsAlone.json` measured Ultra 95th percentiles of 13.61, 8.33, 4.49 and 3.43 ms in the same column order. The platform still took longer than the 0.8.2 sample. These short runs use the same scene and camera settings but do not control machine load or thermals. Measure the platform again during a sustained visible session before drawing conclusions about the change.
 
 **0.8.2 on the development Mac.** The offline Metal player ran hidden at 1280 × 720, uncapped with Busy crowds. The table gives median / 95th percentile in milliseconds per frame, based on 120 intervals per view after 36 warm-up frames. The [timing probe](../Tools/WindowProbe.cs) checked the exterior reflection during the platform pan at High and Ultra. It also checked that the other scenes had cleared that image.
 

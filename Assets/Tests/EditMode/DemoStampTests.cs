@@ -109,6 +109,48 @@ namespace Shiosai.Tests
         }
 
         [Test]
+        public void KeyboardCanReachEveryOfferedStampWithoutSelectingAnything()
+        {
+            full=new TravelJournal(new TokyoNetwork(false));
+            rider.Stamps=0;
+            var plan=Plan("M,T,C,I,@O,@P,"+string.Join(",",full.Tickets.Take(8).Select(t=>"@T"+t.Id)),7);
+            int focus=-1;
+            for(int i=0;i<17;i++)
+            {
+                focus=plan.MoveFocus(focus,1,false);
+                Assert.AreEqual(i,focus);
+                Assert.IsNull(plan.Selected(full,0));
+            }
+            Assert.AreEqual(0,plan.MoveFocus(focus,1,false));
+            Assert.AreEqual(16,plan.MoveFocus(0,-1,false));
+            Assert.AreEqual(16,plan.MoveFocus(-1,-1,false));
+            Assert.AreEqual(7,plan.MoveFocus(3,1,true)); // Fourth service to fourth ticket.
+            Assert.AreEqual(3,plan.MoveFocus(11,-1,true)); // Eighth ticket to last service.
+            Assert.AreEqual(2,plan.MoveFocus(16,1,true)); // Third seaside stop wraps.
+            Assert.AreEqual(16,plan.MoveFocus(3,-1,true));
+            Assert.IsEmpty(full.Export());
+            Assert.AreEqual(0,rider.Stamps);
+        }
+
+        [Test]
+        public void SparseRowsAndSingleRemainingStampRequireExplicitSelection()
+        {
+            var plan=Plan("M",4);
+            Assert.AreEqual(1,plan.MoveFocus(0,1,true));
+            Assert.AreEqual(0,plan.MoveFocus(1,-1,true));
+            Assert.IsTrue(plan.Selected(full,1).Apply(full,rider,(_,_)=>{}));
+            var remaining=Plan("M",4);
+            Assert.AreEqual(1,remaining.Count);
+            Assert.AreEqual(0,remaining.MoveFocus(0,1,true));
+            Assert.AreEqual(0,remaining.MoveFocus(0,-1,true));
+            Assert.IsNull(remaining.Selected(full,0));
+            Assert.AreEqual(2,rider.Stamps);
+            Assert.IsTrue(remaining.Selected(full,1).Apply(full,rider,(_,_)=>{}));
+            Assert.AreEqual(6,rider.Stamps);
+            Assert.IsNull(Plan("M",4));
+        }
+
+        [Test]
         public void AFailedJournalSetterUndoesOnlyTheStagedSeasideStamps()
         {
             var offer=Plan("T,@O",5);

@@ -63,11 +63,11 @@ The five stations on the right illustrate how the journal counts [29 Tokyo servi
 
 ![What’s included? The local stops at all five stations. The rapid stops only at Ōchanomizu and Yotsuya on this section.](TicketDetails.png)
 
-Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The originals stay in the offline demo. Everyone using that login shares the full game's **Offline guest** save. It stays on this computer and never syncs.
+Both editions include the seaside Shiosai Line. All 16 full-game tickets can be completed solo, including the eight from the demo. Looking through the preview leaves the tickets and stamps unchanged. The full game can [copy individual stamps](DemoStamps.md) under the same computer login. The list opens unchecked each time. Select only stamps you earned. The originals stay in the offline demo. Everyone using that login shares the full game's **Offline guest** save. It stays on this computer and never syncs.
 
 The [three stills](../Assets/Resources/Journey11) show the [platform finish](Paving.md) captured in 0.7.2 Mac players with the HUD hidden. The game draws the transfer guide from [ticket examples](../Assets/Scripts/Tokyo/Journey11.cs).
 
-For 0.8.2, inspect `Builds/LumenTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
+For 0.8.3, inspect `Builds/VistaTest/Cards/report.json` after the [Mac preview check](../Tools/check_journey11.py). Look for 61 views at 1920 × 1080, covering the English selector plus three photos, both sides of the transfer guide and the details screen in ten languages. The 0.8.2 report in `Builds/LumenTest/Cards/` lists 61 views. Compare the side labels and guest notice with the earlier 0.7.9 set in `Builds/RailTest/Cards/`. Test the [stamp choices](WindowsQA.md#copy-demo-stamps-by-hand) in the full game separately. The verified 0.7.6 set in `Builds/DetailTest/Cards/` has the previous fourth photo. [Live Steam testing](SteamPlaytest.md#try-sitting-together) remains separate.
 
 ## Reading the photographs
 

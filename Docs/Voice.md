@@ -1,6 +1,6 @@
 # Steam group privacy checks
 
-Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.2 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
+Use two entitled accounts on separate machines and networks, with a third for host migration. Use matching 0.8.3 builds with protocol 17 for standard rides. Repeat on Windows and macOS in each hosting direction. Record the build, platforms, route category, action and outcome in the [Steam readiness review](SteamReadiness.md). Leave out account numbers, IP addresses, session handles, conversation content and audio. Keep the full player logs private.
 
 ## Verify the Steam route with sound off
 
@@ -32,7 +32,7 @@ The game binds a Steam session to the account and app selected at launch. It rec
 
 The [offline Mac probe](../Tools/check_profile_notice.py) simulated an account change on ticket 02 in 0.7.6. It checked that the clock was advancing beforehand, then verified that the journey and journal stayed frozen after the original identity returned. All ten notices are in `Builds/DetailTest/Profile`. This test never logs in to Steam.
 
-The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1. For 0.8.2, check `Builds/LumenTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-082`.
+The 0.7.9 and 0.8.1 repeats used synthetic local identities. The trip and journal stayed frozen after the switch, including when the original ID returned. See `Builds/GripTest/Profile/report.json` for 0.8.1. For 0.8.3, check `Builds/VistaTest/Profile/report.json` and inspect the restart notice in all ten languages. To repeat the check, use a fresh output directory with `python3 -B Tools/check_profile_notice.py --captures Builds/ProfileRetest-082`.
 
 Detection depends on the identity reported by the local Steam client. If the client still reports the original account, the game cannot detect a switch. Progress already saved locally stays with the original profile. Unsaved trip activity may be lost. Reopen the original account to check pending cloud progress. Launches without Steam, including the offline demo, have no Steam identity to monitor.
 
@@ -80,6 +80,16 @@ Selecting a public ride or retrying a full public room now asks [Steam to refres
 3. With enough testers, fill the last place after the list appears. Check that the waiting passenger sees the full-room notice. Free one place and choose **Try again** within 90 seconds. Confirm admission and that the original passengers stay connected.
 
 [SteamLobbyTests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate changed and missing metadata, callbacks for another room or passenger, cancellation, timeouts and retries. Live accounts are needed to confirm the Steam client supplies the room details before admission.
+
+## Public ride counts in 0.8.3
+
+Steam can return zero members to a passenger who has yet to join. Previously, this could hide a public ride from search. The public host now shares the number of occupied lobby places, including the host, in the `nsj-riders` lobby field. It contains no names or account details. Private rides and the two-person sample do not publish this field.
+
+When Steam returns zero, [public search](../Assets/Scripts/SteamRides.cs) can use an advertised count from 1 to 16. Selecting a result still requires a fresh lobby response, a matching game, build and route, and a Steam limit of 16. If neither count is usable, the result stays unavailable. A count can lag when someone joins or leaves. It cannot reserve a place or admit a passenger. The game checks the actual Steam roster after entry.
+
+Invitations ignore the advertised count. A question mark means Steam has yet to supply a count. When switching from an active group, the game keeps the original group connected if Steam cannot confirm space in the destination.
+
+To check on Steam, use three entitled accounts with `-noaudio`. Host a standard public ride, let one guest join and have the third passenger search again. Expect **2/16** after the update arrives. Have the host leave, wait for the remaining guest to take over and search again for **1/16**. Join from the third account and verify the same route. Repeat with a private room and confirm it stays out of search. The [local tests](../Assets/Tests/EditMode/SteamLobbyTests.cs) simulate missing counts, failed updates and a host change. A successful search alone cannot establish which count Steam supplied.
 
 ## When nearby voice pauses in 0.7.4
 
