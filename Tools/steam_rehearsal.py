@@ -59,7 +59,7 @@ def digest(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def player_record(root, platform, version, engine, preview_files=None):
+def player_record(root, platform, version, engine, preview_files=None, *, shared):
     _, _, app, _, _ = PRODUCTS[root.name]
     trial = root.name == "SteamPlaytest"
     demo = root.name == "SteamDemo"
@@ -73,6 +73,10 @@ def player_record(root, platform, version, engine, preview_files=None):
     # player via verify(..., builds=root). The Mac has no staged preview.
     files = (release.depot_hashes(preview_files, platform) if preview_files is not None and platform == release.WIN
              else release.player_hashes(base))
+    # Reuse the hashes of the actual retained Mac player and verified
+    # Windows preview. Both now use the path layout of a depot manifest.
+    shared.append((f"{root.name} {platform}", platform,
+                   {f"content/{platform}/{key}": value for key, value in files.items()}))
     if platform == release.MAC:
         bundle = base / (release.GAME + ".app")
         release.check_tree(bundle)
@@ -98,6 +102,7 @@ def inspect(out):
                   mode="Offline rehearsal with synthetic IDs. Windows previews only. "
                        "Mac players have local ad hoc checks only. No Steam access or distribution approval.",
                   editions={})
+    shared = []
     common = None
     for folder, (label, mode, app, win, _) in PRODUCTS.items():
         root = out / folder
@@ -117,12 +122,13 @@ def inspect(out):
             common = tests
         release.require(common == tests == meta["tests"] and run["sourceSha256"] == source,
                         "All six players must share the same tested inputs and XML reports")
-        media = {p: player_record(root, p, version, engine, meta["files"]) for p in TARGETS}
+        media = {p: player_record(root, p, version, engine, meta["files"], shared=shared) for p in TARGETS}
         release.check_paired_players(root)
         release.check_packaged_guides(root, set(TARGETS), mode, version)
         report["editions"][label] = {"packaging": mode, "Windows preview only": True,
                                     "previewSha256": release.checksum(preview / "manifest.json"),
                                     "media": media, "tests": {k: v["passed"] for k, v in tests.items()}}
+    release.check_shared_assets(shared)
     report["tests"] = common
     return report
 
@@ -147,6 +153,7 @@ def build(out, editor, *, work_dir=None):
     version, engine = versions()
     source = release.source_fingerprint()
     initial = {}
+    shared = []
     with tempfile.TemporaryDirectory(prefix="nsj-steam-rehearsal-", dir=work_dir) as temp:
         project = Path(temp).resolve()
         inputs = release.copy_build_inputs(project, source)
@@ -168,7 +175,8 @@ def build(out, editor, *, work_dir=None):
                 root = out / folder
                 editor_job(editor, project, root, platform=platform)
                 release.check_editor_inputs(project, inputs, folder + TARGETS[platform][0])
-                initial[label, platform] = player_record(root, platform, version, engine)
+                initial[label, platform] = player_record(root, platform, version, engine, shared=shared)
+    release.check_shared_assets(shared)
     for folder, (_, mode, _, win, _) in PRODUCTS.items():
         root = out / folder
         subprocess.run([sys.executable, "-B", "Tools/steam_release.py", mode, "--windows-only",

@@ -14,7 +14,17 @@ python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the [paired Windows kit](WindowsQA.md#send-both-editions-together) or the separate offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
-For the 0.10.30 candidate, substitute `Builds/ReliefRehearsal` for `Builds/SteamTrial` in both commands. The first command [checks the temporary Unity project](SteamDeployment.md#check-the-temporary-unity-project) as it builds. The second verifies retained evidence after the temporary copy is removed. Compare `sourceSha256` in `Preview.json` with the local builder’s `LocalBuild.json`.
+For the 0.10.30 revision with delayed host recovery and the revised passenger hair, the local rehearsal directory is `Builds/WaveSteamRehearsal`. Verify it from the matching clean source. Its input digest starts with `22d167607af5`. An earlier build has the same version number. Keep each rehearsal in its own directory.
+
+The rehearsal compares the three [shared texture streams](SteamDeployment.md) across all six players before staging previews and again during verification. It also compares serialized asset files across editions on the same operating system. The Mac checks use the actual retained bundles. Only the Windows players have depot previews. To check the three Windows products and their App and depot references separately, run the following from the same clean checkout.
+
+```sh
+trial=Builds/WaveSteamRehearsal
+python3 -B Tools/check_steam_set.py --rehearsal --full "$trial/Steam" \
+  --demo "$trial/SteamDemo" --playtest "$trial/SteamPlaytest"
+```
+
+For the earlier 0.10.30 candidate, substitute `Builds/ReliefRehearsal` for `Builds/SteamTrial` in both commands. The first command [checks the temporary Unity project](SteamDeployment.md#check-the-temporary-unity-project) as it builds. The second verifies retained evidence after the temporary copy is removed. Compare `sourceSha256` in `Preview.json` with the local builder’s `LocalBuild.json`.
 
 On separate networks with entitled accounts, repeat [Back during an invitation](Voice.md#back-during-an-invitation) and the [name filter test](Voice.md#names-on-joining-and-returning). After access and connectivity checks, the [seven-day return study](Wayfinding.md#seven-day-return) needs twenty separate friend pairs.
 

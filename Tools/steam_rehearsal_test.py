@@ -142,9 +142,29 @@ class RehearsalTests(unittest.TestCase):
         # Same byte length, untouched gameplay DLL and receipt. This mutation
         # would still pass the Unity stream layout and receipt alone.
         asset = release.player_data(self.out / "Steam/macOS", release.MAC) / "resources.assets.resS"
-        asset.write_bytes(b"z" * asset.stat().st_size)
+        original = asset.read_bytes()
+        asset.write_bytes(b"z" * len(original))
+        with self.assertRaisesRegex(release.Invalid, "Different shared asset resources.assets.resS"):
+            rehearsal.verify(self.out)
+
+        asset.write_bytes(original)
+        # Matching shared streams do not supersede the complete player digest.
+        (asset.parent / "boot.config").write_text("changed")
         with self.assertRaisesRegex(release.Invalid, "evidence changed"):
             rehearsal.verify(self.out)
+
+    def test_stale_demo_on_both_platforms_stops_before_preview(self):
+        def replace(job):
+            for platform, (suffix, *_) in rehearsal.TARGETS.items():
+                if job == "SteamDemo" + suffix:
+                    data = release.player_data(self.out / "SteamDemo" / platform, platform)
+                    stream = data / "resources.assets.resS"
+                    stream.write_bytes(b"w" * stream.stat().st_size)
+        self.after = replace
+        with self.assertRaisesRegex(release.Invalid, "Different shared asset resources.assets.resS"):
+            rehearsal.build(self.out, self.editor)
+        self.assertFalse(any(self.out.glob("*/Preview")))
+        self.assertFalse((self.out / "Preview.json").exists())
 
     def test_incomplete_tests_fail_before_building(self):
         def remove(job):
@@ -253,8 +273,10 @@ class RehearsalTests(unittest.TestCase):
     def test_a_changed_player_between_receipt_and_staging_never_gets_a_report(self):
         def replace(job):
             if job == "SteamPlaytestMac":
-                asset = release.player_data(self.out / "Steam/Windows", release.WIN) / "resources.assets.resS"
-                asset.write_bytes(b"y" * asset.stat().st_size)
+                # A platform-specific file is outside the shared texture
+                # check but still bound to the original build record.
+                data = release.player_data(self.out / "Steam/Windows", release.WIN)
+                (data / "boot.config").write_text("changed")
         self.after = replace
         with self.assertRaisesRegex(release.Invalid, "changed after building"):
             rehearsal.build(self.out, self.editor)
