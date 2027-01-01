@@ -59,6 +59,13 @@ function passenger(v){
     const delayed=v.paidAt && v.paidAt!==v.reportedAt;
     const payment=delayed?[['Payment date',when(v.paidAt)],['Report received',when(v.reportedAt)]]:
         v.paidAt?[['Last confirmed payment',when(v.paidAt)]]:[];
+    if(v.review)return heading('Payment under review')+
+        '<p>This payment is dated after renewal stopped. Check the order with Steam Support. Renewal stays off.</p>'+
+        ticket([['Plan · USD',nameOf(v.plan)+' · '+price(v.plan)],['Order',v.review.order],
+            ['Renewal stopped',when(v.review.stoppedAt)],
+            ...payment,[v.archive?'Access ends at':'Access ended at',when(v.paidThrough)],
+            ['Archive',v.archive?'Available online':'Unavailable'],['Automatic renewal','Off']])+
+        actions(button('desk','Review payment details ↓',true));
     if(v.reversal){
         const title=v.reversal.kind==='chargeback'?'Chargeback recorded':'Refund confirmed';
         const status=v.renewal===null?'Unconfirmed':v.renewal?'Still active':'Off';
@@ -102,12 +109,13 @@ function passenger(v){
     return html;
 }
 
-const labels={offer:'Option selected',approve:'Authorization approved',deny:'No payment confirmed',settled:'Payment confirmed',
+const labels={reviewCleared:'Review closed · payment stands',offer:'Option selected',approve:'Authorization approved',deny:'No payment confirmed',settled:'Payment confirmed',
     cancel:'Renewal cancelled',resume:'Renewal restored',failed:'Renewal failed',refund:'Refund confirmed',
     chargeback:'Chargeback confirmed',billingActive:'Renewal still active',close:'Service closure confirmed'};
 function guidance(v){
     if(v.status==='awaiting settlement'&&v.cancelled)
         return ['Reconcile the outstanding charge','Resolve the existing payment even after cancellation or closure. A delayed report confirms the earlier payment date. Never initiate another charge.'];
+    if(v.review)return ['Check the payment date','Keep the verified term available until expiry. Confirm the outcome for this order before recording a reversal or closing the review. Neither outcome restarts renewal.'];
     if(v.priorReversal)return ['Check the newer order','The old reversal does not settle this renewal. Confirm payment separately from the agreement status.'];
     if(v.status==='verify renewal')return ['Check future billing','The receipt confirms only the paid dates shown. Verify the agreement separately before offering another plan.'];
     if(v.closed && v.reversal)return ['Closure · order reversed','The full reversal affects this order only. No further charge or new agreement.'];
@@ -148,6 +156,7 @@ function desk(v){
         '<h3>'+title+'</h3><p>'+detail+'</p>'+
         group('Test a report',[
             ['settle',v.cancelled?'Confirm existing payment':'Confirm payment'],['deny',v.status==='awaiting settlement'?'Confirm no payment':'Decline offer'],
+            ['afterStop','Report payment after stop'],['reviewCleared','Review complete · payment stands'],
             ['billingActive','Confirm still active'],
             ...(v.status==='reversed'&&v.renewal===null?[['cancel','Confirm renewal off']]:[]),
             ['renew',v.archive?'Renew successfully':'Confirm payment today'],['fail','Fail renewal'],['recover','Recover in 2 days'],

@@ -200,6 +200,34 @@ for(const kind of ['refund','chargeback']){
 console.log('Passed old-order refunds and chargebacks before and after cancellation or closure while a newer receipt is missing.');
 for(const kind of ['cancel','close']){
     const pending=[...series,event(4,kind,stoppedAt)];
+    const boundary={...delayed,paidAt:stoppedAt,until:'2028-04-03T00:00:00Z'};
+    assert.equal(view([...pending,boundary],received).status,'ending');
+    const charge={...delayed,paidAt:'2028-03-04T00:00:00Z',until:'2028-04-04T00:00:00Z'};
+    const flagged=[...pending,charge];
+    const review={order:'second',stoppedAt};
+    assert.deepEqual(view(flagged,received).review,review);
+    assert.equal(view(flagged,received).archive,true);
+    assert.equal(view(flagged,received).renewal,false);
+    assert.deepEqual(view([...pending,event(5,'close','2028-03-05T00:00:00Z'),{...charge,seq:6}],received).review,review);
+    const elapsed=view(flagged,charge.until);
+    assert.equal(elapsed.archive,false);
+    assert.equal(elapsed.canEnroll,false);
+    assert.throws(()=>view([...flagged,event(6,'offer',charge.until,year)],charge.until),/disabled agreement/);
+    assert.throws(()=>view([...flagged,event(6,'resume',received)],received),/Cannot resume/);
+    const clear=event(6,'reviewCleared',received,{order:'second'});
+    for(const mismatch of [{order:'first'},{agreement:'B'}])
+        assert.throws(()=>view([...flagged,{...clear,...mismatch}],received),/matching payment review/);
+    const kept=view([...flagged,clear,clear],received);
+    assert.equal(kept.status,'ending');
+    assert.equal(kept.renewal,false);
+    assert.equal(view([...flagged,{...clear,at:charge.until}],charge.until).canEnroll,kind==='cancel');
+    for(const reversal of ['refund','chargeback']){
+        const old=event(6,reversal,received,{order:'first'});
+        assert.deepEqual(view([...flagged,old],received).review,review);
+        const undone=view([...flagged,old,{...old,seq:7,order:'second'}],received);
+        assert.equal(undone.archive,false);
+        assert.ok(!undone.review && !undone.renewal);
+    }
     const confirmed=[...pending,delayed];
     const waiting=view(pending,received);
     assert.equal(waiting.archive,false);

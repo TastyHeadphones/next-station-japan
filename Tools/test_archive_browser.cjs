@@ -23,6 +23,28 @@ async function exercise(){
     click('base','Base game only');click('compare');
     click('annual','31 Jan 2029');click('deny','Choose how to travel');
     click('annual');click('approve');click('deny','Choose how to travel');click('reset');
+    for(const stop of ['cancel','close']){
+        click(stop==='close'?'annual':'monthly');click('approve');click(stop);click('afterStop','Payment under review');
+        for(const date of ['31 Jan 2028','1 Feb 2028','3 Feb 2028',stop==='close'?'1 Feb 2029':'1 Mar 2028'])
+            ok(text().includes(date),'Missing review date '+date);
+        ok(!find('resume')&&!find('renew')&&!find('monthly'),'Review allowed renewal');
+        for(const [leave,back] of [['guest','owner'],['offline','online']]){
+            click(leave);
+            ok(!find('reviewCleared')&&!text().includes('Payment under review')&&!document.getElementById('events').innerText,'Private review visible');
+            click(back,'Payment under review');
+        }
+        if(stop==='cancel')click('reviewCleared','Renewal cancelled');
+        else {
+            click('end','Payment under review');
+            ok(!find('end')&&!find('annual')&&text().includes('Unavailable'),'Review extended access');
+            click('refund','Refund confirmed');
+        }
+        click('reset');
+    }
+    click('monthly');click('approve');click('settle');click('end');click('wait');click('cancel');
+    click('afterStop','Payment under review');click('end','Payment under review');
+    ok(!find('compare')&&!find('monthly')&&!find('resume'),'Expiry reopened enrollment during review');
+    click('reviewCleared','Paid term ended');click('compare');click('reset');
     click('monthly');click('approve');click('cancel','Renewal stopped');
     ok(!find('annual')&&!find('monthly')&&!find('cancel'),'Cancelled pending order reopened enrollment');
     click('offline','unavailable');click('online','Renewal stopped');
