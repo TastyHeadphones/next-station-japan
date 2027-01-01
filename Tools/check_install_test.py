@@ -52,6 +52,22 @@ class InstallTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(Invalid):
                 check.compatible(old, dict(new, **{key: value}))
 
+    def test_editor_patch_requires_unchanged_product_and_forward_final_revision(self):
+        old = dict(edition="steam", appId="95320", version="0.10.30", depots={"Windows": "95321"})
+        engines = ("6000.7.0f1", "6000.7.1f1")
+        check.compatible(old, old, engine_patch=engines)
+        check.compatible(old, old, engine_patch=("6000.7.9f1", "6000.7.10f1"))
+        check.compatible(old, old, engine_patch=("6000.7.1f1", "6000.7.1f2"))
+        with self.assertRaises(Invalid):
+            check.compatible(old, old)
+        for version in ("6000.7.1f1", "6000.7.0f1", "6000.8.0f1", "6000.7.2b1", "6000.7.2f1-extra"):
+            with self.subTest(version=version), self.assertRaises(Invalid):
+                check.compatible(old, old, engine_patch=(engines[1], version))
+        for field, value in (("edition", "steam-demo"), ("version", "0.10.31"), ("appId", "95120"),
+                             ("depots", {"Windows": "95322"})):
+            with self.subTest(field=field), self.assertRaises(Invalid):
+                check.compatible(old, dict(old, **{field: value}), engine_patch=engines)
+
     def test_remote_only_recovery_needs_no_local_seed_and_preserves_original_files(self):
         tokens = ["M", "T", "C", "I", "G", "JO", "S", "@O", "@P", "@Tfirst"]
         journal = ",".join(tokens)

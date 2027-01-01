@@ -1541,6 +1541,11 @@ def check_commercial_evidence(metadata, platforms, records):
 
 
 def verify(out, reviewed_preview=None, builds=None):
+    return verify_with_engine(out, reviewed_preview, builds)[0]
+
+
+def verify_with_engine(out, reviewed_preview=None, builds=None):
+    """Return the verified manifest and the Unity version embedded in every player."""
     metadata = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     edition, app, depots = metadata["edition"], metadata["appId"], metadata["depots"]
     content, scripts = out / "content", out / "scripts"
@@ -1578,10 +1583,13 @@ def verify(out, reviewed_preview=None, builds=None):
     # Recheck the runtime against the declared edition even if someone
     # recomputed the file hashes after copying a different player.
     modules = {}
+    engines = set()
     for platform in platforms:
         base = content / platform
         data = player_data(base, platform)
         engine = player_identity(data, platform, metadata["version"], packaged=True)
+        engines.add(engine)
+        require(len(engines) == 1, "Different Unity versions in the same desktop package")
         if records is not None:
             require(engine == project_field("ProjectVersion.txt", "m_EditorVersion"),
                     f"Packaged {platform} engine differs from the builder checkout")
@@ -1615,7 +1623,7 @@ def verify(out, reviewed_preview=None, builds=None):
     else:
         require(reviewed_preview is None and "reviewedPreview" not in metadata,
                 "--reviewed-preview applies only to an upload candidate")
-    return metadata
+    return metadata, engines.pop()
 
 
 def stage(args):

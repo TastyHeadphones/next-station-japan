@@ -4,6 +4,27 @@ Use [check_install.py](../Tools/check_install.py) before a Steam branch change. 
 
 The **0.10.30 Relief** full game and demo passed all five stages against **0.10.29 Balance** on both the macOS and Windows file sets. The full game recovered 47 journal entries with zero writes to the mock remote store. See `Builds/ReliefTest/Verification/Test.json` and `Demo.json`. [Windows playthroughs](WindowsQA.md) still need Windows hardware.
 
+## Unity patch update within 0.10.30
+
+Use `--engine-patch` when the game version stays fixed. It reads the Unity version from the verified players and requires a newer final patch or revision in the same Unity series. The normal command still requires an increasing game version. Both modes reject mixed Unity versions inside a desktop package. Reports identify the Unity version at each step.
+
+The local TempleWave and EditorSync runs compared Unity 6000.7.0f1 with 6000.7.1f1 for both editions. The update replaced 142 Windows files and 140 Mac files in each edition. The managed save probes produced identical bytes across platforms at every step and recovered 47 journal entries in the full game and 14 in the demo. The full game also restored a fresh profile from two simulated Cloud files with zero remote writes. These checks run against disposable installs. Native Windows gameplay and real Steam Cloud still need separate tests.
+
+Direct upgrades from 0.10.29 Balance to the new 0.10.30 packages passed the same five steps for both editions and platforms. The local EditorSync folder holds `Test-Upgrade.json` and `Demo-Upgrade.json` for those runs, alongside `Test-Patch.json` and `Demo-Patch.json` for the same-version comparison.
+
+To repeat the patch comparison with the retained local packages, use new report names each time.
+
+```sh
+run=Builds/EditorSync.5TYfmG
+for edition in Test Demo
+do
+  python3 -B Tools/check_install.py --engine-patch \
+    --previous "Builds/TempleWave/$edition/Packages" \
+    --current "$run/Players/$edition/Packages" \
+    --report "$run/$edition-PatchRepeat.json" || exit 1
+done
+```
+
 ## Recover a fresh profile
 
 Rehearse **0.10.29 → 0.10.30 → 0.10.29 → 0.10.30**, then reinstall 0.10.30. Run the [two commands](#run) separately and check all five stages on both platform file sets. After reinstall expect 47 journal entries in the full game and 14 in the demo, with nine journeys and three seaside stamps in each.

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -24,9 +25,21 @@ PASSPORT, JOURNAL = "shiosai-passport-v1.bin", "tokyo-journal-v1.txt"
 NOTE = "Passenger notes 乗車記録.txt"
 
 
-def compatible(old, new):
+def engine_revision(version):
+    match = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)f([0-9]+)", version)
+    require(match, f"Expected a final Unity editor version, got {version}")
+    return tuple(map(int, match.groups()))
+
+
+def compatible(old, new, *, engine_patch=None):
     for key in ("edition", "appId", "fullAppId", "depots"):
         require(old.get(key) == new.get(key), f"Different {key}. Compare releases of one product and depot set.")
+    if engine_patch is not None:
+        require(old["version"] == new["version"], "Engine patch comparison requires the same game version")
+        before, after = map(engine_revision, engine_patch)
+        require(before[:2] == after[:2] and before < after,
+                "Supply a strictly newer Unity patch in the same release series")
+        return
     require(tuple(map(int, old["version"].split("."))) < tuple(map(int, new["version"].split("."))),
             "Supply the earlier numeric version as --previous and the upgrade as --current")
 
@@ -181,12 +194,12 @@ def recover_profile(toolchain, data, saves, progress, edition):
         return dict(record, remoteWrites=0)
 
 
-def rehearse(old, new, toolchain, selected=None):
+def rehearse(old, new, toolchain, selected=None, *, engine_patch=False):
     packages = [old, new]
-    metadata = [release.verify(p) for p in packages]
-    compatible(*metadata)
+    metadata, engines = zip(*(release.verify_with_engine(p) for p in packages))
+    compatible(*metadata, engine_patch=engines if engine_patch else None)
     versions = [m["version"] for m in metadata]
-    report = {"versions": versions, "edition": metadata[0]["edition"], "offline": True,
+    report = {"versions": versions, "unity": list(engines), "enginePatch": engine_patch, "edition": metadata[0]["edition"], "offline": True,
               "manifests": [release.checksum(p / "manifest.json") for p in packages], "platforms": {}}
     demo = report["edition"] in ("demo", "steam-demo")
     available = [{p.name for p in (package / "content").iterdir()} for package in packages]
@@ -218,12 +231,12 @@ def rehearse(old, new, toolchain, selected=None):
                 snapshot = {p.name: release.checksum(p) for p in saves.iterdir()}
                 require(snapshots.setdefault(phase, snapshot) == snapshot,
                         "Windows and Mac produced different save bytes on " + phase)
-                steps.append(dict(phase=phase, version=versions[index], files=changes, save=record))
+                steps.append(dict(phase=phase, version=versions[index], unity=engines[index], files=changes, save=record))
                 if phase == "reinstall" and not demo:
                     steps[-1]["remoteOnlyRecovery"] = recover_profile(
                         toolchain, data, saves, progress, report["edition"])
                 before = after
-                print(platform, phase, versions[index], changes, record, flush=True)
+                print(platform, phase, versions[index], engines[index], changes, record, flush=True)
                 if "remoteOnlyRecovery" in steps[-1]:
                     print(platform, "remoteOnlyRecovery", steps[-1]["remoteOnlyRecovery"], flush=True)
             report["platforms"][platform] = steps
@@ -234,6 +247,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, required=True)
     parser.add_argument("--current", type=Path, required=True)
+    parser.add_argument("--engine-patch", action="store_true",
+                        help="Compare the same game version across a forward Unity patch update")
     parser.add_argument("--platform", choices=(WIN, MAC), help="Default is every packaged platform")
     parser.add_argument("--mono-home", type=Path, help="MonoBleedingEdge folder in the installed editor")
     parser.add_argument("--report", type=Path, help="Write a new JSON evidence file outside packages")
@@ -243,7 +258,7 @@ def main():
         if args.report:
             require(not args.report.exists() and not any(p in args.report.resolve().parents for p in packages),
                     "Choose a new report path outside both package folders")
-        report = rehearse(*packages, mono_home(args.mono_home), args.platform)
+        report = rehearse(*packages, mono_home(args.mono_home), args.platform, engine_patch=args.engine_patch)
         if args.report:
             with args.report.open("x", encoding="utf-8") as f:
                 json.dump(report, f, indent=2)

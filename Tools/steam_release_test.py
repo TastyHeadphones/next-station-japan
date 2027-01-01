@@ -2079,6 +2079,20 @@ class ReleaseChecks(unittest.TestCase):
             self.mac_metadata(app)
             repack()
             release.review_preview(out)
+            self.assertEqual(release.verify_with_engine(out)[1], "6000.7.0f1")
+            # Rebuild the Mac fixture on a later patch without changing the
+            # game version, managed code or any shared texture stream.
+            serialized = [data / name for name in ("globalgamemanagers", "level0",
+                          "Resources/unity_builtin_extra", *release.SHARED_ASSETS)]
+            originals = {path: path.read_bytes() for path in [*serialized, app / "Contents/Info.plist"]}
+            for path, raw in originals.items():
+                path.write_bytes(raw.replace(b"6000.7.0f1", b"6000.7.1f1"))
+            repack()
+            with self.assertRaisesRegex(release.Invalid, "Different Unity versions"):
+                release.verify(out)
+            for path, raw in originals.items():
+                path.write_bytes(raw)
+            repack()
             retained = args.builds / release.MAC
             shutil.copytree(base, retained)
             records = args.builds / "Verification"
