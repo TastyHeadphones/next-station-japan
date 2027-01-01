@@ -74,7 +74,7 @@ For every edition, `verify` reads each packaged game file without extracting it 
 
 Keep the entire Unity data directory together when transferring a build for signing. Windows uses `Next Station Japan_Data`. Mac uses `Next Station Japan.app/Contents/Resources/Data`. Each `.assets` file needs its companion `.assets.resS` file. Losing the latter can remove most of the textures while leaving the executable and game code intact.
 
-Staging and `verify` check the serialized scene and resource lengths, target platform, texture offsets and byte counts, managed DLL registrations, core Mono libraries and Mirror startup registration. The checks derive texture lengths from the individual build. They assume the one-scene Mono layout, serialization format 26 and 16-byte stream alignment observed in this project's Unity 6000.7.0f1 players. Recheck these assumptions when changing the engine, scripting backend, scene layout or Mirror version.
+Staging and `verify` check the serialized scene and resource lengths, target platform, texture offsets and byte counts, managed DLL registrations, core Mono libraries and Mirror startup registration. The checks derive texture lengths from the individual build. They assume the one-scene Mono layout, serialization format 26 and 16-byte stream alignment verified in this project's Unity 6000.7.0f1 and 6000.7.1f1 players. Recheck these assumptions when changing the engine, scripting backend, scene layout or Mirror version.
 
 **Keep each platform's Steamworks.NET assembly with its own player.** Both files can have the same name and size. The verifier follows the native imports for Steam initialization and nine multiplayer functions in `Managed/com.rlabrecque.steamworks.net.dll`. The [pinned package](../Packages/manifest.json) uses `steam_api64` on Windows x64 and `steam_api` on macOS. If this check fails, restore the player from the matching build. Review these names when upgrading Steamworks.NET.
 
@@ -122,7 +122,7 @@ Use `DemoWindows` and `DemoMac` for a separate QA build. These methods set `NSJ_
 
 ```sh
 set -eu
-UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 export NSJ_BUILD_ROOT="$PWD/Builds/Demo-$(git rev-parse --short HEAD)"
 mkdir -p "$NSJ_BUILD_ROOT/Verification"
 for suite in EditMode PlayMode; do
@@ -174,7 +174,7 @@ set -eu
 : "${NSJ_STEAM_APP_ID:?Set the actual game App ID}"
 : "${NSJ_WINDOWS_DEPOT:?Set the Windows depot ID}"
 : "${NSJ_MAC_DEPOT:?Set the Mac depot ID}"
-UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 export NSJ_STEAM_APP_ID
 export NSJ_BUILD_ROOT="$PWD/Builds/Steam-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
 python3 -B Tools/steam_release.py begin --builds "$NSJ_BUILD_ROOT"

@@ -26,7 +26,7 @@ set -eu
 : "${NSJ_DEMO_MAC_DEPOT:?Set the demo Mac depot ID}"
 export NSJ_STEAM_APP_ID NSJ_STEAM_DEMO_APP_ID
 export NSJ_BUILD_ROOT="$PWD/Builds/SteamDemo-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
-UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 
 python3 -B Tools/steam_release_test.py
 python3 -B Tools/steam_release.py begin --builds "$NSJ_BUILD_ROOT"

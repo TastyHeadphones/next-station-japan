@@ -7,14 +7,14 @@ Use a free, separate Steam Playtest to rehearse shared journeys with invited tes
 On the development Mac, use a clean checkout and a new output directory. The [rehearsal tool](../Tools/steam_rehearsal.py) supplies dummy identifiers, runs both Unity suites once and builds the full game, demo and Playtest on Windows x64 and Apple silicon. It creates Windows previews without an upload script. The editor runs silently and the tool never launches these players. Keep the entire output folder for the recheck.
 
 ```sh
-unity_editor="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+unity_editor="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 python3 -B Tools/steam_rehearsal.py --unity "$unity_editor" --out Builds/SteamTrial
 python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 ```
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the [paired Windows kit](WindowsQA.md#send-both-editions-together) or the separate offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
-For the 0.10.30 revision with delayed host recovery and the revised passenger hair, the local rehearsal directory is `Builds/WaveSteamRehearsal`. Verify it from the matching clean source. Its input digest starts with `22d167607af5`. An earlier build has the same version number. Keep each rehearsal in its own directory.
+For the earlier 0.10.30 revision built with Unity 6000.7.0f1 at `fada77a`, the local rehearsal directory is `Builds/WaveSteamRehearsal`. Verify it from the matching clean source. Its input digest starts with `22d167607af5`. An earlier build has the same version number. Keep each rehearsal in its own directory.
 
 The rehearsal compares the three [shared texture streams](SteamDeployment.md) across all six players before staging previews and again during verification. It also compares serialized asset files across editions on the same operating system. The Mac checks use the actual retained bundles. Only the Windows players have depot previews. To check the three Windows products and their App and depot references separately, run the following from the same clean checkout.
 
@@ -169,7 +169,7 @@ set -eu
 : "${NSJ_STEAM_PLAYTEST_MAC_DEPOT_ID:?Set the Playtest Mac depot ID}"
 export NSJ_STEAM_APP_ID NSJ_STEAM_PLAYTEST_APP_ID
 export NSJ_BUILD_ROOT="$PWD/Builds/SteamPlaytest-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
-UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 
 python3 -B Tools/steam_release_test.py
 python3 -B Tools/steam_release.py begin --builds "$NSJ_BUILD_ROOT"

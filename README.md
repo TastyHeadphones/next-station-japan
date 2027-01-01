@@ -367,7 +367,7 @@ To measure single-line text, run `python3 -B Tools/check_hud.py --report /tmp/ns
 
 ## Editor setup
 
-1. Install **Unity 6.7 LTS, 6000.7.0f1** (revision `ea2b73bb28cf`) through Unity Hub. Install the Mono desktop build support for each target. This project was built on macOS with Apple silicon and the Windows Build Support module.
+1. Install **Unity 6.7 LTS, 6000.7.1f1** (revision `d6f3d73be958`) through Unity Hub. Install the Mono desktop build support for each target. This project was built on macOS with Apple silicon and the Windows Build Support module.
 2. Install Git and Git LFS. In a checkout run `git lfs install --local` and `git lfs pull`. The current font subsets and Mirror package are in ordinary Git. Large future FBX, Blend, PSD and WAV assets use LFS.
 3. In Unity Hub add the folder containing `Assets`, `Packages` and `ProjectSettings`. Allow the first package restore to finish. It needs access to the Unity registry and GitHub. Keep the manifest, lockfile and Mirror archive together.
 4. Open [Assets/Scenes/Shiosai.unity](Assets/Scenes/Shiosai.unity) and enter Play Mode. The edit-time hierarchy contains a camera, light, global volume and **Shiosai Line**. The `Journey` component constructs the train, stations, terrain, passengers and UI at runtime. This is the only scene in Build Settings.
@@ -506,7 +506,7 @@ For a fresh local game and offline demo on a Mac with both desktop modules, run 
 Use Unity’s **Test Runner** to run both Edit Mode and Play Mode. To use batch mode, close the editor for that checkout first or work from a separate clean copy. The following shell commands run from the project root on macOS. On Windows set the executable path to the matching editor’s `Editor/Unity.exe` and use the same flags.
 
 ```sh
-UNITY="/Applications/Unity/Hub/Editor/6000.7.0f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity"
 mkdir -p Builds/Verification
 for suite in EditMode PlayMode
 do
