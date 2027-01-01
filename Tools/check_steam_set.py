@@ -37,6 +37,8 @@ def check_products(packages, rehearsal=False):
             require(value not in assigned, f"{name} reuses {assigned.get(value)} ID {value}")
             require(rehearsal or value not in synthetic, f"{name} uses a rehearsal ID")
             assigned[value] = name
+    release.check_shared_assets((f"{role} {platform}", platform, package["files"])
+                                for role, package in packages.items() for platform in package["depots"])
     # A reference to an unstaged demo still must not point at a base depot.
     trial = packages.get("steam-playtest")
     if trial and "steam-demo" not in packages and trial["demoAppId"] is not None:

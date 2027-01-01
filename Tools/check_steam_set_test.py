@@ -13,7 +13,13 @@ else:
 class Editions(unittest.TestCase):
     def setUp(self):
         def product(role, app, win):
-            return dict(edition=role, appId=app, version="0.10.21", depots={"Windows": win},
+            files = {}
+            for platform in ("Windows", "macOS"):
+                base = batch.release.player_data(Path("content") / platform, platform)
+                for asset in batch.release.SHARED_ASSETS:
+                    files[(base / asset).as_posix()] = ("a" if platform == "Windows" else "b") * 64
+                    files[(base / (asset + ".resS")).as_posix()] = "c" * 64
+            return dict(files=files, edition=role, appId=app, version="0.10.21", depots={"Windows": win},
                         verification={"sourceSha256": "0"*64}, uploadScript=False)
         self.main = product("steam", "93000", "93001")
         self.demo = dict(product("steam-demo", "93010", "93011"), fullAppId="93000")
@@ -34,6 +40,22 @@ class Editions(unittest.TestCase):
             self.main["depots"]["macOS"] = value
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "reuses"):
                 batch.check_products(self.all)
+
+    def test_platform_specific_serialization_and_shared_streams(self):
+        self.demo["depots"]["macOS"] = "93012"
+        batch.check_products(self.all)
+        for key in self.demo["files"]:
+            platform_specific = key.startswith("content/macOS/") and key.endswith(".assets")
+            with self.subTest(key=key), patch.dict(self.demo["files"], {key: "d"*64}):
+                if platform_specific:
+                    # Only one Mac edition so far, no other Mac to compare.
+                    batch.check_products(self.all)
+                    with patch.dict(self.main["depots"], {"macOS": "93002"}):
+                        with self.assertRaisesRegex(ValueError, "Different shared asset"):
+                            batch.check_products(self.all)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Different shared asset"):
+                        batch.check_products(self.all)
 
     def test_identical_version_can_mask_a_different_source_snapshot(self):
         self.demo["verification"]["sourceSha256"] = "a"*64

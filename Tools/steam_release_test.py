@@ -156,6 +156,29 @@ class ReleaseChecks(unittest.TestCase):
             return (*online, "SteamPlaytest.", "SteamPlaytest.Guest.")
         return (*online, "Steam.", "SteamTest.", "OtemachiDemoTokyoJournal1", "OtemachiDemoStamps")
 
+    def test_same_length_replacement_stream_fails_after_rehashing(self):
+        players = []
+        for platform in (release.WIN, release.MAC):
+            folder = release.player_data(self.root / "content" / platform, platform)
+            folder.mkdir(parents=True)
+            for name in release.SHARED_ASSETS:
+                (folder / name).write_bytes(platform.encode())
+                (folder / (name + ".resS")).write_bytes(b"current")
+            players.append((platform, platform))
+        def check():
+            files = release.hashes(self.root)
+            release.check_shared_assets((label, platform, files) for label, platform in players)
+        check()
+        for name in release.SHARED_ASSETS:
+            stream = folder / (name + ".resS")
+            stream.write_bytes(b"earlier")
+            with self.assertRaisesRegex(release.Invalid, "Different shared asset"):
+                check()
+            stream.unlink()
+            with self.assertRaisesRegex(release.Invalid, "Missing shared asset"):
+                check()
+            stream.write_bytes(b"current")
+
     def test_compiled_game_and_transport_match_across_different_build_ids(self):
         content = self.root / "content"
         for build, os_name in enumerate((release.WIN, release.MAC), 1):

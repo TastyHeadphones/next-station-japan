@@ -743,13 +743,32 @@ def check_mac(app, commercial, version, demo=False):
         run("/usr/sbin/spctl", "--assess", "--type", "execute", app)
 
 
+SHARED_ASSETS = ("globalgamemanagers.assets", "sharedassets0.assets", "resources.assets")
+
+
+def check_shared_assets(players):
+    """Compare verified manifests for the pinned desktop content layout."""
+    seen = {}
+    for label, platform, files in players:
+        base = player_data(Path("content") / platform, platform)
+        for asset in SHARED_ASSETS:
+            # Serialized headers and object data vary by target. The three
+            # streamed texture payloads are identical across desktop targets.
+            for name, scope in ((asset, platform), (asset + ".resS", "desktop")):
+                key = (base / name).as_posix()
+                digest = files.get(key)
+                require(digest_field(digest), f"Missing shared asset digest for {label} {key}")
+                prior, expected = seen.setdefault((scope, name), (label, digest))
+                require(expected == digest,
+                        f"Different shared asset {name} in {prior} and {label}. Rebuild from the same inputs.")
+
+
 def check_unity_files(data, platform, engine):
     """Pinned Unity 6000.7 Mono, one scene, serialized file format 26."""
     target = 19 if platform == WIN else 2
     identity = engine + b"\0" + struct.pack("<I", target)
     for name in ("globalgamemanagers", "level0", "Resources/unity default resources",
-                 "Resources/unity_builtin_extra", "globalgamemanagers.assets", "sharedassets0.assets",
-                 "resources.assets"):
+                 "Resources/unity_builtin_extra", *SHARED_ASSETS):
         path = nonempty(data / name)
         with path.open("rb") as f:
             header = f.read(100)
@@ -1575,6 +1594,7 @@ def verify(out, reviewed_preview=None, builds=None):
         modules[platform] = check_edition(data, platform, app, demo, playtest, metadata["version"])
     if MAC in platforms:
         check_paired_players(content, modules)
+        check_shared_assets((p, p, metadata["files"]) for p in (WIN, MAC))
     archives = {archive_name(p, demo, playtest) for p in platforms}
     require(archives == set(metadata["archives"]) == {p.name for p in out.glob("*.zip")},
             "Wrong, missing or unexpected ZIP archives")
