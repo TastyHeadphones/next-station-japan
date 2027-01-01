@@ -90,29 +90,24 @@ namespace Shiosai
 
         // Evaluate motion in route space so the train can overtake a car
         // without carrying it along when the scenery tiles are recycled.
-        internal static float RoadZ(int lane,int slot,double clock,float travel,int direction)
+        internal static float RoadZ(int lane,int slot,double clock,double along,double span)
         {
-            const double span=672;
             double speed=lane switch {0=>7.6,1=>9.1,2=>8.4,_=>6.8};
             // Offset the queues so opposing cars do not pass in formation.
             double phase=lane switch {0=>37,1=>59,2=>92,_=>111};
-            double z=Heading(lane)*speed*clock+slot*(span/LaneCars)+phase-direction*travel;
+            double z=Heading(lane)*speed*clock+slot*(span/LaneCars)+phase-along;
             return (float)(z-span*System.Math.Floor((z+span*.5)/span));
         }
 
-        void MoveTraffic(float travel,int direction,double clock)
+        void MoveTraffic(double along,double clock)
         {
             for(int i=0;i<traffic.Length;i++)
             {
                 int lane=i/LaneCars;
-                float z=RoadZ(lane,i%LaneCars,clock,travel,direction);
+                float z=RoadZ(lane,i%LaneCars,clock,along,grid.TrafficSpan);
                 var car=traffic[i];
-                float centre=travel+direction*z;
-                bool OnRoad(float d)
-                {
-                    int tile=Mathf.RoundToInt(d/Length);
-                    return streets[(tile+Count/2+Count)%Count].gameObject.activeSelf;
-                }
+                double centre=along+z;
+                bool OnRoad(double d)=>streets[AlignmentGrid.Slot(grid.Nearest(d))].gameObject.activeSelf;
                 bool visible=OnRoad(centre-2.5f)&&OnRoad(centre+2.5f);
                 if(car.gameObject.activeSelf!=visible)car.gameObject.SetActive(visible);
                 if(visible)car.localPosition=new(LaneX(lane),RoadY,z);

@@ -106,3 +106,9 @@ The train has individual wheels, flanges, axles, bearing covers and suspension. 
 On the Mac test build, use `python3 -B Tools/check_platforms.py --road --captures Builds/RoadCheck` with a fresh destination. The [capture script](../Tools/PlatformProbe.cs) stages three exterior views for inspection and three passenger views. Only the window views represent the normal riding camera. At the middle of the run the train covers 24.5 metres between the two left window images. The script checks that a road vehicle keeps its lane and moves independently of the train.
 
 Replace `--road` with `--road-film /path/to/ffmpeg` to include a 12-second silent film. The three shots follow the train from beside the track, show the view through the door window and look down the road. The film uses a fixed simulation step. It does not measure live frame rate.
+
+### Street continuity at arrivals
+
+The street grid uses distance along the whole line. Passing a station resets the train’s distance for the next leg while buildings and road traffic keep their positions. On the Yamanote loop the scenery and traffic each repeat a whole number of times around the route. Special bridges and tunnel portals still use their own station offsets.
+
+The silent Mac trial compared street and traffic coordinates on both sides of 1,006 directed links across 29 lines. It also compared 114 shared-clock resumes around the loop and at turnbacks with a rider already on the departing service. These are calculation checks. The rendered arrival check at Shibuya followed one shopfront and one vehicle over 50 milliseconds. The shopfront held position and the car travelled 0.455 metres. The report records these measurements under `continuity`. Live Steam recovery still needs separate testing.

@@ -17,10 +17,40 @@ namespace Shiosai
         readonly Transform crossing;
         readonly TokyoLine line;
         readonly Transform root;
+        readonly AlignmentGrid grid;
+
+        // Measure from a fixed point on the line. Trip.Travel starts over
+        // on each arrival, including a turnback or a shared-clock catch-up.
+        internal sealed class AlignmentGrid
+        {
+            readonly double[] metres;
+            internal readonly double Pitch=Length,TrafficSpan=672;
+            internal AlignmentGrid(TokyoLine route)
+            {
+                metres=new double[route.Count];
+                for(int i=1;i<metres.Length;i++)
+                    metres[i]=metres[i-1]+route.Metres(i-1,i);
+                if(!route.Circular)return;
+                // Fit whole repetitions around the ring. Anchor the scenery
+                // at Harajuku so the shopfronts stay in their authored bays.
+                double loop=metres[route.Count-1]+route.Metres(route.Count-1,0);
+                int anchor=route.Index("原宿");
+                double offset=anchor<0?0:metres[anchor];
+                for(int i=0;i<metres.Length;i++)metres[i]-=offset;
+                Pitch=loop/(Count*System.Math.Max(1,System.Math.Round(loop/(Count*Length))));
+                TrafficSpan=loop/System.Math.Ceiling(loop/TrafficSpan);
+            }
+
+            internal double Position(int index,int direction,float travelled)=>metres[index]+direction*travelled;
+            internal int Nearest(double position)=>(int)System.Math.Floor(position/Pitch+.5);
+            internal float Centre(int tile,double position)=>(float)(tile*Pitch-position);
+            internal static int Slot(int tile)=>((tile+Count/2)%Count+Count)%Count;
+        }
 
         public TokyoScenery(Transform root,Material skin,Material foliage,TokyoLine line)
         {
             this.root=root;this.line=line;
+            grid=new AlignmentGrid(line);
             g=new ShowaMesh(skin);trees=new ShowaMesh(foliage);
             Rail();Tunnel();Bank();crossing=Bridge();
             if(!Rural && line.Stops.Exists(stop=>stop.Daylight))Fleet();
@@ -38,6 +68,8 @@ namespace Shiosai
             // a second copy. Both tracks reuse the same chairs and rails.
             for(int i=0;i<Count;i++)
             {
+                var scale=new Vector3(1,1,(float)(grid.Pitch/Length));
+                streets[i].localScale=banks[i].localScale=scale;
                 adjacent[i]=Object.Instantiate(tracks[0],streets[i]);
                 if(!line.Small && line.Code!="JX")
                 {
@@ -304,22 +336,27 @@ namespace Shiosai
             float bridgeZ=trip.Direction*((trip.Index==low?bridgeAt:trip.Distance-bridgeAt)-p);
             crossing.gameObject.SetActive(bridge&&Mathf.Abs(bridgeZ)<320);
             if(bridge)crossing.localPosition=Vector3.forward*bridgeZ;
-            int middle=Mathf.RoundToInt(p/Length);
+            double along=grid.Position(trip.Index,trip.Direction,p);
+            float extent=(float)(grid.Pitch*.5);
+            int middle=grid.Nearest(along);
             float other=trip.PassingTrack;
             bool parallel=line.Code=="JY" && line.Stops[low].Name is "代々木" or "原宿" or "渋谷";
             for(int i=0;i<Count;i++)
             {
-                float d=(middle+i-Count/2)*Length;
-                int j=(middle+i)%Count;
-                float z=trip.Direction*(d-p);
+                int tile=middle+i-Count/2;
+                int j=AlignmentGrid.Slot(tile);
+                float z=grid.Centre(tile,along);
+                // Tunnel mouths and bespoke bridges are still specified
+                // relative to the current station in the travel direction.
+                float d=p+trip.Direction*z;
                 bool special=area && !subway && Mathf.Abs(z-station)<399;
                 bool tunnel=!special && (subway || Underground(trip,d));
-                bool river=IsRiver(trip,d) && Mathf.Min(Mathf.Abs(d),Mathf.Abs(d-trip.Distance))>trip.Half+Length*.5f;
+                bool river=IsRiver(trip,d) && Mathf.Min(Mathf.Abs(d),Mathf.Abs(d-trip.Distance))>trip.Half+extent;
                 var position=new Vector3(0,0,z);
                 if(special||subway)river=false;
                 // Preserve the two tunnel approaches on the same tiles as
                 // the bridge ends. Only the open span has its own track bed.
-                float left=z-Length*.5f,right=z+Length*.5f;
+                float left=z-extent,right=z+extent;
                 if(area && subway && left<station+KandaRail.South && right>station+KandaRail.North)
                 {
                     if(left<station+KandaRail.North)right=station+KandaRail.North;
@@ -341,12 +378,12 @@ namespace Shiosai
                         freight[j].localRotation=other>0?Quaternion.Euler(0,180,0):Quaternion.identity;
                     }
                 }
-                float a=d-Length*.5f,b=d+Length*.5f;
+                float a=d-extent,b=d+extent;
                 for(int id=0;id<2;id++)
                 {
                     float c=id*trip.Distance;
                     float half=trip.LengthAt(id==0?trip.Stop:trip.Next);
-                    if(Mathf.Abs(d-c)<half+Length/2)
+                    if(Mathf.Abs(d-c)<half+extent)
                     {
                         if(d<c)b=Mathf.Min(b,c-half);
                         else a=Mathf.Max(a,c+half);
@@ -372,7 +409,7 @@ namespace Shiosai
                     bores[j].localScale=new(1,1,(b-a)/Length);
                 }
             }
-            if(traffic[0]!=null)MoveTraffic(p,trip.Direction,clock);
+            if(traffic[0]!=null)MoveTraffic(along,clock);
         }
     }
 }

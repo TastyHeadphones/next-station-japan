@@ -1558,6 +1558,83 @@ namespace Shiosai
             Application.Quit(0);
         }
 
+        static void CheckRoadGrid(TokyoNetwork network)
+        {
+            int links=0,rejoins=0;
+            foreach(var line in network.Lines)
+            {
+                var grid=new TokyoScenery.AlignmentGrid(line);
+                for(int from=0;from<line.Count;from++)
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    int to=line.Neighbour(from,sign);
+                    if(to<0)continue;
+                    double a=grid.Position(from,sign,line.Metres(from,to));
+                    double b=grid.Position(to,sign,0);
+                    int i=grid.Nearest(a),j=grid.Nearest(b);
+                    if(TokyoScenery.AlignmentGrid.Slot(i)!=TokyoScenery.AlignmentGrid.Slot(j) ||
+                        Mathf.Abs(grid.Centre(i,a)-grid.Centre(j,b))>.001f)
+                        throw new InvalidOperationException($"Street jump {line.Code} {from} to {to}");
+                    for(int lane=0;lane<4;lane++)
+                    for(int slot=0;slot<6;slot++)
+                    {
+                        float Z(double origin)=>TokyoScenery.RoadZ(lane,slot,541.125,origin,grid.TrafficSpan);
+                        if(Mathf.Abs(Z(a)-Z(b))>.001f)
+                            throw new InvalidOperationException($"Car jump {line.Code} {from} to {to}");
+                    }
+                    if(line.Circular || line.Neighbour(to,sign)<0)
+                    {
+                        // Compare a rider restored from a previous run with
+                        // a second client already on the departing train.
+                        var restored=new TokyoTrip(line,from,sign){Riding=true};
+                        var current=new TokyoTrip(line,to,sign){Riding=true};
+                        double start=2000d+restored.Dwell+restored.Run;
+                        double now=start+current.Dwell+9;
+                        restored.AnchorRun(2000);
+                        current.AnchorRun(start);
+                        restored.SyncTo(now);
+                        current.SyncTo(now);
+                        double Position(TokyoTrip ride)=>grid.Position(ride.Index,ride.Direction,ride.Travel);
+                        if(restored.Index!=to || restored.Direction!=current.Direction || restored.Travel<=0 ||
+                           Math.Abs(Position(restored)-Position(current))>.01)
+                            throw new InvalidOperationException($"Changed street on shared-clock resume {line.Code} {from}");
+                        rejoins++;
+                    }
+                    links++;
+                }
+            }
+            Debug.Log($"[Trackside] Matched {links} directed links on {network.Lines.Count} lines, {rejoins} shared-clock resumes");
+        }
+
+        IEnumerator CheckRoadArrival(Transform alignment)
+        {
+            float toStop=Trip.Dwell+Trip.Run-Trip.Time-.025f;
+            if(toStop<=0 || Trip.Advance(toStop))throw new InvalidOperationException("Early arrival");
+            Clock+=toStop;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Transform Nearest(string prefix)
+            {
+                Transform match=null;
+                foreach(Transform child in alignment)
+                    if(child.name.StartsWith(prefix,StringComparison.Ordinal) && child.gameObject.activeSelf &&
+                        (!match || Mathf.Abs(child.localPosition.z)<Mathf.Abs(match.localPosition.z)))match=child;
+                return match?match:throw new InvalidOperationException("Missing "+prefix);
+            }
+            var street=Nearest("Shōwa shopfronts");
+            var car=Nearest("Street traffic ");
+            float road=street.localPosition.z,vehicle=car.localPosition.z;
+            if(!Trip.Advance(.05f) || Trip.Stop.Name!="渋谷")throw new InvalidOperationException("Missed Shibuya");
+            Clock+=.05;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            float moved=car.localPosition.z-vehicle;
+            if(!street.gameObject.activeSelf || !car.gameObject.activeSelf ||
+                Mathf.Abs(street.localPosition.z-road)>.01f || moved*car.forward.z<.3f || Mathf.Abs(moved)>.5f)
+                throw new InvalidOperationException("Road discontinuity on arrival");
+            Debug.Log(FormattableString.Invariant($"[Trackside] Shibuya street={street.localPosition.z-road:F4} car={moved:F4}"));
+        }
+
         // Staged exterior inspection and two standing passenger views.
         // Advance the real timetable and camera together, without audio.
         IEnumerator RoadViews(string folder)
@@ -1572,6 +1649,7 @@ namespace Shiosai
             settings.motionReduction=2;settings.crowd=-1;
             ApplyVideo(settings);
             Visit("JY","原宿");
+            CheckRoadGrid(Network1980);
             hidden=true;ThirdPerson=false;
             Trip.Riding=true;
             float delta=Trip.Dwell+Trip.Run*.48f-Trip.Time;
@@ -1650,6 +1728,7 @@ namespace Shiosai
                     Trip.Advance(1f/rate);Clock+=1d/rate;
                 }
             }
+            yield return CheckRoadArrival(alignment);
             Debug.Log("[WindowTest] PASS-Road "+Application.version);
             Application.Quit(0);
         }

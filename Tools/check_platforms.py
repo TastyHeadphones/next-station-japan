@@ -473,6 +473,33 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
 ROAD_VIEWS = ("Bogie", "Train", "Road", "Left", "LeftLater", "Right")
 
 
+def road_continuity(log):
+    # The full network includes one repeated terminus on the Yamanote ring.
+    data = (window.ROOT / "Assets/Resources/Tokyo1980.txt").read_text(encoding="utf-8")
+    counts = {}
+    for raw in data.splitlines():
+        row = raw.strip()
+        if row.startswith("@"):
+            code = row.split("|", 1)[0][1:]
+            counts[code] = 0
+        elif row:
+            counts[code] += 1
+    links = sum(2 * (stops - 1) for stops in counts.values())
+    resumes = 2 * (len(counts) - 1) + 2 * (counts["JY"] - 1)
+    expected = f"[Trackside] Matched {links} directed links on {len(counts)} lines, {resumes} shared-clock resumes"
+    markers = [line for line in log.read_text(errors="replace").splitlines() if line.startswith("[Trackside]")]
+    if len(markers) != 2 or markers[0] != expected:
+        raise RuntimeError("Incomplete route continuity check")
+    match = re.fullmatch(r"\[Trackside\] Shibuya street=(-?\d+\.\d{4}) car=(-?\d+\.\d{4})", markers[1])
+    if not match:
+        raise RuntimeError("Missing Shibuya arrival")
+    street, car = map(float, match.groups())
+    if abs(street) > .01 or not .3 <= abs(car) <= .5:
+        raise RuntimeError("Street or vehicle jumped on arrival")
+    return dict(lines=len(counts), directedLinks=links, sharedClockResumes=resumes,
+                arrivalSeconds=.05, streetDeltaMetres=street, carDeltaMetres=car)
+
+
 def publish_road(folder, log, output, encoder=None):
     rows = window.check_records(log, "PASS-Road")
     expected = {folder / (key + ".png") for key in ROAD_VIEWS}
@@ -493,7 +520,7 @@ def publish_road(folder, log, output, encoder=None):
     if (len(set(hashes.values())) != len(hashes) or len(set(distance[:4])) != 1
             or distance[4] != distance[5] or distance[0] <= 300 or not 0 < distance[4] - distance[0] < 40):
         raise RuntimeError("Changed or stationary trackside take")
-    report = dict(version=rows[-1].split()[-1], line="JY", origin="原宿", destination="渋谷",
+    report = dict(continuity=road_continuity(log), version=rows[-1].split()[-1], line="JY", origin="原宿", destination="渋谷",
                   external=list(ROAD_VIEWS[:3]), windows=list(ROAD_VIEWS[3:]),
                   oneSecondMetres=round(distance[4] - distance[0], 3), sha256=hashes)
     if encoder:

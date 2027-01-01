@@ -23,14 +23,27 @@ class RoadReport(unittest.TestCase):
             (self.folder / (key + ".png")).touch()
             self.rows.append(f"[WindowTest] Road {key} travel={650 if i < 4 else 669}.000")
         self.rows.append("[WindowTest] PASS-Road 0.10.30")
+        self.proof = ["[Trackside] Matched 1006 directed links on 29 lines, 114 shared-clock resumes",
+                      "[Trackside] Shibuya street=0.0000 car=-0.3800"]
 
     def publish(self, duplicate=False, encoder=None):
-        self.log.write_text("\n".join(self.rows))
+        self.log.write_text("\n".join([self.proof[0], *self.rows[:-1], self.proof[1], self.rows[-1]]))
         def verify(path, **kwargs):
             self.assertEqual(kwargs["dimensions"], (1920, 1080))
             return "duplicate" if duplicate else path.stem
         with patch.object(platforms, "verify_png", verify):
             platforms.publish_road(self.folder, self.log, self.out, encoder)
+
+    def test_rejects_skipped_links_and_teleporting_traffic(self):
+        for old, new in (("1006", "1005"), ("114", "113"), ("29 lines", "28 lines"),
+                         ("0.0000", "0.1200"), ("-0.3800", "0.0000"), ("-0.3800", "20.1200")):
+            with self.subTest(new=new):
+                self.log.write_text("\n".join(self.proof).replace(old, new))
+                with self.assertRaises(RuntimeError):
+                    platforms.road_continuity(self.log)
+        self.log.write_text("\n".join(self.proof + self.proof))
+        with self.assertRaises(RuntimeError):
+            platforms.road_continuity(self.log)
 
     def test_film_requires_continuous_frames_and_disables_sound(self):
         folder = self.folder / "Ride"
