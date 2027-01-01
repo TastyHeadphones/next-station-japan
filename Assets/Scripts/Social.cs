@@ -333,7 +333,7 @@ namespace Shiosai
 
         void InterruptVoice()
         {
-            if(steam && !Silent)voiceCapture.Interrupt(ref recording,ref drain);
+            if(SampleTrip.GroupRides && steam && !Silent)voiceCapture.Interrupt(ref recording,ref drain);
         }
 
         void OnApplicationFocus(bool focused)

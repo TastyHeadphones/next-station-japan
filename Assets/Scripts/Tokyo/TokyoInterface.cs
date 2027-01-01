@@ -25,6 +25,14 @@ namespace Shiosai
             return MenuButton(area,GUIContent.none,GUIStyle.none);
         }
 
+        // The solo feature is a normal free ride, with the same route,
+        // boarding and journal rules as a visit from the atlas.
+        void StartYamanote()
+        {
+            if(Page==Page.Title && !TokyoNetwork.Demo && !SampleTrip.Active && !SampleTrip.GroupRides)
+                Visit("JY","原宿");
+        }
+
         void StartSelection()
         {
             if(Page!=Page.Title || !SampleTrip.Active)Visit(selected.Code,selected.Stops[start].Name,sign);
@@ -210,6 +218,13 @@ namespace Shiosai
             {
                 if(TicketButton(L("tour"),x,top+221,338,47))StartWalk();
             }
+            else if(!SampleTrip.GroupRides)
+            {
+                var loop=Network1980.Line("JY");
+                int origin=loop.Index("原宿");
+                string ride=Call(loop.Stops[origin])+"  →  "+Call(loop.Stops[loop.Neighbour(origin,1)]);
+                if(TicketButton(ride,x,top+221,338,47,false,"JY"))StartYamanote();
+            }
             else if(TicketButton(L("social"),x,top+221,338,47))Show(Page.Together);
             if(TicketButton(L("settings"),x,top+275,SampleTrip.Active?338:164,45,false,""))Show(Page.Options);
             if(!SampleTrip.Active && TicketButton(L("other"),x+174,top+275,164,45,false,""))Show(Page.Other);
@@ -268,7 +283,7 @@ namespace Shiosai
             Write(L("route"),x,y,480,54,34,Linen,true);
             Write("凪 海 電 鉄   /   潮 彩 線",x,y+53,420,31,16,Brass);
             if(TicketButton(L("start"),x,y+111,468,60,true))Begin();
-            if(!TokyoNetwork.Demo && TicketButton(L("social"),x,y+188,468,60))Show(Page.Together);
+            if(SampleTrip.GroupRides && TicketButton(L("social"),x,y+188,468,60))Show(Page.Together);
             if(TicketButton("‹   "+L("back"),x,y+276,468,57,false,""))Back();
         }
 
@@ -283,7 +298,7 @@ namespace Shiosai
             if(TicketButton(L("atlas"),x,y+173,453,60))OpenAtlas();
             if(TicketButton(L("tickets"),x,y+240,224,60))Show(Page.Tickets);
             if(TicketButton(L("journal"),x+231,y+240,222,60))Show(Page.Journal);
-            if(TokyoNetwork.Demo || SampleTrip.Solo)
+            if(!SampleTrip.GroupRides)
             {
                 if(TicketButton(L("tour"),x,y+307,453,60))StartWalk();
             }

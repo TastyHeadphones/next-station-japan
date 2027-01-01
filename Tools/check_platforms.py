@@ -728,7 +728,7 @@ def main():
             publish_onward(folder, log, args.captures, demo=args.demo_onward)
             print(args.captures / "report.json")
         elif args.road or args.road_film:
-            flags = ["-nsj-road"]
+            flags = ["-nsj-road", "-nsj-solo"]
             if args.road_film:
                 flags.append("-nsj-road-film")
             window.check(app, log, [*options, *flags], "PASS-Road")

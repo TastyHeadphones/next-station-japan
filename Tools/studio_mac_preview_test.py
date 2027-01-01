@@ -24,6 +24,14 @@ class LocalPlayer(unittest.TestCase):
                          CFBundleExecutable=release.MAC_EXECUTABLE, CFBundleVersion="42")
         self.plist.write_bytes(plistlib.dumps(self.info))
 
+    def test_solo_command_is_relative_and_silent(self):
+        with patch.object(release, "run"):
+            preview.solo_launcher(self.app.parent)
+        command = self.app.parent / "Start-solo-silent.command"
+        self.assertTrue(command.stat().st_mode & 0o100)
+        self.assertIn('exec "${0:A:h}/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" '
+                      '-noaudio -nsj-offline -nsj-solo\n', command.read_text())
+
     def test_languages_preserve_build_number(self):
         preview.localize(self.app, "1.2.3")
         info = release.mac_info(self.app, "1.2.3")

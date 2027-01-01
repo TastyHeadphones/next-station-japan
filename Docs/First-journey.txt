@@ -5,7 +5,15 @@ Choose Start journey or press Enter to begin at 大手町 Ōtemachi.
 
 If you change Steam accounts, quit the game before switching.
 If a restart notice appears, close the game and reopen it from the
-correct Steam library. Rejoin the ride with a new invitation.
+correct Steam library.
+
+Ride from Harajuku to Shibuya
+
+Choose Harajuku → Shibuya (JY) on the solo title screen to start at
+原宿 Harajuku on the Yamanote Line. Board toward 渋谷 Shibuya and look
+out beside the sliding doors. Watch the cars along the road as your
+train accelerates. This is a free ride. It does not award a transfer stamp.
+In a group test build, use the line and station menu for the same journey.
 
 Choose another trip
 
@@ -155,7 +163,11 @@ travel at least one stop and get off for a stamp. There are 29 lines.
 Choosing a new ticket or changing location in the line selector starts
 another journey. Your collected stamps stay on this computer.
 
-Travel together    /    Steam test
+Travel together    /    Steam test only
+
+The first Steam release is single-player. These group instructions only
+apply to test builds that show Travel together on the title screen.
+If you switch accounts during a test, request a fresh invitation.
 
 Open Travel together and select Tokyo 1980 or Shiosai. With Steam active,
 create an invite-only room or a public ride, or find a public group.

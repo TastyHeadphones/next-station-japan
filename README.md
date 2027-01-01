@@ -1,6 +1,6 @@
 # Next Station: Japan
 
-Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
+Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Choose **Harajuku → Shibuya** in the full solo preview to ride the Yamanote Line. Group test builds offer **Travel together** in that slot. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
 **Ride from Harajuku to Shibuya.** Choose the Yamanote Line in the full game. Watch the road traffic, shops and overhead wires from beside the sliding doors. [Try the first playable](Docs/FirstPlayable.md) or [inspect the track and street scenery](Docs/Tokyo1980.md#ride-from-harajuku-to-shibuya).
 

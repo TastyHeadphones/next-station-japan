@@ -35,6 +35,16 @@ def localize(app, version):
     release.check_mac_languages(app, info, False)
 
 
+def solo_launcher(destination):
+    # Keep this optional local shortcut outside the standard ZIP and depot.
+    binary = Path(release.MAC) / APP / "Contents/MacOS" / release.MAC_EXECUTABLE
+    path = destination / "Start-solo-silent.command"
+    path.write_text('#!/bin/zsh\nset -eu\nexec "${0:A:h}/' + binary.as_posix() +
+                    '" -noaudio -nsj-offline -nsj-solo\n', encoding="utf-8")
+    path.chmod(0o755)
+    release.run("/bin/zsh", "-n", path)
+
+
 def package(source, destination):
     version = release.project_field("ProjectSettings.asset", "bundleVersion")
     engine = release.project_field("ProjectVersion.txt", "m_EditorVersion")
@@ -74,16 +84,19 @@ def package(source, destination):
         command = destination / launcher
         release.require(command.read_bytes() == script and command.stat().st_mode & 0o100, "Invalid launcher")
         release.run("/bin/sh", "-n", command)
+        code = game / APP / "Contents/Resources/Data/Managed/Shiosai.dll"
+        release.require("-nsj-solo".encode("utf-16-le") in code.read_bytes(), "Missing solo preview option")
+        solo_launcher(destination)
         log = work / "startup.log"
         try:
-            startup.start(game / APP / "Contents/MacOS" / release.MAC_EXECUTABLE, log, engine, False)
+            startup.start(game / APP / "Contents/MacOS" / release.MAC_EXECUTABLE, log, engine, False, solo=True)
         finally:
             if log.exists():
                 shutil.copy2(log, destination)
         shutil.copyfile(packed, archive)
         release.require(release.checksum(packed) == release.checksum(archive), "ZIP copy failed")
     report = dict(version=version, unity=engine, sha256=release.checksum(archive), archive=archive.name,
-                  checks=["local full edition", "ad-hoc signature", "localization", "silent offline Metal startup"],
+                  checks=["local full edition", "ad-hoc signature", "localization", "silent offline solo Metal startup"],
                   commercial=False, steam_tested=False)
     (destination / "preview.json").write_text(json.dumps(report, indent=2) + "\n")
 

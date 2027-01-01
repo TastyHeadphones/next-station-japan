@@ -146,7 +146,7 @@ namespace Shiosai
                 if(Button(L("resume"),x,y,492,59,true)) Show(Page.Ride);
                 if(Button(L("settings"),x,y+71,242,57)) Show(Page.Options);
                 if(Button(L("album"),x+250,y+71,242,57))Show(Page.Album);
-                if(!TokyoNetwork.Demo && Button(L("social"),x,y+140,492,57)) Show(Page.Together);
+                if(SampleTrip.GroupRides && Button(L("social"),x,y+140,492,57)) Show(Page.Together);
                 Write(L("stamps"),x,y+232,391,44,22,Mint,true);
                 if(Button(L("timetable"),x+285,y+224,207,49)) Show(Page.Board);
                 for(int i=0;i<3;i++)

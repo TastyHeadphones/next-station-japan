@@ -203,7 +203,7 @@ namespace Shiosai
 
         public void Show(Page next)
         {
-            if(next==Page.Other && SampleTrip.Active || next==Page.Together && (SampleTrip.Solo || TokyoNetwork.Demo))return;
+            if(next==Page.Other && SampleTrip.Active || next==Page.Together && !SampleTrip.GroupRides)return;
             if(next!=Page.Ride)inspect=0;
             if(Page==Page.Journal || next==Page.Journal)SetDemoOffer(next==Page.Journal);
             if(Page==Page.Album && next!=Page.Album)CloseRoll();

@@ -100,7 +100,7 @@ namespace Shiosai
 #if NSJ_STEAM_RELEASE
             localTest=false;
 #else
-            localTest=!SampleTrip.Solo && (Array.IndexOf(arguments,"-nsj-host")>=0 || Arg("-nsj-client")!=null);
+            localTest=SampleTrip.GroupRides && (Array.IndexOf(arguments,"-nsj-host")>=0 || Arg("-nsj-client")!=null);
 #endif
             if(localTest||Array.IndexOf(arguments,"-nsj-offline")>=0)return;
             ulong owner;
@@ -155,14 +155,14 @@ namespace Shiosai
             profilePrefix=prefix+owner.ToString(CultureInfo.InvariantCulture)+".";
             if(!SampleTrip.Active && app!=0 && app!=480)
                 progress=new CloudProgress(new SteamCache(),owner,app,SaveMergedProgress,Debug.LogWarning);
-            LoadSafety();
+            if(SampleTrip.GroupRides)LoadSafety();
             steamCallbacks.Add(Steamworks.Callback<GameOverlayActivated_t>.Create(m=>{
                 overlayActive=m.m_bActive!=0;
                 if(overlayActive)InterruptVoice();
             }));
-            // Solo still needs the Playtest entitlement and account profile.
+            // Solo still needs the account profile, save sync and overlay pause.
             // It never installs matchmaking callbacks or a network transport.
-            if(SampleTrip.Solo)return;
+            if(!SampleTrip.GroupRides)return;
             steamLog=new SteamLobbyLog();
             steamCallbacks.Add(Steamworks.Callback<PersonaStateChange_t>.Create(PersonaChanged));
             steamCallbacks.Add(Steamworks.Callback<FilterTextDictionaryChanged_t>.Create(_=>SteamTextChanged()));
@@ -216,7 +216,7 @@ namespace Shiosai
         partial void StartNetwork()
         {
             if(steam && !steamAccount.Check()){LockSteamAccount();return;}
-            if(SampleTrip.Solo || !steam && !localTest)return;
+            if(!SampleTrip.GroupRides || !steam && !localTest)return;
             var go=Geometry.Root("Next Station • session",transform).gameObject;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(localTest)
@@ -270,7 +270,7 @@ namespace Shiosai
 
         void OfferSteamLaunch()
         {
-            if(SampleTrip.Solo || !steam)return;
+            if(!SampleTrip.GroupRides || !steam)return;
             int bytes=SteamApps.GetLaunchCommandLine(out string command,1024);
             if(bytes<=0 || bytes>=1023)return;
             ulong id=SteamLobbyPolicy.LaunchLobby(command);
@@ -396,7 +396,7 @@ namespace Shiosai
 
         void OfferInvitation(CSteamID target,CSteamID friend)
         {
-            if(SampleTrip.Solo || !steam || !target.IsValid() || !target.IsLobby())return;
+            if(!SampleTrip.GroupRides || !steam || !target.IsValid() || !target.IsLobby())return;
             if(!BeginInvitationPreview(target,friend,Time.unscaledTimeAsDouble))return;
             if(SteamMatchmaking.RequestLobbyData(target))return;
             invitePreview.Clear();
@@ -440,7 +440,7 @@ namespace Shiosai
 
         void ShowInviteProblem(string reason,ulong sender)
         {
-            if(SampleTrip.Solo)return;
+            if(!SampleTrip.GroupRides)return;
             bool ignored=IsIgnored(sender);
             // A launch URL has no sender. Never interrupt gameplay for it.
             if(Page is Page.Title or Page.Together)invitePreview.Report(reason,Time.unscaledTimeAsDouble,ignored);
@@ -491,7 +491,7 @@ namespace Shiosai
         {
             CSteamID target=invited;
             double now=Time.unscaledTimeAsDouble;
-            if(SampleTrip.Solo || !HasInvitation || RejectBlockedOffer(target.m_SteamID,inviter.m_SteamID,now) ||
+            if(!SampleTrip.GroupRides || !HasInvitation || RejectBlockedOffer(target.m_SteamID,inviter.m_SteamID,now) ||
                 !accept || invitationClosed || now>=invitationUntil)
             {DismissInvitation();return;}
             if(inviteCheck.Pending)return;
@@ -570,7 +570,7 @@ namespace Shiosai
 
         bool CanStart()
         {
-            if(SampleTrip.Solo || !steam || attempt || HasInvitation || !steamAccount.Check())return false;
+            if(!SampleTrip.GroupRides || !steam || attempt || HasInvitation || !steamAccount.Check())return false;
             if(SteamUser.BLoggedOn() && RequireSteamRelay())return true;
             status="unavailable";
             if(online)KeepCurrentRide(status);
@@ -799,7 +799,7 @@ namespace Shiosai
 
         void RetryFullRide()
         {
-            if(SampleTrip.Solo || Page!=Page.Together || online || attempt || HasInvitation || status!="roomFull"
+            if(!SampleTrip.GroupRides || Page!=Page.Together || online || attempt || HasInvitation || status!="roomFull"
                 || !retryRide.Available(Time.unscaledTimeAsDouble))return;
 #if !NSJ_STEAM_RELEASE && !NSJ_OTEMACHI_DEMO
             if(retryRide.Local && localTest)
@@ -1038,6 +1038,7 @@ namespace Shiosai
             if(steam && !steamAccount.Dispatch(runSteamCallbacks)){LockSteamAccount();return;}
             double now=Time.unscaledTimeAsDouble;
             progress?.Tick(Rider,journal,now);
+            if(!SampleTrip.GroupRides)return;
             // A changed relationship or late overlay sender can invalidate an
             // offer without another click. Never affect an admitted group.
             if(RejectBlockedAdmission()){Fail("unavailable");return;}

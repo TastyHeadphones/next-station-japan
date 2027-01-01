@@ -76,7 +76,7 @@ Full-game draft for 0.10.30 Relief, with a localized [Tokyo Station clip](#tokyo
 
 ### Optional multiplayer paragraph
 
-In the previous 0.10.27 Drape captures, the [full title](Drape/en-full-return.webp) shows **Travel together**. In the offline Drape player, opening it displays “Steam unavailable. Offline play is ready.” The [demo title](Drape/en-demo-return.webp) offers **Ōtemachi on foot** in that slot. Keep the public pitch focused on solo play. A menu, local group rehearsal or private sample cannot substantiate a live multiplayer claim. Withhold the paragraph below, multiplayer tags and group footage until verified on Steam.
+The first retail title shows **Harajuku → Shibuya**. Capture it from the solo edition. In the previous 0.10.27 Drape captures, the [full title](Drape/en-full-return.webp) shows **Travel together**. In the offline Drape player, opening it displays “Steam unavailable. Offline play is ready.” The [demo title](Drape/en-demo-return.webp) offers **Ōtemachi on foot** in that slot. Keep the public pitch focused on solo play. A menu, local group rehearsal or private sample cannot substantiate a live multiplayer claim. Withhold the paragraph below, multiplayer tags and group footage until verified on Steam.
 
 Insert before the reconstruction paragraph only after both journeys pass the Steam checks below. If online features remain accessible in the submitted build, describe their actual scope and interactions even if the launch plan changes.
 

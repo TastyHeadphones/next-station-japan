@@ -12,6 +12,14 @@ Run the [camera asset checks](Focus.md#desktop-builds) against the final players
 
 For a free shared test, follow the [Steam Playtest workflow](SteamPlaytest.md) and [verification guide](SteamReadiness.md). Use a fresh build directory and dedicated app and depot IDs for every product.
 
+## Solo release and shared testing
+
+The first Steam full-game build uses the ordinary Steam account profile and keeps the standard route catalogue. The title replaces **Travel together** with **Harajuku → Shibuya**. Steam identity, account checks, overlay pause and eligible journal sync still run when Steam is available. Never set `-nsj-offline` as a retail launch option. It deliberately bypasses Steam and uses the local profile.
+
+The local full-game option `-nsj-solo` mirrors the retail menu and rejects group launches. Use it with `-nsj-offline -noaudio` for a silent local preview. The demo keeps its walking tour and separate save keys. The private Playtest and lab retain standard groups and the assigned two-person sample. Invitations cannot override a solo assignment.
+
+Run `python3 -B Tools/check_ride_modes.py "$SDK"` where `SDK` is the editor’s `Contents/Resources/Scripting/DotNetSdk` directory. This compiles the launch policy in isolation for six sets of build symbols. It does not test Steam. On an installed retail candidate check account changes, saves after restart, overlay pause, rejected invitation launches, the free ride and the walking tour. Run the [live checks](Launch.md#required-acceptance-checks-before-advertising-multiplayer) on the Playtest before enabling groups in a future retail build. Retest the changed build on a private branch before making any multiplayer claim.
+
 ## Accounts and lead time
 
 The publishing account holder must complete the distribution agreement, bank, tax and identity checks and obtain a product App ID. Valve lists a USD 100 Steam Direct fee per product. For the first few titles, allow at least 21 days after paying the app fee and at least two weeks with a public Coming Soon page. Tax verification can take up to 30 days. Check the actual dashboard for your earliest eligible release date. [Steam Direct](https://partner.steamgames.com/steamdirect) and [onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)

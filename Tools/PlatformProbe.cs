@@ -1648,7 +1648,20 @@ namespace Shiosai
             var settings=VideoSettings.Preset(3);
             settings.motionReduction=2;settings.crowd=-1;
             ApplyVideo(settings);
-            Visit("JY","原宿");
+            if(Array.IndexOf(arguments,"-nsj-solo")>=0)
+            {
+                if(SampleTrip.Active || SampleTrip.GroupRides || Page!=Page.Title ||
+                   net || localTest || Profile("TokyoJournal1")!="TokyoJournal1")
+                    throw new InvalidOperationException("Expected standard solo profile without a session");
+                Show(Page.Together);
+                if(Page!=Page.Title)throw new InvalidOperationException("Solo accepted a group menu");
+                StartYamanote();
+                if(Page!=Page.Ride || !InTokyo || Trip.Line.Code!="JY" || Trip.Stop.Name!="原宿" ||
+                   Trip.Line.Stops[Trip.Line.Neighbour(Trip.Index,Trip.Direction)].Name!="渋谷")
+                    throw new InvalidOperationException("Wrong solo route or direction");
+                Debug.Log("[SoloRide] Harajuku to Shibuya");
+            }
+            else Visit("JY","原宿");
             CheckRoadGrid(Network1980);
             hidden=true;ThirdPerson=false;
             Trip.Riding=true;

@@ -34,9 +34,10 @@ def check_log(log, engine, demo, *, finished=False):
     require((STOP in log) == finished, "Unexpected player shutdown state")
 
 
-def start(binary, log, engine, demo):
+def start(binary, log, engine, demo, *, solo=False):
+    flags = (*FLAGS, "-nsj-solo") if solo else FLAGS
     env = {k: os.environ[k] for k in ("HOME", "USER", "LOGNAME", "LANG", "PATH", "TMPDIR") if k in os.environ}
-    proc = subprocess.Popen([binary, *FLAGS, "-logFile", log], cwd=log.parent, env=env,
+    proc = subprocess.Popen([binary, *flags, "-logFile", log], cwd=log.parent, env=env,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     try:
         deadline = time.monotonic() + 45

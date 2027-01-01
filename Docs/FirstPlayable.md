@@ -1,10 +1,10 @@
 # First playable · Tokyo from the train
 
-**Local Mac preview. Paid release on hold.** Use `macOS/Start-silent.command` inside the extracted QA folder to play offline with audio disabled. Opening the app directly skips those switches. The game uses the regular local save profile.
+**Local Mac preview. Paid release on hold.** Use `Start-solo-silent.command` beside the Mac QA ZIP for the solo menu with audio disabled. The ZIP itself contains the regular local test player. Its `macOS/Start-silent.command` starts offline with the group test menu still visible. Opening the app directly skips those switches. The game uses the regular local save profile.
 
 ## Two rides to try
 
-1. In the full game select **山手線 Yamanote** and **原宿 Harajuku**. Board toward **渋谷 Shibuya**. Stand beside the sliding doors, clear of the centre seam. Watch the nearer cars fall behind as the train gains speed. Keep looking at the same street through arrival. The [road and railway notes](Tokyo1980.md#ride-from-harajuku-to-shibuya) distinguish playable track from scenery.
+1. Choose **Harajuku → Shibuya (JY)** on the solo title screen. In the regular full game select **山手線 Yamanote** and **原宿 Harajuku**. Board toward **渋谷 Shibuya**. Stand beside the sliding doors, clear of the centre seam. Watch the nearer cars fall behind as the train gains speed. Keep looking at the same street through arrival. The [road and railway notes](Tokyo1980.md#ride-from-harajuku-to-shibuya) distinguish playable track from scenery.
 2. Start at **大手町 Ōtemachi** on the red Marunouchi Line. Press **K** and choose the first transfer ticket. Follow the coloured signs on foot, board the connecting train and check the stamp after arrival. Try this again after restarting to check that progress survived. Both editions include the interchange.
 
 The driving crew is simulated. Cars follow continuous lanes. Road junctions, facades and traffic are artistic reconstructions. Exterior inspection cameras are for development. Show the actual view through the train doors in the trailer.
@@ -30,9 +30,9 @@ Under the [sample budget](../Tools/Revenue.html), $9.99 needs 28,741 orders to c
 
 ## Online play and release
 
-Keep host and join tests in a [private Playtest](SteamPlaytest.md). The local silent command bypasses Steam initialization, including Steam identity and Cloud. It does not demonstrate a production single-player configuration. Before selling an offline edition, verify the installed retail build with online entry points disabled, including direct launches, incoming invitations, account changes and saved progress. Keep multiplayer and Cloud claims out of the listing until verified.
+The first retail build keeps its full routes and standard account profile. It skips matchmaking, network transport, chat and group menus. The solo shortcut starts a normal free ride. Returning to the main menu or starting a ticket works as usual. Keep host and join tests in a [private Playtest](SteamPlaytest.md). The local silent command bypasses Steam initialization, including Steam identity and Cloud. It does not demonstrate a production single-player configuration. Before selling an offline edition, verify the installed retail build with online entry points disabled, including direct launches, incoming invitations, account changes and saved progress. Keep multiplayer and Cloud claims out of the listing until verified.
 
-For the later online release include player hosting, invitations, joining, mute, block and recovery in Standard. Test two real accounts on separate machines over Steam, in both host directions, with host departure, reconnection, full rooms and incompatible versions. Require [live acceptance checks](Launch.md#required-acceptance-checks-before-advertising-multiplayer) before enabling the feature. Simulated host changes only exercise local behaviour.
+The retail restriction is compiled in. A launch option or lobby invitation cannot enable groups. After testing, change the [build policy](../Assets/Scripts/SampleTrip.cs), rebuild and verify both retail platforms privately. For the later online release include player hosting, invitations, joining, mute, block and recovery in Standard. Test two real accounts on separate machines over Steam, in both host directions, with host departure, reconnection, full rooms and incompatible versions. Require [live acceptance checks](Launch.md#required-acceptance-checks-before-advertising-multiplayer) before enabling the feature. Simulated host changes only exercise local behaviour.
 
 ## Reproduce a local Mac preview
 

@@ -29,13 +29,17 @@ class Startup(unittest.TestCase):
         self.proc.poll.return_value = None
         self.proc.terminate.side_effect = lambda: self.log.write_text(LOG + mac.STOP)
 
-    def launch(self):
+    def launch(self, solo=False):
         with patch.object(mac.subprocess, "Popen", return_value=self.proc) as popen, patch.object(mac.time, "sleep"):
-            self.assertEqual(mac.start(self.root / "player", self.log, ENGINE, False), 0)
+            self.assertEqual(mac.start(self.root / "player", self.log, ENGINE, False, solo=solo), 0)
             args = popen.call_args.args[0]
             for flag in ("-batchmode", "-noaudio", "-nsj-offline"):
                 self.assertIn(flag, args)
             self.assertNotIn("-nographics", args)
+            self.assertEqual("-nsj-solo" in args, solo)
+
+    def test_solo_preview_stays_silent_and_offline(self):
+        self.launch(solo=True)
 
     def test_stops_only_the_child_after_metal(self):
         self.launch()
