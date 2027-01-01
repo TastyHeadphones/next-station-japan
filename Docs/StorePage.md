@@ -8,6 +8,10 @@ Full-game draft for 0.10.30 Relief, with a localized [Tokyo Station clip](#tokyo
 
 ## About this game
 
+> **Tokyo through the train window**
+>
+> Board a green Yamanote train at Harajuku in the full game. On the way to Shibuya, watch the cars on the road below. The train picks up speed. Rows of shops slip past behind the overhead wires.
+>
 > **A passenger’s journey**
 >
 > Leave the driving to the crew. Choose a paper ticket, find the right train and ride to your destination to earn a stamp. Play solo offline in first or third person. Try the journey again with the guide tucked away.

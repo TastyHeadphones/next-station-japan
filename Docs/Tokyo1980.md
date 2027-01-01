@@ -101,6 +101,12 @@ In the full game, choose the Yamanote Line (山手線), start at 原宿 and boar
 
 The train has individual wheels, flanges, axles, bearing covers and suspension. The wheels and rails share the same spacing. The [Yamanote rolling stock archive](https://www.uraken.net/rail/kokutetsu/103/yamanote_01.html) provides a period comparison for the green cars. The [Harajuku–Shibuya freight corridor](https://trafficnews.jp/photo/123170) informed the parallel track scenery. The additional tracks between Yoyogi and Ebisu are scenery only. The [Ogikubo shopping street album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes 1980 street scenes elsewhere in Tokyo. The roadway, setbacks, vehicles and repeated shopfronts are artistic estimates. Traffic runs in continuous lanes without simulated junctions.
 
+### Street details from the carriage
+
+The four traffic variants share a shaped lower body. Compare the long luggage rack and upright rear glass on the cream wagon with the sloping rear window on the taxi. Door handles, mirror stems, wheel trim and enamel signs are part of the scenery meshes. Utility covers and patches are placed within the lane markings. The sign designs are fictional.
+
+The revised camera build checked 1,006 directed links across 29 services and 114 simulated shared-clock resumes. At the Shibuya arrival sample the street moved 0 m and the tracked car moved −0.455 m over 0.05 seconds. The two door-window frames were 24.5 m apart in route space. The 360-frame film uses a fixed simulation step. It cannot establish real-time performance.
+
 ### Silent camera check
 
 On the Mac test build, use `python3 -B Tools/check_platforms.py --road --captures Builds/RoadCheck` with a fresh destination. The [capture script](../Tools/PlatformProbe.cs) stages three exterior views for inspection and three passenger views. Only the window views represent the normal riding camera. At the middle of the run the train covers 24.5 metres between the two left window images. The script checks that a road vehicle keeps its lane and moves independently of the train.

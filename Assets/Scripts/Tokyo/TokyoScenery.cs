@@ -240,7 +240,8 @@ namespace Shiosai
                     if(kind==1||kind==3)
                     {
                         g.Box(s*(a-.66f),rural?-1.42f:RoadY+2.95f,z,1.56f,.163f,14.2f,0x9f3f32,Enamel,roll:s*16);
-                        g.Box(s*(a-.68f),rural?1.56f:RoadY+4.1f,z+6,1.35f,4.332f,.39f,0xf8d794,Enamel);
+                        if(rural)g.Box(s*(a-.68f),1.56f,z+6,1.35f,4.332f,.39f,0xf8d794,Enamel);
+                        else ShopBlade(s,a,z+6,kind==1);
                     }
                 }
                 for(int j=-1;j<=1;j++)
