@@ -16,7 +16,7 @@ const SteamReadiness = (() => {
         [1,'chat','Moderation & consent','three','Pair two guests as travel companions. Keep the host as a witness. Try mute, block and chat off separately. Change the roster during a pending action, including a return by the same account.'],
         [1,'voice','Voice privacy','three','Use separate authorized audio hardware. Verify default off, opt-in, permission denial, focus loss, mute and bilateral blocks. Test both directions between Ōtemachi B2 and the B3 platform and stopped train. Expect silence across a 3 m height gap. On the same open transfer stairs at Tokyo or Shinjuku, speech can continue below 12 m. Exclude recordings.'],
         [1,'handoff','Planned handoff','three','Transfer through Manage. Verify the old host stays, exactly one owner is ready, invitations stay private, seats persist and mutes and exclusions survive.'],
-        [1,'loss','Unexpected host loss','four','Force a host exit in motion, then lose the successor during the first reconnect. Have a developer verify the Steam owner and roster sequence. Mark Blocked if the race cannot be observed. Check camera, seat, moderation and solo fallback.'],
+        [1,'loss','Unexpected host loss','four','Run two separate tests in motion. Lose the successor during reconnect, then test a dead host still listed as ready. Have a developer verify both Steam owner and roster sequences. Mark Blocked if either cannot be observed.'],
         [1,'load','Capacity & refusal','room','Test both worlds at 4, 8 and 16 passengers. Refuse the 17th guest and have that same guest retry. Test expiry separately. Review sustained frame times, memory, bandwidth and disconnects.'],
         [1,'cloud','Cloud round trip','cloud','Confirm quota for both files. Use one account on two clean machines in sequence. Verify offline gains, stamp union, maximum journey count and disabled Cloud recovery.'],
         [1,'conflict','Cloud failures','cloud','With expendable saves, test client conflicts, incompatible records, forced exit, quota failure and recovery. Confirm the other machine receives both files.'],
@@ -92,6 +92,8 @@ const SteamReadiness = (() => {
         if(id==='loss')return {
             election:'On the first reconnect, Steam still named the missing host as owner. The observer remained a member while that host was absent from the roster.',
             retry:'The observer reached 2 / 2 and rejoined the eligible successor or hosted after election. The ticket and movement continued.',
+            staleOwner:'In a separate run the first retry failed. At the second retry the dead owner was still listed as a ready member. A replacement took over before another dial to the old host.',
+            reunion:'After that election the rider kept the same seat, ticket and camera. Two survivors saw fresh movement in both directions. Only the new host could manage riders.',
             exclusion:'A blocked or excluded host was never accepted. Loss of the observer’s own membership stopped recovery.',
             fallback:'With no eligible host, recovery ended in solo travel without a third retry.'
         };
@@ -110,9 +112,10 @@ const SteamReadiness = (() => {
     const demoCheck=id=>id==='demo'||id==='demoCopy';
     const demoIds=r=>Object.hasOwn(r,'demoApp')||Object.hasOwn(r,'demoBuild');
     const scope=(c,r)=>[c.type,c.app,c.build,c.targets,...(demoIds(r)?['demo',r.demoApp,r.demoBuild]:[])].join('/');
-    // Preserve the two previous proof layouts in history. A partial current
+    // Preserve previous proof layouts in history. A partial current
     // result must match an actual older layout to be readable even as history.
-    const previous={invites:['cross','ticket'],chat:['consent','roster','removal']};
+    const previous={invites:['cross','ticket'],chat:['consent','roster','removal'],
+        loss:['election','retry','exclusion','fallback']};
     function earlier(r,c){
         if(r.state!=='pass')return false;
         if(demoCheck(r.id)&&!demoIds(r))return true;

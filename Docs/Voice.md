@@ -136,11 +136,21 @@ The log describes one moment. If a route changes or evidence is ambiguous, a dev
 
 In 0.8.0, Steam can still name the previous host after removing them from the member list. An admitted passenger reconnecting at that moment can use the remaining retry to find the new host. There are **two retries per interruption**. A first-time guest waiting for admission can follow one change of host and cannot take over the room.
 
-1. Launch three entitled Steam accounts with `-noaudio` in a standard private ride. Have host A choose **Manage → Make host** for B while C rides a train. First let everyone reconnect. Only B should have management controls. Check the roster, movement and a fresh relay observation.
-2. Start again with A hosting, then transfer to B. Close B’s game abruptly as C starts the first reconnect to B, before C is readmitted. Leave A and C in the lobby. If B disappears from the roster while still listed as owner, C should reach **2 / 2** and rejoin the eligible successor or host if elected. Check that both survivors can move, the ticket remains active and only the elected host can manage passengers.
+1. Launch four entitled Steam accounts with `-noaudio` in a standard private ride. Keep D available as an eligible successor and witness throughout. Have host A choose **Manage → Make host** for B while C rides a train. First let everyone reconnect. Only B should have management controls. Check the roster, movement and a fresh relay observation.
+2. Start again with A hosting, then transfer to B. Close B’s game abruptly as C starts the first reconnect to B, before C is readmitted. Leave A, C and D in the lobby. If B disappears from the roster while still listed as owner, C should reach **2 / 2** and rejoin the eligible successor or host if elected. Check that all survivors can move, the ticket remains active and only the elected host can manage passengers.
 3. In separate runs, remove C before transfer, then try a transfer where C has blocked B. C must never regain access through the retry or connect to a blocked host. Without a usable successor, recovery must end in solo travel. Voice stays off and companion guidance needs fresh consent.
 
 Have a developer confirm the ordering on C in [AssessMembership](../Assets/Scripts/SteamLobbyPolicy.cs) during the first reconnect (`Stage.Connecting`, `Retries == 1`). Record only whether C was still a member, B was still named as owner and B was missing from the roster. If that ordering cannot be confirmed, leave the race unverified. A successful handoff alone does not establish it. The 20 [SteamFirstOwnerTests](../Assets/Tests/EditMode/SteamFirstOwnerTests.cs) passed in `Builds/AutumnTest/Verification/EditMode.xml` using a simulated directory. They cannot establish Steam’s callback timing or route.
+
+### When the dead host still looks ready
+
+Use a fresh four-account private ride. Seat C on a moving train with D nearby. Record the active ticket, seat and camera view. Close host A abruptly without a handoff. Keep B, C and D in the lobby.
+
+1. On C, verify that a first reconnect to A failed. At the first eligible poll of retry two in [ConnectToOwner](../Assets/Scripts/RideRecovery.cs), verify that A is still the owner, present in the roster and advertised as listening. This differs from the missing member above.
+2. Observe a ready successor during the five-second hold. C must follow the election without dialing A again. Check that only the new host can manage riders and verify the new relay connection. If C becomes host, verify another survivor’s connection to C.
+3. Before moving, verify C’s ticket, seat and camera. Then have D move to another door on the same car and stop. C must see the correct door and stop. Have C stand and walk to D. D must see the seat vacate and C approach. A running clock or a moving train alone also occurs in solo play.
+
+Mark **Blocked** if the required timing did not occur. Mark **Failed** if it occurred and the ride lost synchronization. Record the sequence and a private test reference without account IDs or network addresses. The silent lab command with `--case tokyo-crash --election-delay 10` reproduces a stale directory locally and cannot certify Steam timing.
 
 ## Check the Steam account boundary in 0.7.6
 

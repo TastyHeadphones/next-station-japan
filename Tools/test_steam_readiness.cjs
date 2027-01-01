@@ -103,7 +103,7 @@ const live={
     chat:['consent','roster','removal','sharing','location'],
     voice:['permission','filters','levels','range'],
     handoff:['authority','privacy','consent'],
-    loss:['election','retry','exclusion','fallback']
+    loss:['election','retry','staleOwner','reunion','exclusion','fallback']
 };
 for(const d of [clean,playtest]){
     for(const id of ['solo','load',...Object.keys(live)]){
@@ -134,6 +134,20 @@ for(const d of [clean,playtest]){
     const needsRide=m.restore(JSON.stringify(previousJourney));
     assert.deepEqual(m.report(needsRide).pending.map(q=>q.id),['train']);
     assert.equal(m.report(add(needsRide,'train',{reference:'QA-42'})).pending.length,0);
+    // The earlier four checks cannot distinguish local continuation from
+    // two surviving clients seeing each other's fresh movement.
+    const previousLoss=JSON.parse(m.backup(complete));
+    const before=previousLoss.entries.find(r=>r.id==='loss');
+    delete before.proof.staleOwner;
+    delete before.proof.reunion;
+    reject('loss',{proof:before.proof},d);
+    const needsLoss=m.restore(JSON.stringify(previousLoss));
+    assert.deepEqual(m.report(needsLoss).pending.map(q=>q.id),['loss']);
+    assert.deepEqual(m.restore(m.backup(needsLoss)),previousLoss);
+    reject('loss',{reference:before.reference},needsLoss);
+    assert.equal(m.report(add(needsLoss,'loss',{reference:'QA-43'})).pending.length,0);
+    before.proof.retry=false;
+    assert.throws(()=>m.restore(JSON.stringify(previousLoss)));
     // The exact prior layouts are historical only. Unrelated scenario
     // confirmations, including the host-election sequence, stay current.
     const lastVersion=JSON.parse(m.backup(complete));
@@ -389,7 +403,7 @@ async function exercise(){
     for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
     el('review').requestSubmit();ok(el('decision').textContent.includes('1 / 19'),'Reviewed Playtest admission');
     ok(JSON.parse(await save()).entries[0].proof.denied,'Exported admission evidence');
-    for(const [id,expected] of [['chat',5],['handoff',3],['loss',4],['invites',5],['voice',4],['train',5]]){
+    for(const [id,expected] of [['chat',5],['handoff',3],['loss',6],['invites',5],['voice',4],['train',5]]){
         document.querySelector('#list [data-check="'+id+'"]').click();select('state','pass');
         const boxes=[...el('scenarios').querySelectorAll('input:required')];
         ok(boxes.length===expected&&el('entry').scrollWidth<=el('entry').clientWidth,id+' scenarios fit');
@@ -403,9 +417,19 @@ async function exercise(){
     ok(liveBackup.entries[1].proof.roster&&liveBackup.entries[2].proof.authority&&liveBackup.entries[3].proof.election&&liveBackup.entries[6].proof.terminal,
         'Exported live scenarios');
     ok(el('decision').textContent.includes('7 / 19')&&el('printout').textContent.includes('2 / 2')&&
-        el('printout').textContent.includes('B switched to C')&&el('printout').textContent.includes('ended guidance'),'Printed live evidence');
+        el('printout').textContent.includes('B switched to C')&&el('printout').textContent.includes('ended guidance')&&
+        el('printout').textContent.includes('fresh movement in both directions'),'Printed live evidence');
     click('restore');delete liveBackup.entries[3].proof.election;
     await upload(JSON.stringify(liveBackup));ok(el('apply').disabled,'Partial host loss record rejected');
+    liveBackup.entries[3].proof.election=true;
+    delete liveBackup.entries[3].proof.staleOwner;
+    delete liveBackup.entries[3].proof.reunion;
+    await upload(JSON.stringify(liveBackup));
+    ok(!el('apply').disabled&&el('preview').textContent.includes('13 outstanding checks'),'Earlier host proof alone reopens');
+    el('agree').checked=true;el('confirmReplace').requestSubmit();fit();
+    ok(el('decision').textContent.includes('6 / 19')&&el('printout').textContent.includes('2 / 2')&&
+        !el('printout').textContent.includes('fresh movement in both directions'),'No invented host observations');
+    click('restore');
     for(const row of liveBackup.entries.slice(1))delete row.proof;
     liveBackup.entries[1].proof={consent:true,roster:true,removal:true};
     liveBackup.entries[4].proof={cross:true,ticket:true};

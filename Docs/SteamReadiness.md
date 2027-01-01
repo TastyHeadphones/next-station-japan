@@ -37,7 +37,7 @@ Use three entitled accounts on separate machines across two networks in standard
 4. Meet on foot at Ōtemachi from different lines. Check visibility from separate floors and at the meeting point.
 5. [Meet a reversing train](Voice.md#meeting-a-train-at-the-end-of-a-line) with one guest waiting and one joining during the stop. Compare the rider and door positions across all three screens.
 
-An older pass without these observations remains in history. A previously complete review of the same build reopens at 18/19 for Playtest or 25/26 for the base game. Record a new reference after the retest. Loopback tests alone cannot satisfy this check.
+An older pass without these observations remains in history. Each outdated check reopens independently. A previously complete review missing both the shared journey and host loss updates reopens at 17/19 for Playtest or 24/26 for the base game. Record a new reference after the retest. Loopback tests alone cannot satisfy this check.
 
 ## Recheck multiplayer evidence in 0.9.6
 
@@ -63,7 +63,7 @@ For both products, use a private standard ride through Steam with `-noaudio` and
 
 - **Moderation & consent** requires three accounts. Verify chat off, one-way mute and a two-way block that survives reconnect. Unblock and check the unaffected witness. [Change the roster](Voice.md#when-the-passenger-list-changes) during a pending action. Neither a replacement guest nor the same account returning to the row should receive it. Remove a guest and confirm that retries and changing host cannot defeat removal.
 - **Planned handoff** requires three accounts. Use **Manage → Make host**. Only the elected host should have management controls. The former host remains a guest. Repeat with an entrant still awaiting admission and verify they cannot take over. Check seats, group privacy, mute and exclusion history, fresh consent for voice and companion guidance, and [new relay observations](Voice.md#verify-the-steam-route-with-sound-off).
-- **Unexpected host loss** requires four accounts. Force a departure in motion and [lose the successor during the observer’s first reconnect](Voice.md#test-a-host-departure-during-reconnect). Confirm the observer is still a member while Steam names the missing owner. Check **2 / 2**, camera, seat, ticket and movement after election. Separately test a blocked or excluded successor, loss of the observer’s own membership and exhaustion without a third retry. Record **Blocked** if the developer cannot confirm callback order on Steam. A normal handoff or local simulation cannot establish this race.
+- **Unexpected host loss** requires four accounts. Force a departure in motion and [lose the successor during the observer’s first reconnect](Voice.md#test-a-host-departure-during-reconnect). Confirm the observer is still a member while Steam names the missing owner. Check **2 / 2**, camera, seat, ticket and movement after election. Repeat with [a dead host still listed as ready](Voice.md#when-the-dead-host-still-looks-ready). Verify the replacement takes over before another stale dial and the two riders see each other’s new movements. Earlier four-part host loss passes stay in history and require a fresh reference. Separately test a blocked or excluded successor, loss of the observer’s own membership and exhaustion without a third retry. Record **Blocked** if the developer cannot confirm callback order on Steam. A normal handoff or local simulation cannot establish this race.
 
 ## Voice privacy across floors
 
