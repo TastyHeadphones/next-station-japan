@@ -14,12 +14,14 @@ python3 -B Tools/steam_rehearsal.py --out Builds/SteamTrial --verify-only
 
 Run the second command from the same source revision. It checks the report against the build inputs, test records, six players, receipts and three previews. Extra files under ProjectSettings can change the input digest. The [checkout rules](../.gitattributes) preserve CRLF endings for the CecilX and Mirror notices. Both files ship with the player and are compared byte for byte. Each Mac build has a local ad hoc signature. **Do not upload, distribute or play the dummy builds.** Use the [paired Windows kit](WindowsQA.md#send-both-editions-together) or the separate offline packages for local rides. Steam entitlements, real invitations, publisher signing and native Windows play still need separate checks.
 
+The local 0.10.30 rehearsal at `c4928f2` used Unity 6000.7.1f1. It passed 1,488 Edit Mode and 103 Play Mode tests, verified six players and three Windows previews, then passed the separate product check. The source fingerprint in `Builds/EditorSync.5TYfmG/SteamRehearsal/Preview.json` matches `Players/LocalBuild.json` under the same EditorSync directory and starts with `af2ae5eebecd`. These are offline results. Keep all synthetic IDs and players out of Steamworks.
+
 For the earlier 0.10.30 revision built with Unity 6000.7.0f1 at `fada77a`, the local rehearsal directory is `Builds/WaveSteamRehearsal`. Verify it from the matching clean source. Its input digest starts with `22d167607af5`. An earlier build has the same version number. Keep each rehearsal in its own directory.
 
 The rehearsal compares the three [shared texture streams](SteamDeployment.md) across all six players before staging previews and again during verification. It also compares serialized asset files across editions on the same operating system. The Mac checks use the actual retained bundles. Only the Windows players have depot previews. To check the three Windows products and their App and depot references separately, run the following from the same clean checkout.
 
 ```sh
-trial=Builds/WaveSteamRehearsal
+trial=Builds/EditorSync.5TYfmG/SteamRehearsal
 python3 -B Tools/check_steam_set.py --rehearsal --full "$trial/Steam" \
   --demo "$trial/SteamDemo" --playtest "$trial/SteamPlaytest"
 ```

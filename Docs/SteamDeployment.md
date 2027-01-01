@@ -99,7 +99,7 @@ python3 -B Tools/check_mac_start.py --builds Builds/Trial --report Builds/Trial/
 
 Choose a new report path for each run. Both editions must match the same build record and pass extraction, permission and signature checks before either starts. Each player must initialize Metal, remain running for seven seconds, and shut down cleanly when sent a termination request. The check scans the final log for faults and verifies the demo journal marker. It does not test interactive controls, signing for distribution, Windows gameplay or Steam.
 
-The local 0.10.30 builds on Unity 6000.7.1f1 passed twice with matching results in `Builds/EditorSync.5TYfmG/MacStartupVerified.json`. The earlier `WaveSteamRehearsal` uses 6000.7.0f1. Repeat the [Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) on the updated source before comparing commercial candidates.
+The local 0.10.30 builds on Unity 6000.7.1f1 passed twice with matching results in `Builds/EditorSync.5TYfmG/MacStartupVerified.json`. The [Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) under the same EditorSync directory matched its source fingerprint. The earlier `WaveSteamRehearsal` uses 6000.7.0f1.
 
 ### Check the first journey instructions
 
