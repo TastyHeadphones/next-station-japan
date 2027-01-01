@@ -250,7 +250,7 @@ namespace Shiosai
             // Beyond the platform, an adjacent line's concourse can cross
             // the infinite straight bore used between the active pair of stops.
             tunnels.gameObject.SetActive(!trip.InPassage);
-            if(!trip.InPassage)scenery.Move(trip);
+            if(!trip.InPassage)scenery.Move(trip,clock);
             bool water=KandaScene.InRange(trip);
             if(water)
             {

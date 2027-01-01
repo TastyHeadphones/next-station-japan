@@ -94,3 +94,15 @@ The game runs entirely from [Tokyo1980.txt](../Assets/Resources/Tokyo1980.txt). 
 3. Inspect the text diff. Rebuild both font subsets if a new character is introduced, then run the Tokyo tests. [Asset inventory](../ASSETS.md) has the font inputs.
 
 [The generator](../Tools/tokyo_network.py) uses curated station sequences and romanizations. It projects modern station centroids to approximate local metres and searches a graph of modern track segments. Seven discontinuous or implausible paths use the straight-line distance multiplied by 1.075. The generator prints these estimates. The coordinates and lengths approximate the historical route. They cannot establish a precise 1980 alignment or verify all stop patterns. A row beginning with `@` defines a service. Each stop row gives the Japanese label, romanization, east and north coordinates, a platform flag and metres from the previous call. The first flag is U for underground or D for daylight. The second is I for island or S for side.
+
+## Ride from Harajuku to Shibuya
+
+In the full game, choose the Yamanote Line (山手線), start at 原宿 and board toward 渋谷. Stand a little to one side of the join between the sliding doors. Look out as the train accelerates. The cars in the nearer and farther lanes travel in opposite directions. Watch a car alongside the train as the sleepers, wire supports and shopfronts pass at different speeds.
+
+The train has individual wheels, flanges, axles, bearing covers and suspension. The wheels and rails share the same spacing. The [Yamanote rolling stock archive](https://www.uraken.net/rail/kokutetsu/103/yamanote_01.html) provides a period comparison for the green cars. The [Harajuku–Shibuya freight corridor](https://trafficnews.jp/photo/123170) informed the parallel track scenery. The additional tracks between Yoyogi and Ebisu are scenery only. The [Ogikubo shopping street album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes 1980 street scenes elsewhere in Tokyo. The roadway, setbacks, vehicles and repeated shopfronts are artistic estimates. Traffic runs in continuous lanes without simulated junctions.
+
+### Silent camera check
+
+On the Mac test build, use `python3 -B Tools/check_platforms.py --road --captures Builds/RoadCheck` with a fresh destination. The [capture script](../Tools/PlatformProbe.cs) stages three exterior views for inspection and three passenger views. Only the window views represent the normal riding camera. At the middle of the run the train covers 24.5 metres between the two left window images. The script checks that a road vehicle keeps its lane and moves independently of the train.
+
+Replace `--road` with `--road-film /path/to/ffmpeg` to include a 12-second silent film. The three shots follow the train from beside the track, show the view through the door window and look down the road. The film uses a fixed simulation step. It does not measure live frame rate.

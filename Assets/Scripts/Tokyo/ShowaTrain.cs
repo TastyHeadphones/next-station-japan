@@ -182,19 +182,22 @@ namespace Shiosai
                 }
                 g.Box(0,2.201f,s*d*.495f,1.118f,.337f,.21f,wall,lining);
                 g.Box(0,.007f,s*d*.5f,.81f,.046f,.32f,0x6d706b,Steel);
-                g.Box(0,-.5f,s*d*.342f,2.239f,.409f,2.973f,0x282724,Steel);
-                for(int j=-1;j<=1;j+=2)
-                {
-                    float z=s*d*.342f+j*.964f;
-                    g.Rod(new(-.907f,-.515f,z),new(.907f,-.515f,z),.43f,0x252729,Steel,18);
-                    g.Box(s*1.207f,-.558f,z,.204f,.232f,.428f,0x383834,Steel);
-                }
+                Bogie(s*d*.342f);
             }
             for(int k=-2;k<=2;k++)
             {
                 g.Box(0,2.789f,k*2.66f,.98f,.178f,1.184f,0x696b64,Steel);
                 g.Box(0,2.905f,k*2.66f,1.077f,.049f,1.27f,Nickel,Steel);
-                g.Box(0,-.52f,k*1.923f,2.311f,.489f,1.733f,0x323534,Steel);
+                float box=k*1.923f;
+                g.Box(0,-.52f,box,2.311f,.489f,1.733f,0x323534,Steel);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    g.Box(side*1.16f,-.509f,box,.039f,.35f,1.52f,0x474841,Steel);
+                    for(int vent=0;vent<4;vent++)
+                        g.Box(side*1.184f,-.59f+vent*.054f,box,.022f,.022f,1.21f,0x20211f,Steel);
+                    for(int end=-1;end<=1;end+=2)
+                        g.Box(side*1.193f,-.515f,box+end*.68f,.042f,.231f,.048f,0x77766b,Steel);
+                }
             }
             if(!line.Small && line.Code!="JX")
             {
@@ -553,6 +556,43 @@ namespace Shiosai
             }
         }
 
+        void Bogie(float pivot)
+        {
+            // The same rail centres and crown height drive the wheelsets
+            // and the permanent way. Only the inner flange dips below the head.
+            const float radius=.362f, axle=TokyoScenery.RailTop+radius;
+            float gauge=TokyoScenery.HalfGauge(line);
+            g.Box(0,-.391f,pivot,2.026f,.212f,.526f,0x282a28,Steel);
+            for(int end=-1;end<=1;end+=2)
+            {
+                float z=pivot+end*.964f;
+                g.Rod(new(-1.12f,axle,z),new(1.12f,axle,z),.079f,0x37342f,Steel,10);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    void Disc(float x,float width,float r,int colour,int finish,int facets=16)
+                        =>g.Rod(new(side*x,axle,z),new(side*(x+width),axle,z),r,colour,finish,facets);
+                    Disc(gauge-.075f,.027f,radius+.026f,0x483d35,Steel);
+                    Disc(gauge-.048f,.111f,radius,0x88837b,Bright);
+                    Disc(gauge+.063f,.012f,.33f,0x343333,Steel);
+                    Disc(gauge+.075f,.045f,.141f,0x514e48,Steel,10);
+                    g.Box(side*1.066f,axle,z,.227f,.224f,.335f,0x494844,Steel);
+                    Disc(1.179f,.044f,.113f,0x272928,Steel,10);
+                    Disc(1.223f,.017f,.073f,0x767269,Steel,8);
+                    float spring=z-end*.304f;
+                    g.Box(side*1.052f,-.42f,spring,.168f,.254f,.163f,Black,Steel);
+                    for(int j=0;j<4;j++)
+                        g.Box(side*1.052f,-.51f+j*.056f,spring,.204f,.027f,.193f,0x62605a,Steel);
+                }
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                g.Box(side*.99f,-.553f,pivot,.157f,.168f,2.46f,0x363731,Steel);
+                g.Box(side*1.073f,-.58f,pivot,.048f,.045f,1.31f,0x595950,Steel);
+                g.Box(side*1.099f,-.42f,pivot,.239f,.259f,.481f,0x272925,Rubber);
+                g.Box(side*1.115f,-.534f,pivot,.268f,.048f,.536f,0x59574e,Steel);
+            }
+        }
+
         void Headlamp(int s,float z)
         {
             const float y=2.309f;
@@ -720,7 +760,7 @@ namespace Shiosai
             }
             float time=opposite?trip.OppositeTime:trip.Time;
             float z=opposite?trip.OffsetAt(time,service):trip.TrainZ;
-            float x=opposite?(trip.Stop.SidePlatforms?trip.Direction*3.92f:trip.Side*trip.Mid*2):0;
+            float x=opposite?trip.PassingTrack:0;
             if(opposite && trip.Central!=null && line.Code=="JO")x+=trip.Side*2*CentralWalk.Split;
             Body.localPosition=new(x,0,z);
             if(curved && !KandaScene.InRange(trip))

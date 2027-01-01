@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-road")>=0)
+            {
+                game.StartCoroutine(game.RoadViews(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-stride")>=0)
             {
                 game.StartCoroutine(game.StrideViews(args[at+1]));
@@ -1550,6 +1555,102 @@ namespace Shiosai
                 }
             }
             Debug.Log("[WindowTest] PASS-Stride "+Application.version);
+            Application.Quit(0);
+        }
+
+        // Staged exterior inspection and two standing passenger views.
+        // Advance the real timetable and camera together, without audio.
+        IEnumerator RoadViews(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || online || SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected silent offline Metal player");
+            Time.timeScale=0;
+            Hour=1;Season=2;Weather=0;
+            var settings=VideoSettings.Preset(3);
+            settings.motionReduction=2;settings.crowd=-1;
+            ApplyVideo(settings);
+            Visit("JY","原宿");
+            hidden=true;ThirdPerson=false;
+            Trip.Riding=true;
+            float delta=Trip.Dwell+Trip.Run*.48f-Trip.Time;
+            Trip.Advance(delta);Clock+=delta;
+            if(!Trip.Moving || Trip.Next.Name!="渋谷" || Trip.Travel<300)
+                throw new InvalidOperationException("Expected Harajuku to Shibuya");
+            var wait=new WaitForEndOfFrame();
+            IEnumerator Shot(string name,Vector3 eye,float yaw,float pitch)
+            {
+                Trip.Feet=eye-Vector3.up*1.609f;
+                Trip.Yaw=yaw;Trip.Pitch=pitch;
+                for(int i=0;i<10;i++)yield return null;
+                yield return wait;
+                if(Screen.width!=1920 || Screen.height!=1080 || !hidden || !Trip.Riding || !Trip.Moving)
+                    throw new InvalidOperationException("Changed road view");
+                var screen=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder,name+".png"),screen.EncodeToPNG());
+                Destroy(screen);
+                Debug.Log(FormattableString.Invariant($"[WindowTest] Road {name} travel={Trip.Travel:F3}"));
+            }
+            float car=Trip.Line.Centre(Trip.Line.Cars/2);
+            float bogie=car+(Trip.Line.CarLength-.27f)*.342f;
+            float front=Trip.Line.CarLength*Trip.Line.Cars*.5f;
+            yield return Shot("Bogie",new(-4.45f,-.04f,bogie-.76f),77,7);
+            yield return Shot("Train",new(-7.25f,1.37f,front+8),151,3);
+            yield return Shot("Road",new(-10,4.8f,0),-39,17);
+            float door=Trip.Line.DoorNear(0);
+            yield return Shot("Left",new(-1.12f,1.609f,door+.34f),-68,7);
+            var alignment=city.Body.parent.Find("Alignment");
+            if(!alignment)throw new InvalidOperationException("Missing alignment");
+            Transform vehicle=null;
+            int count=0;
+            foreach(Transform child in alignment)
+            {
+                if(!child.name.StartsWith("Street traffic ") || !child.gameObject.activeInHierarchy)continue;
+                count++;
+                if(!vehicle || Mathf.Abs(child.localPosition.z)<Mathf.Abs(vehicle.localPosition.z))vehicle=child;
+            }
+            if(count!=24)throw new InvalidOperationException("Expected four occupied lanes, got "+count);
+            var before=vehicle.localPosition;
+            float distance=Trip.Travel;
+            Trip.Advance(1);Clock+=1;
+            yield return Shot("LeftLater",new(-1.12f,1.609f,door+.34f),-68,7);
+            float moved=vehicle.localPosition.z-before.z+(Trip.Travel-distance)*Trip.Direction;
+            if(Mathf.Abs(moved)<6 || Mathf.Abs(moved)>10 || Mathf.Sign(moved)!=Mathf.Sign(vehicle.forward.z) ||
+                vehicle.localPosition.x!=before.x)throw new InvalidOperationException("Traffic drifted");
+            yield return Shot("Right",new(1.12f,1.609f,door+.34f),68,7);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-road-film")>=0)
+            {
+                // Three four-second shots. Integrate distance from the
+                // timetable, independently of how long GPU readback takes.
+                string film=Directory.CreateDirectory(Path.Combine(folder,"Ride")).FullName;
+                const int rate=30,frames=rate*4;
+                float initial=Trip.Travel;
+                for(int frame=0;frame<frames*3;frame++)
+                {
+                    int shot=frame/frames,tick=frame%frames;
+                    float travel=Trip.Travel-initial;
+                    Vector3 eye=shot switch {
+                        0=>new(-6.1f,1.49f,front+58-travel),
+                        1=>new(-1.12f,1.609f,door+.34f),
+                        _=>new(-11.8f,4.5f,-12)
+                    };
+                    Trip.Feet=eye-Vector3.up*1.609f;
+                    Trip.Yaw=shot switch {0=>161,1=>-67,_=>-38};
+                    Trip.Pitch=shot switch {0=>3,1=>6,_=>16};
+                    if(tick==0)for(int settle=0;settle<8;settle++)yield return null;
+                    yield return null;
+                    yield return wait;
+                    if(!Trip.Moving || !Trip.Riding || !hidden || online || !Silent ||
+                       Mathf.Abs(travel-frame*24.5f/rate)>.08f)
+                        throw new InvalidOperationException("Changed Yamanote take "+frame);
+                    var screen=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(film,frame.ToString("D4")+".jpg"),screen.EncodeToJPG(96));
+                    Destroy(screen);
+                    Trip.Advance(1f/rate);Clock+=1d/rate;
+                }
+            }
+            Debug.Log("[WindowTest] PASS-Road "+Application.version);
             Application.Quit(0);
         }
 

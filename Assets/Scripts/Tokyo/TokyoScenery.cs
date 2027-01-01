@@ -6,12 +6,14 @@ namespace Shiosai
 {
     // Local lengths are exact within a segment. Only the pieces within the far
     // clip plane are resident, and scenery is recycled on a 48 metre grid.
-    sealed class TokyoScenery
+    sealed partial class TokyoScenery
     {
         const int Count=15, Length=48;
         readonly Transform[] tracks=new Transform[Count],bores=new Transform[Count];
         readonly Transform[] streets=new Transform[Count],banks=new Transform[Count];
         readonly ShowaMesh g,trees;
+        readonly Transform[] adjacent=new Transform[Count];
+        readonly Transform[] freight=new Transform[Count];
         readonly Transform crossing;
         readonly TokyoLine line;
         readonly Transform root;
@@ -21,6 +23,7 @@ namespace Shiosai
             this.root=root;this.line=line;
             g=new ShowaMesh(skin);trees=new ShowaMesh(foliage);
             Rail();Tunnel();Bank();crossing=Bridge();
+            if(!Rural && line.Stops.Exists(stop=>stop.Daylight))Fleet();
             for(int i=0;i<Count;i++)
             {
                 if(i>0)
@@ -31,12 +34,51 @@ namespace Shiosai
                 }
                 if(i<5)Block(i);else streets[i]=Object.Instantiate(streets[i%5],root);
             }
+            // Add only after cloning the streets, or later tiles inherit
+            // a second copy. Both tracks reuse the same chairs and rails.
+            for(int i=0;i<Count;i++)
+            {
+                adjacent[i]=Object.Instantiate(tracks[0],streets[i]);
+                if(!line.Small && line.Code!="JX")
+                {
+                    if(i==0)
+                    {
+                        Contact(0);
+                        g.Bake("Passing contact line",adjacent[i]);
+                    }
+                    else Object.Instantiate(adjacent[0].GetChild(0),adjacent[i]);
+                }
+                if(line.Code!="JY")continue;
+                if(i>0)freight[i]=Object.Instantiate(freight[0],streets[i]);
+                else
+                {
+                    freight[i]=Root("Yamanote freight alignment",streets[i]);
+                    for(int n=1;n<=2;n++)
+                    {
+                        float x=n*4.15f;
+                        Object.Instantiate(tracks[0],freight[i]).localPosition=Vector3.right*x;
+                        Contact(x);
+                    }
+                    g.Bake("Freight contact lines",freight[i]);
+                }
+            }
         }
+
+        internal const float RailTop=-.8555f;
+        internal static float HalfGauge(TokyoLine route)=>route.Small||route.Code=="A"?.715f:.534f;
 
         void Rail()
         {
-            g.Box(0,-1.227f,0,3.236f,.216f,Length,0x484544,Cement);
-            float gauge=line.Small||line.Code=="A"?.715f:.534f;
+            g.Box(0,-1.227f,0,3.236f,.216f,Length,0x645e58,Ballast);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var a=new Vector3(1.617f*side,-1.119f,-24);
+                var b=new Vector3(1.97f*side,-1.48f,-24);
+                var dz=Vector3.forward*48;
+                if(side>0)g.Face(a,a+dz,b+dz,b,0x5a544d,Ballast);
+                else g.Face(b,b+dz,a+dz,a,0x5a544d,Ballast);
+            }
+            float gauge=HalfGauge(line);
             for(float z=-23.7f;z<24;z+=.6f)
             {
                 g.Box(0,-1.081f,z,2.324f,.148f,.22f,0x594537,Timber);
@@ -46,7 +88,7 @@ namespace Shiosai
             {
                 float x=gauge*s;
                 g.Box(x,-.937f,0,.048f,.116f,Length,0x704535,Steel);
-                g.Box(x,-.878f,0,.081f,.045f,Length,0xb6afa9,Bright);
+                g.Box(x,RailTop-.0225f,0,.081f,.045f,Length,0xb6afa9,Bright);
                 g.Box(x,-.99f,0,.152f,.029f,Length,0x775043,Steel);
             }
             tracks[0]=g.Bake("Permanent way",root);
@@ -108,24 +150,44 @@ namespace Shiosai
             return g.Bake("Kanda bridge",root);
         }
 
+        void Contact(float x)
+        {
+            g.Tube(x,4.177f,0,Length,.019f,0x342b20,Steel,6);
+            g.Tube(x,4.96f,0,Length,.017f,0x443934,Steel,6);
+            for(int j=-3;j<3;j++)
+                g.Box(x,4.568f,4+j*8,.017f,.782f,.017f,0x4a413c,Steel);
+            g.Box(x,5.066f,0,.094f,.272f,.103f,0x60584f,Steel);
+        }
+
         void Block(int i)
         {
             var rand=new System.Random(162+i*4731);
             float R(float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rand.NextDouble());
-            bool rural=line.Code is "JX" or "JI" or "JE";
-            g.Box(0,-2.386f,0,28,1.817f,Length,0x817c70,Cement);
+            bool rural=Rural;
+            g.Box(0,-2.386f,0,30,1.817f,Length,0x656360,Ballast);
             g.Box(0,-6.25f,0,192,.35f,Length,0x564e47,Cement);
             for(int s=-1;s<=1;s+=2)
             {
-                float x=14*s;
-                g.Box(x,-1.1f,0,.213f,1.54f,Length,0x9b9385,Cement);
-                for(int j=0;j<3;j++)g.Tube(x,.245f*j-.347f,0,Length,.034f,Nickel,Steel);
-                for(int j=-8;j<8;j++)g.Box(x,-.226f,3*j,.065f,.939f,.069f,0x6f6b62,Steel);
+                float x=14.86f*s;
+                if(traffic[0]!=null)Frontage(s,i);
+                g.Box(x,-1.263f,0,.218f,.514f,Length,0x9b9385,Cement);
+                for(int j=0;j<3;j++)g.Tube(x,.33f*j-.73f,0,Length,.037f,Nickel,Steel);
+                for(int j=-8;j<8;j++)g.Box(x,-.527f,3*j,.067f,1.054f,.069f,0x6f6b62,Steel);
+                // Drainage channel and covered signal cable run inside the fence.
+                g.Box(s*14.47f,-1.45f,0,.32f,.168f,Length,0x393634,Cement);
+                for(int j=-12;j<12;j++)
+                    g.Box(s*14.47f,-1.35f,1+j*2,.388f,.064f,1.971f,0x878077,Cement);
+                if(i%2==0)
+                {
+                    g.Box(s*14.34f,-.89f,s*6,.48f,1.06f,.79f,0x77766b,Steel);
+                    g.Box(s*14.34f,-.333f,s*6,.574f,.058f,.867f,0x575853,Steel);
+                    for(int v=0;v<4;v++)g.Box(s*14.09f,-.56f-v*.059f,s*6,.025f,.029f,.54f,0x2f3433,Steel);
+                }
                 for(int j=-1;j<=1;j++)
                 {
                     var z=j*16;
                     int kind=rand.Next(4);
-                    float h=kind==3?9.7f:R(13,25),a=R(19,26);
+                    float h=kind==3?9.7f:R(13,25),a=rural?R(19,26):R(25,28);
                     if(rural)
                     {
                         for(int n=-1;n<=1;n++)Tree(s*R(16,27),-4,z+n*4,R(7,14),rand.Next(4));
@@ -134,7 +196,7 @@ namespace Shiosai
                         if(kind!=3)continue;
                         h=11;a=24;
                     }
-                    if(kind==0 || kind==2)Tree(s*(a-3),-5.37f,z+6,R(8,15),rand.Next(4));
+                    if(kind==0 || kind==2)Tree(s*(a-(rural?3:2.1f)),rural?-5.37f:RoadY+.14f,z+6,R(8,15),rand.Next(4));
                     g.Box(s*(a+5),h*.5f-6,z,9.9f,h,15.8f,0xd7d5cd,Street+kind);
                     g.Box(s*(a+5),h-6,z,10.42f,.237f,16,0xb2ae9e,Cement);
                     g.Box(s*(a+5),h-5.16f,z+2,3.2f,1.82f,4.01f,0x817867,Steel);
@@ -145,8 +207,8 @@ namespace Shiosai
                     }
                     if(kind==1||kind==3)
                     {
-                        g.Box(s*(a-.66f),-1.42f,z,1.56f,.163f,14.2f,0x9f3f32,Enamel,roll:s*16);
-                        g.Box(s*(a-.68f),1.56f,z+6,1.35f,4.332f,.39f,0xf8d794,Enamel);
+                        g.Box(s*(a-.66f),rural?-1.42f:RoadY+2.95f,z,1.56f,.163f,14.2f,0x9f3f32,Enamel,roll:s*16);
+                        g.Box(s*(a-.68f),rural?1.56f:RoadY+4.1f,z+6,1.35f,4.332f,.39f,0xf8d794,Enamel);
                     }
                 }
                 for(int j=-1;j<=1;j++)
@@ -159,31 +221,26 @@ namespace Shiosai
                 // give different parallax to the foreground and background.
                 for(int j=-1;j<=1;j+=2)
                 {
-                    g.Rod(new(s*13,-2,j*12),new(s*13,7,j*12),.145f,0x938979,Cement,10,.084f);
-                    g.Box(s*13,5.85f,j*12,2.41f,.084f,.059f,0x585347,Steel);
-                    g.Box(s*13,2.23f,j*12,.25f,.449f,.409f,Aluminium,Steel);
+                    g.Rod(new(s*14.87f,-2,j*12),new(s*14.87f,7,j*12),.145f,0x938979,Cement,10,.084f);
+                    g.Box(s*14.87f,5.85f,j*12,2.41f,.084f,.059f,0x585347,Steel);
+                    g.Box(s*14.87f,2.23f,j*12,.25f,.449f,.409f,Aluminium,Steel);
                     for(int n=-2;n<=2;n++)
                     {
-                        g.Rod(new(s*(13+n*.51f),5.82f,j*12),new(s*(13+n*.51f),6.056f,j*12),.068f,Cream,Porcelain);
-                        if(j<0)g.Tube(s*(13+n*.51f),5.97f,0,Length,.024f,Black,Steel,5);
+                        g.Rod(new(s*(14.87f+n*.51f),5.82f,j*12),new(s*(14.87f+n*.51f),6.056f,j*12),.068f,Cream,Porcelain);
+                        if(j<0)g.Tube(s*(14.87f+n*.51f),5.97f,0,Length,.024f,Black,Steel,5);
                     }
                 }
             }
             if(line.Code!="JX")
             {
-                g.Box(0,5.271f,0,27.1f,.21f,.254f,0x64645b,Steel);
+                g.Box(0,5.271f,0,30.61f,.21f,.254f,0x64645b,Steel);
                 for(int k=-1;k<=1;k+=2)
                 {
-                    g.Box(k*12.67f,1.858f,0,.21f,7.18f,.27f,0x64645b,Steel);
-                    g.Box(k*11.65f,4.1f,0,3.01f,.148f,.149f,0x64645b,Steel,roll:-k*45);
+                    g.Box(k*14.88f,1.858f,0,.21f,7.18f,.27f,0x64645b,Steel);
+                    g.Box(k*14.33f,4.61f,0,1.6f,.148f,.149f,0x64645b,Steel,roll:-k*45);
                 }
             }
-            for(int k=-1;k<=1;k+=2)
-            {
-                g.Box(4.03f+k*.57f,-1.005f,0,.08f,.14f,Length,0x897d74,Steel);
-                if(line.Code!="JX")g.Tube(k*.03f,4.195f,0,Length,.026f,0x342b20,Steel,6);
-            }
-            for(int j=-32;j<32;j++)g.Box(4.03f,-1.221f,j*.75f,2.23f,.288f,.225f,0x746759,Timber);
+            if(!line.Small && line.Code!="JX")Contact(0);
             streets[i]=g.Bake("Shōwa shopfronts • "+i,root);
             trees.Bake("Street trees",streets[i]);
         }
@@ -235,7 +292,7 @@ namespace Shiosai
             return t.Stop.Daylight?d>open:d<end-open;
         }
 
-        public void Move(TokyoTrip trip)
+        public void Move(TokyoTrip trip,double clock)
         {
             float p=trip.Travel;
             int low=Mathf.Min(trip.Index,trip.Target);
@@ -248,6 +305,8 @@ namespace Shiosai
             crossing.gameObject.SetActive(bridge&&Mathf.Abs(bridgeZ)<320);
             if(bridge)crossing.localPosition=Vector3.forward*bridgeZ;
             int middle=Mathf.RoundToInt(p/Length);
+            float other=trip.PassingTrack;
+            bool parallel=line.Code=="JY" && line.Stops[low].Name is "代々木" or "原宿" or "渋谷";
             for(int i=0;i<Count;i++)
             {
                 float d=(middle+i-Count/2)*Length;
@@ -272,7 +331,16 @@ namespace Shiosai
                 streets[j].gameObject.SetActive(!special&&!tunnel&&!river);
                 banks[j].gameObject.SetActive(river);
                 if(river)banks[j].localPosition=position;
-                if(!tunnel)streets[j].localPosition=position;
+                if(!tunnel)
+                {
+                    streets[j].localPosition=position;
+                    adjacent[j].localPosition=Vector3.right*other;
+                    if(freight[j])
+                    {
+                        freight[j].gameObject.SetActive(parallel);
+                        freight[j].localRotation=other>0?Quaternion.Euler(0,180,0):Quaternion.identity;
+                    }
+                }
                 float a=d-Length*.5f,b=d+Length*.5f;
                 for(int id=0;id<2;id++)
                 {
@@ -304,6 +372,7 @@ namespace Shiosai
                     bores[j].localScale=new(1,1,(b-a)/Length);
                 }
             }
+            if(traffic[0]!=null)MoveTraffic(p,trip.Direction,clock);
         }
     }
 }

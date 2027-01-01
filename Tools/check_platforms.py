@@ -470,6 +470,51 @@ def publish_reel(app, folder, log, options, encoder, output, *, straps=False, pe
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
+ROAD_VIEWS = ("Bogie", "Train", "Road", "Left", "LeftLater", "Right")
+
+
+def publish_road(folder, log, output, encoder=None):
+    rows = window.check_records(log, "PASS-Road")
+    expected = {folder / (key + ".png") for key in ROAD_VIEWS}
+    film = folder / "Ride"
+    if encoder:
+        expected.add(film)
+    if (len(rows) != len(ROAD_VIEWS) + 1 or not re.fullmatch(r"\[WindowTest\] PASS-Road [\w.-]+", rows[-1])
+            or set(folder.iterdir()) != expected):
+        raise RuntimeError("Incomplete trackside run")
+    distance = []
+    hashes = {}
+    for key, row in zip(ROAD_VIEWS, rows):
+        match = re.fullmatch(rf"\[WindowTest\] Road {key} travel=(\d+\.\d{{3}})", row)
+        if not match:
+            raise RuntimeError("Unexpected trackside view " + key)
+        distance.append(float(match.group(1)))
+        hashes[key] = verify_png(folder / (key + ".png"), companion=True, dimensions=(1920, 1080))
+    if (len(set(hashes.values())) != len(hashes) or len(set(distance[:4])) != 1
+            or distance[4] != distance[5] or distance[0] <= 300 or not 0 < distance[4] - distance[0] < 40):
+        raise RuntimeError("Changed or stationary trackside take")
+    report = dict(version=rows[-1].split()[-1], line="JY", origin="原宿", destination="渋谷",
+                  external=list(ROAD_VIEWS[:3]), windows=list(ROAD_VIEWS[3:]),
+                  oneSecondMetres=round(distance[4] - distance[0], 3), sha256=hashes)
+    if encoder:
+        frames = [film / f"{i:04d}.jpg" for i in range(360)]
+        if not film.is_dir() or set(film.iterdir()) != set(frames):
+            raise RuntimeError("Incomplete 360-frame ride")
+        digests = {hashlib.sha256(frame.read_bytes()).digest() for frame in frames}
+        if len(digests) != len(frames):
+            raise RuntimeError("Repeated frame in moving ride")
+        movie = folder / "Yamanote.mp4"
+        subprocess.run([encoder, "-nostdin", "-v", "error", "-xerror", "-framerate", "30",
+                        "-i", film / "%04d.jpg", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-crf", "16", "-preset", "fast", "-movflags", "+faststart", movie], check=True)
+        if not movie.is_file() or not movie.stat().st_size:
+            raise RuntimeError("No Yamanote film")
+        report["movie"] = dict(frames=360, fps=30, audio=False,
+                               sha256=hashlib.sha256(movie.read_bytes()).hexdigest())
+    shutil.copytree(folder, output, ignore=shutil.ignore_patterns("Ride"))
+    (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+
+
 def publish_glass(folder, log, output):
     keys = [f"Glass{style}-{angle}" for style in (0, 3, 7, 11) for angle in (0, 43, 60)]
     frames = [key + suffix for key in keys for suffix in ("-on", "-off")]
@@ -574,6 +619,8 @@ def main():
     parser.add_argument("--captures", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
     scenes = parser.add_mutually_exclusive_group()
+    scenes.add_argument("--road-film", type=Path, metavar="FFMPEG", help="Record a silent 12-second Yamanote ride and six comparison views")
+    scenes.add_argument("--road", action="store_true", help="Inspect wheelsets and passing traffic on the Yamanote Line")
     scenes.add_argument("--press", action="store_true", help="Capture 16 platform views and four native 3840 × 1240 library banners")
     scenes.add_argument("--reel", type=Path, metavar="FFMPEG", help="Encode 26 seconds of silent gameplay with the supplied FFmpeg executable")
     scenes.add_argument("--straps", type=Path, metavar="FFMPEG", help="Measure grip alignment and encode 16 silent seconds on two moving trains")
@@ -652,6 +699,13 @@ def main():
             marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"
             window.check(app, log, [*options, "-nsj-onward"], marker)
             publish_onward(folder, log, args.captures, demo=args.demo_onward)
+            print(args.captures / "report.json")
+        elif args.road or args.road_film:
+            flags = ["-nsj-road"]
+            if args.road_film:
+                flags.append("-nsj-road-film")
+            window.check(app, log, [*options, *flags], "PASS-Road")
+            publish_road(folder, log, args.captures, args.road_film)
             print(args.captures / "report.json")
         elif args.glass:
             window.check(app, log, [*options, "-nsj-glass"], "PASS-Glass")

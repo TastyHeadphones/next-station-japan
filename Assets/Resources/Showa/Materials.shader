@@ -230,6 +230,14 @@ Shader "Showa/Station and rolling stock"
             float3 u=abs(axis.x)>.65?float3(0,0,1):float3(1,0,0);
             float3 w=abs(axis.y)>.65?float3(0,0,1):float3(0,1,0);
             float2 uv=float2(dot(i.relative,u),dot(i.relative,w));
+            // The ballast shoulder is close to 45 degrees. Choosing
+            // both axes independently there can select Z twice.
+            if(f==55 && abs(axis.y)>.1)
+            {
+                u=normalize(float3(abs(axis.y),-axis.x*sign(axis.y),0));
+                w=float3(0,0,1);
+                uv=float2(dot(i.relative,u),i.relative.z);
+            }
             bool paintFace=shell && axis.x*i.relative.x>1.39;
             bool coachSide=_CarBody>.5 && axis.x*i.relative.x>1.36;
             bool upholstery=f==15 && _CarBody>.5 && i.uv.y>1.5;
@@ -255,7 +263,34 @@ Shader "Showa/Station and rolling stock"
             float3 stains=MAP(_Concrete,uv*.274);
             float grit=dot(stains,float3(.31,.55,.14));
             c*=.916+.23*grit;
-            if(f==10)
+            if(f==55)
+            {
+                // Coordinate space follows the track mesh as the world passes
+                // the carriage. Filter out individual stones before they alias.
+                float2 bed=uv*float2(23,25);
+                float footprint=max(pixel.x,pixel.y);
+                float detail=1-smoothstep(.014,.086,footprint);
+                float3 aggregate=MAP(_Paving,uv*1.25);
+                float tone=dot(aggregate,float3(.28,.59,.13));
+                float2 cell=bed+float2(.38*sin(bed.y*1.57),.26*sin(bed.x*2.21))
+                    +.85*(aggregate.rg-.28);
+                float2 stone=frac(cell)-.5;
+                float seed=hash(floor(cell));
+                float rim=smoothstep(.27,.51,max(abs(stone.x),abs(stone.y))+.15*abs(stone.x+stone.y));
+                c*=(.54+1.9*tone)*lerp(1,.75+.86*seed-.39*rim,detail);
+                c*=lerp(float3(.96,1,1.04),float3(1.12,.99,.88),detail*seed);
+                float dirt=smoothstep(.2,.56,grit);
+                c*=lerp(float3(.71,.75,.79),float3(1.14,1.12,1.06),dirt);
+                if(mapped)tangent.xy+=stone*(.8+.45*seed)*detail;
+                roughness=.91;gloss=.015;
+                if(abs(axis.y)>.9 && i.relative.y>-1.2)
+                {
+                    float sleeper=abs(frac(i.relative.z/.6)-.5)*.6;
+                    float under=1-smoothstep(.1,.24,sleeper);
+                    c*=1-.43*under*(1-smoothstep(1.13,1.33,abs(i.relative.x)));
+                }
+            }
+            else if(f==10)
             {
                 float2 t=uv/2.85;
                 c*=.32+MAP(_Floor,t)*1.42;

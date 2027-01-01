@@ -62,6 +62,7 @@ namespace Shiosai
         public TokyoLayout Layout => TokyoLayout.At(Line,Stop);
         public float Width => Layout.Width;
         public float Mid => 1.62f+Width*.5f;
+        internal float PassingTrack => Stop.SidePlatforms?Direction*3.92f:Side*Mid*2;
         public float Half => LengthAt(Stop);
         public float LengthAt(TokyoStop stop) => AkasakaWalk.Available(Line,stop)?AkasakaWalk.Half:stop.Name=="大手町"?OtemachiPlan.Find(Line.Code,Direction).Half:Line.HalfLength;
         public float DoorOpen => DoorsAt(Time);

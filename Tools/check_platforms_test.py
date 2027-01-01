@@ -11,6 +11,69 @@ else:
     import check_platforms as platforms
 
 
+class RoadReport(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.folder, self.log, self.out = root / "raw", root / "log", root / "checked"
+        self.folder.mkdir()
+        self.rows = []
+        for i, key in enumerate(platforms.ROAD_VIEWS):
+            (self.folder / (key + ".png")).touch()
+            self.rows.append(f"[WindowTest] Road {key} travel={650 if i < 4 else 669}.000")
+        self.rows.append("[WindowTest] PASS-Road 0.10.30")
+
+    def publish(self, duplicate=False, encoder=None):
+        self.log.write_text("\n".join(self.rows))
+        def verify(path, **kwargs):
+            self.assertEqual(kwargs["dimensions"], (1920, 1080))
+            return "duplicate" if duplicate else path.stem
+        with patch.object(platforms, "verify_png", verify):
+            platforms.publish_road(self.folder, self.log, self.out, encoder)
+
+    def test_film_requires_continuous_frames_and_disables_sound(self):
+        folder = self.folder / "Ride"
+        folder.mkdir()
+        with self.assertRaisesRegex(RuntimeError, "360-frame"):
+            self.publish(encoder="ffmpeg")
+        for i in range(360):
+            (folder / f"{i:04d}.jpg").write_text(str(max(1, i)))
+        with self.assertRaisesRegex(RuntimeError, "Repeated frame"):
+            self.publish(encoder="ffmpeg")
+        (folder / "0000.jpg").write_text("0")
+        def encode(args, check):
+            self.assertTrue(check)
+            self.assertIn("-an", args)
+            self.assertEqual(args[args.index("-framerate")+1], "30")
+            args[-1].write_bytes(b"silent example")
+        with patch.object(platforms.subprocess, "run", encode):
+            self.publish(encoder="ffmpeg")
+        self.assertFalse((self.out / "Ride").exists())
+        self.assertTrue((self.out / "Yamanote.mp4").exists())
+
+    def test_exterior_and_windows(self):
+        self.publish()
+        result = json.loads((self.out / "report.json").read_text())
+        self.assertEqual(result["oneSecondMetres"], 19)
+        self.assertEqual(result["external"], ["Bogie", "Train", "Road"])
+        self.assertEqual(result["windows"], ["Left", "LeftLater", "Right"])
+
+    def test_missing_signal_frozen_frames_and_clock_discontinuity(self):
+        with self.assertRaises(RuntimeError):
+            self.publish(duplicate=True)
+        for i, value in [(0, "Train"), (2, "651.000"), (4, "650.000"), (5, "719.000"), (6, "FAIL")]:
+            old = self.rows[i]
+            self.rows[i] = old.split("=")[0]+"="+value if i in (2,4,5) else value
+            with self.assertRaises(RuntimeError):
+                self.publish()
+            self.rows[i] = old
+        (self.folder / "Bogie.png").unlink()
+        with self.assertRaises(RuntimeError):
+            self.publish()
+        self.assertFalse(self.out.exists())
+
+
 class StrideReport(unittest.TestCase):
     def samples(self, side=1):
         return [f"[WindowTest] Stride {key} {frame} travel={speed*frame/30:.5f} "
