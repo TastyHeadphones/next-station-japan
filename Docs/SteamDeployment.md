@@ -259,6 +259,8 @@ For a candidate, use `--out "$NSJ_BUILD_ROOT/Candidate"` with both `--builds "$N
 
 ### Match a candidate to its reviewed preview
 
+Offline rehearsal IDs work only in previews. The individual builder and verifier reject upload candidates using any of the nine rehearsal numbers, including linked game or demo IDs. Rebuild with the assigned IDs and review a fresh preview. Editing a manifest cannot update a compiled App ID.
+
 Keep the preview folder intact. For the game, demo and Playtest, `--upload-script` requires a verified preview-only package at `$NSJ_BUILD_ROOT/Preview` by default. If you staged elsewhere, pass `--reviewed-preview PATH` to the candidate command. Use the same product, app, depots, version, test reports, source run, player files and preview scripts. A change requires a fresh preview and review. ZIP container timestamps can differ between runs.
 
 The candidate's `reviewedPreview` record pins the preview manifest SHA-256 and a digest of the shared release inputs. Plain `verify` checks those inputs against the stored digest. Add `--reviewed-preview` to also verify the original folder and exact manifest. These local checks detect mixups. They cannot establish that a human approved a preview or that SteamCMD ran. Keep a trusted copy of the approved manifest. Restage any older upload candidate that lacks this record.

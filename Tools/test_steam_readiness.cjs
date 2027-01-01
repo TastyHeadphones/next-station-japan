@@ -79,8 +79,8 @@ add(copyBlocked,'demoCopy',{reference:'QA-18',resolved:true});
 assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
 assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
 // Keep the worksheet aligned with the actual local rehearsal configuration.
-const rehearsal=fs.readFileSync(path.join(__dirname,'steam_rehearsal.py'),'utf8')
-    .split('PRODUCTS = {')[1].split('}')[0].match(/\d+/g).map(Number);
+const rehearsal=fs.readFileSync(path.join(__dirname,'steam_release.py'),'utf8')
+    .split('REHEARSAL_PRODUCTS = {')[1].split('}')[0].match(/\d+/g).map(Number);
 assert.equal(rehearsal.length,9);
 for(const app of rehearsal){
     for(const type of ['playtest','game']){

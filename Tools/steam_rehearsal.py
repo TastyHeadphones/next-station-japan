@@ -23,11 +23,7 @@ else:
     import steam_release as release
 
 
-PRODUCTS = {
-    "Steam": ("Full game", "steam", "4294967001", "4294967002", "4294967012"),
-    "SteamDemo": ("Offline demo", "steam-demo", "4294967003", "4294967004", "4294967014"),
-    "SteamPlaytest": ("Steam Playtest", "steam-playtest", "4294967005", "4294967006", "4294967016"),
-}
+PRODUCTS = release.REHEARSAL_PRODUCTS
 TARGETS = {release.WIN: ("Windows", "StandaloneWindows64"), release.MAC: ("Mac", "StandaloneOSX")}
 INPUTS = release.PROJECT_TREES
 

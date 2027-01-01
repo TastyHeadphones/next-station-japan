@@ -31,6 +31,14 @@ LANGUAGE_LABELS = ("English", "简体中文", "Русский", "Español", "Por
 DEMO_PREFIX = "OtemachiDemo".encode("utf-16-le")
 DEMO_MARKER = "nsj-demo-journal-v1".encode("utf-16-le")
 PLAYTEST_PREFIX = "SteamPlaytest.".encode("utf-16-le")
+# Preview-only IDs shared by the builder, rehearsal and cross-edition checks.
+REHEARSAL_PRODUCTS = {
+    "Steam": ("Full game", "steam", "4294967001", "4294967002", "4294967012"),
+    "SteamDemo": ("Offline demo", "steam-demo", "4294967003", "4294967004", "4294967014"),
+    "SteamPlaytest": ("Steam Playtest", "steam-playtest", "4294967005", "4294967006", "4294967016"),
+}
+REHEARSAL_IDS = frozenset(value for _, _, *ids in REHEARSAL_PRODUCTS.values() for value in ids)
+
 APP_VARIABLE = {"steam": "NSJ_STEAM_APP_ID", "steam-demo": "NSJ_STEAM_DEMO_APP_ID",
                 "steam-playtest": "NSJ_STEAM_PLAYTEST_APP_ID"}
 WIN, MAC = "Windows", "macOS"
@@ -1243,8 +1251,18 @@ def check_edition(data, platform, app_id, demo, playtest, version):
     return modules
 
 
+def check_upload_ids(app, depots, full_app=None, demo_app=None):
+    """Synthetic IDs may appear in offline previews only, including linked products."""
+    for value in (app, *depots.values(), full_app, demo_app):
+        if value is not None:
+            require(number(value) not in REHEARSAL_IDS,
+                    "Cannot prepare an upload with a rehearsal ID. Use assigned App and Depot IDs.")
+
+
 def steam_scripts(folder, app_id, depots, version, upload=False, demo=False, playtest=False):
     """Generate SteamPipe VDFs only. Each depot maps one complete OS-specific tree."""
+    if upload:
+        check_upload_ids(app_id, depots)
     ids = [number(app_id)] + [number(value) for value in depots.values()]
     require(len(set(ids)) == len(ids), "Use distinct App and Depot IDs")
     require(set(depots) in ({WIN}, {WIN, MAC}) and re.fullmatch(r"[\w.-]+", version), "Invalid build metadata")
@@ -1516,6 +1534,8 @@ def verify(out, reviewed_preview=None, builds=None):
     records = builds / "Verification" if builds is not None else None
     if edition in APP_VARIABLE:
         check_commercial_evidence(metadata, platforms, records)
+        if metadata["uploadScript"]:
+            check_upload_ids(app, depots, metadata.get("fullAppId"), metadata.get("demoAppId"))
         if demo:
             check_demo_ids(metadata["fullAppId"], app, depots)
         if playtest:
@@ -1598,6 +1618,9 @@ def stage(args):
         if playtest:
             demo_app = os.getenv("NSJ_STEAM_DEMO_APP_ID")
             check_playtest_ids(full_app, app, demo_app, depots)
+        if args.upload_script:
+            check_upload_ids(app, depots, full_app if demo or playtest else None,
+                             demo_app if playtest else None)
         check_exported_ids(args.command, app, depots)
     builds, out = args.builds.resolve(), args.out.resolve()
     require(not out.exists(), f"Choose a new output folder. Already exists at {out}")

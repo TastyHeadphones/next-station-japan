@@ -271,6 +271,34 @@ class ReleaseChecks(unittest.TestCase):
                 release.number(value)
         self.assertEqual("4294967295", release.number("4294967295"))
 
+    def test_rehearsal_ids_cannot_generate_upload_files(self):
+        scripts = self.root / "scripts"
+        self.assertEqual(len(release.REHEARSAL_IDS), 9)
+        for placeholder in release.REHEARSAL_IDS:
+            for app, win, mac in ((placeholder, "101", "102"), ("100", placeholder, "102"),
+                                  ("100", "101", placeholder)):
+                with self.subTest(app=app, win=win, mac=mac), self.assertRaisesRegex(release.Invalid, "rehearsal ID"):
+                    release.steam_scripts(scripts, app, {"Windows": win, "macOS": mac}, "1.0", upload=True)
+                self.assertFalse(scripts.exists())
+        app, win, mac = release.REHEARSAL_PRODUCTS["Steam"][2:]
+        release.steam_scripts(scripts, app, {"Windows": win, "macOS": mac}, "1.0")
+        self.assertTrue((scripts / "app_preview.vdf").is_file())
+        self.assertFalse((scripts / "app_upload.vdf").exists())
+
+    def test_upload_rejects_linked_rehearsal_apps_before_review(self):
+        for mode, variable in (("steam-demo", "NSJ_STEAM_APP_ID"),
+                               ("steam-playtest", "NSJ_STEAM_APP_ID"),
+                               ("steam-playtest", "NSJ_STEAM_DEMO_APP_ID")):
+            args = argparse.Namespace(command=mode, app_id="90100", windows_depot="90101",
+                                      mac_depot=None, windows_only=True, upload_script=True,
+                                      builds=self.root, out=self.root / "Candidate")
+            env = {"NSJ_STEAM_APP_ID": "90000", "NSJ_STEAM_DEMO_APP_ID": "90001"}
+            env[variable] = release.REHEARSAL_PRODUCTS["SteamDemo"][2]
+            with self.subTest(mode=mode, variable=variable), patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(release.Invalid, "rehearsal ID"):
+                    release.stage(args)
+                self.assertFalse(args.out.exists())
+
     def test_preview_is_default_and_depots_are_separate(self):
         scripts = self.root / "scripts"
         release.steam_scripts(scripts, "90000", {"Windows": "90001", "macOS": "90002"}, "0.4.0")
@@ -1553,6 +1581,14 @@ class ReleaseChecks(unittest.TestCase):
             self.assertIsNone(json.loads((args.out / "manifest.json").read_text())["demoAppId"])
             upload = (args.out / "scripts/app_upload.vdf").read_text()
             self.assertEqual(preview.replace('"Preview" "1"', '"Preview" "0"'), upload)
+
+            # Verify imported candidates too, even without exported builder IDs.
+            manifest = args.out / "manifest.json"
+            candidate = json.loads(manifest.read_text())
+            for field in ("fullAppId", "demoAppId"):
+                manifest.write_text(json.dumps({**candidate, field: release.REHEARSAL_PRODUCTS["Steam"][2]}))
+                with self.subTest(link=field), self.assertRaisesRegex(release.Invalid, "rehearsal ID"):
+                    release.verify(args.out)
 
     def test_playtest_rejects_missing_or_colliding_app_and_depot_ids(self):
         with self.commercial_fixture(playtest=True) as (args, _):
