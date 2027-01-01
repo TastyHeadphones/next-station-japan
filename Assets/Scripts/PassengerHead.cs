@@ -730,6 +730,12 @@ namespace Shiosai
                             float tucked=Mathf.SmoothStep(0,1,.5f-.75f*s);
                             q+=s*(.13f-.19f*tucked)*sweep*Falloff((y+8)/58);
                             q+=s*.062f*wavelet*sweep*Falloff((y+27)/68);
+                            // Set a wave in the lock that crosses the ear.
+                            // Shape the lower rows by height so the comb
+                            // follows the same bend as the exposed ends.
+                            float waveFront=Falloff((y-26)/27);
+                            float earTurn=Falloff((y+3)/24);
+                            q+=s*sweep*Falloff(t/.52f)*(.126f*earTurn-.231f*waveFront);
                         }
                     }
                     float ridge=Mathf.Cos(11*a+phase+1.2f*Mathf.Sin(5*t+a));
@@ -940,6 +946,15 @@ namespace Shiosai
                         {
                             flick-=tilt*distance*.27f;
                             distance*=1+roots*(thin?.24f:-.21f);
+                        }
+                        if(longCut && n<2)
+                        {
+                            // Let the edge divide into small overlapping
+                            // groups on the steep section above each ear.
+                            float sweepBack=Falloff((Mathf.Cos(a)-.51f)/.22f);
+                            distance*=1-.32f*sweepBack;
+                            flick-=direction*sweepBack*distance*(thin?.85f:.45f);
+                            sweep-=n==1?.265f*sweepBack:0;
                         }
                         float clearance=n switch {0=>thin?1.36f:.38f,1=>2.1f,2=>1.45f,_=>.25f};
                         if(n==1)clearance+=roots*(thin?.9f:.26f);

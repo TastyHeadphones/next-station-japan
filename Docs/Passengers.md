@@ -1,5 +1,11 @@
 # Passengers at Ōtemachi · 0.10.30
 
+## Hair above the ear
+
+In the latest local build, the short bob on passenger 05 curves forward at the temple and turns back above the ear. The four longer cuts use shorter, staggered tips along that sweep. These changes reuse the existing mesh. The [1980 Ogikubo photograph](https://www.kyokai-dori.com/photograph/02.jpg) shows a short cut in profile. The exact shape of the wave is an interpretation.
+
+Compare the earlier build on the left and the revised profile on the right in `Builds/TempleWave/ProfileComparison.png`. The local `Profiles` folder contains all twelve riders from three angles. To reproduce those views, run `python3 -B Tools/check_platforms.py --profiles --captures Builds/FreshProfiles` on a Mac with the pinned editor and a new output directory. Check passenger 05 at 82 degrees for the edge over the ear and passenger 08 at 43 degrees for clearance around the glasses. The older viewer below predates this pass. Some ends still look angular up close.
+
 ## Faces on the Tōzai Line
 
 Open [Faces on the Tōzai Line](Relief/index.html) locally. Move the divider or use **Earlier** and **Now** to compare the same passenger under the same lamps. The first six are selectable in the game. Each can wear six coat colours. The other six are local commuters. All are fictional.
