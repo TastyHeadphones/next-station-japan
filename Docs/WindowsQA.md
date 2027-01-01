@@ -2,9 +2,9 @@
 
 Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.29, look for the full and demo kits under `Builds/BalanceTest/WindowsQA/` and `Builds/BalanceDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+For 0.10.30, look for the full and demo kits under `Builds/ReliefTest/WindowsQA/` and `Builds/ReliefDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
 
-Keep the [separate Steam staging rehearsal](SteamPlaytest.md) in `Builds/BalanceRehearsal` out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access. The offline rides do not test [group compatibility](InstallRehearsal.md#check-group-compatibility).
+Keep the [separate Steam staging rehearsal](SteamPlaytest.md) in `Builds/ReliefRehearsal` out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access. The offline rides do not test [group compatibility](InstallRehearsal.md#check-group-compatibility).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 For one tester on one Windows PC, make a single ZIP from the original local build. Run from the trusted checkout and retain it for the return review.
 
 ```sh
-python3 -B Tools/windows_kit.py --full Builds/BalanceTest --demo Builds/BalanceDemo --out Builds/BalanceWindowsQA.zip
+python3 -B Tools/windows_kit.py --full Builds/ReliefTest --demo Builds/ReliefDemo --out Builds/ReliefWindowsQA.zip
 ```
 
 For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Demo`. The exporter looks for `LocalBuild.json` under the full build’s `Verification/` directory or alongside the two build directories. Use `--record PATH` if you archived it elsewhere. The tool rechecks both Windows ZIPs against that shared build and each original `Verification/WindowsPackage.json`. It includes only the two ZIPs, separate manifests, three scripts from the trusted checkout, a checksum list and instructions. Keep the individual kits intact.
@@ -29,7 +29,7 @@ For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Dem
 Give the tester the **outer ZIP SHA-256** printed by the exporter over a separate trusted channel. On Windows, open PowerShell and run the first command. Stop if the hash differs. Extract the ZIP to a **new** directory, open PowerShell there and run the second command.
 
 ```powershell
-Get-FileHash .\BalanceWindowsQA.zip -Algorithm SHA256 | Format-List Hash
+Get-FileHash .\ReliefWindowsQA.zip -Algorithm SHA256 | Format-List Hash
 py -3 -B .\Tools\windows_kit.py --play
 ```
 
@@ -44,11 +44,11 @@ Use the separate kits below if the two editions need different testers. The [sta
 To prepare fresh kits from the [local packages](SteamDeployment.md), run these commands from the repository root. The example uses separate output paths so the original kits and reports stay intact. Choose a fresh kit directory and a fresh JSON filename for every run.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/BalanceTest/Packages --kit Builds/WindowsQA-01029 --report Builds/WindowsPackage-01029.json
-python3 -B Tools/check_windows.py --packages Builds/BalanceDemo/Packages --kit Builds/WindowsDemoQA-01029 --report Builds/WindowsDemoPackage-01029.json
+python3 -B Tools/check_windows.py --packages Builds/ReliefTest/Packages --kit Builds/WindowsQA-01030 --report Builds/WindowsPackage-01030.json
+python3 -B Tools/check_windows.py --packages Builds/ReliefDemo/Packages --kit Builds/WindowsDemoQA-01030 --report Builds/WindowsDemoPackage-01030.json
 ```
 
-The first command prepares the 0.10.29 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
+The first command prepares the 0.10.30 full build and the second prepares the demo. Keep the kits separate. Each command leaves both players closed. It matches the Windows ZIP and extracted files against the manifest, checks the silent launcher, rejects unexpected paths, links and Steam editions, and verifies the native x64 binaries, engine, game version, assemblies, resources, fonts and edition. Windows package checks also reject reserved device names, names ending with a space or period, file and folder collisions, and paths that differ only in case. The kit holds the original Windows ZIP, manifest, two Python scripts and **Start here.txt**. Omit `--kit` to verify a package without exporting it.
 
 The checker also inspects the managed code in the player. It rejects truncated gameplay assemblies even if the ZIP matches a regenerated manifest. It checks the packaged journey guide’s edition, version and key instructions, the silent switch in both editions and the offline switch in the full game. The demo is offline by design.
 
@@ -107,7 +107,7 @@ On the title, look for **New interchange** only on 13. Its change at Tokyo is ne
 * **13** starts back at Ōtemachi. The note should explain that 01 ended at Tokyo and 13 changes trains there. Ride one stop toward Ogikubo, then one stop on JO toward Kurihama. Get off at Shimbashi.
 * **02** starts at Tokyo. Ride one stop toward Ikebukuro. The green rings through B1 should lead to track 5 for Yoyogi-uehara. Ride two stops to Hibiya.
 
-On Mac, `Tools/check_platforms.py --first-trip` and `--demo-first-trip` each require **40 distinct 1920 × 1080 images** for 0.10.29. In each edition’s `FirstTrip/` folder, inspect four views in each of ten languages. Compare `en.png`, `Ticket01.png`, `en-return.png` and either `Ticket13.png` or `Ticket02.png`. Other ticket filenames include the language, such as `Ticket13-ja.png`. Check for clipped directions or confusion between tracks and stops at 1280 × 720 on Windows. The probe tests **K** and **Esc** against an in-memory stamp. Only restarting with a real save tests persistence. For comparison, each edition has 40 views in `Builds/GlanceTest/FirstTrip/` and `Builds/GlanceDemo/FirstTrip/` from 0.10.28 and in `Builds/DrapeTest/FirstTrip/` and `Builds/DrapeDemo/FirstTrip/` from 0.10.27. The 0.10.26 references in `Builds/ContourTest/FirstTrip/` and `Builds/ContourDemo/FirstTrip/` have 22 images each, with ticket interiors in English only.
+On Mac, `Tools/check_platforms.py --first-trip` and `--demo-first-trip` each require **40 distinct 1920 × 1080 images** for 0.10.30. In each edition’s `FirstTrip/` folder, inspect four views in each of ten languages. Compare `en.png`, `Ticket01.png`, `en-return.png` and either `Ticket13.png` or `Ticket02.png`. Other ticket filenames include the language, such as `Ticket13-ja.png`. Check for clipped directions or confusion between tracks and stops at 1280 × 720 on Windows. The probe tests **K** and **Esc** against an in-memory stamp. Only restarting with a real save tests persistence. For comparison, each edition has 40 views in `Builds/GlanceTest/FirstTrip/` and `Builds/GlanceDemo/FirstTrip/` from 0.10.28 and in `Builds/DrapeTest/FirstTrip/` and `Builds/DrapeDemo/FirstTrip/` from 0.10.27. The 0.10.26 references in `Builds/ContourTest/FirstTrip/` and `Builds/ContourDemo/FirstTrip/` have 22 images each, with ticket interiors in English only.
 
 ## Check the demo preview
 
@@ -125,7 +125,7 @@ In the offline demo, the two timed rides earn service stamps only. Confirm **Ful
 
 In the demo, let the ticket receipt fade. Stay on the platform. Press **P** or **RB** for **Full game preview**. The arrival leaflet has four rows. The ticket book has five because it also includes Ōtemachi.
 
-| Arrival key | Change trains at | Printed ticket | Mac reference in `Builds/BalanceDemo/Onward/` |
+| Arrival key | Change trains at | Printed ticket | Mac reference in `Builds/ReliefDemo/Onward/` |
 | --- | --- | --- | --- |
 | **1** | Shinjuku | 09 | `en-transfer1.png` |
 | **2** | Ochanomizu | 11 | `en-example.png` |
@@ -138,7 +138,7 @@ In the demo, let the ticket receipt fade. Stay on the platform. Press **P** or *
 4. Open with **P** and tap **Enter**. Stay on the leaflet. Check **1–4 View ticket** against `en-keyboard.png`. Try each key above, returning with **Esc** between rows. Test the stamp and the far end of a row with the mouse. Both should highlight and open the same ticket. Clicking the **1–4 View ticket** header opens 09.
 5. **P** on the leaflet also opens 11. Check that the orange rapid leaves from the same island without climbing the footbridge and that the stamp is at Kanda. Press **Esc** for **Back to preview**, then **Esc** for **Return to game**. Confirm the same platform, selected ticket and stamps. No print should start a full-game ride or add a stamp.
 
-The 0.10.29 Mac probe (`Tools/check_platforms.py --demo-onward`) expects 112 views, ten per language plus twelve walker views. For comparison, the `Onward/` folders in `Builds/GlanceDemo` (0.10.28), `Builds/DrapeDemo` (0.10.27), `Builds/ContourDemo` (0.10.26) and `Builds/TressDemo` (0.10.25) each contain 112 stills. The 102 in `Builds/PaceDemo/Onward` from 0.10.24 omit the unselected guide. The 62 in `Builds/RootsDemo/Onward` are from 0.10.23. The probe uses virtual input. Repeat both guides on real Windows hardware.
+The 0.10.30 Mac probe (`Tools/check_platforms.py --demo-onward`) expects 112 views, ten per language plus twelve walker views. For comparison, the `Onward/` folders in `Builds/GlanceDemo` (0.10.28), `Builds/DrapeDemo` (0.10.27), `Builds/ContourDemo` (0.10.26) and `Builds/TressDemo` (0.10.25) each contain 112 stills. The 102 in `Builds/PaceDemo/Onward` from 0.10.24 omit the unselected guide. The 62 in `Builds/RootsDemo/Onward` are from 0.10.23. The probe uses virtual input. Repeat both guides on real Windows hardware.
 
 ### Repeat with a physical controller
 
@@ -180,7 +180,7 @@ In each edition, use the silent launcher after the save checks. Set **Camera swa
 
 * Watch for each palm to settle on the thigh. As the chest moves forward, both hands should follow the knees and lift clear in sequence. Look for fingers disappearing into the trousers, a hovering hand or a dark mark left after release.
 * Repeat on the other side. Press **G** just before standing. The waving hand should remain free while the other hand braces.
-* For comparison, check frames 44–48 and 119–123 in `SeatTurn/SeatTurn.mp4` under `Builds/DrapeTest`, `Builds/GlanceTest` and, when captured, `Builds/BalanceTest`. The earlier Mac clip in `Builds/TressTest` shows the hands sinking into the trousers at frame 44. These fixed camera views do not verify Windows rendering.
+* For comparison, check frames 44–48 and 119–123 in `SeatTurn/SeatTurn.mp4` under `Builds/DrapeTest`, `Builds/GlanceTest`, `Builds/BalanceTest` and `Builds/ReliefTest`. The earlier Mac clip in `Builds/TressTest` shows the hands sinking into the trousers at frame 44. These fixed camera views do not verify Windows rendering.
 
 ## Watch the scarf while turning
 
@@ -213,8 +213,8 @@ Use the silent launcher after the timed rides. Start ticket 11 and look down whi
 Have the tester return each original report over a trusted channel. Keep them separate. The examples use **WindowsQA.json** in the corresponding `Verification/` directory. For paired kits substitute **Full-WindowsQA.json** and **Demo-WindowsQA.json** in the respective `--review` arguments. Run these commands from the trusted checkout against the builder’s retained packages. The review runs on macOS or Windows without launching the player or accessing the registry.
 
 ```sh
-python3 -B Tools/check_windows.py --packages Builds/BalanceTest/Packages --review Builds/BalanceTest/Verification/WindowsQA.json --report Builds/BalanceTest/Verification/WindowsReview.json
-python3 -B Tools/check_windows.py --packages Builds/BalanceDemo/Packages --review Builds/BalanceDemo/Verification/WindowsQA.json --report Builds/BalanceDemo/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/ReliefTest/Packages --review Builds/ReliefTest/Verification/WindowsQA.json --report Builds/ReliefTest/Verification/WindowsReview.json
+python3 -B Tools/check_windows.py --packages Builds/ReliefDemo/Packages --review Builds/ReliefDemo/Verification/WindowsQA.json --report Builds/ReliefDemo/Verification/WindowsReview.json
 ```
 
 Require exit code 0 for each command. Review extracts and verifies the Windows ZIP again, then compares the archive name, edition, version, Unity engine and SHA-256 digests of the ZIP, manifest and gameplay assembly. It checks the original run’s mode, completion, UTC time order, Windows build, silent offline flags and both ride records. It rejects package checks, earlier review summaries and evidence from different ZIPs, including repacks with the same version. For a retry, keep the originals and choose fresh filenames.

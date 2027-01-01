@@ -1,4 +1,20 @@
-# Passengers at Ōtemachi · 0.10.29
+# Passengers at Ōtemachi · 0.10.30
+
+## Faces on the Tōzai Line
+
+Open [Faces on the Tōzai Line](Relief/index.html) locally. Move the divider or use **Earlier** and **Now** to compare the same passenger under the same lamps. The first six are selectable in the game. Each can wear six coat colours. The other six are local commuters. All are fictional.
+
+| Passenger | Look for |
+| --- | --- |
+| 05 · Profile | The sweep of the bob now crosses the upper ear, leaving the lobe visible. Check the transition from the nose to the upper lip. |
+| 04 · Hair ×2 | The reflected strip light breaks up across the grey strands. Compare the same section in the three-quarter view. |
+| 01 · Eyes ×2 | Follow the spectacle arm back to the ear. Compare the folds inside the rim and the shape of the temple behind it. |
+
+The [mesh](../Assets/Scripts/PassengerHead.cs) uses 36 more vertices at close range to turn the surface under the nose. The most detailed head with glasses uses 5,990 vertices. The distant mesh keeps its original count. [Tests](../Assets/Tests/EditMode/PassengerFaceTests.cs) compare the tip and base through the change in detail and limit the difference at the new midpoint to 1.15 mm. The [hair shader](../Assets/Resources/Showa/Passenger.shader) varies the highlight along groups of strands and picks up a little reflected light at the edges.
+
+The [1980 street photographs from Ogikubo](https://www.kyokai-dori.com/photoalbum/20051018-107.html) informed the existing hairstyles, glasses and clothing. No photographic likenesses were added. The profiles and hair still look angular at arm’s length, particularly against a bright wall. The divider and magnification are inspection tools outside the game.
+
+**Motion comparisons.** In the new viewer both sides use the 0.10.29 animation. Watch the second tracking shot of passenger 05 at three seconds. For changes to the walk, bench and doorway movements themselves, use [A change of pace](Balance/index.html). The development Mac also has the original game frames in `Builds/ReliefTest/Profiles/` and links from `Builds/ReliefTest/Review.html`.
 
 ## A change of pace
 

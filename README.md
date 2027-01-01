@@ -2,7 +2,7 @@
 
 Explore Tokyo's suburban railways and subway as a passenger in **October 1980**. The Unity 6 LTS game starts on the Marunouchi Line at 大手町 Ōtemachi. Play offline or choose **Travel together** to start a player-hosted test ride. **Other journeys** opens the fictional Shiosai Line. A separate offline demo includes the four lines serving Ōtemachi and Shiosai.
 
-**0.10.29 · A change of pace at Ōtemachi.** Open [the silent comparison](Docs/Balance/index.html) locally. Watch two passengers at different walking speeds, then choose **Sitting → Lean** or **Boarding → Sill**. [See how they shift their weight](Docs/Passengers.md#a-change-of-pace). The local `Builds/BalanceTest/Review.html` also includes the [two continuous walks](Docs/TozaiWalk.md) and the full-length movement films. Start silently offline with `Start-silent.command` in `Builds/BalanceTest` or `Builds/BalanceDemo`. See the [local checks](Docs/Launch.md#local-build-01029) and [independent reviews](Docs/Commercial.md#independent-reviews-for-01029).
+**0.10.30 · Faces on the Tōzai Line.** Open the [portrait comparison](Docs/Relief/index.html) locally. Choose **05 → Profile**, then slide across the ear. Use **Hair ×2** on passenger 04 to inspect the grey fringe. [Read about the changes](Docs/Passengers.md#faces-on-the-tōzai-line) and compare [walking, sitting and boarding](Docs/Balance/index.html). For offline play without sound, use `Start-silent.command` in `Builds/ReliefTest` or `Builds/ReliefDemo`. See [build results](Docs/Launch.md#local-build-01030) and [publisher reviews](Docs/Commercial.md#independent-reviews-for-01030).
 
 [First trip](#your-first-trip-in-tokyo) · [Controls](#controls-and-preferences) · [Graphics](#graphics) · [Builds](#automated-tests-and-builds) · [Publisher checklist](Docs/Launch.md)
 
@@ -10,6 +10,8 @@ Press **K** to inspect the suggested ticket and choose **Start journey** on the 
 
 <details>
 <summary>Previous passenger studies, journeys and local builds</summary>
+
+**0.10.29 · A change of pace at Ōtemachi.** Open [the silent comparison](Docs/Balance/index.html) locally. Watch two passengers at different walking speeds, then choose **Sitting → Lean** or **Boarding → Sill**. [See how they shift their weight](Docs/Passengers.md#a-change-of-pace). The local `Builds/BalanceTest/Review.html` also includes the [two continuous walks](Docs/TozaiWalk.md) and the full-length movement films. Start silently offline with `Start-silent.command` in `Builds/BalanceTest` or `Builds/BalanceDemo`. See the [local checks](Docs/Launch.md#local-build-01029) and [independent reviews](Docs/Commercial.md#independent-reviews-for-01029).
 
 **0.10.26 · Taking a seat at Ōtemachi.** Open [the passenger comparison](Docs/Contour/index.html) locally. Choose **Blue jacket → Push** to see the hands stay on the moving knees, or compare the ear and shirt collar in profile. **Next trip** shows how the [title card changes after the first stamp](Docs/Wayfinding.md#coming-back-after-ticket-01). On the development Mac open `Builds/ContourTest/Review.html` for the original frames and longer films. Run `Start-silent.command` in `Builds/ContourTest` or `Builds/ContourDemo` for offline play. See [passenger notes](Docs/Passengers.md#getting-up-from-the-bench), [local checks](Docs/Launch.md#local-build-01026) and [commercial reviews](Docs/Commercial.md#independent-reviews-for-01026).
 

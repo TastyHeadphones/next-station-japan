@@ -256,9 +256,10 @@ namespace Shiosai
             (-80,55,91,17,-14,0),(-70,61,89,8,-31,0),(-62,64,91,3,-43,0),
             (-55,67,95,0,-55,0),(-52,68,97,0,-59,0),(-49,69,96,-1,-62,0),
             (-46,69,98,-1,-65,0),(-43,70,99,-2,-68,0),(-39,71,98,-2,-72,0),
-            (-33,73,96,-3,-77,0),(-27,75,95,-3,-82,3),(-23,76,94,-3,-85,10),
-            (-20,76,94,-3,-87,16),(-15,77,94,-3,-90,20),(-9,78,94,-3,-93,19),
-            (0,79,94,-4,-97,14),(7,79,94,-4,-100,12),(10,79,94,-4,-101,11),
+            (-33,73,96,-3,-77,0),(-27,75,95,-3,-82,.34f),(-23,76,94,-3,-85,7.2f),
+            (-20,76,94,-3,-87,13.4f),(-17.5f,76.5f,94,-3,-88.5f,16.27f),
+            (-15,77,94,-3,-90,17.25f),(-9,78,94,-3,-93,16.2f),
+            (0,79,94,-4,-97,13.5f),(7,79,94,-4,-100,12),(10,79,94,-4,-101,11),
             (12,79,93.7f,-4,-101,10),(15,79,93.3f,-5,-102,9),(18,79,93,-5,-103,8),
             (21,79,93,-5,-104,7),(24,79,93.6f,-5,-105,6),(26,79,94,-5,-105,6),
             (31,79,96,-5,-105,5),(35,79,97,-5,-106,4),(47,79,96,-5,-105,1),
@@ -268,7 +269,7 @@ namespace Shiosai
         static readonly float[] Fractions={0,5,10,15,20,26,32,38,44,50,58,65,72,77,80};
         // Reuse the same surface and texture coordinates at the chin, lips,
         // nose, eyes and temples. Skip small folds between those landmarks.
-        static readonly int[] FarSections={0,1,2,3,5,8,12,13,15,16,18,19,23,27,28,30,31,32,33,34};
+        static readonly int[] FarSections={0,1,2,3,5,8,12,13,15,17,19,20,24,28,29,31,32,33,34,35};
         static readonly float[] FarFractions={0,10,20,32,44,58,72,77,80};
 
         // Hand-shaped profiles in the order of the two portrait sheets.
@@ -319,14 +320,20 @@ namespace Shiosai
                     // A broad lower dome blends into the two wings. The bridge
                     // stays narrow up by the inner corners of the eyes.
                     float bulb=Falloff((y+15)/14);
-                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(14+6*bulb))
+                    float domeWidth=style switch {1 or 4=>6.8f,2 or 3=>9.4f,_=>8};
+                    float z=Mathf.Lerp(row.side,row.front,arc)+row.bridge*f.nose*Falloff(x/(14+domeWidth*bulb))
                         -cornerWeight*setback
                         +wing*9+cheek*f.cheek+brow*2.7f+chin*(style is 2 or 5?4:1)
                         +upper*1.5f-socket*6.4f-hollow*(style is 0 or 3?4.7f:2.5f)
                         -temple*2.4f-fold*(style==3?3.8f:1.75f)-trough;
-                    z+=bulb*(1.2f*Falloff((x-5)/7)-.35f*Falloff(x/6))*f.nose;
+                    // Flatten the crown of each half of the tip. The short
+                    // section below it turns the highlight under the nose
+                    // before the steeper drop to the base of the septum.
+                    z+=bulb*(1.42f*Falloff((x-5)/6)-.12f*Falloff(x/6))*f.nose;
                     z-=1.15f*Falloff(x/14)*Falloff((y+1)/16);
-                    z+=1.28f*Falloff((x-14)/7)*Falloff((y+17)/8);
+                    z+=1.56f*Falloff((x-14)/7)*Falloff((y+17)/8);
+                    z+=1.25f*Falloff((x-18)/10)*Falloff((y+16)/13);
+                    z+=1.36f*Falloff((x-6)/6)*Falloff((y+20)/6);
                     // Soften the angle below the lip without setting the
                     // entire jaw back. Vary the chin with each portrait.
                     z-=Falloff((y+69)/18)*Falloff(x/32)*(style is 1 or 4?3.1f:1.2f);
@@ -337,7 +344,7 @@ namespace Shiosai
                     // Undercut the wings of the nose, recess each nostril
                     // and keep the septum proud above the philtrum.
                     float nostril=Falloff((x-9)/6)*Falloff((y+23)/5);
-                    z-=nostril*3.7f+Falloff((x-17)/5)*Falloff((y+18)/10)*2;
+                    z-=nostril*3.45f+Falloff((x-18)/5)*Falloff((y+18)/10)*1.65f;
                     z+=Falloff(x/6)*(1.7f*Falloff((y+25)/6)-1.1f*Falloff((y+35)/8));
                     // Shallow lower roll, paired peaks of the upper lip and
                     // recessed corners. The texture follows the slight tilt.
@@ -473,7 +480,14 @@ namespace Shiosai
                         +1.9f*notch-(style==3?2.1f:1.25f)*lobe+1.5f*curl;
                     // A small rise in front of the canal and a bifurcation
                     // above it. Recess the groove beneath the outer rim.
-                    float depth=outwards+(r<=1?7.1f*tragus+4.7f*root-4.1f*fork-2.4f*notch:0);
+                    float depth=outwards+(r<=1?8.4f*tragus+5.6f*root-4.6f*fork-2.9f*notch:0);
+                    // Carry the inner ridge toward the notch, then turn it
+                    // away from the canal. Vary the lower contour independently
+                    // of the fixed point where glasses rest on the ear.
+                    float ridge=Falloff((u-.29f+.31f*v)/.38f)*Falloff((v+.06f)/.65f);
+                    if(r==1)depth+=ridge*1.82f;
+                    float lobeDrop=lobe*(style switch {0 or 3=>3.3f,2 or 5=>1.92f,_=>.78f});
+                    back+=1.75f*ridge-1.42f*root;
                     if(r==2)depth+=3.8f*lobe-1.65f*curl;
                     if(r>=3 && r<=5)
                     {
@@ -490,7 +504,7 @@ namespace Shiosai
                     float tint=r switch {0=>.34f,1=>.027f,2=>.34f,3=>.112f,4=>.035f,5=>.097f,_=>.49f-.36f*attachment};
                     int colour=Mix(skin,0x84382c,tint*(1-.72f*attachment)+.16f*fork);
                     colour=Mix(colour,0xf5a683,.24f*lobe+.13f*root+.24f*tragus);
-                    int id=Point(side*x,-4+size*30*v,z,colour);
+                    int id=Point(side*x,-4+size*(30*v-lobeDrop+1.8f*notch),z,colour);
                     g.PassengerUV(id,new(.5f+.5f*u,.5f+.5f*v));
                 }
                 if(r>0)Join(start+(r-1)*count,count);
@@ -657,6 +671,7 @@ namespace Shiosai
                     }
                     // One side of the short wave is tucked behind the ear.
                     if(cut==7 && s>0){side=26;burn=-14;}
+                    if(cut==4 && s<0){side=11+wave*2;burn=-19+5*wavelet;}
                     // Leave the top of the ear exposed on short cuts. Fade
                     // the sideburn into the temple before it meets the part.
                     // The two arcs meet at the same point on both meshes.
@@ -707,6 +722,15 @@ namespace Shiosai
                         // head so the bob keeps its volume in front view.
                         float sweep=Falloff((c-.48f)/.64f)*Falloff((y-7)/107);
                         q+=s*(cut switch {1=>.16f,4=>.51f,7=>.54f,_=>.35f})*sweep;
+                        // On the short bob the front locks have been swept
+                        // behind one ear. The longest ends turn back inward
+                        // at the nape, independently of the upper wave.
+                        if(cut==4)
+                        {
+                            float tucked=Mathf.SmoothStep(0,1,.5f-.75f*s);
+                            q+=s*(.13f-.19f*tucked)*sweep*Falloff((y+8)/58);
+                            q+=s*.062f*wavelet*sweep*Falloff((y+27)/68);
+                        }
                     }
                     float ridge=Mathf.Cos(11*a+phase+1.2f*Mathf.Sin(5*t+a));
                     // A low wave wraps around each side of the head. Its

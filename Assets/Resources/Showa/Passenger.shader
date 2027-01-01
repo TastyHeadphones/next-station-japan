@@ -707,7 +707,7 @@ Shader "Showa/Passenger"
                 // fan. Their angles collapse into a single point under the
                 // fringe. Carry neither the comb nor its sheen across it.
                 float combWeight=hair && close?smoothstep(0,.014,abs(i.comb.y)):1;
-                float spread=0,breaks=0,rootBounce=0;
+                float spread=0,breaks=0,rootBounce=0,fibreLight=0;
                 if(hair && close)
                 {
                     // Follow the sculpted part and sweep from root to crown.
@@ -776,14 +776,16 @@ Shader "Showa/Passenger"
                     // across the forehead, especially on short cuts.
                     float temples=smoothstep(.043,.076,abs(i.local.x));
                     float breakUp=saturate(.50+.26*bank+.43*tuft+.39*filament+.14*loose);
-                    float sparse=1-smoothstep(-.028,.028+.121*breakUp,t);
+                    // Vary how far the scalp shows up each lock. Keep
+                    // the narrow tips below the hem dark against the face.
+                    float sparse=(1-tip)*(1-smoothstep(-.014,.016+.102*breakUp,abs(t)));
                     // Let warm skin show between tapering groups over the
                     // brow. Keep the underside, side silhouette and nape
                     // dense. This surface stays opaque in the depth passes.
                     float widowsPeak=smoothstep(.026,.065,i.local.y);
                     float3 bounce=_SkinRed*float3(.64,.276,.153);
                     float coverage=nearBrow*(.27+.57*widowsPeak+.15*temples)*(1-.89*temple);
-                    breaks=coverage*textureFade*sparse*(.19+.81*breakUp)*(1-.51*silver);
+                    breaks=coverage*textureFade*sparse*(.14+.86*breakUp)*(1-.24*silver);
                     // Short hairs at the ear let patches of warm scalp
                     // show between the darker banks. Fade the effect up
                     // the cut and keep the ends of a long bob opaque.
@@ -792,7 +794,10 @@ Shader "Showa/Passenger"
                     float gaps=saturate(.43+.48*loose+.41*Thread(78*wisps+2*t)-.39*furrow);
                     float scalp=sideCut*(1-smoothstep(-.027,.204,t))*gaps*(1-.88*temple);
                     c=lerp(c,_SkinRed*float3(.58,.305,.185),scalp*textureFade*(.315+.19*silver));
-                    float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*comb+14*t)*.46;
+                    // A few fine fibres split away from a bundle, then
+                    // rejoin it. Use the same filtered detail in the
+                    // pigment and the reflected strip of light.
+                    float fine=Thread(1321*wisps-3*t)*.54+Thread(1869*strand+14*t)*.46;
                     // At the boundary small bundles separate, exposing
                     // different amounts of scalp. Sample in comb space,
                     // so that the pattern follows the head during a turn.
@@ -811,12 +816,14 @@ Shader "Showa/Passenger"
                     c=lerp(c,undercoat,rootLight*(.24+.65*patch));
                     breaks=max(breaks,rootLight*patch*.66);
                     float section=.61*Thread(14*comb+3*t)+.39*Thread(29*comb-4*t);
-                    float contrast=.86*fibres+.38*clumps+.12*section+.34*fine+.23*loose;
+                    float contrast=.71*fibres+.38*clumps+.12*section+.42*fine+.23*loose;
                     // Blend the two directions after filtering. Blending
                     // phase instead would create whorls along the seam.
                     float fall=abs(i.local.x)-.47*i.local.z+.17*i.local.y+.0013*sin(69*i.local.y);
                     float wall=bob>0?.52*Fibre(699*fall)+.34*Fibre(1327*fall)+.12*Thread(1181*fall):0;
                     contrast=lerp(contrast,wall,temple);
+                    fibreLight=lerp(.31*tuft+.46*filament+.54*silkLine+.47*fine,wall,temple);
+                    fibreLight*=visible*textureFade;
                     c*=max(.19,1+(contrast*visible-.21*root+.15*tip)*textureFade);
                     c+=visible*textureFade*split*lerp(float3(.033,.024,.02),float3(.13,.12,.105),silver);
                     // The rolled underside sees less light than the
@@ -1266,17 +1273,24 @@ Shader "Showa/Passenger"
                         float3 upright=axis-n*dot(axis,n);
                         upright*=dot(upright,tangent)<0?-1:1;
                         float3 strand=SafeNormalize(tangent+.8*upright);
-                        float longitudinal=dot(strand,h)+spread;
+                        float longitudinal=dot(strand,h)+spread+.043*fibreLight;
                         float alignment=saturate(1-longitudinal*longitudinal);
-                        // Soft, warm secondary reflection along the bend
-                        // of the lock, behind the narrow white highlight.
-                        float band=pow(alignment,29)*smoothstep(.05,.62,dot(n,h));
-                        float wave=saturate(.71+.14*Thread(39*a-3*i.comb.y)+2.8*spread);
+                        // The overhead strip is reflected in narrow groups
+                        // of fibres. A smoother, warmer return sits behind
+                        // the bright band where light passes through hair.
+                        float band=pow(alignment,37)*smoothstep(.05,.62,dot(n,h));
+                        float wave=saturate(.72+.13*Thread(39*a-3*i.comb.y)+2.3*spread);
                         float valid=combWeight*saturate(dot(strand,strand))*(1-smoothstep(.027,.12,fwidth(a)));
-                        sheen=lerp(sheen,(.67*band+.33*sheen)*wave,valid*textureFade);
+                        float glint=clamp(1+.86*fibreLight,.22,2);
+                        sheen=lerp(sheen,(.91*band*glint+.17*sheen)*wave,valid*textureFade);
                         float glow=pow(saturate(1-(longitudinal-.16)*(longitudinal-.16)),12)
                             *saturate(k+.35)*valid*textureFade;
                         col+=light*glow*wave*c*float3(.46,.31,.21)*(1-breaks);
+                        // Backlit hairs at the outline pick up the cool
+                        // ceiling fill. Keep the effect off the underside
+                        // and let it fade as the fibres become subpixel.
+                        float scatter=rim*saturate(.32+.68*n.y-.36*k)*max(0,.36+fibreLight);
+                        col+=light*float3(.026,.03,.034)*scatter*valid*textureFade*(1-breaks);
                     }
                     // A grey forelock is partly backlit where it folds
                     // toward the brow. Keep the brighter edge off the nape.

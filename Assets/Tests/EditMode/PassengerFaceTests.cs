@@ -52,6 +52,39 @@ namespace Shiosai.Tests
 
         [TestCase(0)] [TestCase(1)] [TestCase(2)]
         [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        public void NasalTipTurnsGraduallyAndLeavesTheDistantProfileIntact(int style)
+        {
+            var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");
+            var field=typeof(Geometry).GetField("positions",BindingFlags.Instance|BindingFlags.NonPublic);
+            foreach(bool local in new[]{false,true})
+            {
+                var head=new Head();
+                build.Invoke(null,new object[]{head,style,true,local,false});
+                var p=(List<Vector3>)field.GetValue(head);
+                int Tip(float y)=>p.FindIndex(v=>Mathf.Abs(v.x)<.00001f &&
+                    Mathf.Abs(v.y-y*.001f)<.00001f && v.z>.1f);
+                int tip=Tip(-15),turn=Tip(-17.5f),baseRing=Tip(-20);
+                Assert.GreaterOrEqual(Mathf.Min(tip,turn,baseRing),0);
+                float drop=(p[tip].z-p[turn].z)*1000;
+                float next=(p[turn].z-p[baseRing].z)*1000;
+                Assert.That(drop,Is.InRange(.6f,1.6f));
+                Assert.That(next,Is.InRange(1.8f,3.35f));
+                Assert.That(head.AtlasRow(turn),Is.EqualTo(
+                    (head.AtlasRow(tip)+head.AtlasRow(baseRing))*.5f).Within(.001f));
+                // On the cheaper mesh the edge runs directly between
+                // two unchanged landmarks. Limit the silhouette change.
+                Assert.Less((next-drop)*.5f,1.15f);
+                var far=new Head();
+                build.Invoke(null,new object[]{far,style,true,local,true});
+                var distant=(List<Vector3>)field.GetValue(far);
+                Assert.IsTrue(distant.Contains(p[tip]));
+                Assert.IsTrue(distant.Contains(p[baseRing]));
+                Assert.IsFalse(distant.Contains(p[turn]));
+            }
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(3)] [TestCase(4)] [TestCase(5)]
         public void ProfileRoundsTheNoseAndStepsBackFromLowerLipToChin(int style)
         {
             var build=typeof(Geometry).Assembly.GetType("Shiosai.PassengerHead",true).GetMethod("Build");

@@ -1,8 +1,8 @@
 # Next Station Japan · Commercial plan
 
-**0.10.29 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
+**0.10.30 decision — keep the offline demo intact and hold the paid launch. Test a single purchase at $9.99 against $12.99. Keep subscriptions disabled and omit day-one DLC.** The strongest promise is to step off a train into an Ōtemachi inspired by October 1980 and find another line by reading the signs. Test whether people want to ride again and what they would pay before committing to another year of content. The owner has supplied no sales history, signed distribution terms, customer research or cost quotes. No price below is an approved Steam price.
 
-**What to test now.** Local 0.10.29 checks are in `Builds/BalanceDemo/` and `Builds/BalanceTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Run the [Tokyo preview study](Wayfinding.md#tokyo-station-clip) with a separate group. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
+**What to test now.** Local 0.10.30 checks are in `Builds/ReliefDemo/` and `Builds/ReliefTest/` on the development Mac. Use the demo for the [unaided pilot](Wayfinding.md), [arrival guide task](Wayfinding.md#reading-the-arrival-guide) and a separate [240-person price study](Wayfinding.md#solo-price-study). Use the full build to check the extra journeys. Run the [Tokyo preview study](Wayfinding.md#tokyo-station-clip) with a separate group. Keep survey answers out of [Paid evidence](../Tools/Revenue.html#paid). With the [illustrative $105,100 budget](#what-demand-must-support), recovering costs requires 28,741 gross orders at $9.99 or 21,602 at $12.99. Neither audience has been demonstrated.
 
 [Open the offline calculator](../Tools/Revenue.html) in a local browser. It has separate views for the base game, [paid evidence](PriceDecision.md), optional permanent DLC and a prospective subscription. Edit assumptions, inspect loss scenarios and export CSV before closing the tab. **Reset all** restores the examples. There is no billing or telemetry in this tool.
 
@@ -23,6 +23,14 @@ These prices are hypotheses. Lead with the game alone. No premium edition, day-o
 ### What changed after the independent reviews
 
 In 0.8.8 the [demo guide](Ochanomizu.md#verification-on-mac) marks one ticket with a gold band and one green A. The prompt stays off the enlarged text. Before explaining the buttons to a new player, ask them to find the trip through Ochanomizu, read the interchange on the reverse and get back to the journey they chose. Record where they hesitate, whether they can tell which tickets are playable and whether they return voluntarily. Keep that observation separate from price or purchase evidence.
+
+### Independent reviews for 0.10.30
+
+agy and Claude independently reviewed nine images and the unchanged offers and costs. The local briefs, inputs and responses are in `Builds/ReliefTest/Reviews/`. The passenger images came from 0.10.30 and both Tokyo Station views came from 0.10.29. The reviewers saw sampled poses. Neither played the game or watched the animation.
+
+Both recommend leading with a journey. agy favoured the lower platform with less obstruction from pillars. Claude preferred the arcade with the direction signs fully in frame. Recapture both on the release candidate. Describe the Tokyo walking change as full-game only. Claude also noticed that the viewer could imply twelve playable profiles. It now separates the six selectable profiles from the six local commuters.
+
+The reviewers still saw rigid hands and hard hair edges. Both recommend holding the paid release and keeping recurring billing off. At the example margins, $12.99 needs about 75.2% of the $9.99 order volume to match its contribution. A preference for a travel screenshot or a stated price cannot establish that volume. Check unassisted trips and voluntary returns separately from [paid demand](PriceDecision.md).
 
 ### Independent reviews for 0.10.29
 

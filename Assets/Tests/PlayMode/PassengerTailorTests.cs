@@ -231,7 +231,8 @@ namespace Shiosai.Tests
                     }
                     const int outerLocks=52*(2+4*3);
                     const int earDetail=2*(7*24-5*16);
-                    Assert.AreEqual(4754+earDetail+outerLocks+16*8+frames,near.vertexCount);
+                    const int noseSection=36;
+                    Assert.AreEqual(4754+noseSection+earDetail+outerLocks+16*8+frames,near.vertexCount);
                     Assert.Less(near.vertexCount,6000);
                     var fabric=renderer.sharedMaterial;
                     Assert.AreEqual(local?"Straphangers":"Commuters",fabric.GetTexture("_Faces").name);

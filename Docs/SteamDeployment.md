@@ -40,7 +40,7 @@ The [builder](../Tools/local_build.py) copies the saved project files into a tem
 
 ### Check the temporary Unity project
 
-For 0.10.29, compare the local builder’s `LocalBuild.json` with `Builds/BalanceRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/BalanceTest` and `Builds/BalanceDemo` for [Windows checks](WindowsQA.md) and [rollback to Glance](InstallRehearsal.md).
+For 0.10.30, compare the local builder’s `LocalBuild.json` with `Builds/ReliefRehearsal/Preview.json` from the [offline Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids). Require the same version, editor and `sourceSha256`. The local report calls the editor field `editor` and the rehearsal calls it `unity`. Keep the full and demo packages separate as `Builds/ReliefTest` and `Builds/ReliefDemo` for [Windows checks](WindowsQA.md) and [rollback to Balance](InstallRehearsal.md).
 
 Before Unity import, both builders check all three journey guides against the product names and version in the project. The commercial `begin` command checks them too. Correct every reported guide and start again from a fresh folder.
 
