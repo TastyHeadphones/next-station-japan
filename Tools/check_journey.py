@@ -1168,21 +1168,45 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
-def verify_crash(steps, election_delay):
-    """Check both handoffs, allowing markers seen in one scan to tie."""
-    phases = (("removed.passed", "next.waiting", "rider.waiting"), ("kill",),
-              ("elected",), ("listening",), ("restored",), ("reunited",),
-              ("vacant",), ("timed-out",))
+def verify_phases(steps, phases, crash=False):
+    """Markers from one scan may tie. Only the crash controller writes an empty election."""
     last = 0
     for phase in phases:
         for key in phase:
             row = steps.get(key, {})
             seconds = row.get("seconds", -1)
-            if row.get("value") != ("" if key == "elected" else "ok"):
+            if row.get("value") != ("" if crash and key == "elected" else "ok"):
                 raise RuntimeError(f"Missing or failed host recovery marker: {key}")
-            if not math.isfinite(seconds) or seconds < last:
+            if type(seconds) not in (float, int) or not math.isfinite(seconds) or seconds < last:
                 raise RuntimeError(f"Out-of-order host recovery marker: {key}")
         last = max(steps[key]["seconds"] for key in phase)
+
+
+def verify_transfer(steps, swap):
+    if swap:
+        verify_phases(steps, (("elected",), ("listening",), ("first.switched", "next.switched")))
+        # Each process can finish before its peer observes the chat reply.
+        for role in ("first", "next"):
+            verify_phases(steps, ((role+".switched",), (role+".finished",)))
+        return
+    verify_phases(steps, (("removed.passed",), ("next.waiting", "rider.waiting"),
+                          ("elected",), ("listening",), ("restored",), ("reunited",),
+                          ("vacant",), ("cancelled",)))
+    # The old host confirms leaving independently of the new listener.
+    for before, after in (("removed.passed", "removed.finished"), ("elected", "left"),
+                          ("left", "first.finished"), ("vacant", "next.finished"),
+                          ("cancelled", "rider.finished")):
+        verify_phases(steps, ((before,), (after,)))
+
+
+def verify_crash(steps, election_delay):
+    phases = (("removed.passed",), ("next.waiting", "rider.waiting"), ("kill",),
+              ("elected",), ("listening",), ("restored",), ("reunited",),
+              ("vacant",), ("timed-out",))
+    verify_phases(steps, phases, crash=True)
+    for before, after in (("removed.passed", "removed.finished"), ("vacant", "next.finished"),
+                          ("timed-out", "rider.finished")):
+        verify_phases(steps, ((before,), (after,)))
     # The harness records rounded hundredths, not Steam callback timings.
     if steps["elected"]["seconds"] - steps["kill"]["seconds"] + .01 < election_delay:
         raise RuntimeError("Replacement was advertised before the requested delay")
@@ -1392,6 +1416,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     steps["sample.admission"] = dict(seconds=round(time.monotonic()-started, 2), value=refusal)
                 if crash:
                     verify_crash(steps, election_delay)
+                elif not original:
+                    verify_transfer(steps, case == "shiosai-swap")
                 succeeded = True
                 return steps
             if relay is not None and relay.port is not None:

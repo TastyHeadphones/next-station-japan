@@ -472,6 +472,10 @@ The current host has a **Host** label. To stay in the group while someone else t
 
 Use the previous lab command with `--case` to run a specific migration scenario. All cases use isolated processes on one machine with no Steam, microphone or audio. The directory in [HandoffJourney.cs](Assets/Tests/NetworkLab/HandoffJourney.cs) supplies membership, synthetic account identities and the election result. Mirror handles the actual network traffic. A custom port applies only to the network lab. With a custom port the harness checks each finishing player’s log for the selected port. Give each run its own report path.
 
+The [handoff checks](Tools/check_handoff_test.py) require each passenger’s own progress before accepting completion. Both sides must confirm chat after a swap. For a departure, the successor must start listening before the rider recovers, rejoins and returns to solo after the second departure. Events observed in the same poll may tie. A missing step fails the run even if all processes exit normally.
+
+In the silent Mac 0.10.30 lab built with Unity 6000.7.0f1, both players confirmed the swap 2.99 seconds after election. In separate four-player Tokyo and Shiosai runs, the rider rejoined 2.49 and 2.37 seconds after election respectively. These are single loopback observations. Repeat [the Steam checks](Docs/Voice.md#test-a-host-departure-during-reconnect) on separate machines before advertising online recovery.
+
 | Case | What it checks |
 | --- | --- |
 | `shiosai-swap` | The host nominates the other passenger and stays seated. Chat works in both directions after the role swap. |
