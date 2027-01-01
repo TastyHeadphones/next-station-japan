@@ -472,9 +472,27 @@ The current host has a **Host** label. To stay in the group while someone else t
 
 Use the previous lab command with `--case` to run a specific migration scenario. All cases use isolated processes on one machine with no Steam, microphone or audio. The directory in [HandoffJourney.cs](Assets/Tests/NetworkLab/HandoffJourney.cs) supplies membership, synthetic account identities and the election result. Mirror handles the actual network traffic. A custom port applies only to the network lab. With a custom port the harness checks each finishing player’s log for the selected port. Give each run its own report path.
 
+Run all five handoffs against one lab player with the project’s pinned Unity version. On Windows pass the lab executable path from the Windows build. Choose a fresh output directory and reserve five consecutive local UDP ports starting at `--port`.
+
+```sh
+python3 -B Tools/check_transfers.py \
+  --exe "$NSJ_BUILD_ROOT/macOS/Next Station Japan.app/Contents/MacOS/Next Station: Japan" \
+  --out "$NSJ_BUILD_ROOT/Transfers" --port 27841
+```
+
+Both crash trials delay the replacement election for ten seconds. The runner checks every process log for its engine and port, including the terminated host. It compares the executable, Unity player library, global game settings, game and lab assemblies, Mirror and KCP binaries against their starting hashes after each trial. Individual reports survive a later failure. Only a complete run writes `Transfers.json`. Times start at the observed election and end when the rider rejoins or both passengers confirm chat after swapping roles.
+
 The [handoff checks](Tools/check_handoff_test.py) require each passenger’s own progress before accepting completion. Both sides must confirm chat after a swap. For a departure, the successor must start listening before the rider recovers, rejoins and returns to solo after the second departure. Events observed in the same poll may tie. A missing step fails the run even if all processes exit normally.
 
-In the silent Mac 0.10.30 lab built with Unity 6000.7.0f1, both players confirmed the swap 2.99 seconds after election. In separate four-player Tokyo and Shiosai runs, the rider rejoined 2.49 and 2.37 seconds after election respectively. These are single loopback observations. Repeat [the Steam checks](Docs/Voice.md#test-a-host-departure-during-reconnect) on separate machines before advertising online recovery.
+The silent Mac 0.10.30 lab built on the Studio with Unity 6000.7.1f1 passed all five trials. The build used the default macOS player command with `NSJ_NETWORK_LAB` enabled on a staging copy of `c3511cc`. All 18 player logs confirmed the engine and assigned port.
+
+| Single loopback trial | Observed time |
+| --- | --- |
+| Seated Shiosai host stays in the group | Both passengers confirmed chat 3.12 s after election |
+| Host leaves normally | Rider rejoined 2.38 s after election on Shiosai and 2.49 s in Tokyo |
+| Host process stopped with a ten-second election delay | Rider rejoined 10.73 s after the stop marker on Shiosai and 10.71 s in Tokyo |
+
+Each four-player trial also verified solo progress after the second host left. These observations include polling delays and describe a single machine. Repeat [the Steam checks](Docs/Voice.md#test-a-host-departure-during-reconnect) on separate machines before advertising online recovery.
 
 | Case | What it checks |
 | --- | --- |
