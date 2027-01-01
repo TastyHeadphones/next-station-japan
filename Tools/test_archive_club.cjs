@@ -170,7 +170,15 @@ for(const kind of ['refund','chargeback']){
     for(const stop of ['cancel','close']){
         const heldThenStopped=[...held,event(5,stop,stoppedAt)];
         const stoppedThenHeld=[...series,event(4,stop,end),{...reversal,seq:5}];
-        for(const rows of [heldThenStopped,stoppedThenHeld]){
+        const early=[...series,{...reversal,at:start}];
+        const stoppedOnDue=[...early,event(5,stop,end)];
+        const stoppedLater=[...early,event(5,stop,stoppedAt)];
+        for(const rows of [heldThenStopped,stoppedThenHeld,stoppedOnDue,stoppedLater]){
+            const waiting=view(rows,received);
+            assert.equal(waiting.eligibleFrom,end);
+            assert.equal(waiting.priorReversal,true);
+            assert.equal(waiting.archive,false);
+            assert.equal(waiting.cancelled,true);
             assert.equal(view(rows,received).canEnroll,false);
             assert.throws(()=>view([...rows,event(6,'offer',received,year)],received),/Conflicting/);
             for(const kind of ['deny','failed'])

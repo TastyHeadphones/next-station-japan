@@ -52,7 +52,7 @@ function replay(account, events, serverAsOf, online) {
     // separate renewal that was already due. Keep its original boundary.
     function holdDue(at){
         if(!pending && current && !current.failed && at>=current.end &&
-            (current.renewal===true || (!current.revoked && current.renewal===null))){
+            current.renewal!==false){
             pending={agreement:current.agreement,plan:current.plan,approved:true,
                 cancelled:false,dueRenewal:true,eligibleFrom:current.until};
         }
@@ -281,6 +281,7 @@ class ArchiveScenario {
         if(v.status==='reversed'){
             if(v.renewal===null)out.push('billingActive');
             if(v.renewal!==false)out.push('cancel');
+            if(v.renewal!==false && this.at<v.charge.until)out.push('end');
             return out;
         }
         if(v.archive){
@@ -322,7 +323,7 @@ class ArchiveScenario {
             case 'end':
                 // The clock reaches the exclusive endpoint before another
                 // payment is reported. In particular, it never extends a term.
-                this.at=v.paidThrough;
+                this.at=v.paidThrough??v.charge.until;
                 break;
             case 'wait': this.at=daysAfter(at,2);break;
             case 'settle': case 'recover': case 'renew': case 'late': {

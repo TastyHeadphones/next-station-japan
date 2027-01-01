@@ -55,6 +55,16 @@ async function exercise(){
         click('end',stop==='close'?'Archive service closed':'Paid term ended');
         click('reset');
     }
+    for(const stop of ['cancel','close']){
+        click('monthly');click('approve');click('settle');click('refund');
+        click('end','Refund confirmed');
+        ok(!find('end')&&!find('monthly'),'Clock reopened enrollment');
+        click(stop,'Renewal stopped');
+        ok(!find('monthly')&&!find('compare'),'Unresolved renewal after refund');
+        if(stop==='cancel')click('late','31 Mar 2028');
+        else click('deny','Archive service closed');
+        click('reset');
+    }
     for(const stop of ['cancel','close','billingActive',null]){
         click('monthly');click('approve');click('settle');click('end');click('wait');
         click(stop==='cancel'||!stop?'chargeback':'refund','Previous term reversed');

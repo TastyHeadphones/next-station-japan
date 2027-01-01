@@ -152,7 +152,7 @@ function desk(v){
             ...(v.status==='reversed'&&v.renewal===null?[['cancel','Confirm renewal off']]:[]),
             ['renew',v.archive?'Renew successfully':'Confirm payment today'],['fail','Fail renewal'],['recover','Recover in 2 days'],
             ['wait','Advance 2 days without a report'],['late','Receive delayed report (day 5)'],
-            ['end','Reach term end'],['refund',previous?'Refund previous term':'Confirm refund'],
+            ['end',v.status==='reversed'?'Reach original renewal date':'Reach term end'],['refund',previous?'Refund previous term':'Confirm refund'],
             ['chargeback',previous?'Chargeback on previous term':'Chargeback']
         ])+group('Test a condition',[
             ['offline','Go offline'],['online','Reconnect'],['guest','Family member'],['owner','Return to owner'],['close','Close service']
