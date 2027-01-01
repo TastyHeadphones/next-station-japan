@@ -25,6 +25,20 @@ Assign one number per physical machine (1–32), separate numbers for authorized
 
 The page checks the slot pattern and platform coverage for each pass. It cannot tell whether two numbers represent separate people or networks. [Loopback testing](RoomTest.md) and simulated membership do not verify these checks. Voice testing belongs on separately authorized hardware only.
 
+## Shared journey on a real Steam build
+
+The worksheet rejects sample App ID 480 and the nine placeholder app and depot numbers from the [offline rehearsal](../Tools/steam_rehearsal.py) for both the candidate and linked demo. It checks saved files too. A valid number still needs an ownership check in Steamworks. Build numbers are independent.
+
+Use three entitled accounts on separate machines across two networks in standard mode. Record a private QA reference and verify all five observations before passing **Shared journey**.
+
+1. Join a moving train and compare the next stop and door side in both loop directions.
+2. Have a platform observer watch someone board and leave. Verify that closed doors prevent crossing.
+3. Have both guests try the same seat. Confirm that everyone sees the same occupant and that the seat frees up when they stand.
+4. Meet on foot at Ōtemachi from different lines. Check visibility from separate floors and at the meeting point.
+5. [Meet a reversing train](Voice.md#meeting-a-train-at-the-end-of-a-line) with one guest waiting and one joining during the stop. Compare the rider and door positions across all three screens.
+
+An older pass without these observations remains in history. A previously complete review of the same build reopens at 18/19 for Playtest or 25/26 for the base game. Record a new reference after the retest. Loopback tests alone cannot satisfy this check.
+
 ## Recheck multiplayer evidence in 0.9.6
 
 In 0.9.6, four revised checks meant that a complete 0.9.5 scorecard for the **same Steam build** reopened at 15/19 for Playtest or 22/26 for the base game. In 0.10.0 the two demo checks also reopen, leaving that base game scorecard at 20/26. **History** and the printed report keep the earlier observations. Repeat the outstanding checks with fresh references. For a different Steam build, start a new scorecard. If a required outcome could not be observed, record **Blocked**.

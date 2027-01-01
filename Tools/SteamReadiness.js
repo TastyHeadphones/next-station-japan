@@ -64,6 +64,13 @@ const SteamReadiness = (() => {
             recovery:'Riders reconnected and could move after a short interruption. We also checked recovery from sleep. Pairing again required fresh consent.',
             fallback:'A prolonged outage returned the rider to solo travel with the active ticket intact. No stale join followed.'
         };
+        if(id==='train')return {
+            moving:'A guest joined a moving service. All three riders agreed on the next stop and door side in both loop directions.',
+            boarding:'A rider and platform observer saw the same doors open and close. Boarding and leaving worked only through open doors.',
+            seat:'Two guests tried the same seat. All three saw one occupant. The seat became available after the occupant stood.',
+            transfer:'We entered Ōtemachi from different lines and met on foot. Riders on different floors stayed out of view until their paths met.',
+            terminal:'At a terminus, a waiting guest and a late joiner saw the arriving rider on the correct side before and after reversal.'
+        };
         if(id==='chat')return {
             consent:'Chat off and one-way mute worked. Blocking stopped contact both ways, including after reconnect. Unblocking left the witness unaffected.',
             roster:'A pending action did not affect a replacement or a returning guest in the same row. New guests inherited no filters.',
@@ -120,9 +127,14 @@ const SteamReadiness = (() => {
             names.every(k=>Object.hasOwn(obj,k)),'Unexpected fields or missing information.');
     }
     const number=n=>Number.isSafeInteger(n)&&n>0&&n<=4294967295;
+    // Mirror the synthetic app and depot IDs excluded by check_steam_set.py.
+    // Build numbers are a separate namespace.
+    const samples=new Set([480,4294967001,4294967002,4294967012,4294967003,4294967004,
+        4294967014,4294967005,4294967006,4294967016]);
+    const assignedApp=n=>number(n)&&!samples.has(n);
     function start(c){
         keys(c,['app','build','type','targets']);
-        requireThat(number(c.app)&&c.app!==480&&number(c.build),'Use the assigned numeric App ID and Steam build ID. Sample IDs are excluded.');
+        requireThat(assignedApp(c.app)&&number(c.build),'Use the assigned numeric App ID and Steam build ID. Sample and rehearsal IDs are excluded.');
         requireThat(['game','playtest'].includes(c.type)&&['windows','both'].includes(c.targets),'Choose the product and target platforms.');
         return {...empty(),candidate:{...c}};
     }
@@ -193,7 +205,7 @@ const SteamReadiness = (() => {
             requireThat(check.stage!==2||data.candidate.type==='game','Playtest evidence cannot sign off a paid build.');
             const pass=r.state==='pass',last=latest.get(r.id),old=earlier(r,data.candidate);
             if(demoIds(r)){
-                requireThat(pass&&demoCheck(r.id)&&number(r.demoApp)&&r.demoApp!==480&&
+                requireThat(pass&&demoCheck(r.id)&&assignedApp(r.demoApp)&&
                     r.demoApp!==data.candidate.app&&number(r.demoBuild),
                     'Use the separate demo App ID and its Steam build ID for a passed demo check.');
                 requireThat(!old,'A demo copy pass requires every stamp check.');

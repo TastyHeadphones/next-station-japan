@@ -78,9 +78,28 @@ reject('demoCopy',{reference:'QA-18'},copyBlocked);
 add(copyBlocked,'demoCopy',{reference:'QA-18',resolved:true});
 assert.match(m.report(playtest).groups[0].items.find(q=>q.id==='solo').detail,/subscribed Playtest access/);
 assert.match(m.report(clean).groups[0].items.find(q=>q.id==='solo').detail,/without Steam/);
+// Keep the worksheet aligned with the actual local rehearsal configuration.
+const rehearsal=fs.readFileSync(path.join(__dirname,'steam_rehearsal.py'),'utf8')
+    .split('PRODUCTS = {')[1].split('}')[0].match(/\d+/g).map(Number);
+assert.equal(rehearsal.length,9);
+for(const app of rehearsal){
+    for(const type of ['playtest','game']){
+        assert.throws(()=>m.start({...candidate,type,app}),/rehearsal/);
+        assert.throws(()=>m.restore(JSON.stringify({...clean,candidate:{...candidate,type,app}})),/rehearsal/);
+    }
+    for(const id of ['demo','demoCopy']){
+        reject(id,{...demo,demoApp:app});
+        const fake=add(clean,id);
+        fake.entries[0].demoApp=app;
+        fake.entries[0].scope=fake.entries[0].scope.replace('/demo/'+demo.demoApp+'/', '/demo/'+app+'/');
+        assert.throws(()=>m.restore(JSON.stringify(fake)),/demo App ID/);
+    }
+    assert.equal(m.start({...candidate,build:app}).candidate.build,app);
+}
 const live={
     invites:['cross','ticket','stay','switch','sender'],
     relay:['route','recovery','fallback'],
+    train:['moving','boarding','seat','transfer','terminal'],
     chat:['consent','roster','removal','sharing','location'],
     voice:['permission','filters','levels','range'],
     handoff:['authority','privacy','consent'],
@@ -110,6 +129,11 @@ for(const d of [clean,playtest]){
     }
     // A previously complete scorecard cannot clear the current live Steam checks.
     const complete=m.report(d).pending.reduce((data,q)=>add(data,q.id),d);
+    const previousJourney=JSON.parse(m.backup(complete));
+    delete previousJourney.entries.find(r=>r.id==='train').proof;
+    const needsRide=m.restore(JSON.stringify(previousJourney));
+    assert.deepEqual(m.report(needsRide).pending.map(q=>q.id),['train']);
+    assert.equal(m.report(add(needsRide,'train',{reference:'QA-42'})).pending.length,0);
     // The exact prior layouts are historical only. Unrelated scenario
     // confirmations, including the host-election sequence, stay current.
     const lastVersion=JSON.parse(m.backup(complete));
@@ -276,11 +300,16 @@ async function exercise(){
     fit();ok(el('save').disabled&&el('workspace').hidden,'Starts empty');
     select('product','game');select('targets','both');select('appid','480');select('buildid','1234');
     el('create').requestSubmit();ok(el('createError').textContent,'Rejected sample');
+    select('appid','4294967001');el('create').requestSubmit();
+    ok(el('createError').textContent.includes('rehearsal'),'Rejected rehearsal');
     select('appid','999991');el('create').requestSubmit();fit();
     ok(el('decision').textContent.includes('0 / 26'),'Empty build');
     document.querySelector('#list [data-check=load]').click();select('state','pass');
     ok(el('scenarios').querySelectorAll('input:required').length===4,'Both worlds, ticket and timeout');
     select('state','blocked');ok(el('scenarios').hidden&&!el('scenarios').children.length,'Blocker takes no confirmations');
+    el('entry').close();
+    document.querySelector('#list [data-check=train]').click();select('state','pass');
+    ok(el('scenarios').querySelectorAll('input:required').length===5,'Shared journey evidence');
     el('entry').close();
     log();select('state','pass');el('reference').value='qa-42';el('seats').value='W1/A1/N1 M2/A1/N2';
     ok(!el('review').checkValidity(),'Requires human review');
@@ -360,7 +389,7 @@ async function exercise(){
     for(const box of el('scenarios').querySelectorAll('input'))box.checked=true;
     el('review').requestSubmit();ok(el('decision').textContent.includes('1 / 19'),'Reviewed Playtest admission');
     ok(JSON.parse(await save()).entries[0].proof.denied,'Exported admission evidence');
-    for(const [id,expected] of [['chat',5],['handoff',3],['loss',4],['invites',5],['voice',4]]){
+    for(const [id,expected] of [['chat',5],['handoff',3],['loss',4],['invites',5],['voice',4],['train',5]]){
         document.querySelector('#list [data-check="'+id+'"]').click();select('state','pass');
         const boxes=[...el('scenarios').querySelectorAll('input:required')];
         ok(boxes.length===expected&&el('entry').scrollWidth<=el('entry').clientWidth,id+' scenarios fit');
@@ -371,9 +400,9 @@ async function exercise(){
         boxes[0].checked=true;el('review').requestSubmit();ok(!el('entry').open,id+' accepted');
     }
     const liveBackup=JSON.parse(await save());
-    ok(liveBackup.entries[1].proof.roster&&liveBackup.entries[2].proof.authority&&liveBackup.entries[3].proof.election,
+    ok(liveBackup.entries[1].proof.roster&&liveBackup.entries[2].proof.authority&&liveBackup.entries[3].proof.election&&liveBackup.entries[6].proof.terminal,
         'Exported live scenarios');
-    ok(el('decision').textContent.includes('6 / 19')&&el('printout').textContent.includes('2 / 2')&&
+    ok(el('decision').textContent.includes('7 / 19')&&el('printout').textContent.includes('2 / 2')&&
         el('printout').textContent.includes('B switched to C')&&el('printout').textContent.includes('ended guidance'),'Printed live evidence');
     click('restore');delete liveBackup.entries[3].proof.election;
     await upload(JSON.stringify(liveBackup));ok(el('apply').disabled,'Partial host loss record rejected');
