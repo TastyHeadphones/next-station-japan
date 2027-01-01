@@ -88,6 +88,19 @@ Preview review and the [rollback rehearsal](InstallRehearsal.md) both run `verif
 
 These checks read the files offline. Keep the signing, notarization and Gatekeeper checks at staging, and launch the installed build on a clean Mac before approving it.
 
+### Launch the local Mac archives silently
+
+Use only your own trusted, unmodified [local builder](../Tools/local_build.py) output on an Apple silicon Mac. Keep the game closed and use a test login. The extracted apps use their ordinary local preference domains. The [startup check](../Tools/check_mac_start.py) launches the packaged binaries directly in batch mode with `-noaudio -nsj-offline`.
+
+```sh
+python3 -B Tools/check_mac_start_test.py
+python3 -B Tools/check_mac_start.py --builds Builds/Trial --report Builds/Trial/MacStartup.json
+```
+
+Choose a new report path for each run. Both editions must match the same build record and pass extraction, permission and signature checks before either starts. Each player must initialize Metal, remain running for seven seconds, and shut down cleanly when sent a termination request. The check scans the final log for faults and verifies the demo journal marker. It does not test interactive controls, signing for distribution, Windows gameplay or Steam.
+
+The local 0.10.30 builds on Unity 6000.7.1f1 passed twice with matching results in `Builds/EditorSync.5TYfmG/MacStartupVerified.json`. The earlier `WaveSteamRehearsal` uses 6000.7.0f1. Repeat the [Steam rehearsal](SteamPlaytest.md#rehearse-packaging-before-you-have-ids) on the updated source before comparing commercial candidates.
+
 ### Check the first journey instructions
 
 Each product's guide must match the edition, player version and expected menu actions. The demo heading includes both the October 1980 setting and the version from 0.7.7 onward. Older demos may omit the version. The two desktop depots must carry identical guides. The verifier recognizes one exact legacy local guide in the 0.5.8 archive that was labelled 0.5.7 and reports a warning. The exception is restricted to reading that archive. New builds must pass the current checks.
