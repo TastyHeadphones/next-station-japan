@@ -257,6 +257,10 @@ def rides(exe, folder, report):
 
 
 def review(path, package):
+    return review_details(path, package)[0]
+
+
+def review_details(path, package):
     """Match an unsigned tester report against a fresh install of the builder's own ZIP."""
     def distinct(pairs):
         result = dict(pairs)
@@ -275,6 +279,12 @@ def review(path, package):
             "Expected a Windows playthrough, not a package check or review")
     identity = {"version", "edition", "archive", "engine", "zipSha256", "manifestSha256", "gameplaySha256"}
     checks = set()
+    if "pairedRun" in data:
+        pair = data["pairedRun"]
+        require(isinstance(pair, dict) and set(pair) == {"session", "kitSha256"}
+                and isinstance(pair["session"], str) and re.fullmatch("[0-9a-f]{32}", pair["session"])
+                and release.digest_field(pair["kitSha256"]), "Invalid paired Windows run")
+        checks.add("pairedRun")
     current = runner_hashes()
     require(package.get("runnerSha256", current) == current, "Windows QA scripts changed during review")
     # A current ZIP in an older kit can still have all the right player hashes.
@@ -313,10 +323,10 @@ def review(path, package):
                 f"Invalid Windows ride {i} exit, renderer or progress")
     # Keep an exact reference to the evidence, without echoing arbitrary input
     # or issuing a new windows-play result on the reviewer's machine.
-    return hashlib.sha256(raw).hexdigest()
+    return hashlib.sha256(raw).hexdigest(), data, start, end
 
 
-def main(argv=None):
+def main(argv=None, *, paired_run=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--packages", type=Path, required=True, help="Folder with the Windows ZIP and manifest.json")
     p.add_argument("--report", type=Path, required=True, help="New output JSON path")
@@ -342,6 +352,8 @@ def main(argv=None):
         p.error(f"Cannot create a new report. {error}")
     with output:
         try:
+            if args.play and paired_run is not None:
+                report["pairedRun"] = paired_run
             report["runnerSha256"] = runner_hashes()
             with tempfile.TemporaryDirectory(prefix="nsj-") as tmp:
                 folder = Path(tmp).resolve()

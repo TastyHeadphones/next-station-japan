@@ -86,13 +86,14 @@ class WindowsKit(unittest.TestCase):
         with self.assertRaises(kit.release.Invalid):
             kit.pack(self.full, self.demo, self.out)
 
-    def test_all_four_simulated_rides_produce_independently_reviewable_reports(self):
+    def simulate_pair(self):
         self.prepare()
         originals = {role: json.loads((folder / "Verification/WindowsPackage.json").read_bytes())
                      for role, folder in (("Full", self.full), ("Demo", self.demo))}
 
         def install(folder, tmp, sha, checked):
-            saved = originals[folder.name]
+            saved = originals["Full" if folder == self.full / "Packages" else
+                              "Demo" if folder == self.demo / "Packages" else folder.name]
             self.assertEqual(sha, saved["zipSha256"])
             for field in ("engine", "edition", "version", "archive", "zipSha256", "gameplaySha256",
                           "manifestSha256", "packageVerified"):
@@ -108,11 +109,58 @@ class WindowsKit(unittest.TestCase):
         self.guest.side_effect = [empty, empty] + [empty, (1, {"M"}, 0), (2, {"M", "T"}, 0)] * 2
         kit.play(self.root)
         self.assertEqual(launch.call_count, 4)
+        return originals
+
+    def test_all_four_simulated_rides_produce_independently_reviewable_reports(self):
+        originals = self.simulate_pair()
         for role in originals:
             report = self.root / (role + "-WindowsQA.json")
             self.assertEqual(kit.qa.review(report, originals[role]), kit.release.checksum(report))
         with self.assertRaises(kit.release.Invalid):
             kit.qa.review(self.root / "Full-WindowsQA.json", originals["Demo"])
+
+    def test_paired_review_uses_verified_reports_without_launch_or_overwrite(self):
+        self.simulate_pair()
+        self.runner.reset_mock()
+        result = self.home / "review.json"
+        args = ["--review", str(self.root), "--full", str(self.full), "--demo", str(self.demo),
+                "--out", str(result)]
+        self.assertEqual(kit.main(args), 0)
+        self.runner.assert_not_called()
+        review = json.loads(result.read_bytes())
+        self.assertEqual(review["mode"], "windows-pair-review")
+        for role, _ in kit.EDITIONS:
+            self.assertEqual(review["reports"][role], kit.release.checksum(self.root / (role + "-WindowsQA.json")))
+        self.assertNotIn("windowsGameplayVerified", review)
+        self.assertEqual(kit.main(args), 1)
+        self.assertEqual(json.loads(result.read_bytes()), review)
+
+    def test_two_independent_passes_can_still_fail_paired_review(self):
+        originals = self.simulate_pair()
+        demo = self.root / "Demo-WindowsQA.json"
+        data = json.loads(demo.read_bytes())
+        full = json.loads((self.root / "Full-WindowsQA.json").read_bytes())
+        for change, error in [
+                ({"pairedRun": dict(data["pairedRun"], session="1"*32)}, "different Windows sessions"),
+                ({"pairedRun": dict(data["pairedRun"], kitSha256="2"*64)}, "original paired kit"),
+                ({"windowsBuild": 26000}, "Different Windows builds"),
+                ({"startedUtc": full["startedUtc"]}, "finish before")]:
+            with self.subTest(error=error):
+                demo.write_text(json.dumps(dict(data, **change)))
+                kit.qa.review(demo, originals["Demo"])
+                with self.assertRaisesRegex(kit.release.Invalid, error):
+                    kit.review_pair(self.full, self.demo, self.root)
+        del data["pairedRun"]
+        demo.write_text(json.dumps(data))
+        kit.qa.review(demo, originals["Demo"])
+        with self.assertRaisesRegex(kit.release.Invalid, "original paired kit"):
+            kit.review_pair(self.full, self.demo, self.root)
+        demo.write_text(json.dumps(dict(data, pairedRun={"session": "bad"})))
+        with self.assertRaisesRegex(kit.release.Invalid, "Invalid paired"):
+            kit.review_pair(self.full, self.demo, self.root)
+        demo.write_text(json.dumps(dict(data, engine="6000.7.1f1")))
+        with self.assertRaisesRegex(kit.release.Invalid, "engine"):
+            kit.review_pair(self.full, self.demo, self.root)
 
     def test_mixed_builds_or_swapped_products_rejected(self):
         with self.assertRaises(kit.release.Invalid):

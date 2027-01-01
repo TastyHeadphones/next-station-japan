@@ -21,7 +21,8 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 For one tester on one Windows PC, make a single ZIP from the original local build. Run from the trusted checkout and retain it for the return review.
 
 ```sh
-python3 -B Tools/windows_kit.py --full Builds/ReliefTest --demo Builds/ReliefDemo --out Builds/ReliefWindowsQA.zip
+run=Builds/EditorSync.5TYfmG/Players
+python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" --out Builds/SyncWindowsQA.zip
 ```
 
 For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Demo`. The exporter looks for `LocalBuild.json` under the full build’s `Verification/` directory or alongside the two build directories. Use `--record PATH` if you archived it elsewhere. The tool rechecks both Windows ZIPs against that shared build and each original `Verification/WindowsPackage.json`. It includes only the two ZIPs, separate manifests, three scripts from the trusted checkout, a checksum list and instructions. Keep the individual kits intact.
@@ -29,13 +30,23 @@ For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Dem
 Give the tester the **outer ZIP SHA-256** printed by the exporter over a separate trusted channel. On Windows, open PowerShell and run the first command. Stop if the hash differs. Extract the ZIP to a **new** directory, open PowerShell there and run the second command.
 
 ```powershell
-Get-FileHash .\ReliefWindowsQA.zip -Algorithm SHA256 | Format-List Hash
+Get-FileHash .\SyncWindowsQA.zip -Algorithm SHA256 | Format-List Hash
 py -3 -B .\Tools\windows_kit.py --play
 ```
 
 Use **one fresh standard Windows login** for the four rides. Leave the inner ZIPs closed. The runner checks the files and both guest profiles before opening the full game. Follow [steps 3 and 4](#ride-on-windows), then repeat them in the demo. Both games save real progress. If a check stops, preserve the files and console message. Retry with a fresh login and extraction.
 
-Return **Full-WindowsQA.json** and **Demo-WindowsQA.json**. The publisher can use each path directly with `--review` in the [two review commands](#review-the-returned-reports). Keep the original files. Both reports are needed to cover both editions.
+Return **Full-WindowsQA.json** and **Demo-WindowsQA.json** together from one run. The publisher should save both unchanged under `Builds/Returned` and use the trusted checkout that exported the kit.
+
+```sh
+run=Builds/EditorSync.5TYfmG/Players
+python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" \
+  --review Builds/Returned --out Builds/WindowsPairReview.json
+```
+
+The review checks both original packages, their Unity versions, the exported script and package hashes, and all four reported rides. Both reports must share a random session ID and Windows build number. The full game must finish before the demo starts. A fresh ID is generated per invocation without reading a machine identifier. This catches accidental mixing. Unsigned reports cannot authenticate a machine or tester. The review runs no player and records the hashes of the original reports. Retain both reports and the review.
+
+Older kits and single-edition runs can still use the [individual review commands](#review-the-returned-reports) from their own checkout. They cannot establish a paired run.
 
 ## Prepare the kit
 
