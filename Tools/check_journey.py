@@ -1168,6 +1168,26 @@ def stop_trial(exe, root, role, launcher):
         time.sleep(.5)
 
 
+def verify_crash(steps, election_delay):
+    """Check both handoffs, allowing markers seen in one scan to tie."""
+    phases = (("removed.passed", "next.waiting", "rider.waiting"), ("kill",),
+              ("elected",), ("listening",), ("restored",), ("reunited",),
+              ("vacant",), ("timed-out",))
+    last = 0
+    for phase in phases:
+        for key in phase:
+            row = steps.get(key, {})
+            seconds = row.get("seconds", -1)
+            if row.get("value") != ("" if key == "elected" else "ok"):
+                raise RuntimeError(f"Missing or failed host recovery marker: {key}")
+            if not math.isfinite(seconds) or seconds < last:
+                raise RuntimeError(f"Out-of-order host recovery marker: {key}")
+        last = max(steps[key]["seconds"] for key in phase)
+    # The harness records rounded hundredths, not Steam callback timings.
+    if steps["elected"]["seconds"] - steps["kill"]["seconds"] + .01 < election_delay:
+        raise RuntimeError("Replacement was advertised before the requested delay")
+
+
 def observe_markers(root, steps, started):
     # One scan cannot establish the order of two events. In particular
     # guest.passed sorts before guest.sample.next. A slow read or console
@@ -1183,7 +1203,9 @@ def observe_markers(root, steps, started):
 
 
 def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=False, missed=False, gap=False,
-             board_gap=False, bench=False, stalls=False, first_draw=False):
+             board_gap=False, bench=False, stalls=False, first_draw=False, election_delay=0):
+    if not 0 <= election_delay <= 10 or (election_delay and not case.endswith("-crash")):
+        raise ValueError("Election delay must be 0 to 10 seconds and requires a host crash")
     if first_draw and (not bench or not views or stalls):
         raise ValueError("First-draw stalls require a separate native bench trial")
     if stalls and not bench:
@@ -1203,6 +1225,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
     sample = case == "sample"
     original = sample or case in ("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion")
     first = "host" if original else "first"
+    election_at = None
     departed = False
     crash = case.endswith("-crash")
     started = time.monotonic()
@@ -1351,7 +1374,10 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     host.kill()
                     host.wait(timeout=10)
                     departed = True
+                    election_at = time.monotonic() + election_delay
+                if election_at is not None and time.monotonic() >= election_at:
                     (root / "elected").touch()
+                    election_at = None
                 done = all(role+".finished" in steps for role in ("next", "rider", "removed"))
                 done = done and (departed if crash else "first.finished" in steps)
             if done:
@@ -1364,6 +1390,8 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                     if views:
                         verify_sample_arrival(steps)
                     steps["sample.admission"] = dict(seconds=round(time.monotonic()-started, 2), value=refusal)
+                if crash:
+                    verify_crash(steps, election_delay)
                 succeeded = True
                 return steps
             if relay is not None and relay.port is not None:
@@ -1414,7 +1442,11 @@ def main():
     parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     parser.add_argument("--missed", action="store_true", help="Verify a missed first departure and subsequent reunion")
+    parser.add_argument("--election-delay", type=int, default=0, choices=range(11),
+                        help="Seconds to retain the stale directory owner after a host crash")
     args = parser.parse_args()
+    if args.election_delay and not args.case.endswith("-crash"):
+        parser.error("--election-delay requires a crash case")
     if args.missed:
         args.complete = True
     if not 1024 <= args.port <= 65535:
@@ -1449,9 +1481,11 @@ def main():
         relay = CompanionRelay(args.port) if args.impaired else None
         result = rehearse(exe, root, args.case, args.port, views=bool(args.captures), relay=relay, complete=args.complete,
                           missed=args.missed, gap=args.gap, board_gap=args.board_gap, bench=args.bench,
-                          stalls=args.bench_stalls, first_draw=args.bench_first_draw)
+                          stalls=args.bench_stalls, first_draw=args.bench_first_draw, election_delay=args.election_delay)
         report = {"case": args.case, "platform": sys.platform, "transport": "KCP loopback",
                   "port": args.port, "steps": result}
+        if args.election_delay:
+            report["electionDelaySeconds"] = args.election_delay
         if relay is not None:
             report["relay"] = relay.summary()
         if args.missed:

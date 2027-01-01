@@ -674,6 +674,13 @@ namespace Shiosai
         // cannot start a new dial either.
         public bool RecoveryExpired(double now)=>State==Stage.Recovering && now>=ownerDeadline;
 
+        // If the first redial failed and the directory still advertises
+        // the same dead socket, reserve five seconds of the final owner
+        // window for an election. A new owner can proceed immediately.
+        public bool AwaitReplacement(ulong previous,ulong candidate,double now)=>
+            State==Stage.Recovering && Retries==2 && previous!=0 && previous==candidate &&
+            now<ownerDeadline-7;
+
         public bool WaitForOwner(double now)
         {
             if(!Due(now) || State!=Stage.Recovering || RecoveryExpired(now))return false;

@@ -6,6 +6,23 @@ namespace Shiosai.Tests
     public sealed class RideRecoveryTests
     {
         [Test]
+        public void LastRetryWaitsOnlyForTheStaleOwnerAndKeepsTheOriginalDeadline()
+        {
+            var flow=new SteamLobbyFlow();
+            flow.Enter(Stage.Online,0);
+            Assert.That(flow.Recover(1));
+            Assert.That(flow.AwaitReplacement(12,12,3),Is.False);
+            flow.Enter(Stage.Connecting,3);
+            Assert.That(flow.Recover(4));
+            Assert.That(flow.AwaitReplacement(12,12,9));
+            Assert.That(flow.WaitForOwner(9));
+            Assert.That(flow.AwaitReplacement(12,13,9.25),Is.False);
+            Assert.That(flow.AwaitReplacement(12,12,13.99));
+            Assert.That(flow.AwaitReplacement(12,12,14),Is.False);
+            Assert.That(flow.RecoveryExpired(21));
+        }
+
+        [Test]
         public void DelayedOwnerHasABoundedWindowWithinEachRetry()
         {
             var flow=new SteamLobbyFlow();

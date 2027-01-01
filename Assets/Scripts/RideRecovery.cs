@@ -42,7 +42,8 @@ namespace Shiosai
             bool hosting=self==owner;
             if(!directory.Contains(self) || self==0 || Excluded.Contains(RoomId,self))
             {Fail("lost");return;}
-            if(Recovering && (owner==0 || !directory.Contains(owner) || !hosting && !directory.Ready(owner) || !idle))
+            if(Recovering && (owner==0 || !directory.Contains(owner) || !hosting && !directory.Ready(owner) || !idle ||
+                !hosting && room.AwaitReplacement(roomOwner,owner,now)))
             {
                 if(!room.WaitForOwner(now))Fail("timeout");
                 return;

@@ -476,7 +476,7 @@ Use the previous lab command with `--case` to run a specific migration scenario.
 | --- | --- |
 | `shiosai-swap` | The host nominates the other passenger and stays seated. Chat works in both directions after the role swap. |
 | `shiosai` and `tokyo` | The original host leaves. Check the new authority, a prior removal, a retained mute, uninterrupted time in the pause menu, and a deliberate return to solo after a second departure. |
-| `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. |
+| `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. Add `--election-delay 6` to leave the dead host listed for six seconds before advertising the successor (0–10 whole seconds, default 0). |
 | `river` | Two passengers walk across the island and observe each other before, during and after the change from JC to JB or vice versa. |
 | `akasaka` | Two passengers cross between the red and gold trains and meet on a stair at Akasaka-mitsuke. |
 | `central` | Two passengers meet on the Tokyo Station stairs from different lines, then descend to opposite B5 islands. |
