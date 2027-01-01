@@ -23,6 +23,17 @@ async function exercise(){
     const anchors=await blob.text();
     ok(anchors.includes('Base price $9.99,breakEven,28741')&&anchors.includes('Base price $12.99,matchOrders,7516'),
         'Export scenario thresholds separately from evidence');
+    ok(anchors.includes('Weighted discount 30%,matchOrders,12411')&&
+        anchors.includes('Discount limit at selected orders,maxDiscount,Unreachable'),'Discount thresholds exported');
+    const mix=by('discountMix');
+    ok(mix.innerText.includes('12,411')&&mix.innerText.includes('35,669')&&
+        mix.innerText.includes('Even full price'),'Discount match and full budget');
+    input('orders',30000);input('discount',27.3);
+    ok(by('discountMix').innerText.includes('18.2%')&&by('discountMix').querySelector('tr.selected').innerText.includes('27.3%'),
+        'Weighted discount ceiling and custom mix');
+    for(const box of by('discountMix').querySelectorAll('.rows,th,td'))
+        ok(box.scrollWidth<=box.clientWidth+1,'Discount check overflows at '+innerWidth);
+    input('orders',10000);input('discount',15);
     const launchShows=text=>by('launchAudience').innerText.includes(text);
     input('wishlists',3000);
     ok(launchShows('450.0')&&launchShows('$103,454.42'),'Interest only with 3,000 launch wishlists');

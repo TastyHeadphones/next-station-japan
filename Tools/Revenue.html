@@ -99,6 +99,7 @@ a{color:var(--jade)}
  .decision td,.decision th{font-size:12px}
 }
 @media(max-width:440px){
+ #discountMix :is(th,td){font-size:12px;padding:7px 2px;white-space:normal;overflow-wrap:anywhere}
  :is(#closureStress,#launchAudience) table{table-layout:fixed}
  :is(#closureStress,#launchAudience) th:first-child{width:32%}
  :is(#closureStress,#launchAudience) :is(th,td){padding:7px 1px;letter-spacing:-.015em;line-height:1.4}
@@ -252,6 +253,27 @@ function priceCases(p){
             wholeStarts(p.orders*anchor.contribution,contribution,contribution):null;
         return {price,contribution,breakEven,surplus,matchOrders};
     });
+}
+// Substitute a whole-year discount mix. Keep receipts and retained-copy
+// support separate, including when reversed units and dollars differ.
+function discountCases(p){
+    const current=base(p);
+    const at=discount=>base({...p,discount});
+    const rows=[...new Set([0,15,30,50,p.discount])].sort((a,b)=>a-b).map(discount=>{
+        const {contribution,breakEven,surplus}=at(discount);
+        const matchOrders=p.orders>0 && current.contribution>0 && contribution>0?
+            wholeStarts(p.orders*current.contribution,contribution,contribution):null;
+        return {discount,contribution,matchOrders,breakEven,surplus};
+    });
+    // Search the input's tenths-of-a-point grid using the same parity rule
+    // as the main view. A rounded-up continuous ceiling can show a loss.
+    let lo=-1,hi=1001;
+    while(hi-lo>1){
+        const mid=Math.floor((hi+lo)/2);
+        if(at(mid/10).surplus>=0)lo=mid;
+        else hi=mid;
+    }
+    return {rows,maxDiscount:lo<0?null:lo/10};
 }
 // The launch audience is its own sensitivity. Do not cap it by projected
 // year-one sales or count those sales a second time. Costs to reach the
@@ -827,6 +849,9 @@ function csvRows(p){
     record('Launch comparison $12.99',challenger,true);
     record('Launch comparison vs $9.99',comparison,true);
     for(const option of priceCases(p))record('Base price $'+option.price.toFixed(2),option,true);
+    const discounts=discountCases(p);
+    record('Discount limit at selected orders',discounts,true);
+    for(const row of discounts.rows)record('Weighted discount '+row.discount+'%',row,true);
     const risk=failedJoins(p);
     record('Failed joins scenario',risk,true);
     for(const offer of risk.offers)record('Failed joins at $'+offer.price.toFixed(2),offer,true);
@@ -1032,6 +1057,17 @@ function audiencePanel(){
         '<p class="small">Count only net additions beyond organic growth. Demo-to-wishlist rates measure interest alone. Half rate is a stress test. Keep both scenarios separate from first-year orders and paid evidence. <a href="#wishlists">Edit reach</a> · <a href="../Docs/PriceDecision.md#launch-wishlists">Check the assumptions</a>.</p>'+
         launchPricePanel()+'</div>';
 }
+function discountPanel(){
+    const {rows,maxDiscount}=discountCases(p);
+    const limit=maxDiscount===null?'Even full price leaves a shortfall at '+format(p.orders)+' orders.':
+        'At '+format(p.orders)+' orders, the budget allows a weighted discount up to '+pc(maxDiscount)+' in 0.1-point steps.';
+    return '<section id="discountMix">'+panel('How many orders would deeper discounts require?',
+        '<p class="guide">'+limit+'</p><p>Replace the annual discount mix at a '+money(p.price,2)+' list price. Match the contribution from '+format(p.orders)+' orders at '+pc(p.discount)+' or cover the full budget including labor.</p>'+
+        table(['Discount','Match orders','Break-even'],rows.map(s=>{
+            const cells=[pc(s.discount),s.matchOrders===null?'N/A':qty(s.matchOrders),qty(s.breakEven)];
+            cells.highlight=s.discount===p.discount;return cells;
+        }))+'<p class="small">Both columns count total orders before refunds. Matching requires positive volume and margins. The model holds region mix, refund rates and support cost per kept copy fixed. It excludes extra campaigns and failed joins. Actual demand needs separate testing.</p>')+'</section>';
+}
 function core(a){
     const cases=priceCases(p),at=price=>cases.find(v=>v.price===price);
     const baseline=at(9.99);
@@ -1058,7 +1094,7 @@ function core(a){
                 const r=[money(s.price,2),money(s.contribution,2),qty(s.breakEven),amount(s.surplus)];
                 r.highlight=p.price===s.price;return r;
             }))+'<p class="guide">'+sensitivity+'</p><p class="small">At '+money(p.price,2)+', '+(a.goal===null?'no positive target is feasible.':qty(a.goal)+' orders would cover the budget and '+money(p.target)+' additional surplus.')+'</p>')+
-        audiencePanel()+
+        discountPanel()+audiencePanel()+
         panel('Order scenarios'+(active?' · baseline':''),
         table(['Orders','Studio receipts','Surplus'],[3000,10000,30000].map(orders=>{
             const s=base({...p,orders});return [format(orders),money(s.receipts),amount(s.surplus)];

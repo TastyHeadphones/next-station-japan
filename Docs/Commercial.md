@@ -1146,6 +1146,14 @@ At the same costs and mix, $14.99 must retain about 64.5% of the $9.99 order vol
 
 In a weaker region and discount mix of 70% of list, a 25% average sale, and 14% reversals, the high-price case needs **26,180 orders** to cover the same budget. This sensitivity is why a large checkout total can still fund a loss.
 
+### Discount decisions
+
+In the [base game calculator](../Tools/Revenue.html), compare the annual weighted discount against two separate thresholds. At the illustrative $9.99 price, 10,000 orders and 15% discount, moving to 30% needs **12,411 total orders** to match the original contribution. That still leaves the production budget underfunded. Covering cash and labor at 30% takes **35,669 orders**.
+
+At 30,000 orders the model covers the budget up to an **18.2%** annual weighted discount in 0.1-point increments. At 10,000 orders even full price falls short. The ceiling holds the projected order count fixed. It cannot predict how buyers respond to a sale.
+
+Use the average discount across the year weighted by pre-discount sales value. For a proposed promotion, include buyers who would have paid more later and enter additional marketing costs in the cash budget. Recheck the mix of regions, refunded dollars, reversed orders and support costs after the campaign. The CSV includes each discount scenario and the ceiling at the selected volume.
+
 ### Refunded orders and refunded sales
 
 The initial example assumes reversed orders have the same average checkout price as retained orders. In [the calculator](../Tools/Revenue.html), leave **Match the reversed order rate** enabled for this case. Use actual reversed units to estimate retained owners. Use refunded dollars divided by gross checkout dollars to estimate receipts. Use matching time windows, currencies and reversal definitions.

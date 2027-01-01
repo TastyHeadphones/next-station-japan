@@ -7,7 +7,7 @@ const js = html.match(/<script id="model">([^]*?)<\/script>/)[1];
 const {base, failedJoins, pack, club, clubBreakEven, defaults, windDown, windDownBreakEven, ownersNeeded, csvRows} =
     require('node:vm').runInNewContext(js + '\n({base,failedJoins,pack,club,clubBreakEven,defaults,windDown,windDownBreakEven,ownersNeeded,csvRows})', {});
 const close = (a,b)=>assert.ok(Math.abs(a-b) < 1e-7, a+' differs from '+b);
-const {priceCases,launchAudience,launchPrices}=require('node:vm').runInNewContext(js+'\n({priceCases,launchAudience,launchPrices})',{});
+const {priceCases,discountCases,launchAudience,launchPrices}=require('node:vm').runInNewContext(js+'\n({priceCases,discountCases,launchAudience,launchPrices})',{});
 // Test the current decision first. Keep the original high-price examples
 // explicit below so earlier closure, pack and refund figures remain reproducible.
 const pilot=defaults();
@@ -15,6 +15,31 @@ assert.equal(pilot.price,9.99);
 assert.equal(base(pilot).breakEven,28741);
 close(base(pilot).surplus,-68531.64864);
 close(pack(pilot).combinedAfterReserve,-69658.188064);
+const priceMix=discountCases(pilot);
+assert.equal(priceMix.maxDiscount,null);
+assert.deepEqual(Array.from(priceMix.rows,r=>[r.discount,r.matchOrders,r.breakEven]),
+    [[0,8374,24067],[15,10000,28741],[30,12411,35669],[50,18289,52562]]);
+assert.equal(discountCases({...pilot,orders:30000}).maxDiscount,18.2);
+assert.equal(discountCases({...pilot,orders:0}).rows[0].matchOrders,null);
+const exactMix={...pilot,price:10,regional:100,tax:0,share:100,returns:10,refundValue:20,support:1,
+    orders:1000,cash:4000,time:1100,discount:25};
+assert.equal(discountCases(exactMix).maxDiscount,25);
+assert.equal(discountCases(exactMix).rows.find(r=>r.discount===25).matchOrders,1000);
+assert.equal(discountCases({...exactMix,cash:4001}).maxDiscount,24.9);
+assert.equal(discountCases({...exactMix,cash:6000}).maxDiscount,0);
+assert.equal(discountCases({...exactMix,cash:0,time:0,support:0}).maxDiscount,100);
+for(const returns of [0,8,40,100])for(const support of [0,.4,5])for(const orders of [0,10000,30000,500000]){
+    const q={...pilot,returns,support,orders,discount:27.3};
+    const {rows,maxDiscount}=discountCases(q);
+    assert.equal(rows.length,5);
+    if(maxDiscount!==null)assert.ok(base({...q,discount:maxDiscount}).surplus>=0);
+    if(maxDiscount!==100)assert.ok(base({...q,discount:maxDiscount===null?0:maxDiscount+.1}).surplus<0);
+    for(const row of rows)if(row.matchOrders!==null){
+        const needed=orders*base(q).contribution;
+        assert.ok(row.matchOrders*row.contribution>=needed-1e-7);
+        assert.ok((row.matchOrders-1)*row.contribution<needed);
+    }
+}
 const options19=priceCases({...pilot,orders:19000});
 const option19=price=>options19.find(v=>v.price===price);
 close(option19(9.99).surplus,-35620.132416);
