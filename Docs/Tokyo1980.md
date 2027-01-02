@@ -101,6 +101,12 @@ In the full game, choose the Yamanote Line (山手線), start at 原宿 and boar
 
 The train has individual wheels, flanges, axles, bearing covers and suspension. The wheels and rails share the same spacing. The [Yamanote rolling stock archive](https://www.uraken.net/rail/kokutetsu/103/yamanote_01.html) provides a period comparison for the green cars. The [Harajuku–Shibuya freight corridor](https://trafficnews.jp/photo/123170) informed the parallel track scenery. The additional tracks between Yoyogi and Ebisu are scenery only. The [Ogikubo shopping street album](https://www.kyokai-dori.com/photoalbum/20051018-107.html) includes 1980 street scenes elsewhere in Tokyo. The roadway, setbacks, vehicles and repeated shopfronts are artistic estimates. Traffic runs in continuous lanes without simulated junctions.
 
+### Cab windows
+
+The three front panes show a projected partition, side window, seat and control desk. Their apparent depth changes with the viewpoint. These details are artistic estimates for exterior viewing. The cab remains closed to passengers.
+
+For an inspection shot, run `python3 -B Tools/check_platforms.py --cab-close --captures Builds/CabCheck` on a Mac with a fresh output path. Compare `Train.png` with the standard `--road` capture from the same revision. The close camera is only available in the test player. Check the window seals, the wiper arms against the glass and the view past the desk. Neither exterior camera represents a passenger viewpoint.
+
 ### Street details from the carriage
 
 The 24 vehicles now include four passenger-car designs and a small delivery truck. Look for the pale blue cab, round headlamps and produce crates tied beneath an olive cover. Each lane has at least one truck. Its design is an artistic estimate. Compare the long luggage rack and upright rear glass on the cream wagon with the sloping rear window on the taxi. Door handles, mirror stems, wheel trim and enamel signs are part of the scenery meshes. Utility covers and patches are placed within the lane markings. The sign designs are fictional.

@@ -213,12 +213,51 @@ Shader "Showa/Station and rolling stock"
             float2 edge=abs(p-roof.xy)-roof.zw;
             return step(.1,roof.z)*(1-smoothstep(-1.35,.18,max(edge.x,edge.y)));
         }
+        // Trace the cab in metres from the plane of all three windscreens.
+        // The end cap is solid, so no passenger geometry leaks through it.
+        float cabMask(float2 p,float2 halfSize)
+        {
+            float2 edge=abs(p)-halfSize;
+            float width=clamp(max(fwidth(p.x),fwidth(p.y)),.003,.09);
+            return 1-smoothstep(-width,width,max(edge.x,edge.y));
+        }
+        float3 cabInterior(float2 pane,float3 eye,float daylight,float station)
+        {
+            float2 slope=-eye.xy/max(.12,abs(eye.z));
+            float side=sign(slope.x);
+            float depth=(1.32-side*pane.x)/max(.01,abs(slope.x));
+            float2 wall=pane+min(depth,1.48)*slope;
+            float2 q=float2(depth<1.48?depth-.78:wall.x,wall.y-1.48);
+            float3 interior=float3(.042,.059,.052)*(.5+.5*daylight);
+            float hatch=cabMask(q,float2(.27,.38));
+            float opening=cabMask(q,float2(.236,.346));
+            float3 saloon=float3(.141,.135,.099)*(.65+.35*daylight);
+            saloon+=float3(.32,.32,.27)*softBand(q.y-.26,.024);
+            float3 outside=lerp(float3(.015,.021,.028),float3(.21,.31,.38),daylight);
+            outside+=station*float3(.13,.116,.093);
+            float3 light=depth<1.48?outside:saloon;
+            interior=lerp(interior,.008,hatch);
+            interior=lerp(interior,light,opening);
+            // The seat and the instrument hood intercept nearer sight lines.
+            float2 seat=pane+slope*.99-float2(.84,1.02);
+            interior=lerp(interior,float3(.009,.013,.014),cabMask(seat,float2(.245,.31)));
+            float2 desk=pane+slope*.29-float2(.85,.992);
+            float hood=cabMask(desk,float2(.402,.19));
+            float lip=cabMask(desk-float2(0,.163),float2(.405,.016));
+            interior=lerp(interior,float3(.013,.017,.017),hood);
+            interior+=float3(.073,.084,.071)*lip;
+            float2 shade=pane+slope*.072;
+            float blind=cabMask(shade-float2(.864,1.934),float2(.409,.118));
+            return lerp(interior,float3(.017,.022,.019),blind);
+        }
         half4 Frag(V i):SV_Target
         {
             float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.p),p=i.p;
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
+            bool windshield=f==57;
+            if(windshield)f=33;
             int shellFinish=f;
             bool shell=shellFinish>=45 && shellFinish<=47;
             if(shell)f=14;
@@ -1324,6 +1363,19 @@ Shader "Showa/Station and rolling stock"
                     colour+=float3(.76,.70,.59)*wallLight*(fresnel+.046);
                     colour+=colourTemp*softBand(abs(hit.x)-.766,.091)*saturate(r.y*5)*inside*.24;
                 }
+            }
+            if(windshield && abs(i.localN.z)>.95)
+            {
+                float3 eye=TransformWorldToObjectDir(v);
+                float facing=sign(i.localN.z);
+                float2 pane=float2(i.relative.x*facing,i.relative.y);
+                eye.x*=facing;
+                float daylight=(1-under)*_Day;
+                float3 cab=cabInterior(pane,eye,daylight,atStop);
+                float reflection=.26+.73*rim;
+                float horizon=smoothstep(-.11,.11,coatRay.y);
+                colour=colour*reflection+cab*(1-.72*rim);
+                colour+=float3(.039,.063,.082)*horizon*daylight;
             }
             if(f==13||f==17||f==14||f==18)
             {

@@ -670,7 +670,7 @@ namespace Shiosai
                 g.Panel(x,1.457f,z+s*.057f,w+.011f,.932f,.096f,.088f,0x111513,Enamel);
                 g.Panel(x,1.457f,z+s*.106f,w-.038f,.878f,.018f,.068f,Nickel,Bright);
                 g.Panel(x,1.457f,z+s*.116f,w-.061f,.848f,.016f,.058f,0x111513,Enamel);
-                g.Panel(x,1.457f,z+s*.126f,w-.086f,.82f,.013f,.051f,0x102025,GlassBlack);
+                g.Panel(x,1.457f,z+s*.126f,w-.086f,.82f,.013f,.051f,0x102025,CabPane);
                 if(k==0)continue;
                 // Pantograph wiper linkage, rubber blade and its pivot nut.
                 g.Rod(new(x-s*.25f,1.013f,z+s*.16f),new(x+s*.105f,1.42f,z+s*.17f),.009f,0x464b47,Bright);

@@ -1768,7 +1768,9 @@ namespace Shiosai
             float bogie=car+(Trip.Line.CarLength-.27f)*.342f;
             float front=Trip.Line.CarLength*Trip.Line.Cars*.5f;
             yield return Shot("Bogie",new(-4.45f,-.04f,bogie-.76f),77,7);
-            yield return Shot("Train",new(-7.25f,1.37f,front+8),151,3);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nsj-cab-close")>=0)
+                yield return Shot("Train",new(-.91f,1.45f,front+2.96f),163,2);
+            else yield return Shot("Train",new(-7.25f,1.37f,front+8),151,3);
             var alignment=city.Body.parent.Find("Alignment");
             if(!alignment)throw new InvalidOperationException("Missing alignment");
             // Inspect the nearest working truck in its actual lane, from

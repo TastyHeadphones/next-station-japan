@@ -104,13 +104,13 @@ class RoadReport(unittest.TestCase):
         self.proof = ["[Trackside] Matched 1006 directed links on 29 lines, 114 shared-clock resumes",
                       "[Trackside] Shibuya street=0.0000 car=-0.3800"]
 
-    def publish(self, duplicate=False, encoder=None):
+    def publish(self, duplicate=False, encoder=None, cab_close=False):
         self.log.write_text("\n".join([self.proof[0], *self.rows[:-1], self.proof[1], self.rows[-1]]))
         def verify(path, **kwargs):
             self.assertEqual(kwargs["dimensions"], (1920, 1080))
             return "duplicate" if duplicate else path.stem
         with patch.object(platforms, "verify_png", verify):
-            platforms.publish_road(self.folder, self.log, self.out, encoder)
+            platforms.publish_road(self.folder, self.log, self.out, encoder, cab_close=cab_close)
 
     def test_rejects_skipped_links_and_teleporting_traffic(self):
         for old, new in (("1006", "1005"), ("114", "113"), ("29 lines", "28 lines"),
@@ -142,6 +142,12 @@ class RoadReport(unittest.TestCase):
             self.publish(encoder="ffmpeg")
         self.assertFalse((self.out / "Ride").exists())
         self.assertTrue((self.out / "Yamanote.mp4").exists())
+
+    def test_cab_close_up_identified(self):
+        self.publish(cab_close=True)
+        result = json.loads((self.out / "report.json").read_text())
+        self.assertEqual(result["trainView"], "cab-close")
+        self.assertIn("Train", result["external"])
 
     def test_exterior_and_windows(self):
         self.publish()
