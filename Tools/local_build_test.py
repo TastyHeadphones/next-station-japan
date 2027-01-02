@@ -101,6 +101,13 @@ class LocalBuild(unittest.TestCase):
         self.jobs.append(job)
         self.after(job)
 
+    def test_runner_change_during_build_prevents_record(self):
+        initial = build.windows_kit.runner_hashes()
+        with patch.object(build.windows_kit, "runner_hashes", side_effect=[initial, {}]):
+            with self.assertRaisesRegex(release.Invalid, "scripts changed"):
+                build.build(self.out, self.editor, False)
+        self.assertFalse((self.out / "LocalBuild.json").exists())
+
     def test_separate_editions_with_optional_lab_and_no_inherited_steam_settings(self):
         fingerprint = release.source_fingerprint()
         with patch.dict(os.environ, {"NSJ_BUILD_ROOT": "stale", "NSJ_STEAM_APP_ID": "480"}):
@@ -110,6 +117,7 @@ class LocalBuild(unittest.TestCase):
                                      "verify", "signature", "kit"])
         report = json.loads((self.out / "LocalBuild.json").read_text())
         self.assertEqual(report["sourceSha256"], fingerprint)
+        self.assertEqual(report["windowsRunnerSha256"], build.windows_kit.runner_hashes())
         self.assertTrue(report["lab"])
         self.assertFalse(self.scratch.exists())
         self.assertFalse((self.root / "Assets/Generated.meta").exists())

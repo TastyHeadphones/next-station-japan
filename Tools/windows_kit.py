@@ -45,6 +45,10 @@ Retry in a new folder with a fresh test login. Never delete a real save.
 """
 
 
+def runner_hashes():
+    return {"Tools/" + p.name: release.checksum(p) for p in SCRIPTS}
+
+
 def files_for(full, demo, record=None):
     """Use the retained build evidence, never arbitrary contents of a tester's folder."""
     if record is None:
@@ -53,12 +57,17 @@ def files_for(full, demo, record=None):
             record = full.parent / "LocalBuild.json"
     checked_packages = {}
     build = json.loads(record.read_bytes())
-    files = {"Tools/" + p.name: (p, release.checksum(p)) for p in SCRIPTS}
+    hashes = runner_hashes()
+    require(build.get("windowsRunnerSha256") == hashes,
+            "Windows QA scripts differ from the build record or lack pins. Use the original build checkout.")
+    files = {"Tools/" + p.name: (p, hashes["Tools/" + p.name]) for p in SCRIPTS}
     for (role, edition), folder in zip(EDITIONS, (full, demo)):
         packages = folder / "Packages"
         name = release.archive_name(qa.WIN, edition == "demo")
         sha = build["zipSha256"][edition][name]
         saved = json.loads((folder / "Verification/WindowsPackage.json").read_bytes())
+        require(saved.get("runnerSha256") == {p.name: hashes["Tools/" + p.name] for p in qa.RUNNERS},
+                role + " runner scripts differ from the original package check")
         manifest = packages / "manifest.json"
         meta = json.loads(manifest.read_bytes())
         require(saved["mode"] == "package-only" and saved["stage"] == "complete"

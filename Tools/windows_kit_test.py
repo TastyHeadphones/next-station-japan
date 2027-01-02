@@ -25,7 +25,7 @@ class WindowsKit(unittest.TestCase):
         self.root = self.home / "Test user (A&B)"
         self.record = self.home / "LocalBuild.json"
         build = dict(version="0.10.29", editor="6000.7.0f1", tests={"EditMode": {"passed": 4}},
-                     zipSha256={})
+                     zipSha256={}, windowsRunnerSha256=kit.runner_hashes())
         for folder, edition in ((self.full, "local"), (self.demo, "demo")):
             packages = folder / "Packages"
             packages.mkdir(parents=True)
@@ -39,7 +39,7 @@ class WindowsKit(unittest.TestCase):
             (packages / "extra-not-for-tester.txt").write_text("private")
             (packages / "manifest.json").write_text(json.dumps(dict(
                 version=build["version"], edition=edition, tests=build["tests"])))
-            report = dict(mode="package-only", passed=True, stage="complete", version=build["version"],
+            report = dict(mode="package-only", runnerSha256=kit.qa.runner_hashes(), passed=True, stage="complete", version=build["version"],
                           engine=build["editor"], archive=name, edition=edition, zipSha256=sha,
                           packageVerified=True, manifestSha256=kit.release.checksum(packages / "manifest.json"),
                           gameplaySha256=sha)
@@ -68,6 +68,30 @@ class WindowsKit(unittest.TestCase):
                 "Start here.txt", "Kit.json", "Tools/check_windows.py", "Tools/steam_release.py",
                 "Tools/windows_kit.py", "Full/manifest.json", "Demo/manifest.json",
                 "Full/Next-Station-Japan-Windows-x64.zip", "Demo/Next-Station-Japan-Demo-Windows-x64.zip"})
+
+    def test_edited_runner_or_missing_pins_stop_export_before_install(self):
+        for original in kit.SCRIPTS:
+            edited = self.home / original.name
+            edited.write_bytes(original.read_bytes() + b"\n# edited")
+            scripts = tuple(edited if p == original else p for p in kit.SCRIPTS)
+            with patch.object(kit, "SCRIPTS", scripts), self.assertRaisesRegex(kit.release.Invalid, "scripts"):
+                kit.pack(self.full, self.demo, self.out)
+        build = json.loads(self.record.read_bytes())
+        del build["windowsRunnerSha256"]
+        self.record.write_text(json.dumps(build))
+        with self.assertRaisesRegex(kit.release.Invalid, "lack pins"):
+            kit.pack(self.full, self.demo, self.out)
+        self.install.assert_not_called()
+        self.assertFalse(self.out.exists())
+
+    def test_demo_runner_disagrees_with_original_package(self):
+        path = self.demo / "Verification/WindowsPackage.json"
+        saved = json.loads(path.read_bytes())
+        saved["runnerSha256"]["check_windows.py"] = "0" * 64
+        path.write_text(json.dumps(saved))
+        with self.assertRaisesRegex(kit.release.Invalid, "Demo runner scripts"):
+            kit.pack(self.full, self.demo, self.out)
+        self.assertFalse(self.out.exists())
 
     def test_both_edition_pins_and_separate_reports_in_path_with_spaces(self):
         self.prepare()

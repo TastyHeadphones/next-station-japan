@@ -27,6 +27,8 @@ python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" --out Buil
 
 For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Demo`. The exporter looks for `LocalBuild.json` under the full build’s `Verification/` directory or alongside the two build directories. Use `--record PATH` if you archived it elsewhere. The tool rechecks both Windows ZIPs against that shared build and each original `Verification/WindowsPackage.json`. It includes only the two ZIPs, separate manifests, three scripts from the trusted checkout, a checksum list and instructions. Keep the individual kits intact.
 
+Keep the source snapshot with the build. The paired exporter and report review check the three scripts against `windowsRunnerSha256` in `LocalBuild.json` and the two shared runners against both package reports. A change to any script requires a fresh build record. For earlier kits without these pins use their original trusted checkout for review. Never copy new hashes into old evidence. The checks detect drift and depend on a trusted source and build record.
+
 Give the tester the **outer ZIP SHA-256** printed by the exporter over a separate trusted channel. On Windows, open PowerShell and run the first command. Stop if the hash differs. Extract the ZIP to a **new** directory, open PowerShell there and run the second command.
 
 ```powershell

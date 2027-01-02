@@ -11,9 +11,9 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from . import steam_release as release
+    from . import steam_release as release, windows_kit
 else:
-    import steam_release as release
+    import steam_release as release, windows_kit
 
 
 def editor_command(editor, project, logs, target, job):
@@ -83,6 +83,8 @@ def build(output, editor, lab, *, work_dir=None):
 
 
 def compile_players(output, editor, lab, project, logs, fingerprint, inputs):
+    runners = windows_kit.runner_hashes()
+
     def run(target, job):
         run_editor(editor, project, logs, target, job)
         release.check_editor_inputs(project, inputs, job)
@@ -105,7 +107,8 @@ def compile_players(output, editor, lab, project, logs, fingerprint, inputs):
         release.require(release.source_fingerprint() == fingerprint, "Project changed during tests or build")
         archives[mode] = package(folder, mode)
     release.require(release.source_fingerprint() == fingerprint, "Project changed during packaging")
-    report = dict(version=release.project_field("ProjectSettings.asset", "bundleVersion"),
+    release.require(windows_kit.runner_hashes() == runners, "Windows QA scripts changed during build")
+    report = dict(windowsRunnerSha256=runners, version=release.project_field("ProjectSettings.asset", "bundleVersion"),
                   editor=release.project_field("ProjectVersion.txt", "m_EditorVersion"),
                   sourceSha256=fingerprint, tests=passed, zipSha256=archives, lab=lab)
     (output / "LocalBuild.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
