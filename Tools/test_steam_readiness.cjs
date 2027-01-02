@@ -208,6 +208,22 @@ reject('chat',{date:'2023-03-01',reference:'QA-18',resolved:true},issue);
 const retest=add(issue,'chat',{reference:'QA-18',resolved:true});
 assert.equal(m.report(retest).next.id,'defects');
 assert.equal(m.report(add(retest,'defects',{reference:'OK-23'})).pending.length,0);
+// An incident review dated before the latest resolution cannot clear the candidate.
+const lateFix=add(add(full,'chat',{state:'fail',reference:'BUG-14',date:'2024-03-05'}),
+    'chat',{reference:'QA-19',resolved:true,date:'2024-03-10'});
+reject('defects',{reference:'OK-25',date:'2024-03-09'},lateFix);
+// An earlier retest entered later cannot roll back the review cutoff.
+const blocked=add(lateFix,'budget',{state:'blocked',reference:'BUG-16',date:'2024-03-06'});
+const unblocked=add(blocked,'budget',{resolved:true,reference:'QA-20',date:'2024-03-07'});
+reject('defects',{reference:'OK-27',date:'2024-03-08'},unblocked);
+assert.equal(m.report(add(unblocked,'defects',{reference:'OK-28',date:'2024-03-10'})).pending.length,0);
+const staleRow={...lateFix.entries.find(r=>r.id==='defects'),reference:'OK-25',date:'2024-03-09'};
+const staleFile=m.restore(JSON.stringify({...lateFix,entries:[...lateFix.entries,staleRow]}));
+assert.equal(staleFile.entries.length,lateFix.entries.length+1);
+assert.deepEqual(m.report(staleFile).pending.map(q=>q.id),['defects']);
+assert.deepEqual(m.report(m.restore(m.backup(staleFile))).pending.map(q=>q.id),['defects']);
+assert.equal(m.report(add(staleFile,'defects',{reference:'OK-26',date:'2024-03-10'})).pending.length,0);
+assert.equal(m.report(add(lateFix,'defects',{reference:'OK-26',date:'2024-03-10'})).pending.length,0);
 assert.equal(full.entries.length,26);
 // Isolate missing stamp-copy evidence with every other check current.
 const previous=m.restore(JSON.stringify({...full,entries:full.entries.filter(r=>r.id!=='demoCopy')}));

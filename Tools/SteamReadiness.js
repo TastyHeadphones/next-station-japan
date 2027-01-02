@@ -21,7 +21,7 @@ const SteamReadiness = (() => {
         [1,'cloud','Cloud round trip','cloud','Confirm quota for both files. Use one account on two clean machines in sequence. Verify offline gains, stamp union, maximum journey count and disabled Cloud recovery.'],
         [1,'conflict','Cloud failures','cloud','With expendable saves, test client conflicts, incompatible records, forced exit, quota failure and recovery. Confirm the other machine receives both files.'],
         [1,'isolation','Account isolation','switch','Switch accounts on one device and restart. Verify blocks, progress and journals stay separate from each other and offline guest progress.'],
-        [1,'defects','Critical incidents','owner','Review every unresolved crash, privacy issue, lost save, blocked route and serious synchronization defect. Pass only after fixes and regression evidence.'],
+        [1,'defects','Critical incidents','owner','Review every unresolved crash, privacy issue, lost save, blocked route and serious synchronization defect. Pass only after fixes and regression evidence. Use the review date, on or after the latest resolved retest.'],
         [2,'demo','Demo boundary','install','Check the associated demo against its own recorded build on each target. Verify separate local saves and no multiplayer or Cloud. Confirm accurate paid differences and no guest promise.'],
         [2,'demoCopy','Demo stamp copy','copy','Use the installed demo and full game on each target. Earn overlapping and distinct Tokyo and Shiosai stamps. In the full game, open Travel journal → Copy demo stamps. Verify the recipient and additions before confirming.'],
         [2,'joins','Eligible joins','joinCount','Use one complete authorized cohort across networks. Include failed joins and crashes. Exclude deliberate refusal tests under a rule agreed in advance. Minimum 98% of at least 100 attempts.'],
@@ -239,15 +239,19 @@ const SteamReadiness = (() => {
         }
         return result;
     }
+    // Latest date a retest resolved a failure or blocker outside the incident review.
+    const resolvedOn=entries=>entries.reduce((d,e)=>e.resolved&&e.id!=='defects'&&e.date>d?e.date:d,'');
+    const stale=(date,r)=>r.id==='defects'&&r.state==='pass'&&r.date<date;
     function append(data,r){
         requireThat(data.candidate,'Select a candidate first.');
+        requireThat(!stale(resolvedOn(data.entries),r),'Date the incident review no earlier than the latest resolved retest.');
         requireThat(r.state!=='pass'||!demoCheck(r.id)||demoIds(r),'Record the demo App ID and Steam build ID.');
         requireThat(!earlier(r,data.candidate),'Verify each scenario before recording a pass.');
         return replay({...data,entries:[...data.entries,{scope:scope(data.candidate,r),...r}]});
     }
     function report(data){
         const {candidate,entries}=replay(data);
-        const latest=new Map();
+        const latest=new Map(),lastFix=resolvedOn(entries);
         let demo=null;
         for(const row of entries){
             if(row.state!=='pass'&&latest.get('defects')?.state==='pass')latest.delete('defects');
@@ -261,7 +265,7 @@ const SteamReadiness = (() => {
                 demo={app:row.demoApp,build:row.demoBuild};
             }
             // Retain old evidence in history without upgrading an earlier attestation.
-            if(earlier(row,candidate))latest.delete(row.id);
+            if(earlier(row,candidate)||stale(lastFix,row))latest.delete(row.id);
             else latest.set(row.id,row);
         }
         const groups=stages.map((title,index)=>{
