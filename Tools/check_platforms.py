@@ -500,6 +500,73 @@ def road_continuity(log):
                 arrivalSeconds=.05, streetDeltaMetres=street, carDeltaMetres=car)
 
 
+def frame_metrics(samples, minimum=10):
+    """Nearest-rank percentiles of elapsed microseconds, including stalls."""
+    if len(samples) < max(1, minimum) or min(samples) <= 0:
+        raise RuntimeError("Insufficient valid camera intervals")
+    ordered = sorted(samples)
+    size, total = len(samples), sum(samples)
+    return dict(frames=size, seconds=round(total/1e6, 4), meanFps=round(1e6*size/total, 2),
+                p95ms=ordered[(95*size-1)//100]/1000, p99ms=ordered[(99*size-1)//100]/1000,
+                worstMs=ordered[-1]/1000, worstFrame=samples.index(ordered[-1])+1,
+                over33ms=sum(n*30 > 1000000 for n in samples), over50ms=sum(n > 50000 for n in samples))
+
+
+def publish_road_timing(folder, log, output):
+    rows = window.check_records(log, "PASS-RideTiming")
+    if len(rows) != 9 or not re.fullmatch(r"\[WindowTest\] PASS-RideTiming [0-9.]+", rows[-1]):
+        raise RuntimeError("Incomplete ride timing log")
+    presets, raw = {}, {}
+    for level, label in enumerate(("Low", "Balanced", "High", "Ultra")):
+        phases = [[], [], []]
+        for part in (0, 1):
+            name = f"ride-{level}-{part}.csv"
+            path = folder / name
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 512000:
+                raise RuntimeError("Missing or invalid sample " + name)
+            raw[name] = path.read_bytes()
+            if not raw[name].endswith(b"\n"):
+                raise RuntimeError("Truncated timing row in " + name)
+            try:
+                text = raw[name].decode("ascii")
+            except UnicodeDecodeError:
+                raise RuntimeError("Non-ASCII timing data in " + name) from None
+            # The probe writes bare LF rows. Reject CR, BOM or other separators
+            # that splitlines() would silently absorb or split on.
+            lines = text.split("\n")[:-1]
+            count = len(lines)-1
+            if not 0 < count <= 16384 or lines[0] != "phase,microseconds" or (
+                    rows[2*level+part] != f"[WindowTest] RideTiming {level} {part} {count} 24"):
+                raise RuntimeError("Mismatched camera counts or traffic in " + name)
+            for row in lines[1:]:
+                match = re.fullmatch(r"([012]),([1-9][0-9]{0,8})", row)
+                if not match:
+                    raise RuntimeError("Invalid frame interval in " + name)
+                phase, elapsed = map(int, match.groups())
+                if (part == 0) != (phase == 0) or (phase == 1 and phases[2]):
+                    raise RuntimeError("Out-of-order phase in " + name)
+                phases[phase].append(elapsed)
+        # The probe labels the frame containing the arrival update as the
+        # first station sample. A long arrival stall shortens the two-second
+        # station window, so report it rather than rejecting it as too few
+        # frames. Row counts are already matched against the player log.
+        station = frame_metrics(phases[2], minimum=1)
+        station["arrivalMs"] = phases[2][0]/1000
+        presets[label] = dict(cruise=frame_metrics(phases[0]), approach=frame_metrics(phases[1]),
+                              station=station)
+    if set(raw) != {path.name for path in folder.iterdir()}:
+        raise RuntimeError("Unexpected timing files")
+    result = dict(version=rows[-1].split()[-1], route="JY Harajuku to Shibuya", outputPixels=[1920, 1080],
+                  mode="Silent windowed Metal, uncapped, one main camera render per sample",
+                  scope="Short elapsed frame intervals, including system load. No display or GPU timing.",
+                  presets=presets, sha256={k: hashlib.sha256(v).hexdigest() for k, v in raw.items()})
+    output.mkdir()
+    for name, data in raw.items():
+        (output / name).write_bytes(data)
+    (output / "report.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
 def publish_road(folder, log, output, encoder=None):
     rows = window.check_records(log, "PASS-Road")
     expected = {folder / (key + ".png") for key in ROAD_VIEWS}
@@ -646,6 +713,7 @@ def main():
     parser.add_argument("--captures", required=True, type=Path)
     parser.add_argument("--unity", type=Path)
     scenes = parser.add_mutually_exclusive_group()
+    scenes.add_argument("--road-timing", action="store_true", help="Measure moving Yamanote window and Shibuya arrival frames")
     scenes.add_argument("--road-film", type=Path, metavar="FFMPEG", help="Record a silent 12-second Yamanote ride and six comparison views")
     scenes.add_argument("--road", action="store_true", help="Inspect wheelsets and passing traffic on the Yamanote Line")
     scenes.add_argument("--press", action="store_true", help="Capture 16 platform views and four native 3840 × 1240 library banners")
@@ -726,6 +794,10 @@ def main():
             marker = "PASS-DemoOnward" if args.demo_onward else "PASS-Onward"
             window.check(app, log, [*options, "-nsj-onward"], marker)
             publish_onward(folder, log, args.captures, demo=args.demo_onward)
+            print(args.captures / "report.json")
+        elif args.road_timing:
+            window.check(app, log, [*options, "-nsj-road-timing", "-nsj-solo"], "PASS-RideTiming")
+            publish_road_timing(folder, log, args.captures)
             print(args.captures / "report.json")
         elif args.road or args.road_film:
             flags = ["-nsj-road", "-nsj-solo"]

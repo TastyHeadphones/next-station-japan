@@ -118,3 +118,18 @@ Replace `--road` with `--road-film /path/to/ffmpeg` to include a 12-second silen
 The street grid uses distance along the whole line. Passing a station resets the train’s distance for the next leg while buildings and road traffic keep their positions. On the Yamanote loop the scenery and traffic each repeat a whole number of times around the route. Special bridges and tunnel portals still use their own station offsets.
 
 The silent Mac trial compared street and traffic coordinates on both sides of 1,006 directed links across 29 lines. It also compared 114 shared-clock resumes around the loop and at turnbacks with a rider already on the departing service. These are calculation checks. The rendered arrival check at Shibuya followed one shopfront and one vehicle over 50 milliseconds. The shopfront held position and the car travelled 0.455 metres. The report records these measurements under `continuity`. Live Steam recovery still needs separate testing.
+
+### Ride timing at Shibuya
+
+On a Mac with the pinned editor, run `python3 -B Tools/check_platforms.py --road-timing --captures Builds/RoadTiming` with a new output folder. The isolated player runs silently and offline in a 1920 × 1080 window. Each preset uses its own internal render scale. The test seeks between samples, then lets the train run normally. It checks 24 active road vehicles at the start of each sample and counts main camera draws. The first station sample includes the arrival update.
+
+One short, uncapped Apple M6 Metal run on 0.10.30 recorded 14,203 intervals. Values below are elapsed milliseconds. The first three columns of timings show the 95th percentile. The last column isolates one frame.
+
+| Preset | Cruise, 120 m | Approach | Stopped, 2 s | Arrival frame |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 3.27 | 2.80 | 2.36 | 15.05 |
+| Balanced | 5.09 | 4.79 | 4.61 | 9.12 |
+| High | 5.54 | 5.28 | 4.96 | 15.45 |
+| Ultra | 8.32 | 7.16 | 7.16 | 15.79 |
+
+The largest interval was 17.49 ms during Ultra cruise. The arrival frame was the longest station interval on each preset. Repeat with a visible window and sustained rides before using these numbers to set hardware requirements. This background test measures elapsed time between game updates and includes system load. GPU execution time, screen presentation and native Windows performance remain unmeasured.

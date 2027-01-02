@@ -25,6 +25,11 @@ namespace Shiosai
             }
             InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsManually;
             var game=FindAnyObjectByType<Journey>();
+            if(Array.IndexOf(args,"-nsj-road-timing")>=0)
+            {
+                game.StartCoroutine(game.RoadTiming(args[at+1]));
+                return;
+            }
             if(Array.IndexOf(args,"-nsj-road")>=0)
             {
                 game.StartCoroutine(game.RoadViews(args[at+1]));
@@ -1604,6 +1609,82 @@ namespace Shiosai
                 }
             }
             Debug.Log($"[Trackside] Matched {links} directed links on {network.Lines.Count} lines, {rejoins} shared-clock resumes");
+        }
+
+        // Sample the ordinary moving camera. No frame capture, time scaling
+        // or file writes in either timed section. Seek only between sections.
+        IEnumerator RoadTiming(string folder)
+        {
+            yield return new WaitForSecondsRealtime(1);
+            if(!Silent || SampleTrip.GroupRides || online || Application.isBatchMode ||
+               SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Metal ||
+               FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
+                throw new InvalidOperationException("Expected a silent solo Metal player");
+            int draws=0;
+            void Draw(ScriptableRenderContext context,Camera camera)
+            {
+                if(camera==View)draws++;
+            }
+            var intervals=new int[16384];
+            var phases=new int[intervals.Length];
+            RenderPipelineManager.endCameraRendering+=Draw;
+            try
+            {
+                for(int level=0;level<4;level++)
+                {
+                    Hour=1;Season=2;Weather=0;
+                    ApplyVideo(VideoSettings.Preset(level,5));
+                    Visit("JY","原宿");
+                    if(Trip.Use()!=Action.Board)throw new InvalidOperationException("Cannot board at Harajuku");
+                    Trip.Feet=new Vector3(-1.12f,0,Trip.Line.DoorNear(0)+.34f);
+                    Trip.Yaw=-68;Trip.Pitch=7;
+                    hidden=true;
+                    for(int part=0;part<2;part++)
+                    {
+                        bool arrival=part==1;
+                        float skip=Trip.Dwell+Trip.Run-Trip.Time-(arrival?6f:Trip.Run*.55f);
+                        if(skip<=0 || Trip.Advance(skip))throw new InvalidOperationException("Missed timing segment");
+                        Clock+=skip;
+                        double settle=Time.realtimeSinceStartupAsDouble+1.5;
+                        while(Time.realtimeSinceStartupAsDouble<settle)yield return null;
+                        if(!Trip.Moving || Trip.Stop.Name!="原宿" || (arrival && Trip.Remaining<3))
+                            throw new InvalidOperationException("Unexpected start of timing segment");
+                        int cars=0;
+                        foreach(Transform child in city.Body.parent.Find("Alignment"))
+                            if(child.gameObject.activeInHierarchy &&
+                               child.name.StartsWith("Street traffic ",StringComparison.Ordinal))cars++;
+                        if(cars!=24)throw new InvalidOperationException("Missing moving traffic");
+                        int before=draws,count=0;
+                        double previous=Time.realtimeSinceStartupAsDouble;
+                        float initial=Trip.Travel;
+                        // Frame and clock checks include the arrival update itself.
+                        while(arrival?Trip.Stop.Name=="原宿" || Trip.Time<2:Trip.Travel-initial<120)
+                        {
+                            yield return null;
+                            double now=Time.realtimeSinceStartupAsDouble;
+                            if(!Trip.Riding || Page!=Page.Ride || online || !Silent || Time.timeScale!=1 ||
+                               Time.captureDeltaTime!=0 || Screen.width!=1920 || Screen.height!=1080 ||
+                               Video.Quality!=level || QualitySettings.vSyncCount!=0 || Application.targetFrameRate!=-1 ||
+                               count>=intervals.Length || (!arrival && !Trip.Moving))
+                                throw new InvalidOperationException("Changed road timing conditions");
+                            intervals[count]=(int)Math.Round((now-previous)*1000000);
+                            phases[count++]=Trip.Stop.Name=="渋谷"?2:arrival?1:0;
+                            previous=now;
+                        }
+                        if(draws-before!=count || Trip.Stop.Name!=(arrival?"渋谷":"原宿"))
+                            throw new InvalidOperationException("Missed camera draw or wrong stop");
+                        using(var file=new StreamWriter(Path.Combine(folder,$"ride-{level}-{part}.csv")))
+                        {
+                            file.WriteLine("phase,microseconds");
+                            for(int j=0;j<count;j++)file.WriteLine($"{phases[j]},{intervals[j]}");
+                        }
+                        Debug.Log($"[WindowTest] RideTiming {level} {part} {count} {cars}");
+                    }
+                }
+            }
+            finally {RenderPipelineManager.endCameraRendering-=Draw;}
+            Debug.Log("[WindowTest] PASS-RideTiming "+Application.version);
+            Application.Quit(0);
         }
 
         IEnumerator CheckRoadArrival(Transform alignment)

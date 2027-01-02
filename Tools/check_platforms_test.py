@@ -11,6 +11,84 @@ else:
     import check_platforms as platforms
 
 
+class RoadTiming(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        self.raw, self.log, self.out = base / "raw", base / "log", base / "out"
+        self.raw.mkdir()
+        records = []
+        for level in range(4):
+            for part in (0, 1):
+                data = "0,16667\n"*20 if not part else "1,33000\n"*10+"2,49000\n"*10
+                (self.raw / f"ride-{level}-{part}.csv").write_text("phase,microseconds\n"+data)
+                records.append(f"[WindowTest] RideTiming {level} {part} 20 24")
+        self.log.write_text("\n".join(records + ["[WindowTest] PASS-RideTiming 0.10.30"]))
+
+    def test_includes_long_frames_and_separates_station(self):
+        summary = platforms.frame_metrics([10000]*98 + [50000, 120000])
+        self.assertEqual((summary["p95ms"], summary["p99ms"], summary["worstMs"]), (10, 50, 120))
+        self.assertEqual((summary["over33ms"], summary["over50ms"], summary["worstFrame"]), (2, 1, 100))
+        result = platforms.publish_road_timing(self.raw, self.log, self.out)
+        self.assertEqual(result["presets"]["High"]["station"]["over33ms"], 10)
+        self.assertEqual(result["presets"]["Low"]["cruise"]["meanFps"], 60)
+        self.assertEqual(len(result["sha256"]), 8)
+
+    def test_bad_phase_or_missing_frames_do_not_publish(self):
+        file = self.raw / "ride-2-1.csv"
+        original = file.read_text()
+        for text in (original.replace("2,49000", "1,49000"), original.replace("1,33000", "2,33000", 1),
+                     original.replace("2,49000", "2,0"), original[:-4], original+"2,10000\n"):
+            file.write_text(text)
+            with self.assertRaises(RuntimeError):
+                platforms.publish_road_timing(self.raw, self.log, self.out)
+            self.assertFalse(self.out.exists())
+
+    def rewrite(self, level, data):
+        """Replace one arrival capture and its matching log count."""
+        (self.raw / f"ride-{level}-1.csv").write_bytes(b"phase,microseconds\n" + data)
+        count = data.count(b"\n")
+        self.log.write_text(self.log.read_text().replace(
+            f"RideTiming {level} 1 20 24", f"RideTiming {level} 1 {count} 24"))
+
+    def test_reports_arrival_frame_separately(self):
+        self.rewrite(1, b"1,16667\n"*10 + b"2,250000\n" + b"2,16667\n"*9)
+        station = platforms.publish_road_timing(self.raw, self.log, self.out)["presets"]["Balanced"]["station"]
+        self.assertEqual((station["arrivalMs"], station["worstMs"], station["worstFrame"]), (250, 250, 1))
+        self.assertEqual((station["over33ms"], station["over50ms"]), (1, 1))
+        report = json.loads((self.out / "report.json").read_text())
+        self.assertEqual(report["presets"]["Low"]["station"]["arrivalMs"], 49)
+        self.assertEqual(set(report["presets"]["Low"]), {"cruise", "approach", "station"})
+
+    def test_long_arrival_stall_is_published_not_rejected(self):
+        # A 1.5 s stall leaves only a few frames in the two-second station window.
+        self.rewrite(3, b"1,16667\n"*10 + b"2,1500000\n2,300000\n2,300000\n")
+        station = platforms.publish_road_timing(self.raw, self.log, self.out)["presets"]["Ultra"]["station"]
+        self.assertEqual((station["frames"], station["arrivalMs"], station["worstFrame"]), (3, 1500, 1))
+        with self.assertRaises(RuntimeError):
+            platforms.frame_metrics([], minimum=1)
+        with self.assertRaises(RuntimeError):
+            platforms.frame_metrics([16667]*9)
+
+    def test_malformed_encoding_or_separators_do_not_publish(self):
+        file = self.raw / "ride-0-0.csv"
+        original = file.read_bytes()
+        for data in (b"\xef\xbb\xbf" + original, original.replace(b"\n", b"\r\n"),
+                     original.replace(b"16667", b"1\xd9\xa06667", 1),
+                     original.replace(b"0,16667\n", b"0,16667\n\n", 1)[:-len(b"0,16667\n")]):
+            with self.subTest(data=data[:24]):
+                file.write_bytes(data)
+                with self.assertRaises(RuntimeError):
+                    platforms.publish_road_timing(self.raw, self.log, self.out)
+                self.assertFalse(self.out.exists())
+
+    def test_rejects_lost_traffic(self):
+        self.log.write_text(self.log.read_text().replace("20 24", "20 23", 1))
+        with self.assertRaises(RuntimeError):
+            platforms.publish_road_timing(self.raw, self.log, self.out)
+
+
 class RoadReport(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
