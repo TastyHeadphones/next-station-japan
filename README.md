@@ -474,7 +474,7 @@ The current host has a **Host** label. To stay in the group while someone else t
 
 Use the previous lab command with `--case` to run a specific migration scenario. All cases use isolated processes on one machine with no Steam, microphone or audio. The directory in [HandoffJourney.cs](Assets/Tests/NetworkLab/HandoffJourney.cs) supplies membership, synthetic account identities and the election result. Mirror handles the actual network traffic. A custom port applies only to the network lab. With a custom port the harness checks each finishing player’s log for the selected port. Give each run its own report path.
 
-Run all five handoffs against one lab player with the project’s pinned Unity version. On Windows pass the lab executable path from the Windows build. Choose a fresh output directory and reserve five consecutive local UDP ports starting at `--port`.
+Run all six handoffs against one lab player with the project’s pinned Unity version. On Windows pass the lab executable path from the Windows build. Choose a fresh output directory and reserve six consecutive local UDP ports starting at `--port`.
 
 ```sh
 python3 -B Tools/check_transfers.py \
@@ -486,18 +486,20 @@ Both crash trials delay the replacement election for ten seconds. The runner che
 
 The [handoff checks](Tools/check_handoff_test.py) require each passenger’s own progress before accepting completion. Both sides must confirm chat after a swap. For a departure, the successor must start listening before the rider recovers, rejoins and returns to solo after the second departure. Events observed in the same poll may tie. A missing step fails the run even if all processes exit normally.
 
-The silent Mac 0.10.30 lab built on the Studio with Unity 6000.7.1f1 passed all five trials. The build used the default macOS player command with `NSJ_NETWORK_LAB` enabled on a staging copy of `c3511cc`. All 18 player logs confirmed the engine and assigned port.
+The silent Mac 0.10.30 lab built on the Studio with Unity 6000.7.1f1 passed all six trials. The build used the default macOS player command with `NSJ_NETWORK_LAB` enabled on a staging copy. All 20 player logs confirmed the engine and assigned port. The local report is in `Builds/Swap.sQydM0cw/Transfers/Transfers.json`.
 
-| Single loopback trial | Observed time |
+| Single loopback trial | Observed time after election |
 | --- | --- |
-| Seated Shiosai host stays in the group | Both passengers confirmed chat 3.12 s after election |
-| Host leaves normally | Rider rejoined 2.38 s after election on Shiosai and 2.49 s in Tokyo |
-| Host process stopped with a ten-second election delay | Rider rejoined 10.73 s after the stop marker on Shiosai and 10.71 s in Tokyo |
+| Seated Shiosai host stays in the group | Both passengers confirmed chat after 3.17 s |
+| Seated Marunouchi host hands over to a passenger on the Tōzai Line | Both confirmed their original trips and received chat within 3.08 s |
+| Host leaves normally | Rider rejoined after 2.44 s on Shiosai and 2.58 s in Tokyo |
+| Host process stopped with a ten-second election delay | After the delay, the rider rejoined in 0.38 s on Shiosai and 0.39 s in Tokyo |
 
 Each four-player trial also verified solo progress after the second host left. These observations include polling delays and describe a single machine. Repeat [the Steam checks](Docs/Voice.md#test-a-host-departure-during-reconnect) on separate machines before advertising online recovery.
 
 | Case | What it checks |
 | --- | --- |
+| `tokyo-swap` | The seated Marunouchi host hands control to a passenger on the Tōzai Line. Both must keep their trips and shared timetable. The same Marunouchi train must advance with the former host in the original seat. Both passengers must receive chat. |
 | `shiosai-swap` | The host nominates the other passenger and stays seated. Chat works in both directions after the role swap. |
 | `shiosai` and `tokyo` | The original host leaves. Check the new authority, a prior removal, a retained mute, uninterrupted time in the pause menu, and a deliberate return to solo after a second departure. |
 | `shiosai-crash` and `tokyo-crash` | Kill the original host process, reconnect to a replacement, then let the recovery window expire without a further owner. Add `--election-delay 6` to leave the dead host listed for six seconds before advertising the successor (0–10 whole seconds, default 0). |

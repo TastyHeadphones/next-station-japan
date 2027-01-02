@@ -86,5 +86,22 @@ class TransferTests(unittest.TestCase):
                         verify_transfer(changed, swap)
 
 
+class TokyoSwapTests(unittest.TestCase):
+    def test_each_service_requires_retention_before_chat(self):
+        sequence = ("next.ready first.moving elected listening next.retained first.retained "
+                    "first.switched next.switched next.finished first.finished")
+        rows = {key: dict(seconds=i, value="ok") for i, key in enumerate(sequence.split())}
+        verify_transfer(rows, True, tokyo=True)
+        for key in ("first.moving", "next.ready", "first.retained", "next.retained"):
+            with self.subTest(key=key):
+                broken = rows.copy()
+                del broken[key]
+                with self.assertRaises(RuntimeError):
+                    verify_transfer(broken, True, tokyo=True)
+                broken[key] = dict(seconds=10, value="ok")
+                with self.assertRaises(RuntimeError):
+                    verify_transfer(broken, True, tokyo=True)
+
+
 if __name__ == "__main__":
     unittest.main()

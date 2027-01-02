@@ -103,9 +103,31 @@ namespace Shiosai.NetworkLab
                 yield return Until(()=>Seen("next.id") && game.PeerCount==1,"pair");
                 InstallDirectory();
                 bool wasHost=role=="first";
+                bool tokyo=game.InTokyo;
+                if(wasHost)Board();
+                else if(tokyo)game.Visit("T","大手町");
+                var before=game.Trip;
+                double run=tokyo?before.RunStart:0;
+                Vector3 seat=tokyo?before.Feet:Vector3.zero;
+                if(tokyo)
+                {
+                    Expect(before.Line.Code==(wasHost?"M":"T") && before.Shared,"different Tokyo services");
+                    if(wasHost)
+                    {
+                        yield return Until(()=>game.Clock>49 && before.Moving && before.Seated,"moving host",65);
+                        Mark("first.moving");
+                        yield return Until(()=>Seen("next.ready"),"successor on Tozai");
+                    }
+                    else
+                    {
+                        Mark("next.ready");
+                        yield return Until(()=>Seen("first.moving"),"Marunouchi departure",70);
+                    }
+                }
+                double epoch=game.RailTime-game.Clock;
+                float distance=tokyo?before.Travel:0;
                 if(wasHost)
                 {
-                    Board();
                     yield return new WaitForSecondsRealtime(.7f);
                     int id=Id("next");
                     Expect(!game.GiveHost(id,User("next")+1),"reject stale identity");
@@ -114,7 +136,20 @@ namespace Shiosai.NetworkLab
                 yield return Until(()=>game.Recovering,"transfer started");
                 yield return Until(()=>game.Online && game.PeerCount==1,"transfer finished",22);
                 Expect(game.Hosting!=wasHost && game.SharedClock,"swapped roles");
-                if(wasHost)Expect(game.Rider.Riding && game.Rider.Seat==2,"former host retained seat");
+                if(tokyo)
+                {
+                    Expect(game.InTokyo && game.Trip==before && before.Shared,"retain each Tokyo trip");
+                    Expect(Math.Abs(game.RailTime-game.Clock-epoch)<.0001,"retain Tokyo timetable epoch");
+                    if(wasHost)
+                    {
+                        Expect(before.Riding && before.Seated && (before.Feet-seat).sqrMagnitude<.0001f,
+                            "former Tokyo host retained the same seat");
+                        Expect(Math.Abs(before.RunStart-run)<.01 && before.Travel>distance,"same train advanced");
+                    }
+                    else Expect(before.Line.Code=="T","successor retained Tozai service");
+                    Mark(role+".retained");
+                }
+                else if(wasHost)Expect(game.Rider.Riding && game.Rider.Seat==2,"former host retained seat");
                 yield return new WaitForSecondsRealtime(.6f);
                 Expect(game.SendText(role+" switched"),"chat with new host");
                 var lines=(System.Collections.Generic.Queue<string>)typeof(Journey).GetField("lines",Private).GetValue(game);

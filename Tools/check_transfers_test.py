@@ -22,7 +22,7 @@ class TransferSuiteTests(unittest.TestCase):
     def trial(self, exe, root, case, port, election_delay):
         self.calls.append((case, port, election_delay))
         for role in ("first", "next", "removed", "rider"):
-            if case == "shiosai-swap" and role in ("removed", "rider"):
+            if case.endswith("-swap") and role in ("removed", "rider"):
                 continue
             version = "Initialize engine version: test (revision)\n"
             line = f"Shiosai lab port {port}\n"
@@ -35,15 +35,15 @@ class TransferSuiteTests(unittest.TestCase):
     def exercise(self, hashes=None):
         with patch.object(suite, "fingerprint", side_effect=hashes, return_value={}), \
              patch.object(suite, "rehearse", self.trial):
-            suite.run(Path("player"), self.out, 65531, "test")
+            suite.run(Path("player"), self.out, 65530, "test")
 
     def test_complete_matrix(self):
         self.exercise()
-        self.assertEqual(self.calls, [("shiosai-swap", 65531, 0), ("shiosai", 65532, 0),
+        self.assertEqual(self.calls, [("shiosai-swap", 65530, 0), ("tokyo-swap", 65531, 0), ("shiosai", 65532, 0),
                                       ("tokyo", 65533, 0), ("shiosai-crash", 65534, 10),
                                       ("tokyo-crash", 65535, 10)])
         report = json.loads((self.out / "Transfers.json").read_text())
-        self.assertEqual([case["secondsAfterElection"] for case in report["cases"]], [3, 1, 1, 1, 1])
+        self.assertEqual([case["secondsAfterElection"] for case in report["cases"]], [3, 3, 1, 1, 1, 1])
         with self.assertRaises(FileExistsError):
             self.exercise()
 
@@ -67,7 +67,7 @@ class TransferSuiteTests(unittest.TestCase):
 
     def test_port_overflow(self):
         with self.assertRaises(ValueError):
-            suite.run(Path("unused"), self.out, 65532, "test")
+            suite.run(Path("unused"), self.out, 65531, "test")
 
 
 if __name__ == "__main__":

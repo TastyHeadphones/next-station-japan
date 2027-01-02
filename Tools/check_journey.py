@@ -1182,9 +1182,13 @@ def verify_phases(steps, phases, crash=False):
         last = max(steps[key]["seconds"] for key in phase)
 
 
-def verify_transfer(steps, swap):
+def verify_transfer(steps, swap, *, tokyo=False):
     if swap:
         verify_phases(steps, (("elected",), ("listening",), ("first.switched", "next.switched")))
+        if tokyo:
+            verify_phases(steps, (("first.moving", "next.ready"), ("elected",)))
+            for role in ("first", "next"):
+                verify_phases(steps, (("listening",), (role+".retained",), (role+".switched",)))
         # Each process can finish before its peer observes the chat reply.
         for role in ("first", "next"):
             verify_phases(steps, ((role+".switched",), (role+".finished",)))
@@ -1282,7 +1286,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 flags.append("-nsj-bench-first-draw")
         if missed:
             flags.append("-nsj-missed")
-        if case == "shiosai-swap":
+        if case.endswith("-swap"):
             flags.append("-nsj-swap")
         if crash:
             flags.append("-nsj-abrupt")
@@ -1383,7 +1387,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                         if gap:
                             relay.verify_interruption()
                             verify_gap(steps, board_gap)
-            elif case == "shiosai-swap":
+            elif case.endswith("-swap"):
                 if "first.id" in steps and "next" not in processes:
                     launch("next")
                 done = all(r+".finished" in steps for r in ("first", "next"))
@@ -1417,7 +1421,7 @@ def rehearse(exe, root, case, port=27831, *, views=False, relay=None, complete=F
                 if crash:
                     verify_crash(steps, election_delay)
                 elif not original:
-                    verify_transfer(steps, case == "shiosai-swap")
+                    verify_transfer(steps, case.endswith("-swap"), tokyo=case.startswith("tokyo"))
                 succeeded = True
                 return steps
             if relay is not None and relay.port is not None:
@@ -1465,7 +1469,7 @@ def main():
                         help="With --bench --captures, pause the host after the seat packet and before the first draw")
     parser.add_argument("--impaired", action="store_true",
                         help="Companion only. Add 70 ±20 ms each way and drop one in 25 UDP packets per direction")
-    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
+    parser.add_argument("--case", choices=("journey", "tickets", "west", "river", "central", "akasaka", "platform", "companion", "sample", "tokyo", "tokyo-swap", "tokyo-crash", "shiosai", "shiosai-crash", "shiosai-swap"),
                         default="journey")
     parser.add_argument("--missed", action="store_true", help="Verify a missed first departure and subsequent reunion")
     parser.add_argument("--election-delay", type=int, default=0, choices=range(11),
