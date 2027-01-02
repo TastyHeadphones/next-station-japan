@@ -12,7 +12,7 @@
 
 ## What's available locally
 
-The current paired build on the development Mac is in `Builds/RailQA.DqIa55gw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `8c1160441ff55eefa75d6c88d7181ecba080d2c1a462aeda2c16aaedc6031eb5`. Keep the lab and Steam rehearsal folders private.
+The current paired build on the development Mac is in `Builds/RailQA.DqIa55gw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `8c1160441ff55eefa75d6c88d7181ecba080d2c1a462aeda2c16aaedc6031eb5`. Give testers the [window observation form](WindowsQA.md#check-the-view-from-the-yamanote-train) separately. Keep the lab and Steam rehearsal folders private.
 
 ### Rail and road build
 

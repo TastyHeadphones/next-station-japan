@@ -21,8 +21,8 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 For one tester on one Windows PC, make a single ZIP from the original local build. Run from the trusted checkout and retain it for the return review.
 
 ```sh
-run=Builds/EditorSync.5TYfmG/Players
-python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" --out Builds/SyncWindowsQA.zip
+run=Builds/RailQA.DqIa55gw/Players
+python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" --out Builds/WindowsQA.zip
 ```
 
 For unrenamed local builds use `--full Builds/Trial/Test --demo Builds/Trial/Demo`. The exporter looks for `LocalBuild.json` under the full build’s `Verification/` directory or alongside the two build directories. Use `--record PATH` if you archived it elsewhere. The tool rechecks both Windows ZIPs against that shared build and each original `Verification/WindowsPackage.json`. It includes only the two ZIPs, separate manifests, three scripts from the trusted checkout, a checksum list and instructions. Keep the individual kits intact.
@@ -32,7 +32,7 @@ Keep the source snapshot with the build. The paired exporter and report review c
 Give the tester the **outer ZIP SHA-256** printed by the exporter over a separate trusted channel. On Windows, open PowerShell and run the first command. Stop if the hash differs. Extract the ZIP to a **new** directory, open PowerShell there and run the second command.
 
 ```powershell
-Get-FileHash .\SyncWindowsQA.zip -Algorithm SHA256 | Format-List Hash
+Get-FileHash .\WindowsQA.zip -Algorithm SHA256 | Format-List Hash
 py -3 -B .\Tools\windows_kit.py --play
 ```
 
@@ -41,7 +41,7 @@ Use **one fresh standard Windows login** for all rides. Leave the inner ZIPs clo
 Return **Full-WindowsQA.json** and **Demo-WindowsQA.json** together from one run. The publisher should save both unchanged under `Builds/Returned` and use the trusted checkout that exported the kit.
 
 ```sh
-run=Builds/EditorSync.5TYfmG/Players
+run=Builds/RailQA.DqIa55gw/Players
 python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" \
   --review Builds/Returned --out Builds/WindowsPairReview.json
 ```
@@ -49,6 +49,22 @@ python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" \
 The review checks both original packages, their Unity versions, the exported script and package hashes, and every required ride. Both reports must share a random session ID and Windows build number. The full game must finish before the demo starts. A fresh ID is generated per invocation without reading a machine identifier. This catches accidental mixing. Unsigned reports cannot authenticate a machine or tester. The review runs no player and records the hashes of the original reports. Retain both reports and the review.
 
 Older kits and single-edition runs can still use the [individual review commands](#review-the-returned-reports) from their own checkout. They cannot establish a paired run.
+
+### Check the view from the Yamanote train
+
+For the [rail and road build](Launch.md#rail-and-road-build), give the tester [RideView.html](../Tools/RideView.html) alongside the original ZIP. Leave the ZIP intact. Read the form before the third full game ride. At normal speed, watch the sliding doors, traffic, rails and street movement on arrival. Finish both editions. If a ride fails, keep the failure report and describe what happened separately.
+
+Open the form locally in Edge or Chrome and choose the original `Full-WindowsQA.json`. Mark anything you missed, even if the game recorded all the stamps. For a defect include the side of the train and where it happened. Save once and return `RideView.json` with both original reports. No data is sent by the form.
+
+On the development Mac place the three files together in `Builds/Returned`. Run this from the checkout containing the observation tool and the same three Windows scripts as the build.
+
+```sh
+run=Builds/RailQA.DqIa55gw/Players
+python3 -B Tools/ride_view.py --full "$run/Test" --demo "$run/Demo" \
+  --review Builds/Returned --out Builds/RideViewReview.json
+```
+
+This repeats the paired review and matches the observation to the exact bytes of the full report. Exit code 0 means the observer confirmed all five items. Code 1 flags a defect or a missed check. Read the original notes and repeat the affected ride with a fresh test login. Code 2 means the review failed to run or the evidence was invalid. A valid paired run alone cannot establish visual quality.
 
 ## Prepare the kit
 

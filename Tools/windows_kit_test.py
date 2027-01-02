@@ -10,9 +10,9 @@ from unittest.mock import patch
 import zipfile
 
 if __package__:
-    from . import windows_kit as kit
+    from . import windows_kit as kit, ride_view
 else:
-    import windows_kit as kit
+    import windows_kit as kit, ride_view
 
 
 class WindowsKit(unittest.TestCase):
@@ -157,6 +157,43 @@ class WindowsKit(unittest.TestCase):
         demo = json.loads((self.root / "Demo-WindowsQA.json").read_text())
         self.assertNotIn("-nsj-solo", demo["launchFlags"])
         self.assertEqual(len(demo["rides"]), 2)
+
+    def observation(self, solo=True):
+        self.simulate_pair(solo=solo)
+        return dict(mode="ride-view-v1", fullSha256=kit.release.checksum(self.root / "Full-WindowsQA.json"),
+                    checks=dict.fromkeys(ride_view.CHECKS, "clear"), outcome="clear", notes="")
+
+    def view(self, note):
+        (self.root / "RideView.json").write_text(json.dumps(note))
+        return ride_view.review(self.full, self.demo, self.root)
+
+    def test_visual_review_keeps_misses_and_defects_separate(self):
+        note = self.observation()
+        self.assertEqual(self.view(note)["observerOutcome"], "clear")
+        note["checks"]["traffic"] = "unseen"
+        with self.assertRaisesRegex(kit.release.Invalid, "summary"):
+            self.view(note)
+        note["outcome"] = "unseen"
+        self.assertEqual(self.view(note)["missed"], ["traffic"])
+        note["checks"]["track"] = note["outcome"] = "issue"
+        with self.assertRaisesRegex(kit.release.Invalid, "notes"):
+            self.view(note)
+        note["notes"] = "Rails flickered on the right as the train left Harajuku."
+        result = self.view(note)
+        self.assertEqual((result["issues"], result["missed"]), (["track"], ["traffic"]))
+        self.assertNotIn(note["notes"], json.dumps(result))
+
+    def test_visual_review_requires_exact_report_and_all_answers(self):
+        note = self.observation()
+        with self.assertRaisesRegex(kit.release.Invalid, "original full"):
+            self.view(dict(note, fullSha256="0" * 64))
+        del note["checks"]["route"]
+        with self.assertRaisesRegex(kit.release.Invalid, "Incomplete"):
+            self.view(note)
+
+    def test_visual_review_rejects_subway_only_pair(self):
+        with self.assertRaisesRegex(kit.release.Invalid, "Yamanote"):
+            self.view(self.observation(solo=False))
 
     def test_all_four_simulated_rides_produce_independently_reviewable_reports(self):
         originals = self.simulate_pair()

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Harajuku to Shibuya · Windows ride notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff0e9;color:#182d2c;font:16px/1.5 system-ui,sans-serif}
+main{max-width:820px;margin:2rem auto;padding:0 14px}header{background:#163735;color:white;border-bottom:8px solid #a4c850;padding:1.5rem}
+small{font-weight:650;letter-spacing:.08em}h1{margin:.35rem 0;font-size:clamp(1.55rem,5vw,2.35rem);line-height:1.2}
+p{margin:.5rem 0}section,form{background:#fffefa;padding:1.4rem;margin:.8rem 0;border:1px solid #d8ddd3}
+.row{display:grid;grid-template-columns:1fr 11rem;align-items:center;gap:1rem;padding:.9rem 0;border-bottom:1px solid #d8ddd3}
+input,select,textarea,button{max-width:100%;font:inherit}input{display:block;margin:.7rem 0}
+select,textarea{background:white;color:inherit;padding:.55rem;border:1px solid #67807a;border-radius:4px}
+textarea{display:block;width:100%;margin:.55rem 0}button{background:#185948;color:white;padding:.65rem 1rem;border:0;border-radius:5px;font-weight:bold}
+button:disabled{background:#d4dfda;color:#415550}#status{color:#125444;font-weight:650}
+@media(max-width:580px){main{margin:0 auto;padding:0 6px}.row{grid-template-columns:1fr;gap:.4rem}section,header,form{padding:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header><small>JY　山手線　 /　WINDOWS RIDE 03</small>
+<h1>Harajuku → Shibuya</h1>
+<p>原宿 → 渋谷　·　Full game　·　Window check</p></header>
+<section>
+<strong>During the ride</strong>
+<p>Choose the Harajuku shortcut, board and stand beside a sliding door. Watch the same street at normal speed through arrival. Step off at Shibuya and quit. Finish the demo rides before opening the reports.</p>
+<label for="report"><strong>Open Full-WindowsQA.json from this run</strong></label>
+<input autocomplete="off" type="file" accept=".json" id="report">
+<p id="status" role="status">Waiting for the full game report.</p>
+<p>Everything stays on this device. Changing files clears your answers.</p>
+</section>
+<form id="ride" autocomplete="off">
+<strong>What did you see?</strong>
+<p>Choose “Missed” for anything you couldn’t verify.</p>
+<div id="rows"></div>
+<p><label for="notes"><strong>Ride notes</strong> · Required for an issue</label></p>
+<textarea id="notes" rows="3" maxlength="600" placeholder="What happened, which side, and where along the ride? Leave out personal details."></textarea>
+<button id="save" disabled>Save observation</button>
+<p id="message" role="status">Return the saved JSON with both original ride reports.</p>
+</form>
+</main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+const prompts={
+  route:'The title shortcut started at Harajuku and I got off at Shibuya.',
+  doors:'The door panels opened and closed without clipping through the carriage.',
+  traffic:'Cars moved along the street without disappearing in plain view.',
+  track:'The nearby rails and sleepers stayed visible without distracting flicker.',
+  arrival:'The street moved smoothly into Shibuya without jumping or freezing.'
+};
+const rows=by('rows'),notes=by('notes'),save=by('save'),form=by('ride');
+for(const [key,prompt] of Object.entries(prompts)){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.className='row';select.id=key;select.required=true;
+  for(const [value,text] of Object.entries({'':'Choose…',clear:'Confirmed',issue:'Issue',unseen:'Missed'}))
+    select.add(new Option(text,value));
+  label.append(prompt,select);rows.append(label);
+}
+let fullSha256='',generation=0;
+by('report').onchange=async event=>{
+  const ticket=++generation,file=event.target.files[0];
+  fullSha256='';save.disabled=true;form.reset();notes.required=false;notes.setCustomValidity('');
+  by('message').textContent='Return the saved JSON with both original ride reports.';
+  by('status').textContent='Reading…';
+  try{
+    if(!file||file.size>65536)throw Error();
+    const bytes=await file.arrayBuffer();
+    const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    const runs=data.rides;
+    if(data.stage!=='complete'||data.windowsGameplayVerified!==true||data.mode!=='windows-play'||data.edition!=='local'||data.passed!==true||data.soloRide!==true||
+       !/^[0-9a-f]{32}$/.test(data.pairedRun?.session)||!Array.isArray(runs)||
+       runs.length!==3||runs.some((r,i)=>r.line!==['M','T','JY'][i])||!['Direct3D 11','Direct3D 12'].includes(runs[2].renderer))throw Error();
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    if(ticket!==generation)return;
+    fullSha256=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+    by('status').textContent='Yamanote · '+runs[2].renderer+' · Report '+fullSha256.slice(0,10);
+    save.disabled=false;
+  }catch{
+    if(ticket===generation)by('status').textContent='Choose the completed paired full game report in Edge or Chrome.';
+  }
+};
+function makeRecord(){
+  const checks=Object.fromEntries(Object.keys(prompts).map(key=>[key,by(key).value]));
+  const values=Object.values(checks);
+  const outcome=values.includes('issue')?'issue':values.includes('unseen')?'unseen':'clear';
+  const text=notes.value.trim();
+  notes.setCustomValidity(outcome==='issue'&&!text?'Describe the issue and where it occurred.':'');
+  if(!fullSha256||!form.checkValidity())return null;
+  return {mode:'ride-view-v1',fullSha256,checks,outcome,notes:text};
+}
+form.oninput=()=>{
+  notes.required=Object.keys(prompts).some(k=>by(k).value==='issue');
+  notes.setCustomValidity(notes.required&&!notes.value.trim()?'Describe the issue and where it occurred.':'');
+};
+form.onsubmit=e=>{
+  e.preventDefault();
+  const record=makeRecord();
+  if(!record){form.reportValidity();return;}
+  const link=document.createElement('a');
+  link.download='RideView.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  by('message').textContent='Return RideView.json with Full-WindowsQA.json and Demo-WindowsQA.json.';
+};
+</script>
+</body>
+</html>
