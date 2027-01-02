@@ -17,7 +17,7 @@ namespace Shiosai
             const int marking=0xe6dfc8;
             // The road surface, gutter and sidewalk continue across every
             // 48 m join. Leave the original elevated railway wall in place.
-            g.Box(X(18.6f),RoadY-.095f,0,6.6f,.19f,Length,0x464649,Cement);
+            g.Box(X(18.6f),RoadY-.095f,0,6.6f,.19f,Length,0x464649,Asphalt);
             g.Box(X(15.13f),RoadY-.14f,0,.34f,.54f,Length,0x958f85,Cement);
             g.Box(X(25.25f),RoadY-.068f,0,6.7f,.396f,Length,0x998f7e,Paving);
             for(int s=-1;s<=1;s+=2)
@@ -33,9 +33,6 @@ namespace Shiosai
                     for(int j=-2;j<=2;j++)
                         g.Box(X(x-s*.18f),RoadY+.032f,z+j*.11f,.18f,.018f,.021f,Nickel,Steel);
                 }
-                // Worn running bands separated by the dashed centre line.
-                for(int wheel=-1;wheel<=1;wheel+=2)
-                    g.Box(X(18.6f+s*1.6f+wheel*.69f),RoadY+.002f,0,.4f,.004f,Length,0x414142,Cement);
             }
             for(int j=-3;j<3;j++)
                 g.Box(X(18.6f),RoadY+.009f,4+8*j,.116f,.015f,3.84f,marking,Grip);

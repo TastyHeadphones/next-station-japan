@@ -263,7 +263,26 @@ Shader "Showa/Station and rolling stock"
             float3 stains=MAP(_Concrete,uv*.274);
             float grit=dot(stains,float3(.31,.55,.14));
             c*=.916+.23*grit;
-            if(f==55)
+            if(f==56)
+            {
+                // TokyoRoad.Frontage, in metres. Texture periods divide the
+                // 48 m tile so wear continues as scenery is recycled.
+                float2 t=uv*float2(1.65,1.25);
+                float aggregate=dot(MAP(_Paving,t),float3(.28,.59,.13));
+                float streak=MAP(_Concrete,uv*float2(.84,.125)).r;
+                float lane=abs(abs(i.relative.x)-18.6)-1.6;
+                float blur=min(.42,.5*pixel.x);
+                float wheel=abs(abs(lane)-.69+.09*(streak-.35));
+                float wear=(1-smoothstep(.065-blur,.29+blur,wheel))*saturate(.61+streak);
+                float oil=(1-smoothstep(.02,.43+blur,abs(lane)))*smoothstep(.25,.53,streak);
+                float rain=saturate(_Wet*(.53+.41*wear+.32*streak))*(1-_Snow);
+                c*=clamp(.73+aggregate+.29*(streak-.35),.64,1.47);
+                c*=1-.16*wear-.23*oil-.34*rain;
+                if(mapped)tangent.xy=(MAP(_PavingN,t).xy-.5)*(.83-.29*wear-.38*rain);
+                roughness=lerp(.92-.19*wear,.32,rain);
+                gloss=.018+.032*wear+.19*rain;
+            }
+            else if(f==55)
             {
                 // Coordinate space follows the track mesh as the world passes
                 // the carriage. Filter out individual stones before they alias.

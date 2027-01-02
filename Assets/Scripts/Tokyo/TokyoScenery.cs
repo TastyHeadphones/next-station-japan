@@ -114,7 +114,25 @@ namespace Shiosai
             for(float z=-23.7f;z<24;z+=.6f)
             {
                 g.Box(0,-1.081f,z,2.324f,.148f,.22f,0x594537,Timber);
-                for(int s=-1;s<=1;s+=2)g.Box(gauge*s,-.994f,z,.278f,.035f,.17f,0x5a4841,Steel);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    float rail=gauge*s;
+                    g.Box(rail,-.994f,z,.278f,.035f,.17f,0x483b35,Steel);
+                    // Staggered spike heads overlap the foot. Omit buried
+                    // faces on the shared mesh used by every passing track.
+                    for(int edge=-1;edge<=1;edge+=2)
+                    {
+                        float x=rail+edge*.093f,centre=z+edge*.031f;
+                        Vector3 a=new(x-.031f,-.949f,centre-.024f);
+                        Vector3 b=a+Vector3.forward*.048f,c=b+Vector3.right*.062f,d=a+Vector3.right*.062f;
+                        var drop=Vector3.down*.028f;
+                        g.Face(a,b,c,d,0x937763,Steel);
+                        g.Face(a,a+drop,b+drop,b,0x604c42,Steel);
+                        g.Face(c,c+drop,d+drop,d,0x604c42,Steel);
+                        g.Face(d,d+drop,a+drop,a,0x53443e,Steel);
+                        g.Face(b,b+drop,c+drop,c,0x53443e,Steel);
+                    }
+                }
             }
             for(int s=-1;s<=1;s+=2)
             {
