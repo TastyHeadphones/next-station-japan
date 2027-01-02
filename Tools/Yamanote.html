@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yamanote window proof · Next Station Japan</title>
+<style>
+:root{--c:#f5eedc;--p:#fbf7ec;--i:#161b26;--m:#4a4f5c;--g:#256b3a;--j:#8dc63f}
+body{margin:0;background:var(--c);color:var(--i);font:1rem/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+main{max-width:68rem;margin:auto;padding:1.5rem clamp(1rem,4vw,3rem) 3rem}
+header{border-top:.6rem solid var(--j);box-shadow:inset 0 .35rem 0 var(--g);padding-top:1rem}
+.t{display:inline-block;background:var(--i);color:var(--p);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;padding:.2rem .6rem}
+.t.s{background:var(--p);color:var(--i);outline:2px solid var(--i)}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:.6rem 0 .3rem}
+h2{font-size:1.5rem;margin:2.5rem 0 .6rem;padding-left:.7rem;border-left:.4rem solid var(--g)}
+.r{display:flex;flex-wrap:wrap;gap:.6rem;font-weight:700;font-size:1.15rem;margin:0;padding:0;list-style:none}
+.r li{border:2px solid var(--g);border-radius:2rem;padding:.1rem .9rem;background:var(--p)}
+.r .jy{background:var(--j);border-color:var(--j)}
+.f{display:grid;gap:1.5rem;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.g{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+@media(max-width:46rem){.f{grid-template-columns:1fr}}
+video,img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--i)}
+figure{margin:0}
+figcaption,.n{color:var(--m);font-size:.92rem}
+blockquote{margin:0;background:var(--p);padding:1rem 1.2rem;border-left:.3rem solid var(--j)}
+a{color:var(--g)}
+:focus-visible{outline:3px solid var(--g);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p><span class="t">Full game only</span> <span class="t s">Local draft</span></p>
+<h1>Through the window on the Yamanote Line</h1>
+<ul class="r" aria-label="Route">
+<li>原宿 Harajuku</li><li aria-hidden="true">→</li><li>渋谷 Shibuya</li><li class="jy">JY</li>
+</ul>
+</header>
+
+<h2>Door window film</h2>
+<div class="f">
+<figure>
+<video controls muted playsinline preload="metadata" aria-describedby="c1">
+<source src="Full-game/Window.mp4" type="video/mp4">
+<a href="Full-game/Window.mp4">Open the door window film</a>
+</video>
+<figcaption id="c1">Full game. Staged first-person view at the door window. Silent, 4 seconds, 120 frames. Fixed simulation step, so it shows neither live frame rate nor typical ride pacing.</figcaption>
+</figure>
+<blockquote>
+<p>Board a green Yamanote train at Harajuku in the full game. On the way to Shibuya, watch the cars on the road below. Rows of shops slip past behind the overhead wires.</p>
+</blockquote>
+</div>
+
+<h2>Window views</h2>
+<div class="g">
+<figure><img src="Full-game/Left.png" alt="Full game window view, left side, Harajuku to Shibuya"><figcaption>Left · full game</figcaption></figure>
+<figure><img src="Full-game/LeftLater.png" alt="Full game window view, left side, about one second after Left"><figcaption>LeftLater · full game</figcaption></figure>
+<figure><img src="Full-game/Right.png" alt="Full game window view, right side, Harajuku to Shibuya"><figcaption>Right · full game</figcaption></figure>
+</div>
+<p class="n">Left and LeftLater are 24.5 m apart and may look alike. Recapture if they do. Confirm 16:9 and at least 1920 × 1080 before store use.</p>
+
+<h2>Reference film with staged shots</h2>
+<figure>
+<p><span class="t">Full game only</span> <span class="t s">Staged shots</span></p>
+<video controls muted playsinline preload="metadata" aria-describedby="c2">
+<source src="Reference/Yamanote.mp4" type="video/mp4">
+<a href="Reference/Yamanote.mp4">Open the reference film</a>
+</video>
+<figcaption id="c2">Silent, 12 seconds, three shots. Only the middle shot shows what a passenger sees.
+<ol>
+<li>0 to 4 s · staged tracking view beside the train · development camera</li>
+<li>4 to 8 s · door window · normal riding camera</li>
+<li>8 to 12 s · staged street view · development camera</li>
+</ol>
+Only the middle shot shows the view from inside the train.</figcaption>
+</figure>
+
+<p class="n">For internal review. Roadway, vehicles and shopfronts are artistic estimates. Keep this clip apart from the Tokyo Station clip and all demo footage.</p>
+</main>
+</body>
+</html>

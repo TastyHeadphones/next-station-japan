@@ -149,6 +149,20 @@ Use **13 · 東京 Tokyo · M (B2) → JO (B5)** above the selected row. Place t
 | pl | Tylko pełna gra | Miń witryny sklepów i zejdź na tor 1. W demie przejedziesz przez stację Tokyo. Piesza przesiadka na niej wymaga pełnej gry. | Twój przystanek · 新橋 Shimbashi |
 | ko | 본편 전용 | 상점 진열창을 지나 1번 승강장으로 내려가세요. 체험판에서도 도쿄역을 지나는 열차를 탈 수 있습니다. 도쿄역 도보 환승은 본편에서만 가능합니다. | 내릴 역 · 新橋 Shimbashi |
 
+## Yamanote window clip and screenshots
+
+**Full game only. Local draft.** The [silent camera check](Tokyo1980.md#silent-camera-check) on 0.10.30 rides **Harajuku → Shibuya (JY)**. Its report records a 360-frame film at 30 fps without audio, three exterior views and three window views. Keep this clip separate from the Tokyo Station clip, the boarding edit and all demo footage.
+
+| Seconds | Frames | Shot | Label |
+| --- | --- | --- | --- |
+| 0–4 | 0–119 | Staged tracking view beside the train | Development camera |
+| 4–8 | 120–239 | Door window | Staged first-person view |
+| 8–12 | 240–359 | Staged street view | Development camera |
+
+Label the sequence **Full game** wherever it appears alongside the demo. The review pack isolates frames 120–239 in `Full-game/Window.mp4` and keeps the three-shot reference separate. The window view uses a scripted camera position and fixed time steps with the HUD hidden. Use the four seconds as a cutaway in a longer gameplay trailer. The shot alone cannot show how to board or establish live performance.
+
+Run `python3 -B Tools/yamanote_kit.py CAPTURE FFMPEG OUTPUT` with a trusted, unchanged `--road-film` capture, the path to FFmpeg and a fresh output directory. Open `index.html` locally. The tool checks the three window PNGs and both video streams at 1920 × 1080. Keep the original capture report with the review files. Check the framing manually before publication. Left and LeftLater are only a second apart. Pick one of the two and compare it with Right. Keep the staged exterior shots out of the gameplay screenshot set.
+
 ## Publisher worksheet
 
 ### Discovery
