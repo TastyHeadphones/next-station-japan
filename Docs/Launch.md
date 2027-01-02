@@ -12,16 +12,18 @@
 
 ## What's available locally
 
-The current paired build on the development Mac is in `Builds/DeliveryDesktop.5MReDw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `0452c605e722a1184db0ae145e69fc4fd5d7315f1f54728b6e2f4545b2890bdc`. Keep the lab and Steam rehearsal folders private.
+The current paired build on the development Mac is in `Builds/RailQA.DqIa55gw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `8c1160441ff55eefa75d6c88d7181ecba080d2c1a462aeda2c16aaedc6031eb5`. Keep the lab and Steam rehearsal folders private.
 
-### Delivery truck build
+### Rail and road build
 
-Game revision `9698561` includes the fifth traffic variant. For this 0.10.30 revision, match the game input digest `b4625bec9e72977500968e72f07b36d0724ab1126404838703004eb20edc514c` in `Players/LocalBuild.json` and `SteamRehearsal/Preview.json`. Earlier 0.10.30 Windows kits contain different files.
+Revision `899d408` includes the delivery truck, rail fasteners and weathered road surface. For this 0.10.30 revision, match the game input digest `b524957c6f6104eb6d5200932d39defd059d11834e006bf576c1743b3ec79c8a` in `Players/LocalBuild.json` and `SteamRehearsal/Preview.json`. Earlier 0.10.30 Windows kits contain different files. Keep the original `Source/` folder for reviewing returned reports. The [Windows QA instructions](WindowsQA.md) explain how to check the three scripts against the build record.
+
+Open `Yamanote/index.html` for the silent window footage captured on the same game code at `5b60363`. The separate `SteamListings.zip` contains English and Japanese [drafts for both editions](StorePage.md). Keep the road inspection views out of the demo listing.
 
 | Check | Local result | Evidence in the build directory |
 | --- | --- | --- |
 | Both desktop editions | 1,488 Edit Mode and 103 Play Mode passes. Silent Metal startup and shutdown on Mac. Windows package verification only. | `Players/LocalBuild.json`, `MacStartup.json` |
-| Save compatibility | Clean install, update from the earlier solo preview, rollback, restore and reinstall on both depot layouts with synthetic saves | `Test-update.json`, `Demo-update.json` |
+| Save compatibility | Clean install, update from the delivery truck build, rollback, restore and reinstall on both depot layouts with synthetic saves | `Test-update.json`, `Demo-update.json` |
 | Host changes | All five loopback cases passed, including host crashes on Tokyo and Shiosai | `Transfers/Transfers.json` |
 | Full rooms | Each room held 16 players. The seventeenth player was refused and joined from the same process after a vacancy. Both runs reported zero invalid sends. | `Tokyo-capacity.json`, `Shiosai-capacity.json` |
 | Steam rehearsal | Six builds, three Windows staging previews and 24 compiled mode checks passed using synthetic IDs | `SteamRehearsal/Preview.json`, `modes.log` |
