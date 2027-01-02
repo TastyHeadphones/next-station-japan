@@ -21,7 +21,7 @@ Earlier `Verification/WindowsPackage.json` reports are under `Builds/MitaTest` a
 For one tester on one Windows PC, make a single ZIP from the original local build. Run from the trusted checkout and retain it for the return review.
 
 ```sh
-run=Builds/RailQA.DqIa55gw/Players
+run=Builds/Traffic.Jl2nCg5n/Players
 python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" --out Builds/WindowsQA.zip
 ```
 
@@ -41,7 +41,7 @@ Use **one fresh standard Windows login** for all rides. Leave the inner ZIPs clo
 Return **Full-WindowsQA.json** and **Demo-WindowsQA.json** together from one run. The publisher should save both unchanged under `Builds/Returned` and use the trusted checkout that exported the kit.
 
 ```sh
-run=Builds/RailQA.DqIa55gw/Players
+run=Builds/Traffic.Jl2nCg5n/Players
 python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" \
   --review Builds/Returned --out Builds/WindowsPairReview.json
 ```
@@ -59,7 +59,7 @@ Open the form locally in Edge or Chrome and choose the original `Full-WindowsQA.
 On the development Mac place the three files together in `Builds/Returned`. Run this from the checkout containing the observation tool and the same three Windows scripts as the build.
 
 ```sh
-run=Builds/RailQA.DqIa55gw/Players
+run=Builds/Traffic.Jl2nCg5n/Players
 python3 -B Tools/ride_view.py --full "$run/Test" --demo "$run/Demo" \
   --review Builds/Returned --out Builds/RideViewReview.json
 ```

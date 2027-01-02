@@ -12,19 +12,19 @@
 
 ## What's available locally
 
-The current paired build on the development Mac is in `Builds/RailQA.DqIa55gw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `8c1160441ff55eefa75d6c88d7181ecba080d2c1a462aeda2c16aaedc6031eb5`. Give testers the [window observation form](WindowsQA.md#check-the-view-from-the-yamanote-train) separately. Keep the lab and Steam rehearsal folders private.
+The current paired build on the development Mac is in `Builds/Traffic.Jl2nCg5n`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `da9dc80de1d1b0e408c144f39bf6201ce55fe211431de3a0e6e77605a3c09219`. Give testers the [window observation form](WindowsQA.md#check-the-view-from-the-yamanote-train) separately. Keep the lab and Steam rehearsal folders private.
 
 ### Rail and road build
 
-Revision `899d408` includes the delivery truck, rail fasteners and weathered road surface. For this 0.10.30 revision, match the game input digest `b524957c6f6104eb6d5200932d39defd059d11834e006bf576c1743b3ec79c8a` in `Players/LocalBuild.json` and `SteamRehearsal/Preview.json`. Earlier 0.10.30 Windows kits contain different files. Keep the original `Source/` folder for reviewing returned reports. The [Windows QA instructions](WindowsQA.md) explain how to check the three scripts against the build record.
+Revision `7c4c7de` includes the projected cab interior, variable traffic speeds and illuminated vehicle lenses. Compare the truck in `Day/Road.png` and `Night/Road.png`. Both views use a staged inspection camera. For this 0.10.30 revision, match the game input digest `33a7babab2c2dde431c16044357e4a9729c724aaeba503a5bdf6b00f53b09616` in `Players/LocalBuild.json` and `SteamRehearsal/Preview.json`. Earlier 0.10.30 Windows kits contain different files. Keep the original `Source/` folder for reviewing returned reports. The [Windows QA instructions](WindowsQA.md) explain how to check the three scripts against the build record.
 
-Open `Yamanote/index.html` for the silent window footage captured on the same game code at `5b60363`. The separate `SteamListings.zip` contains English and Japanese [drafts for both editions](StorePage.md). Keep the road inspection views out of the demo listing.
+Open `Yamanote/index.html` for the silent window footage captured on this revision. The separate `SteamListings.zip` contains English and Japanese [drafts for both editions](StorePage.md). Keep the road inspection views out of the demo listing.
 
 | Check | Local result | Evidence in the build directory |
 | --- | --- | --- |
 | Both desktop editions | 1,488 Edit Mode and 103 Play Mode passes. Silent Metal startup and shutdown on Mac. Windows package verification only. | `Players/LocalBuild.json`, `MacStartup.json` |
-| Save compatibility | Clean install, update from the delivery truck build, rollback, restore and reinstall on both depot layouts with synthetic saves | `Test-update.json`, `Demo-update.json` |
-| Host changes | All five loopback cases passed, including host crashes on Tokyo and Shiosai | `Transfers/Transfers.json` |
+| Save compatibility | Clean install, update from the earlier `899d408` build, rollback, restore and reinstall on both depot layouts with synthetic saves | `Test-update.json`, `Demo-update.json` |
+| Host changes | All six loopback cases passed, including a seated Marunouchi host handing over to a Tōzai passenger and host crashes on both networks | `Transfers/Transfers.json` |
 | Full rooms | Each room held 16 players. The seventeenth player was refused and joined from the same process after a vacancy. Both runs reported zero invalid sends. | `Tokyo-capacity.json`, `Shiosai-capacity.json` |
 | Steam rehearsal | Six builds, three Windows staging previews and 24 compiled mode checks passed using synthetic IDs | `SteamRehearsal/Preview.json`, `modes.log` |
 
