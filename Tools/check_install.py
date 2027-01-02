@@ -31,9 +31,15 @@ def engine_revision(version):
     return tuple(map(int, match.groups()))
 
 
-def compatible(old, new, *, engine_patch=None):
+def compatible(old, new, *, engine_patch=None, qa_revisions=None):
     for key in ("edition", "appId", "fullAppId", "depots"):
         require(old.get(key) == new.get(key), f"Different {key}. Compare releases of one product and depot set.")
+    if qa_revisions is not None:
+        require(engine_patch is None and old["edition"] in ("local", "demo") and old["appId"] is None
+                and old["version"] == new["version"] and qa_revisions[0] == qa_revisions[1],
+                "QA revisions require one local edition, game version and editor")
+        engine_revision(qa_revisions[0])
+        return
     if engine_patch is not None:
         require(old["version"] == new["version"], "Engine patch comparison requires the same game version")
         before, after = map(engine_revision, engine_patch)
@@ -194,10 +200,21 @@ def recover_profile(toolchain, data, saves, progress, edition):
         return dict(record, remoteWrites=0)
 
 
-def rehearse(old, new, toolchain, selected=None, *, engine_patch=False):
+def gameplay_pair(inputs):
+    def digest(files):
+        matches = [sha for name, (sha, _) in files.items() if name.endswith("/Managed/Shiosai.dll")]
+        require(len(matches) == 1, "Expected one gameplay assembly per depot")
+        return matches[0]
+    hashes = [digest(files) for _, files in inputs]
+    require(hashes[0] != hashes[1], "QA revisions require distinct gameplay assemblies")
+    return hashes
+
+
+def rehearse(old, new, toolchain, selected=None, *, engine_patch=False, qa_revisions=False):
     packages = [old, new]
     metadata, engines = zip(*(release.verify_with_engine(p) for p in packages))
-    compatible(*metadata, engine_patch=engines if engine_patch else None)
+    compatible(*metadata, engine_patch=engines if engine_patch else None,
+               qa_revisions=engines if qa_revisions else None)
     versions = [m["version"] for m in metadata]
     report = {"versions": versions, "unity": list(engines), "enginePatch": engine_patch, "edition": metadata[0]["edition"], "offline": True,
               "manifests": [release.checksum(p / "manifest.json") for p in packages], "platforms": {}}
@@ -208,6 +225,8 @@ def rehearse(old, new, toolchain, selected=None, *, engine_patch=False):
     snapshots = {}
     for platform in ([selected] if selected else sorted(available[0])):
         inputs = [depot(p, platform, m) for p, m in zip(packages, metadata)]
+        if qa_revisions:
+            report.setdefault("qaGameplaySha256", {})[platform] = gameplay_pair(inputs)
         with tempfile.TemporaryDirectory(prefix="nsj-update-") as tmp:
             target, saves = Path(tmp) / "Local Library 旅", Path(tmp) / "Synthetic profile"
             target.mkdir()
@@ -247,8 +266,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, required=True)
     parser.add_argument("--current", type=Path, required=True)
-    parser.add_argument("--engine-patch", action="store_true",
-                        help="Compare the same game version across a forward Unity patch update")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--qa-revisions", action="store_true",
+                            help="Compare local QA builds with different gameplay assemblies at one version")
+    comparison.add_argument("--engine-patch", action="store_true",
+                            help="Compare the same game version across a forward Unity patch update")
     parser.add_argument("--platform", choices=(WIN, MAC), help="Default is every packaged platform")
     parser.add_argument("--mono-home", type=Path, help="MonoBleedingEdge folder in the installed editor")
     parser.add_argument("--report", type=Path, help="Write a new JSON evidence file outside packages")
@@ -258,7 +280,8 @@ def main():
         if args.report:
             require(not args.report.exists() and not any(p in args.report.resolve().parents for p in packages),
                     "Choose a new report path outside both package folders")
-        report = rehearse(*packages, mono_home(args.mono_home), args.platform, engine_patch=args.engine_patch)
+        report = rehearse(*packages, mono_home(args.mono_home), args.platform, engine_patch=args.engine_patch,
+                          qa_revisions=args.qa_revisions)
         if args.report:
             with args.report.open("x", encoding="utf-8") as f:
                 json.dump(report, f, indent=2)

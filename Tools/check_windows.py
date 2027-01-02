@@ -1,4 +1,4 @@
-"""Check a QA ZIP, supervise two silent Windows rides or review a returned ride report offline."""
+"""Check a QA ZIP, supervise silent Windows rides or review a returned ride report offline."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -85,8 +85,28 @@ def install(packages, root, pinned, report):
     gameplay = data / "Managed/Shiosai.dll"
     require("-noaudio".encode("utf-16-le") in code and
             (demo or "-nsj-offline".encode("utf-16-le") in code), "Missing silent or offline player option")
+    # The first 0.10.30 packages predate the shortcut. Derive the ride
+    # plan from the verified assembly, never the tester's reported stops.
+    if not demo and "-nsj-solo".encode("utf-16-le") in code:
+        report["soloRide"] = True
     report.update(engine=engine, gameplaySha256=release.checksum(gameplay), packageVerified=True)
     return base / (release.GAME + ".exe")
+
+
+def ride_plan(package):
+    plan = [
+        ("M", "Press Enter for the red Marunouchi Line at Otemachi. Ride to Tokyo."),
+        ("T", "Open Travel journal. Check the Marunouchi stamp. Choose the blue Tozai Line to Nihombashi."),
+    ]
+    if package.get("soloRide"):
+        require(package["edition"] == "local", "Yamanote requires the full game")
+        plan.append(("JY", "Choose Harajuku to Shibuya (JY) on the title screen. Board at Harajuku. "
+                     "Watch the road through the door window. Get off at Shibuya."))
+    return plan
+
+
+def launch_flags(package):
+    return (*FLAGS, "-nsj-solo") if package.get("soloRide") else FLAGS
 
 
 def export_kit(packages, target, report):
@@ -110,12 +130,11 @@ def export_kit(packages, target, report):
             "Open PowerShell in this folder. Copy and run the entire next line.\n\n"
             f"py -3 -B .\\Tools\\check_windows.py --packages . --play --sha256 {report['zipSha256']} "
             "--report WindowsQA.json\n\n"
-            "This runs the extracted game twice, in a window with audio and Steam disabled.\n"
+            "This runs the extracted game once per ride, in a window with audio and Steam disabled.\n"
             "It uses the normal offline save for this Windows user. It does not reset progress.\n"
-            "Leave stamp copying and Shiosai stamps until both editions have completed their two rides.\n"
-            "1. Enter starts Marunouchi at Otemachi. Ride one stop to Tokyo.\n"
-            "2. After relaunch, choose Travel journal and the blue Tozai Line. Ride to Nihombashi.\n"
-            "E boards or gets off at open doors. F advances time. Esc > Main menu > Quit ends each ride.\n"
+            "Leave stamp copying and Shiosai stamps until both editions have completed their rides.\n"
+            + "".join(f"{i}. {text}\n" for i, (_, text) in enumerate(ride_plan(report), 1))
+            + "E boards or gets off at open doors. F advances time. Esc > Main menu > Quit ends each ride.\n"
             "Allow up to five minutes per ride. Keep WindowsQA.json with the test results.\n",
             encoding="utf-8")
         ready.rename(target)
@@ -211,9 +230,9 @@ def check_log(log, engine):
     return "Direct3D " + api
 
 
-def launch(exe, log, engine, stage):
+def launch(exe, log, engine, stage, flags=FLAGS):
     require(not log.exists(), "Expected a fresh player log")
-    proc = subprocess.Popen([str(exe), *FLAGS, "-logFile", str(log)], cwd=exe.parent,
+    proc = subprocess.Popen([str(exe), *flags, "-logFile", str(log)], cwd=exe.parent,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         stage["exitCode"] = proc.wait(timeout=300)
@@ -232,26 +251,26 @@ def rides(exe, folder, report):
 
     def progress():
         count, journal, stamps = guest(demo)
-        require(stamps == 0, "Shiosai stamps found. Use a fresh Windows test user and ride only M and T.")
+        require(stamps == 0, "Shiosai stamps found. Use a fresh Windows test user and ride only the requested lines.")
         report["shiosaiStamps"].append(stamps)
         return count, journal
 
     report["stage"] = "empty-guest"
     require(progress() == (0, set()), "Use a fresh Windows test user with an empty offline journal")
-    report.update(launchFlags=list(FLAGS), rides=[], windowsBuild=sys.getwindowsversion().build)
-    for i, (line, start) in enumerate((
-        ("M", "Press Enter for the red Marunouchi Line at Otemachi. Ride to Tokyo."),
-        ("T", "Open Travel journal. Check the Marunouchi stamp. Choose the blue Tozai Line to Nihombashi.")), 1):
-        print(f"Ride {i} of 2. {start}\n"
+    plan = ride_plan(report)
+    flags = launch_flags(report)
+    report.update(launchFlags=list(flags), rides=[], windowsBuild=sys.getwindowsversion().build)
+    for i, (line, start) in enumerate(plan, 1):
+        print(f"Ride {i} of {len(plan)}. {start}\n"
               "E boards at open doors. F advances the train. E gets off after one stop.\n"
               "Press Esc, choose Main menu and Quit within five minutes.", flush=True)
         stage = {"line": line}
         report["rides"].append(stage)
         report["stage"] = f"ride-{i}-player"
-        launch(exe, folder / f"ride{i}.log", report["engine"], stage)
+        launch(exe, folder / f"ride{i}.log", report["engine"], stage, flags)
         report["stage"] = f"ride-{i}-save"
         count, journal = progress()
-        require(count == i and journal == set("MT"[:i]),
+        require(count == i and journal == {code for code, _ in plan[:i]},
                 "Expected one new completed journey and its stamp, preserving previous progress")
         stage.update(journeys=count, journal=sorted(journal))
 
@@ -279,6 +298,10 @@ def review_details(path, package):
             "Expected a Windows playthrough, not a package check or review")
     identity = {"version", "edition", "archive", "engine", "zipSha256", "manifestSha256", "gameplaySha256"}
     checks = set()
+    plan = ride_plan(package)
+    if package.get("soloRide"):
+        require(data.get("soloRide") is True, "Missing full-game solo ride")
+        checks.add("soloRide")
     if "pairedRun" in data:
         pair = data["pairedRun"]
         require(isinstance(pair, dict) and set(pair) == {"session", "kitSha256"}
@@ -295,7 +318,7 @@ def review_details(path, package):
     # Older kits recorded only the journey counter and Tokyo journal.
     if release.player_version(package["version"]) >= (0, 9, 9) or "shiosaiStamps" in data:
         stamps = data.get("shiosaiStamps")
-        require(isinstance(stamps, list) and len(stamps) == 3
+        require(isinstance(stamps, list) and len(stamps) == len(plan) + 1
                 and all(type(value) is int and value == 0 for value in stamps),
                 "Expected zero Shiosai stamps before launch and after each ride")
         checks.add("shiosaiStamps")
@@ -306,7 +329,7 @@ def review_details(path, package):
             "Expected a complete successful Windows playthrough with no fault fields")
     for field in sorted(identity):
         require(data[field] == package[field], f"Windows report differs from checked package in {field}")
-    require(type(data["windowsBuild"]) is int and data["windowsBuild"] > 0 and data["launchFlags"] == list(FLAGS),
+    require(type(data["windowsBuild"]) is int and data["windowsBuild"] > 0 and data["launchFlags"] == list(launch_flags(package)),
             "Missing Windows build or incorrect silent offline launch options")
     try:
         start, end = (datetime.fromisoformat(data[field]) for field in ("startedUtc", "finishedUtc"))
@@ -314,12 +337,12 @@ def review_details(path, package):
         raise release.Invalid("Invalid Windows report times") from exc
     require(start.tzinfo == end.tzinfo == timezone.utc and start < end, "Expected ordered UTC playthrough times")
     runs = data["rides"]
-    require(isinstance(runs, list) and len(runs) == 2, "Expected both Windows rides")
+    require(isinstance(runs, list) and len(runs) == len(plan), "Missing or extra Windows rides")
     for i, run in enumerate(runs, 1):
         require(isinstance(run, dict) and run.keys() == {"line", "exitCode", "renderer", "journeys", "journal"}
-                and run["line"] == "MT"[i-1] and run["renderer"] in ("Direct3D 11", "Direct3D 12")
+                and run["line"] == plan[i-1][0] and run["renderer"] in ("Direct3D 11", "Direct3D 12")
                 and type(run["exitCode"]) is int and run["exitCode"] == 0
-                and type(run["journeys"]) is int and run["journeys"] == i and run["journal"] == list("MT"[:i]),
+                and type(run["journeys"]) is int and run["journeys"] == i and run["journal"] == sorted(code for code, _ in plan[:i]),
                 f"Invalid Windows ride {i} exit, renderer or progress")
     # Keep an exact reference to the evidence, without echoing arbitrary input
     # or issuing a new windows-play result on the reviewer's machine.
@@ -332,10 +355,10 @@ def main(argv=None, *, paired_run=None):
     p.add_argument("--report", type=Path, required=True, help="New output JSON path")
     p.add_argument("--sha256", help="Publisher's Windows ZIP digest, mandatory for --play")
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--play", action="store_true", help="On Windows only, open two silent interactive rides")
+    mode.add_argument("--play", action="store_true", help="On Windows only, open silent interactive rides")
     mode.add_argument("--kit", type=Path, help="Export a checked Windows test folder to a fresh path")
     mode.add_argument("--review", type=Path, metavar="WindowsQA.json",
-                      help="Match a tester's two-ride report to the original package without launching anything")
+                      help="Match a tester's ride report to the original package without launching anything")
     args = p.parse_args(argv)
     if args.play and (sys.platform != "win32" or not args.sha256):
         p.error("--play requires Windows and --sha256 from your trusted build machine")

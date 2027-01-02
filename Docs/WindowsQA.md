@@ -1,15 +1,15 @@
 # Verify a local Windows player on another PC
 
-Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the two rides. The tester needs no Unity project, Steam account, network connection or Python packages.
+Use a trusted **local full QA** or **offline demo** build. This check needs Python 3.9 or newer on both machines and a Windows x64 PC with a Direct3D GPU for the rides. The tester needs no Unity project, Steam account, network connection or Python packages.
 
-For 0.10.30, look for the full and demo kits under `Builds/ReliefTest/WindowsQA/` and `Builds/ReliefDemo/WindowsQA/` after export. Each edition needs its own two rides on Windows and a [review of the returned report](#review-the-returned-reports).
+The current paired kit checks three rides in the full game and two in the demo. The runner checks the full player assembly for the solo launch option. Older full players without that option still take two rides, including earlier 0.10.30 builds. Keep the original runner scripts for the [review of the returned reports](#review-the-returned-reports).
 
-Keep the [separate Steam staging rehearsal](SteamPlaytest.md) in `Builds/ReliefRehearsal` out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access. The offline rides do not test [group compatibility](InstallRehearsal.md#check-group-compatibility).
+Keep the [separate Steam staging rehearsal](SteamPlaytest.md) out of the kits. Its placeholder IDs cannot establish that a Windows player runs or that a Steam account has access. The offline rides do not test [group compatibility](InstallRehearsal.md#check-group-compatibility).
 
 | File | Mode | What a pass establishes |
 | --- | --- | --- |
 | Builder’s `Verification/WindowsPackage.json` | `package-only` | The local archive passed file checks. Confirm the version and `kitExported: true` before sending a kit. |
-| Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed two clean exits and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
+| Tester’s `WindowsQA.json` | `windows-play` | The Windows runner observed every required clean exit and the expected saved progress. Only this mode can report `windowsGameplayVerified: true`. |
 | Builder’s `WindowsReview.json` | `windows-review` | The returned report matches the builder’s original package and passes the ride checks. The reviewer leaves the game closed. |
 
 Check `passed: true` and `stage: complete` for each file. Try reviewing each package-only report as a negative control. The reviewer must reject both. A successful export alone leaves Windows gameplay unverified.
@@ -34,7 +34,7 @@ Get-FileHash .\SyncWindowsQA.zip -Algorithm SHA256 | Format-List Hash
 py -3 -B .\Tools\windows_kit.py --play
 ```
 
-Use **one fresh standard Windows login** for the four rides. Leave the inner ZIPs closed. The runner checks the files and both guest profiles before opening the full game. Follow [steps 3 and 4](#ride-on-windows), then repeat them in the demo. Both games save real progress. If a check stops, preserve the files and console message. Retry with a fresh login and extraction.
+Use **one fresh standard Windows login** for all rides. Leave the inner ZIPs closed. The runner checks the files and both guest profiles before opening the full game. Follow [steps 3–5](#ride-on-windows), then repeat steps 3–4 in the demo. Both games save real progress. If a check stops, preserve the files and console message. Retry with a fresh login and extraction.
 
 Return **Full-WindowsQA.json** and **Demo-WindowsQA.json** together from one run. The publisher should save both unchanged under `Builds/Returned` and use the trusted checkout that exported the kit.
 
@@ -44,7 +44,7 @@ python3 -B Tools/windows_kit.py --full "$run/Test" --demo "$run/Demo" \
   --review Builds/Returned --out Builds/WindowsPairReview.json
 ```
 
-The review checks both original packages, their Unity versions, the exported script and package hashes, and all four reported rides. Both reports must share a random session ID and Windows build number. The full game must finish before the demo starts. A fresh ID is generated per invocation without reading a machine identifier. This catches accidental mixing. Unsigned reports cannot authenticate a machine or tester. The review runs no player and records the hashes of the original reports. Retain both reports and the review.
+The review checks both original packages, their Unity versions, the exported script and package hashes, and every required ride. Both reports must share a random session ID and Windows build number. The full game must finish before the demo starts. A fresh ID is generated per invocation without reading a machine identifier. This catches accidental mixing. Unsigned reports cannot authenticate a machine or tester. The review runs no player and records the hashes of the original reports. Retain both reports and the review.
 
 Older kits and single-edition runs can still use the [individual review commands](#review-the-returned-reports) from their own checkout. They cannot establish a paired run.
 
@@ -81,14 +81,15 @@ Copy the kit to the test PC through a trusted channel. Keep the builder’s JSON
    ```
 3. Press **Enter** at the title. Take the red Marunouchi train from Ōtemachi to Tokyo. **E** boards when the doors are open. **F** advances to departure and then approach. Press **E** to get off at the next stop. If the train left before boarding, **F** brings up the next one. Press **Esc → Main menu → Quit**.
 4. The same installed player opens again. Choose **Travel journal**, check the Marunouchi stamp, then select the blue Tōzai line. Ride from Ōtemachi to Nihombashi and get off. Quit the same way. Each run has a five-minute limit. The checker terminates its child on timeout or interruption.
+5. In full builds with the solo shortcut, wait for a third launch. Select **Harajuku → Shibuya** (JY) at the title. Board at Harajuku. Watch the road through the sliding doors at normal speed into Shibuya. Note any street jump, missing car, flickering rail or stall and where you saw it. Alight at Shibuya and quit. The checks confirm the Yamanote stamp and saved count. Only an observer can verify the view, the shortcut used and the exact stops.
 
-Both runs launch the executable directly with `-noaudio -nsj-offline` and request a 1280 × 720 window. The tool never changes system sound controls, simulates input or uploads results. The silent batch launcher is checked as data. The temporary installation and player logs are removed at the end.
+The full solo runs add `-nsj-solo`. All runs launch the executable directly with `-noaudio -nsj-offline` and request a 1280 × 720 window. The tool never changes system sound controls, simulates input or uploads results. The silent batch launcher is checked as data. The temporary installation and player logs are removed at the end.
 
 For the [stamp copy check](#copy-demo-stamps-by-hand), complete the timed rides in both editions under one fresh Windows login. Leave **Copy demo stamps** and the Shiosai stamp desks alone during those runs. Then complete ticket 02 in the demo only and check its preview before copying.
 
 ## Check ticket 02 by hand after the timed rides
 
-Wait until **WindowsQA.json** records a successful run. The two timed rides require exact stamp counts. For this separate check, extract the entire verified ZIP to a fresh folder and run `Windows\Start-silent.cmd`. This opens the same edition with audio and Steam disabled. Use the same disposable Windows profile. The extra journey changes its saves.
+Wait until **WindowsQA.json** records a successful run. The timed rides require exact stamp counts. For this separate check, extract the entire verified ZIP to a fresh folder and run `Windows\Start-silent.cmd`. This opens the same edition with audio and Steam disabled. Use the same disposable Windows profile. The extra journey changes its saves.
 
 1. From the title press **K**, choose **02 Hibiya** and select **Start journey**. If you plan to test copying stamps, do this in the demo only and leave ticket 01 for a separate profile. Board the red Marunouchi train toward Ikebukuro at Tokyo and get off at Ōtemachi.
 2. On foot, hold **N** or **D-pad Down**. Find the red position marker, your floor and the dotted path to Chiyoda track **5**. Release to return to the station. Walk up into B1 and check **No time limit**. Reopen the map and compare the position and direction with the signs. From the B1 junction face the Ōtemachi Building passage. Check that the arrow leads straight ahead and the small triangle stays on the position marker. The timetable should keep running.
@@ -166,13 +167,13 @@ For 0.8.6, see `Builds/MitaTest/Cards/`, including `en-Transfers.png`, `en-Alter
 
 ## Copy demo stamps by hand
 
-Use the same disposable OS account throughout. Extract the two verified ZIPs into separate folders and open one player at a time with `Windows\Start-silent.cmd`. On Mac use `macOS/Start-silent.command`. The steps assume the two timed rides in each edition and ticket 02 in the demo only. On Mac, earn the same marks manually.
+Use the same disposable OS account throughout. Extract the two verified ZIPs into separate folders and open one player at a time with `Windows\Start-silent.cmd`. On Mac use `macOS/Start-silent.command`. The steps assume M, T and JY in the full game, M and T in the demo, and ticket 02 in the demo only. On Mac or an older full build, earn any missing service stamps manually.
 
 1. In the demo, choose **Other journeys → Start journey**. At Asanagi, buy a day pass, enter the gate and use **E** at the red 印 desk. Pause to check Shiosai stamp **01**. Quit without boarding.
-2. In the full game, choose **Travel journal → Copy demo stamps** at the title or press **I** in the journal. Look for **Select stamps to copy** and **Offline guest · This computer only**. Verify the warning explains that everyone using this computer login shares the guest save and it never syncs. Expect three **unchecked** choices for Chiyoda **C**, ticket **02** and Shiosai **01**. **M** and **T** should be absent because the full journal already has them. Check **2/29 → 2/29** under **Tokyo rail services**. Press **Enter**. Expect **Select at least one stamp** and no change to either journal.
-3. Press **Tab**. Expect an outline around **C** with no check. Press **Space** to select it and check **2/29 → 3/29**. Move to the next stamp and back with **Tab** and **Shift+Tab**. Choose **Cancel** or press **Esc**. Reopen the list. All three boxes must be empty again.
-4. Click ticket **02** and Shiosai **01**. Expect **2/29 → 2/29**. Choose **Copy stamps** or press **Enter/Return**. Expect **Stamps copied** and two additions. Reopen the offer. Even the last stamp **C** must start unchecked. If available, use the controller pointer and **A** to check **C**, then select **Copy stamps**.
-5. Restart the full game. Confirm **M**, **T**, **C** and ticket **02** are present and there is no repeat offer. Start Shiosai and pause. Check **01** is stamped and **Journey complete** is still **2**. Reopen the demo and confirm all its marks remain.
+2. In the full game, choose **Travel journal → Copy demo stamps** at the title or press **I** in the journal. Look for **Select stamps to copy** and **Offline guest · This computer only**. Verify the warning explains that everyone using this computer login shares the guest save and it never syncs. Expect three **unchecked** choices for Chiyoda **C**, ticket **02** and Shiosai **01**. **M** and **T** should be absent because the full journal already has them. Check **3/29 → 3/29** under **Tokyo rail services**. Press **Enter**. Expect **Select at least one stamp** and no change to either journal.
+3. Press **Tab**. Expect an outline around **C** with no check. Press **Space** to select it and check **3/29 → 4/29**. Move to the next stamp and back with **Tab** and **Shift+Tab**. Choose **Cancel** or press **Esc**. Reopen the list. All three boxes must be empty again.
+4. Click ticket **02** and Shiosai **01**. Expect **3/29 → 3/29**. Choose **Copy stamps** or press **Enter/Return**. Expect **Stamps copied** and two additions. Reopen the offer. Even the last stamp **C** must start unchecked. If available, use the controller pointer and **A** to check **C**, then select **Copy stamps**.
+5. Restart the full game. Confirm **M**, **T**, **JY**, **C** and ticket **02** are present and there is no repeat offer. Start Shiosai and pause. Check **01** is stamped and **Journey complete** is still **3**. Reopen the demo and confirm all its marks remain.
 6. Earn an additional mark in the demo, such as **Ōtemachi on foot** or the [paper ticket](Otemachi.md#reproduce-the-trip). Close the demo, reopen the full game and confirm only the new mark is offered, still unchecked. Repeat with a separate clean OS login and check that no other user's stamps appear.
 
 Record the results separately from the timed runs. If the [review closes unexpectedly](DemoStamps.md#if-the-review-closes), check the recipient and remaining choices again. The [Steam account and Cloud checks](Cloud.md#copying-local-demo-stamps) need an authorized private branch.
@@ -240,7 +241,7 @@ A successful `windows-review` record includes `reviewedSha256`, the digest of th
 
 Compare the package identity in the review with the builder’s original export record. If a target lacks a passing playthrough and matching review, leave that edition’s Windows execution check open.
 
-The player must initialize the packaged engine and a Direct3D 11 or 12 renderer, avoid recognized runtime, graphics, content and online faults, and exit cleanly twice. Check every graphics initialization in each log. A later software or null renderer, an incomplete block or a change of Direct3D version during one run invalidates the result. A second valid initialization of the same API is allowed. The guest counter must advance from zero to one to two. The registry journal must contain first `M`, then both `M` and `T`. This verifies that progress survived a process restart. The report includes the Windows build, renderer API, flags, exit codes and progress checks. It omits account names, paths, raw logs and GPU identifiers. On failure, read `stage`, `failure`, any `logFault` and the local console message. A missing report is inconclusive.
+The player must initialize the packaged engine and a Direct3D 11 or 12 renderer, avoid recognized runtime, graphics, content and online faults, and exit cleanly on every ride. Check every graphics initialization in each log. A later software or null renderer, an incomplete block or a change of Direct3D version during one run invalidates the result. A second valid initialization of the same API is allowed. The guest counter must advance from zero to one to two. The registry journal must contain first `M`, then both `M` and `T`. In the solo full run the third exit requires three journeys and all of `M`, `T` and `JY`. This verifies that progress survived a process restart. The report includes the Windows build, renderer API, flags, exit codes and progress checks. It omits account names, paths, raw logs and GPU identifiers. On failure, read `stage`, `failure`, any `logFault` and the local console message. A missing report is inconclusive.
 
 Keep the ticket 02 observations and edition-specific checks with the report. The saved service stamps cannot establish the exact stops, map behaviour, picture quality or frame rate. Steam installation, entitlement, overlays, Cloud, multiplayer and commercial signing remain separate [publisher checks](SteamReadiness.md).
 

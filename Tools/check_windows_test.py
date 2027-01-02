@@ -300,6 +300,38 @@ class Simulation(unittest.TestCase):
         process.wait.return_value = process.poll.return_value = self.code
         return process
 
+    def solo(self, last):
+        self.package.update(version="0.10.30", edition="local", soloRide=True,
+                            archive=qa.release.archive_name("Windows", False))
+        self.guest.side_effect = [(0, set(), 0), (1, {"M"}, 0), (2, {"M", "T"}, 0), last]
+        return qa.main(self.play)
+
+    def test_solo_ride_checks_new_stamp_and_preserves_subway_stamps(self):
+        self.assertEqual(self.solo((3, {"M", "T", "JY"}, 0)), 0)
+        self.assertEqual(self.proc.call_count, 3)
+        for call in self.proc.call_args_list:
+            self.assertIn("-nsj-solo", call.args[0])
+        result = json.loads(self.output.read_text())
+        self.assertEqual(result["shiosaiStamps"], [0] * 4)
+        self.assertEqual([ride["line"] for ride in result["rides"]], ["M", "T", "JY"])
+        self.assertEqual(qa.review(self.output, self.package), qa.release.checksum(self.output))
+        last = result["rides"][-1]
+        for change in (dict(soloRide=False), dict(launchFlags=list(qa.FLAGS)),
+                       dict(rides=result["rides"][:2]), dict(shiosaiStamps=[0]*3),
+                       dict(rides=result["rides"][:2] + [dict(last, journal=["JY", "M"])]),
+                       dict(rides=result["rides"][:2] + [dict(last, line="J")])):
+            self.output.write_text(json.dumps(dict(result, **change)))
+            with self.subTest(change=change), self.assertRaises(Invalid):
+                qa.review(self.output, self.package)
+
+    def test_wrong_third_service_fails_at_save(self):
+        self.assertNotEqual(self.solo((3, {"M", "T", "C"}, 0)), 0)
+        self.assertEqual(json.loads(self.output.read_text())["stage"], "ride-3-save")
+
+    def test_demo_cannot_request_yamanote(self):
+        with self.assertRaises(Invalid):
+            qa.ride_plan(dict(edition="demo", soloRide=True))
+
     def test_package_only_cannot_claim_windows_play(self):
         self.assertEqual(qa.main(self.cmd), 0)
         result = json.loads(self.output.read_text())

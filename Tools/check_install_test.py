@@ -52,6 +52,26 @@ class InstallTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(Invalid):
                 check.compatible(old, dict(new, **{key: value}))
 
+    def test_qa_revisions_only_allow_matching_local_builds(self):
+        old = dict(edition="local", version="0.10.30", appId=None, depots={})
+        engines = ("6000.7.1f1",) * 2
+        check.compatible(old, old, qa_revisions=engines)
+        online = dict(old, edition="steam", appId="95321")
+        for first, second, pair in ((online, online, engines), (old, dict(old, version="0.10.31"), engines),
+                                    (old, old, ("6000.7.0f1", "6000.7.1f1"))):
+            with self.assertRaises(Invalid):
+                check.compatible(first, second, qa_revisions=pair)
+        with self.assertRaises(Invalid):
+            check.compatible(old, old, qa_revisions=engines, engine_patch=engines)
+
+    def test_same_version_needs_changed_gameplay_on_each_platform(self):
+        key = "Game_Data/Managed/Shiosai.dll"
+        first = {key: ("old", 0)}
+        self.assertEqual(check.gameplay_pair([(self.root, first), (self.root, {key: ("new", 0)})]), ["old", "new"])
+        for other in ({}, first, {key: ("old", 1)}, {key: ("new", 0), "extra/" + key: ("new", 0)}):
+            with self.assertRaises(Invalid):
+                check.gameplay_pair([(self.root, first), (self.root, other)])
+
     def test_editor_patch_requires_unchanged_product_and_forward_final_revision(self):
         old = dict(edition="steam", appId="95320", version="0.10.30", depots={"Windows": "95321"})
         engines = ("6000.7.0f1", "6000.7.1f1")

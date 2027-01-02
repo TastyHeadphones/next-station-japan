@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack two verified editions, run four silent Windows rides or review both reports together."""
+"""Pack two verified editions, run silent Windows rides or review both reports together."""
 import argparse
 import hashlib
 import json
@@ -28,15 +28,15 @@ inner ZIPs closed. Close any running copies of the game.
 Open PowerShell here and run
 py -3 -B .\\Tools\\windows_kit.py --play
 
-This starts four interactive rides, full game first, then demo. Each ride
+This starts interactive rides, full game first, then demo. Each ride
 uses a window with sound and Steam disabled. Your progress is saved.
-Leave stamp copying and the Shiosai stamp desks alone until all four rides
+Leave stamp copying and the Shiosai stamp desks alone until all rides
 are complete. For each edition, quit within five minutes on each ride.
 
 1. Enter starts Marunouchi at Otemachi. Ride one stop to Tokyo.
 2. After relaunch, choose Travel journal and check the Marunouchi stamp.
    Select the blue Tozai Line. Ride from Otemachi to Nihombashi.
-E boards or gets off at open doors. F advances time. Esc > Main menu > Quit.
+{extra}E boards or gets off at open doors. F advances time. Esc > Main menu > Quit.
 
 Return Full-WindowsQA.json and Demo-WindowsQA.json from this run together.
 Both files include the same random run ID. Do not combine different runs.
@@ -71,7 +71,10 @@ def files_for(full, demo, record=None):
         checked = {}
         with tempfile.TemporaryDirectory(prefix="nsj-kit-") as tmp:
             qa.install(packages, Path(tmp), sha, checked)
-        require(all(saved[k] == value for k, value in checked.items()),
+        # Earlier package checks have no soloRide field. The fresh install
+        # derives it from the same hash-checked gameplay assembly.
+        require(all(saved[k] == value for k, value in checked.items()
+                    if k != "soloRide" or k in saved),
                 role + " differs from the retained Windows package check")
         checked_packages[role] = checked
         files[role + "/" + name] = (packages / name, sha)
@@ -106,7 +109,9 @@ def review_pair(full, demo, folder, record=None):
 def pack(full, demo, output, record=None):
     require(output.suffix.lower() == ".zip" and not output.exists() and not output.is_symlink(),
             "Choose a fresh .zip destination")
-    version, files, _ = files_for(full, demo, record)
+    version, files, packages = files_for(full, demo, record)
+    extra = "".join(f"{i}. Full game only. {text}\n"
+                    for i, (_, text) in enumerate(qa.ride_plan(packages["Full"])[2:], 3))
     hashes = {key: sha for key, (_, sha) in files.items()}
     # Store the already compressed player ZIPs verbatim. Fixed entry timestamps
     # keep a repeat export independent of either build machine's time zone.
@@ -121,7 +126,7 @@ def pack(full, demo, output, record=None):
                             dest.write(block)
                     require(digest.hexdigest() == sha, key + " changed during export")
                 kit.writestr(zipfile.ZipInfo("Kit.json"), json.dumps(hashes, indent=2) + "\n")
-                kit.writestr(zipfile.ZipInfo("Start here.txt"), START.format(version=version).replace("\n", "\r\n"))
+                kit.writestr(zipfile.ZipInfo("Start here.txt"), START.format(version=version, extra=extra).replace("\n", "\r\n"))
         except BaseException:
             stream.close()
             output.unlink()

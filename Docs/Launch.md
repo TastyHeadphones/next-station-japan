@@ -6,13 +6,23 @@
 
 | When | What the publisher needs to do |
 | --- | --- |
-| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Try the [passenger comparison](Passengers.md#faces-on-the-tōzai-line). Arrange [two native Windows runs per edition](WindowsQA.md). |
+| Now | [Review the budget, rights and support plan](#decisions-and-actions-for-the-account-holder). Ride [Harajuku to Shibuya](FirstPlayable.md). Arrange [three full-game and two demo rides on Windows](WindowsQA.md). |
 | Before the private Steam test | Complete Steam Direct and reserve the app and depot IDs. Share only numeric IDs. Set up signing in the build environment. [Check shared rides](#required-acceptance-checks-before-advertising-multiplayer) on separate accounts and machines. |
 | Before setting a paid date | Check return visits and [willingness to pay](PriceDecision.md#paired-reminder-pilot) with actual players. Review [the single-purchase proposal](Commercial.md#independent-reviews-for-01030) against real costs. Complete the store, privacy, moderation and platform reviews. |
 
 ## What's available locally
 
-Open [Faces on the Tōzai Line](Relief/index.html) locally. Select **05 → Profile** and slide across the ear. For the earlier animation changes open [A change of pace](Balance/index.html). Run `Start-silent.command` in `Builds/ReliefTest` or `Builds/ReliefDemo` on the development Mac. See [local checks](#local-build-01030).
+The latest paired desktop build on the development Mac is in `Builds/SoloDesktop.DuiDBF`. Start the Yamanote preview with `Players/Test/Start-solo-silent.command` or the subway demo with `Players/Demo/Start-silent.command`. Use the top-level `WindowsQA.zip` for the five-ride Windows test. The older kits nested under `Players` predate the third full-game ride.
+
+### Solo desktop verification
+
+Game revision `770d1db` uses Unity 6000.7.1f1. Both the local and synthetic-ID runs recorded 1,488 Edit Mode and 103 Play Mode passes. The game input digest in `Players/LocalBuild.json` matches `SteamRehearsal/Preview.json`. Both local Mac archives passed silent Metal startup and shutdown. The Windows archives passed package checks only.
+
+* For both editions on each platform, the managed save rehearsal passed clean install, update, rollback, restore and reinstall. The two baselines were 0.10.29 and the earlier 0.10.30 build from `EditorSync.5TYfmG`. See [how to compare revisions](InstallRehearsal.md).
+* The [Windows kit](WindowsQA.md#send-both-editions-together) was exported twice with identical bytes. The outer SHA-256 is `9d083f89b0a8dfda7bfd7ae12ae4fa41ad3764e77e9f5acc10e25ff6d76035aa`. Obtain both native reports from one test session. Check the street visually during the JY ride.
+* Six rehearsal players and three Windows SteamPipe previews passed local verification. The compiled launch policy passed 24 cases across those six assemblies under Mono. The retail and demo policies kept groups disabled. The Playtest retained group support. No Steam upload, live lobby, Windows gameplay or Mac distribution signature was tested.
+
+Earlier builds and comparisons follow. See the [previous local checks](#local-build-01030).
 
 <details>
 <summary>Earlier silent viewers and development builds</summary>

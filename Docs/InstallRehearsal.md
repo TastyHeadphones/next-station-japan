@@ -6,7 +6,9 @@ The **0.10.30 Relief** full game and demo passed all five stages against **0.10.
 
 ## Unity patch update within 0.10.30
 
-Use `--engine-patch` when the game version stays fixed. It reads the Unity version from the verified players and requires a newer final patch or revision in the same Unity series. The normal command still requires an increasing game version. Both modes reject mixed Unity versions inside a desktop package. Reports identify the Unity version at each step.
+Use `--qa-revisions` to compare two local builds of the same edition with the same game and editor versions. Supply the older package as `--previous` and the newer one as `--current` using the recorded build order. The check records both gameplay assembly hashes in that order and rejects identical assemblies on any tested platform. A difference establishes distinct files. It does not date them or establish a gameplay change by itself. Steam packages are excluded.
+
+Use `--engine-patch` when upgrading the editor at a fixed game version. It reads the Unity version from the verified players and requires a newer final patch or revision in the same Unity series. The normal command still requires an increasing game version. Both modes reject mixed Unity versions inside a desktop package. Reports identify the Unity version at each step.
 
 The local TempleWave and EditorSync runs compared Unity 6000.7.0f1 with 6000.7.1f1 for both editions. The update replaced 142 Windows files and 140 Mac files in each edition. The managed save probes produced identical bytes across platforms at every step and recovered 47 journal entries in the full game and 14 in the demo. The full game also restored a fresh profile from two simulated Cloud files with zero remote writes. These checks run against disposable installs. Native Windows gameplay and real Steam Cloud still need separate tests.
 

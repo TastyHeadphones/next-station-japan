@@ -86,10 +86,22 @@ class WindowsKit(unittest.TestCase):
         with self.assertRaises(kit.release.Invalid):
             kit.pack(self.full, self.demo, self.out)
 
-    def simulate_pair(self):
+    def simulate_pair(self, solo=False):
+        if solo:
+            # The assembly added a shortcut before the retained package
+            # verifier started recording it. Re-inspect the checked binary.
+            original = self.install.side_effect
+            def detect(folder, tmp, sha, checked):
+                original(folder, tmp, sha, checked)
+                if folder == self.full / "Packages":
+                    checked.update(soloRide=True, edition="local")
+            self.install.side_effect = detect
         self.prepare()
         originals = {role: json.loads((folder / "Verification/WindowsPackage.json").read_bytes())
                      for role, folder in (("Full", self.full), ("Demo", self.demo))}
+
+        if solo:
+            originals["Full"]["soloRide"] = True
 
         def install(folder, tmp, sha, checked):
             saved = originals["Full" if folder == self.full / "Packages" else
@@ -98,18 +110,29 @@ class WindowsKit(unittest.TestCase):
             for field in ("engine", "edition", "version", "archive", "zipSha256", "gameplaySha256",
                           "manifestSha256", "packageVerified"):
                 checked[field] = saved[field]
+            if saved.get("soloRide"):
+                checked.update(soloRide=True, edition="local")
             return tmp / "simulated"
 
         self.runner.side_effect = self.single
         self.install.side_effect = install
-        launch = self.enter(patch.object(kit.qa, "launch", side_effect=lambda exe, log, engine, stage:
+        launch = self.enter(patch.object(kit.qa, "launch", side_effect=lambda exe, log, engine, stage, flags:
                                         stage.update(exitCode=0, renderer="Direct3D 11")))
         self.enter(patch.object(kit.sys, "getwindowsversion", return_value=SimpleNamespace(build=22631), create=True))
         empty = (0, set(), 0)
-        self.guest.side_effect = [empty, empty] + [empty, (1, {"M"}, 0), (2, {"M", "T"}, 0)] * 2
+        subway = [empty, (1, {"M"}, 0), (2, {"M", "T"}, 0)]
+        self.guest.side_effect = [empty, empty] + subway + ([(3, {"M", "T", "JY"}, 0)] if solo else []) + subway
         kit.play(self.root)
-        self.assertEqual(launch.call_count, 4)
+        self.assertEqual(launch.call_count, 5 if solo else 4)
         return originals
+
+    def test_solo_full_and_demo_require_five_rides(self):
+        self.simulate_pair(solo=True)
+        self.assertIn("Shibuya", (self.root / "Start here.txt").read_text())
+        kit.review_pair(self.full, self.demo, self.root)
+        demo = json.loads((self.root / "Demo-WindowsQA.json").read_text())
+        self.assertNotIn("-nsj-solo", demo["launchFlags"])
+        self.assertEqual(len(demo["rides"]), 2)
 
     def test_all_four_simulated_rides_produce_independently_reviewable_reports(self):
         originals = self.simulate_pair()
