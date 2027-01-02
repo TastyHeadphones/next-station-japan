@@ -12,7 +12,23 @@
 
 ## What's available locally
 
-The latest paired desktop build on the development Mac is in `Builds/SoloDesktop.DuiDBF`. Start the Yamanote preview with `Players/Test/Start-solo-silent.command` or the subway demo with `Players/Demo/Start-silent.command`. Use the top-level `WindowsQA.zip` for the five-ride Windows test. The older kits nested under `Players` predate the third full-game ride.
+The current paired build on the development Mac is in `Builds/DeliveryDesktop.5MReDw`. Use `Players/Test/Start-solo-silent.command` for the Yamanote ride or `Players/Demo/Start-silent.command` for the subway demo. The matching [Windows test kit](WindowsQA.md#send-both-editions-together) is `WindowsQA.zip` in that directory. Its SHA-256 is `0452c605e722a1184db0ae145e69fc4fd5d7315f1f54728b6e2f4545b2890bdc`. Keep the lab and Steam rehearsal folders private.
+
+### Delivery truck build
+
+Game revision `9698561` includes the fifth traffic variant. For this 0.10.30 revision, match the game input digest `b4625bec9e72977500968e72f07b36d0724ab1126404838703004eb20edc514c` in `Players/LocalBuild.json` and `SteamRehearsal/Preview.json`. Earlier 0.10.30 Windows kits contain different files.
+
+| Check | Local result | Evidence in the build directory |
+| --- | --- | --- |
+| Both desktop editions | 1,488 Edit Mode and 103 Play Mode passes. Silent Metal startup and shutdown on Mac. Windows package verification only. | `Players/LocalBuild.json`, `MacStartup.json` |
+| Save compatibility | Clean install, update from the earlier solo preview, rollback, restore and reinstall on both depot layouts with synthetic saves | `Test-update.json`, `Demo-update.json` |
+| Host changes | All five loopback cases passed, including host crashes on Tokyo and Shiosai | `Transfers/Transfers.json` |
+| Full rooms | Each room held 16 players. The seventeenth player was refused and joined from the same process after a vacancy. Both runs reported zero invalid sends. | `Tokyo-capacity.json`, `Shiosai-capacity.json` |
+| Steam rehearsal | Six builds, three Windows staging previews and 24 compiled mode checks passed using synthetic IDs | `SteamRehearsal/Preview.json`, `modes.log` |
+
+The capacity and handover checks used local processes on one Mac. Confirm invitations, entitlement, relay routing and recovery with separate accounts on real Steam before advertising groups. Windows gameplay and commercial signing remain open.
+
+The previous solo preview and its kit are under `Builds/SoloDesktop.DuiDBF`.
 
 ### Solo desktop verification
 
