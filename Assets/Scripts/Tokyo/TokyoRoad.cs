@@ -107,10 +107,11 @@ namespace Shiosai
         {
             for(int i=0;i<traffic.Length;i++)
             {
-                int variant=(i+i/LaneCars)%4;
-                if(i<4)
+                // Five variants; lane 0 bakes one of each, so every lane gets a kei truck.
+                int variant=(i+i/LaneCars)%5;
+                if(i<5)
                 {
-                    Sedan(variant);
+                    if(variant==4)KeiTruck();else Sedan(variant);
                     traffic[i]=g.Bake("Street traffic "+variant,root);
                 }
                 else traffic[i]=Object.Instantiate(traffic[variant],root);
@@ -244,6 +245,80 @@ namespace Shiosai
             }
             g.Box(0,.715f,2.263f,.86f,.149f,.054f,Black,Steel);
             for(int j=0;j<3;j++)g.Box(0,.67f+j*.045f,2.296f,.86f,.011f,.012f,Nickel,Bright);
+        }
+
+        // Cab-over kei flatbed, 3.2 x 1.39 m, crates roped under a sun-faded olive sheet.
+        void KeiTruck()
+        {
+            const int paint=0x86a3a8,roof=0xe4dfcf,glass=0x293b46,rope=0xd8cfb0,guard=0x3b3d3c,wood=0xb08d5e;
+            const float w=.67f;
+            Vector3 M(Vector3 v)=>new(-v.x,v.y,v.z);
+            // Quads are wound outward for +X; the mirror reverses order to stay outward.
+            void Pair(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int col,int fin)
+            {
+                g.Face(a,b,c,d,col,fin);g.Face(M(d),M(c),M(b),M(a),col,fin);
+            }
+            g.Box(0,.027f,0,1.36f,.007f,3.1f,0x222324,Cement);
+            g.Box(0,.38f,-.1f,.86f,.14f,2.9f,Black,Steel);
+            g.Box(0,.81f,1.07f,1.39f,.66f,1.04f,paint,Enamel);
+            // Glasshouse profile (z,y): windscreen foot, header, roof rear, back wall foot.
+            Vector2[] p={new(1.57f,1.14f),new(1.25f,1.68f),new(.55f,1.68f),new(.55f,1.14f)};
+            Vector3 S(int j)=>new(w,p[j].y,p[j].x);
+            int[] skin={glass,roof,paint};
+            for(int j=0;j<3;j++)g.Face(S(j),S(j+1),M(S(j+1)),M(S(j)),skin[j],j==0?GlassBlack:Enamel);
+            Pair(S(3),S(2),S(1),S(0),glass,GlassBlack);
+            g.Box(0,1.42f,.545f,.98f,.3f,.01f,glass,GlassBlack);
+            g.Box(0,.47f,1.625f,1.42f,.09f,.07f,Nickel,Bright);
+            g.Box(0,.645f,1.603f,.32f,.155f,.026f,0xe4b849,Enamel);
+            g.Box(0,.498f,-1.59f,.32f,.155f,.026f,0xe4b849,Enamel);
+            for(int j=0;j<3;j++)g.Box(0,.93f+j*.05f,1.595f,.7f,.018f,.02f,Black,Steel);
+            g.Box(0,.6f,-.54f,1.39f,.06f,2.1f,0x5d5a52,Steel);
+            g.Box(0,.77f,-1.57f,1.39f,.28f,.04f,paint,Enamel);
+            foreach(float h in new[]{.9f,1.2f,1.58f})g.Rod(new(-.62f,h,.5f),new(.62f,h,.5f),.02f,guard,Steel,6);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Vector3 V(Vector3 v)=>s>0?v:M(v);
+                g.Rod(V(S(0)),V(S(1)),.035f,paint,Enamel,6);
+                g.Rod(V(S(1)),V(S(2)),.035f,roof,Enamel,6);
+                g.Box(s*.66f,1.41f,.6f,.04f,.54f,.1f,paint,Enamel);
+                g.Box(s*.697f,.82f,.6f,.006f,.6f,.012f,0x373839,Rubber);
+                g.Box(s*.7f,1.02f,.72f,.02f,.03f,.12f,Nickel,Bright);
+                g.Rod(new(s*.5f,.74f,1.585f),new(s*.5f,.74f,1.607f),.075f,0xe2dfc8,Bright,12);
+                g.Box(s*.5f,.59f,1.595f,.14f,.06f,.02f,0xd98c2a,Enamel);
+                g.Rod(new(s*.69f,1.1f,1.3f),new(s*.8f,1.32f,1.36f),.012f,Black,Steel,5);
+                g.Box(s*.8f,1.36f,1.36f,.05f,.13f,.09f,Black,Steel);
+                g.Rod(new(s*.08f,1.175f,1.565f),new(s*.5f,1.39f,1.44f),.01f,Black,Steel,4);
+                g.Box(s*.675f,.77f,-.54f,.04f,.28f,2.1f,paint,Enamel);
+                g.Box(s*.697f,.77f,-.54f,.012f,.03f,2.06f,0xa4bcc0,Enamel);
+                g.Box(s*.52f,.5f,-1.6f,.2f,.09f,.04f,0x842a22,Enamel);
+                g.Rod(new(s*.62f,.63f,.5f),new(s*.62f,1.58f,.5f),.025f,guard,Steel,6);
+                foreach(float z in new[]{1f,-.86f})
+                {
+                    g.Rod(new(s*.52f,.27f,z),new(s*.68f,.27f,z),.27f,Black,Rubber,16);
+                    g.Rod(new(s*.68f,.27f,z),new(s*.692f,.27f,z),.15f,0xd8d6cc,Enamel,14);
+                    g.Rod(new(s*.692f,.27f,z),new(s*.705f,.27f,z),.06f,Nickel,Bright,10);
+                }
+            }
+            // Two stacked layers of produce crates; the open rear row shows mikan.
+            for(int r=0;r<4;r++)for(int c=-1;c<=1;c+=2)for(int l=0;l<2;l++)
+            {
+                float z=.25f-.46f*r,y=.76f+.26f*l;
+                g.Box(c*.32f,y,z,.6f,.25f,.44f,(r+l+c+2)%2==0?wood:0x9f7f55,Timber);
+                g.Box(c*.32f,y,z,.61f,.025f,.45f,0x6b5338,Timber);
+                if(r<3||l==0)continue;
+                g.Box(c*.32f,y+.135f,z,.54f,.03f,.38f,0xd98a2e,Cloth);
+                for(int k=-1;k<=1;k++)g.Box(c*.32f,y+.16f,z+k*.205f,.6f,.025f,.03f,wood,Timber);
+            }
+            g.Box(0,1.16f,-.22f,1.3f,.025f,1.42f,0x858760,Cloth);
+            Pair(new(.65f,.92f,.48f),new(.65f,.92f,-.92f),new(.62f,1.165f,-.92f),new(.62f,1.165f,.48f),0x6f7150,Cloth);
+            g.Rod(new(-.64f,1.19f,-.93f),new(.64f,1.19f,-.93f),.045f,0x6d6f4b,Cloth,8);
+            g.Box(0,1.183f,-.22f,.03f,.02f,1.38f,rope,Cloth);
+            foreach(float z in new[]{.3f,-.2f,-.7f,-1.03f})
+            {
+                float top=z<-1?1.2f:1.183f;
+                g.Box(0,top,z,1.28f,.02f,.03f,rope,Cloth);
+                for(int s=-1;s<=1;s+=2)g.Rod(new(s*.64f,top,z),new(s*.7f,.86f,z),.012f,rope,Cloth,5);
+            }
         }
     }
 }

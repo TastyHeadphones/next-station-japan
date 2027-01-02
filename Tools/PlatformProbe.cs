@@ -1769,11 +1769,27 @@ namespace Shiosai
             float front=Trip.Line.CarLength*Trip.Line.Cars*.5f;
             yield return Shot("Bogie",new(-4.45f,-.04f,bogie-.76f),77,7);
             yield return Shot("Train",new(-7.25f,1.37f,front+8),151,3);
-            yield return Shot("Road",new(-10,4.8f,0),-39,17);
-            float door=Trip.Line.DoorNear(0);
-            yield return Shot("Left",new(-1.12f,1.609f,door+.34f),-68,7);
             var alignment=city.Body.parent.Find("Alignment");
             if(!alignment)throw new InvalidOperationException("Missing alignment");
+            // Inspect the nearest working truck in its actual lane, from
+            // the railway side. Only the development camera moves.
+            Transform truck=null;
+            int trucks=0;
+            foreach(Transform child in alignment)
+            {
+                if(!child.gameObject.activeInHierarchy ||
+                   !child.name.StartsWith("Street traffic 4",StringComparison.Ordinal))continue;
+                trucks++;
+                if(!truck || Mathf.Abs(child.localPosition.z)<Mathf.Abs(truck.localPosition.z))truck=child;
+            }
+            if(trucks<4)throw new InvalidOperationException("Incomplete delivery fleet");
+            var centre=truck.localPosition+Vector3.up*.9f;
+            var offset=new Vector3(-Mathf.Sign(centre.x)*4.25f,2.35f,Mathf.Sign(truck.forward.z)*4.85f);
+            var aim=Quaternion.LookRotation(-offset).eulerAngles;
+            yield return Shot("Road",centre+offset,aim.y,aim.x);
+            var truckStart=truck.localPosition;
+            float door=Trip.Line.DoorNear(0);
+            yield return Shot("Left",new(-1.12f,1.609f,door+.34f),-68,7);
             Transform vehicle=null;
             int count=0;
             foreach(Transform child in alignment)
@@ -1787,6 +1803,10 @@ namespace Shiosai
             float distance=Trip.Travel;
             Trip.Advance(1);Clock+=1;
             yield return Shot("LeftLater",new(-1.12f,1.609f,door+.34f),-68,7);
+            var displacement=truck.localPosition-truckStart;
+            float forward=displacement.z+(Trip.Travel-distance)*Trip.Direction;
+            if(displacement.x!=0 || Mathf.Abs(forward)<6 || Mathf.Abs(forward)>10 ||
+               Mathf.Sign(forward)!=Mathf.Sign(truck.forward.z))throw new InvalidOperationException("Delivery truck drifted");
             float moved=vehicle.localPosition.z-before.z+(Trip.Travel-distance)*Trip.Direction;
             if(Mathf.Abs(moved)<6 || Mathf.Abs(moved)>10 || Mathf.Sign(moved)!=Mathf.Sign(vehicle.forward.z) ||
                 vehicle.localPosition.x!=before.x)throw new InvalidOperationException("Traffic drifted");
