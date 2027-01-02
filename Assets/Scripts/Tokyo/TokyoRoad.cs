@@ -126,7 +126,16 @@ namespace Shiosai
             double speed=lane switch {0=>7.6,1=>9.1,2=>8.4,_=>6.8};
             // Offset the queues so opposing cars do not pass in formation.
             double phase=lane switch {0=>37,1=>59,2=>92,_=>111};
-            double z=Heading(lane)*speed*clock+slot*(span/LaneCars)+phase-along;
+            // Two short queues and longer open stretches. Rotate the queue
+            // order per lane so the same vehicles don't always lead.
+            int index=(slot+lane)%LaneCars;
+            double fraction=index switch {0=>0,1=>.046,2=>.287,3=>.36,4=>.63,_=>.88};
+            // Integrate a gentle speed variation analytically. Clock seeks
+            // and clients joining mid-ride get the same position. Each car
+            // stays within 2.5 m of its slot, with speed change below .65 m/s.
+            double rate=.18+.015*((slot*3+lane)%6);
+            double drift=2.5*System.Math.Sin(clock*rate+slot*1.37+lane*2.13);
+            double z=Heading(lane)*(speed*clock+drift)+fraction*span+phase-along;
             return (float)(z-span*System.Math.Floor((z+span*.5)/span));
         }
 
@@ -227,8 +236,8 @@ namespace Shiosai
                 g.Box(0,.421f,s*2.276f,1.758f,.11f,.106f,Nickel,Bright);
                 g.Box(0,.544f,s*2.284f,.32f,.158f,.045f,0xe9e5cf,Enamel);
                 g.Box(s*.862f,.708f,0,.029f,taxi?.113f:.032f,4.46f,taxi?0xf5e7c2:Nickel,Enamel);
-                g.Box(s*.627f,.65f,-2.269f,.354f,.143f,.037f,0x842a22,Enamel);
-                g.Box(s*.627f,.65f,2.269f,.341f,.16f,.037f,0xe2dfc8,Bright);
+                g.Box(s*.627f,.65f,-2.269f,.354f,.143f,.037f,0x842a22,TailLight);
+                g.Box(s*.627f,.65f,2.269f,.341f,.16f,.037f,0xe2dfc8,HeadLight);
                 g.Rod(new(s*.712f,.863f,1.51f),new(s*.854f,.988f,1.46f),.022f,Nickel,Bright,6);
                 g.Box(s*.858f,1.007f,1.46f,.136f,.084f,.075f,Nickel,Bright);
                 for(int t=-1;t<=1;t+=2)
@@ -280,14 +289,14 @@ namespace Shiosai
                 g.Box(s*.66f,1.41f,.6f,.04f,.54f,.1f,paint,Enamel);
                 g.Box(s*.697f,.82f,.6f,.006f,.6f,.012f,0x373839,Rubber);
                 g.Box(s*.7f,1.02f,.72f,.02f,.03f,.12f,Nickel,Bright);
-                g.Rod(new(s*.5f,.74f,1.585f),new(s*.5f,.74f,1.607f),.075f,0xe2dfc8,Bright,12);
+                g.Rod(new(s*.5f,.74f,1.585f),new(s*.5f,.74f,1.607f),.075f,0xe2dfc8,HeadLight,12);
                 g.Box(s*.5f,.59f,1.595f,.14f,.06f,.02f,0xd98c2a,Enamel);
                 g.Rod(new(s*.69f,1.1f,1.3f),new(s*.8f,1.32f,1.36f),.012f,Black,Steel,5);
                 g.Box(s*.8f,1.36f,1.36f,.05f,.13f,.09f,Black,Steel);
                 g.Rod(new(s*.08f,1.175f,1.565f),new(s*.5f,1.39f,1.44f),.01f,Black,Steel,4);
                 g.Box(s*.675f,.77f,-.54f,.04f,.28f,2.1f,paint,Enamel);
                 g.Box(s*.697f,.77f,-.54f,.012f,.03f,2.06f,0xa4bcc0,Enamel);
-                g.Box(s*.52f,.5f,-1.6f,.2f,.09f,.04f,0x842a22,Enamel);
+                g.Box(s*.52f,.5f,-1.6f,.2f,.09f,.04f,0x842a22,TailLight);
                 g.Rod(new(s*.62f,.63f,.5f),new(s*.62f,1.58f,.5f),.025f,guard,Steel,6);
                 foreach(float z in new[]{1f,-.86f})
                 {

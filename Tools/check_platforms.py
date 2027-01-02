@@ -567,7 +567,7 @@ def publish_road_timing(folder, log, output):
     return result
 
 
-def publish_road(folder, log, output, encoder=None, *, cab_close=False):
+def publish_road(folder, log, output, encoder=None, *, cab_close=False, night=False):
     rows = window.check_records(log, "PASS-Road")
     expected = {folder / (key + ".png") for key in ROAD_VIEWS}
     film = folder / "Ride"
@@ -590,6 +590,8 @@ def publish_road(folder, log, output, encoder=None, *, cab_close=False):
     report = dict(continuity=road_continuity(log), version=rows[-1].split()[-1], line="JY", origin="原宿", destination="渋谷",
                   external=list(ROAD_VIEWS[:3]), windows=list(ROAD_VIEWS[3:]),
                   oneSecondMetres=round(distance[4] - distance[0], 3), sha256=hashes)
+    if night:
+        report["roadLighting"] = "night"
     if cab_close:
         report["trainView"] = "cab-close"
     if encoder:
@@ -717,6 +719,7 @@ def main():
     scenes = parser.add_mutually_exclusive_group()
     scenes.add_argument("--road-timing", action="store_true", help="Measure moving Yamanote window and Shibuya arrival frames")
     scenes.add_argument("--road-film", type=Path, metavar="FFMPEG", help="Record a silent 12-second Yamanote ride and six comparison views")
+    scenes.add_argument("--road-night", action="store_true", help="Inspect street traffic at 21:00 on the Yamanote Line")
     scenes.add_argument("--cab-close", action="store_true", help="Inspect the Yamanote cab glass in Train.png")
     scenes.add_argument("--road", action="store_true", help="Inspect wheelsets and passing traffic on the Yamanote Line")
     scenes.add_argument("--press", action="store_true", help="Capture 16 platform views and four native 3840 × 1240 library banners")
@@ -802,14 +805,16 @@ def main():
             window.check(app, log, [*options, "-nsj-road-timing", "-nsj-solo"], "PASS-RideTiming")
             publish_road_timing(folder, log, args.captures)
             print(args.captures / "report.json")
-        elif args.road or args.road_film or args.cab_close:
+        elif args.road or args.road_film or args.cab_close or args.road_night:
             flags = ["-nsj-road", "-nsj-solo"]
+            if args.road_night:
+                flags.append("-nsj-road-night")
             if args.cab_close:
                 flags.append("-nsj-cab-close")
             if args.road_film:
                 flags.append("-nsj-road-film")
             window.check(app, log, [*options, *flags], "PASS-Road")
-            publish_road(folder, log, args.captures, args.road_film, cab_close=args.cab_close)
+            publish_road(folder, log, args.captures, args.road_film, cab_close=args.cab_close, night=args.road_night)
             print(args.captures / "report.json")
         elif args.glass:
             window.check(app, log, [*options, "-nsj-glass"], "PASS-Glass")

@@ -1456,6 +1456,14 @@ Shader "Showa/Station and rolling stock"
                 colour=colour*pigment+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
             }
             if(f>=64 && f<96)colour=c*float3(.95,.925,.84)*(.84+.16*ao);
+            if(f==58||f==59)
+            {
+                // Sealed beams and red lenses, with no per-car point lights.
+                float on=max(1-smoothstep(.18,.66,_Day),.64*saturate(_Wet));
+                float facing=saturate(dot(normalize(i.n),v));
+                float3 beam=f==58?float3(2.8,2.24,1.39):float3(1.32,.043,.012);
+                colour+=beam*on*(.26+.74*facing*facing);
+            }
             if(f==1||f==34)colour=c*(f==1?4.4:1.18);
             if(f==1 && _TubeRect.z>0 && _ShowaDetail>=1)colour*=1.59;
             if(f==5)

@@ -111,9 +111,13 @@ For an inspection shot, run `python3 -B Tools/check_platforms.py --cab-close --c
 
 The 24 vehicles now include four passenger-car designs and a small delivery truck. Look for the pale blue cab, round headlamps and produce crates tied beneath an olive cover. Each lane has at least one truck. Its design is an artistic estimate. Compare the long luggage rack and upright rear glass on the cream wagon with the sloping rear window on the taxi. Door handles, mirror stems, wheel trim and enamel signs are part of the scenery meshes. Utility covers and patches are placed within the lane markings. The sign designs are fictional.
 
+Cars pass in loose groups with wider gaps between them. Each vehicle varies its speed gradually against the shared clock. Headlights and red tail lights brighten at dusk and in wet weather. The lenses glow without casting beams onto the street.
+
+Compare `--road-night` and `--road` in [the capture tool](../Tools/check_platforms.py) using separate output folders. Both check all four lanes, including vehicles on opposite sides of the scenery loop boundary. The test samples 720 half-second intervals per lane on the standard grid and the circular Yamanote grid, including a one-day clock jump. During the 0.05 seconds across the Shibuya arrival the street stayed fixed and the nearest vehicle advanced 0.323 metres in its lane.
+
 From the train window, look for alternating spike heads on the plates beneath each rail. The adjoining roads show tire wear and darker patches between wheel paths. Rain darkens the asphalt and increases its sheen. The fasteners and road surfaces are visual approximations.
 
-The revised camera build checked 1,006 directed links across 29 services and 114 simulated shared-clock resumes. At the Shibuya arrival sample the street moved 0 m and the tracked car moved −0.455 m over 0.05 seconds. The two door-window frames were 24.5 m apart in route space. The 360-frame film uses a fixed simulation step. It cannot establish real-time performance.
+The earlier fixed-speed traffic build checked 1,006 directed links across 29 services and 114 simulated shared-clock resumes. At the Shibuya arrival sample the street moved 0 m and the tracked car moved −0.455 m over 0.05 seconds. The two door-window frames were 24.5 m apart in route space. The 360-frame film uses a fixed simulation step. It cannot establish real-time performance.
 
 The staged road view follows the nearest delivery truck for inspection. A one-second movement check confirms that it holds its lane and travels in the expected direction after subtracting train movement.
 

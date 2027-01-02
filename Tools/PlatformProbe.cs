@@ -1563,12 +1563,43 @@ namespace Shiosai
             Application.Quit(0);
         }
 
+        static void CheckTraffic(double span)
+        {
+            // Even opposing speed extremes must leave clearance when the
+            // leading car wraps. Evaluate after clock seeks as well.
+            var positions=new float[6];
+            for(int lane=0;lane<4;lane++)
+            {
+                float slow=10,fast=0;
+                for(int tick=0;tick<720;tick++)
+                {
+                    double clock=tick*.5+(tick>=360?86400:0);
+                    for(int slot=0;slot<positions.Length;slot++)
+                    {
+                        float Z(double time)=>TokyoScenery.RoadZ(lane,slot,time,0,span);
+                        float z=positions[slot]=Z(clock);
+                        float dz=Z(clock+.5)-z;
+                        dz-=(float)span*Mathf.Round(dz/(float)span);
+                        float speed=dz*(lane%2==0?2:-2);
+                        if(!(speed>=6 && speed<=10))throw new InvalidOperationException("Traffic changed direction or speed");
+                        if(slot==0){slow=Mathf.Min(slow,speed);fast=Mathf.Max(fast,speed);}
+                    }
+                    Array.Sort(positions);
+                    float gap=(float)span+positions[0]-positions[5];
+                    for(int j=1;j<6;j++)gap=Mathf.Min(gap,positions[j]-positions[j-1]);
+                    if(gap<15 || gap>span*.08)throw new InvalidOperationException("Traffic bunching or uniform spacing");
+                }
+                if(fast-slow<.7f)throw new InvalidOperationException("Flat traffic speed");
+            }
+        }
+
         static void CheckRoadGrid(TokyoNetwork network)
         {
             int links=0,rejoins=0;
             foreach(var line in network.Lines)
             {
                 var grid=new TokyoScenery.AlignmentGrid(line);
+                if(line.Circular || line.Code=="M")CheckTraffic(grid.TrafficSpan);
                 for(int from=0;from<line.Count;from++)
                 for(int sign=-1;sign<=1;sign+=2)
                 {
@@ -1725,7 +1756,8 @@ namespace Shiosai
                FindAnyObjectByType<AudioSource>(FindObjectsInactive.Include)!=null)
                 throw new InvalidOperationException("Expected silent offline Metal player");
             Time.timeScale=0;
-            Hour=1;Season=2;Weather=0;
+            bool night=Array.IndexOf(arguments,"-nsj-road-night")>=0;
+            Hour=night?2:1;Season=2;Weather=0;
             var settings=VideoSettings.Preset(3);
             settings.motionReduction=2;settings.crowd=-1;
             ApplyVideo(settings);
