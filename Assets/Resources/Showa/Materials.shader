@@ -105,6 +105,8 @@ Shader "Showa/Station and rolling stock"
         float4 _Solar,_Station0,_Station1,_StationDetail,_Showa,_Haze,_Zenith,_Foliage;
         float _KandaTunnel,_KandaOrigin,_Riverside;
         float4 _CanopyA,_CanopyB;
+        float4x4 _RoadFrame;
+        float4 _RoadLampFronts[6];
         float _Day,_Wet,_Snow,_ReflectOn,_Interchange,_ReflectY,_ShowaDetail;
         struct V
         {
@@ -250,12 +252,45 @@ Shader "Showa/Station and rolling stock"
             float blind=cabMask(shade-float2(.864,1.934),float2(.409,.118));
             return lerp(interior,float3(.017,.022,.019),blind);
         }
+        float roadLights()
+        {
+            return max(1-smoothstep(.18,.66,_Day),.64*saturate(_Wet));
+        }
+        float roadBeam(float across,float ahead)
+        {
+            // Paired low beams merge with distance. The 19 m cutoff is
+            // shorter than the minimum clear distance to the next vehicle.
+            float width=.29+.112*ahead;
+            float2 offset=(across+float2(-.57,.57))/width;
+            float2 cones=exp2(-1.9*offset*offset);
+            float fade=smoothstep(.22,2.15,ahead)*(1-smoothstep(6,19,ahead));
+            return (cones.x+cones.y)*fade/(1+.015*ahead*ahead);
+        }
+        float roadIllumination(float3 world)
+        {
+            float3 q=mul(_RoadFrame,float4(world,1)).xyz;
+            float2 z=float2(q.z,-q.z);
+            float2 nearest=20;
+            // Only the closest upstream car per lane can reach this pixel.
+            [unroll] for(int slot=0;slot<6;slot++)
+            {
+                float4 fronts=_RoadLampFronts[slot];
+                float2 d=z-(q.x<0?fronts.xy:fronts.zw);
+                nearest=min(nearest,d+step(d,0)*20000);
+            }
+            float x=q.x-sign(q.x)*18.6;
+            return roadBeam(x+1.6,nearest.x)+roadBeam(x-1.6,nearest.y);
+        }
         half4 Frag(V i):SV_Target
         {
             float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(i.p),p=i.p;
             float3 c=i.c.rgb;
             float dist=distance(p,_WorldSpaceCameraPos);
             int f=(int)round(i.c.a);
+            bool roadSurface=f==56 || (f>=60 && f<=62);
+            if(f==60)f=28; // Lane paint
+            if(f==61)f=12; // Concrete and utility cuts
+            if(f==62)f=13; // Drain grates and covers
             bool windshield=f==57;
             if(windshield)f=33;
             int shellFinish=f;
@@ -1456,10 +1491,15 @@ Shader "Showa/Station and rolling stock"
                 colour=colour*pigment+probe*bright*source*(.49+.69*rim)*ambientOcclusion;
             }
             if(f>=64 && f<96)colour=c*float3(.95,.925,.84)*(.84+.16*ao);
+            if(roadSurface && roadLights()>.001 && i.localN.y>.8)
+            {
+                float pool=roadIllumination(p)*roadLights();
+                colour+=float3(1,.79,.49)*pool*(.062+.56*c)*(1+.23*_Wet);
+            }
             if(f==58||f==59)
             {
                 // Sealed beams and red lenses, with no per-car point lights.
-                float on=max(1-smoothstep(.18,.66,_Day),.64*saturate(_Wet));
+                float on=roadLights();
                 float facing=saturate(dot(normalize(i.n),v));
                 float3 beam=f==58?float3(2.8,2.24,1.39):float3(1.32,.043,.012);
                 colour+=beam*on*(.26+.74*facing*facing);

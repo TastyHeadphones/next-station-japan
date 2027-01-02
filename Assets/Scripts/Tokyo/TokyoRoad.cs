@@ -9,6 +9,11 @@ namespace Shiosai
         const float RoadY=-1.16f;
         const int LaneCars=6;
         readonly Transform[] traffic=new Transform[4*LaneCars];
+        // One row per slot. Each component has one lane's lamp position,
+        // measured along its travel direction in the alignment frame.
+        readonly Vector4[] lampFronts=new Vector4[LaneCars];
+        static readonly int LampFronts=Shader.PropertyToID("_RoadLampFronts");
+        static readonly int RoadFrame=Shader.PropertyToID("_RoadFrame");
         bool Rural=>line.Code is "JX" or "JI" or "JE";
 
         void Frontage(int side,int block)
@@ -23,29 +28,29 @@ namespace Shiosai
             for(int s=-1;s<=1;s+=2)
             {
                 float x=18.6f+s*3.31f;
-                g.Box(X(x),RoadY+.066f,0,.16f,.185f,Length,0xbeb6a8,Cement);
-                g.Box(X(x-s*.18f),RoadY+.008f,0,.2f,.015f,Length,0x655e54,Cement);
-                g.Box(X(x-s*.43f),RoadY+.009f,0,.092f,.012f,Length,marking,Grip);
+                g.Box(X(x),RoadY+.066f,0,.16f,.185f,Length,0xbeb6a8,RoadPatch);
+                g.Box(X(x-s*.18f),RoadY+.008f,0,.2f,.015f,Length,0x655e54,RoadPatch);
+                g.Box(X(x-s*.43f),RoadY+.009f,0,.092f,.012f,Length,marking,RoadPaint);
                 for(int n=-1;n<=1;n++)
                 {
                     float z=n*16+3;
-                    g.Box(X(x-s*.18f),RoadY+.021f,z,.184f,.017f,.62f,0x292e2d,Steel);
+                    g.Box(X(x-s*.18f),RoadY+.021f,z,.184f,.017f,.62f,0x292e2d,RoadIron);
                     for(int j=-2;j<=2;j++)
-                        g.Box(X(x-s*.18f),RoadY+.032f,z+j*.11f,.18f,.018f,.021f,Nickel,Steel);
+                        g.Box(X(x-s*.18f),RoadY+.032f,z+j*.11f,.18f,.018f,.021f,Nickel,RoadIron);
                 }
             }
             for(int j=-3;j<3;j++)
-                g.Box(X(18.6f),RoadY+.009f,4+8*j,.116f,.015f,3.84f,marking,Grip);
+                g.Box(X(18.6f),RoadY+.009f,4+8*j,.116f,.015f,3.84f,marking,RoadPaint);
 
             // Small utility cuts sit inside one lane, clear of the paint.
             float coverX=X(18.6f+(block%2==0?1.18f:-1.18f));
             float coverZ=side*(block%5)*3.35f;
-            g.Box(coverX,RoadY+.004f,coverZ,1.12f,.006f,1.56f,0x383a3b,Cement,yaw:side*4);
+            g.Box(coverX,RoadY+.004f,coverZ,1.12f,.006f,1.56f,0x383a3b,RoadPatch,yaw:side*4);
             Vector3 cover=new(coverX,RoadY+.008f,coverZ);
-            g.Rod(cover,cover+Vector3.up*.005f,.357f,0x242625,Steel,16);
-            g.Rod(cover+Vector3.up*.005f,cover+Vector3.up*.01f,.308f,0x58544c,Steel,16);
+            g.Rod(cover,cover+Vector3.up*.005f,.357f,0x242625,RoadIron,16);
+            g.Rod(cover+Vector3.up*.005f,cover+Vector3.up*.01f,.308f,0x58544c,RoadIron,16);
             for(int j=-2;j<=2;j++)
-                g.Box(coverX+j*.092f,RoadY+.021f,coverZ,.019f,.005f,.515f-.044f*j*j,0x262727,Steel);
+                g.Box(coverX+j*.092f,RoadY+.021f,coverZ,.019f,.005f,.515f-.044f*j*j,0x262727,RoadIron);
 
             for(int pole=-1;pole<=1;pole+=2)
             {
@@ -105,7 +110,7 @@ namespace Shiosai
             for(int i=0;i<traffic.Length;i++)
             {
                 // Five variants; lane 0 bakes one of each, so every lane gets a kei truck.
-                int variant=(i+i/LaneCars)%5;
+                int variant=Variant(i);
                 if(i<5)
                 {
                     if(variant==4)KeiTruck();else Sedan(variant);
@@ -116,6 +121,7 @@ namespace Shiosai
             }
         }
 
+        static int Variant(int i)=>(i+i/LaneCars)%5;
         static int Heading(int lane)=>lane%2==0?1:-1;
         internal static float LaneX(int lane)=>(lane<2?-18.6f:18.6f)-Heading(lane)*1.6f;
 
@@ -151,7 +157,11 @@ namespace Shiosai
                 bool visible=OnRoad(centre-2.5f)&&OnRoad(centre+2.5f);
                 if(car.gameObject.activeSelf!=visible)car.gameObject.SetActive(visible);
                 if(visible)car.localPosition=new(LaneX(lane),RoadY,z);
+                float nose=Variant(i)==4?1.607f:2.2875f;
+                lampFronts[i%LaneCars][lane]=visible?Heading(lane)*z+nose:10000f;
             }
+            Shader.SetGlobalMatrix(RoadFrame,root.worldToLocalMatrix);
+            Shader.SetGlobalVectorArray(LampFronts,lampFronts);
         }
 
         // Connect clipped corners at the sill, waist, windows and roof.
