@@ -1,5 +1,7 @@
 # Next Station: Japan · Steam store draft
 
+For the solo launch, use the separate game and demo drafts in [English](StoreCopy/en.json) and [Japanese](StoreCopy/ja.json). Run [the exporter](../Tools/store_copy.py) with `python3 -B Tools/store_copy.py Builds/SteamListings.zip` from the repository root using a fresh output path. It checks route data and menu labels and writes eight UTF-8 text files. Confirm the wording in both players and obtain native Japanese review before publication.
+
 Full-game draft for 0.10.30 Relief, with a localized [Tokyo Station clip](#tokyo-station-clip). The quoted passages are player-facing. The feature checks and production notes are for the publisher. The draft assumes the [single-purchase plan](Commercial.md). Hold publication and any paid offer pending demand evidence and release checks. No price, Steam listing, demo release or online service is confirmed here.
 
 ## Short description
